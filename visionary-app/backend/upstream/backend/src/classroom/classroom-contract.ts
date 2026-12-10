@@ -15,6 +15,7 @@ export type ClassroomEditorPosition = {
   scrollTop: number;
   anchorOffset: number | null;
 };
+export type WrittenResponsePosition = ClassroomEditorPosition & { questionId: string };
 export const gradebookStatuses = ['all', 'submitted', 'returned', 'graded'] as const;
 type GradebookStatus = typeof gradebookStatuses[number];
 export const classroomUnavailable = () => new NotFoundException({
@@ -340,13 +341,24 @@ export function preparationAssignment(value: unknown) {
 export const classroomAnswer = (value: unknown) => text(value, 12000, true);
 
 export function workDraft(value: unknown) {
-  const optional = optionalFields(value, ['editorPosition', 'responses']);
+  const optional = optionalFields(value, ['editorPosition', 'responses', 'responsePosition']);
   const { row, commandId } = command(value, ['expectedRevision', 'answer', 'step', ...optional]);
   if (!steps.includes(row.step as ClassroomStep)) throw invalid();
   const answer = classroomAnswer(row.answer);
+  const responses = optional.includes('responses') ? writtenResponses(row.responses) : undefined;
+  let responsePosition: WrittenResponsePosition | undefined;
+  if (optional.includes('responsePosition')) {
+    const value = row.responsePosition;
+    if (!responses || optional.includes('editorPosition') || !value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
+    const { questionId, ...offsets } = value as Record<string, unknown>;
+    const question = classroomId(questionId);
+    const position = editorPosition(offsets, responses.find(response => response.questionId === question)?.text.length ?? 0);
+    if (!position) throw invalid();
+    responsePosition = { questionId: question, ...position };
+  }
   return { commandId, expectedRevision: integer(row.expectedRevision, 1), answer, step: row.step as ClassroomStep,
     ...(optional.includes('editorPosition') && { editorPosition: editorPosition(row.editorPosition, answer.length) }),
-    ...(optional.includes('responses') && { responses: writtenResponses(row.responses) }) };
+    ...(responses && { responses }), ...(responsePosition && { responsePosition }) };
 }
 
 export function reviewDraft(value: unknown) {

@@ -5050,7 +5050,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "0a52f13091f9a6ed55890f8b14a349db874f901cb69d13f13fb706c0926751f1"
+      "sha256Lf": "48deeca63069a66e5bd714e39c1ce71c69839fe7a57ab5476c3fa44a5b64e0cd"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -5066,7 +5066,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "0d51f99acc63c499871b4f58c176a98c3fdce65a21c77d5901be46edaa2f7787"
+      "sha256Lf": "3447190736ad9ec6ad81156ade474fd3aeb9b7c00595adf3d9304f78c1e9949c"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",

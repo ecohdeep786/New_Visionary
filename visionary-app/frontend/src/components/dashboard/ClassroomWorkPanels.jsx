@@ -18,7 +18,9 @@ import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, wr
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
   practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
   dueDate: row.dueDate, rubric: normalizeRubric(row.rubric), checks: writtenQuestionValues(row.checks) });
-const answerValues = row => ({ answer: row.answer, step: row.step, editorPosition: classroomEditorPosition(row.editorPosition),
+const answerValues = row => ({ answer: row.answer, step: row.step,
+  editorPosition: row.responsePosition ? { questionId: row.responsePosition.questionId, ...classroomEditorPosition(row.responsePosition) }
+    : classroomEditorPosition(row.editorPosition),
   responses: writtenResponseValues(row.responses) });
 const reviewValues = row => ({ feedback: row.feedback, points: row.points, rubricScores: normalizeScores(row.rubricScores),
   editorPosition: classroomEditorPosition(row.editorPosition) });
@@ -227,8 +229,9 @@ function LearnerDraft({ view, client, t, reload, onStep, onPending }) {
   const editor = useClassroomDraft(draftState(view.draft, answerValues), {
     followSaved: true,
     validate: value => validWrittenResponses(value.responses, checks),
-    write: ({ responses, ...value }, commandId, expectedRevision) =>
-      client.saveWork(id, { ...value, commandId, expectedRevision, ...(checks.length > 0 && { responses }) }),
+    write: ({ responses, editorPosition, ...value }, commandId, expectedRevision) =>
+      client.saveWork(id, { ...value, commandId, expectedRevision, ...(checks.length > 0 && { responses }),
+        ...(editorPosition?.questionId ? { responsePosition: editorPosition } : { editorPosition }) }),
     read: async () => draftState((await client.submission(id)).draft, answerValues),
   });
   const action = useClassroomCommand();
@@ -241,16 +244,6 @@ function LearnerDraft({ view, client, t, reload, onStep, onPending }) {
   const tabs = submission.state === 'returned' ? ['revise', 'review'] : ['understand', 'respond', 'review'];
   const editable = editor.value.step === 'respond' || editor.value.step === 'revise';
   const responded = checks.length ? validWrittenResponses(editor.saved.value.responses, checks, true) : Boolean(editor.saved.value.answer.trim());
-  const answers = new Map(editor.value.responses.map(row => [row.questionId, row.text]));
-  function changeResponse(questionId, text) {
-    editor.setValue(value => {
-      const updated = new Map(value.responses.map(row => [row.questionId, row.text]));
-      if (text) updated.set(questionId, text);
-      else updated.delete(questionId);
-      const responses = checks.filter(check => updated.has(check.id)).map(check => ({ questionId: check.id, text: updated.get(check.id) }));
-      return { ...value, responses };
-    });
-  }
   async function submit() {
     const expectedRevision = editor.saved.revision;
     await action.run('submit:' + expectedRevision, async commandId => {
@@ -289,11 +282,11 @@ function LearnerDraft({ view, client, t, reload, onStep, onPending }) {
     {checks.length > 0 && editor.value.answer && <details className="v-classroom-field">
       <summary>{t('Earlier saved response')}</summary><p className="v-classroom-prose">{editor.value.answer}</p>
     </details>}
-    {editable && checks.length > 0 && <fieldset disabled={restoring || action.busy || editor.readOnly} className="v-classroom-fields">
+    {editable && checks.length > 0 && <fieldset disabled={restoring || action.busy} className="v-classroom-fields">
       <legend>{t('Written responses')}</legend>
       {checks.map(check => <label className="v-classroom-field break-words" key={check.id}>{check.prompt}
-        <textarea className="v-field v-classroom-text" rows={3} maxLength={5000} value={answers.get(check.id) ?? ''}
-          onChange={event => changeResponse(check.id, event.target.value)} />
+        <ClassroomDraftTextarea id={answerId + '-' + check.id} editor={editor} questionId={check.id}
+          questions={checks} rows={3} maxLength={5000} />
       </label>)}
     </fieldset>}
     {editable && !checks.length && <div className="v-classroom-field">

@@ -668,6 +668,30 @@ async function verifySavedLessonTransfer(teacher, teacherEmail, other) {
   note('A previously saved lesson moved into private Prepare with no editor backup. A fresh Teacher sign-in opened its original instructions and question in the first document. After the teacher edited it there, replay recovered the lost receipt and preserved the newer draft.');
 }
 
+async function confirmWrittenPosition(student, workPage, prompt, body, position, feedback) {
+  const document = await student.page.request.get('http://127.0.0.1:' + apiPort + workPage);
+  assert.equal(document.status(), 200);
+  assert.equal(document.headers()['x-visionary-revision'], commit);
+  assert.match(document.headers()['cache-control'], /no-store/);
+  const html = markup(await document.text());
+  assert.ok(html.includes(body));
+  if (feedback) assert.ok(html.includes(feedback));
+  await student.page.goto(base + workPage, { waitUntil: 'domcontentloaded' });
+  const field = student.page.getByRole('textbox', { name: prompt, exact: true });
+  const id = await field.getAttribute('id');
+  await student.page.waitForFunction(({ id, position }) => {
+    const field = document.getElementById(id);
+    if (!field) return false;
+    const view = field.closest('main').getBoundingClientRect();
+    const bounds = field.getBoundingClientRect();
+    return field.selectionStart === position.start && field.selectionEnd === position.end &&
+      field.selectionDirection === position.direction && document.activeElement !== field &&
+      Math.abs(field.scrollTop - Math.min(position.scrollTop, field.scrollHeight - field.clientHeight)) <= 1 &&
+      bounds.bottom > view.top && bounds.top < view.bottom;
+  }, { id, position });
+  return document.headers()['x-request-id'];
+}
+
 async function verifyWrittenResponseTransfer({ teacher, learner, learnerEmail, other, classId }) {
   const { page, uid, workspaceId } = learner;
   const key = 'visionary_classwork_drafts_v1:' + uid;
@@ -781,11 +805,91 @@ async function verifyWrittenResponseTransfer({ teacher, learner, learnerEmail, o
   await student.page.goto(base + workPage);
   await text(student.page, responses[0].text).waitFor();
   await student.page.screenshot({ path: join(evidence, 'restored-written-classwork.png'), animations: 'disabled' });
-  await button(student.page, 'Submit response').click();
-  const submitted = student.page.waitForResponse(reply => reply.url().endsWith(workApi + '/revisions'));
-  await button(student.page.getByRole('dialog', { name: 'Submit this response?', exact: true }), 'Confirm').click();
+  await button(student.page, 'Respond').click();
+  const targetQuestion = checks[1];
+  const field = student.page.getByRole('textbox', { name: targetQuestion.prompt, exact: true });
+  const expanded = responses[1].text + '\nBoth models use the same length and the same number of parts.'.repeat(12);
+  await field.fill(expanded);
+  const writePosition = student.page.waitForResponse(reply => {
+    if (!reply.url().endsWith(workApi + '/draft') || reply.request().method() !== 'POST') return false;
+    const position = reply.request().postDataJSON().responsePosition;
+    return position?.questionId === targetQuestion.id && position.start === 5 && position.end === 13;
+  });
+  await field.evaluate(node => {
+    node.setSelectionRange(5, 13, 'backward');
+    node.scrollTop = 67;
+    document.dispatchEvent(new Event('selectionchange'));
+    node.dispatchEvent(new Event('scroll'));
+  });
+  const positionResponse = await writePosition;
+  const positionCommand = positionResponse.request().postDataJSON();
+  const position = positionCommand.responsePosition;
+  const positionReceipt = await expectStatus(positionResponse);
+  assert.equal(position.direction, 'backward');
+  assert.ok(position.scrollTop > 0 && Number.isInteger(position.anchorOffset));
+  const updatedResponses = [responses[0], { ...responses[1], text: expanded }];
+  const written = (await expectStatus(await read(learner, workApi))).draft;
+  assert.equal(written.revision, positionReceipt.revision);
+  assert.deepEqual(written.responses, updatedResponses);
+  assert.deepEqual(written.responsePosition, position);
+  assert.equal(written.editorPosition, null);
+  const commandPath = pathFor(learner, workApi + '/draft');
+  const replayed = await expectStatus(await request(student.page, commandPath, learner.uid, positionCommand));
+  assert.deepEqual(replayed, positionReceipt);
+  await expectStatus(await request(student.page, commandPath, learner.uid, { ...positionCommand, responsePosition: { ...position, start: 4 } }), 409);
+  const subsequent = { ...positionCommand, commandId: randomUUID(), expectedRevision: written.revision };
+  await expectStatus(await request(student.page, commandPath, learner.uid,
+    { ...subsequent, responsePosition: { ...position, end: expanded.length + 1 } }), 400);
+  await expectStatus(await request(student.page, commandPath, learner.uid,
+    { ...subsequent, responsePosition: { ...position, questionId: randomUUID(), start: 0, end: 0 } }), 409);
+  assert.deepEqual((await expectStatus(await read(learner, workApi))).draft, written);
+
+  const reopened = await newDevice(learnerEmail, 'student', { width: 390, height: 844 });
+  const positionDocument = await confirmWrittenPosition(reopened, workPage, targetQuestion.prompt, expanded, position);
+  await reopened.page.screenshot({ path: join(evidence, 'written-response-position.png'), animations: 'disabled' });
+  await button(reopened.page, 'Review').click();
+  await button(reopened.page, 'Submit response').click();
+  const submitted = reopened.page.waitForResponse(reply => reply.url().endsWith(workApi + '/revisions'));
+  await button(reopened.page.getByRole('dialog', { name: 'Submit this response?', exact: true }), 'Confirm').click();
   await expectStatus(await submitted);
-  assert.deepEqual((await expectStatus(await read(teacher, workApi))).history[0].responses, responses);
+  const sent = await expectStatus(await read(teacher, workApi));
+  assert.deepEqual(sent.history[0].responses, updatedResponses);
+  assert.ok(!JSON.stringify(sent).includes('responsePosition'));
+  const feedback = 'Describe what would change if the two wholes were different sizes.';
+  const reviewDraft = await write(teacher, workApi + '/reviews', { expectedRevision: 0, submissionRevision: 1, feedback, points: null });
+  await write(teacher, workApi + '/return', { expectedRevision: reviewDraft.revision, submissionRevision: 1 });
+  const returned = await expectStatus(await read(learner, workApi));
+  assert.equal(returned.draft.step, 'revise');
+  assert.deepEqual(returned.draft.responsePosition, position);
+  assert.deepEqual(returned.history[0].responses, updatedResponses);
+  assert.equal(returned.history[0].review.feedback, feedback);
+  await reopened.page.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
+  const resume = await reopened.page.getByRole('link', { name: 'Continue classwork', exact: true }).getAttribute('href');
+  const resumed = new URL(resume, base);
+  assert.equal(resumed.searchParams.get('submission'), start.id);
+  assert.equal(resumed.searchParams.get('step'), 'revise');
+  const returnedDocument = await confirmWrittenPosition(reopened, resumed.pathname + resumed.search, targetQuestion.prompt, expanded, position, feedback);
+  await reopened.page.screenshot({ path: join(evidence, 'returned-written-response-position.png'), animations: 'disabled' });
+  await reopened.page.context().close();
+
+  const readyToAdopt = (await expectStatus(await read(learner, newerApi))).draft;
+  const oldPosition = { questionId: checks[0].id, start: 2, end: 6, direction: 'forward', scrollTop: 0, anchorOffset: null };
+  const carriedPosition = await write(learner, newerApi + '/draft',
+    { expectedRevision: readyToAdopt.revision, answer: '', step: 'respond', responses: newerResponses, responsePosition: oldPosition });
+  const newerPath = '/assignments/' + newer.id;
+  const previous = (await expectStatus(await read(teacher, newerPath))).draft;
+  const edited = await write(teacher, newerPath + '/draft', { expectedRevision: previous.revision, title: newer.title, instructions,
+    maxPoints: 10, checks: [{ ...checks[0], prompt: 'How can a single whole be represented?' }, checks[1]] });
+  await write(teacher, newerPath + '/publish', { expectedRevision: edited.revision });
+  assert.deepEqual((await expectStatus(await read(learner, newerApi))).draft.responsePosition, oldPosition);
+  await write(learner, newerApi + '/adopt', { expectedRevision: carriedPosition.revision });
+  const adopted = await expectStatus(await read(learner, newerApi));
+  assert.equal(adopted.assignment.version, 2);
+  assert.equal(adopted.draft.responsePosition, undefined);
+  assert.deepEqual(adopted.earlierResponseDraft.responses, newerResponses);
+  proof.writtenPosition = { positionDocument, returnedDocument, learnerRevision: written.revision,
+    returnedStep: returned.draft.step, adoptedVersion: adopted.assignment.version };
+  note('The written editor restored the selected question, text selection and scroll after a fresh sign-in and after the teacher returned the work. An adopted assignment with a changed question kept its earlier answer and cleared the old position.');
 
   const digest = value => 'sha256:' + createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const wrongRecord = { ...expected, id: changed.id, writtenSourceFingerprint: digest([

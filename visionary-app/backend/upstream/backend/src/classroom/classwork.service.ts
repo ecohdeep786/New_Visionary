@@ -4,13 +4,14 @@ import { randomUUID } from 'node:crypto';
 import { recordClassroomNotification } from '../notifications/classroom-notifications';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, storedEditorPosition, type ClassroomActor, type ClassroomEditorPosition,
   type ClassroomStep, type RubricCriterion, type RubricScore, type WrittenQuestion, type WrittenResponse, type assignmentPublish, type workDraft, type reviewDraft,
-  type releaseReview } from './classroom-contract';
+  type releaseReview, type WrittenResponsePosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
 import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, scopedAssignment,
   scopedSubmission, type SubmissionRow } from './classroom-scope';
 
-type DraftRow = { revision: number; answer: string; step: ClassroomStep; editor_position: ClassroomEditorPosition | null; updated_at: Date };
+type DraftRow = { revision: number; answer: string; step: ClassroomStep;
+  editor_position: ClassroomEditorPosition | WrittenResponsePosition | null; updated_at: Date };
 type ReviewRow = { revision: number; feedback: string; points: number | null; rubric_scores: RubricScore[];
   editor_position: ClassroomEditorPosition | null; updated_at: Date };
 type HistoryRow = { revision_no: number; assignment_version: number; answer: string; responses: WrittenResponse[]; submitted_at: Date;
@@ -42,6 +43,10 @@ export function orderedResponses(checks: WrittenQuestion[], responses: WrittenRe
   const ordered = checks.filter(check => answers.has(check.id)).map(check => ({ questionId: check.id, text: answers.get(check.id)! }));
   if (ordered.length !== responses.length) throw classroomConflict('written_questions_changed', 'Review the questions in the current assignment version.');
   return ordered;
+}
+
+function writtenPosition(position: DraftRow['editor_position']): position is WrittenResponsePosition {
+  return position !== null && 'questionId' in position;
 }
 
 async function earlierWrittenDraft(tx: ClassroomTx, submission: SubmissionRow, beforeVersion: number) {
@@ -144,6 +149,8 @@ export class ClassworkService {
         WHERE r.submission_id=${id}::uuid ORDER BY r.revision_no DESC LIMIT 10`;
       const draft = actor.role === 'learner' && writable(submission) ? await learnerDraft(tx, id) : null;
       const responses = draft && assignment.checks?.length ? await writtenDraft(tx, submission) : undefined;
+      const position = draft?.editor_position ?? null;
+      const responsePosition = writtenPosition(position) ? position : null;
       const before = beforeVersion ?? submission.assignment_version;
       const earlierResponseDraft = actor.role === 'learner' && before > 1 ? await earlierWrittenDraft(tx, submission, before) : undefined;
       const review = actor.role === 'teacher' && submission.state === 'submitted'
@@ -154,7 +161,8 @@ export class ClassworkService {
         submission: { submissionId: id, state: submission.state, revision: submission.current_revision },
         learnerName: actor.role === 'teacher' ? learner.learner_name : null,
         draft: draft ? { revision: draft.revision, answer: draft.answer, step: draft.step,
-          editorPosition: draft.editor_position, updatedAt: draft.updated_at.toISOString(), ...(responses && { responses }) } : null,
+          editorPosition: responsePosition ? null : position, updatedAt: draft.updated_at.toISOString(),
+          ...(responses && { responses }), ...(responsePosition && { responsePosition }) } : null,
         ...(earlierResponseDraft && { earlierResponseDraft }),
         reviewDraft: actor.role === 'teacher' && submission.state === 'submitted'
           ? { revision: review?.revision ?? 0, feedback: review?.feedback ?? '', points: review?.points ?? null,
@@ -174,14 +182,19 @@ export class ClassworkService {
       return classroomCommand(tx, actor, 'save_classwork', id, input, async () => {
         if (!writable(submission)) throw unavailableState();
         if (input.step === 'revise' && submission.state !== 'returned') throw unavailableState();
+        const position = input.responsePosition ?? input.editorPosition;
         const [updated] = await tx.$queryRaw<{ revision: number }[]>`
           UPDATE classwork_drafts SET revision=revision+1,answer=${input.answer},step=${input.step},updated_at=clock_timestamp(),
-            editor_position=CASE WHEN ${input.editorPosition === undefined} AND answer=${input.answer}
-              THEN editor_position ELSE ${input.editorPosition ? JSON.stringify(input.editorPosition) : null}::jsonb END
+            editor_position=CASE WHEN ${position === undefined} AND
+              CASE WHEN editor_position ? 'questionId' THEN ${input.responses === undefined} ELSE answer=${input.answer} END
+              THEN editor_position ELSE ${position ? JSON.stringify(position) : null}::jsonb END
           WHERE submission_id=${id}::uuid AND revision=${input.expectedRevision} RETURNING revision`;
         if (!updated) throw classroomRevisionConflict();
         if (input.responses) {
           const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+          const questionId = input.responsePosition?.questionId;
+          if (questionId && !version.checks.some(check => check.id === questionId))
+            throw classroomConflict('written_questions_changed', 'Review the questions in the current assignment version.');
           const responses = orderedResponses(version.checks, input.responses);
           if (version.checks.length > 0) await storeWrittenDraft(tx, submission, submission.assignment_version, responses);
         }
@@ -202,6 +215,8 @@ export class ClassworkService {
         if (assignment.current_version !== submission.assignment_version) {
           const version = await assignmentVersion(tx, submission.assignment_id, assignment.current_version);
           await requireCurriculum(tx, version.curriculumReference, false);
+          const position = draft.editor_position;
+          let clearPosition = writtenPosition(position);
           if (version.checks.length > 0) {
             const previous = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
             const matching = new Set(version.checks.filter(check => previous.checks.some(row => row.id === check.id && row.prompt === check.prompt))
@@ -210,9 +225,11 @@ export class ClassworkService {
               const carried = (await writtenDraft(tx, submission)).filter(row => matching.has(row.questionId));
               if (carried.length > 0) await storeWrittenDraft(tx, submission, version.version, orderedResponses(version.checks, carried));
             }
+            if (writtenPosition(position) && matching.has(position.questionId)) clearPosition = false;
           }
           await tx.$executeRaw`UPDATE submissions SET assignment_version=${assignment.current_version} WHERE id=${id}::uuid`;
-          await tx.$executeRaw`UPDATE classwork_drafts SET step='understand',revision=revision+1,updated_at=clock_timestamp()
+          await tx.$executeRaw`UPDATE classwork_drafts SET step='understand',revision=revision+1,updated_at=clock_timestamp(),
+            editor_position=CASE WHEN ${clearPosition} THEN NULL ELSE editor_position END
             WHERE submission_id=${id}::uuid`;
         }
         return { id, assignmentVersion: assignment.current_version };

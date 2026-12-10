@@ -55,6 +55,15 @@ export function classroomEditorPosition(position) {
   return { start, end, direction, scrollTop, anchorOffset };
 }
 
+function validResponsePosition(draft, checks) {
+  const position = draft.responsePosition;
+  if (position === undefined) return true;
+  if (!position || typeof position !== 'object' || Array.isArray(position) || draft.editorPosition != null) return false;
+  const { questionId, ...offsets } = position;
+  return checks.some(check => check.id === questionId) &&
+    validEditorPosition(offsets, draft.responses?.find(response => response.questionId === questionId)?.text ?? '');
+}
+
 export function classroomLink(classId, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
   return '/dashboard/class/' + id(classId) + (query.size ? '?' + query : '');
@@ -326,7 +335,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
             !validWrittenQuestions(earlierResponseDraft.checks) || !validWrittenResponses(earlierResponseDraft.responses, earlierResponseDraft.checks))) ||
           (draft !== null && (!number(draft?.revision) || !valid(draft.answer, 0, 12000) || !classroomSteps.includes(draft.step) ||
             !validWrittenResponses(draft.responses ?? [], checks) ||
-            !validEditorPosition(draft.editorPosition, draft.answer) || !date(draft.updatedAt))) ||
+            !validEditorPosition(draft.editorPosition, draft.answer) || !validResponsePosition(draft, checks) || !date(draft.updatedAt))) ||
           (reviewDraft !== null && (!number(reviewDraft?.revision, 0) || !valid(reviewDraft.feedback, 0, 6000) ||
             !validEditorPosition(reviewDraft.editorPosition, reviewDraft.feedback) ||
             !confirmedRubricScores(reviewDraft.rubricScores, assignment.rubric) ||
