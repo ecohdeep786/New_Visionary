@@ -1639,6 +1639,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/migration/local/classroom-submissions",
+      "profile": "deviceTransfer",
+      "controller": "LocalMigrationController",
+      "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/migration/local/curriculum-drafts",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
@@ -2578,6 +2585,13 @@
     },
     {
       "route": "POST /api/account/migration/local/:migrationId/commit",
+      "profile": "deviceTransfer",
+      "controller": "LocalMigrationController",
+      "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/migration/local/classroom-submissions/preview",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
       "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
@@ -3882,8 +3896,10 @@
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/project-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/stage-profile",
         "POST /api/account/migration/local/stage-profile/draft",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
@@ -4552,7 +4568,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "60a7410fad1ef8c477a94d5cd19639f8c1874bc85ce5a3453f39c99802364bef"
+      "sha256Lf": "792e357aa9a09b8080f9439ab81e3715e08a657b9be9ff600c1321641dca157c"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4776,7 +4792,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0ae683b2c7066c0454921ddafbdf0c69b1672fe04d0483963991432782500318"
+      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4812,11 +4828,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "f3cb6c3bd110e96f0c0375c985d5b044309fda14e2ebc624568c765d244a5d4a"
+      "sha256Lf": "75ca71bff93ee7283bc38a28a101ca1f781545e6d8c758f80f28cdb4aad66491"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "8165f589dd3f9ed41cb1b7a17c148e53ce7e6d4a108bfca34b28ce0c37957523"
+      "sha256Lf": "74fc425ba9a1a63414c6fbb25f3b8a556fa91955c779c715766d37dca05d6b23"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -4841,6 +4857,14 @@
     {
       "file": "backend/upstream/backend/src/migration/device-career-direction.ts",
       "sha256Lf": "b067727a38fbcaa23d7f8642c3d6c2def9072bd5aa83a96c80dc962deea5d791"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/classroom-submission-transfer.contract.ts",
+      "sha256Lf": "a6e122a36c5941cdf1fee74b992de771d815f84170df1ce9d0db493fe7cfea89"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/device-submission-transfer.ts",
+      "sha256Lf": "63bb54be1a41d80b292a40d2826173fb24ac41ffc2ffbd2a76378562cebafe2f"
     },
     {
       "file": "backend/upstream/backend/src/migration/stage-transfer.contract.ts",
@@ -5408,7 +5432,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "1e421a8249629d64629ceb5e1c75b7bfa2934e6e437675aa15bdbefe4ff3cc09"
+      "sha256Lf": "e3613b0afd1b79d59b2c557caf8512ff92a8030f9b4d9f7d5489f4d686f3ff71"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
@@ -5480,7 +5504,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0ae683b2c7066c0454921ddafbdf0c69b1672fe04d0483963991432782500318"
+      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -5488,11 +5512,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ec63853fdaa94a1bac9608095ecc9c8f1338396d5efe2ea495d75524b8f196fc"
+      "sha256Lf": "d146dfb5240e99203c1ec8996d1f51f07a54fea0016aadba5d0ba29627df5663"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "9115f85900919161f90c4ec254f2209f0542671cc55dcd18bd503c0aa3ca0a48"
+      "sha256Lf": "aa8dd0fe2c4beba9a529a83b78a912efa32fd817b2f8457794901629e1d05859"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

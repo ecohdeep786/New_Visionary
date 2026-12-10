@@ -39,6 +39,8 @@
     "GET /api/account/migration/local/teacher-review-preview": "existing-json",
     "GET /api/account/migration/local/seat-requests": "existing-json",
     "GET /api/account/migration/local/classroom-studies": "existing-json",
+    "POST /api/account/migration/local/classroom-submissions/preview": "existing-json",
+    "GET /api/account/migration/local/classroom-submissions": "existing-json",
     "POST /api/account/migration/local/sessions": "existing-json",
     "POST /api/account/migration/local/:migrationId/batches": "device-transfer-batch",
     "POST /api/account/migration/local/:migrationId/commit": "existing-json",

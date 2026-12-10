@@ -5814,6 +5814,7 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -6369,6 +6370,7 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -6726,6 +6728,7 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -8092,6 +8095,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -8164,11 +8168,13 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:56:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:86:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:129:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:147:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:154:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -8277,31 +8283,31 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:124:37",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:127:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:176:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:179:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:192:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:214:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:239:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:249:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:258:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:266:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:276:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:305:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:354:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:355:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:358:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:362:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:125:37",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:128:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:134:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:185:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:194:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:198:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:241:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:246:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:251:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:256:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:268:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:278:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:307:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:317:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:356:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:357:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:360:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:364:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8414,6 +8420,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -8636,6 +8643,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -8672,23 +8680,24 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:460:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:494:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:668:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:669:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:670:35",
-        "frontend/src/components/continuity/MigrationReview.jsx:673:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:676:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:679:38",
-        "frontend/src/components/continuity/MigrationReview.jsx:682:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:685:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:688:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:691:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:692:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:695:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:698:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:701:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:704:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:481:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:518:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:706:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:707:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:708:35",
+        "frontend/src/components/continuity/MigrationReview.jsx:711:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:714:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:717:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:720:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:723:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:726:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:729:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:730:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:733:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:736:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:739:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:742:79",
+        "frontend/src/components/continuity/MigrationReview.jsx:745:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -11184,6 +11193,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -11256,11 +11266,13 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:56:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:86:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:129:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:147:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:154:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -11369,31 +11381,31 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:124:37",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:127:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:176:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:179:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:192:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:214:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:239:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:249:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:258:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:266:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:276:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:305:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:354:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:355:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:358:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:362:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:125:37",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:128:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:134:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:185:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:194:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:198:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:241:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:246:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:251:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:256:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:268:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:278:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:307:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:317:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:356:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:357:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:360:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:364:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11515,6 +11527,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -11585,11 +11598,13 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
-        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:56:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:86:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:129:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:147:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:154:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -11698,31 +11713,31 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:124:37",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:127:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:176:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:179:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:192:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:214:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:239:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:249:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:258:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:266:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:276:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:305:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:354:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:355:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:358:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:362:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:125:37",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:128:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:134:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:181:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:185:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:194:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:198:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:216:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:241:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:246:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:251:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:256:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:260:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:268:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:278:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:307:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:317:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:356:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:357:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:360:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:364:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13725,6 +13740,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyClassroomSubmissions.ts",
         "frontend/src/services/legacyCurriculumDrafts.ts",
         "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
@@ -13761,23 +13777,24 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:460:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:494:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:668:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:669:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:670:35",
-        "frontend/src/components/continuity/MigrationReview.jsx:673:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:676:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:679:38",
-        "frontend/src/components/continuity/MigrationReview.jsx:682:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:685:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:688:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:691:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:692:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:695:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:698:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:701:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:704:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:481:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:518:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:706:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:707:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:708:35",
+        "frontend/src/components/continuity/MigrationReview.jsx:711:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:714:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:717:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:720:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:723:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:726:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:729:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:730:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:733:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:736:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:739:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:742:79",
+        "frontend/src/components/continuity/MigrationReview.jsx:745:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -15531,7 +15548,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 152,
+      "line": 168,
       "column": 3
     },
     {
@@ -15540,7 +15557,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 166,
+      "line": 182,
       "column": 3
     },
     {
@@ -15549,7 +15566,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 109,
+      "line": 110,
       "column": 3
     },
     {
@@ -15558,7 +15575,25 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 138,
+      "line": 139,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/classroom-submissions",
+      "controller": "LocalMigrationController",
+      "handler": "earlierSubmissions",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 154,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/migration/local/classroom-submissions/preview",
+      "controller": "LocalMigrationController",
+      "handler": "previewSubmissions",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 146,
       "column": 3
     },
     {
@@ -15567,7 +15602,7 @@
       "controller": "LocalMigrationController",
       "handler": "curriculumDrafts",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 49,
+      "line": 50,
       "column": 3
     },
     {
@@ -15576,7 +15611,7 @@
       "controller": "LocalMigrationController",
       "handler": "saveCurriculumDraft",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 56,
+      "line": 57,
       "column": 3
     },
     {
@@ -15585,7 +15620,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewMentorClassrooms",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 94,
+      "line": 95,
       "column": 3
     },
     {
@@ -15594,7 +15629,7 @@
       "controller": "LocalMigrationController",
       "handler": "mentorHistory",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 87,
+      "line": 88,
       "column": 3
     },
     {
@@ -15603,7 +15638,7 @@
       "controller": "LocalMigrationController",
       "handler": "mentorSettings",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 101,
+      "line": 102,
       "column": 3
     },
     {
@@ -15612,7 +15647,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewProjects",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 116,
+      "line": 117,
       "column": 3
     },
     {
@@ -15621,7 +15656,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 131,
+      "line": 132,
       "column": 3
     },
     {
@@ -15630,7 +15665,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 145,
+      "line": 161,
       "column": 3
     },
     {
@@ -15639,7 +15674,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageProfile",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 64,
+      "line": 65,
       "column": 3
     },
     {
@@ -15648,7 +15683,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageClassrooms",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 71,
+      "line": 72,
       "column": 3
     },
     {
@@ -15657,7 +15692,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageDraft",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 79,
+      "line": 80,
       "column": 3
     },
     {
@@ -15666,7 +15701,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 42,
+      "line": 43,
       "column": 3
     },
     {
@@ -15675,7 +15710,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 124,
+      "line": 125,
       "column": 3
     },
     {
@@ -19302,9 +19337,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:460:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:481:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 460,
+      "line": 481,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19335,8 +19370,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19346,9 +19383,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:494:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:518:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 494,
+      "line": 518,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19377,8 +19414,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19388,9 +19427,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:668:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:706:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 668,
+      "line": 706,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19419,8 +19458,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19430,9 +19471,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:669:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:707:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 669,
+      "line": 707,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19461,8 +19502,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19472,9 +19515,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:670:35",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:708:35",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 670,
+      "line": 708,
       "column": 35,
       "tag": "ProductAction",
       "events": [
@@ -19503,8 +19546,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19514,9 +19559,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:673:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:711:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 673,
+      "line": 711,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19545,8 +19590,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19556,9 +19603,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:676:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:714:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 676,
+      "line": 714,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19587,8 +19634,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19598,9 +19647,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:679:38",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:717:38",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 679,
+      "line": 717,
       "column": 38,
       "tag": "ProductAction",
       "events": [
@@ -19629,8 +19678,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19640,9 +19691,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:682:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:720:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 682,
+      "line": 720,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19671,8 +19722,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19682,9 +19735,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:685:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:723:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 685,
+      "line": 723,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19713,8 +19766,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19724,9 +19779,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:688:60",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:726:60",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 688,
+      "line": 726,
       "column": 60,
       "tag": "ProductAction",
       "events": [
@@ -19755,8 +19810,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19766,9 +19823,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:691:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:729:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 691,
+      "line": 729,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19797,8 +19854,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19808,9 +19867,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:692:75",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:730:75",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 692,
+      "line": 730,
       "column": 75,
       "tag": "ProductAction",
       "events": [
@@ -19839,8 +19898,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19850,9 +19911,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:695:42",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:733:42",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 695,
+      "line": 733,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -19881,8 +19942,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19892,9 +19955,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:698:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:736:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 698,
+      "line": 736,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19923,8 +19986,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19934,9 +19999,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:701:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:739:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 701,
+      "line": 739,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19965,8 +20030,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -19976,9 +20043,53 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:704:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:742:79",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 704,
+      "line": 742,
+      "column": 79,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadSubmissionBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "c0198734d6e73e037feb708db1cd7e349aa91c56c8fa065f11112e4e776472cc",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
+        "GET /api/account/migration/local/mentor-classroom-preview",
+        "POST /api/account/migration/local/stage-profile/classroom-preview",
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:745:92",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 745,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -20007,8 +20118,10 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/classroom-submissions/preview",
         "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
@@ -28295,9 +28408,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:56:20",
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "line": 49,
+      "line": 56,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -28330,9 +28443,73 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:86:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "line": 76,
+      "line": 86,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => downloadText('visionary-earlier-classroom-submission.json', JSON.stringify({ ...snapshot, title: item.title }, null, 2), 'application/json')}"
+        }
+      ],
+      "calls": [
+        "JSON.stringify",
+        "downloadText"
+      ],
+      "disabled": null,
+      "declarationSha256": "ea381e43c6d21bec47e4b6452d10305b163409f2f19e8b7e52f419836c360388",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:9",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 94,
+      "column": 9,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:129:57",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 129,
       "column": 57,
       "tag": "textarea",
       "events": [],
@@ -28358,9 +28535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:131:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "line": 78,
+      "line": 131,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -28394,9 +28571,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:147:15",
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "line": 94,
+      "line": 147,
       "column": 15,
       "tag": "summary",
       "events": [],
@@ -28422,9 +28599,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:154:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "line": 101,
+      "line": 154,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -59872,9 +60049,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:124:37",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:125:37",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 124,
+      "line": 125,
       "column": 37,
       "tag": "ProductAction",
       "events": [
@@ -59917,9 +60094,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:127:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:128:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 127,
+      "line": 128,
       "column": 11,
       "tag": "ClassroomRoom",
       "events": [
@@ -59962,9 +60139,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:133:27",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:134:27",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 133,
+      "line": 134,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -60007,9 +60184,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:176:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 176,
+      "line": 178,
       "column": 5,
       "tag": "form",
       "events": [
@@ -60052,9 +60229,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:179:33",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:181:33",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 179,
+      "line": 181,
       "column": 33,
       "tag": "input",
       "events": [
@@ -60099,9 +60276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:181:41",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:183:41",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 181,
+      "line": 183,
       "column": 41,
       "tag": "input",
       "events": [
@@ -60146,9 +60323,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:183:39",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:185:39",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 183,
+      "line": 185,
       "column": 39,
       "tag": "input",
       "events": [
@@ -60193,9 +60370,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:192:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:194:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 192,
+      "line": 194,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -60233,9 +60410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:196:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:198:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 196,
+      "line": 198,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -60278,9 +60455,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:214:10",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:216:10",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 214,
+      "line": 216,
       "column": 10,
       "tag": "form",
       "events": [
@@ -60323,9 +60500,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:216:35",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:218:35",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 216,
+      "line": 218,
       "column": 35,
       "tag": "input",
       "events": [
@@ -60370,9 +60547,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:239:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:241:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 239,
+      "line": 241,
       "column": 5,
       "tag": "ClassroomSubmissionPanel",
       "events": [
@@ -60415,9 +60592,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:244:7",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:246:7",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 244,
+      "line": 246,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -60460,9 +60637,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:249:21",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:251:21",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 249,
+      "line": 251,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -60500,9 +60677,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:254:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:256:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 254,
+      "line": 256,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -60540,9 +60717,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:258:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:260:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 258,
+      "line": 260,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -60580,9 +60757,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:260:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:262:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 260,
+      "line": 262,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -60621,9 +60798,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:266:27",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:268:27",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 266,
+      "line": 268,
       "column": 27,
       "tag": "Link",
       "events": [],
@@ -60661,9 +60838,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:276:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:278:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 276,
+      "line": 278,
       "column": 11,
       "tag": "PublishedClasswork",
       "events": [
@@ -60706,9 +60883,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:305:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:307:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 305,
+      "line": 307,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -60746,9 +60923,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:315:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:317:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 315,
+      "line": 317,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -60791,9 +60968,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:354:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:356:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 354,
+      "line": 356,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -60838,9 +61015,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:355:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:357:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 355,
+      "line": 357,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -60885,9 +61062,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:358:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:360:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 358,
+      "line": 360,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -60932,9 +61109,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:362:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:364:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 362,
+      "line": 364,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -70330,7 +70507,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "e55939fdab65c6b77b3f007ab3d99999f4d92391733aff08612ed79e8b1ed6b5"
+      "sourceSha256": "890607bc6735207379fe522bf681bdc9aacfc88b6b87336cd76bda432f32a104"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -70430,7 +70607,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-      "sourceSha256": "231a8bef81826183c935ccd5a1cb92dd2af2799a42b286f622701336b8483452"
+      "sourceSha256": "32354515a7165864a76b2eec613583a5f09354d34e53560f2350d5863de4bc00"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
@@ -71170,7 +71347,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "49705210ab8e0efb858c3d07df618f9f99f9aa1cb80c060ba993069d13fb7b75"
+      "sourceSha256": "f9f15e41db73af773cd9f9ef08afa147546f415acc62d5f9c89846e36e075ab8"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -71642,7 +71819,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "sourceSha256": "e2f9ea763bc7c44cb7c9cfb643ff71290e559522470afd0fbe2ab811ba5f5275"
+      "sourceSha256": "f9b230d5f9361714e75394d30660d9dbab65cb76824a0574e296de967321955a"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
@@ -71925,6 +72102,10 @@
       "sourceSha256": "07966e2b9d4fd1a129a136cc6860a1311448f0d32e460b10d18a20c40947aacf"
     },
     {
+      "file": "frontend/src/services/legacyClassroomSubmissions.ts",
+      "sourceSha256": "a8e420402837f78ac35030015cb36eda8f89df288b5cf33e807b0e0696489d7d"
+    },
+    {
       "file": "frontend/src/services/legacyCurriculumDrafts.ts",
       "sourceSha256": "2eec3952f9b5bda8100a8adb42fd446ec5ececb386ecda14ede46abf369b250c"
     },
@@ -71934,7 +72115,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "e67fb7ab253030d98ded1ab10e76da4b4f02036d7d8f0159a332024c3daee63f"
+      "sourceSha256": "ee3895a1bc86f0292a08b0a662041286299b6ab81327f3a9313c5146d22bb6d6"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -71958,11 +72139,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "aad4ae135d2db865177a845ec5fc7c7aa338d2ee4ae61c47d7366bf8f2e604e8"
+      "sourceSha256": "e9e008043797c9e548922ae276ee9fb2ed3bd01a540de2f893573f12484daf2d"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "7149df2439f3a8b3cd051cad36445c1253765ef5476231f5917eaebf250cfc2e"
+      "sourceSha256": "4ba30783c0a0648f0aca04549c0eef65ce9bf4f9739413a5d0a111ca44c8178d"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -72184,7 +72365,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "60a7410fad1ef8c477a94d5cd19639f8c1874bc85ce5a3453f39c99802364bef"
+      "sourceSha256": "792e357aa9a09b8080f9439ab81e3715e08a657b9be9ff600c1321641dca157c"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -74160,8 +74341,10 @@
           "GET /api/account/migration/local/classroom-preview",
           "GET /api/account/migration/local/teacher-review-preview",
           "GET /api/account/migration/local/classroom-studies",
+          "GET /api/account/migration/local/classroom-submissions",
           "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
+          "POST /api/account/migration/local/classroom-submissions/preview",
           "GET /api/account/migration/local/mentor-classroom-preview",
           "POST /api/account/migration/local/stage-profile/classroom-preview",
           "GET /api/account/migration/local/curriculum-drafts",
@@ -75332,9 +75515,12 @@
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
           "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
           "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
-          "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx"
+          "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
+          "frontend/src/services/legacyClassroomSubmissions.ts",
+          "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+          "frontend/src/pages/dashboard/AccountClassroom.jsx"
         ],
-        "reason": "Moves eligible work and earlier organization seat requests after owner review. Earlier Build projects open with their saved text history. Earlier Classroom study keeps its edition and earlier promotions require a current class match. Guide records require owner permission. Edited curriculum outlines open in private Learn drafts. Owning services verify records before cleanup.",
+        "reason": "Moves eligible work and earlier organization seat requests after owner review. Earlier Build projects open with their saved text history. Earlier Classroom study and submissions keep their edition and assignment evidence, and earlier promotions require a current class match. Guide records require owner permission. Edited curriculum outlines open in private Learn drafts. Owning services verify records before cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -75345,8 +75531,10 @@
           "GET /api/account/migration/local/teacher-review-preview",
           "GET /api/account/migration/local/project-preview",
           "GET /api/account/migration/local/classroom-studies",
+          "GET /api/account/migration/local/classroom-submissions",
           "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
+          "POST /api/account/migration/local/classroom-submissions/preview",
           "GET /api/account/migration/local/stage-profile",
           "POST /api/account/migration/local/stage-profile/draft",
           "POST /api/account/migration/local/stage-profile/classroom-preview",
@@ -76300,12 +76488,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 271,
-    "controlDeclarations": 1438,
-    "routeReachableDeclarations": 1388,
+    "registeredEndpoints": 273,
+    "controlDeclarations": 1441,
+    "routeReachableDeclarations": 1391,
     "controlFiles": 205,
     "states": {
-      "connected": 1309,
+      "connected": 1312,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 53
