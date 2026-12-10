@@ -216,8 +216,8 @@ async function verifyRole(owner, outsider) {
   assert.equal((await request(owner, apiPath + '/goals?direction=' + id)).directions.selected.data.outcome, revised);
   await request(outsider, otherPath + '/goals?direction=' + id, undefined, 404);
   await request(outsider, apiPath + '/goals?direction=' + id, undefined, 404);
-  await request(owner, apiPath + '/directions/' + id, { commandId: randomUUID(), expectedRevision: 1,
-    data: previous.directions.selected.data }, 409);
+  await request(owner, apiPath + '/directions/' + id, { version: 1, commandId: randomUUID(), expectedRevision: 1,
+    ...(teaching && { goalKind: 'teaching' }), data: previous.directions.selected.data }, 409);
   await phone.page.screenshot({ path: join(evidence, role + '.png'), animations: 'disabled' });
 
   await category.fill(teaching ? 'Formative assessment' : 'Data communication');

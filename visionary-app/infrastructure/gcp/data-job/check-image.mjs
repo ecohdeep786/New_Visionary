@@ -165,6 +165,8 @@ try{
   assert.match(transferKinds, /'stageRecords'/);
   assert.match(transferKinds, /'mentorRecords'/);
   assert.match(transferKinds, /'curriculumDrafts'/);
+  assert.match(transferKinds, /'careerDirections'/);
+  assert.match(psql('visionary_product_image', "SELECT to_regclass('product.career_direction_drafts');"), /product\.career_direction_drafts/);
   assert.match(psql('visionary_product_image', "SELECT to_regclass('product.curriculum_drafts');"), /product\.curriculum_drafts/);
   assert.match(psql('visionary_product_image', "SELECT to_regclass('product.classwork_response_drafts');"), /product\.classwork_response_drafts/);
   assert.match(psql('visionary_product_image', "SELECT to_regclass('product.plan_deferrals');"), /product\.plan_deferrals/);
