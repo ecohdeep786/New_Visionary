@@ -5847,8 +5847,9 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6399,8 +6400,9 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6754,8 +6756,9 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -31577,9 +31580,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
+      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "line": 41,
+      "line": 43,
       "column": 9,
       "tag": "input",
       "events": [
@@ -31612,9 +31615,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
+      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "line": 82,
+      "line": 88,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -31628,6 +31631,39 @@
       ],
       "disabled": null,
       "declarationSha256": "ef5b0897827854fb518e6eca9118d5a00851d9b20d34bb4895fd5e71d3844c82",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Opens confirmed curriculum drafts in their owner's personal workspace and saves labels with a checked revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/curriculum-drafts/labels"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
+      "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
+      "line": 94,
+      "column": 37,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{refresh}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "bef548d5f74fcd5f2da9cbc9c1ce7252a3e48c15a796185a50724951f30646b6",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -69700,7 +69736,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "sourceSha256": "35596ff158c11e556d518788d97df51ec462e259c8436d7ead7cd2fe5c4d62d9"
+      "sourceSha256": "1a1ccdf01efd8fd9a603e14f4d5e88e37e440cc0e43e4811472bbb17362399b9"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
@@ -70620,7 +70656,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "c31feebc1b45637a8c8b5d469bc708a657009c394e9f3fa4497149a49fb4a706"
+      "sourceSha256": "65beaad4221bdce3d9aab26a42c429b70a2ed26d5dad6ee86898e9c8af9748b2"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -75538,11 +75574,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 268,
-    "controlDeclarations": 1423,
-    "routeReachableDeclarations": 1370,
+    "controlDeclarations": 1424,
+    "routeReachableDeclarations": 1371,
     "controlFiles": 205,
     "states": {
-      "connected": 1291,
+      "connected": 1292,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56

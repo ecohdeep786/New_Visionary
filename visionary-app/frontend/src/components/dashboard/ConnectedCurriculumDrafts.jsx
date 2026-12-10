@@ -6,6 +6,8 @@ import { classroomCopy } from '@/lib/classroomCopy';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { useAuth } from '@/lib/AuthContext';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
+import { useQueryReconnect } from '@/hooks/useQueryReconnect';
+import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { curriculumDraftLink, localMigrationClient } from '@/services/localMigrationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
@@ -60,13 +62,17 @@ export default function ConnectedCurriculumDrafts({ workspaceId, selection, loca
   const initial = preload?.workspaceId === workspaceId && preload?.draft === draft && preload?.after === after ? preload : undefined;
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.curriculumDrafts(selection, signal),
     initialData: initial?.data,
-    enabled: Boolean(workspaceId) && !invalid, retry: false, staleTime: 5_000, refetchOnWindowFocus: 'always' });
+    enabled: Boolean(workspaceId) && !invalid, retry: false, staleTime: 5_000,
+    refetchOnWindowFocus: 'always', refetchOnReconnect: !draft });
+  const { offline, rechecking, refresh } = useQueryReconnect(query.refetch, Boolean(workspaceId && draft) && !invalid, JSON.stringify(key));
   const reload = useCallback(async () => {
     const data = await client.curriculumDrafts({ draft, after });
     cache.setQueryData(key, data);
     return data;
   }, [client, cache, key, draft, after]);
-  const unavailable = !workspaceId || invalid || query.error?.status === 404 || initial?.unavailable && !query.data;
+  const unavailable = !workspaceId || invalid || [401, 403, 404].includes(query.error?.status) || initial?.unavailable && !query.data;
+  const writeStatus = offline ? 'offline' : query.error && !query.isFetching ? 'retry'
+    : rechecking || query.error ? 'checking' : 'ready';
 
   return <div className="v-page settings-page" lang={locale}>
     <header className="settings-heading">
@@ -81,7 +87,14 @@ export default function ConnectedCurriculumDrafts({ workspaceId, selection, loca
         <p>{t('Earlier curriculum drafts could not be loaded.')}</p>
         <ProductAction onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
       </div> : <p role="status">{t('Loading earlier curriculum drafts…')}</p>)}
-    {!unavailable && query.data?.draft && <OutlineEditor key={query.data.draft.id} draft={query.data.draft} client={client} reload={reload} locale={locale} />}
+    {!unavailable && query.data?.draft && <WorkspaceWriteContext.Provider value={writeStatus}>
+      {writeStatus !== 'ready' && <div role="status">
+        <p>{t(writeStatus === 'offline' ? 'Reconnect to save changes to this draft.' : writeStatus === 'retry' ?
+          'The saved draft could not be checked.' : 'Checking your saved draft…')}</p>
+        {writeStatus === 'retry' && <ProductAction onClick={refresh}>{t('Try again')}</ProductAction>}
+      </div>}
+      <OutlineEditor key={query.data.draft.id} draft={query.data.draft} client={client} reload={reload} locale={locale} />
+    </WorkspaceWriteContext.Provider>}
     {!unavailable && query.data?.items && <section className="settings-group" aria-label={t('Earlier curriculum drafts')}>
       {query.data.items.length ? <ul className="grid gap-3">
         {query.data.items.map(item => <li key={item.id} className="break-words">

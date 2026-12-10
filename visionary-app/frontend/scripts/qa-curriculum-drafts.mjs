@@ -17,7 +17,8 @@ const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
 assert.ok(databaseUrl, 'Use the disposable PostgreSQL test database.');
 const workDir = await mkdtemp(join(tmpdir(), 'visionary-curriculum-drafts-'));
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-const proof = { commit, environment: 'Compiled SSR, disposable PostgreSQL and Firebase emulators', passed: false, steps: [] };
+const proof = { commit, environment: 'Compiled SSR, disposable PostgreSQL and Firebase emulators',
+  browser: 'Microsoft Edge with independent sign-ins, returning viewport 390 × 844', passed: false, steps: [] };
 const note = text => { proof.steps.push(text); console.log(text); };
 const listeners = await Promise.all(Array.from({ length: 5 }, async () => {
   const listener = createServer();
@@ -179,9 +180,32 @@ try {
   assert.match(html, /official:coordinate-geometry/);
   assert.doesNotMatch(html, /Bundled sample cache|Other local owner|Teacher-owned outline/);
   await returned.page.goto(base + path);
-  const saved = returned.page.waitForResponse(response => response.url().endsWith('/curriculum-drafts/labels'));
-  await returned.page.getByRole('textbox', { name: 'Chapter name', exact: true }).fill('Geometry models and scale');
-  const response = await saved;
+  const title = returned.page.getByRole('textbox', { name: 'Chapter name', exact: true });
+  await title.and(returned.page.locator('input:enabled')).waitFor();
+  await returned.page.clock.install();
+  await returned.page.clock.pauseAt(await returned.page.evaluate(() => Date.now() + 100));
+  await title.fill('Geometry models and scale');
+  await returned.page.context().setOffline(true);
+  await returned.page.clock.resume();
+  await returned.page.getByText('Reconnect to save changes to this draft.', { exact: true }).waitFor();
+  assert.equal(await title.isEnabled(), false);
+  assert.equal(await title.inputValue(), 'Geometry models and scale');
+  assert.equal((await call(student, url(student, draft.id))).draft.revision, 1);
+  const outlineRead = url => url.pathname === curriculum;
+  const failedRead = route => route.fulfill({ status: 503, json: { message: 'Temporary draft read failure' } });
+  await returned.page.route(outlineRead, failedRead);
+  try {
+    await returned.page.context().setOffline(false);
+    await returned.page.getByText('The saved draft could not be checked.', { exact: true }).waitFor();
+    assert.equal(await title.isEnabled(), false);
+    assert.equal(await title.inputValue(), 'Geometry models and scale');
+  } finally {
+    await returned.page.unroute(outlineRead, failedRead);
+  }
+  const [response] = await Promise.all([
+    returned.page.waitForResponse(response => response.url().endsWith('/curriculum-drafts/labels')),
+    button(returned.page, 'Try again').click(),
+  ]);
   const result = await response.json();
   assert.equal(response.status(), 200, result.message);
   const command = response.request().postDataJSON();
@@ -191,8 +215,11 @@ try {
   await call(student, curriculum + '/labels', { ...command, commandId: randomUUID() }, 409);
   await returned.page.getByText('Saved to your account', { exact: true }).waitFor();
   assert.equal((await call(student, url(student, draft.id))).draft.labels.chapter, 'Geometry models and scale');
+  proof.draft = { importedRevision: draft.revision, savedRevision: result.draft.revision,
+    documentRequestId: document.headers()['x-request-id'], batchRequestId: batch.headers()['x-request-id'],
+    saveRequestId: response.headers()['x-request-id'] };
   await returned.page.screenshot({ path: join(workDir, 'earlier-curriculum-phone.png') });
-  note('A fresh sign-in rendered the exact title in the initial document. The revised title synced to the earlier sign-in. A stale command and a changed replay were declined.');
+  note('A fresh sign-in rendered the exact title in the initial document. An interrupted connection and failed reconnect read kept the edit visible and paused changes. After a confirmed retry the revised title synced to the earlier sign-in. A stale command and a changed replay were declined.');
 
   const teacherBackup = JSON.stringify({ version: 1, spaces: { [source(teacher)]: { graphs: [sample], aliases: {}, gaps: [] } } });
   await seed(teacher, teacherBackup, [teacher]);
