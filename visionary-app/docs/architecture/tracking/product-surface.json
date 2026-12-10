@@ -5847,8 +5847,8 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:39:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:80:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6399,8 +6399,8 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:39:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:80:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6754,8 +6754,8 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:39:9",
-        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:80:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
+        "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -31577,9 +31577,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:39:9",
+      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:41:9",
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "line": 39,
+      "line": 41,
       "column": 9,
       "tag": "input",
       "events": [
@@ -31612,9 +31612,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:80:9",
+      "id": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:82:9",
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "line": 80,
+      "line": 82,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -69700,7 +69700,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-      "sourceSha256": "bddbfcd0e9af6895a8af12371b510f6c9592e888e205e063c150d9b072fb4fa2"
+      "sourceSha256": "35596ff158c11e556d518788d97df51ec462e259c8436d7ead7cd2fe5c4d62d9"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",

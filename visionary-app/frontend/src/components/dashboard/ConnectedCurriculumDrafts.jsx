@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createAuthTransport } from '@/api/firebase/authTransport';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -20,6 +20,8 @@ const context = (selection) => [selection.board, selection.classLevel].join(' ·
 
 function OutlineEditor({ draft, client, reload, locale }) {
   const t = key => deviceTransferCopy(locale, key);
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => { setInteractive(true); }, []);
   const read = useCallback(async () => {
     const { draft: latest } = await reload();
     return { value: latest.labels, revision: latest.revision };
@@ -33,7 +35,7 @@ function OutlineEditor({ draft, client, reload, locale }) {
   return <section aria-labelledby="curriculum-outline-title" className="settings-group">
     <h2 className="settings-section-title" id="curriculum-outline-title">{draft.selection.subject}</h2>
     <p className="v-muted">{context(draft.selection)}</p>
-    <fieldset disabled={editor.readOnly} className="grid gap-3 mt-3">
+    <fieldset disabled={!interactive || editor.readOnly} className="grid gap-3 mt-3">
       {labels.map(([key, label]) => <label key={key} className="grid gap-1 settings-field-label">
         {t(label)}
         <input className="v-field settings-field" maxLength={120} value={editor.value[key]} required
