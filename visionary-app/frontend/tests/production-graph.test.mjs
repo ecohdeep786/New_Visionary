@@ -100,6 +100,7 @@ test("authenticated role routes use the server shell in development and producti
     assert.ok(routes.includes('path="'+path+'" element={<'+component+' '), path);
   }
   assert.doesNotMatch(routes, /import\.meta\.env|Preview|base44|workspaceService/);
-  assert.match(shell, /permitted \? <Outlet key=\{active.id\}/);
+  assert.match(shell, /const roomKey = matchPath\('\/dashboard\/workspaces', location.pathname\) \? 'workspaces:' \+ user\?\.id : active\?\.id/);
+  assert.match(shell, /permitted \? <Outlet key=\{roomKey\}/);
   assert.match(shell, /status === 'unavailable'[\s\S]+return unavailable\(error, connected.retry\)/);
 });
