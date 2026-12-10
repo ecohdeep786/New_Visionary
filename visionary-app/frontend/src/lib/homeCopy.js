@@ -103,6 +103,7 @@ const rows = [
   ['This is the starting subject you selected during setup, not an assessment of what you know.','यह सेटअप में चुना विषय है, आपके ज्ञान का आकलन नहीं।','এটি সেটআপে নির্বাচিত শুরুর বিষয়, আপনার জ্ঞানের মূল্যায়ন নয়।'],
   ['Your onboarding preference','सेटअप में आपकी पसंद','সেটআপে আপনার পছন্দ'],
   ['Today’s plan','आज की योजना','আজকের পরিকল্পনা'],
+  ['Removed from today’s plan','आज की योजना से हटाया गया','আজকের পরিকল্পনা থেকে সরানো হয়েছে'],
   ['Prepare your next lesson','अगला पाठ तैयार करें','পরের পাঠ প্রস্তুত করুন'],
   ['Continue preparing {title}','{title} की तैयारी जारी रखें','{title}-এর প্রস্তুতি চালিয়ে যান'],
   ['Review the objective, explanation and checks before sharing with a class.','कक्षा से साझा करने से पहले उद्देश्य, व्याख्या और जाँच की समीक्षा करें।','ক্লাসে ভাগ করার আগে উদ্দেশ্য, ব্যাখ্যা ও যাচাই পর্যালোচনা করুন।'],

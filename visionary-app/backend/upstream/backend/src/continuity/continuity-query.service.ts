@@ -13,6 +13,7 @@ import { GuardianService } from '../guardian/guardian.service';
 import { guardianActor } from '../guardian/guardian.contract';
 import { OrganizationHomeService } from '../organization/organization-home.service';
 import { projectRunPosition } from './activity.contract';
+import { type DeferPlanCommand, planDay, PlanDeferralsService, planStepKey } from './plan-deferrals.service';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -40,7 +41,7 @@ export class ContinuityQueryService {
     private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService,
     private readonly activities: ActivityService, private readonly guide: GuideService, private readonly classroom: ClassroomHomeService,
     private readonly career: CareerService, private readonly guardian: GuardianService,
-    private readonly organization: OrganizationHomeService) {}
+    private readonly organization: OrganizationHomeService, private readonly deferrals: PlanDeferralsService) {}
 
   async next(uid: string, workspaceId: string, options: HomeOptions) {
     const scope = await this.access.currentScope(uid, workspaceId);
@@ -124,8 +125,21 @@ export class ContinuityQueryService {
       }
     }
     const latest = recent.filter(value => value !== null).sort(recentOrder)[0];
-    const queue = classroom?.queue ?? [];
-    const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(personalLessons?.due ?? null, 'PRACTICE', personalWorkspace)
+    const day = planDay();
+    const deferred = personalWorkspace && this.planDeferralsEnabled(options)
+      ? await this.deferrals.read({ uid, workspaceId: personalWorkspace }, day) : null;
+    const personalPlan = Boolean(deferred && personalWorkspace === workspaceId);
+    const queue = (classroom?.queue ?? []).flatMap(item => {
+      if (!personalPlan || item.kind !== 'CLASSROOM_ASSIGNMENT') return [item];
+      const stepKey = 'classwork:' + item.assignmentId;
+      return deferred?.has(stepKey) ? [] : [{ ...item, reminder: { day, stepKey } }];
+    });
+    const due = personalLessons?.due ?? null;
+    const dueKey = due ? 'review:' + due.session.concept.conceptId : '';
+    const review = deferred?.has(dueKey) ? null : lessonAction(due, 'PRACTICE', personalWorkspace);
+    const practice = review && personalPlan && planStepKey.test(dueKey)
+      ? { ...review, reminder: { day, stepKey: dueKey } } : review;
+    const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? practice
       ?? queue.find(item => item.kind === 'CLASSROOM_ASSIGNMENT' && item.dueSoon)
       ?? await this.startingPoint(uid, workspaceId, personalWorkspace, options.identity);
     if ('targetWorkspaceId' in next && next.targetWorkspaceId) {
@@ -140,6 +154,18 @@ export class ContinuityQueryService {
     await confirmScope();
     const secondary = queue.filter(item => item.route !== next.route).slice(0, 4);
     return { ...base, next, secondary, teaching: classroom?.teaching ?? null, ...(career && !career.targetWorkspaceId && { career }) };
+  }
+
+  planDeferralsEnabled(options: Pick<HomeOptions, 'identity'>) {
+    return this.config.get('DATA_PLAN_DEFERRALS_ENABLED') === 'true' &&
+      (options.identity === 'student' || options.identity === 'professional');
+  }
+
+  async deferReminder(uid: string, workspaceId: string, options: HomeOptions, command: DeferPlanCommand) {
+    const result = await this.next(uid, workspaceId, options);
+    const eligible = [result.next, ...result.secondary].some(item =>
+      'reminder' in item && item.reminder?.day === command.day && item.reminder.stepKey === command.stepKey);
+    return this.deferrals.defer({ uid, workspaceId }, command, eligible);
   }
 
   private async startingPoint(uid: string, workspaceId: string, personalWorkspace: string | null, identity?: string) {

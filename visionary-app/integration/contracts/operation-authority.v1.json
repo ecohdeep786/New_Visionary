@@ -1037,6 +1037,21 @@
       ],
       "state": "observed"
     },
+    "planDeferralWrite": {
+      "actor": "Verified learner session and expected account with exact Origin, CSRF and an account write budget",
+      "workspace": "Current personal workspace ownership and tombstone checks bracket the SQL command",
+      "object": "The day and reminder are checked against the current Home recommendation. The exact command receipt and immutable deferral commit together",
+      "source": "Daily practice and classwork reminders reference only work already available to the learner",
+      "consent": "Removing a reminder affects the current UTC plan. Ownership and saved activity are preserved",
+      "stores": [
+        "continuity",
+        "learning",
+        "classroom",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded account read budget",
       "workspace": "Checks current membership before and after ranking. Verifies access to the selected workspace. Family requires active consent and a verified personal workspace. Organization requires current owner or administrator membership and approval",
@@ -2921,6 +2936,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/continuity/deferrals",
+      "profile": "planDeferralWrite",
+      "controller": "ContinuityQueryController",
+      "sourceFile": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
       "profile": "verifiedGuardian",
       "controller": "GuardianController",
@@ -4592,7 +4614,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "6d53f46d54b373a36cc23649f02c7fe7d2a1d60629808c5b8689a067be459d6b"
+      "sha256Lf": "3ec1ffec5c802969670a691026ae02269bf6bab8722942cc52b0e5df62fc24b7"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
@@ -4604,7 +4626,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "115401cac8dc285774fbbf3ec3b83123ae759df936cabfd2a54a3ba0786c5884"
+      "sha256Lf": "c280f2c0d943d4d21c64d4f9affbf11533277d4059eaecc8fc2925d50b2b57b3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -4652,7 +4674,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "37833efc136f078b8275587e981c1e901d4d0810ee9587ccd7998241eb558c5e"
+      "sha256Lf": "0edc56cb71187a7ac7f1529351160de389cc368cc901a570ad5d4163299b31b7"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4664,7 +4686,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "d08e87dd3fd372e1ce0ce4e56a913017e5267cb2fa81739d783e682d8bfcc6cc"
+      "sha256Lf": "c60e38c9396392570892312b4fd9f9f8015c4af46e53a00c7f47206d9139c8f0"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -4688,11 +4710,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "a9d5f2e0d82b905cb9b4ce2379733edfb97cc1c0257d53f91a909e9cd32860d6"
+      "sha256Lf": "7a92186438ed346596a1a20f83f3ad06800cb83809a51c4a0daede0d883c5154"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "398708d67eaf08e717f0c60962d41df23bdd0bf19a0aae1c37c1a0c7da9d945e"
+      "sha256Lf": "2513a77713df4e8a0e9e9cdf8a25f7c94279f78dac80e8f562e1754409b4e4af"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -5312,7 +5334,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "37833efc136f078b8275587e981c1e901d4d0810ee9587ccd7998241eb558c5e"
+      "sha256Lf": "0edc56cb71187a7ac7f1529351160de389cc368cc901a570ad5d4163299b31b7"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -5320,11 +5342,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "b51da9cf64820b89ab9d2f874e51b69c29a7791f69d603406da38dac3d7dd4d8"
+      "sha256Lf": "b7c7b8e7be7511987782d117de3a6b29a9107e4a9e55f213475d99e9e439f30c"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "a3af70c52066366486396df3d5a1d39f4c5378817437210f75a33521a108ceca"
+      "sha256Lf": "0e6beac041a04e29469fafe57c78d077e33204aedb2959848602aa3b7d0555fc"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

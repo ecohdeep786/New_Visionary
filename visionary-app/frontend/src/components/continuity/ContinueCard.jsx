@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { onlineManager } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import SpotIllustration from '@/components/landing/SpotIllustration';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
+import RequestReference from '@/components/ui/RequestReference';
+import { useCareerAction } from '@/hooks/useCareerAction';
+import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
 import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { classroomHomeKinds } from '@/services/continuityClient';
@@ -33,7 +37,11 @@ const classroomLabel = action => ({
   CLASSROOM_ASSIGNMENT: 'View assignment',
 }[action.kind]);
 
-function ClassroomQueue({ action, role, locale }) {
+const listenOnline = listener => onlineManager.subscribe(listener);
+const isOnline = () => onlineManager.isOnline();
+const onlineOnServer = () => true;
+
+function ClassroomQueue({ action, role, locale, defer, deferralDisabled }) {
   const t = classroomCopy(locale);
   const links = roleMentorCopy(locale);
   const teaching = action.teaching;
@@ -63,6 +71,9 @@ function ClassroomQueue({ action, role, locale }) {
             <ArrowRight size={18} aria-hidden="true" />
           </span>
         </Link>
+        {item.reminder && <ProductAction variant="quiet" className="mt-1" disabled={deferralDisabled}
+          aria-label={currentPlanDeferralLabel(locale) + ' · ' + item.title}
+          onClick={() => defer(item.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>}
       </li>)}
     </ul>}
     {role === 'teacher' && <div className="v-home-actions">
@@ -101,6 +112,10 @@ export default function ContinueCard({ role, locale, priority, recommendation })
   const { workspaces, selectWorkspace } = useConnectedWorkspace();
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState(false);
+  const [unconfirmedReminder, setUnconfirmedReminder] = useState(null);
+  const [reminderSaved, setReminderSaved] = useState(false);
+  const deferral = useCareerAction();
+  const online = useSyncExternalStore(listenOnline, isOnline, onlineOnServer);
   const t = connectedSurfaceCopy(locale);
   const copy = homeCopy(locale);
   const classes = classroomCopy(locale);
@@ -154,6 +169,26 @@ export default function ContinueCard({ role, locale, priority, recommendation })
       : curriculum('Your place is saved to your account.');
   const when = action?.updatedAt && <time dateTime={action.updatedAt}>{date.format(new Date(action.updatedAt))}</time>;
 
+  function defer(reminder) {
+    if (!isOnline() || deferral.pending) return;
+    setReminderSaved(false);
+    setUnconfirmedReminder(reminder);
+    void deferral.run(reminder.day + ':' + reminder.stepKey, async commandId => {
+      try {
+        await recommendation.deferReminder(reminder, commandId);
+        setReminderSaved(true);
+        setUnconfirmedReminder(null);
+      } catch (error) {
+        if ([400, 401, 403, 404, 409].includes(error?.status)) {
+          setUnconfirmedReminder(null);
+          void recommendation.refetch();
+        }
+        throw error;
+      }
+    });
+  }
+
+  const deferralDisabled = !online || Boolean(unconfirmedReminder);
   async function openInWorkspace() {
     const from = window.location.href;
     setSwitching(true);
@@ -193,6 +228,8 @@ export default function ContinueCard({ role, locale, priority, recommendation })
               {primaryLabel}<ArrowRight size={18} aria-hidden="true" />
             </ProductAction>
             {!workspaceStart && (!firstStep || roleStart) && <Link className="v-home-secondary" to={alternative.path}>{alternative.label}</Link>}
+            {action.reminder && <ProductAction variant="quiet" disabled={deferralDisabled}
+              onClick={() => defer(action.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>}
           </div>
           {switchError && <p role="alert" className="v-muted">{classes('Your saved workspace could not be opened.')}</p>}
           {reason && !action.queued && ((report || organizationDraft) ?
@@ -204,7 +241,14 @@ export default function ContinueCard({ role, locale, priority, recommendation })
       </div>
       <SpotIllustration subject={homeArt[role] ?? 'learn'} className="v-home-priority-art" />
     </ProductPanel>
-    {action && <ClassroomQueue action={action} role={role} locale={locale} />}
+    {reminderSaved && <p role="status" className="v-muted">{copy('Removed from today’s plan')}</p>}
+    {deferral.notice && <div role="alert" className="v-muted">
+      <p>{career(deferral.notice)}</p>
+      <RequestReference id={deferral.requestId} locale={locale} />
+      {unconfirmedReminder && <ProductAction disabled={!online} busy={deferral.pending}
+        onClick={() => defer(unconfirmedReminder)}>{t('Try again')}</ProductAction>}
+    </div>}
+    {action && <ClassroomQueue action={action} role={role} locale={locale} defer={defer} deferralDisabled={deferralDisabled} />}
     {action?.organization && <OrganizationSummary summary={action.organization} copy={copy} locale={locale} />}
     {action?.career && action.kind !== 'CAREER' && <ProductPanel className="v-home-module grid gap-2">
       <h2 className="text-lg font-semibold">{action.career.title}</h2>

@@ -472,6 +472,7 @@ model Person {
   guideConversations GuideConversation[]
   guideWorkspaceViews GuideWorkspaceView[]
   preferences AccountPreference?
+  planDeferrals PlanDeferral[]
   localMigrations LocalMigration[]
   activities Activity[]
   libraryReadingPositions LibraryReadingPosition[]
@@ -504,6 +505,7 @@ model Person {
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
   resources Resource[]
+  planDeferrals PlanDeferral[]
   earlierSeatRequests EarlierBillingSeatRequest[]
   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
   organizationCohorts OrganizationCohort[]
@@ -543,6 +545,19 @@ model Workspace {
   @@index([uid])
 
   @@map("workspaces")
+}
+
+model PlanDeferral {
+  id          String    @id @db.Uuid
+  uid         String
+  workspaceId String    @map("workspace_id")
+  day         DateTime  @db.Date
+  stepKey     String    @map("step_key")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
+
+  @@unique([uid, workspaceId, day, stepKey])
+  @@map("plan_deferrals")
 }
 
 model AccountPreference {

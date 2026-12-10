@@ -13,6 +13,7 @@ const sessionReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3
 const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validText = (value, maximum) => typeof value === 'string' && value.length <= maximum && value.trim().length > 0;
+const planKey = /^(classwork|review):[A-Za-z0-9:._~-]{1,600}$/;
 const unconfirmed = () => Object.assign(new Error('Your next activity could not be confirmed.'), { status: 503 });
 export const classroomHomeKinds = Object.freeze(['CLASSWORK', 'CLASSROOM_PREPARATION', 'CLASSROOM_REVIEW', 'CLASSROOM_ASSIGNMENT', 'TEACHING_PREPARATION']);
 const startRoutes = {
@@ -121,12 +122,23 @@ function confirmedAction(action, scope) {
   throw unconfirmed();
 }
 
+function withReminder(original, action, scope) {
+  const reminder = original.reminder;
+  if (reminder === undefined) return action;
+  const { kind, activityId, targetWorkspaceId } = original;
+  if (!['student', 'professional'].includes(scope.identity) || targetWorkspaceId || !reminder ||
+      !calendarDueDate(reminder.day) || typeof reminder.stepKey !== 'string' || !planKey.test(reminder.stepKey) ||
+      (kind === 'CLASSROOM_ASSIGNMENT' ? reminder.stepKey !== 'classwork:' + activityId
+        : kind !== 'PRACTICE' || !reminder.stepKey.startsWith('review:'))) throw unconfirmed();
+  return { ...action, reminder: { day: reminder.day, stepKey: reminder.stepKey } };
+}
+
 function confirmedHome(reply, scope) {
   if (reply?.version !== 1 || reply.uid !== scope.accountId || reply.workspaceId !== scope.workspaceId ||
       reply.stale !== false || !Array.isArray(reply.secondary) || reply.secondary.length > 4) throw unconfirmed();
-  const next = confirmedAction(reply.next, scope);
+  const next = withReminder(reply.next, confirmedAction(reply.next, scope), scope);
   const secondary = reply.secondary.map(item => {
-    const action = confirmedAction(item, scope);
+    const action = withReminder(item, confirmedAction(item, scope), scope);
     if (!action.queued || action.route === next.route) throw unconfirmed();
     return action;
   });
@@ -161,6 +173,20 @@ export function continuityClient(scope, currentAccount, transport = request) {
         { signal, accountId, beforeSend: verifyAccount });
       verifyAccount();
       return confirmedHome(reply, scope);
+    },
+    async defer(reminder, commandId) {
+      verifyAccount();
+      if (!['student', 'professional'].includes(scope.identity) || !workspaceReference.test(workspaceId) || !sessionReference.test(commandId) ||
+          !calendarDueDate(reminder?.day) || typeof reminder?.stepKey !== 'string' || !planKey.test(reminder.stepKey)) throw unconfirmed();
+      const { day, stepKey } = reminder;
+      const receipt = await transport('/' + encodeURIComponent(workspaceId) + '/continuity/deferrals',
+        { method: 'POST', body: { version: 1, commandId, day, stepKey }, accountId, beforeSend: verifyAccount });
+      verifyAccount();
+      if (receipt?.version !== 1 || receipt.uid !== accountId || receipt.workspaceId !== workspaceId ||
+          receipt.commandId !== commandId || receipt.day !== day || receipt.stepKey !== stepKey || typeof receipt.replayed !== 'boolean') {
+        throw unconfirmed();
+      }
+      return receipt;
     },
   };
 }

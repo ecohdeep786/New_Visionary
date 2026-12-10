@@ -4,6 +4,7 @@ import { ActivityController } from '../../continuity/activity.controller';
 import { ActivityService } from '../../continuity/activity.service';
 import { ContinuityQueryController } from '../../continuity/continuity-query.controller';
 import { ContinuityQueryService } from '../../continuity/continuity-query.service';
+import { PlanDeferralsService } from '../../continuity/plan-deferrals.service';
 import { ProjectsController } from '../../projects/projects.controller';
 import { ClassroomController } from '../../classroom/classroom.controller';
 import { CareerController } from '../../career/career.controller';
@@ -117,7 +118,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
   ],
   providers: [
-    StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
+    StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, PlanDeferralsService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,

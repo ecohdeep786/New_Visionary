@@ -6,7 +6,7 @@ import { continuityClient, supportsContinuityHome } from '@/services/continuityC
 export function useContinuityNext(accountId, workspaceId, identity) {
   const client = useMemo(() => continuityClient({ accountId, workspaceId, identity }, () => firebaseAuth.currentProfile()?.id),
     [accountId, workspaceId, identity]);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['account', accountId, 'continuity-next', workspaceId, identity],
     queryFn: ({ signal }) => client.next(signal),
     enabled: Boolean(accountId && workspaceId && supportsContinuityHome(identity)),
@@ -17,4 +17,16 @@ export function useContinuityNext(accountId, workspaceId, identity) {
     refetchOnReconnect: 'always',
     refetchInterval: 30_000,
   });
+
+  async function deferReminder(reminder, commandId) {
+    await client.defer(reminder, commandId);
+    const result = await query.refetch();
+    if (result.error) throw result.error;
+    if (!result.data || [result.data, ...result.data.secondary].some(action =>
+      action.reminder?.stepKey === reminder.stepKey && action.reminder.day === reminder.day)) {
+      throw new Error('Today’s learning plan could not be confirmed.');
+    }
+  }
+
+  return { ...query, deferReminder };
 }

@@ -342,9 +342,9 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": ["SYNC-02", "ROLE-01"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next", "POST /api/workspaces/:workspaceId/continuity/deferrals"]
     },
     "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
       "profile": "authenticated-account",

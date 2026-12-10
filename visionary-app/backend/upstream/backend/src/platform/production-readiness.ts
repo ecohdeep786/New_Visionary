@@ -16,6 +16,7 @@ import { connectedInstitutionInvitations } from '../invitations/institution-appr
 import { institutionReviewers, invitationPrivacy } from '../invitations/product-invitation.service';
 import { verifyInvitationAccess } from '../invitations/invitation-access';
 import { verifyGuardianAccess } from '../guardian/guardian.database';
+import { verifyPlanDeferralAccess } from '../continuity/plan-deferrals.service';
 import { guardianLearningQueries } from '../learning/learning.service';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
 import type { Prisma } from '@prisma/client';
@@ -320,6 +321,7 @@ export function productionReadiness(
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
+        if (config.get('DATA_PLAN_DEFERRALS_ENABLED') === 'true') await verifyPlanDeferralAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
         if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer, classroomEnabled,

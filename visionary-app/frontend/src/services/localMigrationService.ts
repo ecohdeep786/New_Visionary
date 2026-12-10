@@ -87,6 +87,69 @@ function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' |
    data: Object.hasOwn(db.data, sourceWorkspaceId) ? db.data[sourceWorkspaceId] : null };
 }
 
+const planDeferralKey = 'visionary_daily_deferrals_v1';
+const planReference = /^(classwork|review|unit|build):[A-Za-z0-9:._~-]{1,600}$/;
+
+function earlierPlanDeferral(entry: unknown, sourceWorkspaceId: string, currentDay: string) {
+ if (!object(entry) || entry.workspaceId !== sourceWorkspaceId || Object.keys(entry).length !== 3 ||
+     typeof entry.day !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(entry.day) ||
+     typeof entry.stepId !== 'string' || !planReference.test(entry.stepId)) return null;
+ const date = new Date(entry.day + 'T00:00:00.000Z');
+ if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== entry.day ||
+     entry.day > currentDay) return null;
+ return { id: entry.day + ':' + entry.stepId, day: entry.day, stepKey: entry.stepId };
+}
+
+export function reviewDevicePlanDeferrals(uid: string, role: 'student' | 'professional', currentDay: string) {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'planDeferrals');
+ const result = { sourceWorkspaceId, currentDay, workspaceBytes, bytes: null as string | null, blocked,
+   rows: [] as NonNullable<ReturnType<typeof earlierPlanDeferral>>[] };
+ if (!workspaceBytes) return result;
+ result.bytes = localStorage.getItem(planDeferralKey);
+ if (result.bytes === null) return result;
+ let contents: unknown;
+ try { contents = JSON.parse(result.bytes); } catch { return { ...result, blocked: 1 }; }
+ if (!object(contents) || contents.version !== 1 || !Array.isArray(contents.deferred)) return { ...result, blocked: 1 };
+ const ids = new Set<string>();
+ for (const entry of contents.deferred) {
+   if (!object(entry) || entry.workspaceId !== sourceWorkspaceId) continue;
+   const row = earlierPlanDeferral(entry, sourceWorkspaceId, currentDay);
+   if (!row) result.blocked += 1;
+   else if (!ids.has(row.id)) {
+     ids.add(row.id);
+     result.rows.push(row);
+   }
+ }
+ result.rows.sort((left, right) => left.id.localeCompare(right.id));
+ return result;
+}
+
+export type DevicePlanDeferralReview = ReturnType<typeof reviewDevicePlanDeferrals>;
+
+export function currentDevicePlanDeferralReview(review: DevicePlanDeferralReview) {
+ if (deviceCopyQuarantined(review.sourceWorkspaceId, 'planDeferrals')) return false;
+ try {
+   return review.workspaceBytes !== null && review.bytes !== null &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(planDeferralKey) === review.bytes;
+ } catch { return false; }
+}
+
+export function removeConfirmedDevicePlanDeferrals(review: DevicePlanDeferralReview, transferredIds: string[]) {
+ if (!currentDevicePlanDeferralReview(review) ||
+     !transferredIds.every(id => review.rows.some(row => row.id === id))) return false;
+ try {
+   const contents = JSON.parse(review.bytes!);
+   const ids = new Set(transferredIds);
+   contents.deferred = contents.deferred.filter((entry: unknown) => {
+     const row = earlierPlanDeferral(entry, review.sourceWorkspaceId, review.currentDay);
+     return !row || !ids.has(row.id);
+   });
+   if (contents.deferred.length) localStorage.setItem(planDeferralKey, JSON.stringify(contents));
+   else localStorage.removeItem(planDeferralKey);
+   return true;
+ } catch { return false; }
+}
+
 /** Opened by explicit review after the server confirms the target workspace. */
 export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
  const { sourceWorkspaceId, workspaceBytes, blocked: ownerBlocked } = approvedDeviceWorkspace(uid, role, 'learningUnits');

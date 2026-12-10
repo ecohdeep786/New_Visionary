@@ -5167,6 +5167,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
         "frontend/src/hooks/useCurriculumProgress.js",
@@ -5194,6 +5195,7 @@
         "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
+        "frontend/src/lib/homeEngagement.js",
         "frontend/src/lib/learningCopy.js",
         "frontend/src/lib/learningProgressCopy.js",
         "frontend/src/lib/learningSessionPresentation.js",
@@ -5270,17 +5272,20 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:45:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:56:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:69:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:70:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:82:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:89:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:179:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:180:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:191:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:195:62",
-        "frontend/src/components/continuity/ContinueCard.jsx:200:50",
+        "frontend/src/components/continuity/ContinueCard.jsx:53:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:64:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:74:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:80:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:81:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:93:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:100:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:214:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:215:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:226:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:230:62",
+        "frontend/src/components/continuity/ContinueCard.jsx:231:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:237:50",
+        "frontend/src/components/continuity/ContinueCard.jsx:248:31",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:64:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
@@ -5442,6 +5447,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
         "frontend/src/hooks/useCurriculumProgress.js",
@@ -5469,6 +5475,7 @@
         "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
+        "frontend/src/lib/homeEngagement.js",
         "frontend/src/lib/learningCopy.js",
         "frontend/src/lib/learningProgressCopy.js",
         "frontend/src/lib/learningSessionPresentation.js",
@@ -5545,17 +5552,20 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:45:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:56:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:69:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:70:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:82:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:89:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:179:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:180:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:191:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:195:62",
-        "frontend/src/components/continuity/ContinueCard.jsx:200:50",
+        "frontend/src/components/continuity/ContinueCard.jsx:53:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:64:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:74:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:80:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:81:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:93:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:100:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:214:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:215:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:226:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:230:62",
+        "frontend/src/components/continuity/ContinueCard.jsx:231:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:237:50",
+        "frontend/src/components/continuity/ContinueCard.jsx:248:31",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:64:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
@@ -8556,16 +8566,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:296:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:317:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:437:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:438:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:439:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:442:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:445:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:448:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:451:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:454:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:305:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:327:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:450:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:451:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:452:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:455:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:458:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:461:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:464:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:467:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13563,16 +13573,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:296:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:317:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:437:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:438:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:439:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:442:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:445:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:448:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:451:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:454:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:305:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:327:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:450:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:451:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:452:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:455:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:458:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:461:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:464:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:467:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -16353,12 +16363,21 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/continuity/deferrals",
+      "controller": "ContinuityQueryController",
+      "handler": "defer",
+      "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "line": 35,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/workspaces/:workspaceId/continuity/next",
       "controller": "ContinuityQueryController",
       "handler": "next",
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "line": 18,
+      "line": 19,
       "column": 3
     },
     {
@@ -18531,9 +18550,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:45:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:53:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 45,
+      "line": 53,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18548,20 +18567,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:56:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:64:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 56,
+      "line": 64,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18575,20 +18595,56 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:69:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:74:27",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 69,
+      "line": 74,
+      "column": 27,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => defer(item.reminder)}"
+        }
+      ],
+      "calls": [
+        "defer"
+      ],
+      "disabled": "disabled={deferralDisabled}",
+      "declarationSha256": "247ca27be01d9a9e3e6ab81493083dc1bc1dcb8643b17a032e03ab7d3e7fd656",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:80:7",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 80,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18603,20 +18659,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:70:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:81:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 70,
+      "line": 81,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18631,20 +18688,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:82:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:93:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 82,
+      "line": 93,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18658,20 +18716,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:89:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:100:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 89,
+      "line": 100,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18685,20 +18744,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:179:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:214:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 179,
+      "line": 214,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -18719,20 +18779,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:180:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:215:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 180,
+      "line": 215,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -18746,20 +18807,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:191:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:226:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 191,
+      "line": 226,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -18778,20 +18840,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:195:62",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:230:62",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 195,
+      "line": 230,
       "column": 62,
       "tag": "Link",
       "events": [],
@@ -18805,20 +18868,56 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:200:50",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:231:33",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 200,
+      "line": 231,
+      "column": 33,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => defer(action.reminder)}"
+        }
+      ],
+      "calls": [
+        "defer"
+      ],
+      "disabled": "disabled={deferralDisabled}",
+      "declarationSha256": "a812c0584629fd42994bb8f12ad1f7ab92e1c48c5c0b55ef5cd006ce4c3728a8",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:237:50",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 237,
       "column": 50,
       "tag": "summary",
       "events": [],
@@ -18832,20 +18931,56 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
       "followUp": [
         "SYNC-02",
         "ROLE-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:296:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:248:31",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 248,
+      "column": 31,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => defer(unconfirmedReminder)}"
+        }
+      ],
+      "calls": [
+        "defer"
+      ],
+      "disabled": "disabled={!online}",
+      "declarationSha256": "cba383564d5ae75e7c0785340a027f496c1aeb579091aac57602ddfdc04b6f57",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:305:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 296,
+      "line": 305,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18884,9 +19019,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:317:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:327:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 317,
+      "line": 327,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18923,9 +19058,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:437:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:450:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 437,
+      "line": 450,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -18962,9 +19097,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:438:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:451:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 438,
+      "line": 451,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19001,9 +19136,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:439:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:452:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 439,
+      "line": 452,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19040,9 +19175,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:442:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:455:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 442,
+      "line": 455,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19079,9 +19214,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:445:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:458:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 445,
+      "line": 458,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19118,9 +19253,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:448:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:461:82",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 448,
+      "line": 461,
       "column": 82,
       "tag": "ProductAction",
       "events": [
@@ -19157,9 +19292,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:451:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:464:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 451,
+      "line": 464,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19196,9 +19331,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:454:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:467:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 454,
+      "line": 467,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -68378,11 +68513,11 @@
     },
     {
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "sourceSha256": "f8bdab228253a4f4df96afe1a61f6cd05f84f148c4cd12a67b33a033334c47d3"
+      "sourceSha256": "2c4b7d14fc710facbd1d9ac7ebeca0e0c6f627ade209a43a45f0addb79c57508"
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "60f9db705c793a0a3c91260677c8b4ef53e7809c2a558da544f8054d8d69dc21"
+      "sourceSha256": "311cbd8f9ea68a7ef3d3152152c87e7795b92d6fec8647cde7a48d8b30e4f13a"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -69242,7 +69377,7 @@
     },
     {
       "file": "frontend/src/hooks/useContinuityNext.js",
-      "sourceSha256": "98d61f456bbbdb2746af955585efec3a380d4bcad8e9be57ee98e4fb44b7d59d"
+      "sourceSha256": "0e7c1864fad90da98954de43240f648347ccbdf1d7206f1079c9e4ebfcbe5974"
     },
     {
       "file": "frontend/src/hooks/useCurriculumProgress.js",
@@ -69410,7 +69545,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "b01e63de021148ab48167bdd763e56718ee1e2345987ee0471e29d2f2362bd11"
+      "sourceSha256": "3605fcb26c127ea83eaea4065b8974cab459490f3a31e7cbb789c0d71b309199"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -69442,7 +69577,7 @@
     },
     {
       "file": "frontend/src/lib/homeCopy.js",
-      "sourceSha256": "b768a5f2ce27d51a0bddc0fdbcd06ae2a9f03ec7ce9858ad264182a4cbfc949f"
+      "sourceSha256": "09b72241c656bcd975f54ef40010436e832ae9f9247349ca30869ff545d12b14"
     },
     {
       "file": "frontend/src/lib/homeEngagement.js",
@@ -69910,7 +70045,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "5f99826c17f2cf6737e52b68b5ec54b6ba1cc3a7cb13e2a075900f418331d5e6"
+      "sourceSha256": "73d8406e06575609afaa381a1b3455deb578fdc5358dcbb2bdffbfe5be84daf3"
     },
     {
       "file": "frontend/src/services/curriculumTemplate.ts",
@@ -69954,7 +70089,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "b574a4c9f089070b873ae79ba450127c06ce86086afde08cee0cd5bb10a50cec"
+      "sourceSha256": "d9ba13cd7eeee38a91310375493c2936ea7d3b4766a7ca25af00410577b41bb4"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -69978,11 +70113,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "dc211586f75c58fbe1238b866ca3b848bc0a0d78244b25eb88516de8261aa563"
+      "sourceSha256": "19bc8d00b8db7a56fbdfe510ae4a435ce2ce3d42d62c3c803de0024063783613"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "b128f6c25b0172d4f7ada213fd989198f9455798652b2593b6d9fde861ca83f6"
+      "sourceSha256": "edfd4fd679dacb19aeb37072aa1fd5a91031e3409e57c2404844201ae854abe9"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -70108,7 +70243,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "115401cac8dc285774fbbf3ec3b83123ae759df936cabfd2a54a3ba0786c5884"
+      "sourceSha256": "c280f2c0d943d4d21c64d4f9affbf11533277d4059eaecc8fc2925d50b2b57b3"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -70136,7 +70271,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sourceSha256": "6d53f46d54b373a36cc23649f02c7fe7d2a1d60629808c5b8689a067be459d6b"
+      "sourceSha256": "3ec1ffec5c802969670a691026ae02269bf6bab8722942cc52b0e5df62fc24b7"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -70717,13 +70852,14 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+        "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
         "followUp": [
           "SYNC-02",
           "ROLE-01"
         ],
         "endpoints": [
-          "GET /api/workspaces/:workspaceId/continuity/next"
+          "GET /api/workspaces/:workspaceId/continuity/next",
+          "POST /api/workspaces/:workspaceId/continuity/deferrals"
         ]
       },
       "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
@@ -74267,12 +74403,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 259,
-    "controlDeclarations": 1397,
-    "routeReachableDeclarations": 1344,
+    "registeredEndpoints": 260,
+    "controlDeclarations": 1400,
+    "routeReachableDeclarations": 1347,
     "controlFiles": 202,
     "states": {
-      "connected": 1265,
+      "connected": 1268,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56
