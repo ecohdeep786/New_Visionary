@@ -17,7 +17,7 @@ const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-
 const q = value => '"' + value + '"';
 const digest = body => createHash('sha256').update(body).digest('hex');
 
-test('the export worker reads bounded personal Build, Ask, preparation and Growth using only the release grants', async t => {
+test('the export worker reads bounded personal saved work using only the release grants', async t => {
   const environment = await stagingDatabase();
   t.after(() => environment.close());
   const { db, runtime, runtimeRole, schema } = environment;
@@ -45,6 +45,12 @@ test('the export worker reads bounded personal Build, Ask, preparation and Growt
   await db.$executeRawUnsafe('GRANT SELECT ("storage_generation") ON build_revision_files TO ' + q(runtimeRole));
   await assert.rejects(worker.checkWorkerGrants(), /export grants/);
   await db.$executeRawUnsafe('REVOKE SELECT ("storage_generation") ON build_revision_files FROM ' + q(runtimeRole));
+  await db.$executeRawUnsafe('REVOKE SELECT (original) ON stage_transitions FROM ' + q(runtimeRole));
+  await assert.rejects(worker.checkWorkerGrants(), /export grants/);
+  await db.$executeRawUnsafe('GRANT SELECT (original) ON stage_transitions TO ' + q(runtimeRole));
+  await db.$executeRawUnsafe('GRANT SELECT (last_command_id) ON stage_profile_drafts TO ' + q(runtimeRole));
+  await assert.rejects(worker.checkWorkerGrants(), /export grants/);
+  await db.$executeRawUnsafe('REVOKE SELECT (last_command_id) ON stage_profile_drafts FROM ' + q(runtimeRole));
 
   const uid = 'fixture-export-owner', outsider = 'fixture-export-outsider';
   await db.person.createMany({ data: [{ uid }, { uid: outsider }] });
@@ -142,6 +148,44 @@ test('the export worker reads bounded personal Build, Ask, preparation and Growt
   await assert.rejects(runtime.$queryRaw`SELECT snapshot FROM portfolio_shares`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE self_reviews SET body='Replacement'`, /permission denied/i);
 
+  const day = new Date('2026-12-10T00:00:00Z');
+  const deferral = { id: randomUUID(), uid, workspaceId: personal, day, stepKey: 'unit:light-and-shadows' };
+  await db.planDeferral.createMany({ data: [
+    deferral,
+    { ...deferral, id: randomUUID(), workspaceId: shared, stepKey: 'unit:shared-deferral' },
+    { ...deferral, id: randomUUID(), uid: outsider, stepKey: 'unit:other-author-deferral' },
+  ] });
+  const earlierStudyId = randomUUID();
+  const study = { id: 'earlier-light-study', title: 'Earlier light study', sourceFingerprint: deviceFingerprint,
+    question: 'Why does the shadow move?', position: 2, round: 0, questions: [], attempts: [] };
+  for (const [id, actor, workspaceId, title] of [
+    [earlierStudyId, uid, personal, study.title],
+    [randomUUID(), uid, shared, 'Shared study'],
+    [randomUUID(), outsider, personal, 'Other author study'],
+  ]) {
+    const snapshot = JSON.stringify({ ...study, title });
+    await db.$executeRaw`INSERT INTO earlier_classroom_studies(id, uid, workspace_id, source_id, fingerprint, snapshot, imported_at)
+      VALUES (${id}::uuid, ${actor}, ${workspaceId}, ${study.id}, ${'sha256:' + digest(snapshot)}, ${snapshot}::jsonb, ${savedAt})`;
+  }
+  const stageDraftId = randomUUID(), transitionId = randomUUID(), lastCommandId = randomUUID();
+  const stageOriginal = { kind: 'draft', id: 'stage-profile', base: { classLevel: 'Class 9' }, fields: { classLevel: 'Class 10' } };
+  const stageFields = { classLevel: 'Class 11' };
+  await db.stageProfileDraft.createMany({ data: [
+    { id: stageDraftId, uid, workspaceId: personal, original: stageOriginal, fields: stageFields,
+      revision: 2, updatedAt: savedAt, lastCommandId, lastFingerprint: 'internal-stage-command-fingerprint' },
+    { id: randomUUID(), uid, workspaceId: shared, original: stageOriginal, fields: { classLevel: 'Shared stage draft' } },
+    { id: randomUUID(), uid: outsider, workspaceId: personal, original: stageOriginal, fields: { classLevel: 'Other author stage draft' } },
+  ] });
+  const transitionOriginal = { kind: 'transition', id: 'earlier-stage-notice', state: 'notified',
+    from: { classLevel: 'Class 9' }, to: { classLevel: 'Class 10' }, notifiedAt: savedAt.toISOString() };
+  await db.stageTransition.createMany({ data: [
+    { id: transitionId, uid, workspaceId: personal, original: transitionOriginal, recordedAt: savedAt },
+    { id: randomUUID(), uid, workspaceId: shared, original: { ...transitionOriginal, id: 'shared-stage-notice' }, recordedAt: savedAt },
+    { id: randomUUID(), uid: outsider, workspaceId: personal, original: { ...transitionOriginal, id: 'other-author-stage-notice' }, recordedAt: savedAt },
+  ] });
+  await assert.rejects(runtime.$queryRaw`SELECT last_fingerprint FROM stage_profile_drafts`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE plan_deferrals SET step_key='unit:changed'`, /permission denied/i);
+
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
   const archive = await capture();
   assert.deepEqual(archive.savedBuild.projects.map(row=>row.id),[projectId]);
@@ -178,6 +222,19 @@ test('the export worker reads bounded personal Build, Ask, preparation and Growt
   assert.equal(Date.parse(sharedAt), savedAt.getTime());
   assert.equal(Date.parse(revokedAt), savedAt.getTime());
   assert.doesNotMatch(JSON.stringify(growth), /Shared-workspace goal|Foreign teaching goal|Other author goal|Internal share payload|fixture-export-outsider/);
+  const continuity = archive.savedContinuity;
+  assert.deepEqual(continuity.planDeferrals, [{ id: deferral.id, day: '2026-12-10', stepKey: deferral.stepKey }]);
+  assert.equal(continuity.earlierClassroomStudies.length, 1);
+  assert.equal(continuity.earlierClassroomStudies[0].id, earlierStudyId);
+  assert.deepEqual(continuity.earlierClassroomStudies[0].study, study);
+  assert.equal(Date.parse(continuity.earlierClassroomStudies[0].importedAt), savedAt.getTime());
+  assert.deepEqual(continuity.stageDrafts.map(({ updatedAt, ...entry }) => ({ ...entry, updatedAt: Date.parse(updatedAt) })), [
+    { id: stageDraftId, original: stageOriginal, fields: stageFields, revision: 2, updatedAt: savedAt.getTime() },
+  ]);
+  assert.deepEqual(continuity.stageTransitions.map(({ recordedAt, ...entry }) => ({ ...entry, recordedAt: Date.parse(recordedAt) })), [
+    { id: transitionId, original: transitionOriginal, verification: 'unverified', recordedAt: savedAt.getTime() },
+  ]);
+  assert.ok(!JSON.stringify(continuity).includes(lastCommandId));
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
   await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   await runtime.$transaction(tx => verifySavedWorkReader(tx, true));

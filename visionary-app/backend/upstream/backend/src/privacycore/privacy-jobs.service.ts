@@ -2,6 +2,7 @@ import { BadRequestException, HttpException, Injectable, NotFoundException, Serv
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import { GoogleAuth } from 'google-auth-library';
+import { displayNameDraftView } from '../auth/firebase-product/display-name-draft';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
@@ -109,7 +110,12 @@ export class PrivacyJobsService {
           archive.savedAsk?.clipTranscripts !== undefined && !Array.isArray(archive.savedAsk.clipTranscripts) ||
           archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions) ||
           archive.savedPreparation !== undefined && !Array.isArray(archive.savedPreparation?.drafts) ||
-          archive.savedGrowth !== undefined && !['goals', 'evidence', 'selfReviews', 'shares'].every(key => Array.isArray(archive.savedGrowth?.[key]))
+          archive.savedGrowth !== undefined && !['goals', 'evidence', 'selfReviews', 'shares'].every(key => Array.isArray(archive.savedGrowth?.[key])) ||
+          archive.savedContinuity !== undefined && !['planDeferrals', 'earlierClassroomStudies', 'stageDrafts', 'stageTransitions']
+            .every(key => Array.isArray(archive.savedContinuity?.[key])) ||
+          archive.savedProfile != null && (typeof archive.savedProfile.displayName !== 'string' ||
+            !Number.isSafeInteger(archive.savedProfile.displayNameRevision) ||
+            !Number.isSafeInteger(archive.savedProfile.displayNameDraft?.revision))
         ))) throw Error('Export content could not be confirmed.');
   }
 
@@ -128,6 +134,15 @@ export class PrivacyJobsService {
 
   private savedWork(uid: string, workspaceId: string) {
     return this.withSavedWorkGrants((tx, includeClips) => readSavedWork(tx, uid, workspaceId, includeClips));
+  }
+
+  private async savedProfile(uid: string) {
+    const account = (await this.accounts.getDatabase().collection('visionary_accounts').doc(uid).get()).data();
+    return account?.onboarding?.status === 'complete' ? {
+      displayName: account.full_name ?? '',
+      displayNameRevision: account.displayNameRevision ?? 0,
+      displayNameDraft: displayNameDraftView(account.displayNameDraft),
+    } : null;
   }
 
   async download(uid: string, id: string, verifySession: () => Promise<unknown>) {
@@ -168,11 +183,12 @@ export class PrivacyJobsService {
           const savedVoice = version === 2 ? await personalVoiceExport(this.accounts.getDatabase(),
             { uid: claim.uid, workspaceId: claim.workspaceId }) : undefined;
           if (savedVoice === null) throw new ArchiveLimit();
+          const savedProfile = version === 2 ? await this.savedProfile(claim.uid) : undefined;
           const lessons = await this.learning.personalExport(claim.uid, claim.workspaceId, maxPrivacyExportBytes);
           if (!lessons) throw new ArchiveLimit();
           const bytes = Buffer.from(JSON.stringify({
             version, exportId: claim.id, uid: claim.uid, workspaceId: claim.workspaceId,
-            exportedAt: new Date().toISOString(), savedLessons: lessons, ...work, savedVoice,
+            exportedAt: new Date().toISOString(), savedLessons: lessons, ...work, savedVoice, savedProfile,
           }));
           if (bytes.length > maxPrivacyExportBytes) throw new ArchiveLimit();
           const saved = await storage.put(claim.id, bytes);
