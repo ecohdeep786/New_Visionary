@@ -855,3 +855,11 @@ At 320 px and 390 px, the Student lesson action row previously grew from 48 px t
 The compiled browser check measured the action container and button before saving, with the request held, after confirmation, and after an interrupted request and retry. All measurements stayed constant at both widths. The same account read revision 2 back through the API in both cases. The in-app preview reopens the Student’s saved Discovery of Cell lesson.
 
 The repository check passed 998 frontend tests, lint, both type checks, and both builds. The exact non-root release image passed its smoke checks. The measurements are in `artifacts/qa/lesson-save-layout/9123f805cb96fa950826ac7401669c7c20caaa0c/`, with the image receipt under `artifacts/qa/product-image/` for that revision. Staging migration and grant approval, hosted role verification, and reviewed Professional curriculum remain release gates.
+
+### Preserve an unsaved answer when a lesson advances
+
+Application revision `7fb71ae81776ddc6bcce7633c753e9f167c64f9b` keeps the earlier question and unsaved choice visible when the account receives a newer assessment. The learner can copy the draft and explicitly load the saved lesson. Navigation still warns about losing the unsaved answer.
+
+The compiled browser check at `f3bf8989c43da79c2a45e0577b16aadb0060562d` used a 390 px reader and a desktop assessor signed in to the same disposable account. The reader saw the server-confirmed answer at revision 3, picked a different answer, and received the assessment at revision 4 before autosave. The draft stayed visible until the reader chose to reload. The API still returned revision 4 and the same assessment afterward. The earlier application failed at the draft recovery step.
+
+The repository check and the exact non-root image smoke test passed. The redacted request reference, revision receipt and screenshots are in `artifacts/qa/lesson-answer-conflict/f3bf8989c43da79c2a45e0577b16aadb0060562d/`. The image receipt is in `artifacts/qa/product-image/f3bf8989c43da79c2a45e0577b16aadb0060562d/`. The Student app preview reopened the saved lesson on port 54763.
