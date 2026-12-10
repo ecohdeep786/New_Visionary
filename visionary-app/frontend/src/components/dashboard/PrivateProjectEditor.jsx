@@ -97,7 +97,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     [busy, setBusy] = useState(false),
     [pending, setPending] = useState(null);
   const [newer, setNewer] = useState(null),
-    [history, setHistory] = useState(null);
+    [history, setHistory] = useState(initial?.history ?? null);
   const [reload, setReload] = useState(0),
     lock = useRef(false);
   const editorAnchor = useRef(null);
@@ -665,24 +665,35 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
               </button>
               {history && (
                 <ul>
-                  {history.items.map((r) => (
+                  {history.items.map((r) => {
+                    const earlierTime = r.manifest.restoredFrom === null && Number.isFinite(Date.parse(r.payload.deviceSavedAt));
+                    const savedAt = earlierTime ? r.payload.deviceSavedAt : r.savedAt;
+                    return (
                     <li className="my-4" key={r.revisionNo}>
                       <details>
                         <summary>
-                          {t('Revision {number}', { number: r.revisionNo })} ·{' '}
+                          {r.payload.deviceTextOnly
+                            ? t('Earlier saved text')
+                            : t('Revision {number}', { number: r.revisionNo })} ·{' '}
                           {new Intl.DateTimeFormat(locale, {
                             dateStyle: 'medium',
                             timeStyle: 'short',
-                          }).format(new Date(r.savedAt))}
+                            timeZone: 'UTC',
+                          }).format(new Date(savedAt))}
                         </summary>
-                        <h3 className="break-words">{r.payload.title}</h3>
+                        {!r.payload.deviceTextOnly && <h3 className="break-words">{r.payload.title}</h3>}
                         <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
-                        <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />
+                        {r.payload.deviceTextOnly
+                          ? <ProductAction className="mt-3" disabled={blocked || dirty} onClick={() => {
+                            setDraft(current => ({ ...current, body: r.payload.body }));
+                            editorAnchor.current?.scrollIntoView({ block: 'start' });
+                          }}>{t('Use this text in the draft')}</ProductAction>
+                          : <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />}
                         {client.sources && r.manifest.sourceFilesDigest && <ProductAction className="mt-3"
                           disabled={sourceState?.unsaved} onClick={() => onSourceRevision(r.revisionNo)}>
                           {sourceText('View source files')}
                         </ProductAction>}
-                        {r.revisionNo !== record.project.currentRevision && (
+                        {!r.payload.deviceTextOnly && r.revisionNo !== record.project.currentRevision && (
                           <button
                             className="v-button"
                             disabled={blocked || dirty}
@@ -703,7 +714,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                         )}
                       </details>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
               {history?.next && (

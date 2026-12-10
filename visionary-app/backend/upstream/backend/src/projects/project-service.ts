@@ -578,6 +578,8 @@ export class PrivateProjectService {
         };
       const sourceNo = 'from' in action ? action.from : action.fileIds === undefined ? base : 0;
       const source = sourceNo ? await this.versionAt(tx, owner, id, sourceNo) : undefined;
+      if ('from' in action && (source?.payload as { deviceTextOnly?: unknown } | undefined)?.deviceTextOnly === true)
+        throw new ProjectError('invalid_project');
       const text = 'text' in action ? action.text : encodePayload(source!.payload);
       const ids = ('text' in action ? action.fileIds : undefined) ?? (source?.files ?? []).map(f => f.uploadId);
       const files = await resolveRevisionFiles(tx, owner, id, ids);

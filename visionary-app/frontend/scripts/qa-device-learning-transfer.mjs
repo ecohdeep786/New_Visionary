@@ -21,6 +21,9 @@ const password = 'Transfer-' + randomBytes(16).toString('hex');
 const draftTitle = 'Fractions lesson draft';
 const migrationPrefix = '/api/account/migration/local';
 const snapshotKey = 'visionary_learning_pipeline_v1';
+const workspaceKey = 'visionary_workspace_v2';
+const transferHeading = /^Move (?:(?:lessons|drafts)|saved work) from this device$/;
+const reviewAction = /^Review device (?:lessons|drafts|records)$/;
 const scope = workspaceId => '?' + new URLSearchParams({ workspaceId });
 const record = step => { result.steps.push(step); console.log(step); };
 const continuityEvents = new Map();
@@ -125,6 +128,110 @@ async function narrowPrivileges(f) {
   record('Readiness requires the ledger grants and rejects a missing update column');
 }
 
+async function recoverSavedBuild({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated }) {
+  const title = 'Rainwater field report';
+  const older = Array.from({ length: 31 }, (_, index) => ({
+    body: index === 0 ? 'Earlier field notes for the rainwater report.' : 'Field observation ' + (index + 1),
+    at: new Date(Date.UTC(2026, 8, index + 1, 10)).toISOString(),
+  }));
+  const project = { id: 'rainwater-report', title, body: 'Saved rainfall data and conclusions.', status: 'in-progress',
+    visibility: 'private', sharedWith: [], milestones: [true, true, false], updatedAt: '2026-11-02T10:12:13.000Z', versions: older.toReversed() };
+  const foreign = { ...project, id: 'foreign-report', title: 'Another learner’s private report' };
+  const retained = { ...project, id: 'unclear-report', title: 'Unmatched report format', ownerOverride: stranger.personId };
+  const storage = await first.evaluate(({ key, sourceWorkspaceId, foreignWorkspaceId, project, retained, foreign }) => {
+    const snapshot = JSON.parse(localStorage.getItem(key));
+    snapshot.data[sourceWorkspaceId] = { artifacts: [project, retained] };
+    snapshot.data[foreignWorkspaceId] = { artifacts: [foreign] };
+    localStorage.removeItem('visionary_artifact_editor_v1');
+    const raw = JSON.stringify(snapshot);
+    localStorage.setItem(key, raw);
+    return raw;
+  }, { key: workspaceKey, sourceWorkspaceId, foreignWorkspaceId, project, retained, foreign });
+  await first.goto(realm.base + '/dashboard/settings');
+  const panel = first.getByRole('region', { name: transferHeading });
+  const preview = migrationPrefix + '/project-preview?' + new URLSearchParams({ workspaceId, artifacts: project.id });
+  const previewResponse = first.waitForResponse(response => response.url().endsWith(preview));
+  await panel.getByRole('button', { name: reviewAction }).click();
+  await panel.getByText('Includes 31 earlier saved text versions.', { exact: true }).waitFor();
+  await panel.getByText('One Build project needs a separate review and will stay on this device.', { exact: true }).waitFor();
+  assert.equal(await panel.getByText(foreign.title, { exact: true }).count(), 0);
+  assert.deepEqual(await (await previewResponse).json(), {
+    version: 1, uid, workspaceId, projects: [{ id: project.id, earlierEditor: false, saved: null }],
+  });
+  assert.equal((await api(isolated, preview, stranger.personId)).status, 404);
+  assert.equal(await first.evaluate(key => localStorage.getItem(key), workspaceKey), storage);
+  await capture(first, 'saved-build-review.png');
+
+  let batch;
+  await first.route('**' + migrationPrefix + '/*/batches', async route => {
+    const response = await route.fetch();
+    batch = { path: new URL(route.request().url()).pathname, status: response.status(),
+      body: route.request().postDataJSON(), result: await response.json() };
+    await route.fulfill({ response });
+  }, { times: 1 });
+  let commitResponse;
+  await first.route('**' + migrationPrefix + '/*/commit', async route => {
+    const response = await route.fetch();
+    commitResponse = { status: response.status(), result: await response.json() };
+    await route.abort('failed');
+  }, { times: 1 });
+  await panel.getByRole('button', { name: 'Move reviewed records' }).click();
+  await panel.getByRole('alert').filter({ hasText: /interrupted/ }).waitFor();
+  assert.equal(batch?.status, 200, JSON.stringify(batch?.result?.message));
+  assert.equal(commitResponse?.status, 200, JSON.stringify(commitResponse?.result?.message));
+  const copy = batch.body.records.projectDrafts[0];
+  assert.equal(copy.id, 'saved-project:' + project.id);
+  assert.deepEqual(copy.history, older.map(row => ({ savedAt: row.at, body: row.body })));
+  assert.equal(await first.evaluate(key => localStorage.getItem(key), workspaceKey), storage);
+  const id = batch.result.mapping[copy.id];
+  const resource = '/api/workspaces/' + workspaceId + '/projects/' + id;
+  const link = '/dashboard/build?' + new URLSearchParams({ project: id });
+  const foreignProject = '/api/workspaces/' + stranger.workspaceId + '/projects/' + id;
+  assert.equal((await api(isolated, foreignProject + '/revisions?after=0', stranger.personId)).status, 404);
+  const history = await api(second, resource + '/revisions?after=0', uid);
+  assert.equal(history.status, 200);
+  assert.equal(history.body.next, 30);
+  assert.deepEqual(history.body.items.map(row => row.payload.body), older.slice(0, 30).map(row => row.body));
+  const last = await api(second, resource + '/revisions?after=30', uid);
+  assert.deepEqual(last.body.items.map(row => row.payload.body), [older.at(-1).body, project.body]);
+
+  await second.goto(realm.base + link);
+  const editor = second.getByLabel('Your working document');
+  await editor.waitFor();
+  assert.equal(await editor.inputValue(), project.body);
+  await second.getByRole('button', { name: 'Version history' }).click();
+  const original = second.locator('details').filter({ hasText: older[0].body });
+  await original.locator('summary').click();
+  const savePlace = second.getByRole('button', { name: 'Save my place' });
+  await savePlace.click();
+  await second.getByText('Saved to your account', { exact: true }).waitFor();
+  const fresh = await second.request.get('http://127.0.0.1:' + realm.apiPort + link, { headers: { Accept: 'text/html' } });
+  assert.equal(fresh.status(), 200);
+  const html = (await fresh.text()).split('id="visionary-server-state"')[0];
+  assert.ok(html.includes(older[0].body) && html.includes('Earlier saved text'));
+  await capture(second, 'saved-build-history.png');
+  await original.getByRole('button', { name: 'Use this text in the draft' }).click();
+  assert.equal(await editor.inputValue(), older[0].body);
+  const save = second.waitForResponse(response => response.url().endsWith(resource + '/revisions') && response.request().method() === 'POST');
+  await second.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal((await save).status(), 201);
+
+  await panel.getByRole('button', { name: 'Try again' }).click();
+  await panel.getByText('Moved one Build project to your account.', { exact: true }).waitFor();
+  const cleared = await first.evaluate(key => JSON.parse(localStorage.getItem(key)), workspaceKey);
+  assert.deepEqual(cleared.data[sourceWorkspaceId].artifacts, [retained]);
+  assert.deepEqual(cleared.data[foreignWorkspaceId].artifacts, [foreign]);
+  const accountHead = await api(first, resource, uid);
+  assert.equal(accountHead.status, 200);
+  assert.equal(accountHead.body.project.currentRevision, 33);
+  assert.deepEqual(accountHead.body.head.payload, { title, body: older[0].body, status: project.status, milestones: project.milestones });
+  const claim = (await api(second, preview, uid)).body.projects[0];
+  assert.equal(claim.saved.completed, true);
+  assert.match(claim.saved.fingerprint, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(await realm.f.db.buildProject.count({ where: { id, ownerUid: uid } }), 1);
+  record('Saved Build recovery verified 31 earlier texts across two history pages, server-rendered history and retry without replacing a newer account save');
+}
+
 try {
   process.env.DATA_LOCAL_MIGRATION_ENABLED = 'true';
   process.env.DATA_CONTINUITY_ENABLED = 'true';
@@ -180,11 +287,11 @@ try {
   const html = await first.request.get(serverSettings, { headers: { Accept: 'text/html' } });
   assert.equal(html.status(), 200);
   const document = (await html.text()).split('id="visionary-server-state"')[0];
-  assert.match(document, /Move (lessons|drafts) from this device/);
+  assert.match(document, /Move (lessons|drafts|saved work) from this device/);
   assert.ok(!document.includes(draftTitle));
   await first.goto(realm.base + '/dashboard/settings');
-  const panel = first.getByRole('region', { name: /^Move (lessons|drafts) from this device$/ });
-  await panel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
+  const panel = first.getByRole('region', { name: transferHeading });
+  await panel.getByRole('button', { name: reviewAction }).click();
   await panel.getByText(draftTitle, { exact: true }).waitFor();
   assert.equal(await panel.getByText(privateNeighbor.title, { exact: true }).count(), 0);
   assert.equal(await panel.getByText(blocked.title, { exact: true }).count(), 0);
@@ -236,9 +343,9 @@ try {
   record('Replaying the same command returned the same object IDs, and changed or foreign requests were rejected');
 
   await first.reload();
-  const restoredPanel = first.getByRole('region', { name: /^Move (lessons|drafts) from this device$/ });
+  const restoredPanel = first.getByRole('region', { name: transferHeading });
   await restoredPanel.getByText('A transfer was started. Review this device to continue.').waitFor();
-  await restoredPanel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
+  await restoredPanel.getByRole('button', { name: reviewAction }).click();
   const completion = first.waitForResponse(response => new URL(response.url()).pathname === migrationBase + '/commit' &&
     response.request().method() === 'POST');
   await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();
@@ -330,6 +437,8 @@ try {
   const activityRead = await api(second, workspace + '/activities/' + activity.body.activity.id, uid);
   assert.equal(activityRead.status, 200);
   expectContinuity(activityRead, 'continuity.activity.read', '/api/workspaces/:workspaceId/activities/:activityId');
+
+  await recoverSavedBuild({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated });
 
   await realm.f.db.workspaceMembership.update({ where: { uid_workspaceId: { uid, workspaceId } }, data: { role: 'MEMBER' } });
   assert.equal((await api(first, statusPath, uid)).status, 404);

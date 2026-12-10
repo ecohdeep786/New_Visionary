@@ -5,11 +5,11 @@ import { lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { contentDigest, encodePayload } from '../projects/project-lookups';
 import { ProductProjects } from '../projects/product-projects';
 import type { ProjectOwner } from '../projects/project-types';
-import type { LegacyProjectDraft } from './local-migration.contract';
+import { earlierProjectVersionLimit, type LegacyProjectDraft } from './local-migration.contract';
 
 type Tx = Prisma.TransactionClient;
 type ImportedProject = { id: string; fingerprint: string };
-type Receipt = { activityId: string; draftId: string; baseDigest: string | null; draftDigest: string };
+type Receipt = { activityId: string; draftId: string; baseDigest: string | null; draftDigest: string; historyDigests?: string[] };
 
 const operation = 'device_transfer.project_draft';
 const changed = () => new ConflictException('This project draft changed. Your device copy was kept.');
@@ -51,7 +51,10 @@ export class DeviceProjectTransfer {
         prior.payloadDigest !== fingerprint || prior.status !== 'COMMITTED') throw changed();
     const receipt = prior.resultJson as unknown as Receipt;
     if (!receipt || typeof receipt.activityId !== 'string' || typeof receipt.draftId !== 'string' ||
-        (receipt.baseDigest !== null && typeof receipt.baseDigest !== 'string') || typeof receipt.draftDigest !== 'string') throw changed();
+        (receipt.baseDigest !== null && typeof receipt.baseDigest !== 'string') || typeof receipt.draftDigest !== 'string' ||
+        (receipt.historyDigests !== undefined && (receipt.baseDigest === null || !Array.isArray(receipt.historyDigests) ||
+          receipt.historyDigests.length > earlierProjectVersionLimit ||
+          receipt.historyDigests.some(value => typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value))))) throw changed();
     return receipt;
   }
 
@@ -65,12 +68,15 @@ export class DeviceProjectTransfer {
       select: { id: true, revision: true, lastCheckpointId: true },
     });
     if (!project || !activity) throw unavailable();
-    const baseRevision = receipt.baseDigest === null ? 0 : 1;
-    const base = baseRevision ? await tx.buildRevision.findUnique({
-      where: { projectId_revisionNo: { projectId: id, revisionNo: baseRevision } },
-      select: { payloadText: true, contentDigest: true },
-    }) : null;
-    if (baseRevision && (!base || base.contentDigest !== receipt.baseDigest || contentDigest(base.payloadText) !== receipt.baseDigest)) throw changed();
+    const digests = receipt.baseDigest === null ? [] : [...(receipt.historyDigests ?? []), receipt.baseDigest];
+    const baseRevision = digests.length;
+    if (project.currentRevision < baseRevision) throw changed();
+    if (baseRevision) {
+      const revisions = await tx.buildRevision.findMany({ where: { projectId: id, revisionNo: { lte: baseRevision } },
+        orderBy: { revisionNo: 'asc' }, select: { revisionNo: true, payloadText: true, contentDigest: true } });
+      if (revisions.length !== baseRevision || revisions.some((row, index) => row.revisionNo !== index + 1 ||
+          row.contentDigest !== digests[index] || contentDigest(row.payloadText) !== digests[index])) throw changed();
+    }
     if (completed) return;
     const selected = await tx.activityCheckpoint.findUnique({ where: {
       activityId_revision: { activityId: activity.id, revision: activity.revision },
@@ -86,23 +92,31 @@ export class DeviceProjectTransfer {
     return this.scoped(owner, async tx => {
       const prior = await this.readReceipt(tx, owner, item);
       if (prior) {
-        await this.verify(tx, owner, item.id, prior, false);
+        // A standalone saved copy is fully represented by immutable versions. Its active draft can move on.
+        await this.verify(tx, owner, item.id, prior, prior.historyDigests !== undefined);
         return;
       }
       const { id, draft: source, fingerprint } = item;
       const key = operation + ':' + id;
       const base = source.base?.payload;
       const title = (base?.title ?? source.originalTitle).trim();
-      const baseRevision = base ? 1 : 0;
       const now = new Date();
       await tx.$executeRaw`INSERT INTO build_projects (id, owner_uid, workspace_id, create_key, initial_title, title)
         VALUES (${id}, ${owner.uid}, ${owner.workspaceId}, ${key}, ${title}, ${title})`;
-      const payloadText = base ? encodePayload({ ...base, deviceSavedAt: source.base.savedAt }) : null;
-      const baseDigest = payloadText !== null ? contentDigest(payloadText) : null;
-      if (base && payloadText !== null && baseDigest) {
-        await tx.buildRevision.create({ data: { projectId: id, revisionNo: 1, baseRevision: 0,
-          saveKey: key, payloadText, contentDigest: baseDigest }, select: { projectId: true } });
-        await tx.buildProject.update({ where: { id }, data: { currentRevision: 1, status: base.status }, select: { id: true } });
+      const history = source.history?.map(version => encodePayload({
+        body: version.body, deviceSavedAt: version.savedAt, deviceTextOnly: true,
+      })) ?? [];
+      const historyDigests = history.map(contentDigest);
+      const baseRevision = base ? history.length + 1 : 0;
+      const baseText = source.base ? encodePayload({ ...source.base.payload, deviceSavedAt: source.base.savedAt }) : null;
+      const baseDigest = baseText === null ? null : contentDigest(baseText);
+      if (base && baseText !== null && baseDigest) {
+        const versions = history.map((payloadText, index) => ({ projectId: id, revisionNo: index + 1,
+          baseRevision: index, saveKey: key + ':' + (index + 1), payloadText, contentDigest: historyDigests[index] }));
+        versions.push({ projectId: id, revisionNo: baseRevision, baseRevision: baseRevision - 1,
+          saveKey: key, payloadText: baseText, contentDigest: baseDigest });
+        await tx.buildRevision.createMany({ data: versions });
+        await tx.buildProject.update({ where: { id }, data: { currentRevision: baseRevision, status: base.status }, select: { id: true } });
       }
       const activity = await tx.activity.create({ data: { ...owner, kind: 'BUILD', objectType: 'project', objectId: id, title,
         route: '/dashboard/build?artifact=' + encodeURIComponent(id), currentStep: 'editor', lastOpenedAt: now }, select: { id: true } });
@@ -113,7 +127,8 @@ export class DeviceProjectTransfer {
       const checkpoint = await tx.activityCheckpoint.create({ data: { activityId: activity.id, revision: 1,
         stepKey: 'editor', position: {}, draftRef: draft.id }, select: { id: true } });
       await tx.activity.update({ where: { id: activity.id }, data: { revision: 1, lastCheckpointId: checkpoint.id }, select: { id: true } });
-      const receipt = { activityId: activity.id, draftId: draft.id, baseDigest, draftDigest: contentDigest(encodePayload(content)) };
+      const receipt = { activityId: activity.id, draftId: draft.id, baseDigest, draftDigest: contentDigest(encodePayload(content)),
+        ...(source.history !== undefined && { historyDigests }) };
       await tx.commandResult.create({ data: { ...owner, commandId: id.slice(4), kind: operation, objectType: 'project',
         objectId: id, payloadDigest: fingerprint, status: 'COMMITTED', revision: 1, committedAt: now,
         resultJson: { ...receipt, deviceDraftSavedAt: source.savedAt } }, select: { id: true } });
@@ -126,7 +141,7 @@ export class DeviceProjectTransfer {
       for (const item of items) {
         const receipt = await this.readReceipt(tx, owner, item);
         if (!receipt) throw unavailable();
-        await this.verify(tx, owner, item.id, receipt, completed);
+        await this.verify(tx, owner, item.id, receipt, completed || receipt.historyDigests !== undefined);
       }
     });
   }

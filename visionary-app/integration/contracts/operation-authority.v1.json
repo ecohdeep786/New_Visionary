@@ -174,8 +174,8 @@
     "deviceTransfer": {
       "actor": "Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.",
       "workspace": "The transfer checks personal workspace ownership or a uniquely matched approved organization owner before writes and readback.",
-      "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits the original version, working draft and import proof in one project transaction.",
-      "source": "Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Earlier teacher lessons restore as private preparation. Build preserves the saved base. Earlier seat requests preserve their prior status in billing history.",
+      "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits earlier text versions, the saved head, a working draft and import proof in one project transaction.",
+      "source": "Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Earlier teacher lessons restore as private preparation. Earlier seat requests preserve their prior status in billing history.",
       "consent": "Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.",
       "stores": [
         "auth",
@@ -1642,6 +1642,13 @@
     },
     {
       "route": "GET /api/account/migration/local/mentor-history",
+      "profile": "deviceTransfer",
+      "controller": "LocalMigrationController",
+      "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/migration/local/project-preview",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
       "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
@@ -4518,7 +4525,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "745de954bf8c1340c19c87d2a1952270fde1f5a24379d6e4c7b9eb5b20584b6d"
+      "sha256Lf": "ebd069adfb9e14a68e9456635c6fef6b48e419f662b2b027072e53dbf2577952"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4778,11 +4785,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "adab546ed118d3e094008c2e8261322622f3880132b6e576adea822ecad4c619"
+      "sha256Lf": "799deaa83c916d680c9544f49d5fd9352a4b4b13d853626b8920d85db963dd98"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "14d6b3d0615f392a1bd159840c3f9e41864652d0bae45d6aae81042deb2a6d4c"
+      "sha256Lf": "86b3a3e1b7098b69f0b773a6929b97ddec0ea944e330e902fe2f0e846e2fe198"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -5214,7 +5221,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "c9108f55738678ffdf91dde33ed57bf801bc9ad5da226d0177492d57af1315ad"
+      "sha256Lf": "5557a47754b1c82a42cd455616424124b051f5a8ab23e8dc6a46a21c8f4ed065"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
@@ -5438,7 +5445,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "8d922977c4d2e9d1fc9b96f158aefc9e5998f12021d6c99184b1631d0aa96e9a"
+      "sha256Lf": "317d5368b457131b656ffd4fc0c807e4f4d5e10206b7a43fce856d002c81110a"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
@@ -5446,7 +5453,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "338ad8b4a4230a04f3042da08cdafe7ed0a8f65302a23ce2ccdf3f797153f12a"
+      "sha256Lf": "f9dde3e98b3023f47305bb9d3d913cf366d638418cb5a784aa2b772401b358cf"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

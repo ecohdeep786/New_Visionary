@@ -575,37 +575,86 @@ function reviewProjectDraft(sourceId: string, raw: unknown, originals: Map<strin
  return { row: { id: sourceId, artifactId: raw.artifactId, savedAt: raw.savedAt, originalTitle: original.title, base, draft }, retain };
 }
 
-export function reviewDeviceProjects(uid: string, role: 'student' | 'professional') {
+const savedProjectFields = new Set(['id', 'title', 'body', 'milestones', 'status', 'updatedAt', 'versions', 'visibility', 'sharedWith']);
+const relatedProjectFields = ['journeyId', 'conceptId', 'learningSessionId', 'projectBrief', 'rubric', 'shares', 'parentSummaries', 'portfolioReviews'];
+type ProjectSnapshot = { savedAt: string; body: string };
+type DeviceProjectRow = NonNullable<ReturnType<typeof reviewProjectDraft>>['row'] & { history?: ProjectSnapshot[] };
+
+function reviewSavedProject(artifact: Record<string, unknown>, artifactId: string) {
+ const id = 'saved-project:' + artifactId;
+ const savedAt = artifact.updatedAt;
+ if (!legacyReference.test(id) || !savedDate(savedAt) || !Array.isArray(artifact.versions) || artifact.versions.length > 100 ||
+     (artifact.visibility !== 'private' && artifact.visibility !== 'shared') || !Array.isArray(artifact.sharedWith) ||
+     Object.keys(artifact).some(key => !savedProjectFields.has(key) && !relatedProjectFields.includes(key))) return null;
+ const document = projectDocument(artifact, true);
+ if (!document || /\p{Surrogate}/u.test(document.title) || /\p{Surrogate}/u.test(document.body)) return null;
+ const history: ProjectSnapshot[] = [];
+ let newest = savedAt;
+ for (const version of artifact.versions) {
+   if (!object(version) || Object.keys(version).length !== 2 || !savedDate(version.at) || version.at > newest ||
+       typeof version.body !== 'string' || /[\u0000\p{Surrogate}]/u.test(version.body) ||
+       documentEncoder.encode(version.body).length > 16 * 1024) return null;
+   newest = version.at;
+   history.push({ savedAt: version.at, body: version.body });
+ }
+ const row: DeviceProjectRow = { id, artifactId, savedAt, originalTitle: document.title,
+   base: { savedAt, payload: document }, draft: document, history: history.reverse() };
+ if (documentEncoder.encode(JSON.stringify(row)).length > 192 * 1024) return null;
+ return { row, retain: artifact.visibility === 'shared' || artifact.sharedWith.length > 0 ||
+   relatedProjectFields.some(key => Object.hasOwn(artifact, key)) };
+}
+
+function readProjectEditor(raw: string | null) {
+ if (raw === null) return { version: 1, spaces: {} as Record<string, unknown> };
+ const saved: unknown = JSON.parse(raw);
+ if (!object(saved) || saved.version !== 1 || !object(saved.spaces)) throw Error('Earlier Build drafts could not be read.');
+ return { ...saved, spaces: saved.spaces };
+}
+
+export function reviewDeviceProjects(uid: string, role: 'student' | 'professional', includeSaved = true) {
  const approved = approvedDeviceWorkspace(uid, role, 'projectDrafts');
  const { sourceWorkspaceId, workspaceBytes, data } = approved;
- const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewProjectDraft>>['row'][],
-   retained: [] as string[], blocked: approved.blocked, workspaceBytes: null, projectBytes: null };
+ const empty = { sourceWorkspaceId, rows: [] as DeviceProjectRow[], retained: [] as string[],
+   artifacts: [] as unknown[], editors: {} as Record<string, unknown>,
+   blocked: approved.blocked, workspaceBytes: null, projectBytes: null as string | null };
  if (!workspaceBytes) return empty;
  const projectBytes = localStorage.getItem(projectEditorKey);
- if (!projectBytes) return empty;
  try {
-   const saved: unknown = JSON.parse(projectBytes);
-   if (!object(saved) || saved.version !== 1 || !object(saved.spaces)) return { ...empty, blocked: 1 };
-   const room = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : undefined;
-   if (room === undefined) return empty;
-   if (!object(room) || !Array.isArray(data?.artifacts)) return { ...empty, blocked: 1 };
+   const saved = readProjectEditor(projectBytes);
+   const room = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : {};
+   if (!object(room) || data?.artifacts !== undefined && !Array.isArray(data.artifacts)) return { ...empty, blocked: 1 };
+   const artifacts = Array.isArray(data?.artifacts) ? data.artifacts : [];
    const originals = new Map<string, { title: string } | null>();
-   for (const row of data.artifacts) {
+   for (const row of artifacts) {
      if (!object(row) || typeof row.id !== 'string') continue;
      const owned = boundedText(row.title, 180) && !/[\u0000-\u001f\u007f]/.test(row.title) && !originals.has(row.id);
      originals.set(row.id, owned ? { title: row.title as string } : null);
    }
-   const rows = [];
-   const retained = [];
+   const rows: DeviceProjectRow[] = [];
+   const retained: string[] = [];
+   const edited = new Set<string>();
    let blocked = 0;
    for (const [key, draft] of Object.entries(room)) {
+     edited.add(key);
+     const separator = key.lastIndexOf(':tab:');
+     if (separator > 0 && tabId.test(key.slice(separator + 5))) edited.add(key.slice(0, separator));
+     if (object(draft) && typeof draft.artifactId === 'string') edited.add(draft.artifactId);
      const result = reviewProjectDraft(key, draft, originals);
      if (result) {
        rows.push(result.row);
        if (result.retain) retained.push(key);
      } else blocked++;
    }
-   return { sourceWorkspaceId, rows, retained, blocked, workspaceBytes, projectBytes };
+   for (const artifact of includeSaved ? artifacts : []) {
+     if (object(artifact) && typeof artifact.id === 'string' && edited.has(artifact.id)) continue;
+     const row = object(artifact) && typeof artifact.id === 'string' && originals.get(artifact.id)
+       ? reviewSavedProject(artifact, artifact.id) : null;
+     if (row) {
+       rows.push(row.row);
+       if (row.retain) retained.push(row.row.id);
+     } else blocked++;
+   }
+   return { sourceWorkspaceId, rows, retained, artifacts, editors: room, blocked, workspaceBytes, projectBytes };
  } catch {
    return { ...empty, blocked: 1 };
  }
@@ -616,25 +665,48 @@ export type DeviceProjectReview = ReturnType<typeof reviewDeviceProjects>;
 export function currentDeviceProjectReview(review: DeviceProjectReview) {
  if (deviceCopyQuarantined(review.sourceWorkspaceId, 'projectDrafts')) return false;
  try {
-   return review.projectBytes !== null && review.projectBytes === localStorage.getItem(projectEditorKey) &&
+   return review.workspaceBytes !== null && review.projectBytes === localStorage.getItem(projectEditorKey) &&
      review.workspaceBytes === localStorage.getItem(workspaceKey);
  } catch {
    return false;
  }
 }
 
-export function removeConfirmedDeviceProjects(review: DeviceProjectReview, transferredIds: string[]) {
- if (!review.projectBytes || !currentDeviceProjectReview(review) ||
-     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+export function exportEarlierDeviceProjects(review: DeviceProjectReview) {
+ if (!currentDeviceProjectReview(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, projects: review.artifacts, drafts: review.editors };
+}
+
+export function removeConfirmedDeviceProjects(review: DeviceProjectReview, transferredIds: string[],
+ guide?: { source: DeviceGuideReview; ids: string[] }) {
+ if (!review.workspaceBytes || !currentDeviceProjectReview(review) ||
+     guide && (guide.source.workspaceBytes !== review.workspaceBytes || guide.source.sourceWorkspaceId !== review.sourceWorkspaceId ||
+       !currentDeviceGuideReview(guide.source))) return false;
+ const rows = transferredIds.map(id => review.rows.find(row => row.id === id));
+ if (rows.some(row => !row) || new Set(transferredIds).size !== transferredIds.length) return false;
  try {
-   const saved = JSON.parse(review.projectBytes);
-   const room = saved.spaces[review.sourceWorkspaceId];
-   for (const id of transferredIds) {
-     if (!review.retained.includes(id)) delete room[id];
+   const confirmed = rows.filter(row => row && !review.retained.includes(row.id));
+   const removed = new Set(confirmed.flatMap(row => row?.history === undefined ? [] : [row.artifactId]));
+   const editorIds = confirmed.flatMap(row => row && row.history === undefined ? [row.id] : []);
+   const db = removed.size || guide ? readWorkspaceDb(review.workspaceBytes) : null;
+   if (db && removed.size) {
+     const data = db.data[review.sourceWorkspaceId];
+     if (!Array.isArray(data?.artifacts)) return false;
+     const remaining = data.artifacts.filter(item => !removed.has(item?.id));
+     if (data.artifacts.length - remaining.length !== removed.size) return false;
+     data.artifacts = remaining;
    }
-   if (!Object.keys(room).length) delete saved.spaces[review.sourceWorkspaceId];
-   if (Object.keys(saved.spaces).length) localStorage.setItem(projectEditorKey, JSON.stringify(saved));
-   else localStorage.removeItem(projectEditorKey);
+   if (db && guide && !removeReviewedGuideRows(db, guide.source, guide.ids)) return false;
+   if (editorIds.length) {
+     const saved = readProjectEditor(review.projectBytes);
+     const room = saved.spaces[review.sourceWorkspaceId];
+     if (!object(room) || !editorIds.every(id => Object.hasOwn(room, id))) return false;
+     for (const id of editorIds) delete room[id];
+     if (!Object.keys(room).length) delete saved.spaces[review.sourceWorkspaceId];
+     if (Object.keys(saved.spaces).length) localStorage.setItem(projectEditorKey, JSON.stringify(saved));
+     else localStorage.removeItem(projectEditorKey);
+   }
+   if (db) localStorage.setItem(workspaceKey, JSON.stringify(db));
    return true;
  } catch {
    return false;
@@ -1235,21 +1307,26 @@ export function removeConfirmedDeviceClassworkStudies(review: DeviceClassworkStu
  } catch { return false; }
 }
 
+function removeReviewedGuideRows(db: Database, review: DeviceGuideReview, transferredIds: string[]) {
+ if (transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ const removed = new Set(transferredIds);
+ const retained = new Set(review.retained);
+ const room = db.data[review.sourceWorkspaceId] as unknown as Record<string, unknown>;
+ const conversations = array(room.conversations, 'Conversation');
+ const previous = room.guideConversationQuarantine;
+ if (previous !== undefined && !Array.isArray(previous)) return false;
+ const copied = conversations.filter(row => object(row) && typeof row.id === 'string' && removed.has(row.id) && retained.has(row.id));
+ if (copied.length) room.guideConversationQuarantine = [...(Array.isArray(previous) ? previous : []), ...copied];
+ room.conversations = conversations.filter(row => !object(row) || typeof row.id !== 'string' || !removed.has(row.id));
+ if (typeof room.activeConversationId === 'string' && removed.has(room.activeConversationId)) delete room.activeConversationId;
+ return true;
+}
+
 export function removeConfirmedDeviceGuide(review: DeviceGuideReview, transferredIds: string[]) {
- if (!review.workspaceBytes || !currentDeviceGuideReview(review) ||
-     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ if (!review.workspaceBytes || !currentDeviceGuideReview(review)) return false;
  try {
-   const removed = new Set(transferredIds);
-   const retained = new Set(review.retained);
    const db = readWorkspaceDb(review.workspaceBytes);
-   const room = db.data[review.sourceWorkspaceId] as unknown as Record<string, unknown>;
-   const conversations = array(room.conversations, 'Conversation');
-   const previous = room.guideConversationQuarantine;
-   if (previous !== undefined && !Array.isArray(previous)) return false;
-   const copied = conversations.filter(row => object(row) && typeof row.id === 'string' && removed.has(row.id) && retained.has(row.id));
-   if (copied.length) room.guideConversationQuarantine = [...(Array.isArray(previous) ? previous : []), ...copied];
-   room.conversations = conversations.filter(row => !object(row) || typeof row.id !== 'string' || !removed.has(row.id));
-   if (typeof room.activeConversationId === 'string' && removed.has(room.activeConversationId)) delete room.activeConversationId;
+   if (!removeReviewedGuideRows(db, review, transferredIds)) return false;
    localStorage.setItem(workspaceKey, JSON.stringify(db));
    return true;
  } catch {

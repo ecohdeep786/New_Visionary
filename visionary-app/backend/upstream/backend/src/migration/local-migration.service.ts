@@ -26,7 +26,8 @@ import { stagePromotionReferences, type stageClassroomPreview, type stageDraftCo
 import { supportsCurriculumDrafts, type curriculumDraftCommand, type curriculumDraftQuery } from './curriculum-draft.contract';
 import { confirmCurriculumDrafts, importCurriculumDrafts, readCurriculumDrafts, verifyCurriculumDrafts, writeCurriculumDraft } from './device-curriculum-transfer';
 import { migrationDigest, migrationManifestEntry, migrationObjectId, type LocalMigrationBatchCommand, type LocalMigrationCommit,
-  type LocalMigrationPlan, type migrationClassroomQuery, type migrationReviewQuery, type migrationSeatQuery, type migrationStudyQuery } from './local-migration.contract';
+  type LocalMigrationPlan, type migrationClassroomQuery, type migrationProjectQuery, type migrationReviewQuery,
+  type migrationSeatQuery, type migrationStudyQuery } from './local-migration.contract';
 
 const changed = () => new ConflictException('This transfer changed. Your device records were kept.');
 const lessonKind = 'learningUnits' as const;
@@ -76,6 +77,23 @@ async function confirmedPlanDeferrals(tx: Prisma.TransactionClient, owner: { uid
     if (item.sourceId !== day + ':' + stepKey || item.fingerprint !== migrationDigest({ id: item.sourceId, day, stepKey })) throw changed();
     return { id: saved.id, sourceId: item.sourceId, day, stepKey };
   });
+}
+
+async function projectTransferClaims(tx: Prisma.TransactionClient, uid: string, workspaceId: string, role: string, artifactId: string) {
+  const savedId = 'saved-project:' + artifactId;
+  const editorPrefix = artifactId + ':tab:';
+  const claims = await tx.$queryRaw<{ saved: boolean; fingerprint: string; completed: boolean }[]>`
+    WITH copies AS (
+      SELECT i."sourceId"=${savedId} AS saved, i.fingerprint, m."completedAt" IS NOT NULL AS completed, m."createdAt"
+        FROM local_migration_items i JOIN local_migrations m ON m.id=i."migrationId"
+        WHERE m.uid=${uid} AND m."workspaceId"=${workspaceId} AND m.role=${role}
+          AND m."sourceWorkspaceId"=${uid + ':' + role} AND i.kind='projectDrafts'
+          AND (i."sourceId" IN (${artifactId}, ${savedId}) OR left(i."sourceId",length(${editorPrefix}::text))=${editorPrefix})
+    )
+    SELECT DISTINCT ON (saved) saved,fingerprint,completed FROM copies ORDER BY saved,completed DESC,"createdAt" DESC`;
+  const saved = claims.find(claim => claim.saved);
+  return { earlierEditor: claims.some(claim => !claim.saved),
+    saved: saved ? { fingerprint: saved.fingerprint, completed: saved.completed } : null };
 }
 
 @Injectable()
@@ -154,7 +172,8 @@ export class LocalMigrationService {
       resourceType: 'local_migration', resourceId: migration.id, outcome: 'SUCCESS' }, select: { id: true } });
   }
 
-  read(uid: string, role: string, { workspaceId, sourceDigest }: { workspaceId: string; sourceDigest?: string }, classworkEligible = false) {
+  read(uid: string, role: string, { workspaceId, sourceDigest }: { workspaceId: string; sourceDigest?: string },
+    classworkEligible = false, projectEligible = false) {
     return this.transaction(uid, async tx => {
       const approval = await this.transferScope(tx, uid, workspaceId, role);
       const transfer = await tx.localMigration.findFirst({ where: { uid, role, workspaceId, sourceDigest },
@@ -200,6 +219,7 @@ export class LocalMigrationService {
         if (item) preparationId = (await findPreparationDraft(tx, { uid, workspaceId }, item.objectId))?.id;
       }
       const personalLearner = learnerStage(role);
+      const projectTransfer = personalLearner && projectEligible && this.projects.available();
       const planDeferrals = this.planTransferAvailable(role);
       const copiedPlanDeferrals = sourceDigest && transfer && planDeferrals && receipt?.counts.planDeferrals
         ? await confirmedPlanDeferrals(tx, { uid, workspaceId }, await tx.localMigrationItem.findMany({
@@ -239,12 +259,23 @@ export class LocalMigrationService {
         ...(copiedCurriculumDrafts && { copiedCurriculumDrafts }),
         ...(copiedPlanDeferrals && { copiedPlanDeferrals }), ...(copiedStageRecords && { copiedStageRecords }), transfer: receipt && {
         ...receipt, ...(conversationId && { conversationId }), ...(studyId && { studyId }), ...(review && { review }), ...(preparationId && { preparationId }),
-      }, supported: { projectDrafts: personalLearner && this.projects.available(), guideConversations: personalLearner && this.guideAvailable,
+      }, supported: { projectDrafts: projectTransfer, savedProjects: projectTransfer,
+        guideConversations: personalLearner && this.guideAvailable,
         ...(approval && { seatRequests: true }),
         ...(planDeferrals && { planDeferrals: true }), ...(personalLearner && { stageRecords: true }),
         ...(supportsCurriculumDrafts(role) && { curriculumDrafts: true }),
         ...(this.classworkAvailable(classworkEligible) && { classworkDrafts: true, classworkStudies: true }),
         ...(this.reviewAvailable(role) && { reviewDrafts: true, preparationDrafts: true }) } };
+    });
+  }
+
+  previewProjects(uid: string, role: string, { workspaceId, artifactIds }: ReturnType<typeof migrationProjectQuery>) {
+    if (!learnerStage(role) || !this.projects.available()) throw new NotFoundException('Build transfer is unavailable.');
+    return this.transaction(uid, async tx => {
+      await this.owner(tx, uid, workspaceId);
+      const projects = await Promise.all(artifactIds.map(async id => ({ id, ...await projectTransferClaims(tx, uid, workspaceId, role, id) })));
+      await this.owner(tx, uid, workspaceId);
+      return { version: 1, uid, workspaceId, projects };
     });
   }
 
@@ -382,10 +413,10 @@ export class LocalMigrationService {
     });
   }
 
-  begin(uid: string, plan: LocalMigrationPlan, classworkEligible = false) {
+  begin(uid: string, plan: LocalMigrationPlan, classworkEligible = false, projectEligible = false) {
     if (plan.batches.some(entry => entry.kind === 'reviewDrafts' || entry.kind === 'preparationDrafts')) this.requireTeachingDrafts(plan.role);
     if (plan.batches.some(entry => entry.kind === 'classworkDrafts' || entry.kind === 'classworkStudies')) this.requireClasswork(classworkEligible);
-    if (plan.batches.some(entry => entry.kind === 'projectDrafts') && !this.projects.available()) {
+    if (plan.batches.some(entry => entry.kind === 'projectDrafts') && (!projectEligible || !this.projects.available())) {
       throw new NotFoundException('Project draft transfer is unavailable.');
     }
     if (plan.batches.some(entry => entry.kind === 'guideConversations') && !this.guideAvailable) {
@@ -415,7 +446,8 @@ export class LocalMigrationService {
     }, true);
   }
 
-  async batch(uid: string, role: string, migrationId: string, request: LocalMigrationBatchCommand, classworkEligible = false, seatEmail?: string) {
+  async batch(uid: string, role: string, migrationId: string, request: LocalMigrationBatchCommand,
+    classworkEligible = false, seatEmail?: string, projectEligible = false) {
     const { batchIndex, commandId, sourceDigest, sourceWorkspaceId, targetWorkspaceId, kind } = request;
     const keys = { migrationId, batchIndex };
     const records = request.kind === 'guideConversations' ? request.conversations
@@ -447,7 +479,7 @@ export class LocalMigrationService {
     const entries = records.map(record => ({ sourceId: record.id,
       id: kind === 'reviewDrafts' ? record.id : migrationObjectId(uid, sourceWorkspaceId, record.id, kind),
       fingerprint: migrationDigest(record) }));
-    if (kind === 'projectDrafts' && !this.projects.available()) throw new NotFoundException('Project draft transfer is unavailable.');
+    if (kind === 'projectDrafts' && (!projectEligible || !this.projects.available())) throw new NotFoundException('Project draft transfer is unavailable.');
     if (kind === 'guideConversations' && !this.guideAvailable) throw new NotFoundException('Conversation transfer is unavailable.');
     const admission = await this.transaction(uid, async tx => {
       const { row, approval } = await this.find(tx, uid, role, migrationId, sourceDigest);
@@ -497,6 +529,12 @@ export class LocalMigrationService {
       }
       const repeat = await tx.localMigrationItem.findFirst({ where: { migrationId, kind, sourceId: { in: entries.map(entry => entry.sourceId) } } });
       if (row.completedAt || repeat || await tx.localMigrationBatch.findUnique({ where: { migrationId_commandId: { migrationId, commandId } } })) throw changed();
+      if (request.kind === 'projectDrafts') {
+        const project = request.projects[0];
+        const claims = await projectTransferClaims(tx, uid, targetWorkspaceId, role, project.artifactId);
+        if (project.history === undefined ? claims.saved !== null
+          : claims.earlierEditor || claims.saved && claims.saved.fingerprint !== entries[0].fingerprint) throw changed();
+      }
       await tx.localMigrationBatch.create({ data: { ...keys, commandId } });
       if (request.kind === 'classworkDrafts') {
         entries[0].id = await importDeviceClasswork(tx, owner, entries[0], request.classwork[0]);
@@ -568,11 +606,13 @@ export class LocalMigrationService {
   }
 
   async commit(uid: string, role: string, migrationId: string, { commandId, sourceDigest }: LocalMigrationCommit,
-    classworkEligible = false, recordReplay?: (replayed: boolean) => void) {
+    classworkEligible = false, recordReplay?: (replayed: boolean) => void, projectEligible = false) {
     const candidate = await this.transaction(uid, async tx => {
       const { row } = await this.find(tx, uid, role, migrationId, sourceDigest);
       if (row.completedAt && row.commitCommandId !== commandId) throw changed();
       const batches = manifest(row);
+      if (batches.some(batch => batch.kind === 'projectDrafts') && (!projectEligible || !this.projects.available()))
+        throw new NotFoundException('Project draft transfer is unavailable.');
       if (batches.some(batch => batch.kind === 'classworkDrafts' || batch.kind === 'classworkStudies')) this.requireClasswork(classworkEligible);
       if (batches.some(batch => batch.kind === 'reviewDrafts' || batch.kind === 'preparationDrafts')) this.requireTeachingDrafts(role);
       const applied = await tx.localMigrationBatch.findMany({ where: { migrationId, appliedAt: { not: null } },

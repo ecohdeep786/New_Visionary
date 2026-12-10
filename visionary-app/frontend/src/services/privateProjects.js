@@ -92,7 +92,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       typeof f.storageGeneration === 'string' && /^[1-9][0-9]{0,18}$/.test(f.storageGeneration) &&
       Number.isSafeInteger(f.generation) && f.generation > 0 && typeof f.objectId === 'string');
   }
-  function revision(r, id) {
+  function revision(r, id, allowEarlierText = false) {
     if (
       !verifiedFiles(r) ||
       r?.projectId !== id ||
@@ -102,8 +102,16 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       r.revisionNo < 1 ||
       !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
       (r.manifest.sourceFilesDigest !== undefined && !/^[a-f0-9]{64}$/.test(r.manifest.sourceFilesDigest)) ||
-      typeof r.payload?.body !== 'string' ||
-      typeof r.payload?.title !== 'string' ||
+      typeof r.payload?.body !== 'string'
+    ) throw Error('Unverified project revision.');
+    if (r.payload.deviceTextOnly === true) {
+      const { deviceSavedAt } = r.payload;
+      if (!allowEarlierText || r.files || r.manifest.sourceFilesDigest !== undefined || r.manifest.restoredFrom !== null ||
+          typeof deviceSavedAt !== 'string' || deviceSavedAt.length !== 24 || !Number.isFinite(Date.parse(deviceSavedAt)) ||
+          new Date(deviceSavedAt).toISOString() !== deviceSavedAt) throw Error('Unverified earlier project text.');
+      return r;
+    }
+    if (typeof r.payload?.title !== 'string' ||
       !Array.isArray(r.payload?.milestones) ||
       r.payload.milestones.length !== 3 ||
       !r.payload.milestones.every((x) => typeof x === 'boolean') ||
@@ -181,15 +189,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
         throw Error('Unverified project head.');
       return { project, head: reply.head ? revision(reply.head, id) : null };
     },
-    async history(id, after = 0) {
-      const reply = await send(path(id) + '/revisions?after=' + after);
+    async history(id, after = 0, signal) {
+      const reply = await scopedRequest(path(id) + '/revisions?after=' + after, { signal });
       if (
         !Array.isArray(reply?.items) ||
         reply.items.length > 30 ||
         !(reply.next === null || Number.isSafeInteger(reply.next))
       )
         throw Error('Unverified project history.');
-      return { items: reply.items.map((r) => revision(r, id)), next: reply.next };
+      return { items: reply.items.map((r) => revision(r, id, true)), next: reply.next };
     },
     save: (id, command) => write(id, '/revisions', command),
     restore: (id, command) => write(id, '/restore', command),

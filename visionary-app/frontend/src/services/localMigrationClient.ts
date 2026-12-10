@@ -190,10 +190,13 @@ type ReadLesson = (id: string, signal?: AbortSignal) => Promise<{
  resume?: { revision: number } | null;
 }>;
 type ProjectDocument = { title: string; body: string; milestones: boolean[]; status: string };
-type ReadProject = (id: string, signal?: AbortSignal) => Promise<{
+type ProjectVersion = { revisionNo: number; payload: (ProjectDocument & { deviceTextOnly?: never; deviceSavedAt?: string }) |
+  { body: string; deviceTextOnly: true; deviceSavedAt: string } };
+type ReadProject = (id: string, signal?: AbortSignal, through?: number) => Promise<{
  baseRevision: number;
  base: (ProjectDocument & { deviceSavedAt?: string }) | null;
  draft: (ProjectDocument & { sourceRevision: number }) | null;
+ versions?: ProjectVersion[];
 }>;
 const documentMatches = (received: ProjectDocument | null, expected: ProjectDocument) => Boolean(received &&
   received.title === expected.title && received.body === expected.body && received.status === expected.status &&
@@ -316,14 +319,15 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
  async function status(signal?: AbortSignal, sourceDigest?: string) {
    const params = new URLSearchParams({ workspaceId, ...(sourceDigest ? { sourceDigest } : {}) });
    const result = await send('/status?' + params, signal);
-   const supported = result.supported as { projectDrafts?: boolean; guideConversations?: boolean; classworkDrafts?: boolean; classworkStudies?: boolean;
+   const supported = result.supported as { projectDrafts?: boolean; savedProjects?: boolean; guideConversations?: boolean; classworkDrafts?: boolean; classworkStudies?: boolean;
      reviewDrafts?: boolean; seatRequests?: boolean; preparationDrafts?: boolean; planDeferrals?: boolean; stageRecords?: boolean; curriculumDrafts?: boolean } | undefined;
    const currentPlanDay = result.currentPlanDay;
    if (supported?.planDeferrals === true && (typeof currentPlanDay !== 'string' ||
        !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(currentPlanDay) || !date(currentPlanDay) ||
        new Date(currentPlanDay).toISOString().slice(0, 10) !== currentPlanDay)) throw unconfirmed();
    return { current: result.transfer === null ? null : transfer(result.transfer, sourceDigest),
-     projectDrafts: supported?.projectDrafts === true, guideConversations: supported?.guideConversations === true,
+     projectDrafts: supported?.projectDrafts === true, savedProjects: supported?.savedProjects === true,
+     guideConversations: supported?.guideConversations === true,
      classworkDrafts: supported?.classworkDrafts === true, classworkStudies: supported?.classworkStudies === true,
      reviewDrafts: supported?.reviewDrafts === true, seatRequests: supported?.seatRequests === true,
      preparationDrafts: supported?.preparationDrafts === true, planDeferrals: supported?.planDeferrals === true,
@@ -380,6 +384,36 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    if (settings.revision !== expectedRevision + 1 || typeof result.replayed !== 'boolean') throw unconfirmed();
    return settings;
  }
+ async function reconcileProjects(source: DeviceProjectReview, signal: AbortSignal) {
+   const artifacts = [...new Set(source.rows.map(row => row.artifactId))];
+   const claims = new Map<string, { earlierEditor: boolean; saved: { fingerprint: string; completed: boolean } | null }>();
+   for (let start = 0; start < artifacts.length; start += 12) {
+     const requested = new Set(artifacts.slice(start, start + 12));
+     const result = await send('/project-preview?' + new URLSearchParams({ workspaceId, artifacts: [...requested].join(',') }), signal);
+     if (!Array.isArray(result.projects) || result.projects.length !== requested.size) throw unconfirmed();
+     for (const input of result.projects) {
+       const match = record(input);
+       const saved = match.saved === null ? null : record(match.saved);
+       if (typeof match.id !== 'string' || !requested.delete(match.id) || typeof match.earlierEditor !== 'boolean' ||
+           saved && (!id(saved.fingerprint, digestFormat) || typeof saved.completed !== 'boolean')) throw unconfirmed();
+       claims.set(match.id, { earlierEditor: match.earlierEditor,
+         saved: saved && { fingerprint: saved.fingerprint as string, completed: saved.completed as boolean } });
+     }
+   }
+   const retained = new Set(source.retained);
+   const rows = [];
+   let blocked = source.blocked;
+   for (const row of source.rows) {
+     const claim = claims.get(row.artifactId);
+     if (!claim) throw unconfirmed();
+     if (row.history === undefined ? claim.saved !== null
+       : claim.earlierEditor || claim.saved &&
+         (claim.saved.fingerprint !== await digest(row) || claim.saved.completed && retained.has(row.id))) blocked++;
+     else rows.push(row);
+   }
+   return { ...source, rows, blocked };
+ }
+
  async function reconcileMentorClassrooms(source: DeviceMentorReview, enabled: boolean, signal: AbortSignal) {
    const classIds = [...new Set(source.rows.flatMap(row => row.kind === 'evidence' && row.classId ? [row.classId] : []))];
    const classrooms = new Map<string, string>();
@@ -681,12 +715,20 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      } else {
        const project = batch.rows[0];
        const objectId = targetId(project.id, projectId);
-       const restored = await readers.project(objectId, signal);
+       const baseRevision = project.base ? 1 + (project.history?.length ?? 0) : 0;
+       const isSavedProject = project.history !== undefined;
+       const restored = await readers.project(objectId, signal, isSavedProject ? baseRevision : undefined);
        guard();
-       if (restored.baseRevision !== (project.base ? 1 : 0) || restored.draft?.sourceRevision !== restored.baseRevision ||
-           !documentMatches(restored.draft, project.draft) ||
-           (project.base ? !documentMatches(restored.base, project.base.payload) || restored.base?.deviceSavedAt !== project.base.savedAt
-             : restored.base !== null)) throw unconfirmed();
+       if (isSavedProject ? restored.baseRevision < baseRevision
+         : restored.baseRevision !== baseRevision || restored.draft?.sourceRevision !== baseRevision || !documentMatches(restored.draft, project.draft)) throw unconfirmed();
+       const savedVersion = isSavedProject ? restored.versions?.find(version => version.revisionNo === baseRevision)?.payload : null;
+       const base = isSavedProject ? savedVersion && savedVersion.deviceTextOnly !== true ? savedVersion : null : restored.base;
+       if (project.base ? !documentMatches(base, project.base.payload) || base?.deviceSavedAt !== project.base.savedAt : base !== null) throw unconfirmed();
+       for (const [index, snapshot] of (project.history ?? []).entries()) {
+         const version = restored.versions?.[index];
+         if (version?.revisionNo !== index + 1 || version.payload.deviceTextOnly !== true ||
+             version.payload.deviceSavedAt !== snapshot.savedAt || version.payload.body !== snapshot.body) throw unconfirmed();
+       }
        copiedProjects.push(objectId);
      }
      done += rows.length;
@@ -757,6 +799,6 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
          confirmed.review.assignmentId !== reviews[0].assignmentId || confirmed.review.classId !== reviews[0].classId)) throw unconfirmed();
    return { ...confirmed, copiedProjects, copiedConversations, copiedClasswork, copiedStudies, copiedCurriculumDrafts: [...copiedCurriculum.values()] };
  }
- return { status, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, stageProfile, saveStageDraft, reconcileStageClassrooms,
+ return { status, reconcileProjects, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, stageProfile, saveStageDraft, reconcileStageClassrooms,
    mentorHistory, saveMentorSettings, reconcileMentorClassrooms, curriculumDrafts, saveCurriculumDraft, move };
 }

@@ -202,6 +202,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         }
         const portfolioPath = /^\/portfolio\/shares\/([a-f\d-]+)$/.exec(resource.pathname);
         if (portfolioPath) return await portfolio.read(scoped, portfolioPath[1]);
+        const projectHistory = /^\/workspaces\/([A-Za-z0-9_-]+)\/projects\/(prj_[a-f\d-]+)\/revisions$/.exec(resource.pathname);
+        if (projectHistory) return await projects.history(scoped, projectHistory[1], projectHistory[2], query.after);
         const project = /^\/workspaces\/([A-Za-z0-9_-]+)\/projects(?:\/(prj_[a-f\d-]+))?$/.exec(resource.pathname);
         if (project) return project[2] ? await projects.getProject(scoped, project[1], project[2]) :
           await projects.list(scoped, project[1], query.after, query.search, query.status);

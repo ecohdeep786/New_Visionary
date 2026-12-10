@@ -23,7 +23,7 @@ const workspaceRoute = /^(?:App\.jsx|(?:pages|components)\/dashboard\/.+\.[jt]sx
 const writes = new Set(['setItem', 'removeItem', 'clear']);
 const cleanupKeys = new Map([
   ['removeConfirmedDeviceLessons', 'learningKey'],
-  ['removeConfirmedDeviceProjects', 'projectEditorKey'],
+  ['removeConfirmedDeviceProjects', ['projectEditorKey', 'workspaceKey']],
   ['removeConfirmedDeviceGuide', 'workspaceKey'],
   ['removeConfirmedDeviceClasswork', 'classworkKey'],
   ['removeConfirmedDeviceClassworkStudies', 'studyKey'],

@@ -22,6 +22,8 @@ const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: '
   preparationDrafts: 'legacy-teacher-preparation-v1', planDeferrals: 'legacy-plan-deferral-v1',
   stageRecords: 'legacy-learning-stage-v1', mentorRecords: 'legacy-mentor-history-v1', curriculumDrafts: 'legacy-curriculum-draft-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
+export const earlierProjectVersionLimit = 100;
+const savedProjectTransferBytes = 192 * 1024;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
 const locales = ['en', 'hi', 'bn'] as const;
@@ -73,6 +75,14 @@ export function migrationStatusQuery(input: unknown) {
   const { workspaceId, sourceDigest } = fields(input, ['workspaceId'], ['sourceDigest']);
   return { workspaceId: id(workspaceId, resumeWorkspaceId),
     ...(sourceDigest === undefined ? {} : { sourceDigest: id(sourceDigest, digest) }) };
+}
+
+export function migrationProjectQuery(input: unknown) {
+  const { workspaceId, artifacts } = fields(input, ['workspaceId', 'artifacts']);
+  if (typeof artifacts !== 'string' || artifacts.length > 12 * 181) throw invalid();
+  const artifactIds = artifacts.split(',').map(value => id(value));
+  if (artifactIds.length > 12 || new Set(artifactIds).size !== artifactIds.length) throw invalid();
+  return { workspaceId: id(workspaceId, resumeWorkspaceId), artifactIds };
 }
 
 export function migrationClassroomQuery(input: unknown) {
@@ -152,19 +162,39 @@ function projectDocument(input: unknown, requireTitle = false) {
   return { title, body, milestones: milestones as boolean[], status: enumValue(status, projectStatuses) };
 }
 
-export function migrationProjectDraft(input: unknown) {
-  const value = fields(input, ['id', 'artifactId', 'savedAt', 'originalTitle', 'base', 'draft']);
+export function migrationProjectDraft(input: unknown): LegacyProjectDraft {
+  const value = fields(input, ['id', 'artifactId', 'savedAt', 'originalTitle', 'base', 'draft'], ['history']);
   const sourceId = id(value.id);
   const artifactId = id(value.artifactId);
-  if (sourceId !== artifactId && !(
+  const savedProject = sourceId === 'saved-project:' + artifactId;
+  if (!savedProject && sourceId !== artifactId && !(
     sourceId.startsWith(artifactId + ':tab:') && learningId.test(sourceId.slice(artifactId.length + 5))
   )) throw invalid();
   const originalTitle = text(value.originalTitle, 180);
   if (/[\u0000-\u001f\u007f]/.test(originalTitle)) throw invalid();
-  const base = value.base === null ? null : fields(value.base, ['savedAt', 'payload']);
-  return { id: sourceId, artifactId, savedAt: timestamp(value.savedAt), originalTitle,
-    base: base && { savedAt: timestamp(base.savedAt), payload: projectDocument(base.payload, true) },
-    draft: projectDocument(value.draft) };
+  const sourceBase = value.base === null ? null : fields(value.base, ['savedAt', 'payload']);
+  const base = sourceBase && { savedAt: timestamp(sourceBase.savedAt), payload: projectDocument(sourceBase.payload, true) };
+  const savedAt = timestamp(value.savedAt);
+  const draft = projectDocument(value.draft);
+  if (!savedProject) {
+    if (Object.hasOwn(value, 'history')) throw invalid();
+    return { id: sourceId, artifactId, savedAt, originalTitle, base, draft };
+  }
+  if (!base || base.savedAt !== savedAt || JSON.stringify(draft) !== JSON.stringify(base.payload) ||
+      /\p{Surrogate}/u.test(draft.title) || /\p{Surrogate}/u.test(draft.body) ||
+      originalTitle !== base.payload.title || !Array.isArray(value.history) || value.history.length > earlierProjectVersionLimit) throw invalid();
+  let previous: string | undefined;
+  const history = value.history.map(input => {
+    const { savedAt, body } = fields(input, ['savedAt', 'body']);
+    const at = timestamp(savedAt);
+    if (at > base.savedAt || previous && at < previous || typeof body !== 'string' ||
+        /[\u0000\p{Surrogate}]/u.test(body) || Buffer.byteLength(body, 'utf8') > 16 * 1024) throw invalid();
+    previous = at;
+    return { savedAt: at, body };
+  });
+  const record = { id: sourceId, artifactId, savedAt, originalTitle, base, draft, history };
+  if (Buffer.byteLength(JSON.stringify(record), 'utf8') > savedProjectTransferBytes) throw invalid();
+  return record;
 }
 
 export const deviceGuideTurnLimit = 200;
@@ -368,7 +398,15 @@ export function migrationCommit(input: unknown) {
 }
 
 export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
-export type LegacyProjectDraft = ReturnType<typeof migrationProjectDraft>;
+export type LegacyProjectDraft = {
+  id: string;
+  artifactId: string;
+  savedAt: string;
+  originalTitle: string;
+  base: { savedAt: string; payload: ReturnType<typeof projectDocument> } | null;
+  draft: ReturnType<typeof projectDocument>;
+  history?: { savedAt: string; body: string }[];
+};
 export type LegacyGuideConversation = ReturnType<typeof migrationGuideConversation>;
 export type LegacyClassworkDraft = ReturnType<typeof migrationClassworkDraft>;
 export type LegacyClassworkStudy = ReturnType<typeof migrationClassworkStudy>;

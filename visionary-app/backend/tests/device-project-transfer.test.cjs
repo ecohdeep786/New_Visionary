@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
-const { migrationBatch, migrationManifestEntry, migrationObjectId, migrationProjectDraft } =
+const { migrationBatch, migrationDigest, migrationManifestEntry, migrationObjectId, migrationProjectDraft, migrationProjectQuery } =
   require('../upstream/backend/dist/src/migration/local-migration.contract.js');
 
 const record = { id: 'artifact-1', artifactId: 'artifact-1', originalTitle: 'Design brief',
@@ -30,4 +30,26 @@ test('the original saved document and working draft have separate, bounded field
   assert.throws(() => migrationProjectDraft({ ...pinned, draft: { ...record.draft, recipient: 'other-user' } }), invalid);
   const old = { batchIndex: 0, digest: 'sha256:' + 'b'.repeat(64), count: 2 };
   assert.deepEqual(migrationManifestEntry(old), old);
+});
+
+test('a standalone saved project pins its head and its strictly bounded chronological text history', () => {
+  const saved = { ...record, id: 'saved-project:' + record.artifactId, originalTitle: record.draft.title,
+    base: { savedAt: record.savedAt, payload: record.draft },
+    history: [{ savedAt: '2026-09-03T15:00:00.000Z', body: 'First notes 🌱' },
+      { savedAt: '2026-12-01T15:00:00.000Z', body: 'Revised notes' }] };
+  assert.deepEqual(migrationProjectDraft(saved), saved);
+  const { id, artifactId, savedAt, originalTitle, base, draft } = record;
+  assert.equal(migrationDigest(migrationProjectDraft(record)), migrationDigest({ id, artifactId, savedAt, originalTitle, base, draft }));
+  assert.throws(() => migrationProjectDraft({ ...record, history: [] }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, base: null }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, draft: { ...saved.draft, status: 'draft' } }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: saved.history.toReversed() }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: [{ ...saved.history[0], savedAt: '2027-01-01T00:00:00.000Z' }] }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: [{ ...saved.history[0], sharedWith: ['recipient'] }] }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: [{ ...saved.history[0], body: '\ud800' }] }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: Array(13).fill({ ...saved.history[0], body: 'a'.repeat(16384) }) }), invalid);
+  assert.throws(() => migrationProjectDraft({ ...saved, history: Array(101).fill(saved.history[0]) }), invalid);
+  assert.deepEqual(migrationProjectQuery({ workspaceId: 'personal-owner', artifacts: 'artifact-1,artifact-2' }),
+    { workspaceId: 'personal-owner', artifactIds: ['artifact-1', 'artifact-2'] });
+  assert.throws(() => migrationProjectQuery({ workspaceId: 'personal-owner', artifacts: 'artifact-1,artifact-1' }), invalid);
 });

@@ -6,7 +6,8 @@ import { ProductRequestAuthority } from '../auth/firebase-product/request-author
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
 import { observeContinuityRequest } from '../platform/product-request-reference';
-import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
+import { activeProjectAccount } from '../projects/project-types';
+import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationProjectQuery, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 import { stageClassroomPreview, stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
 import { mentorClassroomQuery, mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
@@ -28,7 +29,7 @@ export class LocalMigrationController extends ProductRequestAuthority {
     if (!account.onboarding_complete || !(['student', 'professional', 'organization'].includes(account.identity) || classroomRole === 'teacher')) {
       throw new NotFoundException('Device transfer is unavailable for this workspace.');
     }
-    return { uid, role: account.identity, classworkEligible: classroomRole === 'learner' };
+    return { uid, role: account.identity, classworkEligible: classroomRole === 'learner', projectEligible: activeProjectAccount(account) };
   }
 
   private migrationId(value: string) {
@@ -39,8 +40,8 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Get('status')
   @Header('Cache-Control', 'no-store')
   async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
-    const { uid, role, classworkEligible } = await this.actor(req, 'status', 60);
-    return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible);
+    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'status', 60);
+    return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible, projectEligible);
   }
 
   @Get('curriculum-drafts')
@@ -110,6 +111,14 @@ export class LocalMigrationController extends ProductRequestAuthority {
     return this.migrations.previewClassroom(uid, migrationClassroomQuery(query), classworkEligible);
   }
 
+  @Get('project-preview')
+  @Header('Cache-Control', 'no-store')
+  async previewProjects(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role, projectEligible } = await this.actor(req, 'project-preview', 60);
+    if (!projectEligible) throw new NotFoundException('Build transfer is unavailable.');
+    return this.migrations.previewProjects(uid, role, migrationProjectQuery(query));
+  }
+
   @Get('teacher-review-preview')
   @Header('Cache-Control', 'no-store')
   async previewReviews(@Req() req: Request, @Query() query: Record<string, unknown>) {
@@ -134,20 +143,20 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Post('sessions')
   @Header('Cache-Control', 'no-store')
   async begin(@Req() req: Request, @Body() input: unknown) {
-    const { uid, role, classworkEligible } = await this.actor(req, 'start', 12, true);
-    return this.migrations.begin(uid, migrationSession(input, uid, role), classworkEligible);
+    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'start', 12, true);
+    return this.migrations.begin(uid, migrationSession(input, uid, role), classworkEligible, projectEligible);
   }
 
   @Post(':migrationId/batches')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async batch(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role, classworkEligible } = await this.actor(req, 'batch', 24, true);
+    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'batch', 24, true);
     const batch = migrationBatch(input);
     const email = role === 'organization' && batch.kind === 'seatRequests'
       ? (await this.service.currentVerifiedAccountEmail(uid)).verifiedEmail : undefined;
     const observation = observeContinuityRequest(req, 'migrationBatch');
-    const result = await this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email);
+    const result = await this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email, projectEligible);
     observation.replayed = result.replayed;
     return result;
   }
@@ -156,9 +165,9 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async commit(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role, classworkEligible } = await this.actor(req, 'commit', 12, true);
+    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'commit', 12, true);
     const observation = observeContinuityRequest(req, 'migrationComplete');
     return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input), classworkEligible,
-      replayed => { observation.replayed = replayed; });
+      replayed => { observation.replayed = replayed; }, projectEligible);
   }
 }

@@ -59,21 +59,25 @@ async function projectPage(url, accountId, workspaceId, read) {
     else {
       const reviewId = url.searchParams.get('review');
       const positionRead = client.position?.read(projectId, activityId);
+      const historyRead = positionRead?.then(position => position?.open && position.step === 'history'
+        ? client.history(projectId) : null).catch(() => null);
       const runsRead = client.runs && Promise.resolve(positionRead).then(position => {
         const run = position?.open ? position.run : null;
         const selected = url.searchParams.get('run') ?? run?.runId;
         return preloadProjectRuns(client.runs, projectId, selected, selected === run?.runId ? run?.sequence : undefined);
       }).catch(() => ({ error: 'retry' }));
-      const [record, position, source, runs, deployments, review, copilot] = await Promise.all([client.current(projectId), positionRead,
+      const [record, position, source, runs, deployments, review, copilot, history] = await Promise.all([client.current(projectId), positionRead,
         client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
           .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) })),
         runsRead,
         client.deployments?.list(projectId).catch(() => null),
         client.deployments && reviewId ? client.deployments.review(projectId, reviewId).catch(() => null) : null,
         client.copilot?.state(projectId, copilotAddress(url.searchParams.get('copilot')))
-          .then(value => ({ value }), error => ({ error: [401, 403, 404].includes(error?.status) ? 'unavailable' : 'retry' }))]);
+          .then(value => ({ value }), error => ({ error: [401, 403, 404].includes(error?.status) ? 'unavailable' : 'retry' })),
+        historyRead]);
       result.record = record;
       result.position = position;
+      result.history = history;
       result.source = source;
       result.runs = runs;
       result.deployments = deployments;

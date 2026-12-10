@@ -504,8 +504,8 @@ test('project credentials with update access to creation receipts cannot open th
   }
 });
 
-test('device Build drafts import and replay using the deployed project grants', async (t) => {
-  const { db, runtime, schema, runtimeRole } = await makeService(t);
+test('device Build drafts and saved history import and replay using the deployed project grants', async (t) => {
+  const { db, runtime, schema, runtimeRole, svc } = await makeService(t);
   const { DeviceProjectTransfer } = fixture.req('./dist/src/migration/device-project-transfer.js');
   const { migrationDigest, migrationObjectId } = fixture.req('./dist/src/migration/local-migration.contract.js');
   const sql = readFileSync(
@@ -538,12 +538,39 @@ test('device Build drafts import and replay using the deployed project grants', 
   const versions = await runtime.buildRevision.findMany({ where: { projectId: id } });
   assert.equal(versions.length, 1);
   assert.equal(JSON.parse(versions[0].payloadText).body, saved.body);
+  const savedCopy = { ...draft, id: 'saved-project:second-project', artifactId: 'second-project', draft: saved, history: [
+    { savedAt: '2026-11-17T15:00:00.000Z', body: 'Rough sketch' },
+    { savedAt: '2026-11-19T15:00:00.000Z', body: 'First measurements' },
+  ] };
+  const savedId = migrationObjectId(OWNER.uid, OWNER.uid + ':student', savedCopy.id, 'projectDrafts');
+  const savedItem = { id: savedId, draft: savedCopy, fingerprint: migrationDigest(savedCopy) };
+  await transfer.import(OWNER, savedItem);
+  await transfer.readback(OWNER, [savedItem]);
+  const restored = await svc.history(savedId, OWNER);
+  assert.deepEqual(restored.map(row => [row.revisionNo, row.payload]), [
+    ...savedCopy.history.map((row, index) => [index + 1, { body: row.body, deviceSavedAt: row.savedAt, deviceTextOnly: true }]),
+    [3, { ...saved, deviceSavedAt: savedAt }],
+  ]);
+  const activity = await runtime.activity.findFirst({ where: { ...OWNER, objectId: savedId } });
+  const working = await runtime.activityDraft.findFirst({ where: { ...OWNER, activityId: activity.id } });
+  assert.deepEqual(working.content, { ...saved, sourceRevision: 3 });
+  await assert.rejects(svc.restore({ projectId: savedId, owner: OWNER, saveId: 'restore-text-only',
+    expectedBaseRevision: 3, fromRevisionNo: 1 }), { code: 'invalid_project' });
+  await svc.saveDraft({ projectId: savedId, owner: OWNER, saveId: 'new-account-edit',
+    expectedBaseRevision: 3, payload: { ...saved, body: 'My newer account edit' } });
+  await transfer.import(OWNER, savedItem);
+  await transfer.readback(OWNER, [savedItem]);
+  const afterReplay = await svc.history(savedId, OWNER);
+  assert.deepEqual(afterReplay.slice(0, 3), restored);
+  assert.equal(afterReplay[3].payload.body, 'My newer account edit');
+  await assert.rejects(transfer.import(OWNER, { ...savedItem, fingerprint: migrationDigest({ ...savedCopy, history: [] }) }),
+    (error) => error.getStatus() === 409);
   const foreign = { uid: OTHER.uid, workspaceId: 'ws_transfer_foreign' };
   await db.workspace.create({ data: { id: foreign.workspaceId, uid: foreign.uid,
     name: 'Other workspace', slug: foreign.workspaceId, isPersonal: true } });
   await db.workspaceMembership.create({ data: { ...foreign, role: 'OWNER', source: 'direct' } });
   const unknown = { ...item, id: migrationObjectId(OWNER.uid, OWNER.uid + ':student', 'unknown', 'projectDrafts') };
-  for (const candidate of [item, unknown]) {
+  for (const candidate of [item, savedItem, unknown]) {
     await assert.rejects(transfer.readback(foreign, [candidate]), (error) => error.getStatus() === 404);
   }
   await db.$executeRawUnsafe('REVOKE SELECT ("isPersonal") ON workspaces FROM "' + runtimeRole + '"');
