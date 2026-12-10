@@ -6,7 +6,7 @@ The workflow uses verified product accounts in their own personal workspaces. Le
 
 1. Apply migrations 48, 54 and 71 with the existing data job. Use the separate migration identity.
 2. Apply the scoped grants for [guardian reports](grants.sql), [Home continuity](../role-home/grants.sql), and [saved report views](view-grants.sql) to the existing application workspace role. Review the effective grants before activating the feature.
-3. Build the two learning-session indexes in the correct Firestore database from [the index manifest](../../firebase/firestore.indexes.json). Wait for both indexes to become ready.
+3. Run the [Firestore index check](../README.md#learning-and-parent-report-indexes) for staging. Provision any missing learning-session indexes and verify that both `createdAt` indexes are ready before capturing reports.
 4. Configure `DATA_GUARDIAN_REVIEWER_UIDS` with the exact authenticated UIDs of approved reviewers. Use comma-separated UIDs. Reviewers open a supplied request reference in Connections and enter the reference of a completed verification. The workflow stores the proof reference without collecting evidence documents.
 5. Enable `DATA_GUARDIAN_ENABLED=true` on the authorized runtime after the schema, grants, and indexes are available. The normal readiness endpoint verifies scoped SQL access and runs the Firestore aggregate probes.
 6. Use disposable accounts to exercise request, review, consent, capture, separate positions and question drafts for two periods, follow-up history, notification read state, and revocation across two signed-in sessions. Check that a different signed-in account cannot read the report or thread.

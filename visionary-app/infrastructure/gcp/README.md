@@ -10,7 +10,7 @@ The public product uses the service-specific `--no-invoker-iam-check` setting be
 
 - `infrastructure/gcp/firebase-web-config.json` contains the six public Firebase Web SDK settings for `visionary-research`. It is client configuration, not a server secret; the build reads it directly, so production no longer depends on a local `.env.local` or a GitHub `FIREBASE_WEB_CONFIG` variable.
 - `firebase.json` and `.firebaserc` target the named Native Firestore database `default`. The deny-all client rules remain at `infrastructure/firebase/firestore.rules`.
-- Verify that the `learningSessions` index in `infrastructure/firebase/firestore.indexes.json` is ready before promoting a revision that serves Student Home continuity. Home reads the latest active session with this index and returns a retry state if Firestore cannot answer.
+- The `learningSessions` composite indexes support Student Home and Learn continuity and Parent report capture. Their definitions are versioned with the [Firestore index manifest](../firebase/firestore.indexes.json).
 - Apply `project-api/continuity-grants.sql` to the dedicated project runtime role after the continuity migration and before enabling `DATA_CONTINUITY_ENABLED`.
 - Lesson-linked projects use migration 55. Apply the updated [project API grants](project-api/grants.sql) and, where account export is enabled, the updated [privacy worker grants](privacy/saved-work-grants.sql) before starting a release that reads the lesson origin. Review the migration and its populated-database rehearsal before applying it to a shared environment.
 - Workspace restoration uses migration 27. Apply `account-preferences/grants.sql` to the workspace runtime role before serving a release that reads account preferences.
@@ -29,6 +29,17 @@ The candidate checks the [learning and guardian Firestore indexes](../firebase/f
 Use the existing staging jobs for database and dependency verification. Apply the reviewed [account consent grants](consent/grants.sql) to the workspace runtime role alongside the other domain grants. The readiness probe checks that the role can record a consent revocation and close the affected shares.
 
 The five-role browser rehearsal accepts the read-only staging SQL grant receipt through `ROLE_HANDOFF_STAGING_GRANTS`. Run `node frontend/scripts/qa-role-handoffs.mjs` with the existing disposable database and Firebase emulator setup. It replays the workspace and project grants as separate database roles and records the input receipt's SHA-256. Record hosted sign-ins, saved revisions and cross-role handoffs before merging the release. [Implementation and acceptance evidence](../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md).
+
+### Learning and Parent report indexes
+
+From `visionary-app`, run the read-only check with a Google Cloud CLI identity that can list the target's composite indexes.
+
+```sh
+node infrastructure/gcp/learning/firestore-indexes.mjs staging
+node infrastructure/gcp/learning/firestore-indexes.mjs production
+```
+
+The check selects the named `default` database in the requested project and exits nonzero until every learning index is ready. For each missing definition, the receipt prints a creation command with the explicit project, database, scope and ordered fields. An approved index operator can run those commands, then repeat the check after Firestore finishes building. For `NEEDS_REPAIR`, inspect the failed Firestore operation before retrying. The candidate still runs the actual scoped queries under the application identity. [Firestore index operations](https://docs.cloud.google.com/sdk/gcloud/reference/firestore/indexes/composite) · [Firestore IAM permissions](https://docs.cloud.google.com/firestore/native/docs/security/iam).
 
 ## First-time owner setup
 
