@@ -3824,6 +3824,8 @@
         "POST /api/account/migration/local/sessions",
         "GET /api/account/migration/local/stage-profile",
         "POST /api/account/migration/local/stage-profile/draft",
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
@@ -5396,7 +5398,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "344784273b1fcda3db71763de2ae93986fd616f3d4eaca136a9b70f167950ff6"
+      "sha256Lf": "1bc9e4e3333a7f3425481c18c67ed66b1a68eb77996b9b61549350e954f526d5"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
