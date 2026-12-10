@@ -111,6 +111,8 @@ const entries = [
   ['Classwork drafts', 'कक्षा के ड्राफ़्ट', 'শ্রেণিকাজের খসড়া'],
   ['Assignment version {version}', 'असाइनमेंट का संस्करण {version}', 'অ্যাসাইনমেন্টের সংস্করণ {version}'],
   ['Moved one classwork draft to your account.', 'कक्षा का एक ड्राफ़्ट आपके खाते में भेजा गया।', 'শ্রেণিকাজের একটি খসড়া আপনার অ্যাকাউন্টে সরানো হয়েছে।'],
+  ['One written answer', 'एक लिखित उत्तर', 'একটি লিখিত উত্তর'],
+  ['{count} written answers', '{count} लिखित उत्तर', '{count}টি লিখিত উত্তর'],
   ['Moved {count} classwork drafts to your account.', 'कक्षा के {count} ड्राफ़्ट आपके खाते में भेजे गए।', 'শ্রেণিকাজের {count}টি খসড়া আপনার অ্যাকাউন্টে সরানো হয়েছে।'],
   ['One classwork draft stays on this device.', 'कक्षा का एक ड्राफ़्ट इस डिवाइस पर रहेगा।', 'শ্রেণিকাজের একটি খসড়া এই ডিভাইসে থাকবে।'],
   ['{count} classwork drafts stay on this device.', 'कक्षा के {count} ड्राफ़्ट इस डिवाइस पर रहेंगे।', 'শ্রেণিকাজের {count}টি খসড়া এই ডিভাইসে থাকবে।'],

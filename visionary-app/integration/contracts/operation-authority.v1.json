@@ -4778,7 +4778,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "8944e9d2824671c3f88e4798bfc12d78a3f2a367a59babd25886bf723ffdb43f"
+      "sha256Lf": "adab546ed118d3e094008c2e8261322622f3880132b6e576adea822ecad4c619"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
@@ -4786,7 +4786,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
-      "sha256Lf": "464e5545add3dbcbfe8bfd9e28e0e86db8e61aeba27e841f67c2fe57cb5dc23b"
+      "sha256Lf": "3e694494696c7647c8142ae4114a02c74f1914dd10e17414ee283c52c88f0f21"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-study-transfer.ts",
@@ -5042,7 +5042,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "a17470a71562379b890585205709a711084bf71fec1572b7c06bb1c5cd4da00c"
+      "sha256Lf": "0a52f13091f9a6ed55890f8b14a349db874f901cb69d13f13fb706c0926751f1"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -5058,7 +5058,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "6ca72edf4b81b79042c7dfac9907e0c4aab5f98bd0de08cd90f0de319432f6d1"
+      "sha256Lf": "0d51f99acc63c499871b4f58c176a98c3fdce65a21c77d5901be46edaa2f7787"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",

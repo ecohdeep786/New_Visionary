@@ -201,7 +201,7 @@ export function writtenQuestions(input: unknown): WrittenQuestion[] {
   return checks;
 }
 
-function writtenResponses(input: unknown): WrittenResponse[] {
+export function writtenResponses(input: unknown): WrittenResponse[] {
   if (!Array.isArray(input) || input.length > 10) throw invalid();
   const responses = input.map(row => {
     if (!row || Object.keys(row).sort().join(',') !== 'questionId,text') throw invalid();

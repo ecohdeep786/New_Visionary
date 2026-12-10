@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { classroomAnswer, classroomId, preparationDraft, reviewDraft } from '../classroom/classroom-contract';
+import { classroomAnswer, classroomId, preparationDraft, reviewDraft, writtenResponses } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
 import { seatRequestId, seatSubmission } from '../organization/seat-request.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
@@ -195,10 +195,15 @@ export function migrationGuideConversation(input: unknown) {
 }
 
 export function migrationClassworkDraft(input: unknown) {
-  const value = fields(input, ['id', 'classId', 'assignmentVersion', 'answer', 'step']);
-  return { id: classroomId(value.id), classId: classroomId(value.classId),
+  const value = fields(input, ['id', 'classId', 'assignmentVersion', 'answer', 'step'], ['writtenSourceFingerprint', 'responses']);
+  const draft = { id: classroomId(value.id), classId: classroomId(value.classId),
     assignmentVersion: integer(value.assignmentVersion, 1, 2147483646),
     answer: classroomAnswer(value.answer), step: enumValue(value.step, ['understand', 'respond', 'review'] as const) };
+  if (!Object.hasOwn(value, 'writtenSourceFingerprint') && !Object.hasOwn(value, 'responses')) return draft;
+  const writtenSourceFingerprint = id(value.writtenSourceFingerprint, digest);
+  const responses = writtenResponses(value.responses);
+  if (!responses.length || responses.some(response => !response.text.length)) throw invalid();
+  return { ...draft, writtenSourceFingerprint, responses };
 }
 
 export function migrationClassworkStudy(input: unknown) {

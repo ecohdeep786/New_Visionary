@@ -1,4 +1,5 @@
 import type { DeviceClassworkReview, DeviceClassworkStudyReview, DeviceCurriculumDraft, DeviceCurriculumReview, DeviceGuideReview, DeviceLessonReview, DeviceMentorRecord, DeviceMentorReview, DevicePlanDeferralReview, DevicePreparationReview, DeviceProjectReview, DeviceSeatRequestReview, DeviceStageRecord, DeviceStageReview, DeviceTeacherReview, EarlierClassroomStudy } from './localMigrationService.ts';
+import { writtenResponseValues, type WrittenResponse } from './classroomWrittenQuestions.ts';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -23,8 +24,9 @@ async function commandId(scope: unknown[]) {
  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-type ClassworkMatch = { id: string; classId: string; assignmentVersion: number; title: string; importedFingerprint?: string };
-type ClassworkRecord = DeviceClassworkReview['rows'][number] & Pick<ClassworkMatch, 'classId' | 'assignmentVersion'>;
+type ClassworkMatch = { id: string; classId: string; assignmentVersion: number; title: string; importedFingerprint?: string; writtenSourceFingerprint?: string };
+type ClassworkRecord = Omit<DeviceClassworkReview['rows'][number], 'written'> & Pick<ClassworkMatch, 'classId' | 'assignmentVersion'> &
+ { writtenSourceFingerprint?: string; responses?: WrittenResponse[] };
 type MatchedClasswork = { sourceWorkspaceId: string; rows: ClassworkRecord[] };
 type ClassworkLink = Pick<ClassworkMatch, 'classId'> & { assignmentId: string; submissionId: string };
 type TeacherReviewRecord = DeviceTeacherReview['rows'][number] & Pick<ClassworkMatch, 'classId' | 'assignmentVersion'>;
@@ -201,7 +203,7 @@ type ReadClasswork = (submissionId: string, signal: AbortSignal) => Promise<{
  classroom: { classId: string };
  assignment: { assignmentId: string; version: number };
  submission: { submissionId: string; state: string; revision: number };
- draft: { answer: string; step: string } | null;
+ draft: { answer: string; step: string; responses?: WrittenResponse[] } | null;
  reviewDraft?: { revision: number; feedback: string; points: number | null; rubricScores: unknown[]; editorPosition: unknown } | null;
 }>;
 
@@ -481,14 +483,19 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
            typeof match.assignmentVersion !== 'number' || !Number.isSafeInteger(match.assignmentVersion) ||
            match.assignmentVersion < 1 || match.assignmentVersion > 2147483646 ||
            typeof match.title !== 'string' || !match.title.trim() || match.title.length > 180 ||
+           (match.writtenSourceFingerprint !== undefined && !id(match.writtenSourceFingerprint, digestFormat)) ||
            (match.importedFingerprint !== undefined && !id(match.importedFingerprint, digestFormat))) throw unconfirmed();
        matches.set(match.id, { id: match.id, classId: match.classId, assignmentVersion: match.assignmentVersion, title: match.title,
+         ...(typeof match.writtenSourceFingerprint === 'string' && { writtenSourceFingerprint: match.writtenSourceFingerprint }),
          ...(typeof match.importedFingerprint === 'string' && { importedFingerprint: match.importedFingerprint }) });
      }
      for (const draft of candidates) {
        const match = matches.get(draft.id);
        if (!match) continue;
-       const copy = { id: draft.id, classId: match.classId, assignmentVersion: match.assignmentVersion, answer: draft.answer, step: draft.step };
+       const writtenSourceFingerprint = draft.written ? await digest(draft.written.source) : undefined;
+       if (draft.written && writtenSourceFingerprint !== match.writtenSourceFingerprint) continue;
+       const copy = { id: draft.id, classId: match.classId, assignmentVersion: match.assignmentVersion, answer: draft.answer, step: draft.step,
+         ...(draft.written && { writtenSourceFingerprint, responses: draft.written.responses }) };
        if (!match.importedFingerprint || await digest(copy) === match.importedFingerprint) rows.push(copy);
      }
    }
@@ -618,7 +625,8 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
        if (restored.classroom.classId !== expected.classId || restored.assignment.assignmentId !== expected.id ||
            restored.assignment.version !== expected.assignmentVersion || restored.submission.submissionId !== submissionId ||
            restored.submission.state !== 'draft' || restored.submission.revision !== 0 ||
-           restored.draft?.answer !== expected.answer || restored.draft?.step !== expected.step) throw unconfirmed();
+           restored.draft?.answer !== expected.answer || restored.draft?.step !== expected.step ||
+           JSON.stringify(writtenResponseValues(restored.draft.responses)) !== JSON.stringify(expected.responses ?? [])) throw unconfirmed();
        copiedClasswork.push({ classId: expected.classId, assignmentId: expected.id, submissionId });
      } else if (batch.kind === 'classworkStudies') {
        const expected = batch.rows[0];

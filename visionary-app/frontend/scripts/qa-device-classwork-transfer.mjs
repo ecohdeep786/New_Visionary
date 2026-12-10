@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -577,6 +577,145 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, learn
   note('A teacher restored and edited earlier written questions, then published exactly that preparation as an assignment. A fresh learner sign-in reopened the answers. Adopting a changed prompt kept the earlier draft private and carried only the unchanged answer. The teacher saw two immutable submitted revisions and no earlier private drafts.');
 }
 
+async function verifyWrittenResponseTransfer({ teacher, learner, learnerEmail, other, classId }) {
+  const { page, uid, workspaceId } = learner;
+  const key = 'visionary_classwork_drafts_v1:' + uid;
+  const otherKey = 'visionary_classwork_drafts_v1:' + other.uid;
+  const assignmentKey = 'visionary_entity_Assignment';
+  const instructions = 'Draw the two fractions using the same size whole.';
+  const checks = [{ id: randomUUID(), prompt: 'Why should both models use the same whole?' },
+    { id: randomUUID(), prompt: 'How can you compare the shaded areas?' }];
+  const responses = [{ questionId: checks[0].id, text: 'The fractions compare parts of an equal whole.' },
+    { questionId: checks[1].id, text: 'I split both wholes into four equal parts and compared the shaded quarters.' }];
+  async function published(title) {
+    const task = await write(teacher, '/classes/' + classId + '/assignments', { title, instructions, maxPoints: 10, checks });
+    await write(teacher, '/assignments/' + task.id + '/publish', { expectedRevision: task.revision });
+    return { id: task.id, class_id: classId, teacher_id: teacher.uid, title, description: instructions, points: 10, checks };
+  }
+  const assigned = await published('Written responses from the earlier Classroom');
+  const sourceVersion = '2026-12-09T09:45:00.000Z';
+  const exact = { ...assigned, source_version: sourceVersion,
+    source_revision: JSON.stringify([sourceVersion, assigned.title, instructions, checks, null, null]) };
+  const changed = await published('Assignment with a revised question');
+  const earlierChanged = { ...changed, checks: [checks[0], { ...checks[1], prompt: 'Why do some fractions look different?' }] };
+  const ambiguous = await published('Earlier responses with duplicate source records');
+  const newer = await published('Assignment with a newer saved answer');
+  const draft = { answers: { [checks[1].id]: responses[1].text, [checks[0].id]: responses[0].text }, playerStage: 'review' };
+  const retained = { [changed.id]: draft, [ambiguous.id]: draft, [newer.id]: draft };
+  const device = { [exact.id]: draft, ...retained };
+  const otherDraft = JSON.stringify({ [exact.id]: { answers: { [checks[0].id]: 'Another account’s response.' } } });
+  const sources = JSON.stringify([exact, earlierChanged, ambiguous, { ...ambiguous, description: 'Another copy of the assignment.' }, newer]);
+  const start = await write(learner, '/assignments/' + exact.id + '/submissions', {});
+  const workApi = '/submissions/' + start.id;
+  const newerWork = await write(learner, '/assignments/' + newer.id + '/submissions', {});
+  const newerApi = '/submissions/' + newerWork.id;
+  const newerResponses = [{ questionId: checks[0].id, text: 'I saved a revised answer in my account.' }];
+  await write(learner, newerApi + '/draft', { answer: '', step: 'respond', expectedRevision: 1, responses: newerResponses });
+  await page.goto(settings);
+  await page.evaluate(({ key, otherKey, assignmentKey, device, otherDraft, sources }) => {
+    localStorage.setItem(key, JSON.stringify(device));
+    localStorage.setItem(otherKey, otherDraft);
+    localStorage.setItem(assignmentKey, sources);
+  }, { key, otherKey, assignmentKey, device, otherDraft, sources });
+  const get = key => page.evaluate(key => localStorage.getItem(key), key);
+  const previewPath = '/classroom-preview?';
+  async function review() {
+    const pending = page.waitForResponse(reply => reply.url().includes(previewPath));
+    await button(page, 'Review device records').click();
+    const response = await pending;
+    assert.equal(response.request().method(), 'GET');
+    assert.equal(response.request().postData(), null);
+    assert.ok(!response.url().includes('whole'));
+    const match = (await expectStatus(response)).matches.find(item => item.id === exact.id);
+    assert.match(match.writtenSourceFingerprint, /^sha256:[a-f0-9]{64}$/);
+    const drafts = page.getByRole('list', { name: 'Classwork drafts', exact: true });
+    await text(drafts, exact.title).waitFor();
+    await text(drafts, '2 written answers').waitFor();
+    assert.equal(await drafts.getByRole('listitem').count(), 1);
+    await text(page, '3 classwork drafts stay on this device.').waitFor();
+    return match;
+  }
+  await review();
+  await page.evaluate(({ assignmentKey, sources }) => localStorage.setItem(assignmentKey, sources + ' '), { assignmentKey, sources });
+  await button(page, 'Move reviewed records').click();
+  await text(page, 'The drafts on this device changed. Review them again before moving.').waitFor();
+  const pristine = await expectStatus(await read(learner, workApi));
+  assert.equal(pristine.draft.revision, 1);
+  assert.deepEqual(pristine.draft.responses, []);
+  assert.equal(await get(key), JSON.stringify(device));
+  await page.evaluate(({ assignmentKey, sources }) => localStorage.setItem(assignmentKey, sources), { assignmentKey, sources });
+  const match = await review();
+  const expected = { id: exact.id, classId, assignmentVersion: 1, answer: '', step: 'review',
+    writtenSourceFingerprint: match.writtenSourceFingerprint, responses };
+  let applied;
+  await page.route('**/api/account/migration/local/*/batches', async route => {
+    assert.deepEqual(route.request().postDataJSON().records, { classworkDrafts: [expected] });
+    const reply = await route.fetch();
+    assert.equal(reply.status(), 200);
+    applied = await reply.json();
+    await route.abort('failed');
+  }, { times: 1 });
+  await button(page, 'Move reviewed records').click();
+  await text(page, 'The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
+  assert.equal(applied.mapping[exact.id], start.id);
+  assert.equal(await get(key), JSON.stringify(device));
+  assert.equal(await get(otherKey), otherDraft);
+  assert.equal(await get(assignmentKey), sources);
+  const saved = await expectStatus(await read(learner, workApi));
+  assert.equal(saved.draft.revision, 2);
+  assert.deepEqual(saved.draft.responses, responses);
+  await expectStatus(await read(teacher, workApi), 404);
+  await expectStatus(await read(other, workApi), 404);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await review();
+  const replay = page.waitForResponse(reply => reply.url().endsWith('/batches'));
+  await button(page, 'Move reviewed records').click();
+  assert.equal((await expectStatus(await replay)).replayed, true);
+  await text(page, 'Moved one classwork draft to your account.').waitFor();
+  assert.equal(await get(key), JSON.stringify(retained));
+  assert.equal(await get(otherKey), otherDraft);
+  assert.equal(await get(assignmentKey), sources);
+  assert.equal(await realm.f.db.localMigrationItem.count({ where: { migrationId: applied.migrationId } }), 1);
+  assert.deepEqual((await expectStatus(await read(learner, newerApi))).draft.responses, newerResponses);
+
+  const student = await newDevice(learnerEmail, 'student', { width: 390, height: 844 });
+  const workPage = '/dashboard/class/' + classId + '?' + new URLSearchParams({ assignment: exact.id, submission: start.id });
+  const production = await student.page.request.get('http://127.0.0.1:' + apiPort + workPage);
+  assert.equal(production.status(), 200);
+  assert.equal(production.headers()['x-visionary-revision'], commit);
+  assert.match(production.headers()['cache-control'], /no-store/);
+  const html = markup(await production.text());
+  for (const answer of responses) assert.ok(html.includes(answer.text));
+  assert.equal(await student.page.evaluate(key => localStorage.getItem(key), key), null);
+  await student.page.goto(base + workPage);
+  await text(student.page, responses[0].text).waitFor();
+  await student.page.screenshot({ path: join(evidence, 'restored-written-classwork.png'), animations: 'disabled' });
+  await button(student.page, 'Submit response').click();
+  const submitted = student.page.waitForResponse(reply => reply.url().endsWith(workApi + '/revisions'));
+  await button(student.page.getByRole('dialog', { name: 'Submit this response?', exact: true }), 'Confirm').click();
+  await expectStatus(await submitted);
+  assert.deepEqual((await expectStatus(await read(teacher, workApi))).history[0].responses, responses);
+
+  const digest = value => 'sha256:' + createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const wrongRecord = { ...expected, id: changed.id, writtenSourceFingerprint: digest([
+    changed.id, classId, teacher.uid, changed.title, instructions, 10, earlierChanged.checks.map(({ id, prompt }) => [id, prompt]),
+  ]) };
+  const target = { sourceWorkspaceId: uid + ':student', targetWorkspaceId: workspaceId, role: 'student' };
+  const batches = [{ batchIndex: 0, digest: digest([wrongRecord]), count: 1, kind: 'classworkDrafts' }];
+  const sourceDigest = digest([1, uid, target, batches]);
+  const begin = await expectStatus(await request(page, transfer + '/sessions', uid, { version: 1, commandId: randomUUID(),
+    sourcePersonId: uid, sourceDigest, targets: [target], batches }), 201);
+  await expectStatus(await request(page, transfer + '/' + begin.migrationId + '/batches', uid, { version: 1, commandId: randomUUID(),
+    batchIndex: 0, sourceDigest, sourceWorkspaceId: target.sourceWorkspaceId, targetWorkspaceId: workspaceId,
+    records: { classworkDrafts: [wrongRecord] } }), 409);
+  assert.equal(await realm.f.db.classroomSubmission.count({ where: { assignmentId: changed.id, learnerUid: uid } }), 0);
+  assert.equal(await get(key), JSON.stringify(retained));
+  proof.writtenTransfer = { answers: responses.length, keptDeviceDrafts: Object.keys(retained).length, publishedVersion: 1,
+    documentRequestId: production.headers()['x-request-id'], existingDraftRevision: saved.draft.revision };
+  await student.page.context().close();
+  note('The earlier written answers matched the exact published questions, survived a lost transfer response, and opened privately in the first document of a fresh sign-in. A changed local snapshot, conflicting sources, a different published question and newer server work kept their device drafts. The teacher received the typed answers only after the learner submitted them.');
+}
+
 try {
   Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
@@ -734,6 +873,7 @@ try {
   await verifyTeacherTransfer({ teacher, teacherEmail, learner, classId: home.id, assignmentId: freshId, submissionId: submission,
     newerAssignmentId: emptyId, newerSubmissionId: openEmpty.id });
   await verifyPreparationTransfer({ teacher, teacherEmail, learner, learnerEmail, other, classId: home.id });
+  await verifyWrittenResponseTransfer({ teacher, learner, learnerEmail, other, classId: home.id });
   proof.passed = true;
   proof.preview = base + earlierStudy;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');

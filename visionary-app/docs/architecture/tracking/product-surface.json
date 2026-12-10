@@ -8672,18 +8672,18 @@
         "frontend/src/App.jsx:267:7",
         "frontend/src/components/continuity/MigrationReview.jsx:388:7",
         "frontend/src/components/continuity/MigrationReview.jsx:418:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:573:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:574:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:575:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:578:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:581:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:584:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:587:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:588:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:591:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:594:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:597:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:600:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:576:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:577:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:578:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:581:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:584:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:587:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:590:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:591:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:594:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:597:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:600:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:603:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13753,18 +13753,18 @@
         "frontend/src/App.jsx:267:7",
         "frontend/src/components/continuity/MigrationReview.jsx:388:7",
         "frontend/src/components/continuity/MigrationReview.jsx:418:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:573:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:574:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:575:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:578:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:581:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:584:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:587:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:588:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:591:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:594:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:597:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:600:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:576:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:577:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:578:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:581:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:584:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:587:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:590:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:591:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:594:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:597:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:600:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:603:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -19336,9 +19336,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:573:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:576:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 573,
+      "line": 576,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19378,9 +19378,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:574:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:577:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 574,
+      "line": 577,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19420,9 +19420,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:575:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:578:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 575,
+      "line": 578,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19462,9 +19462,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:578:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:581:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 578,
+      "line": 581,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19504,9 +19504,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:581:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:584:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 581,
+      "line": 584,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19546,9 +19546,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:584:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:587:82",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 584,
+      "line": 587,
       "column": 82,
       "tag": "ProductAction",
       "events": [
@@ -19588,9 +19588,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:587:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:590:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 587,
+      "line": 590,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19630,9 +19630,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:588:75",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:591:75",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 588,
+      "line": 591,
       "column": 75,
       "tag": "ProductAction",
       "events": [
@@ -19672,9 +19672,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:591:42",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:594:42",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 591,
+      "line": 594,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -19714,9 +19714,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:594:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:597:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 594,
+      "line": 597,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19756,9 +19756,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:597:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:600:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 597,
+      "line": 600,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19798,9 +19798,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:600:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:603:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 600,
+      "line": 603,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -70005,7 +70005,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "af8c4816a3917a0f72d513bb504925c40ebd07fb65d298b2c011adebd709e91f"
+      "sourceSha256": "d5d33df1d70ebc4fb811e16b9243ab21b9d0d2efcfcfffe59c98313ca5b85f53"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -71049,7 +71049,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "65beaad4221bdce3d9aab26a42c429b70a2ed26d5dad6ee86898e9c8af9748b2"
+      "sourceSha256": "a3388de19f6df89722d7e53c3f4ed3a8d7d731ee1588a5c6647a9dd455f25b69"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -71537,7 +71537,7 @@
     },
     {
       "file": "frontend/src/services/classroomWrittenQuestions.ts",
-      "sourceSha256": "c2d8e72b98a1fab19de344a740baaa684d8531ccd74fe857b2ffb610a9be20a9"
+      "sourceSha256": "d63cc24c22394fe0877777294ac5822c3f6e7357d2815da133096e42c7755d0c"
     },
     {
       "file": "frontend/src/services/connectedLearning.js",
@@ -71633,11 +71633,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "c489e9909879fb796b5af4f75080260f7f6f766d19f00f6e3fc0817d27e13d0f"
+      "sourceSha256": "a75f47ecdddb53595d89d99b07f2a3ebcb788ee080e6be6975115d9b237dbf35"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "1a5653913f43c7089183a39618ec332c4f853695048c5e940c6a19fb1b5f11dc"
+      "sourceSha256": "53fe18a608ea0bae35ff4f97c85e6670647ec0105147642ac681e38ff36738cb"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",

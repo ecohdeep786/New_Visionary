@@ -2,7 +2,7 @@ import type { Database } from '../domain/workspace.ts';
 import { deviceCopyQuarantined, type DeviceCopyKind } from './legacyStorageGuard.ts';
 import { legacyMentorRecord, type MentorRecordKind } from './legacyMentorRecords.ts';
 import { curriculumGraphId, reviewCurriculumGraph, type DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
-import { validWrittenQuestions, writtenQuestionValues } from './classroomWrittenQuestions.ts';
+import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues } from './classroomWrittenQuestions.ts';
 export type { DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
@@ -738,24 +738,50 @@ export function exportEarlierDeviceGuide(review: DeviceGuideReview) {
 
 const classworkSteps = ['understand', 'respond', 'review'] as const;
 const classworkStorageKey = (uid: string) => 'visionary_classwork_drafts_v1:' + uid;
+const earlierAssignmentKey = 'visionary_entity_Assignment';
 
-function reviewClassworkDraft(id: string, value: unknown) {
+function earlierWrittenAssignment(value: unknown, answers: Record<string, unknown>) {
+ if (!object(value)) return null;
+ const { id: assignmentId, class_id: classId, title, description: instructions, checks } = value;
+ const teacherUid = value.teacher_id ?? value.created_by_id;
+ const maxPoints = value.points ?? 100;
+ if (typeof classId !== 'string' || !tabId.test(classId) || !boundedText(teacherUid, 128) ||
+     !boundedText(title, 180) || !boundedText(instructions, 12000) || documentEncoder.encode(instructions).length > 12000 ||
+     !boundedInteger(maxPoints, 1, 10000) || !validWrittenQuestions(checks) || !checks.length) return null;
+ if (value.source_revision !== undefined && value.source_revision !== JSON.stringify([
+   value.source_version, title, instructions, checks, value.objective_snapshot ?? null, value.source_provenance ?? null,
+ ])) return null;
+ const ids = new Set(checks.map(check => check.id));
+ if (Object.keys(answers).some(questionId => !ids.has(questionId) || typeof answers[questionId] !== 'string')) return null;
+ const responses = checks.flatMap(check => Object.hasOwn(answers, check.id) && answers[check.id] !== ''
+   ? [{ questionId: check.id, text: answers[check.id] }] : []);
+ if (!validWrittenResponses(responses, checks) || !responses.length) return null;
+ // Only the fingerprint of the earlier assignment travels with the owner's answers.
+ return { source: [assignmentId, classId, teacherUid, title, instructions, maxPoints, checks.map(({ id, prompt }) => [id, prompt])], responses };
+}
+
+function reviewClassworkDraft(id: string, value: unknown, source: unknown) {
  if (!tabId.test(id) || !object(value) ||
      Object.keys(value).some(key => !['text', 'playerStage', 'answers', 'selfReview'].includes(key))) return null;
- for (const field of [value.answers, value.selfReview]) {
-   if (field !== undefined && (!object(field) || Object.keys(field).length)) return null;
- }
+ if (value.selfReview !== undefined && (!object(value.selfReview) || Object.keys(value.selfReview).length)) return null;
+ if (value.answers !== undefined && (!object(value.answers) || Object.values(value.answers).some(text => typeof text !== 'string'))) return null;
  const answer = value.text === undefined ? '' : value.text;
  if (typeof answer !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(answer) ||
      documentEncoder.encode(answer).length > 12000) return null;
  const step = value.playerStage === undefined ? 'understand' : classworkSteps.find(step => step === value.playerStage);
- return step && (answer.length || step !== 'understand') ? { id, answer, step } : null;
+ if (!step) return null;
+ if (object(value.answers) && Object.values(value.answers).some(text => text !== '')) {
+   const written = earlierWrittenAssignment(source, value.answers);
+   return written && { id, answer, step, written };
+ }
+ return answer.length || step !== 'understand' ? { id, answer, step } : null;
 }
 
 /** Read only the signed-in learner's old response key after explicit review. */
 export function reviewDeviceClasswork(uid: string, role: 'student' | 'professional') {
  const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'classworkDrafts');
- const empty = { sourceWorkspaceId, workspaceBytes, uid, classworkBytes: null as string | null, blocked,
+ const empty = { sourceWorkspaceId, workspaceBytes, uid, classworkBytes: null as string | null,
+   assignmentBytes: undefined as string | null | undefined, blocked,
    rows: [] as NonNullable<ReturnType<typeof reviewClassworkDraft>>[] };
  if (!workspaceBytes) return empty;
  const classworkBytes = localStorage.getItem(classworkStorageKey(uid));
@@ -763,9 +789,21 @@ export function reviewDeviceClasswork(uid: string, role: 'student' | 'profession
  let value: unknown;
  try { value = JSON.parse(classworkBytes); } catch { return { ...empty, classworkBytes, blocked: 1 }; }
  if (!object(value)) return { ...empty, classworkBytes, blocked: 1 };
- const result = { ...empty, classworkBytes };
+ const writtenIds = new Set(Object.entries(value).filter(([id, draft]) => tabId.test(id) && object(draft) &&
+   object(draft.answers) && Object.values(draft.answers).some(text => typeof text === 'string' && text.length)).map(([id]) => id));
+ const assignmentBytes = writtenIds.size ? localStorage.getItem(earlierAssignmentKey) : undefined;
+ const sources = new Map<string, unknown>();
+ if (assignmentBytes) {
+   let assignments: unknown;
+   try { assignments = JSON.parse(assignmentBytes); } catch { /* Leave the written drafts in the backup. */ }
+   if (Array.isArray(assignments)) for (const row of assignments) {
+     if (!object(row) || typeof row.id !== 'string' || !writtenIds.has(row.id)) continue;
+     sources.set(row.id, sources.has(row.id) ? null : row);
+   }
+ }
+ const result = { ...empty, classworkBytes, assignmentBytes };
  for (const [id, draft] of Object.entries(value)) {
-   const row = reviewClassworkDraft(id, draft);
+   const row = reviewClassworkDraft(id, draft, sources.get(id));
    if (row) result.rows.push(row);
    else result.blocked++;
  }
@@ -777,7 +815,8 @@ export type DeviceClassworkReview = ReturnType<typeof reviewDeviceClasswork>;
 export function currentDeviceClassworkReview(review: DeviceClassworkReview) {
  try {
    return review.workspaceBytes !== null && review.classworkBytes !== null &&
-     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(classworkStorageKey(review.uid)) === review.classworkBytes;
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(classworkStorageKey(review.uid)) === review.classworkBytes &&
+     (review.assignmentBytes === undefined || localStorage.getItem(earlierAssignmentKey) === review.assignmentBytes);
  } catch { return false; }
 }
 

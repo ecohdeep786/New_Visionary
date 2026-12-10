@@ -479,6 +479,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
           {classworkCopies.map(draft => <li key={draft.id} className="grid gap-1 break-words rounded-xl border border-[var(--v-border)] p-3">
             <p className="font-medium">{review.classworkMatches.matches.get(draft.id).title}</p>
             <p className="text-sm v-muted">{t('Assignment version {version}', { version: draft.assignmentVersion })}</p>
+            {draft.responses?.length > 0 && <p className="text-sm v-muted">
+              {t(draft.responses.length === 1 ? 'One written answer' : '{count} written answers', { count: draft.responses.length })}
+            </p>}
           </li>)}
         </ul>}
         {studyCopies.length > 0 && <ul aria-label={t('Earlier private study')} className="mt-3 space-y-2">

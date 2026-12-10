@@ -31,13 +31,13 @@ async function writtenDraft(tx: ClassroomTx, submission: SubmissionRow) {
   return row?.responses ?? [];
 }
 
-async function storeWrittenDraft(tx: ClassroomTx, submission: SubmissionRow, version: number, responses: WrittenResponse[]) {
+export async function storeWrittenDraft(tx: ClassroomTx, submission: Pick<SubmissionRow, 'id' | 'assignment_id'>, version: number, responses: WrittenResponse[]) {
   await tx.$executeRaw`INSERT INTO classwork_response_drafts(submission_id,assignment_id,assignment_version,responses)
     VALUES (${submission.id}::uuid,${submission.assignment_id}::uuid,${version},${JSON.stringify(responses)}::jsonb)
     ON CONFLICT (submission_id,assignment_version) DO UPDATE SET responses=EXCLUDED.responses`;
 }
 
-function orderedResponses(checks: WrittenQuestion[], responses: WrittenResponse[]) {
+export function orderedResponses(checks: WrittenQuestion[], responses: WrittenResponse[]) {
   const answers = new Map(responses.map(row => [row.questionId, row.text]));
   const ordered = checks.filter(check => answers.has(check.id)).map(check => ({ questionId: check.id, text: answers.get(check.id)! }));
   if (ordered.length !== responses.length) throw classroomConflict('written_questions_changed', 'Review the questions in the current assignment version.');
