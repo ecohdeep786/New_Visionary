@@ -931,7 +931,7 @@ async function verifyProfessionalTracks(professional, teacher) {
 }
 
 async function verifyCompanyCareer(company, personalWorkspaceId) {
-  const { page, uid, workspaceId } = company;
+  const { page, uid } = company;
   const { edition, items: [category] } = await read(company, '/career/tracks');
   const byCategory = new URLSearchParams({ edition, categoryId: category.id });
   const { items: [subcategory] } = await read(company, '/career/tracks?' + byCategory);
@@ -953,15 +953,14 @@ async function verifyCompanyCareer(company, personalWorkspaceId) {
   assert.match(await serverMarkup(page, learn), /Measuring Service Availability/);
   await read({ ...company, workspaceId: personalWorkspaceId }, '/career/goals?goal=' + id, 404);
   assert.deepEqual((await read(company, '/career/goals?goal=' + id)).selected.data.track, track);
-  await request(page, uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
-    expectedRevision: preferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
   note('A company goal opened the same published edition in personal Learn after a confirmed workspace switch. The goal stayed in the company workspace.');
 }
 
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
-  await verifyCareerMentoring(professional, await account('professional', 'Independent analyst'));
+  const analyst = await account('professional', 'Independent analyst');
+  await verifyCareerMentoring(professional, analyst);
   const learn = '/dashboard/learn';
   assert.match(await serverMarkup(professional.page, learn), /pc-preparing-title/);
   const selection = '/api/account/learning/curriculum?' + new URLSearchParams({ workspaceId: professional.workspaceId });
@@ -1017,9 +1016,34 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   const topicPage = await read(admin, curriculum + '?' + new URLSearchParams({ cohortId, release }));
   const topic = topicPage.catalogue.topics[0];
   const { material } = (await read(admin, curriculum + '?' + new URLSearchParams({ cohortId, release, topic: topic.id }))).catalogue;
-  const plan = await command(admin, curriculum, { action: 'draft', expectedRevision: catalogue.draft.revision,
-    value: { cohortId, cohortRevision: catalogue.selectedCohort.revision, reference: material.reference } });
-  const { assignmentId } = await command(admin, curriculum, { action: 'assign', expectedRevision: plan.revision, confirmed: true });
+  const library = '/dashboard/library';
+  const orgPreferences = await request(admin.page, admin.uid, '/api/account/preferences');
+  await request(admin.page, admin.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+    expectedRevision: orgPreferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+  assert.match(await serverMarkup(admin.page, library), /Published curriculum/);
+  await admin.page.goto(base + library, { waitUntil: 'domcontentloaded' });
+  const releaseLabel = [schoolRelease.board, schoolRelease.grade, schoolRelease.exam, schoolRelease.state].filter(Boolean).join(' · ');
+  await admin.page.getByRole('button', { name: releaseLabel, exact: true }).click();
+  await admin.page.getByRole('button', { name: topic.title, exact: true }).click();
+  await admin.page.getByRole('link', { name: 'Open topic in Curriculum', exact: true }).waitFor();
+  const secondAdmin = await signIn(admin.email);
+  const libraryHtml = await serverMarkup(secondAdmin, library);
+  assert.ok(libraryHtml.includes(topic.title) && libraryHtml.includes(material.source.officialUrl));
+  await secondAdmin.goto(base + library, { waitUntil: 'networkidle' });
+  await secondAdmin.getByRole('link', { name: 'Open topic in Curriculum', exact: true }).click();
+  await secondAdmin.waitForURL(url => url.pathname === '/dashboard/curriculum' && url.searchParams.get('topic') === topic.id);
+  await secondAdmin.getByRole('combobox', { name: 'Cohort', exact: true }).selectOption(cohortId);
+  await secondAdmin.getByRole('button', { name: 'Select this topic', exact: true }).click();
+  await secondAdmin.getByRole('button', { name: 'Review assignment', exact: true }).click();
+  const assignmentResponse = secondAdmin.waitForResponse(response =>
+    response.url() === base + workPath(admin, curriculum) && response.request().method() === 'POST' &&
+    response.request().postDataJSON()?.action === 'assign');
+  await secondAdmin.getByRole('button', { name: 'Confirm assignment', exact: true }).click();
+  const confirmation = await assignmentResponse;
+  assert.equal(confirmation.status(), 200);
+  const { assignmentId } = await confirmation.json();
+  await secondAdmin.context().close();
+  note('Organization Content restored the exact published source in a fresh sign-in. Curriculum opened that source, saved the assignment draft and assigned it to the selected cohort.');
   const assignmentQuery = '?' + new URLSearchParams({ cohortId, assignmentId });
   const sourcePage = '/dashboard/cohorts' + assignmentQuery;
   for (const actor of audiences) {
@@ -1040,6 +1064,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   }
   const html = await serverMarkup(returningProfessional, sourcePage);
   assert.ok(html.includes('Curriculum test school') && html.includes(material.source.officialUrl));
+  assert.ok(!(await serverMarkup(returningProfessional, library)).includes(material.source.officialUrl));
   await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
   await returningProfessional.getByRole('link', { name: 'Open your cohorts', exact: true }).click();
   await returningProfessional.getByRole('link', { name: cohortName, exact: true }).click();
@@ -1058,7 +1083,11 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     expectedRevision: personal.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
   note('The enrolled student opened the assigned edition inside the account’s own Learn workflow. Roles without a matching personal edition kept their shared source access.');
 
-  await verifyCompanyCareer({ ...audiences[2], page: returningProfessional }, professional.workspaceId);
+  await store.workspaceMembership.create({ data: { workspaceId, uid: analyst.uid, role: 'MEMBER', source: 'direct' } });
+  const analystPreferences = await request(analyst.page, analyst.uid, '/api/account/preferences');
+  await request(analyst.page, analyst.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+    expectedRevision: analystPreferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+  await verifyCompanyCareer({ ...analyst, workspaceId }, analyst.workspaceId);
   await addOrRemove(audiences[1], false);
   await read(audiences[1], memberRoute + assignmentQuery, 404);
   assert.ok(!(await serverMarkup(learner.page, sourcePage)).includes(material.source.officialUrl));

@@ -281,7 +281,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "reason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/curriculum", "POST /api/workspaces/:workspaceId/organization/curriculum"]
     },
@@ -1631,13 +1631,19 @@
       ]
     },
     "frontend/src/pages/dashboard/OrganizationRooms.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Routes approved organization content browsing and the existing curriculum, cohorts and analytics workflows to their server-owned records.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/curriculum",
+        "POST /api/workspaces/:workspaceId/organization/curriculum",
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/analytics"
       ]
     },
     "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx": {
@@ -1977,13 +1983,14 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+      "reason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/classroom/library"
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/organization/curriculum"
       ]
     },
     "frontend/src/pages/landing/AILearningPage.jsx": {

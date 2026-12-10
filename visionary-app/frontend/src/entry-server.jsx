@@ -164,7 +164,8 @@ async function learningPage(url, account, workspace, read, preference) {
       const cohorts = cohortsClient(uid, workspaceId, currentAccount, read);
       addQuery(cohortsKey(uid, workspaceId, selection), cohorts.list(selection));
     }
-    if (pathname === '/dashboard/curriculum' && account.account_features.organization_curriculum && ['OWNER','ADMIN'].includes(workspace.role)) {
+    if (['/dashboard/curriculum', '/dashboard/library'].includes(pathname) && account.account_features.organization_curriculum &&
+        ['OWNER', 'ADMIN'].includes(workspace.role)) {
       const selection = organizationCurriculumSelection(searchParams);
       const curriculum = organizationCurriculumClient(uid, workspaceId, currentAccount, read);
       addQuery(organizationCurriculumKey(uid, workspaceId, selection), curriculum.list(selection));

@@ -11763,7 +11763,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TeacherInsights.jsx",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -11904,34 +11903,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -11994,7 +11993,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -12004,10 +12002,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12056,7 +12051,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TeacherInsights.jsx",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -12197,34 +12191,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -12287,7 +12281,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -12297,10 +12290,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12349,7 +12339,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TeacherInsights.jsx",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -12490,34 +12479,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -12580,7 +12569,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -12590,10 +12578,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12642,7 +12627,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TeacherInsights.jsx",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -12783,34 +12767,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -12873,7 +12857,6 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
-        "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -12883,10 +12866,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13897,34 +13877,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -14057,10 +14037,7 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
         "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -14284,34 +14261,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -14444,10 +14421,7 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
         "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -14674,34 +14648,34 @@
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
         "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
-        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
+        "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -14834,10 +14808,7 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
         "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -21948,9 +21919,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:64:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 62,
+      "line": 64,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -21976,7 +21947,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -21988,16 +21959,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:65:28",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 63,
+      "line": 65,
       "column": 28,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/dashboard/curriculum",
       "disabled": null,
-      "declarationSha256": "9e334c990559a20cfbb35c8da2b1390426074d8260c10a011d9525dd23502e8a",
+      "declarationSha256": "fbfe608953240afe4f99f7299a304ee44f671b33abacfc5a2ab4a0866b3ff687",
       "routeIds": [
         "/dashboard/curriculum",
         "/dashboard/insights",
@@ -22010,7 +21980,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22022,9 +21992,53 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:173:26",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 175,
+      "line": 173,
+      "column": 26,
+      "tag": "OrganizationCatalogue",
+      "events": [
+        {
+          "event": "onBrowse",
+          "expression": "{source => select({ source })}"
+        },
+        {
+          "event": "onAttach",
+          "expression": "{pickTopic}"
+        }
+      ],
+      "calls": [
+        "select"
+      ],
+      "disabled": null,
+      "declarationSha256": "ce4590163e5557dccde8c7e581993f7e211a5adfe044bd0cf3f28c1b5a9e6d36",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/curriculum",
+        "POST /api/workspaces/:workspaceId/organization/curriculum"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:183:32",
+      "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
+      "line": 183,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -22050,7 +22064,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22062,9 +22076,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:178:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:7",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 178,
+      "line": 186,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -22090,7 +22104,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22102,53 +22116,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:181:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:198:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 181,
-      "column": 7,
-      "tag": "OrganizationCatalogue",
-      "events": [
-        {
-          "event": "onBrowse",
-          "expression": "{source => select({ source })}"
-        },
-        {
-          "event": "onAttach",
-          "expression": "{pickTopic}"
-        }
-      ],
-      "calls": [
-        "select"
-      ],
-      "disabled": null,
-      "declarationSha256": "100724b0129c4c8b682ed68e83f9cff0ee204485539484411cf998418d8086bd",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
-      "followUp": [
-        "SCOPE-06",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/organization/curriculum",
-        "POST /api/workspaces/:workspaceId/organization/curriculum"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:186:11",
-      "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 186,
+      "line": 198,
       "column": 11,
       "tag": "select",
       "events": [
@@ -22175,7 +22145,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22187,9 +22157,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:199:52",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:211:52",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 199,
+      "line": 211,
       "column": 52,
       "tag": "ProductAction",
       "events": [
@@ -22215,7 +22185,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22227,9 +22197,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:214:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:226:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 214,
+      "line": 226,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -22255,7 +22225,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22267,9 +22237,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:218:24",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:230:24",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 218,
+      "line": 230,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -22295,7 +22265,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22307,9 +22277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:228:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 228,
+      "line": 240,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -22335,7 +22305,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22347,9 +22317,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:235:33",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:33",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 235,
+      "line": 247,
       "column": 33,
       "tag": "ProductAction",
       "events": [
@@ -22375,7 +22345,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22387,9 +22357,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:240:5",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:252:5",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 240,
+      "line": 252,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -22415,7 +22385,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22427,9 +22397,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:247:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:259:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 247,
+      "line": 259,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -22455,7 +22425,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22467,9 +22437,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:248:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:260:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 248,
+      "line": 260,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -22495,7 +22465,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22507,9 +22477,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:261:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:273:7",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 261,
+      "line": 273,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -22535,7 +22505,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22547,9 +22517,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:262:19",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:274:19",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 262,
+      "line": 274,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -22575,7 +22545,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22587,10 +22557,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:266:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:280:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 266,
-      "column": 7,
+      "line": 280,
+      "column": 11,
       "tag": "ProductAction",
       "events": [
         {
@@ -22615,7 +22585,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22627,9 +22597,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:272:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:286:7",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 272,
+      "line": 286,
       "column": 7,
       "tag": "form",
       "events": [
@@ -22659,7 +22629,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22671,9 +22641,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:277:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 277,
+      "line": 291,
       "column": 11,
       "tag": "input",
       "events": [],
@@ -22692,7 +22662,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22704,9 +22674,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:283:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:297:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 283,
+      "line": 297,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -22732,7 +22702,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22744,9 +22714,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:291:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:305:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 291,
+      "line": 305,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -22772,7 +22742,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22784,9 +22754,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:298:17",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:17",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 298,
+      "line": 312,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -22812,7 +22782,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22824,9 +22794,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:299:31",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:313:31",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 299,
+      "line": 313,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -22852,7 +22822,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22864,9 +22834,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:312:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:326:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 312,
+      "line": 326,
       "column": 9,
       "tag": "select",
       "events": [
@@ -22892,7 +22862,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22904,9 +22874,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:317:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:331:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 317,
+      "line": 331,
       "column": 9,
       "tag": "select",
       "events": [
@@ -22932,7 +22902,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22944,9 +22914,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:328:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 328,
+      "line": 342,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -22972,7 +22942,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -22984,9 +22954,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:333:26",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 333,
+      "line": 347,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -23012,7 +22982,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -23024,9 +22994,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:334:21",
+      "id": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "line": 334,
+      "line": 348,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -23052,7 +23022,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "classificationReason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -48358,10 +48328,6 @@
         "/dashboard/build",
         "/dashboard/settings",
         "/dashboard/support",
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
         "/dashboard/notifications",
         "/dashboard/audit",
         "/dashboard/personalization",
@@ -60024,99 +59990,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 29,
-      "column": 7,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "44806717c230915221240ee3b5cb9f195f8861e168a057437f1cc011f21fc303",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 31,
-      "column": 35,
-      "tag": "input",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "481a6e2d931680838aadc1f220f14b81b9a76592b9c26aaebb68665bf2eefa1a",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 32,
-      "column": 7,
-      "tag": "select",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "ee4f740488bafb500cb45f6daf6445ca144913b8af96226f947fa668b892fc6a",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:51:7",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 51,
+      "line": 41,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -60133,15 +60009,20 @@
         "/dashboard/growth",
         "/dashboard/progress"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Routes approved organization content browsing and the existing curriculum, cohorts and analytics workflows to their server-owned records.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/curriculum",
+        "POST /api/workspaces/:workspaceId/organization/curriculum",
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/analytics"
+      ],
       "hostedVerified": false
     },
     {
@@ -60647,13 +60528,14 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+      "classificationReason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/classroom/library"
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/organization/curriculum"
       ],
       "hostedVerified": false
     },
@@ -60675,13 +60557,14 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+      "classificationReason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/classroom/library"
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/organization/curriculum"
       ],
       "hostedVerified": false
     },
@@ -60703,13 +60586,14 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+      "classificationReason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/classroom/library"
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/organization/curriculum"
       ],
       "hostedVerified": false
     },
@@ -60731,13 +60615,14 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+      "classificationReason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/classroom/library"
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/organization/curriculum"
       ],
       "hostedVerified": false
     },
@@ -68474,7 +68359,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "sourceSha256": "bf8682dc76596dfcf5c3ffd53231ac262cc7fcdaee08ee37ff0d1b15f9fa4133"
+      "sourceSha256": "2913fb886aba8caeeb78e050ffe0110a866e6a7d85d1b9ecc86a0902f3225886"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx",
@@ -69278,7 +69163,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "23ba670ae7e8e286bf9e6149cd8c388583782b760e6e52e79e70392684e914c2"
+      "sourceSha256": "816c88944bc94d9b0a1d494d27857db1050ad7512e44de6a4d269e2e8ab1a5f3"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -69582,7 +69467,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "c3612b9ad7810c6a778acaa3dd7fa8e24e21089a57c657a638a0fb4cb89b9be3"
+      "sourceSha256": "dd30aeee2ac02011ca88124e7ab71f2f41b66775d697ac6a1b27f0b8a070b1c1"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -69786,7 +69671,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "sourceSha256": "ecd18d05ac856b2cf71dc54f588fa2e7de74636f24a23a71c0d183d43d694f4b"
+      "sourceSha256": "b409a5a3be0bd74c13c67a843d373f5fe52c0456efeb9b0ccde8d5f789eac6dc"
     },
     {
       "file": "frontend/src/pages/dashboard/Plans.jsx",
@@ -70688,7 +70573,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+        "reason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
         "followUp": [
           "SCOPE-06",
           "SYNC-02"
@@ -72119,13 +72004,19 @@
         ]
       },
       "frontend/src/pages/dashboard/OrganizationRooms.jsx": {
-        "profile": "client-presentation",
-        "state": "intentionally-unreleased",
-        "execution": "client",
-        "reason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Routes approved organization content browsing and the existing curriculum, cohorts and analytics workflows to their server-owned records.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/curriculum",
+          "POST /api/workspaces/:workspaceId/organization/curriculum",
+          "GET /api/workspaces/:workspaceId/organization/cohorts",
+          "GET /api/workspaces/:workspaceId/organization/analytics"
         ]
       },
       "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx": {
@@ -72511,13 +72402,14 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Opens the server-rendered teacher curriculum catalogue and dispatches other workspace services.",
+        "reason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
         ],
         "endpoints": [
-          "GET /api/workspaces/:workspaceId/classroom/library"
+          "GET /api/workspaces/:workspaceId/classroom/library",
+          "GET /api/workspaces/:workspaceId/organization/curriculum"
         ]
       },
       "frontend/src/pages/landing/AILearningPage.jsx": {
@@ -74329,14 +74221,14 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 259,
-    "controlDeclarations": 1399,
-    "routeReachableDeclarations": 1346,
+    "controlDeclarations": 1396,
+    "routeReachableDeclarations": 1343,
     "controlFiles": 202,
     "states": {
-      "connected": 1263,
+      "connected": 1264,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 60
+      "intentionally-unreleased": 56
     }
   }
 }

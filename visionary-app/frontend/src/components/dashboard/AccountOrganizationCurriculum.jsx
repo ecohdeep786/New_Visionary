@@ -26,49 +26,51 @@ const notices = {
 };
 const statuses = [['active', 'Active'], ['withdrawn', 'Withdrawn'], ['all', 'All assignments']];
 
-export default function AccountOrganizationCurriculum({ account, active, locale }) {
+export default function AccountOrganizationCurriculum({ account, active, locale, library = false }) {
   const t = (key, parameters) => organizationCopy(locale, key, parameters);
   const tc = classroomCopy(locale);
+  const title = t(library ? 'Organization content' : 'Curriculum');
   const allowed = account?.account_features?.organization_curriculum && active && !active.isPersonal &&
     ['OWNER', 'ADMIN'].includes(active.role);
   return <div className="v-page" lang={locale}>
-    {allowed ? <ScopedCurriculum key={account.id + ':' + active.id} uid={account.id} workspace={active.id} {...{ t, tc }} /> :
-      <CurriculumAccess t={t} />}
+    {allowed ? <ScopedCurriculum key={account.id + ':' + active.id} uid={account.id} workspace={active.id}
+      {...{ t, tc, title, library }} /> : <CurriculumAccess {...{ t, title, library }} />}
   </div>;
 }
 
-function CurriculumAccess({ t }) {
+function CurriculumAccess({ t, title, library }) {
   return <>
-    <header><h1 className="v-title">{t('Curriculum')}</h1></header>
+    <header><h1 className="v-title">{title}</h1></header>
     <ProductPanel>
-      <p className="v-muted">{t('Choose an approved organization workspace where you can assign curriculum.')}</p>
+      <p className="v-muted">{t(library ? 'Choose an approved organization workspace to browse its catalogue.'
+        : 'Choose an approved organization workspace where you can assign curriculum.')}</p>
       <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
     </ProductPanel>
   </>;
 }
 
-function ScopedCurriculum({ uid, workspace, t, tc }) {
+function ScopedCurriculum({ uid, workspace, t, tc, title, library }) {
   const [params, setParams] = useSearchParams();
   const selection = useMemo(() => organizationCurriculumSelection(params), [params]);
   const client = useMemo(() => organizationCurriculumClient(uid, workspace, currentAccount), [uid, workspace]);
   const query = useQuery({ queryKey: organizationCurriculumKey(uid, workspace, selection),
     queryFn: ({ signal }) => client.list(selection, signal), retry: false, retryOnMount: false });
-  if (denied(query.error)) return <CurriculumAccess t={t} />;
+  if (denied(query.error)) return <CurriculumAccess {...{ t, title, library }} />;
   if (!query.data) return <>
-    <header><h1 className="v-title">{t('Curriculum')}</h1></header>
+    <header><h1 className="v-title">{title}</h1></header>
     <ProductPanel>
       <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'Curriculum records could not be confirmed.' : 'Opening curriculum…')}</p>
       {query.isError && <div className="mt-4 flex flex-wrap gap-4">
         <ProductAction onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh curriculum')}</ProductAction>
-        {selection.view && <Link className="v-action-link" to="/dashboard/curriculum">{t('Load saved view')}</Link>}
+        {selection.view && <Link className="v-action-link" to={library ? '/dashboard/library' : '/dashboard/curriculum'}>{t('Load saved view')}</Link>}
       </div>}
     </ProductPanel>
   </>;
-  return <CurriculumWorkspace {...{ client, uid, workspace, selection, setParams, t, tc }} current={query.data}
+  return <CurriculumWorkspace {...{ client, uid, workspace, selection, setParams, t, tc, title, library }} current={query.data}
     uncertain={query.isError} refreshQuery={query.refetch} />;
 }
 
-function CurriculumWorkspace({ client, uid, workspace, selection, setParams, current, uncertain, refreshQuery, t, tc }) {
+function CurriculumWorkspace({ client, uid, workspace, selection, setParams, current, uncertain, refreshQuery, t, tc, title, library }) {
   const cache = useQueryClient();
   const [notice, setNotice] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -168,18 +170,28 @@ function CurriculumWorkspace({ client, uid, workspace, selection, setParams, cur
   const picked = draft.value.cohortId ?? defaultTarget?.id ?? '';
   const pickedMaterial = sameCurriculum(draft.value.reference, catalogue.material?.reference ?? null) ? catalogue.material : draftSource;
   const targetLinks = { view: position, targetAfter: null };
+  const cataloguePanel = <OrganizationCatalogue {...{ catalogue, blocked, tc, t }} source={position.source}
+    onBrowse={source => select({ source })} onAttach={pickTopic}
+    assignmentLink={library ? organizationCurriculumLink(targetLinks) : null} />;
 
-  return <>
-    <header><h1 className="v-title">{t('Curriculum')}</h1><p className="v-muted mt-2">{current.workspaceName}</p></header>
+  const header = <>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div><h1 className="v-title">{title}</h1><p className="v-muted mt-2">{current.workspaceName}</p></div>
+      {!library && <ProductAction to="/dashboard/library" disabled={blocked}>{t('Browse published sources')}</ProductAction>}
+    </header>
     {notice && <div className={notice.error ? 'v-notice v-error' : 'v-muted'} role={notice.error ? 'alert' : 'status'}>
       {t(notice.key)}{retry && <ProductAction className="ms-3" busy={pending} onClick={() => perform(retry)}>{t('Retry change')}</ProductAction>}
     </div>}
     {uncertain && <ProductPanel><p role="alert">{t('Curriculum records could not be confirmed.')}</p>
       <ProductAction className="mt-4" onClick={() => refreshQuery()}>{t('Refresh curriculum')}</ProductAction></ProductPanel>}
     {current.sourceReset && <p className="v-notice" role="status">{t('The published source changed. Choose a current topic to continue.')}</p>}
+  </>;
+  if (library) return <>{header}{cataloguePanel}</>;
+
+  return <>
+    {header}
     <div className="grid items-start gap-4 xl:grid-cols-2">
-      <OrganizationCatalogue {...{ catalogue, blocked, tc, t }} source={position.source}
-        onBrowse={source => select({ source })} onAttach={pickTopic} />
+      {cataloguePanel}
       <ProductPanel aria-labelledby="assign-curriculum-title">
         <h2 id="assign-curriculum-title" className="text-lg font-medium" tabIndex={-1}>{t('Assign to a cohort')}</h2>
         <div className="mt-4"><label className="block text-sm" htmlFor="curriculum-cohort">{t('Cohort')}</label>
@@ -253,7 +265,7 @@ function CurriculumWorkspace({ client, uid, workspace, selection, setParams, cur
   </>;
 }
 
-function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, onAttach }) {
+function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, onAttach, assignmentLink }) {
   const { releaseId, topicId, query, after } = source;
   return <ProductPanel aria-labelledby="organization-catalogue-title">
     <h2 id="organization-catalogue-title" className="text-lg font-medium">{tc('Published curriculum')}</h2>
@@ -263,9 +275,11 @@ function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, on
     </div>}
     {catalogue.material ? <div className="v-classroom-material mt-4">
       <CurriculumDetails material={catalogue.material} t={tc} />
-      <ProductAction className="mt-3" variant="primary" disabled={blocked} onClick={() => onAttach(catalogue.material)}>
-        {t('Select this topic')}
-      </ProductAction>
+      {assignmentLink
+        ? <ProductAction className="mt-3" variant="primary" disabled={blocked} to={assignmentLink}>{t('Open topic in Curriculum')}</ProductAction>
+        : <ProductAction className="mt-3" variant="primary" disabled={blocked} onClick={() => onAttach(catalogue.material)}>
+          {t('Select this topic')}
+        </ProductAction>}
     </div> : catalogue.release ? <>
       <h3 className="font-medium mt-4">{releaseLabel(catalogue.release)}</h3>
       <p className="v-muted mt-2">{releaseEdition(catalogue.release, tc)}</p>
