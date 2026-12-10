@@ -66,8 +66,11 @@ export function guardianPage(input: unknown) {
 }
 export function guardianReportQuery(input: unknown) {
   const query = object(input);
-  if (Object.keys(query).some(key => key !== 'period')) throw invalid();
-  return { period: query.period === undefined ? null : guardianId(query.period) };
+  if (Object.keys(query).some(key => !['period', 'questionAfter'].includes(key))) throw invalid();
+  return {
+    period: query.period === undefined ? null : guardianId(query.period),
+    questionAfter: query.questionAfter === undefined ? null : guardianId(query.questionAfter),
+  };
 }
 export function guardianLinkCommand(body: unknown) {
   const input = object(body);
@@ -113,8 +116,10 @@ export function guardianPositionCommand(body: unknown) {
 }
 export function guardianAskCommand(body: unknown) {
   const input = object(body);
-  keys(input, 'commandId,prompt,snapshotId');
-  return { commandId: guardianId(input.commandId), snapshotId: guardianId(input.snapshotId), prompt: section(input.prompt) };
+  const checked = Object.hasOwn(input, 'expectedRevision');
+  keys(input, checked ? 'commandId,expectedRevision,prompt,snapshotId' : 'commandId,prompt,snapshotId');
+  return { commandId: guardianId(input.commandId), snapshotId: guardianId(input.snapshotId), prompt: section(input.prompt),
+    ...(checked && { expectedRevision: revision(input.expectedRevision) }) };
 }
 export function guardianNoticeCommand(body: unknown) {
   const input = object(body);

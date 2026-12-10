@@ -15,7 +15,9 @@ type Link = {
   revision: number; current: boolean;
 };
 type Snapshot = Period & { id: string; capturedAt: Date; lessons: number; passed: number; reviews: number };
-type Position = { linkId: string; snapshotId: string; section: ReportSection; scrollTop: number; prompt: ReportSection | null; questionId: string | null; revision: number };
+type ReportView = { linkId: string; snapshotId: string; section: ReportSection; scrollTop: number;
+  prompt: ReportSection | null; questionId: string | null };
+type Position = ReportView & { revision: number };
 type Question = { id: string; prompt: ReportSection; askedAt: Date };
 const pageSize = 20;
 const linkFields = Prisma.sql`l.id,l.learner_uid AS "learnerUid",l.learner_workspace AS "learnerWorkspace",
@@ -25,8 +27,8 @@ const linkFields = Prisma.sql`l.id,l.learner_uid AS "learnerUid",l.learner_works
   l.created_at AS "createdAt",l.revision`;
 const snapshotFields = Prisma.sql`id,period_from::text AS "from",period_to::text AS "to",
   lesson_count AS lessons,passed_count AS passed,review_count AS reviews,captured_at AS "capturedAt"`;
-const positionFields = Prisma.sql`link_id AS "linkId",snapshot_id AS "snapshotId",section,scroll_top AS "scrollTop",
-  prompt,question_id AS "questionId",revision`;
+const viewFields = Prisma.sql`link_id AS "linkId",snapshot_id AS "snapshotId",section,scroll_top AS "scrollTop",
+  prompt,question_id AS "questionId"`;
 const questionFields = Prisma.sql`id,prompt,asked_at AS "askedAt"`;
 const status = (link: Link) => !link.current ? 'closed'
   : link.consentUntil ? 'active' : link.reviewer ? 'awaiting_consent' : link.guardianUid ? 'pending_review' : 'awaiting_guardian';
@@ -40,7 +42,10 @@ const linkView = (link: Link, learner: boolean) => ({
   period: link.from && link.to && (learner || status(link) === 'active') ? { from: link.from, to: link.to } : null,
 });
 const snapshotView = (row: Snapshot) => ({ ...row, capturedAt: row.capturedAt.toISOString() });
-const questionView = (row: Question) => ({ ...row, askedAt: row.askedAt.toISOString() });
+const questionMetric = { learning: 'lessons', practice: 'passed', updates: 'reviews' } as const;
+const questionView = (row: Question, report: Snapshot) => ({
+  ...row, askedAt: row.askedAt.toISOString(), count: report[questionMetric[row.prompt]],
+});
 
 @Injectable()
 export class GuardianService {
@@ -76,7 +81,7 @@ export class GuardianService {
   }
 
   private async position(tx: GuardianTx, actor: GuardianActor) {
-    const [value] = await tx.$queryRaw<Position[]>`SELECT ${positionFields} FROM guardian_report_positions
+    const [value] = await tx.$queryRaw<Position[]>`SELECT ${viewFields},revision FROM guardian_report_positions
       WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId}`;
     return value ?? null;
   }
@@ -229,21 +234,55 @@ export class GuardianService {
     return report;
   }
 
-  reports(actor: GuardianActor, id: string, period: string | null) {
+  private async snapshotViewPosition(tx: GuardianTx, linkId: string, snapshotId: string, active: Position | null) {
+    if (active?.linkId === linkId && active.snapshotId === snapshotId) return active;
+    const [saved] = await tx.$queryRaw<ReportView[]>`SELECT ${viewFields} FROM guardian_report_views
+      WHERE link_id=${linkId}::uuid AND snapshot_id=${snapshotId}::uuid`;
+    return saved ? { ...saved, revision: active?.revision ?? 0 } : null;
+  }
+
+  private async saveView(tx: GuardianTx, actor: GuardianActor, view: ReportView, revision: number) {
+    const { linkId, snapshotId, section, scrollTop, prompt, questionId } = view;
+    await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,revision,saved_at)
+      VALUES (${actor.uid},${actor.workspaceId},${linkId}::uuid,${snapshotId}::uuid,${section},${scrollTop},
+        ${prompt},${questionId}::uuid,${revision},clock_timestamp()) ON CONFLICT(uid,workspace_id) DO UPDATE SET
+        link_id=excluded.link_id,snapshot_id=excluded.snapshot_id,section=excluded.section,scroll_top=excluded.scroll_top,
+        prompt=excluded.prompt,question_id=excluded.question_id,revision=excluded.revision,saved_at=excluded.saved_at`;
+    await tx.$executeRaw`INSERT INTO guardian_report_views(link_id,snapshot_id,section,scroll_top,prompt,question_id)
+      VALUES (${linkId}::uuid,${snapshotId}::uuid,${section},${scrollTop},${prompt},${questionId}::uuid)
+      ON CONFLICT (link_id,snapshot_id) DO UPDATE SET
+        section=excluded.section,scroll_top=excluded.scroll_top,prompt=excluded.prompt,question_id=excluded.question_id`;
+  }
+
+  private async questionPage(tx: GuardianTx, linkId: string, report: Snapshot, after: string | null) {
+    const [anchor] = after ? await tx.$queryRaw<{ id: string; at: string }[]>`SELECT id,asked_at::text AS at FROM guardian_questions
+      WHERE link_id=${linkId}::uuid AND snapshot_id=${report.id}::uuid AND id=${after}::uuid` : [];
+    if (after && !anchor) throw guardianDenied();
+    const rows = await tx.$queryRaw<Question[]>`SELECT ${questionFields} FROM guardian_questions
+      WHERE link_id=${linkId}::uuid AND snapshot_id=${report.id}::uuid
+        ${anchor ? Prisma.sql`AND (asked_at,id)<(${anchor.at}::timestamptz,${anchor.id}::uuid)` : Prisma.empty}
+      ORDER BY asked_at DESC,id DESC LIMIT ${pageSize+1}`;
+    return { questions: rows.slice(0,pageSize).map(question => questionView(question, report)),
+      nextQuestion: rows.length > pageSize ? rows[pageSize-1].id : null };
+  }
+
+  reports(actor: GuardianActor, id: string, period: string | null, questionAfter: string | null = null) {
     if (actor.role !== 'guardian') throw guardianDenied();
     return this.database.read(actor, async tx => {
       const link = await this.link(tx, id, this.side(actor));
-      const base = { ...guardianEnvelope(actor), link: linkView(link, false) };
-      const position = await this.position(tx, actor);
-      if (status(link) !== 'active') return { ...base, periods: [], report: null, questions: [], position: null, positionRevision: position?.revision ?? 0 };
+      const active = await this.position(tx, actor);
+      const base = { ...guardianEnvelope(actor), link: linkView(link, false), positionRevision: active?.revision ?? 0 };
+      const noQuestions = { questions: [], nextQuestion: null };
+      if (status(link) !== 'active') return { ...base, periods: [], report: null, ...noQuestions, position: null, currentView: false };
       const periods = await tx.$queryRaw<(Period & { id: string })[]>`SELECT id,period_from::text AS "from",period_to::text AS "to"
         FROM guardian_report_snapshots WHERE link_id=${id}::uuid ORDER BY captured_at DESC,id DESC`;
-      const selected = period ?? (position?.linkId === id ? position.snapshotId : null) ?? periods[0]?.id;
+      const selected = period ?? (active?.linkId === id ? active.snapshotId : null) ?? periods[0]?.id;
       const report = selected ? await this.snapshot(tx, link, selected) : null;
-      const threads = report ? await tx.$queryRaw<Question[]>`SELECT ${questionFields} FROM guardian_questions
-        WHERE link_id=${id}::uuid AND snapshot_id=${report.id}::uuid ORDER BY asked_at DESC,id DESC LIMIT 20` : [];
-      return { ...base, periods, report: report ? snapshotView(report) : null, questions: threads.map(questionView),
-        position: position?.linkId === id && position.snapshotId === report?.id ? position : null, positionRevision: position?.revision ?? 0 };
+      if (!report) return { ...base, periods, report: null, ...noQuestions, position: null, currentView: false };
+      const history = await this.questionPage(tx, id, report, questionAfter);
+      const position = await this.snapshotViewPosition(tx, id, report.id, active);
+      return { ...base, periods, report: snapshotView(report), ...history, position,
+        currentView: active?.linkId === id && active.snapshotId === report.id };
     });
   }
 
@@ -260,11 +299,7 @@ export class GuardianService {
       const current = await this.position(tx, actor);
       if ((current?.revision ?? 0) !== input.expectedRevision) throw guardianChanged();
       const next = current ? current.revision + 1 : 1;
-      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,revision,saved_at)
-        VALUES (${actor.uid},${actor.workspaceId},${link.id}::uuid,${input.snapshotId}::uuid,${input.section},${input.scrollTop},
-          ${input.prompt},${input.questionId}::uuid,${next},clock_timestamp()) ON CONFLICT(uid,workspace_id) DO UPDATE SET
-          link_id=excluded.link_id,snapshot_id=excluded.snapshot_id,section=excluded.section,scroll_top=excluded.scroll_top,
-          prompt=excluded.prompt,question_id=excluded.question_id,revision=excluded.revision,saved_at=excluded.saved_at`;
+      await this.saveView(tx, actor, input, next);
       return { id: input.snapshotId, revision: next };
     });
   }
@@ -274,19 +309,18 @@ export class GuardianService {
     return this.database.command(actor, 'ask', { ...input, id }, async tx => {
       const link = await this.link(tx, id, this.side(actor));
       const report = await this.snapshot(tx, link, input.snapshotId);
-      const thread = randomUUID();
+      const active = await this.position(tx, actor);
+      const checked = input.expectedRevision !== undefined;
+      if (checked && (active?.linkId !== id || active.snapshotId !== report.id ||
+          active.revision !== input.expectedRevision || active.prompt !== input.prompt)) throw guardianChanged();
+      const saved = await this.snapshotViewPosition(tx, id, report.id, active);
+      const questionId = randomUUID();
       await tx.$executeRaw`INSERT INTO guardian_questions(id,link_id,snapshot_id,prompt)
-        VALUES (${thread}::uuid,${id}::uuid,${report.id}::uuid,${input.prompt})`;
-      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,saved_at)
-        VALUES (${actor.uid},${actor.workspaceId},${id}::uuid,${report.id}::uuid,${input.prompt},0,NULL,${thread}::uuid,clock_timestamp())
-        ON CONFLICT(uid,workspace_id) DO UPDATE SET
-          section=CASE WHEN guardian_report_positions.snapshot_id=excluded.snapshot_id
-            THEN guardian_report_positions.section ELSE excluded.section END,
-          scroll_top=CASE WHEN guardian_report_positions.snapshot_id=excluded.snapshot_id
-            THEN guardian_report_positions.scroll_top ELSE 0 END,
-          link_id=excluded.link_id,snapshot_id=excluded.snapshot_id,prompt=NULL,
-          question_id=excluded.question_id,revision=guardian_report_positions.revision+1,saved_at=excluded.saved_at`;
-      return { id: thread };
+        VALUES (${questionId}::uuid,${id}::uuid,${report.id}::uuid,${input.prompt})`;
+      const revision = (active?.revision ?? 0) + 1;
+      await this.saveView(tx, actor, { linkId: id, snapshotId: report.id, section: saved?.section ?? input.prompt,
+        scrollTop: saved?.scrollTop ?? 0, prompt: null, questionId }, revision);
+      return { id: questionId, ...(checked && { revision }) };
     });
   }
 
@@ -300,8 +334,7 @@ export class GuardianService {
       const report = await this.snapshot(tx, link, record.snapshotId);
       const [thread] = await tx.$queryRaw<Question[]>`SELECT ${questionFields} FROM guardian_questions WHERE id=${id}::uuid AND link_id=${link.id}::uuid`;
       if (!thread) throw guardianDenied();
-      const count = thread.prompt === 'learning' ? report.lessons : thread.prompt === 'practice' ? report.passed : report.reviews;
-      return { ...guardianEnvelope(actor), ...record, ...questionView(thread), count, from: report.from, to: report.to,
+      return { ...guardianEnvelope(actor), ...record, ...questionView(thread, report), from: report.from, to: report.to,
         capturedAt: report.capturedAt.toISOString() };
     });
   }

@@ -81,15 +81,25 @@ export function guardianClient(accountId, workspaceId, currentAccount, request =
       value.id === reference && number(value.revision) && uid(value.learnerUid) && uid(value.guardianUid), signal),
     linkCommand: body => command('/links', body),
     revoke: (linkId, body) => command('/links/' + id(linkId) + '/revoke', body),
-    reports: (child, reportId, signal) => send(writeURL('/children/' + id(child) + '/reports', { period: reportId ? id(reportId) : null }), value =>
+    reports: (child, reportId, signal, questionAfter) => send(writeURL('/children/' + id(child) + '/reports', {
+      period: reportId ? id(reportId) : null, questionAfter: questionAfter ? id(questionAfter) : null,
+    }), value =>
       link(value.link) && value.link.id === child && number(value.positionRevision) &&
       Array.isArray(value.periods) && value.periods.every(item => period(item) && known(item.id)) &&
-      Array.isArray(value.questions) && value.questions.every(thread) &&
-      (value.position === null || position(value.position) && value.position.linkId === child) &&
+      Array.isArray(value.questions) && value.questions.length <= 20 &&
+      value.questions.every(item => thread(item) && (item.count === undefined || number(item.count))) &&
+      (value.nextQuestion === undefined || optionalId(value.nextQuestion)) &&
+      (value.currentView === undefined || typeof value.currentView === 'boolean') &&
+      (value.position === null || position(value.position) && value.position.linkId === child &&
+        value.position.snapshotId === value.report?.id && value.position.revision === value.positionRevision) &&
       (value.link.state === 'active' ? value.report === null || snapshot(value.report) && (!reportId || value.report.id === reportId)
         : value.report === null && value.questions.length === 0 && value.periods.length === 0 && value.position === null), signal),
     position: body => command('/reports/position', body),
-    ask: (child, body) => command('/children/' + id(child) + '/questions', body),
+    async ask(child, body) {
+      const result = await command('/children/' + id(child) + '/questions', body);
+      if (!known(result.id) || body.expectedRevision !== undefined && result.revision !== body.expectedRevision + 1) throw unconfirmed();
+      return result;
+    },
     question: (questionId, signal) => send('/questions/' + id(questionId), value => value.id === questionId && thread(value) &&
       known(value.linkId) && known(value.snapshotId) && number(value.count) && period(value) && date(value.capturedAt), signal),
     notifications: ({ after, filter }, signal) => send(writeURL('/notifications', { after: after ? id(after) : null, filter }),
@@ -112,8 +122,10 @@ export async function loadGuardianPage(client, mode, selection, account, signal)
   const threadId = selection.question ?? report.position?.questionId;
   let question = null;
   if (threadId && report.report) {
-    question = await client.question(threadId, signal);
-    if (question.linkId !== child || question.snapshotId !== report.report.id) throw unavailable();
+    const listed = report.questions.find(item => item.id === threadId && number(item.count));
+    const { id: snapshotId, from, to, capturedAt } = report.report;
+    question = listed ? { ...listed, snapshotId, linkId: child, from, to, capturedAt } : await client.question(threadId, signal);
+    if (question.linkId !== child || question.snapshotId !== snapshotId) throw unavailable();
   }
   return { list, report, question };
 }

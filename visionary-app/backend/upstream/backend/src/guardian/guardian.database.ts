@@ -9,11 +9,13 @@ import { guardianDenied, guardianUnavailable, type GuardianActor } from './guard
 export type GuardianTx = Prisma.TransactionClient;
 type Command = { commandId: string };
 type Receipt = { id: string | null; revision?: number };
-const tables = ['guardian_links','guardian_report_snapshots','guardian_questions','guardian_report_positions','guardian_notifications'];
+const tables = ['guardian_links','guardian_report_snapshots','guardian_questions',
+  'guardian_report_positions','guardian_report_views','guardian_notifications'];
 const edits: Record<string, string[]> = {
   guardian_links: ['guardian_uid','guardian_workspace','guardian_name','reviewer_uid','proof_ref','verified_until',
     'consented_at','consent_until','learner_name','period_from','period_to','revoked_at','revision'],
   guardian_report_positions: ['link_id','snapshot_id','section','scroll_top','prompt','question_id','revision','saved_at'],
+  guardian_report_views: ['section','scroll_top','prompt','question_id'],
   guardian_notifications: ['read_at'],
 };
 export async function verifyGuardianAccess(tx: GuardianTx) {

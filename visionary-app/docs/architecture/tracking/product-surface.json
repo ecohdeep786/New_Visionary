@@ -8897,12 +8897,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -9752,12 +9753,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -10009,12 +10011,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -10266,12 +10269,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -13111,12 +13115,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -13375,12 +13380,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -16347,7 +16353,7 @@
       "controller": "GuardianController",
       "handler": "ask",
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "line": 74,
+      "line": 75,
       "column": 3
     },
     {
@@ -16401,7 +16407,7 @@
       "controller": "GuardianController",
       "handler": "notifications",
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "line": 87,
+      "line": 88,
       "column": 3
     },
     {
@@ -16410,7 +16416,7 @@
       "controller": "GuardianController",
       "handler": "markRead",
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "line": 93,
+      "line": 94,
       "column": 3
     },
     {
@@ -16419,7 +16425,7 @@
       "controller": "GuardianController",
       "handler": "question",
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "line": 81,
+      "line": 82,
       "column": 3
     },
     {
@@ -16428,7 +16434,7 @@
       "controller": "GuardianController",
       "handler": "position",
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "line": 67,
+      "line": 68,
       "column": 3
     },
     {
@@ -37606,9 +37612,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 133,
+      "line": 151,
       "column": 11,
       "tag": "select",
       "events": [
@@ -37648,9 +37654,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 138,
+      "line": 156,
       "column": 11,
       "tag": "select",
       "events": [
@@ -37690,9 +37696,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 151,
+      "line": 169,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -37732,9 +37738,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 166,
+      "line": 184,
       "column": 7,
       "tag": "form",
       "events": [
@@ -37772,9 +37778,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 168,
+      "line": 186,
       "column": 11,
       "tag": "select",
       "events": [
@@ -37814,10 +37820,50 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 178,
-      "column": 52,
+      "line": 196,
+      "column": 26,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{olderQuestions}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "069700e366021a6753d8cc4f66539aea8f143a5c66350a3c743705d50eb1b14f",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 203,
+      "column": 15,
       "tag": "ProductAction",
       "events": [
         {
@@ -37829,7 +37875,7 @@
         "changeView"
       ],
       "disabled": null,
-      "declarationSha256": "0615f9c1486d6eb8d2e99638a09be3442edf32807d6c3d77ac46ddc3e067f557",
+      "declarationSha256": "1803df1c54f2c8faf5f61d30cfad42f7d1cb30983972940fa9ee4ac6685acec9",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -68253,7 +68299,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "sourceSha256": "710a818d3aa38cdc883d1f354d56c4da5a0851a07e269b2c9794ef8ff02c955d"
+      "sourceSha256": "7377bb78e3d7f86a3d671a936ca03331fd988a50b38704a3cbe64c5ec00a6a33"
     },
     {
       "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
@@ -69597,7 +69643,7 @@
     },
     {
       "file": "frontend/src/services/guardianClient.js",
-      "sourceSha256": "b9fb5fca0d5a4acffc27432485eeb72bdad2d55c14070af1a85970eedcc1a6c7"
+      "sourceSha256": "eb07ac0ea33622f5dff35cfe7a5887b360474e7367e6179d5f5e9668e8ef42f3"
     },
     {
       "file": "frontend/src/services/guideClient.js",
@@ -69819,7 +69865,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
-      "sourceSha256": "722180f5b3b1760e498b75b00071dc6d743459628a9ffca2d6ec4936826aead5"
+      "sourceSha256": "b69dc7e0a62245cea7859629eaef15de2f5c03d37c20502a8bbf162344c64504"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -73919,11 +73965,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 258,
-    "controlDeclarations": 1390,
-    "routeReachableDeclarations": 1337,
+    "controlDeclarations": 1391,
+    "routeReachableDeclarations": 1338,
     "controlFiles": 201,
     "states": {
-      "connected": 1254,
+      "connected": 1255,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

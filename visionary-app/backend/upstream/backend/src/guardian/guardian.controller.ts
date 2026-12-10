@@ -61,7 +61,8 @@ export class GuardianController extends ProductRequestAuthority {
   @Get('children/:childId/reports')
   @Header('Cache-Control', 'private, no-store')
   async reports(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('childId') id: string, @Query() query: unknown) {
-    return this.guardian.reports(await this.actor(req, workspaceId), guardianId(id), guardianReportQuery(query).period);
+    const { period, questionAfter } = guardianReportQuery(query);
+    return this.guardian.reports(await this.actor(req, workspaceId), guardianId(id), period, questionAfter);
   }
 
   @Post('reports/position')

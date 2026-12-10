@@ -378,6 +378,74 @@ async function verifyTeacherGrowth(outsider, recipient) {
   note('Teacher Growth saved private goals, pinned Build evidence, a reflection and an Ask draft. A separate sign-in restored them from SSR. The verified recipient saw only the shared Build revision until revocation. Other accounts, organization workspaces and the earlier career namespace could not open teaching goals.');
 }
 
+async function verifyReportConversation(parent, outsider, linkId, first, second) {
+  const { page, uid } = parent;
+  const guardian = '/guardian';
+  const reportPath = guardian + '/children/' + linkId + '/reports';
+  const askPath = workPath(parent, guardian + '/children/' + linkId + '/questions');
+  const positionPath = workPath(parent, guardian + '/reports/position');
+  const route = snapshotId => '/dashboard/reports?' + new URLSearchParams({ child: linkId, period: snapshotId });
+  const periodPicker = view => view.getByRole('combobox', { name: 'Report period', exact: true });
+  const draft = view => view.getByRole('combobox', { name: 'Report question', exact: true });
+  const conversation = view => view.getByRole('region', { name: 'Report conversation', exact: true });
+  const saved = view => view.getByText('Saved to your account', { exact: true });
+  const posted = (view, path, condition = () => true) => view.waitForResponse(response =>
+    new URL(response.url()).pathname === path && response.request().method() === 'POST' && condition(response.request().postDataJSON()));
+
+  async function choose(view, id, prompt) {
+    const [response] = await Promise.all([
+      posted(view, positionPath, body => body.snapshotId === id && body.prompt === prompt),
+      draft(view).selectOption(prompt),
+    ]);
+    assert.equal(response.status(), 200);
+    await saved(view).waitFor();
+  }
+  async function ask(prompt, label) {
+    await choose(page, first.id, prompt);
+    const [response] = await Promise.all([
+      posted(page, askPath),
+      page.getByRole('region', { name: 'Ask about this snapshot', exact: true })
+        .getByRole('button', { name: 'Ask', exact: true }).click(),
+    ]);
+    assert.equal(response.status(), 200);
+    const receipt = await response.json();
+    await conversation(page).getByRole('listitem', { name: 'Saved answer', exact: true })
+      .getByRole('button', { name: label, exact: true }).waitFor();
+    assert.deepEqual(await request(page, uid, askPath, response.request().postDataJSON()), receipt);
+    return receipt.id;
+  }
+
+  await page.goto(base + route(first.id) + '&section=updates', { waitUntil: 'networkidle' });
+  const initial = await ask('learning', 'How many lessons were started?');
+  const followUp = await ask('updates', 'How many teacher reviews were released?');
+  const answer = await read(parent, guardian + '/questions/' + followUp);
+  assert.equal(answer.count, first.reviews);
+  assert.equal(answer.snapshotId, first.id);
+  assert.deepEqual((await read(parent, reportPath + '?period=' + first.id)).questions.map(question => question.id), [followUp, initial]);
+  await read(outsider, guardian + '/questions/' + followUp, 404);
+  await choose(page, first.id, 'practice');
+
+  await periodPicker(page).selectOption(second.id);
+  await page.waitForURL(url => url.searchParams.get('period') === second.id);
+  await choose(page, second.id, 'learning');
+  assert.equal(await conversation(page).count(), 0);
+
+  const returning = await signIn(parent.email);
+  await returning.setViewportSize({ width: 390, height: 844 });
+  const alternate = await serverMarkup(returning, '/dashboard/reports');
+  assert.ok(alternate.includes('<option value="learning" selected=""') && !alternate.includes('Report conversation'));
+  const markup = await serverMarkup(returning, route(first.id));
+  assert.ok(markup.includes('Report conversation') && markup.includes('How many teacher reviews were released?') &&
+    markup.includes('Released classroom reviews') && markup.includes('<option value="practice" selected=""'));
+  await returning.goto(base + route(first.id), { waitUntil: 'networkidle' });
+  assert.equal(await draft(returning).inputValue(), 'practice');
+  assert.equal(await conversation(returning).getByRole('listitem').count(), 2);
+  await page.waitForURL(url => url.searchParams.get('period') === second.id);
+  await returning.screenshot({ path: join(workDir, 'parent-report-conversation.png'), animations: 'disabled' });
+  note('The parent asked two questions on one shared report, saved a third as a draft, and switched periods. A fresh sign-in restored the two pinned answers and the first report’s unsent choice in SSR. The second period retained its own draft. Replaying the send produced one answer and the other account was denied.');
+  return { returning, followUp, route };
+}
+
 async function verifyCareerMentoring(professional, outsider) {
   const goalId = randomUUID();
   const title = 'Build a useful demand dashboard';
@@ -1020,10 +1088,18 @@ try {
   const parentUrl = '/dashboard/reports?' + new URLSearchParams({ child: linkId, period: snapshot.report.id, section: 'updates' });
   const parentHtml = await serverMarkup(parent.page, parentUrl);
   assert.ok(parentHtml.includes('Teacher updates') && parentHtml.includes('Released classroom reviews') && !parentHtml.includes(feedback));
+  const shorter = await link(learner, { action: 'capture', linkId, expectedRevision: consent.revision, from: day(-3), to: day(0) });
+  const alternate = await read(parent, reportPath + '?period=' + shorter.id);
+  const { returning, followUp, route } = await verifyReportConversation(parent, reviewer, linkId, snapshot.report, alternate.report);
   await command(learner, '/guardian/links/' + linkId + '/revoke', { expectedRevision: consent.revision }, false);
   assert.equal((await read(parent, reportPath)).report, null);
-  assert.ok(!(await serverMarkup(parent.page, parentUrl)).includes('Released classroom reviews'));
-  note('The guardian received one released review in the fixed, consented aggregate. Private responses and feedback stayed with the classroom, and revocation removed the report from SSR.');
+  await request(returning, parent.uid, workPath(parent, '/guardian/questions/' + followUp), undefined, 404);
+  for (const view of [parent.page, returning]) {
+    const closed = await serverMarkup(view, route(snapshot.report.id) + '&question=' + followUp);
+    assert.ok(closed.includes('No longer shared') && !closed.includes('Report conversation') && !closed.includes('Released classroom reviews'));
+  }
+  await returning.context().close();
+  note('The guardian received one released review in the fixed, consented aggregate. Private responses and feedback stayed with the classroom. Revocation closed both reports and the saved answer from the two signed-in sessions.');
 
   const enrollment = (await read(teacher, classPath + '/roster')).items[0];
   await command(teacher, classPath + '/roster/' + enrollment.enrollmentId + '/revoke', {});

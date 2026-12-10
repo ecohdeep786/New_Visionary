@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
+import { useCareerAction } from '@/hooks/useCareerAction';
 import { guardianRoute, guardianSections } from '@/services/guardianClient';
 import { displayDate } from './GuardianConnections';
 
@@ -35,16 +36,20 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const requested = search.get('section');
-  const initial = useMemo(() => savedPosition(page.report), [page.report]);
+  const stored = useMemo(() => savedPosition(page.report), [page.report]);
+  const initial = useMemo(() => page.report.currentView === false ? { ...stored, value: null } : stored,
+    [page.report.currentView, stored]);
+  const [earlier, setEarlier] = useState(null);
+  const paging = useCareerAction();
   const entering = useRef(true);
   const savingQuestion = useRef(false);
 
   const fallback = {
     linkId: link.id, snapshotId: report.id,
-    section: guardianSections.includes(requested) ? requested : initial.value?.section ?? 'learning',
-    scrollTop: initial.value && (!requested || requested === initial.value.section) ? initial.value.scrollTop : 0,
-    prompt: initial.value?.prompt ?? null,
-    questionId: selection.question ?? initial.value?.questionId ?? null,
+    section: guardianSections.includes(requested) ? requested : stored.value?.section ?? 'learning',
+    scrollTop: stored.value && (!requested || requested === stored.value.section) ? stored.value.scrollTop : 0,
+    prompt: stored.value?.prompt ?? null,
+    questionId: selection.question ?? stored.value?.questionId ?? null,
   };
   const draft = useClassroomDraft(initial, {
     write: (value, commandId, expectedRevision) => client.position({ ...value, commandId, expectedRevision }),
@@ -90,7 +95,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
       scroller.removeEventListener('keydown', scrollKey);
       scroller.removeEventListener('scroll', onScroll);
     };
-  }, [value.section, draft.setValue]);
+  }, [value.section, draft.restoration, draft.setValue]);
 
   useEffect(() => {
     const saved = draft.saved.value;
@@ -106,17 +111,28 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
     navigate(guardianRoute('reports', to));
   }
   function changeView(fields) {
-
     draft.setValue({ ...valueRef.current, ...fields });
+  }
+  const nextQuestion = earlier ? earlier.next : page.report.nextQuestion;
+  function olderQuestions() {
+    void paging.run(nextQuestion, async () => {
+      const previous = await client.reports(link.id, report.id, undefined, nextQuestion);
+      if (!previous.report) { await changed(); return; }
+      setEarlier(current => ({
+        items: [...(current?.items ?? []), ...previous.questions], next: previous.nextQuestion ?? null,
+      }));
+    });
   }
   function ask(event) {
     event.preventDefault();
-    if (!value.prompt || draft.unsettled) return;
-    const input = { snapshotId: report.id, prompt: value.prompt };
+    if (!value.prompt || draft.unsettled || draft.phase === 'conflict') return;
+    const input = { snapshotId: report.id, prompt: value.prompt, expectedRevision: draft.saved.revision };
     void action.run(JSON.stringify(['ask', input]), async commandId => {
       savingQuestion.current = true;
       try {
-        await client.ask(link.id, { ...input, commandId });
+        const receipt = await client.ask(link.id, { ...input, commandId });
+        const answer = await client.question(receipt.id);
+        if (answer.linkId !== link.id || answer.snapshotId !== report.id || answer.prompt !== input.prompt) throw Error();
         await draft.resolve(false);
         await changed();
       } finally {
@@ -126,6 +142,8 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   }
 
   const children = page.list.items.some(item => item.id === link.id) ? page.list.items : [link, ...page.list.items];
+  const turns = new Map([...questions, ...(earlier?.items ?? []), ...(question ? [question] : [])].map(item => [item.id, item]));
+  const history = [...turns.values()].sort((a, b) => a.askedAt.localeCompare(b.askedAt) || a.id.localeCompare(b.id));
   return <>
     <ProductPanel className="grid min-w-0 gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -161,7 +179,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
     <ProductPanel className="grid min-w-0 gap-4" aria-label="Ask about this snapshot">
       <div>
         <h2 className="text-xl font-semibold">Ask about this snapshot</h2>
-        <p className="v-muted mt-2">Choose a question about the shared totals. Answers cite this report and period.</p>
+        <p className="v-muted mt-2">Ask about lessons, checks, or released reviews. Each answer uses the totals from this snapshot.</p>
       </div>
       <form onSubmit={ask} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 flex-1 basis-60 gap-1">Report question
@@ -170,20 +188,26 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
             {guardianSections.map(key => <option key={key} value={key}>{sections[key].question}</option>)}
           </select>
         </label>
-        <ProductAction type="submit" variant="primary" disabled={!value.prompt || draft.unsettled} busy={action.pending}>Ask</ProductAction>
+        <ProductAction type="submit" variant="primary" disabled={!value.prompt || draft.unsettled || draft.phase === 'conflict'}
+          busy={action.pending}>Ask</ProductAction>
       </form>
-      {questions.length > 0 && <div className="grid gap-2">
-        <h3 className="font-semibold">Saved questions</h3>
-        <ul className="grid gap-1">
-          {questions.map(item => <li key={item.id}><ProductAction variant="quiet" aria-pressed={item.id === value.questionId}
-            className="text-left" onClick={() => changeView({ questionId: item.id })}>{sections[item.prompt].question}</ProductAction></li>)}
-        </ul>
-      </div>}
-      {question && <div className="v-notice grid gap-2" aria-label="Saved answer">
-        <h3 className="font-semibold">{sections[question.prompt].question}</h3>
-        <p>{sections[question.prompt].unit} · <strong>{formatter.format(question.count)}</strong></p>
-        <p className="v-muted text-sm">{displayDate(locale, question.from)} – {displayDate(locale, question.to)} · Snapshot captured {displayDate(locale, question.capturedAt)}</p>
-      </div>}
+      {history.length > 0 && <section className="grid gap-3" aria-label="Report conversation">
+        <h3 className="font-semibold">Report conversation</h3>
+        {nextQuestion && <ProductAction className="justify-self-start" busy={paging.pending} onClick={olderQuestions}>Older questions</ProductAction>}
+        {paging.notice && <p role="alert">{paging.notice}</p>}
+        <ol className="grid gap-2">
+          {history.map(item => {
+            const topic = sections[item.prompt];
+            const selected = item.id === value.questionId;
+            return <li key={item.id} className="v-notice grid gap-1" aria-label={selected ? 'Saved answer' : undefined}>
+              <ProductAction variant="quiet" aria-pressed={selected} className="justify-self-start text-left"
+                onClick={() => changeView({ questionId: item.id })}>{topic.question}</ProductAction>
+              <p>{topic.unit} · <strong>{formatter.format(item.count ?? report[topic.metric])}</strong></p>
+              <p className="v-muted text-sm">{displayDate(locale, report.from)} – {displayDate(locale, report.to)} · Snapshot captured {displayDate(locale, report.capturedAt)}</p>
+            </li>;
+          })}
+        </ol>
+      </section>}
     </ProductPanel>
     <ClassroomDraftStatus draft={draft} copy={draftCopy} leaveLabel="Leave this report?" />
   </>;
