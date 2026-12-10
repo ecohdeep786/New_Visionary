@@ -757,3 +757,13 @@ The compiled five-role rehearsal at `ef49489d1fb1ef2e55fb118a19bfa06aac574ef1` p
 The workspace check passed all 998 frontend tests, lint, type checks, and the client and SSR builds. The exact application image passed startup, API and shutdown checks. The migration image upgraded populated disposable databases through migration 71 and retained previous records on replay and a denied rollback. Evidence is under `artifacts/qa/guardian-conversations/263ccd3f30440da71c89ac398885758504943e0f/`. The backend release check at `003851667bbbbfca715f315465956f6d5a924fcc` passed 300 tests with two conditional skips. The migration-heavy PostgreSQL fixtures run serially on Windows and use the existing transaction limits.
 
 Hosted acceptance requires the staging schema update through migration 71 and the report-view SQL grants. [Parent report release instructions](../../../infrastructure/gcp/guardian-reports/README.md).
+
+### Professional skill tracks and Organization Content
+
+Application revision `07b02126c9e6128f64f2cab3b4f7fc53c3b55e6f` gives verified professionals categories, subcategories and skill tracks from the current published curriculum for their account. The goal saves the confirmed source and edition. Career can open that chapter in personal Learn while keeping a company goal in its company workspace. An earlier goal keeps its saved reference when the curriculum changes. A new attachment requires the current approved edition.
+
+Organization Content now uses the approved workspace catalogue. The source filter, page and selected topic use the server-owned curriculum position. Opening a source in Curriculum carries the exact version into the existing assignment workflow. Confirmation still checks and pins both the reviewed source and the cohort revision.
+
+The compiled five-role rehearsal passed 21 assertions using disposable PostgreSQL and Firebase data. New coverage includes restoring a Professional track and an Organization source in the first HTML of a fresh sign-in, the company-to-personal Learn switch, and assignment delivery to the enrolled Student, Teacher and Professional. The full repository check passed all 998 frontend tests, lint, type checks, client and SSR builds, and request and authority inventories. The non-root application image passed its startup, API, request and shutdown checks. Receipts are in `artifacts/qa/career-organization/07b02126c9e6128f64f2cab3b4f7fc53c3b55e6f/`.
+
+The worktree previews show an example professional track and a published school source with its Curriculum handoff. These two changes use existing tables and runtime grants. The cumulative release still needs authorization for the pending shared staging schema and grants before hosted role verification.
