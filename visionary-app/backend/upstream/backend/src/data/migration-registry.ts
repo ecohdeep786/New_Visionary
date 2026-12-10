@@ -119,6 +119,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const teacherPreparationTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000069_teacher_preparation_transfer/migration.sql'),'utf8'));
   const teacherGrowth=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000070_teacher_growth/migration.sql'),'utf8'));
   const planDeferrals=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000072_plan_deferrals/migration.sql'),'utf8'));
+  const learningStages=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000073_learning_stage_transfer/migration.sql'),'utf8'));
   const guardianReportViews=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000071_guardian_report_views/migration.sql'),'utf8'));
   for (const statements of [planDeferrals, guardianReportViews, teacherGrowth, teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
@@ -193,5 +194,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:69,name:'teacher-preparation-transfer',requires:[68],statements:teacherPreparationTransfer.slice(1,-1),reversible:false}),
     registerMigration({version:70,name:'teacher-growth',requires:[65,69],statements:teacherGrowth.slice(1,-1),reversible:false}),
     registerMigration({version:71,name:'guardian-report-views',requires:[48,54],statements:guardianReportViews.slice(1,-1),reversible:false}),
-    registerMigration({version:72,name:'plan-deferrals',requires:[27,69],statements:planDeferrals.slice(1,-1),reversible:false})];
+    registerMigration({version:72,name:'plan-deferrals',requires:[27,69],statements:planDeferrals.slice(1,-1),reversible:false}),
+    registerMigration({version:73,name:'learning-stage-transfer',requires:[72],statements:learningStages.slice(1,-1),reversible:false})];
 }

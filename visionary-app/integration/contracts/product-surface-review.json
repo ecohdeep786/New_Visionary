@@ -448,6 +448,14 @@
         "PATCH /api/auth/profile"
       ]
     },
+    "frontend/src/components/dashboard/ConnectedStageProfile.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores the personal learning-stage draft and earlier history. Draft edits use the confirmed revision.",
+      "followUp": ["SYNC-02"],
+      "endpoints": ["GET /api/account/migration/local/stage-profile", "POST /api/account/migration/local/stage-profile/draft"]
+    },
     "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx": {
       "profile": "client-presentation",
       "state": "connected",

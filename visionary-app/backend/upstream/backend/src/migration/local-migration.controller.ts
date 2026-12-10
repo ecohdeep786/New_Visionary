@@ -8,6 +8,7 @@ import { learningId } from '../learning/learning.contract';
 import { observeContinuityRequest } from '../platform/product-request-reference';
 import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
+import { stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
 
 @Controller('account/migration/local')
 export class LocalMigrationController extends ProductRequestAuthority {
@@ -38,6 +39,21 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
     const { uid, role, classworkEligible } = await this.actor(req, 'status', 60);
     return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible);
+  }
+
+  @Get('stage-profile')
+  @Header('Cache-Control', 'no-store')
+  async stageProfile(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'stage-profile', 60);
+    return this.migrations.stageProfile(uid, role, stageProfileQuery(query));
+  }
+
+  @Post('stage-profile/draft')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async stageDraft(@Req() req: Request, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'stage-draft', 60, true);
+    return this.migrations.saveStageProfileDraft(uid, role, stageDraftCommand(input));
   }
 
   @Get('classroom-preview')

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { profileText } from '@/lib/profileCopy';
 import ConnectedPlanBadge from './ConnectedPlanBadge';
 import { useCallback, useState } from 'react';
@@ -12,6 +12,7 @@ import { classroomCopy } from '@/lib/classroomCopy';
 import { workspaceSettingsCopy } from '@/lib/workspaceSettingsCopy';
 import SavedSectionNavigation from './SavedSectionNavigation';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import ConnectedStageProfile from './ConnectedStageProfile';
 
 /* The interface languages the product actually ships (FHE-19): the shell's
  * workspace strings exist for exactly these three. The saved account value
@@ -27,6 +28,19 @@ const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংল�
 const emptyNameDraft = { revision: 0, value: null };
 
 export default function ConnectedProfile() {
+  const { account } = useAuth();
+  const { data, workspaces } = useConnectedWorkspace();
+  const [params] = useSearchParams();
+  if (params.get('view') === 'learning-stage' && account.account_features?.stage_profile_transfer &&
+      ['student', 'professional'].includes(account.identity)) {
+    const personal = workspaces?.find(row => row.isPersonal && row.role === 'OWNER');
+    return <ConnectedStageProfile workspaceId={personal?.id} after={params.get('after') || undefined}
+      locale={data?.preferences?.interfaceLocale || 'en'} />;
+  }
+  return <ProfileEditor />;
+}
+
+function ProfileEditor() {
   const { account, updateUser, checkUserAuth } = useAuth();
   const { data, preference } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
@@ -165,6 +179,9 @@ export default function ConnectedProfile() {
       <h2 className="settings-section-title">{profileText(locale, 'Learning areas')}</h2>
       {account.subjects?.length ? <ul className="settings-subject-list">{account.subjects.map(subject => <li key={subject}>{subject}</li>)}</ul> : <p className="v-muted">{profileText(locale, 'No learning areas added yet.')}</p>}
       <Link className="v-button mt-4" to="/dashboard/learn">{profileText(locale, 'Open Learn')}</Link>
+      {account.account_features?.stage_profile_transfer && <Link className="v-button mt-4" to="/dashboard/profile?view=learning-stage">
+        {profileText(locale, 'Learning-stage records')}
+      </Link>}
     </section>}
   </div>;
 }

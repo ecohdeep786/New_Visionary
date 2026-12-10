@@ -473,6 +473,8 @@ model Person {
   guideWorkspaceViews GuideWorkspaceView[]
   preferences AccountPreference?
   planDeferrals PlanDeferral[]
+  stageProfileDrafts StageProfileDraft[]
+  stageTransitions StageTransition[]
   localMigrations LocalMigration[]
   activities Activity[]
   libraryReadingPositions LibraryReadingPosition[]
@@ -506,6 +508,8 @@ model Person {
 model Workspace {
   resources Resource[]
   planDeferrals PlanDeferral[]
+  stageProfileDrafts StageProfileDraft[]
+  stageTransitions StageTransition[]
   earlierSeatRequests EarlierBillingSeatRequest[]
   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
   organizationCohorts OrganizationCohort[]
@@ -558,6 +562,36 @@ model PlanDeferral {
 
   @@unique([uid, workspaceId, day, stepKey])
   @@map("plan_deferrals")
+}
+
+model StageProfileDraft {
+  id              String    @id @db.Uuid
+  uid             String
+  workspaceId     String    @map("workspace_id")
+  original        Json
+  fields          Json
+  revision        Int       @default(1)
+  lastCommandId   String?   @db.Uuid @map("last_command_id")
+  lastFingerprint String?   @map("last_fingerprint")
+  updatedAt       DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  person          Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
+
+  @@unique([uid, workspaceId])
+  @@map("stage_profile_drafts")
+}
+
+model StageTransition {
+  id          String    @id @db.Uuid
+  uid         String
+  workspaceId String    @map("workspace_id")
+  recordedAt  DateTime  @db.Timestamptz(3) @map("recorded_at")
+  original    Json
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
+
+  @@index([uid, workspaceId, recordedAt(sort: Desc), id(sort: Desc)], map: "stage_transitions_owner_history_idx")
+  @@map("stage_transitions")
 }
 
 model AccountPreference {

@@ -87,6 +87,145 @@ function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' |
    data: Object.hasOwn(db.data, sourceWorkspaceId) ? db.data[sourceWorkspaceId] : null };
 }
 
+const stageDraftKey = (workspaceId: string) => 'visionary_stage_editor_v1:' + workspaceId;
+const stageHistoryKey = 'visionary_stage_transitions_v1';
+
+function stageText(input: unknown, maximum: number) {
+ if (typeof input !== 'string' || input.length > maximum || /[\u0000\ud800-\udfff]/u.test(input)) throw Error();
+ return input;
+}
+
+function earlierStageProfile(input: unknown) {
+ if (!object(input) || Object.keys(input).some(key => !['board', 'classLevel', 'institution', 'stage', 'exam', 'subjects'].includes(key))) throw Error();
+ const subjects = input.subjects ?? [];
+ if (!Array.isArray(subjects) || subjects.length > 50) throw Error();
+ return { board: stageText(input.board ?? '', 100), classLevel: stageText(input.classLevel ?? '', 100),
+   institution: stageText(input.institution ?? '', 100), stage: stageText(input.stage ?? '', 40), exam: stageText(input.exam ?? '', 60),
+   subjects: subjects.map(subject => stageText(subject, 100)) };
+}
+
+function earlierStageDraft(input: unknown, uid: string) {
+ if (!object(input) || input.version !== 1 || input.personId !== uid || !object(input.fields) || Object.keys(input.fields).length !== 6) throw Error();
+ const base = earlierStageProfile(JSON.parse(stageText(input.base, 10_000)));
+ const { board, classLevel, institution, stage, exam, subjectsText } = input.fields;
+ const fields = { board: stageText(board, 100), classLevel: stageText(classLevel, 100), institution: stageText(institution, 100),
+   stage: stageText(stage, 100), exam: stageText(exam, 100), subjectsText: stageText(subjectsText, 500) };
+ return { kind: 'draft' as const, id: 'stage-profile', base, fields };
+}
+
+function earlierStageDate(input: unknown) {
+ if (typeof input !== 'string' || input.length !== 24 || !Number.isFinite(Date.parse(input)) ||
+     new Date(input).toISOString() !== input) throw Error();
+ return input;
+}
+
+function earlierStageCount(input: unknown) {
+ if (!boundedInteger(input, 0, 1_000_000)) throw Error();
+ return input;
+}
+
+function earlierStageTransition(input: Record<string, unknown>, uid: string) {
+ const { id, policy, state, actor, diff } = input;
+ const trigger = input.trigger ?? null;
+ if (typeof id !== 'string' || !tabId.test(id) || (actor !== undefined && actor !== uid) ||
+     input.classScope !== undefined || trigger === 'teacher-promotion' ||
+     (policy !== 'AUTO' && policy !== 'CONFIRM') || typeof state !== 'string' ||
+     !['notified', 'applied', 'postponed', 'undone', 'awaiting-confirm', 'suggested', 'superseded'].includes(state) ||
+     (trigger !== null && (typeof trigger !== 'string' || !['self-confirmation', 'user-declared', 'calendar', 'evidence'].includes(trigger))) ||
+     !object(diff) || typeof diff.dueDatesRetained !== 'boolean') throw Error();
+ const notifiedAt = earlierStageDate(input.notifiedAt);
+ const appliedAt = input.appliedAt == null ? null : earlierStageDate(input.appliedAt);
+ const postponedAt = input.postponedAt == null ? null : earlierStageDate(input.postponedAt);
+ const postponedUntil = input.postponedUntil == null ? null : earlierStageDate(input.postponedUntil);
+ const undoneAt = input.undoneAt == null ? null : earlierStageDate(input.undoneAt);
+ if ([appliedAt, postponedAt, postponedUntil, undoneAt].some(at => at && at < notifiedAt) ||
+     (state === 'applied' && !appliedAt) || (state === 'undone' && (!appliedAt || !undoneAt || undoneAt < appliedAt)) ||
+     (state === 'postponed' && (!postponedAt || !postponedUntil || postponedUntil < postponedAt))) throw Error();
+ const eventId = input.eventId == null ? null : stageText(input.eventId, 160);
+ const reasons = input.boundaryReasons ?? [];
+ if (!Array.isArray(reasons) || reasons.length > 8) throw Error();
+ const boundaryReasons = reasons.map(reason => stageText(reason, 120));
+ const laterWorkCount = input.laterWorkCount == null ? null : earlierStageCount(input.laterWorkCount);
+ const evidence = { unitsKept: earlierStageCount(diff.unitsKept), planStepsKept: earlierStageCount(diff.planStepsKept),
+   openClassworkKept: earlierStageCount(diff.openClassworkKept), dueDatesRetained: diff.dueDatesRetained };
+ return { kind: 'transition' as const, id, from: earlierStageProfile(input.from), to: earlierStageProfile(input.to), policy,
+   state, trigger, reason: stageText(input.reason, 200), evidence, notifiedAt, appliedAt, postponedAt, postponedUntil, undoneAt,
+   eventId, boundaryReasons, laterWorkCount };
+}
+
+export type DeviceStageRecord = ReturnType<typeof earlierStageDraft> | ReturnType<typeof earlierStageTransition>;
+
+export function reviewDeviceStageRecords(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'stageRecords');
+ const review = { uid, sourceWorkspaceId, workspaceBytes, blocked, draftBytes: null as string | null,
+   historyBytes: null as string | null, rows: [] as DeviceStageRecord[] };
+ if (!workspaceBytes) return review;
+ review.draftBytes = localStorage.getItem(stageDraftKey(sourceWorkspaceId));
+ review.historyBytes = localStorage.getItem(stageHistoryKey);
+ if (review.draftBytes !== null) {
+   try { review.rows.push(earlierStageDraft(JSON.parse(review.draftBytes), uid)); }
+   catch { review.blocked++; }
+ }
+ if (review.historyBytes !== null) {
+   try {
+     const history: unknown = JSON.parse(review.historyBytes);
+     if (!object(history) || history.version !== 1 || !Array.isArray(history.transitions)) throw Error();
+     const owned = history.transitions.filter(entry => object(entry) && entry.personId === uid) as Record<string, unknown>[];
+     const occurrences = new Map<unknown, number>();
+     for (const entry of owned) occurrences.set(entry.id, (occurrences.get(entry.id) ?? 0) + 1);
+     for (const entry of owned) {
+       try {
+         if (occurrences.get(entry.id) !== 1) throw Error();
+         review.rows.push(earlierStageTransition(entry, uid));
+       } catch { review.blocked++; }
+     }
+   } catch { review.blocked++; }
+ }
+ return review;
+}
+
+export type DeviceStageReview = ReturnType<typeof reviewDeviceStageRecords>;
+
+export function currentDeviceStageReview(review: DeviceStageReview) {
+ try {
+   return Boolean(review.workspaceBytes && !deviceCopyQuarantined(review.sourceWorkspaceId, 'stageRecords') &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes &&
+     localStorage.getItem(stageDraftKey(review.sourceWorkspaceId)) === review.draftBytes &&
+     localStorage.getItem(stageHistoryKey) === review.historyBytes);
+ } catch { return false; }
+}
+
+function recoverStageCopy(bytes: string | null): unknown {
+ try { return bytes === null ? null : JSON.parse(bytes); } catch { return null; }
+}
+
+export function exportDeviceStageBackup(review: DeviceStageReview) {
+ if (!currentDeviceStageReview(review)) throw Error('Review this device again before downloading.');
+ const draft = recoverStageCopy(review.draftBytes);
+ const history = recoverStageCopy(review.historyBytes);
+ const transitions = object(history) && Array.isArray(history.transitions)
+   ? history.transitions.filter(entry => object(entry) && entry.personId === review.uid) : [];
+ return { ...(object(draft) && draft.personId === review.uid && { draft }), transitions };
+}
+
+export function removeConfirmedDeviceStages(review: DeviceStageReview, ids: readonly string[]) {
+ if (!currentDeviceStageReview(review)) return false;
+ const confirmed = new Set(ids);
+ if (confirmed.size !== ids.length || !ids.every(id => review.rows.some(row => row.id === id))) return false;
+ try {
+   const draftKey = stageDraftKey(review.sourceWorkspaceId);
+   if (review.historyBytes !== null && ids.some(id => id !== 'stage-profile')) {
+     const history = JSON.parse(review.historyBytes) as { version: 1; transitions: unknown[] };
+     const remaining = history.transitions.filter(entry => !(object(entry) && entry.personId === review.uid &&
+       typeof entry.id === 'string' && confirmed.has(entry.id)));
+     if (remaining.length) localStorage.setItem(stageHistoryKey, JSON.stringify({ ...history, transitions: remaining }));
+     else localStorage.removeItem(stageHistoryKey);
+   }
+   if (confirmed.has('stage-profile')) localStorage.removeItem(draftKey);
+   return true;
+ } catch { return false; }
+}
+
 const planDeferralKey = 'visionary_daily_deferrals_v1';
 const planReference = /^(classwork|review|unit|build):[A-Za-z0-9:._~-]{1,600}$/;
 

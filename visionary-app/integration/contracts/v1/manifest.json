@@ -26,6 +26,8 @@
     "POST /api/account/learning/practice/:topicId/hint": "existing-json",
     "GET /api/account/learning/history": "existing-json",
     "GET /api/account/migration/local/status": "existing-json",
+    "GET /api/account/migration/local/stage-profile": "existing-json",
+    "POST /api/account/migration/local/stage-profile/draft": "existing-json",
     "GET /api/account/migration/local/classroom-preview": "existing-json",
     "GET /api/account/migration/local/teacher-review-preview": "existing-json",
     "GET /api/account/migration/local/seat-requests": "existing-json",

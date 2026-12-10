@@ -5,17 +5,19 @@ import { learningId } from '../learning/learning.contract';
 import { seatRequestId, seatSubmission } from '../organization/seat-request.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
 import { planDay, planStepKey, validPlanDay } from '../continuity/plan-deferrals.service';
+import { stageTransferRecord } from './stage-transfer.contract';
 
 export const migrationBatchSize = 5;
 export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional', 'teacher', 'organization'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts', 'seatRequests', 'preparationDrafts', 'planDeferrals'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts', 'seatRequests', 'preparationDrafts', 'planDeferrals', 'stageRecords'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
   guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1',
   reviewDrafts: 'legacy-teacher-review-v1', seatRequests: 'legacy-organization-seat-v1',
-  preparationDrafts: 'legacy-teacher-preparation-v1', planDeferrals: 'legacy-plan-deferral-v1' } as const;
+  preparationDrafts: 'legacy-teacher-preparation-v1', planDeferrals: 'legacy-plan-deferral-v1',
+  stageRecords: 'legacy-learning-stage-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -109,7 +111,7 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
     const teacherDraft = kind === 'reviewDrafts' || kind === 'preparationDrafts';
     if ((role === 'teacher') !== teacherDraft || (role === 'organization') !== (kind === 'seatRequests')) throw invalid();
     return migrationManifestEntry({ batchIndex: index, digest: id(entry.digest, digest),
-      count: integer(entry.count, 1, kind === undefined || kind === 'learningUnits' || kind === 'planDeferrals' ? migrationBatchSize : 1), kind });
+      count: integer(entry.count, 1, kind === undefined || kind === 'learningUnits' || kind === 'planDeferrals' || kind === 'stageRecords' ? migrationBatchSize : 1), kind });
   });
   const sourceDigest = id(value.sourceDigest, digest);
   if (sourceDigest !== migrationDigest([1, uid, mapping, batches])) throw invalid();
@@ -320,6 +322,12 @@ export function migrationBatch(input: unknown) {
     const deferrals = records.planDeferrals.map(migrationPlanDeferral);
     if (new Set(deferrals.map(row => row.id)).size !== deferrals.length) throw invalid();
     return { ...batch, kind: 'planDeferrals' as const, deferrals };
+  }
+  if (Object.hasOwn(records, 'stageRecords')) {
+    if (!Array.isArray(records.stageRecords) || !records.stageRecords.length || records.stageRecords.length > migrationBatchSize) throw invalid();
+    const stages = records.stageRecords.map(stageTransferRecord);
+    if (new Set(stages.map(row => row.id)).size !== stages.length) throw invalid();
+    return { ...batch, kind: 'stageRecords' as const, stages };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();

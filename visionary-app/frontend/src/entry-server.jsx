@@ -348,6 +348,15 @@ async function pageSession(url, read) {
     const preference = await client.preferences(uid);
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
     session.workspace = { status: 'ready', workspaces, activeId: active.id, preference, error: '' };
+    if (url.pathname === '/dashboard/profile' && url.searchParams.get('view') === 'learning-stage' &&
+        account.account_features?.stage_profile_transfer && ['student', 'professional'].includes(account.identity)) {
+      const after = url.searchParams.get('after') || undefined;
+      const transport = (path, options) => read('/account/migration/local' + path, options);
+      const transfer = localMigrationClient(uid, personal.id, () => uid, transport);
+      session.stageProfile = await transfer.stageProfile(after).then(
+        data => ({ workspaceId: personal.id, after, data }),
+        () => ({ workspaceId: personal.id, after, retry: true }));
+    }
     const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
     if (url.pathname === '/dashboard/classes' && url.searchParams.get('view') === 'earlier-study') {
       const workspaceId = active.id;

@@ -1,4 +1,10 @@
 const entries = [
+  ['Saved {count} learning-stage records to your account.', 'सीखने के स्तर के {count} रिकॉर्ड आपके खाते में सहेजे गए।', 'শেখার পর্যায়ের {count}টি রেকর্ড আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।'],
+  ['Open learning-stage records', 'सीखने के स्तर के रिकॉर्ड खोलें', 'শেখার পর্যায়ের রেকর্ড খুলুন'],
+  ['Reviewed learning-stage records: {count}', 'देखे गए सीखने के स्तर के रिकॉर्ड: {count}', 'পর্যালোচিত শেখার পর্যায়ের রেকর্ড: {count}'],
+  ['More learning-stage records can be reviewed in the next transfer.', 'अगले स्थानांतरण में सीखने के स्तर के और रिकॉर्ड देख सकते हैं।', 'পরের স্থানান্তরে শেখার পর্যায়ের আরও রেকর্ড পর্যালোচনা করা যাবে।'],
+  ['Unconfirmed learning-stage records stay on this device.', 'जिन रिकॉर्ड की पुष्टि नहीं हुई, वे इस डिवाइस पर हैं।', 'যাচাই হয়নি এমন শেখার পর্যায়ের রেকর্ড এই ডিভাইসে থাকবে।'],
+  ['Download earlier learning-stage records', 'सीखने के स्तर के पुराने रिकॉर्ड डाउनलोड करें', 'শেখার পর্যায়ের আগের রেকর্ড ডাউনলোড করুন'],
   ['Move earlier teaching drafts', 'पहले के शिक्षण ड्राफ़्ट भेजें', 'আগের শিক্ষাদানের খসড়া সরান'],
   ['Restore lesson drafts in Prepare and move review drafts that match current submissions in your classes.', 'तैयारी में पाठ के ड्राफ़्ट वापस पाएँ और अपनी कक्षाओं के मौजूदा सबमिशन से मेल खाने वाले समीक्षा ड्राफ़्ट भेजें।', 'প্রস্তুতিতে পাঠের খসড়া ফেরান এবং আপনার শ্রেণির বর্তমান জমার সঙ্গে মেলে এমন পর্যালোচনার খসড়া সরান।'],
   ['Saved plan deferrals to your account.', 'आज की योजना से हटाए गए कार्य आपके खाते में सहेजे गए।', 'পরিকল্পনা থেকে সরানো কাজগুলি আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।'],

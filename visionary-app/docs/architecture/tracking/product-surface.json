@@ -8257,6 +8257,7 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedProfile.jsx",
+        "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
@@ -8332,6 +8333,9 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/localMigrationClient.ts",
+        "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
@@ -8359,16 +8363,19 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:119:9",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:128:7",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:130:9",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:134:42",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:140:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:141:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:142:27",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:147:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:162:7",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:167:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:133:9",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:142:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:144:9",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:148:42",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:154:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:155:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:156:27",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:161:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:176:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:181:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:182:60",
+        "frontend/src/components/dashboard/ConnectedStageProfile.jsx:38:9",
+        "frontend/src/components/dashboard/ConnectedStageProfile.jsx:75:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:101:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:7",
@@ -8430,6 +8437,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "device-learning-transfer",
         "account-records-ui-binding"
       ]
     },
@@ -8576,16 +8584,17 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:305:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:327:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:450:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:451:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:452:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:455:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:458:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:461:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:464:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:467:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:321:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:344:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:471:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:472:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:473:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:476:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:479:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:482:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:485:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:486:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:489:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13597,16 +13606,17 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:305:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:327:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:450:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:451:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:452:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:455:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:458:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:461:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:464:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:467:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:321:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:344:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:471:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:472:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:473:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:476:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:479:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:482:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:485:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:486:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:489:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -15338,7 +15348,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 78,
+      "line": 94,
       "column": 3
     },
     {
@@ -15347,7 +15357,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 92,
+      "line": 108,
       "column": 3
     },
     {
@@ -15356,7 +15366,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 43,
+      "line": 59,
       "column": 3
     },
     {
@@ -15365,7 +15375,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 64,
+      "line": 80,
       "column": 3
     },
     {
@@ -15374,7 +15384,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 57,
+      "line": 73,
       "column": 3
     },
     {
@@ -15383,7 +15393,25 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 71,
+      "line": 87,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/stage-profile",
+      "controller": "LocalMigrationController",
+      "handler": "stageProfile",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 44,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/migration/local/stage-profile/draft",
+      "controller": "LocalMigrationController",
+      "handler": "stageDraft",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 51,
       "column": 3
     },
     {
@@ -15392,7 +15420,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 36,
+      "line": 37,
       "column": 3
     },
     {
@@ -15401,7 +15429,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 50,
+      "line": 66,
       "column": 3
     },
     {
@@ -19010,9 +19038,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:305:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:321:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 305,
+      "line": 321,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19051,9 +19079,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:327:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:344:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 327,
+      "line": 344,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19090,9 +19118,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:450:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:471:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 450,
+      "line": 471,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19129,9 +19157,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:451:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:472:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 451,
+      "line": 472,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19168,9 +19196,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:452:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:473:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 452,
+      "line": 473,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19207,9 +19235,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:455:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:476:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 455,
+      "line": 476,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19246,9 +19274,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:458:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:479:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 458,
+      "line": 479,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19285,9 +19313,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:461:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:482:82",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 461,
+      "line": 482,
       "column": 82,
       "tag": "ProductAction",
       "events": [
@@ -19324,9 +19352,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:464:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:485:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 464,
+      "line": 485,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadStageBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "41c545b7e8cc0f045b5de96f57a85fe4c7fd732119a083156e9158348090d247",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:486:51",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 486,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19363,9 +19430,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:467:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:489:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 467,
+      "line": 489,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -32627,9 +32694,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:119:9",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:133:9",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 119,
+      "line": 133,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -32653,9 +32720,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:128:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:142:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 128,
+      "line": 142,
       "column": 7,
       "tag": "form",
       "events": [
@@ -32683,9 +32750,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:130:9",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:144:9",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 130,
+      "line": 144,
       "column": 9,
       "tag": "input",
       "events": [
@@ -32715,9 +32782,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:134:42",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:148:42",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 134,
+      "line": 148,
       "column": 42,
       "tag": "button",
       "events": [
@@ -32747,9 +32814,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:140:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:154:11",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 140,
+      "line": 154,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -32772,9 +32839,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:141:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:155:11",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 141,
+      "line": 155,
       "column": 11,
       "tag": "button",
       "events": [
@@ -32802,9 +32869,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:142:27",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:156:27",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 142,
+      "line": 156,
       "column": 27,
       "tag": "button",
       "events": [
@@ -32835,9 +32902,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:147:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:161:11",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 147,
+      "line": 161,
       "column": 11,
       "tag": "select",
       "events": [
@@ -32865,9 +32932,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:162:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:176:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 162,
+      "line": 176,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -32891,9 +32958,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:167:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:181:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 167,
+      "line": 181,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -32913,6 +32980,98 @@
       ],
       "endpointEvidence": [
         "PATCH /api/auth/profile"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:182:60",
+      "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
+      "line": 182,
+      "column": 60,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/profile?view=learning-stage",
+      "disabled": null,
+      "declarationSha256": "cb2931d4ce8cb300c60145f7b61b5ba6e4508b3d325150846002c04db5f38a0e",
+      "routeIds": [
+        "/dashboard/profile"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "PATCH /api/auth/profile"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStageProfile.jsx:38:9",
+      "file": "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
+      "line": 38,
+      "column": 9,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => { const value = event.target.value; editor.setValue(current => ({ ...current, [key]: value })); }}"
+        }
+      ],
+      "calls": [
+        "editor.setValue"
+      ],
+      "disabled": null,
+      "declarationSha256": "b1f9da67fd523899d35629e438216ed1104ab47eafe24952f4e24521987431d9",
+      "routeIds": [
+        "/dashboard/profile"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the personal learning-stage draft and earlier history. Draft edits use the confirmed revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/stage-profile",
+        "POST /api/account/migration/local/stage-profile/draft"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStageProfile.jsx:75:7",
+      "file": "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
+      "line": 75,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "ef5b0897827854fb518e6eca9118d5a00851d9b20d34bb4895fd5e71d3844c82",
+      "routeIds": [
+        "/dashboard/profile"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the personal learning-stage draft and earlier history. Draft edits use the confirmed revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/stage-profile",
+        "POST /api/account/migration/local/stage-profile/draft"
       ],
       "hostedVerified": false
     },
@@ -68797,7 +68956,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "311cbd8f9ea68a7ef3d3152152c87e7795b92d6fec8647cde7a48d8b30e4f13a"
+      "sourceSha256": "2d55b055489101d6a9c9ab741299f8e79b0ef49a116cc69e74b355d504608571"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -68941,7 +69100,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "sourceSha256": "a0f3240d52633c8901ddb80f750f93e2596c05fede043a4c52da79874146f39e"
+      "sourceSha256": "f07c026e5bfa7771e9385178e64d1f743a089968efd4fa9b8a58b802402cd2ba"
+    },
+    {
+      "file": "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
+      "sourceSha256": "e9edf611ae95ce164c1f7c748d3aa75b5141e642ce4cb335624aa38e4473af01"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
@@ -69625,7 +69788,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "605200e6781ebdd935f55c2c1622a9aa14a54306b510475b8e2b08fa1a6591cd"
+      "sourceSha256": "9c2075171e58ba02e1763400c1ab70caf036654418872cb105c143169af0c8db"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -69829,7 +69992,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "3605fcb26c127ea83eaea4065b8974cab459490f3a31e7cbb789c0d71b309199"
+      "sourceSha256": "62ffae8e9d120c3a9b2422d14672fc3ef285d074c0663d16641606b2ddaddf8a"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -69973,7 +70136,7 @@
     },
     {
       "file": "frontend/src/lib/profileCopy.js",
-      "sourceSha256": "2c2a841e42f766868afcbf8efa252122bc19bbb1260216353ec1a7c8216afc97"
+      "sourceSha256": "e1d3643a58536213ec29ee85ee52c6456680d4ce5c7a52c40e4d815d25dced73"
     },
     {
       "file": "frontend/src/lib/projectCopilotCopy.js",
@@ -70377,7 +70540,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "d9ba13cd7eeee38a91310375493c2936ea7d3b4766a7ca25af00410577b41bb4"
+      "sourceSha256": "c6c23bf3674949cabdf8c5fa9b519405b0ba1f920f4781fb825a7e286918256e"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -70401,11 +70564,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "19bc8d00b8db7a56fbdfe510ae4a435ce2ce3d42d62c3c803de0024063783613"
+      "sourceSha256": "ec480afa8aedaa334ae3f9865af3610a3bde6ef7468e2a0aa76cc0abbadab626"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "edfd4fd679dacb19aeb37072aa1fd5a91031e3409e57c2404844201ae854abe9"
+      "sourceSha256": "473563458165acb6e920ea1f2d06de563f81697b43b2e12f7c412343db2d3d54"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -70627,7 +70790,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "a7b84cebc6b2abc08323fcb2f15a8a65996ee1cafa35df61c1de96974f8c8acf"
+      "sourceSha256": "0d08af16397262e474f8b846af742e59ed43b5bfd727f078bce9fa38377c21e5"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -71250,6 +71413,19 @@
         ],
         "endpoints": [
           "PATCH /api/auth/profile"
+        ]
+      },
+      "frontend/src/components/dashboard/ConnectedStageProfile.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Restores the personal learning-stage draft and earlier history. Draft edits use the confirmed revision.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/account/migration/local/stage-profile",
+          "POST /api/account/migration/local/stage-profile/draft"
         ]
       },
       "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx": {
@@ -74683,12 +74859,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 260,
-    "controlDeclarations": 1407,
-    "routeReachableDeclarations": 1354,
-    "controlFiles": 202,
+    "registeredEndpoints": 262,
+    "controlDeclarations": 1411,
+    "routeReachableDeclarations": 1358,
+    "controlFiles": 203,
     "states": {
-      "connected": 1275,
+      "connected": 1279,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56

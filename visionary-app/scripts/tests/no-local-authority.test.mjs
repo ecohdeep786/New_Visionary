@@ -31,6 +31,7 @@ const cleanupKeys = new Map([
   ['removeConfirmedPreparationDrafts', 'resourceEditorKey'],
   ['removeConfirmedDeviceSeatRequests', 'seatKey'],
   ['removeConfirmedDevicePlanDeferrals', 'planDeferralKey'],
+  ['removeConfirmedDeviceStages', ['stageHistoryKey', 'draftKey']],
 ]);
 
 function property(node) {
@@ -69,7 +70,7 @@ function authorityViolations(source, name) {
       const cleanupKey = cleanupKeys.get(enclosing?.name?.text);
       const verifiedCleanup = name === migration && (method === 'setItem' || method === 'removeItem') &&
         cleanupKey !== undefined && ts.isCallExpression(call) &&
-        call.arguments[0] && ts.isIdentifier(call.arguments[0]) && call.arguments[0].text === cleanupKey;
+        call.arguments[0] && ts.isIdentifier(call.arguments[0]) && [cleanupKey].flat().includes(call.arguments[0].text);
       if (writes.has(method) && name !== cache && !verifiedCleanup) report(node, 'localStorage.' + method + ' outside the read-through cache or confirmed transfer cleanup');
       // The migration reader and read-through cache own reads. Treating other
       // reads as violations also catches a legacy key hidden in a constant.
