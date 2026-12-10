@@ -1,0 +1,22 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index e80260069..669576235 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -474,0 +475 @@ model Person {
++  planDeferrals PlanDeferral[]
+@@ -506,0 +508 @@ model Workspace {
++  planDeferrals PlanDeferral[]
+@@ -547,0 +550,13 @@ model Workspace {
++model PlanDeferral {
++  id          String    @id @db.Uuid
++  uid         String
++  workspaceId String    @map("workspace_id")
++  day         DateTime  @db.Date
++  stepKey     String    @map("step_key")
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
++
++  @@unique([uid, workspaceId, day, stepKey])
++  @@map("plan_deferrals")
++}
++

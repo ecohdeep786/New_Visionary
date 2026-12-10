@@ -1120,6 +1120,22 @@
           "afterSha256": "523f41540fd4136f01081f4692ce3be9f71bbad5c674f51814a96bfb6d4d469f"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-plan-deferrals-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, §3.1, WP-11 and Appendix C.",
+      "reason": "Store personal daily-plan deferrals by account, workspace, UTC day and reminder without modifying the underlying work.",
+      "diff": "integration/upstream-patches/2026-12-10-plan-deferrals-schema.patch",
+      "diffSha256": "6d1ecf1f0e7fdcdec3fa0684c277a44aba496532754734a445b41da057f29df6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "523f41540fd4136f01081f4692ce3be9f71bbad5c674f51814a96bfb6d4d469f",
+          "afterSha256": "d1141a04b8fdbf6f8ddb3d847da6848bfdf994443bfe2806c588898fa7602ed8"
+        }
+      ]
     }
   ]
 }
