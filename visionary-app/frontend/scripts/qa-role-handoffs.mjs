@@ -210,7 +210,7 @@ async function verifyPrivatePreparation(outsider) {
   note('Teacher prepared a private lesson before creating a class. An independent phone-sized sign-in restored the exact title, text selection and pinned curriculum in SSR. A stale copy was denied, a dropped copy response replayed without duplication, and only the explicitly published assignment version reached the enrolled learner.');
 }
 
-async function grantGrowthAccess(fixture) {
+async function grantRehearsalAccess(fixture) {
   assert.match(fixture.schema, /^data02_[a-f0-9]{32}$/);
   assert.match(fixture.runtimeRole, /^data02r_[a-f0-9]{32}$/);
   const schema = '"' + fixture.schema + '"';
@@ -218,6 +218,8 @@ async function grantGrowthAccess(fixture) {
   const grants = [
     ['project-source-editor/grants.sql', 'PROJECT_ROLE', ['project_drafts', 'project_source_snapshots', 'build_revision_sources', 'project_draft_commands']],
     ['career/grants.sql', 'WORKSPACE_ROLE', ['career_goals', 'career_evidence', 'self_reviews', 'portfolio_shares', 'career_commands']],
+    ['organization/grants.sql', 'WORKSPACE_ROLE', ['organization_audit_positions']],
+    ['organization-analytics/grants.sql', 'WORKSPACE_ROLE', ['organization_analytics_snapshots', 'organization_analytics_positions']],
   ];
   for (const [file, placeholder, tables] of grants) {
     await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + tables.map(table => schema + '.' + table).join(', ') + ' FROM ' + role);
@@ -229,9 +231,13 @@ async function grantGrowthAccess(fixture) {
   const req = createRequire(join(root, 'backend/upstream/backend/package.json'));
   const { verifyCareerAccess } = req('./dist/src/career/career-database.js');
   const { verifyProjectSourceAccess } = req('./dist/src/projects/project-source-authority.js');
+  const { verifyOrganizationAccess } = req('./dist/src/organization/organization.service.js');
+  const { verifyOrganizationAnalyticsAccess } = req('./dist/src/organization/organization-analytics.service.js');
   await fixture.runtime.$transaction(async tx => {
     await verifyCareerAccess(tx, true);
     await verifyProjectSourceAccess(tx);
+    await verifyOrganizationAccess(tx);
+    await verifyOrganizationAnalyticsAccess(tx);
   });
 }
 
@@ -724,7 +730,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   return { approvalId: approval.approvalId, grantId: grant.id, returningProfessional };
 }
 
-async function verifyEarlierSeatRequests(admin, outsider) {
+async function verifyEarlierSeatRequests(admin, outsider, second) {
   const { page, uid, workspaceId } = admin;
   const { db, schema, runtimeRole } = realm.f;
   assert.match(schema, /^data02_[a-f0-9]{32}$/);
@@ -830,7 +836,6 @@ async function verifyEarlierSeatRequests(admin, outsider) {
 
   const audit = await read(admin, '/organization/audit?period=7&source=billing');
   assert.equal(audit.entries.filter(row => row.operation === 'organization.seats.transferred').length, 3);
-  const second = await signIn(admin.email);
   const returned = await serverMarkup(second, settings);
   assert.ok(returned.includes('Moved 3 earlier seat requests to your organization.') && returned.includes('Open seat request history'));
   await second.goto(base + settings, { waitUntil: 'networkidle' });
@@ -855,12 +860,31 @@ async function verifyEarlierSeatRequests(admin, outsider) {
   assert.match(savedDocument, /<textarea[^>]+id="organization-seat-purpose"[^>]*>Seats for the physics discussion group\./);
   await second.getByRole('button', { name: 'Review request', exact: true }).click();
   const dialog = second.getByRole('dialog', { name: 'Submit for billing review?' });
+  const billingBefore = await request(second, uid, '/api/billing/account');
+  assert.equal(typeof billingBefore.plan, 'string');
+  assert.ok(billingBefore.entitlement);
+  const submission = second.waitForResponse(response => new URL(response.url()).pathname === workPath(admin, seatApi) &&
+    response.request().method() === 'POST' && response.request().postDataJSON()?.action === 'submit');
   await dialog.getByRole('button', { name: 'Submit request', exact: true }).click();
+  const submitted = await submission;
+  const receipt = await submitted.json();
+  assert.equal(submitted.status(), 201, receipt.message);
+  const replay = await request(second, uid, workPath(admin, seatApi), submitted.request().postDataJSON());
+  assert.equal(replay.replayed, true);
+  assert.equal(replay.requestId, receipt.requestId);
   await second.getByRole('heading', { name: 'Pending review', exact: true }).waitFor();
-  assert.equal((await read(admin, seatApi)).pending.seats, 24);
+  assert.equal((await read(admin, seatApi)).pending.id, receipt.requestId);
   assert.equal(await db.billingSeatRequest.count({ where: { workspaceId } }), 1);
+  const billingAfter = await request(second, uid, '/api/billing/account');
+  for (const field of ['plan', 'entitlement', 'subscription', 'pending', 'invoices']) {
+    assert.deepEqual(billingAfter[field], billingBefore[field]);
+  }
+  const activity = await read(admin, '/organization/audit?period=7&source=billing');
+  assert.equal(activity.entries.filter(row => row.operation === 'organization.seats.submitted' && row.reference === receipt.requestId).length, 1);
+  assert.ok(!JSON.stringify(activity).includes(pending.purpose));
   await second.context().close();
   note('Organization transfer preserved the three earlier states, denied another account, and retained blocked copies. It recovered a lost acknowledgement and failed readback without duplicating requests or changing the pending queue. A fresh sign-in rendered the receipt and history on the server and reused the earlier pending request in a synced draft.');
+  note('The returning organization owner submitted one seat request after restoring Audit. Replay yielded the same request and the redacted billing audit recorded it once. The account plan and entitlements stayed the same.');
 }
 
 async function verifyProfessionalTracks(professional, teacher) {
@@ -956,6 +980,117 @@ async function verifyCompanyCareer(company, personalWorkspaceId) {
   note('A company goal opened the same published edition in personal Learn after a confirmed workspace switch. The goal stayed in the company workspace.');
 }
 
+async function verifyAuditRecovery(admin, competing, applyFilter) {
+  const { page } = admin;
+  const path = workPath(admin, '/organization/audit/position');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const responseToPosition = () => page.waitForResponse(response => new URL(response.url()).pathname === path);
+  let original;
+  await page.route(url => url.pathname === path, async route => {
+    original = route.request().postDataJSON();
+    const committed = await route.fetch();
+    assert.equal(committed.status(), 200);
+    await route.abort('failed');
+  }, { times: 1 });
+  await applyFilter('curriculum');
+  await page.getByRole('alert').filter({ hasText: 'Your audit view could not be saved.' }).waitFor();
+  assert.ok(original);
+  assert.equal((await read(competing, '/organization/audit')).revision, original.expectedRevision + 1);
+  const replay = responseToPosition();
+  await button('Retry change').click();
+  const replayed = await replay;
+  assert.deepEqual(replayed.request().postDataJSON(), original);
+  assert.equal((await replayed.json()).replayed, true);
+  await page.getByText('Saved to your account', { exact: true }).waitFor();
+
+  await page.route(url => url.pathname === path, async route => {
+    const committed = await route.fetch();
+    const receipt = await committed.json();
+    assert.equal(committed.status(), 200, receipt.message);
+    await command(competing, '/organization/audit/position', { expectedRevision: receipt.revision,
+      position: { period: 30, source: 'workspace', cursor: null, eventId: null } });
+    await route.fulfill({ response: committed });
+  }, { times: 1 });
+  await button('Older events').click();
+  await page.getByRole('alert').filter({ hasText: 'The saved view changed.' }).waitFor();
+  assert.equal(await page.getByText('Saved to your account', { exact: true }).count(), 0);
+  await button('Load saved view').click();
+  await page.getByText('Audit refreshed', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('combobox', { name: 'Action source', exact: true }).inputValue(), 'workspace');
+  note('Audit retried the original command after a lost acknowledgement. When another sign-in saved a newer view before readback, the first session reported a conflict and loaded the newer view only after confirmation.');
+}
+
+async function verifyOrganizationAuditAndSnapshot(admin, member, { cohortId, cohortName, assignmentId }) {
+  const { page, uid, workspaceId } = admin;
+  const analyticsPath = '/organization/analytics';
+  const analyticsPage = '/dashboard/analytics';
+  const auditPath = '/organization/audit';
+  const auditPage = '/dashboard/audit';
+  const button = name => page.getByRole('button', { name, exact: true });
+  const select = (name, value) => page.getByRole('combobox', { name, exact: true }).selectOption(value);
+  await page.goto(base + analyticsPage, { waitUntil: 'domcontentloaded' });
+  await select('Cohort', cohortId);
+  await select('Period', '30');
+  await select('Activity source', 'curriculum');
+  await button('Capture snapshot').click();
+  await page.getByText('Snapshot captured and saved', { exact: true }).waitFor();
+  const snapshot = await read(admin, analyticsPath);
+  assert.deepEqual(snapshot.filters, { period: 30, cohortId, source: 'curriculum' });
+  assert.deepEqual(snapshot.report.metrics, {
+    activeCohorts: 1, activeAssignments: 1, cohortMembers: null, cohortChanges: 0, assigned: 1, withdrawn: 0,
+  });
+  assert.equal(snapshot.report.cohortName, cohortName);
+  await Promise.all([read(member, analyticsPath, 404), read(member, auditPath, 404),
+    read(member, '/organization/billing/seat-requests', 404)]);
+
+  // Historical fixture entries fill an older page without changing the assignment under test.
+  await realm.f.db.auditEvent.createMany({ data: Array.from({ length: 24 }, (_, index) => ({
+    uid, workspaceId, operation: 'organization.curriculum.assigned', actorType: 'user',
+    resourceType: 'organizationCurriculum', resourceId: randomUUID(), outcome: 'SUCCESS',
+    createdAt: new Date(Date.now() - 3_600_000 - index * 1_000),
+  })) });
+  await page.goto(base + auditPage, { waitUntil: 'networkidle' });
+  async function applyFilter(source) {
+    await select('Period', '7');
+    await select('Action source', source);
+    await button('Apply filters').click();
+  }
+  const competing = { ...admin, page: await signIn(admin.email) };
+  await verifyAuditRecovery(admin, competing, applyFilter);
+  await competing.page.context().close();
+  await applyFilter('curriculum');
+  await button('Older events').click();
+  await button('Newer events').waitFor();
+  await button('View details').first().click();
+  await button('Close details').waitFor();
+  const saved = await read(admin, auditPath);
+  assert.equal(saved.position.period, 7);
+  assert.equal(saved.position.source, 'curriculum');
+  assert.ok(saved.position.cursor && saved.position.eventId);
+  assert.equal(saved.entries.length, 5);
+
+  await command(admin, '/organization/curriculum', { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
+  const newest = await read(admin, auditPath + '?period=7&source=curriculum');
+  assert.ok(newest.entries.some(row => row.operation === 'organization.curriculum.withdrawn' && row.reference === assignmentId));
+  assert.ok(newest.entries.some(row => row.operation === 'organization.curriculum.assigned' && row.reference === assignmentId));
+  const returning = await signIn(admin.email);
+  await returning.setViewportSize({ width: 390, height: 844 });
+  const doc = await serverMarkup(returning, auditPage);
+  assert.ok(doc.includes('Newer events') && doc.includes('Close details') && doc.includes('Event details'));
+  const reopened = await read({ ...admin, page: returning }, auditPath);
+  assert.deepEqual(reopened.position, saved.position);
+  assert.equal(reopened.asOf, saved.asOf);
+  assert.deepEqual(reopened.entries, saved.entries);
+  const sameSnapshot = await read({ ...admin, page: returning }, analyticsPath);
+  assert.deepEqual(sameSnapshot.report, snapshot.report);
+  assert.match(await serverMarkup(returning, analyticsPage), /Saved snapshot/);
+  await returning.goto(base + auditPage, { waitUntil: 'domcontentloaded' });
+  await returning.getByRole('button', { name: 'Close details', exact: true }).waitFor();
+  await returning.screenshot({ path: join(workDir, 'organization-resumed-audit.png'), fullPage: true, animations: 'disabled' });
+  note('The organization owner opened People, created a cohort, assigned the reviewed topic and captured its period-pinned Analytics. A new sign-in reopened the exact filtered Audit page and event after the withdrawal was appended. The saved Analytics snapshot stayed identical and an ordinary member could not read either admin view.');
+  return returning;
+}
+
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
@@ -985,14 +1120,29 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   }
   const admin = { ...organization, workspaceId };
   const { approvalId, grantId, returningProfessional } = await verifyInvitations({ admin, organization, professional, parent, reviewer });
-  await verifyEarlierSeatRequests(admin, professional);
+  const orgPreferences = await request(admin.page, admin.uid, '/api/account/preferences');
+  if (orgPreferences.lastWorkspaceId !== workspaceId) {
+    await request(admin.page, admin.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+      expectedRevision: orgPreferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+  }
   membershipIds.set(professional.uid, grantId);
   const audiences = [teacher, learner, professional].map(actor => ({ ...actor, workspaceId }));
   const cohorts = '/organization/cohorts', curriculum = '/organization/curriculum', memberRoute = '/cohorts';
   const cohortName = 'Mathematics cohort';
-  const draft = await command(admin, cohorts, { action: 'draft', expectedRevision: 0,
-    value: { name: cohortName, purpose: 'Explore the reviewed mathematics outline.', cohortId: null, baseRevision: null } });
-  const { cohortId } = await command(admin, cohorts, { action: 'save', expectedRevision: draft.revision, confirmed: true });
+  const peopleDocument = await serverMarkup(admin.page, '/dashboard/people');
+  assert.ok(peopleDocument.includes('Workspace members') && peopleDocument.includes('Professional learner'));
+  await admin.page.goto(base + '/dashboard/cohorts', { waitUntil: 'domcontentloaded' });
+  await admin.page.getByRole('button', { name: 'Create cohort', exact: true }).click();
+  await admin.page.getByRole('textbox', { name: 'Cohort name', exact: true }).fill(cohortName);
+  await admin.page.getByRole('textbox', { name: 'Purpose', exact: true }).fill('Explore the reviewed mathematics outline.');
+  await admin.page.getByRole('button', { name: 'Review cohort', exact: true }).click();
+  const createCohort = admin.page.waitForResponse(response => new URL(response.url()).pathname === workPath(admin, cohorts) &&
+    response.request().method() === 'POST' && response.request().postDataJSON()?.action === 'save');
+  await admin.page.getByRole('button', { name: 'Save cohort', exact: true }).click();
+  const cohortResponse = await createCohort;
+  const { cohortId, message } = await cohortResponse.json();
+  assert.equal(cohortResponse.status(), 200, message);
+  await admin.page.getByText('Cohort updated.', { exact: true }).waitFor();
   const cohortQuery = '?' + new URLSearchParams({ cohortId });
   assert.deepEqual((await read(audiences[0], memberRoute)).cohorts, []);
   await read(audiences[0], memberRoute + cohortQuery, 404);
@@ -1017,9 +1167,6 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   const topic = topicPage.catalogue.topics[0];
   const { material } = (await read(admin, curriculum + '?' + new URLSearchParams({ cohortId, release, topic: topic.id }))).catalogue;
   const library = '/dashboard/library';
-  const orgPreferences = await request(admin.page, admin.uid, '/api/account/preferences');
-  await request(admin.page, admin.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
-    expectedRevision: orgPreferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
   assert.match(await serverMarkup(admin.page, library), /Published curriculum/);
   await admin.page.goto(base + library, { waitUntil: 'domcontentloaded' });
   const releaseLabel = [schoolRelease.board, schoolRelease.grade, schoolRelease.exam, schoolRelease.state].filter(Boolean).join(' · ');
@@ -1127,7 +1274,8 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
   assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
   note('A newly issued code restored only the approved workspace membership. The Professional left through Workspaces and kept access to the personal Learn catalogue.');
-  await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
+  const auditSession = await verifyOrganizationAuditAndSnapshot(admin, audiences[0], { cohortId, cohortName, assignmentId });
+  await verifyEarlierSeatRequests(admin, professional, auditSession);
   await read(audiences[0], memberRoute + assignmentQuery, 404);
   assert.deepEqual((await read(audiences[0], memberRoute + cohortQuery)).items, []);
   await store.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt: new Date(), revokedByUid: reviewer.uid } });
@@ -1140,6 +1288,7 @@ try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
     DATA_CAREER_ENABLED: 'true', DATA_GUIDE_ENABLED: 'true',
     DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
+    DATA_ORGANIZATION_ANALYTICS_ENABLED: 'true',
     DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED: 'true', DATA_LOCAL_MIGRATION_ENABLED: 'true',
     DATA_WORKSPACE_SELF_LEAVE_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
     DATA_ADMISSION_REVIEWER_UIDS: reviewerUid + ',' + verifierUid, DATA_INSTITUTION_INVITATIONS_ENABLED: 'true',
@@ -1147,7 +1296,7 @@ try {
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
     isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true, productionDocumentsCommit: commit } });
-  await grantGrowthAccess(realm.f);
+  await grantRehearsalAccess(realm.f);
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const teacher = await account('teacher', 'Mathematics teacher');
   const learner = await account('student', 'Mathematics learner');

@@ -22,6 +22,8 @@ const outcomes = { SUCCESS: 'Succeeded', FAILED: 'Failed', DENIED: 'Denied' };
 const denied = cause => [401, 403, 404].includes(cause?.status);
 const dateLabel = (locale, stamp) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(stamp));
 const timeLabel = (locale, stamp) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(stamp));
+const sameAuditPosition = (first, second) => first.period === second.period && first.source === second.source &&
+  first.cursor === second.cursor && first.eventId === second.eventId;
 
 function Unavailable({ title, description, action, locale }) {
   return <div className="v-page" lang={locale}>
@@ -182,26 +184,35 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
     setPending(true);
     setStatus(null);
     try {
-      let committed = false;
-      if (position) {
+      let receipt;
+      const previous = retry.current;
+      if (!position || previous && (previous.reload !== reload || !sameAuditPosition(previous.command.position, position))) {
+        retry.current = null;
+      }
+      if (position && !retry.current) {
         const before = value && !reload ? value : await client.audit(position, work.signal);
-        if (reload || JSON.stringify(before.position) !== JSON.stringify(position)) {
-          const key = JSON.stringify([before.revision, position]);
-          const commandId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
-          retry.current = { key, id: commandId };
-          await client.save({ commandId, expectedRevision: before.revision, position }, work.signal);
-          committed = true;
+        if (reload || !sameAuditPosition(before.position, position)) {
+          retry.current = { reload, command: { commandId: crypto.randomUUID(), expectedRevision: before.revision, position } };
         }
       }
-      const next = await client.audit(committed ? null : position, work.signal);
+      if (retry.current) receipt = await client.save(retry.current.command, work.signal);
+      const next = await client.audit(receipt ? null : position, work.signal);
+      if (receipt) {
+        // The server pins the first page with its own cursor.
+        const confirmedPosition = { ...position, cursor: position.cursor ?? next.position.cursor };
+        if (next.revision !== receipt.revision || next.pageExpired || !sameAuditPosition(next.position, confirmedPosition)) {
+          throw Object.assign(new Error('The audit view changed during readback.'), { status: 409 });
+        }
+      }
       cache.setQueryData(orgAuditKey(personId, workspaceId, next.position), next);
       cache.removeQueries({ queryKey: orgAuditKey(personId, workspaceId, null), exact: true });
       navigate(orgAuditURL(next.position), { replace: reload, preventScrollReset: true });
       retry.current = null;
-      setStatus({ label: committed ? 'Saved to your account' : 'Audit refreshed' });
+      setStatus({ label: receipt ? 'Saved to your account' : 'Audit refreshed' });
     } catch (cause) {
       if (work.signal.aborted) return;
-      setStatus({ failed: true, conflict: cause?.status === 409, label: denied(cause) ? 'Choose an approved organization workspace with administrator access.'
+      if ([400, 409].includes(cause?.status) || denied(cause)) retry.current = null;
+      setStatus({ failed: true, conflict: cause?.status === 409, retry: Boolean(retry.current), label: denied(cause) ? 'Choose an approved organization workspace with administrator access.'
         : cause?.status === 409 ? 'The saved view changed. Refresh the audit and try again.'
           : 'Your audit view could not be saved. Try again.' });
       if (denied(cause)) void query.refetch();
@@ -247,6 +258,10 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
     {status && <div>
       <p className={status.failed ? 'v-notice v-error' : 'v-muted'} role={status.failed ? 'alert' : 'status'}>{t(status.label)}</p>
       {status.conflict && <ProductAction className="mt-3" disabled={pending} onClick={() => save(null, true)}>{t('Load saved view')}</ProductAction>}
+      {status.retry && <ProductAction className="mt-3" disabled={pending} onClick={() => {
+        const attempt = retry.current;
+        if (attempt) void save(attempt.command.position, attempt.reload);
+      }}>{t('Retry change')}</ProductAction>}
     </div>}
     {value && <ProductPanel aria-labelledby="organization-audit-history">
       <h2 className="text-lg font-medium" id="organization-audit-history">{t('Audit history')}</h2>
