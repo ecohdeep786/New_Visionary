@@ -32,7 +32,7 @@ import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
   readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
-import { earlierClassroomStudySelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
+import { curriculumDraftSelection, earlierClassroomStudySelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
@@ -96,7 +96,8 @@ async function learningPage(url, account, workspace, read, preference) {
   const curriculum = createPersonalCurriculum(currentAccount, read);
   const homeRoute = ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname);
   const home = personalOwner && homeRoute && account.identity === 'student';
-  const learn = personalOwner && pathname === '/dashboard/learn';
+  const learn = personalOwner && pathname === '/dashboard/learn' &&
+    !(searchParams.get('view') === 'earlier-outlines' && account.account_features?.curriculum_draft_transfer);
   const curriculumLearner = ['student', 'professional'].includes(account.identity);
   const practice = personalOwner && pathname === '/dashboard/practice';
   const ask = personalOwner && pathname === '/dashboard/ask';
@@ -348,6 +349,16 @@ async function pageSession(url, read) {
     const preference = await client.preferences(uid);
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
     session.workspace = { status: 'ready', workspaces, activeId: active.id, preference, error: '' };
+    if (url.pathname === '/dashboard/learn' && url.searchParams.get('view') === 'earlier-outlines' &&
+        account.account_features?.curriculum_draft_transfer && ['student', 'teacher', 'professional'].includes(account.identity)) {
+      const { draft, after, invalid } = curriculumDraftSelection(url.searchParams);
+      if (!invalid) {
+        const transfer = localMigrationClient(uid, personal.id, () => uid, (path, options) => read('/account/migration/local' + path, options));
+        session.curriculumDrafts = await transfer.curriculumDrafts({ draft, after }).then(
+          data => ({ workspaceId: personal.id, draft, after, data }),
+          error => ({ workspaceId: personal.id, draft, after, ...(error?.status === 404 ? { unavailable: true } : { retry: true }) }));
+      }
+    }
     if (url.pathname === '/dashboard/profile' && url.searchParams.get('view') === 'learning-stage' &&
         account.account_features?.stage_profile_transfer && ['student', 'professional'].includes(account.identity)) {
       const after = url.searchParams.get('after') || undefined;

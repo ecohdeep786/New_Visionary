@@ -7,18 +7,20 @@ import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-re
 import { planDay, planStepKey, validPlanDay } from '../continuity/plan-deferrals.service';
 import { stageTransferRecord } from './stage-transfer.contract';
 import { mentorHistoryRecord, supportsMentorHistory } from './mentor-history.contract';
+import { earlierCurriculumDraft, supportsCurriculumDrafts } from './curriculum-draft.contract';
 
 export const migrationBatchSize = 5;
 export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional', 'teacher', 'organization'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts', 'seatRequests', 'preparationDrafts', 'planDeferrals', 'stageRecords', 'mentorRecords'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts',
+  'seatRequests', 'preparationDrafts', 'planDeferrals', 'stageRecords', 'mentorRecords', 'curriculumDrafts'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
   guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1',
   reviewDrafts: 'legacy-teacher-review-v1', seatRequests: 'legacy-organization-seat-v1',
   preparationDrafts: 'legacy-teacher-preparation-v1', planDeferrals: 'legacy-plan-deferral-v1',
-  stageRecords: 'legacy-learning-stage-v1', mentorRecords: 'legacy-mentor-history-v1' } as const;
+  stageRecords: 'legacy-learning-stage-v1', mentorRecords: 'legacy-mentor-history-v1', curriculumDrafts: 'legacy-curriculum-draft-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -110,9 +112,10 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
     if (entry.batchIndex !== index) throw invalid();
     const kind = entry.kind === undefined ? undefined : enumValue(entry.kind, recordKinds);
     const teacherDraft = kind === 'reviewDrafts' || kind === 'preparationDrafts';
-    if (kind === 'mentorRecords' ? !supportsMentorHistory(role) :
+    if (kind === 'curriculumDrafts' ? !supportsCurriculumDrafts(role) : kind === 'mentorRecords' ? !supportsMentorHistory(role) :
         (role === 'teacher') !== teacherDraft || (role === 'organization') !== (kind === 'seatRequests')) throw invalid();
-    const grouped = kind === undefined || kind === 'learningUnits' || kind === 'planDeferrals' || kind === 'stageRecords' || kind === 'mentorRecords';
+    const grouped = kind === undefined || kind === 'learningUnits' || kind === 'planDeferrals' ||
+      kind === 'stageRecords' || kind === 'mentorRecords' || kind === 'curriculumDrafts';
     return migrationManifestEntry({ batchIndex: index, digest: id(entry.digest, digest),
       count: integer(entry.count, 1, grouped ? migrationBatchSize : 1), kind });
   });
@@ -337,6 +340,13 @@ export function migrationBatch(input: unknown) {
     const history = records.mentorRecords.map(mentorHistoryRecord);
     if (new Set(history.map(row => row.id)).size !== history.length) throw invalid();
     return { ...batch, kind: 'mentorRecords' as const, history };
+  }
+  if (Object.hasOwn(records, 'curriculumDrafts')) {
+    if (!Array.isArray(records.curriculumDrafts) || !records.curriculumDrafts.length ||
+        records.curriculumDrafts.length > migrationBatchSize) throw invalid();
+    const drafts = records.curriculumDrafts.map(earlierCurriculumDraft);
+    if (new Set(drafts.map(draft => draft.id)).size !== drafts.length) throw invalid();
+    return { ...batch, kind: 'curriculumDrafts' as const, drafts };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();

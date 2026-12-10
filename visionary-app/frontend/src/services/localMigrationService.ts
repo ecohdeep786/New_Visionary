@@ -1,6 +1,8 @@
 import type { Database } from '../domain/workspace.ts';
 import { deviceCopyQuarantined, type DeviceCopyKind } from './legacyStorageGuard.ts';
 import { legacyMentorRecord, type MentorRecordKind } from './legacyMentorRecords.ts';
+import { curriculumGraphId, reviewCurriculumGraph, type DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
+export type { DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
 function readWorkspaceDb(raw: string | null): Database {
@@ -92,6 +94,100 @@ const stageDraftKey = (workspaceId: string) => 'visionary_stage_editor_v1:' + wo
 const stageHistoryKey = 'visionary_stage_transitions_v1';
 const mentorKey = 'visionary_mentor_v1';
 const mentorGroups = [['evidence', 'evidence'], ['event', 'events'], ['memory', 'memory']] as const;
+const curriculumKey = 'visionary_content_v1';
+
+function curriculumDeviceSpace(bytes: string, sourceWorkspaceId: string) {
+ const source: unknown = JSON.parse(bytes);
+ if (!object(source) || source.version !== 1 || !object(source.spaces)) throw Error();
+ if (!Object.hasOwn(source.spaces, sourceWorkspaceId)) return null;
+ const space = source.spaces[sourceWorkspaceId];
+ if (!object(space) || !Array.isArray(space.graphs) || !Array.isArray(space.gaps) || !object(space.aliases) ||
+     (space.issues !== undefined && !Array.isArray(space.issues))) throw Error();
+ return { source, spaces: source.spaces, space, graphs: space.graphs, gaps: space.gaps, aliases: space.aliases };
+}
+
+export function reviewDeviceCurriculumDrafts(uid: string, role: 'student' | 'professional' | 'teacher') {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'curriculumDrafts');
+ const review = { uid, sourceWorkspaceId, workspaceBytes, blocked, sourceBytes: null as string | null, rows: [] as DeviceCurriculumDraft[],
+   caches: [] as number[], matched: new Map<string, number>() };
+ if (!workspaceBytes) return review;
+ review.sourceBytes = localStorage.getItem(curriculumKey);
+ if (review.sourceBytes === null) return review;
+ try {
+   const stored = curriculumDeviceSpace(review.sourceBytes, sourceWorkspaceId);
+   if (!stored) return review;
+   const occurrences = new Map<unknown, number>();
+   for (const graph of stored.graphs) {
+     const id = curriculumGraphId(graph);
+     occurrences.set(id, (occurrences.get(id) ?? 0) + 1);
+   }
+   for (const [index, graph] of stored.graphs.entries()) {
+     const id = curriculumGraphId(graph);
+     if (typeof id === 'string' && id.startsWith('provisional:') && occurrences.get(id) !== 1) {
+       review.blocked++;
+       continue;
+     }
+     const row = reviewCurriculumGraph(graph, uid, stored.gaps, stored.aliases);
+     if (row === 'cache') review.caches.push(index);
+     else if (row && occurrences.get(row.id) === 1) {
+       review.rows.push(row);
+       review.matched.set(row.id, index);
+     } else review.blocked++;
+   }
+   const matchedAliases = new Set(review.rows.filter(row => row.mappedConcept).map(row => row.id + ':concept:1'));
+   const retainedAliases = Object.keys(stored.aliases).filter(id => !matchedAliases.has(id)).length;
+   review.blocked += retainedAliases + (Array.isArray(stored.space.issues) ? stored.space.issues.length : 0);
+ } catch { review.blocked++; }
+ return review;
+}
+
+export type DeviceCurriculumReview = ReturnType<typeof reviewDeviceCurriculumDrafts>;
+
+export function currentDeviceCurriculumReview(review: DeviceCurriculumReview) {
+ try {
+   return Boolean(review.workspaceBytes && review.sourceBytes !== null &&
+     !deviceCopyQuarantined(review.sourceWorkspaceId, 'curriculumDrafts') &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(curriculumKey) === review.sourceBytes);
+ } catch { return false; }
+}
+
+export function exportEarlierCurriculumBackup(review: DeviceCurriculumReview) {
+ if (!currentDeviceCurriculumReview(review) || review.sourceBytes === null) throw Error('Review this device again before downloading.');
+ const stored = curriculumDeviceSpace(review.sourceBytes, review.sourceWorkspaceId);
+ if (!stored) throw Error('The earlier curriculum copy is unavailable.');
+ const cached = new Set(review.caches);
+ return { version: 1, graphs: stored.graphs.filter((_, index) => !cached.has(index)), aliases: stored.aliases,
+   gaps: stored.gaps.filter(value => object(value) && value.user_id === review.uid), issues: stored.space.issues ?? [] };
+}
+
+export function removeConfirmedCurriculumDrafts(review: DeviceCurriculumReview, ids: readonly string[]) {
+ if (!currentDeviceCurriculumReview(review) || review.sourceBytes === null) return false;
+ const selected = new Set(ids);
+ if (selected.size !== ids.length || !ids.every(id => review.matched.has(id))) return false;
+ try {
+   const previous = curriculumDeviceSpace(review.sourceBytes, review.sourceWorkspaceId);
+   if (!previous) return false;
+   const indexes = new Set([...review.caches, ...ids.map(id => review.matched.get(id))]);
+   const removed = new Set([...indexes].map(index => index === undefined ? null : curriculumGraphId(previous.graphs[index])));
+   const remaining = previous.graphs.filter((_, index) => !indexes.has(index));
+   const remainingIds = new Set(remaining.map(curriculumGraphId));
+   const gaps = previous.gaps.filter(value => !(object(value) && value.user_id === review.uid &&
+     removed.has(value.syllabusId) && !remainingIds.has(value.syllabusId)));
+   previous.space.graphs = remaining;
+   previous.space.gaps = gaps;
+   for (const row of review.rows) {
+     if (row.mappedConcept && selected.has(row.id)) delete previous.aliases[row.id + ':concept:1'];
+   }
+   if (!remaining.length && !gaps.length && !Object.keys(previous.aliases).length &&
+       (!Array.isArray(previous.space.issues) || !previous.space.issues.length) &&
+       Object.keys(previous.space).every(key => ['graphs', 'gaps', 'aliases', 'issues'].includes(key))) {
+     delete previous.spaces[review.sourceWorkspaceId];
+   }
+   if (Object.keys(previous.spaces).length) localStorage.setItem(curriculumKey, JSON.stringify(previous.source));
+   else localStorage.removeItem(curriculumKey);
+   return true;
+ } catch { return false; }
+}
 
 function mentorSpace(bytes: string, owner: { uid: string; workspaceId: string; role: string }) {
  const source: unknown = JSON.parse(bytes);

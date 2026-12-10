@@ -47,3 +47,5 @@ GRANT SELECT (id, uid, workspace_id, recorded_at, original)
 GRANT SELECT (transition_id) ON product.stage_transition_confirmations TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, uid, workspace_id, record, memory_record, confirmed_at)
   ON product.earlier_mentor_records TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, uid, workspace_id, original, labels, revision, confirmed_at, updated_at)
+  ON product.curriculum_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;

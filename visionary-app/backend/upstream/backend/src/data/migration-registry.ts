@@ -122,8 +122,9 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const learningStages=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000073_learning_stage_transfer/migration.sql'),'utf8'));
   const mentorHistory=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000074_earlier_mentor_history/migration.sql'),'utf8'));
   const stageConfirmation=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000075_stage_transition_confirmation/migration.sql'),'utf8'));
+  const curriculumDrafts=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000076_earlier_curriculum_drafts/migration.sql'),'utf8'));
   const guardianReportViews=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000071_guardian_report_views/migration.sql'),'utf8'));
-  for (const statements of [stageConfirmation, mentorHistory, learningStages, planDeferrals, guardianReportViews, teacherGrowth, teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  for (const statements of [curriculumDrafts, stageConfirmation, mentorHistory, learningStages, planDeferrals, guardianReportViews, teacherGrowth, teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -199,5 +200,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:72,name:'plan-deferrals',requires:[27,69],statements:planDeferrals.slice(1,-1),reversible:false}),
     registerMigration({version:73,name:'learning-stage-transfer',requires:[72],statements:learningStages.slice(1,-1),reversible:false}),
     registerMigration({version:74,name:'earlier-mentor-history',requires:[73],statements:mentorHistory.slice(1,-1),reversible:false}),
-    registerMigration({version:75,name:'stage-transition-confirmation',requires:[74],statements:stageConfirmation.slice(1,-1),reversible:false})];
+    registerMigration({version:75,name:'stage-transition-confirmation',requires:[74],statements:stageConfirmation.slice(1,-1),reversible:false}),
+    registerMigration({version:76,name:'earlier-curriculum-drafts',requires:[75],statements:curriculumDrafts.slice(1,-1),reversible:false})];
 }

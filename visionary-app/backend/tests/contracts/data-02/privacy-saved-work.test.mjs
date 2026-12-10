@@ -189,6 +189,18 @@ test('the export worker reads bounded personal saved work using only the release
   ] });
   await db.stageTransitionConfirmation.createMany({ data: [transitionId, sharedStage, otherStage]
     .map(transitionId => ({ transitionId, confirmedAt: savedAt })) });
+  const curriculumId = randomUUID();
+  const outlineLabels = { chapter: 'Private optics project', topic: 'Refraction', concept: 'Lens' };
+  const originalOutline = { id: 'provisional:0123456789abcdef', selection: { board: 'CBSE', classLevel: 'Class 9', subject: 'Optics' },
+    labels: { ...outlineLabels, chapter: 'Original optics notes' }, recordedAt: savedAt.toISOString() };
+  await db.curriculumDraft.createMany({ data: [
+    { id: curriculumId, uid, workspaceId: personal, confirmedAt: savedAt, revision: 2, updatedAt: savedAt, original: originalOutline,
+      labels: outlineLabels, lastCommandId, lastFingerprint: 'sha256:' + 'c'.repeat(64) },
+    { id: randomUUID(), uid, workspaceId: personal, original: originalOutline, labels: { ...outlineLabels, chapter: 'Pending optics' } },
+    { id: randomUUID(), uid, workspaceId: shared, original: originalOutline, confirmedAt: savedAt, labels: { ...outlineLabels, chapter: 'Shared optics' } },
+    { id: randomUUID(), uid: outsider, workspaceId: personal, original: originalOutline, confirmedAt: savedAt, labels: { ...outlineLabels, chapter: 'Other optics' } },
+  ] });
+  await assert.rejects(runtime.$queryRaw`SELECT last_fingerprint FROM curriculum_drafts`, /permission denied/i);
   await assert.rejects(runtime.$queryRaw`SELECT last_fingerprint FROM stage_profile_drafts`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE plan_deferrals SET step_key='unit:changed'`, /permission denied/i);
   const guideMemoryId = randomUUID();
@@ -259,6 +271,9 @@ test('the export worker reads bounded personal saved work using only the release
   assert.ok(!JSON.stringify(continuity).includes(teacherUid));
   assert.ok(!JSON.stringify(continuity).includes(lastCommandId));
   assert.deepEqual(continuity.earlierMentorHistory, [{ id: guideMemoryId, detail: guideMemory }]);
+  assert.deepEqual(continuity.curriculumDrafts.map(({ updatedAt, ...entry }) => ({ ...entry, updatedAt: Date.parse(updatedAt) })), [
+    { id: curriculumId, original: originalOutline, labels: outlineLabels, revision: 2, updatedAt: savedAt.getTime() },
+  ]);
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
   await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   await runtime.$transaction(tx => verifySavedWorkReader(tx, true));

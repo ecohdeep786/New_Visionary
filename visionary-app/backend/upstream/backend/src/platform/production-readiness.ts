@@ -236,6 +236,20 @@ export async function checkStageTransferAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Learning-stage transfer is unavailable.');
 }
 
+export async function checkCurriculumDraftAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH edits(name) AS (VALUES ('labels'), ('revision'), ('updated_at'), ('confirmed_at'), ('last_command_id'), ('last_fingerprint')),
+      identity(name) AS (VALUES ('id'), ('uid'), ('workspace_id'), ('original'))
+    SELECT has_table_privilege(to_regclass('curriculum_drafts'),'SELECT') AND has_table_privilege(to_regclass('curriculum_drafts'),'INSERT')
+      AND NOT has_table_privilege(to_regclass('curriculum_drafts'),'UPDATE,DELETE,TRUNCATE,TRIGGER')
+      AND (SELECT bool_and(has_column_privilege(to_regclass('curriculum_drafts'),name,'UPDATE')) FROM edits)
+      AND (SELECT bool_and(NOT has_column_privilege(to_regclass('curriculum_drafts'),name,'UPDATE')) FROM identity)
+      AND EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
+          AND convalidated AND position('curriculumDrafts' IN pg_get_constraintdef(oid))>0) AS allowed`;
+  if (!access?.allowed) throw Error('Earlier curriculum drafts are unavailable.');
+}
+
 export async function checkMentorHistoryAccess(tx: Prisma.TransactionClient) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('mentor_history_settings'), ('earlier_mentor_records')),
@@ -402,6 +416,7 @@ export function productionReadiness(
             config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true');
           await checkStageTransferAccess(tx);
           await checkMentorHistoryAccess(tx);
+          await checkCurriculumDraftAccess(tx);
         }
         if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
         if (guideClipsEnabled(config)) await verifyGuideClipAccess(tx);

@@ -15,20 +15,29 @@ import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
 import PublishedStudyEntry from '@/components/dashboard/PublishedStudyEntry';
 import PersonalLearningWorkspace from '@/components/dashboard/PersonalLearningWorkspace';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
+import ConnectedCurriculumDrafts from '@/components/dashboard/ConnectedCurriculumDrafts';
+import { curriculumDraftLink, curriculumDraftSelection } from '@/services/localMigrationClient';
+import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 
 export default function AccountLearning({ practice = false }) {
   const { account } = useAuth();
-  const { ctx, active } = useWorkspace();
+  const { ctx, active, workspaces } = useWorkspace();
   const { locale, role, workspaceId } = ctx;
   const [params] = useSearchParams();
   const { topicId } = useParams();
   const t = connectedSurfaceCopy(locale);
   const copy = learningCopy(locale);
+  const hasEarlierCurriculum = account.account_features?.curriculum_draft_transfer &&
+    ['student', 'teacher', 'professional'].includes(account.identity);
 
   if (topicId) return <Navigate replace to={'/dashboard/learn?' + new URLSearchParams({ node: topicId })} />;
+  if (!practice && params.get('view') === 'earlier-outlines' && hasEarlierCurriculum) {
+    const workspace = workspaces?.find(row => row.isPersonal && row.role === 'OWNER');
+    return <ConnectedCurriculumDrafts workspaceId={workspace?.id} selection={curriculumDraftSelection(params)} locale={locale} />;
+  }
   if (['assignment', 'unit', 'chapter', 'book', 'bridgeTransition', 'fromClass'].some(key => params.has(key))) {
     return <UnavailableRecord area="learn" />;
   }
@@ -67,6 +76,9 @@ export default function AccountLearning({ practice = false }) {
     <WorkspaceIntro title={title} description={!practice && student && !resumeSession ? copy('Your curriculum, subject by subject.') : undefined} icon={icon} />
     {content}
     {personal && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
+      {!practice && hasEarlierCurriculum && <ProductAction to={curriculumDraftLink()}>
+        {deviceTransferCopy(locale, 'Earlier curriculum drafts')}
+      </ProductAction>}
       <ConnectedLearningHistory accountId={account.id} embedded />
     </WorkspaceDetails>}
   </div>;

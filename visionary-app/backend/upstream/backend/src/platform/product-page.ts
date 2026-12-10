@@ -251,6 +251,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         const supportCase = /^\/account\/support\/cases\/([a-f\d-]+)$/.exec(resource.pathname);
         if (supportCase) return await support.thread(scoped, supportCase[1], query);
         if (resource.pathname === '/account/migration/local/status') return await migration.status(scoped, query);
+        if (resource.pathname === '/account/migration/local/curriculum-drafts') return await initialRead(() => migration.curriculumDrafts(scoped, query));
         if (resource.pathname === '/account/migration/local/classroom-studies') return await migration.earlierStudies(scoped, query);
         if (resource.pathname === '/account/migration/local/stage-profile') return await initialRead(() => migration.stageProfile(scoped, query));
         if (resource.pathname === '/account/migration/local/mentor-history') return await initialRead(() => migration.mentorHistory(scoped, query));

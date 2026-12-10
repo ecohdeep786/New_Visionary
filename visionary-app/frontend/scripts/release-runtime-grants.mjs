@@ -13,6 +13,7 @@ const workspaceGrants = [
   ...[
     'guardian-reports/view-grants.sql', 'organization/invitation-grants.sql',
     'guide/device-transfer-grants.sql', 'local-migration/study-grants.sql', 'local-migration/stage-grants.sql',
+    'local-migration/curriculum-draft-grants.sql',
   ].map(file => [file, 'WORKSPACE_ROLE']),
 ];
 const projectGrants = [

@@ -2,6 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { configureMock, seedDemo } from '../legacy/services/workspaceService.ts';
 import { configureContentRepository, getContentRepository, SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
+import { removeConfirmedCurriculumDrafts, reviewDeviceCurriculumDrafts } from '../src/services/localMigrationService.ts';
 import { configureTeachingInterface, getTeachingInterface } from '../legacy/services/teachingInterface.ts';
 
 const memory = new Map();
@@ -50,6 +51,25 @@ test('a database miss persists a numbered provisional hierarchy and one scoped g
  const gaps = await repository.getDataGaps(); assert.equal(gaps.length, 1); assert.equal(gaps[0].user_id, ctx().personId); assert.equal(gaps[0].subject, query.subject); assert.ok(gaps[0].timestamp);
  assert.deepEqual(await getContentRepository(ctx('minor-cbse')).getDataGaps(), []);
  assert.equal(await getContentRepository(ctx('minor-cbse')).getConcept(concepts[0].id), null);
+});
+
+test('the earlier editor produces a restorable authored outline with exact device-copy cleanup', async () => {
+ const owner = ctx();
+ const repository = getContentRepository(owner);
+ const outline = await syllabus(repository);
+ assert.equal(reviewDeviceCurriculumDrafts(owner.personId, 'student').rows.length, 0);
+ await repository.renameProvisional(outline.chapters[0].id, 'My chapter on motion');
+ const review = reviewDeviceCurriculumDrafts(owner.personId, 'student');
+ assert.equal(review.rows.length, 1);
+ assert.equal(review.rows[0].id, outline.id);
+ assert.equal(review.rows[0].labels.chapter, 'My chapter on motion');
+ assert.equal(review.rows[0].selection.subject, query.subject);
+ memory.set(contentKey, review.sourceBytes + ' ');
+ assert.equal(removeConfirmedCurriculumDrafts(review, [outline.id]), false);
+ assert.equal(memory.get(contentKey), review.sourceBytes + ' ');
+ memory.set(contentKey, review.sourceBytes);
+ assert.equal(removeConfirmedCurriculumDrafts(review, [outline.id]), true);
+ assert.equal(memory.get(contentKey), undefined);
 });
 
 test('content issues are local, workspace-scoped and retryable without duplicate reports', async () => {

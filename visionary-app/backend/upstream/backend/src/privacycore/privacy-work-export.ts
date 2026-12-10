@@ -30,6 +30,7 @@ const workerColumns = {
   stage_transitions: ['id', 'uid', 'workspace_id', 'recorded_at', 'original'],
   stage_transition_confirmations: ['transition_id'],
   earlier_mentor_records: ['id', 'uid', 'workspace_id', 'record', 'memory_record', 'confirmed_at'],
+  curriculum_drafts: ['id', 'uid', 'workspace_id', 'original', 'labels', 'revision', 'confirmed_at', 'updated_at'],
 };
 
 const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
@@ -171,6 +172,10 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       SELECT 'earlierMentorHistory', h.id::text, 0, jsonb_build_object('id',h.id,'detail',COALESCE(h.record,h.memory_record))
       FROM owned_workspace w JOIN earlier_mentor_records h ON h.workspace_id=w.id
       WHERE h.uid=${uid} AND h.confirmed_at IS NOT NULL AND COALESCE(h.record,h.memory_record) IS NOT NULL
+      UNION ALL
+      SELECT 'curriculumDrafts', d.id::text, 0, jsonb_build_object(
+        'id',d.id,'original',d.original,'labels',d.labels,'revision',d.revision,'updatedAt',d.updated_at)
+      FROM owned_workspace w JOIN curriculum_drafts d ON d.workspace_id=w.id WHERE d.uid=${uid} AND d.confirmed_at IS NOT NULL
       ${includeClips ? Prisma.sql`UNION ALL
         SELECT 'clipTranscripts', g.id, 0, jsonb_build_object(
           'id',t.id,'conversationId',g.id,'text',t.transcript,'adapterVersion',t.adapter_version,
@@ -206,6 +211,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       planDeferrals: rows.planDeferrals ?? [], earlierClassroomStudies: rows.earlierClassroomStudies ?? [],
       stageDrafts: rows.stageDrafts ?? [], stageTransitions: rows.stageTransitions ?? [],
       earlierMentorHistory: rows.earlierMentorHistory ?? [],
+      curriculumDrafts: rows.curriculumDrafts ?? [],
     },
   };
 }

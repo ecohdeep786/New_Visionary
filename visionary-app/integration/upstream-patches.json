@@ -1168,6 +1168,22 @@
           "afterSha256": "5e635c0ac06158305d1a62c0883aac27c66967c34caab8f340023038af319dfd"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-earlier-curriculum-draft-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-11 and Appendix C.",
+      "reason": "Keep the earlier learner-authored outline separate from current private draft labels and released curriculum.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-curriculum-draft-schema.patch",
+      "diffSha256": "62218a4963066cc11e271aa4b97a5802fd7091e5d00a823370208b2b12408788",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5e635c0ac06158305d1a62c0883aac27c66967c34caab8f340023038af319dfd",
+          "afterSha256": "4d03ff75d995741ee69904120cc401fbe566c5fd89a98c9a22884cf0c749b93c"
+        }
+      ]
     }
   ]
 }

@@ -10,6 +10,7 @@ import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationRevi
 import { LocalMigrationService } from './local-migration.service';
 import { stageClassroomPreview, stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
 import { mentorClassroomQuery, mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
+import { curriculumDraftCommand, curriculumDraftQuery } from './curriculum-draft.contract';
 
 @Controller('account/migration/local')
 export class LocalMigrationController extends ProductRequestAuthority {
@@ -40,6 +41,21 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
     const { uid, role, classworkEligible } = await this.actor(req, 'status', 60);
     return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible);
+  }
+
+  @Get('curriculum-drafts')
+  @Header('Cache-Control', 'no-store')
+  async curriculumDrafts(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'curriculum-drafts', 60);
+    return this.migrations.curriculumDrafts(uid, role, curriculumDraftQuery(query));
+  }
+
+  @Post('curriculum-drafts/labels')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async saveCurriculumDraft(@Req() req: Request, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'curriculum-draft-labels', 60, true);
+    return this.migrations.saveCurriculumDraft(uid, role, curriculumDraftCommand(input));
   }
 
   @Get('stage-profile')
