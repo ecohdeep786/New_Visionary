@@ -3854,6 +3854,7 @@
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/project-preview",
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
@@ -5449,7 +5450,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "45dab21b5ff87a8f8196dde996edf158780b22a6682f0c973cb64fbaaab00733"
+      "sha256Lf": "ec63853fdaa94a1bac9608095ecc9c8f1338396d5efe2ea495d75524b8f196fc"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

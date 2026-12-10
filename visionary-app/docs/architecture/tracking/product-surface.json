@@ -75100,7 +75100,7 @@
           "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
           "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx"
         ],
-        "reason": "Moves eligible work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition and earlier promotions require a current class match. Guide records require owner permission. Edited curriculum outlines open in private Learn drafts. Owning services verify records before cleanup.",
+        "reason": "Moves eligible work and earlier organization seat requests after owner review. Earlier Build projects open with their saved text history. Earlier Classroom study keeps its edition and earlier promotions require a current class match. Guide records require owner permission. Edited curriculum outlines open in private Learn drafts. Owning services verify records before cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -75109,6 +75109,7 @@
           "GET /api/account/migration/local/status",
           "GET /api/account/migration/local/classroom-preview",
           "GET /api/account/migration/local/teacher-review-preview",
+          "GET /api/account/migration/local/project-preview",
           "GET /api/account/migration/local/classroom-studies",
           "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
