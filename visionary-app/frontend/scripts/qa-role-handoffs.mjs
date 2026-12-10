@@ -274,8 +274,14 @@ async function verifyTeacherGrowth(outsider, recipient) {
   const button = (view, name) => view.getByRole('button', { name, exact: true });
   const link = (view, name) => view.getByRole('link', { name, exact: true });
   const status = view => view.getByText('Saved to your account', { exact: true });
-  const post = (view, path, matches = () => true) => view.waitForResponse(response => new URL(response.url()).pathname === workPath(owner, path) &&
-    response.request().method() === 'POST' && matches(response.request().postDataJSON()));
+  async function post(view, path, action, matches = () => true) {
+    const [response] = await Promise.all([
+      view.waitForResponse(reply => new URL(reply.url()).pathname === workPath(owner, path) &&
+        reply.request().method() === 'POST' && matches(reply.request().postDataJSON())),
+      action(),
+    ]);
+    return response;
+  }
   const newMarkup = await serverMarkup(page, growth + '?new=1');
   assert.match(newMarkup, /New teaching goal/);
   assert.ok(!newMarkup.includes(legacyData.title));
@@ -283,9 +289,7 @@ async function verifyTeacherGrowth(outsider, recipient) {
   await page.getByLabel('Teaching goal', { exact: true }).fill(savedTitle);
   await page.getByLabel('Teaching area', { exact: true }).fill('Mathematics');
   await page.getByLabel('Skill track', { exact: true }).fill('Visual explanation');
-  const created = post(page, goalsPath);
-  await button(page, 'Create goal').click();
-  const response = await created;
+  const response = await post(page, goalsPath, () => button(page, 'Create goal').click());
   assert.equal(response.status(), 200, (await response.json()).message);
   const { id, goalKind } = await response.json();
   assert.equal(goalKind, 'teaching');
@@ -297,29 +301,34 @@ async function verifyTeacherGrowth(outsider, recipient) {
 
   await link(page, 'Evidence').click();
   await page.getByRole('combobox', { name: 'Build project', exact: true }).selectOption(project.projectId);
-  const saving = post(page, goalsPath, body => body.data.evidence.note === evidenceText);
-  await page.getByLabel('Evidence note', { exact: true }).fill(evidenceText);
-  assert.equal((await saving).status(), 200);
+  const savedEvidence = await post(page, goalsPath, () => page.getByLabel('Evidence note', { exact: true }).fill(evidenceText),
+    body => body.data.evidence.note === evidenceText);
+  assert.equal(savedEvidence.status(), 200);
   await status(page).waitFor();
 
   const fresh = await signIn(owner.email);
   await fresh.setViewportSize({ width: 390, height: 844 });
   assert.match(await serverMarkup(fresh, goalPath), /I reviewed the labels with a colleague/);
-  await fresh.goto(base + goalPath, { waitUntil: 'networkidle' });
-  assert.equal(await fresh.getByLabel('Evidence note', { exact: true }).inputValue(), evidenceText);
+  const resumePage = await fresh.goto(base + goalPath, { waitUntil: 'networkidle' });
+  assert.equal(resumePage.status(), 200);
+  const reopenedNote = fresh.getByRole('textbox', { name: 'Evidence note', exact: true });
+  const value = await reopenedNote.inputValue({ timeout: 10000 }).catch(async error => {
+    await fresh.screenshot({ path: join(workDir, 'teacher-growth-resume-failure.png'), animations: 'disabled' });
+    const headings = await fresh.getByRole('heading').allTextContents();
+    throw new Error('Teacher Growth did not reopen the saved evidence in the browser (' +
+      new URL(fresh.url()).pathname + '): ' + headings.join(', '), { cause: error });
+  });
+  assert.equal(value, evidenceText);
   const evidencePath = '/career/goals/' + id + '/evidence';
-  const evidence = post(fresh, evidencePath);
-  await button(fresh, 'Add evidence').click();
-  assert.equal((await evidence).status(), 200);
+  assert.equal((await post(fresh, evidencePath, () => button(fresh, 'Add evidence').click())).status(), 200);
   await fresh.getByRole('region', { name: 'Saved evidence' }).getByText(evidenceText, { exact: true }).waitFor();
   const [linked] = (await read(owner, evidencePath)).items;
   assert.equal(linked.sourceId, project.projectId);
   assert.equal(linked.sourceRevision, '1');
 
   await link(fresh, 'Self-review').click();
-  const changingReview = post(fresh, '/career/self-reviews');
-  await fresh.getByLabel('Your reflection', { exact: true }).fill(reflection);
-  assert.equal((await changingReview).status(), 200);
+  const savedReview = await post(fresh, '/career/self-reviews', () => fresh.getByLabel('Your reflection', { exact: true }).fill(reflection));
+  assert.equal(savedReview.status(), 200);
   await status(fresh).waitFor();
   assert.ok((await serverMarkup(page, goalPath)).includes(reflection));
   assert.ok((await serverMarkup(page, '/dashboard/home')).includes(goalPath + '&amp;step=review'));
@@ -327,16 +336,15 @@ async function verifyTeacherGrowth(outsider, recipient) {
 
   await link(fresh, 'Portfolio').click();
   await fresh.getByRole('combobox', { name: 'Build project', exact: true }).selectOption(project.projectId);
-  const portfolioDraft = post(fresh, goalsPath, body => body.data.recipient === recipient.email && body.data.portfolio?.revision === 1);
-  await fresh.getByLabel('Recipient email', { exact: true }).fill(recipient.email);
-  assert.equal((await portfolioDraft).status(), 200);
+  const portfolioDraft = await post(fresh, goalsPath, () => fresh.getByLabel('Recipient email', { exact: true }).fill(recipient.email),
+    body => body.data.recipient === recipient.email && body.data.portfolio?.revision === 1);
+  assert.equal(portfolioDraft.status(), 200);
   await status(fresh).waitFor();
   await button(fresh, 'Preview revision').click();
   await fresh.getByText(packageText, { exact: true }).waitFor();
   await button(fresh, 'Share revision').click();
-  const sharing = post(fresh, '/career/portfolio/shares');
-  await button(fresh.getByRole('dialog', { name: 'Share this revision?' }), 'Confirm share').click();
-  const grant = await sharing;
+  const grant = await post(fresh, '/career/portfolio/shares',
+    () => button(fresh.getByRole('dialog', { name: 'Share this revision?' }), 'Confirm share').click());
   assert.equal(grant.status(), 200);
   const shareId = (await grant.json()).id;
   assert.equal((await saveVersion(1, 'Revised after sharing the first version.')).revisionNo, 2);
@@ -346,10 +354,12 @@ async function verifyTeacherGrowth(outsider, recipient) {
   const shareApi = '/api/portfolio/shares/' + shareId;
   await request(outsider.page, outsider.uid, shareApi, undefined, 404);
   await button(fresh, 'Revoke access').click();
-  const revoking = post(fresh, '/career/portfolio/shares/' + shareId + '/revoke');
-  await button(fresh.getByRole('dialog', { name: 'Revoke access?' }), 'Confirm revoke').click();
-  assert.equal((await revoking).status(), 200);
+  const revoked = await post(fresh, '/career/portfolio/shares/' + shareId + '/revoke',
+    () => button(fresh.getByRole('dialog', { name: 'Revoke access?' }), 'Confirm revoke').click());
+  assert.equal(revoked.status(), 200);
+  await fresh.getByRole('region', { name: 'Portfolio links', exact: true }).getByText('Revision 1 · Revoked', { exact: true }).waitFor();
   await request(recipient.page, recipient.uid, shareApi, undefined, 404);
+  assert.match(await serverMarkup(recipient.page, shareURL), /This portfolio link is unavailable/);
 
   await link(fresh, 'Goal').click();
   await button(fresh, 'Ask about this goal').click();

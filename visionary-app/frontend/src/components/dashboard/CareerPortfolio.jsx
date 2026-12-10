@@ -75,9 +75,8 @@ export default function CareerPortfolio({ t, scope, id, client, draft, ready, pa
       if (current.kind === 'share') {
         await client.share({ goalId: id, commandId, pin: current.pin, digest: current.digest, recipient: current.recipient });
       } else await client.revoke(current.id, { commandId });
-      setConfirmation(null);
-      setShares(await client.shares(id, null));
       await reload();
+      setConfirmation(null);
     });
   }
   function older() {
