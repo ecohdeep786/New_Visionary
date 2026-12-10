@@ -58,7 +58,7 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
     opened.current?.requested === requested ? opened.current.selection : requested, signal),
     retry: false, refetchOnReconnect: false });
-  const { offline, rechecking, refresh } = useQueryReconnect(current.refetch);
+  const { offline, rechecking, refresh } = useQueryReconnect(current.refetch, true, JSON.stringify(key));
   const writeStatus = offline ? 'offline' : current.error && !current.isFetching ? 'retry'
     : rechecking || current.error ? 'checking' : 'ready';
   const readOnly = !workspaceWriteAllowed(writeStatus);

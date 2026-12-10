@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { organizationCopy } from '@/lib/organizationCopy';
+import { workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { organizationExportClient, organizationExportKey, organizationReportFilename } from '@/services/organizationExportClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -11,7 +12,7 @@ const states = { queued: 'Export queued.', processing: 'Preparing the report…'
   expired: 'The download window ended.', failed: 'The report could not be prepared.' };
 const running = job => job?.state === 'queued' || job?.state === 'processing';
 
-export default function OrganizationReportExport({ uid, workspace, report, locale }) {
+export default function OrganizationReportExport({ uid, workspace, report, locale, writeStatus }) {
   const t = (value, values) => organizationCopy(locale, value, values);
   const { id, sourceRevision } = report;
   const client = useMemo(() => organizationExportClient(uid, workspace, id, sourceRevision, currentAccount),
@@ -29,7 +30,7 @@ export default function OrganizationReportExport({ uid, workspace, report, local
   const ready = job?.state === 'ready';
 
   async function execute() {
-    if (operation.current) return;
+    if (!workspaceWriteAllowed(writeStatus) || operation.current) return;
     const controller = new AbortController();
     operation.current = controller;
     setPending(ready ? 'download' : 'prepare');
@@ -81,7 +82,8 @@ export default function OrganizationReportExport({ uid, workspace, report, local
       <p>{t(states[job.state])}</p>
       {until && <p className="v-muted mt-1">{t('Download available until {date} UTC.', { date: until })}</p>}
     </div>}
-    {query.isSuccess && <ProductAction variant="primary" className="mt-4" busy={pending !== null} disabled={running(job)} onClick={execute}>
+    {query.isSuccess && <ProductAction variant="primary" className="mt-4" busy={pending !== null}
+      disabled={running(job) || !workspaceWriteAllowed(writeStatus)} onClick={execute}>
       {t(ready ? 'Download report' : 'Prepare report export')}
     </ProductAction>}
     {message && <p role={message.failed ? 'alert' : 'status'} className={message.failed ? 'v-notice v-error mt-3' : 'v-muted mt-3'}>{t(message.text)}</p>}

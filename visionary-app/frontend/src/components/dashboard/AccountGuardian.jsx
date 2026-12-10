@@ -67,7 +67,8 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const action = useCareerAction();
   const client = useMemo(() => guardianClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
   const reports = mode === 'reports';
-  const page = useQuery({ queryKey: guardianKey(personId, workspaceId, mode, selection),
+  const key = guardianKey(personId, workspaceId, mode, selection);
+  const page = useQuery({ queryKey: key,
     queryFn: ({ signal }) => loadGuardianPage(client, mode, selection, account, signal),
     placeholderData: previous => {
       const selected = previous?.report;
@@ -78,7 +79,7 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
     ...(reports && { gcTime: 0 }),
     retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: 'always',
     refetchOnReconnect: !reports, refetchInterval: 15000 });
-  const { offline, rechecking, refresh } = useQueryReconnect(page.refetch, reports);
+  const { offline, rechecking, refresh } = useQueryReconnect(page.refetch, reports, JSON.stringify(key));
   const denied = guardianAccessLost(page.error);
   const data = page.error && (!reports || denied) ? null : page.data;
   const closedLink = data?.report?.link.state === 'closed' ? data.report.link.id : null;

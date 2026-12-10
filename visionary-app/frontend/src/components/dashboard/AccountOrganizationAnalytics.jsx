@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { useQueryReconnect } from '@/hooks/useQueryReconnect';
+import { workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { analyticsPeriods, organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsLink,
   organizationAnalyticsSelection } from '@/services/organizationAnalyticsClient';
@@ -43,23 +45,27 @@ function AnalyticsPage({ uid, workspace, mode, locale, t, title, canExport }) {
   const client = useMemo(() => organizationAnalyticsClient(uid, workspace, currentAccount), [uid, workspace]);
   const key = organizationAnalyticsKey(uid, workspace, mode, selection);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(mode, selection, signal),
-    retry: false, retryOnMount: false });
+    retry: false, retryOnMount: false, refetchOnReconnect: false });
+  const { offline, rechecking, refresh } = useQueryReconnect(query.refetch, true, JSON.stringify(key));
+  const writeStatus = offline ? 'offline' : query.error && !query.isFetching ? 'retry'
+    : rechecking || query.error ? 'checking' : 'ready';
   if (unauthorized(query.error)) return <AnalyticsAccess {...{ t, title }} />;
-  if (query.isError || !query.data) return <>
+  if (!query.data || query.error?.status === 409) return <>
     <header><h1 className="v-title">{title}</h1></header>
     <ProductPanel>
-      <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'The analytics snapshot could not be loaded.' : 'Loading analytics…')}</p>
+      <p role={query.isError ? 'alert' : 'status'}>{t(offline ? 'Reconnect to load analytics.'
+        : query.isError ? 'The analytics snapshot could not be loaded.' : 'Loading analytics…')}</p>
       {query.isError && <div className="mt-4 flex flex-wrap gap-3">
-        <ProductAction busy={query.isFetching} onClick={() => query.refetch()}>{t('Refresh analytics')}</ProductAction>
+        <ProductAction busy={query.isFetching} disabled={offline} onClick={refresh}>{t('Refresh analytics')}</ProductAction>
         {selection.position && <ProductAction to={'/dashboard/' + mode}>{t('Load saved view')}</ProductAction>}
       </div>}
     </ProductPanel>
   </>;
   return <AnalyticsWorkspace {...{ uid, workspace, mode, locale, t, title, client, selection, canExport }}
-    data={query.data} refresh={query.refetch} />;
+    data={query.data} {...{ refresh, writeStatus }} />;
 }
 
-function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh, canExport }) {
+function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh, writeStatus, canExport }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -70,14 +76,15 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
   const { filters, position, history, report, insights, targets } = data;
   const current = useMemo(() => ({ position, filters, targetAfter: selection.targetAfter }), [position, filters, selection.targetAfter]);
   useEffect(() => {
-    if (selection.position || !position.snapshotId) return;
+    if (writeStatus !== 'ready' || selection.position || !position.snapshotId) return;
     cache.setQueryData(organizationAnalyticsKey(uid, workspace, mode, current), data);
     navigate(organizationAnalyticsLink(mode, current), { replace: true, preventScrollReset: true });
-  }, [cache, current, data, mode, navigate, position.snapshotId, selection.position, uid, workspace]);
-  const blocked = busy || Boolean(retry);
+  }, [cache, current, data, mode, navigate, position.snapshotId, selection.position, uid, workspace, writeStatus]);
+  const readOnly = !workspaceWriteAllowed(writeStatus);
+  const blocked = readOnly || busy || Boolean(retry);
 
   const send = useCallback(async body => {
-    if (operation.current) return;
+    if (!workspaceWriteAllowed(writeStatus) || operation.current) return;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -113,7 +120,7 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
       operation.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
-  }, [cache, client, mode, navigate, refresh, selection.targetAfter, uid, workspace]);
+  }, [cache, client, mode, navigate, refresh, selection.targetAfter, uid, workspace, writeStatus]);
 
   function command(action, payload) {
     return send({ action, commandId: crypto.randomUUID(), expectedRevision: data.revision, ...payload });
@@ -143,6 +150,13 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
       <ProductAction to={organizationAnalyticsLink('insights', current)} aria-current={mode === 'insights' ? 'page' : undefined}>{t('Insights')}</ProductAction>
     </nav>
 
+    {readOnly && <ProductPanel className="grid gap-2">
+      <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to change this analytics view.'
+        : writeStatus === 'retry' ? 'Your analytics view could not be checked. Refresh before making changes.'
+        : 'Checking your saved analytics view…')}</p>
+      {writeStatus === 'retry' && <ProductAction className="justify-self-start" onClick={refresh}>{t('Refresh analytics')}</ProductAction>}
+    </ProductPanel>}
+
     <ProductPanel aria-labelledby="analytics-filter-title">
       <h2 id="analytics-filter-title" className="text-lg font-medium">{t('Snapshot filters')}</h2>
       <form key={[filters.period, filters.cohortId, filters.source].join(':')} className="mt-4 flex flex-wrap items-end gap-3"
@@ -153,27 +167,27 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
           void command('capture', { filters: { period: Number(form.get('period')), cohortId: form.get('cohortId') || null, source: form.get('source') } });
         }}>
         <div><label className="block text-sm" htmlFor="analytics-period">{t('Period')}</label>
-          <select id="analytics-period" className="v-field mt-2" name="period" defaultValue={filters.period}>
+          <select id="analytics-period" className="v-field mt-2" name="period" defaultValue={filters.period} disabled={readOnly}>
             {analyticsPeriods.map(days => <option key={days} value={days}>{t('Last {days} days', { days })}</option>)}
           </select></div>
         <div><label className="block text-sm" htmlFor="analytics-cohort">{t('Cohort')}</label>
-          <select id="analytics-cohort" className="v-field mt-2" name="cohortId" defaultValue={filters.cohortId ?? ''}>
+          <select id="analytics-cohort" className="v-field mt-2" name="cohortId" defaultValue={filters.cohortId ?? ''} disabled={readOnly}>
             <option value="">{t('All cohorts')}</option>
             {cohorts.map(item => <option key={item.id} value={item.id}>{item.name}{item.archived ? ' · ' + t('Archived') : ''}</option>)}
           </select></div>
         <div><label className="block text-sm" htmlFor="analytics-source">{t('Activity source')}</label>
-          <select id="analytics-source" className="v-field mt-2" name="source" defaultValue={filters.source}>
+          <select id="analytics-source" className="v-field mt-2" name="source" defaultValue={filters.source} disabled={readOnly}>
             {Object.entries(sources).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
           </select></div>
-        <ProductAction type="submit" variant="primary" disabled={Boolean(retry)} busy={busy}>{t('Capture snapshot')}</ProductAction>
+        <ProductAction type="submit" variant="primary" disabled={blocked} busy={busy}>{t('Capture snapshot')}</ProductAction>
       </form>
       {(selection.targetAfter || targets.next) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('Cohort pages')}>
         {selection.targetAfter && <ProductAction to={organizationAnalyticsLink(mode, { ...current, targetAfter: null })}>{t('First cohort page')}</ProductAction>}
         {targets.next && <ProductAction to={organizationAnalyticsLink(mode, { ...current, targetAfter: targets.next })}>{t('More cohorts')}</ProductAction>}
       </nav>}
     </ProductPanel>
-    {notice && <div className={notice.error ? 'v-notice v-error' : 'v-muted'} role={notice.error ? 'alert' : 'status'}>
-      {t(notice.text)} {retry && <ProductAction onClick={() => send(retry)} busy={busy}>{t('Retry change')}</ProductAction>}
+    {notice && (!readOnly || notice.error) && <div className={notice.error ? 'v-notice v-error' : 'v-muted'} role={notice.error ? 'alert' : 'status'}>
+      {t(notice.text)} {retry && <ProductAction onClick={() => send(retry)} busy={busy} disabled={readOnly}>{t('Retry change')}</ProductAction>}
     </div>}
 
     {report ? <>
@@ -197,7 +211,8 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
         <ReportSummary {...{ report, insights, t, number, date }} />}
     </> : <ProductPanel><p className="v-muted">{t('Capture a snapshot to see recorded activity for the selected period.')}</p></ProductPanel>}
 
-    {report && canExport && <OrganizationReportExport key={report.id + ':' + report.sourceRevision} {...{ uid, workspace, report, locale }} />}
+    {report && canExport && <OrganizationReportExport key={report.id + ':' + report.sourceRevision}
+      {...{ uid, workspace, report, locale, writeStatus }} />}
 
     <ProductPanel aria-labelledby="analytics-history-title">
       <h2 id="analytics-history-title" className="text-lg font-medium">{t('Snapshot history')}</h2>

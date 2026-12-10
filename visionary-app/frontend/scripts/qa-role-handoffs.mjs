@@ -597,7 +597,7 @@ async function verifyCareerReconnect(professional, editor, goalId, goal) {
   const field = editor.getByRole('textbox', { name: 'Your reflection', exact: true });
   await editor.getByRole('heading', { name: goal.title, exact: true }).waitFor();
   assert.equal(await field.inputValue(), savedReflection);
-  const before = (await read(professional, reviewUrl)).revision;
+  const before = (await read(professional, reviewUrl)).draft.revision;
   await editor.clock.install();
   await goOfflineWithDraft(editor, field, unsent);
   await editor.getByText('You are offline. Reconnect to save changes to your goals.', { exact: true }).waitFor();
@@ -635,7 +635,7 @@ async function verifyCareerReconnect(professional, editor, goalId, goal) {
         await Promise.race([checking.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No career read on retry.')), 8000))]);
         await editor.getByText('Checking your saved goals…', { exact: true }).waitFor({ timeout: 8000 });
         assert.equal(await field.and(editor.locator('textarea[readonly]')).inputValue(), unsent);
-        assert.equal((await read(professional, reviewUrl)).revision, before);
+        assert.equal((await read(professional, reviewUrl)).draft.revision, before);
         await editor.screenshot({ path: join(workDir, 'career-reflection-reconnect.png'), animations: 'disabled', timeout: 8000 });
       } finally {
         release.resolve();
@@ -643,7 +643,7 @@ async function verifyCareerReconnect(professional, editor, goalId, goal) {
     })(),
   ]);
   await editor.getByText('Saved to your account', { exact: true }).waitFor();
-  const stored = await read(professional, reviewUrl);
+  const { draft: stored } = await read(professional, reviewUrl);
   assert.equal(stored.body, unsent);
   assert.equal(stored.revision, before + 1);
   assert.match(await serverMarkup(professional.page, '/dashboard/growth?goal=' + goalId + '&step=review'), /compare the weekly figures/);
@@ -1235,6 +1235,38 @@ async function verifyOrganizationAuditAndSnapshot(admin, member, { cohortId, coh
   await select('Cohort', cohortId);
   await select('Period', '30');
   await select('Activity source', 'curriculum');
+  const atStart = await read(admin, analyticsPath);
+  const captureButton = button('Capture snapshot');
+  await page.context().setOffline(true);
+  await page.getByText('You are offline. Reconnect to change this analytics view.', { exact: true }).waitFor();
+  assert.equal(await captureButton.isEnabled(), false);
+  const checking = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const matches = url => url.pathname === workPath(admin, analyticsPath);
+  await page.route(matches, async route => {
+    checking.resolve();
+    await release.promise;
+    await route.continue();
+  }, { times: 1 });
+  const [reread] = await Promise.all([
+    page.waitForResponse(response => matches(new URL(response.url())) && response.status() === 200),
+    (async () => {
+      try {
+        await page.context().setOffline(false);
+        await Promise.race([checking.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No analytics read on reconnect.')), 8000))]);
+        await page.getByText('Checking your saved analytics view…', { exact: true }).waitFor({ timeout: 8000 });
+        assert.equal(await captureButton.isEnabled(), false);
+        assert.equal(await page.getByRole('combobox', { name: 'Cohort', exact: true }).inputValue(), cohortId);
+        assert.equal(await page.getByRole('combobox', { name: 'Activity source', exact: true }).inputValue(), 'curriculum');
+        assert.equal((await read(admin, analyticsPath)).revision, atStart.revision);
+        await page.screenshot({ path: join(workDir, 'organization-analytics-reconnect.png'), animations: 'disabled', timeout: 8000 });
+      } finally {
+        release.resolve();
+      }
+    })(),
+  ]);
+  const reconnectRequestId = reread.headers()['x-request-id'];
+  assert.match(reconnectRequestId, /^[a-f0-9-]{36}$/);
   const capture = page.waitForResponse(response => new URL(response.url()).pathname === workPath(admin, analyticsPath + '/position') &&
     response.request().method() === 'POST');
   await button('Capture snapshot').click();
@@ -1250,9 +1282,12 @@ async function verifyOrganizationAuditAndSnapshot(admin, member, { cohortId, coh
   }
   proof.organization = {
     analytics: { snapshotId: receipt.snapshotId, revision: receipt.revision, sourceRevision: snapshot.report.sourceRevision,
-      requestId: captured.headers()['x-request-id'] ?? null },
+      requestId: captured.headers()['x-request-id'] ?? null, reconnectRequestId, before: atStart.revision,
+      screenshot: 'organization-analytics-reconnect.png' },
   };
+  assert.equal(receipt.revision, atStart.revision + 1);
   assert.deepEqual(snapshot.filters, { period: 30, cohortId, source: 'curriculum' });
+  note('Organization Analytics preserved the selected cohort and source through a disconnection and held capture until a new administrator read. The same filters produced one confirmed snapshot.');
   assert.deepEqual(snapshot.report.metrics, {
     activeCohorts: 1, activeAssignments: 1, cohortMembers: null, cohortChanges: 0, assigned: 1, withdrawn: 0,
   });
