@@ -912,7 +912,7 @@ function preparationRecord(id: string, draft: Record<string, unknown>) {
    ...(validWrittenQuestions(checks, true) && checks.length > 0 && { checks: writtenQuestionValues(checks) }) };
 }
 
-function earlierPreparation(id: string, baseKey: string, value: unknown, resources: unknown[]) {
+function earlierPreparation(id: string, baseKey: string, value: unknown, originals: Map<string, Record<string, unknown> | null>) {
  if (!legacyReference.test(id) || !object(value) || Object.keys(value).some(key => !['draft', 'baseRevision', 'savedAt'].includes(key)) ||
      !legacyTimestamp(value.savedAt) || !object(value.draft) || !privateLessonDocument(value.draft)) return null;
  const resourceId = value.draft.id;
@@ -920,9 +920,8 @@ function earlierPreparation(id: string, baseKey: string, value: unknown, resourc
    if (resourceId !== undefined || value.baseRevision !== undefined) return null;
  } else {
    if (resourceId !== baseKey || baseKey.startsWith('new:')) return null;
-   const originals = resources.filter(item => object(item) && item.id === baseKey);
-   const original = originals[0];
-   if (originals.length !== 1 || !object(original) || !privateLessonDocument(original)) return null;
+   const original = originals.get(baseKey);
+   if (!original || !privateLessonDocument(original)) return null;
    const revision = JSON.stringify([original.updatedAt, original.title, original.body, original.status,
      original.audience, original.checks, original.members, original.classIds, original.objectiveSnapshot]);
    if (value.baseRevision !== revision) return null;
@@ -941,6 +940,10 @@ export function reviewDevicePreparationDrafts(uid: string) {
  const slots = Object.hasOwn(spaces, sourceWorkspaceId) ? spaces[sourceWorkspaceId] : {};
  if (!object(slots)) throw Error('Earlier lesson drafts could not be read.');
  const resources = data && Array.isArray(data.resources) ? data.resources : [];
+ const originals = new Map<string, Record<string, unknown> | null>();
+ for (const item of resources) {
+   if (object(item) && typeof item.id === 'string') originals.set(item.id, originals.has(item.id) ? null : item);
+ }
  const editedResources = new Set<string>();
  for (const [id, value] of Object.entries(slots)) {
    const separator = id.lastIndexOf(':tab:');
@@ -948,20 +951,16 @@ export function reviewDevicePreparationDrafts(uid: string) {
    editedResources.add(baseKey);
    if (baseKey !== 'new:lesson' && !(object(value) && object(value.draft) && value.draft.kind === 'lesson')) continue;
    result.archive.set(id, value);
-   const row = separator < 0 || tabId.test(id.slice(separator + 5)) ? earlierPreparation(id, baseKey, value, resources) : null;
+   const row = separator < 0 || tabId.test(id.slice(separator + 5)) ? earlierPreparation(id, baseKey, value, originals) : null;
    if (row) result.rows.push(row);
    else result.blocked++;
- }
- const occurrences = new Map<string, number>();
- for (const item of resources) {
-   if (object(item) && typeof item.id === 'string') occurrences.set(item.id, (occurrences.get(item.id) ?? 0) + 1);
  }
  for (const item of resources) {
    if (!object(item) || item.kind !== 'lesson' || item.audience !== 'Personal') continue;
    result.savedCopies.push(item);
    const id = item.id;
-   if (typeof id !== 'string' || !tabId.test(id) || occurrences.get(id) !== 1 || editedResources.has(id) ||
-       !legacyTimestamp(item.updatedAt) || !privateLessonDocument(item, true)) {
+   if (typeof id !== 'string' || !tabId.test(id) || originals.get(id) !== item || editedResources.has(id) ||
+       Object.hasOwn(slots, 'saved-lesson:' + id) || !legacyTimestamp(item.updatedAt) || !privateLessonDocument(item, true)) {
      result.blocked++;
      continue;
    }

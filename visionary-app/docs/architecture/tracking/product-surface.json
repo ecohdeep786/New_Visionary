@@ -71637,7 +71637,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "b4795ba4ec86d73233b99f6e49ef212386bf8282a839aca65bd4bad0cdc96663"
+      "sourceSha256": "ba467b2946ab9a9f7e98aa4e68fea452cc3204f065b27935fd6a636771ab8899"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
