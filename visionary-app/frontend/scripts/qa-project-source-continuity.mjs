@@ -395,7 +395,12 @@ try {
   note('An older document-only writer inherits the exact files. Another account and a revoked workspace member cannot read or replay source drafts.');
 
   await second.goto(realm.base + path);
-  await saved(second).waitFor();
+  const restoredFile = code(second, 'src/app.js');
+  const fileInTree = buttons(second, 'src/app.js');
+  await fileInTree.waitFor();
+  if (!await restoredFile.isVisible()) await fileInTree.click();
+  await restoredFile.waitFor();
+  assert.equal(await restoredFile.inputValue(), initialJs);
   await second.getByRole('button', { name: 'Open account menu', exact: true }).click();
   await second.getByRole('menuitem', { name: /^Sign out(?: on all devices)?$/ }).click();
   await second.waitForURL('**/login');
