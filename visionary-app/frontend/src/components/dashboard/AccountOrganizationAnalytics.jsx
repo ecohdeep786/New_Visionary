@@ -83,15 +83,22 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
     setBusy(true);
     setNotice(null);
     try {
-      await client.command(body, controller.signal);
-      const next = await client.list(mode, { position: null, filters: null, targetAfter: selection.targetAfter }, controller.signal);
-      const destination = { position: next.position, filters: next.filters, targetAfter: selection.targetAfter };
+      const receipt = await client.command(body, controller.signal);
+      const latest = { position: null, filters: null, targetAfter: selection.targetAfter };
+      const next = await client.list(mode, latest, controller.signal);
+      const capturing = body.action === 'capture';
+      const submitted = capturing ? body.filters : body.position;
+      const confirmed = capturing ? next.filters : next.position;
+      if (next.revision !== receipt.revision || next.position.snapshotId !== receipt.snapshotId ||
+          Object.entries(submitted).some(([field, value]) => confirmed[field] !== value)) {
+        throw Object.assign(new Error('The analytics view changed during readback.'), { status: 409 });
+      }
+      const destination = { ...latest, position: next.position, filters: next.filters };
       cache.setQueryData(organizationAnalyticsKey(uid, workspace, mode, destination), next);
-      cache.removeQueries({ queryKey: organizationAnalyticsKey(uid, workspace, mode,
-        { position: null, filters: null, targetAfter: selection.targetAfter }), exact: true });
-      navigate(organizationAnalyticsLink(mode, destination), { replace: true, preventScrollReset: true });
+      cache.setQueryData(organizationAnalyticsKey(uid, workspace, mode, latest), next);
       setRetry(null);
-      setNotice({ text: body.action === 'capture' ? 'Snapshot captured and saved' : 'Saved to your account' });
+      setNotice({ text: capturing ? 'Snapshot captured and saved' : 'Saved to your account' });
+      navigate(organizationAnalyticsLink(mode, destination), { replace: true, preventScrollReset: true });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error?.status === 409 || unauthorized(error) || error?.status === 400) {

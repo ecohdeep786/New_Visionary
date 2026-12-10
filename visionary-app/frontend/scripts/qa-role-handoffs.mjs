@@ -872,6 +872,8 @@ async function verifyEarlierSeatRequests(admin, outsider, second) {
   const replay = await request(second, uid, workPath(admin, seatApi), submitted.request().postDataJSON());
   assert.equal(replay.replayed, true);
   assert.equal(replay.requestId, receipt.requestId);
+  proof.organization.seatRequest = { id: receipt.requestId, commandId: receipt.commandId,
+    requestId: submitted.headers()['x-request-id'] ?? null, replayed: replay.replayed };
   await second.getByRole('heading', { name: 'Pending review', exact: true }).waitFor();
   assert.equal((await read(admin, seatApi)).pending.id, receipt.requestId);
   assert.equal(await db.billingSeatRequest.count({ where: { workspaceId } }), 1);
@@ -1032,9 +1034,23 @@ async function verifyOrganizationAuditAndSnapshot(admin, member, { cohortId, coh
   await select('Cohort', cohortId);
   await select('Period', '30');
   await select('Activity source', 'curriculum');
+  const capture = page.waitForResponse(response => new URL(response.url()).pathname === workPath(admin, analyticsPath + '/position') &&
+    response.request().method() === 'POST');
   await button('Capture snapshot').click();
-  await page.getByText('Snapshot captured and saved', { exact: true }).waitFor();
+  const captured = await capture;
+  const receipt = await captured.json();
+  assert.equal(captured.status(), 200, `Analytics capture failed: ${receipt.message ?? receipt.code}`);
   const snapshot = await read(admin, analyticsPath);
+  assert.equal(snapshot.report?.id, receipt.snapshotId);
+  try {
+    await page.getByText('Snapshot captured and saved', { exact: true }).waitFor();
+  } catch (error) {
+    throw new Error('The captured snapshot was not confirmed in the browser. ' + await page.locator('#main').innerText(), { cause: error });
+  }
+  proof.organization = {
+    analytics: { snapshotId: receipt.snapshotId, revision: receipt.revision, sourceRevision: snapshot.report.sourceRevision,
+      requestId: captured.headers()['x-request-id'] ?? null },
+  };
   assert.deepEqual(snapshot.filters, { period: 30, cohortId, source: 'curriculum' });
   assert.deepEqual(snapshot.report.metrics, {
     activeCohorts: 1, activeAssignments: 1, cohortMembers: null, cohortChanges: 0, assigned: 1, withdrawn: 0,
@@ -1081,6 +1097,8 @@ async function verifyOrganizationAuditAndSnapshot(admin, member, { cohortId, coh
   assert.deepEqual(reopened.position, saved.position);
   assert.equal(reopened.asOf, saved.asOf);
   assert.deepEqual(reopened.entries, saved.entries);
+  proof.organization.audit = { period: saved.position.period, source: saved.position.source, asOf: saved.asOf,
+    revision: saved.revision, eventCount: saved.entries.length, viewport: { width: 390, height: 844 } };
   const sameSnapshot = await read({ ...admin, page: returning }, analyticsPath);
   assert.deepEqual(sameSnapshot.report, snapshot.report);
   assert.match(await serverMarkup(returning, analyticsPage), /Saved snapshot/);
