@@ -99,6 +99,32 @@ test('populated migration 23 databases upgrade additively without rewriting sour
   assert.equal(await db.$queryRawUnsafe('SELECT count(*)::int AS count FROM "_prisma_migrations"').then(rows => rows[0].count), curriculumMigrations.length);
 }));
 
+test('Career directions migrate the existing Prisma history and preserve earlier Teacher preparation', async () => disposable(async ({ db, directory, url }) => {
+  const migration = '20261210000078_earlier_career_directions';
+  copyMigrations(directory, name => name < migration);
+  deploy(directory, url);
+  const uid = 'retained-teacher', workspaceId = 'retained-preparation', resourceId = randomUUID();
+  await db.person.create({ data: { uid } });
+  await db.workspace.create({ data: { id: workspaceId, uid, name: 'Personal workspace', slug: workspaceId, isPersonal: true } });
+  await db.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind) VALUES (${resourceId}::uuid,${uid},${workspaceId},'teacher-lesson')`;
+  await db.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions) VALUES (${resourceId}::uuid,'Earlier plan','Retain this lesson.')`;
+  const snapshot = () => db.$queryRaw`SELECT to_jsonb(r) AS resource,to_jsonb(d) AS draft FROM resources r
+    JOIN resource_drafts d ON d.resource_id=r.id WHERE r.id=${resourceId}::uuid`;
+  const before = await snapshot();
+  assert.equal(before.length, 1);
+  assert.deepEqual((await verifyPrismaLedger(db, migrations)).pending, [migration]);
+
+  const migrationDir = join(directory, 'prisma/migrations', migration);
+  cpSync(join(migrations, migration), migrationDir, { recursive: true });
+  deploy(directory, url);
+  assert.deepEqual(await snapshot(), before);
+  assert.deepEqual((await verifyPrismaLedger(db, migrations, true)).pending, []);
+  const [row] = await db.$queryRaw`SELECT to_regclass('career_direction_drafts') IS NOT NULL AS installed`;
+  assert.equal(row.installed, true);
+  deploy(directory, url);
+  assert.deepEqual(await snapshot(), before);
+}));
+
 test('the hosted Prisma history upgrades every role and retains existing curriculum and account work', async () => disposable(async ({ db, directory, url }) => {
   copyMigrations(directory, name => hostedStagingMigrations.includes(name));
   deploy(directory, url);

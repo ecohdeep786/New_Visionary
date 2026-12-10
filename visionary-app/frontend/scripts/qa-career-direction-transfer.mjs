@@ -183,8 +183,8 @@ async function verifyRole(owner, outsider) {
   const initialRequest = await serverMarkup(phone, detailPath, source.edited.title);
   await phone.page.goto(base + detailPath);
   const editor = phone.page.getByRole('region', { name: 'Earlier goal draft', exact: true });
-  const title = editor.getByLabel(teaching ? 'Teaching goal' : 'Career or skill goal');
-  const category = editor.getByLabel(teaching ? 'Teaching area' : 'Professional category');
+  const title = editor.getByRole('textbox', { name: teaching ? 'Teaching goal' : 'Career or skill goal', exact: true });
+  const category = editor.getByRole('textbox', { name: teaching ? 'Teaching area' : 'Professional category', exact: true });
   const skill = editor.getByRole('textbox', { name: /^(Skill track|Skill to develop)$/ });
   const outcome = editor.getByLabel('What would useful progress look like?');
   assert.equal(await title.inputValue(), source.edited.title);
