@@ -3808,6 +3808,8 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/stage-profile",
+        "POST /api/account/migration/local/stage-profile/draft",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
@@ -5372,7 +5374,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "4c5e837c1bad0ae19c71169073d19169e7f31058998420f040c45130fae1b24b"
+      "sha256Lf": "344784273b1fcda3db71763de2ae93986fd616f3d4eaca136a9b70f167950ff6"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
