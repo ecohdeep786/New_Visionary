@@ -32,6 +32,7 @@ const cleanupKeys = new Map([
   ['removeConfirmedDeviceSeatRequests', 'seatKey'],
   ['removeConfirmedDevicePlanDeferrals', 'planDeferralKey'],
   ['removeConfirmedDeviceStages', ['stageHistoryKey', 'draftKey']],
+  ['removeConfirmedMentorRecords', 'mentorKey'],
 ]);
 
 function property(node) {

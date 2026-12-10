@@ -173,7 +173,7 @@ try {
   assert.deepEqual(remaining.spaces[sourceId], { ...ownSpace, evidence: [linked], events: [], memory: [] });
   assert.deepEqual(remaining.spaces[otherSource], otherSpace);
   const stored = await history(returned);
-  assert.deepEqual(stored.records.map(row => row.detail.kind).sort(), ['evidence', 'event', 'memory']);
+  assert.deepEqual(stored.records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'memory']);
   assert.equal(stored.records.find(row => row.detail.kind === 'evidence').detail.conceptId, evidence.conceptId);
   note('A failed readback and a second sign-in stopping restoration kept the original bytes. An authorized replay confirmed one copy of each owned record.');
 
@@ -191,7 +191,7 @@ try {
   await button(returned.page, 'Clear saved Guide memory').click();
   await button(returned.page, 'Confirm clearing Guide memory').click();
   await returned.page.getByText('Guide memory cleared.', { exact: true }).waitFor();
-  assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['evidence', 'event']);
+  assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['event', 'evidence']);
   assert.equal(await f.db.$queryRaw`SELECT EXISTS(SELECT 1 FROM earlier_mentor_records WHERE kind='memory') AS present`.then(rows => rows[0].present), false);
   const withRetiredMemory = JSON.stringify({ ...remaining, spaces: { ...remaining.spaces, [sourceId]: { ...remaining.spaces[sourceId], memory: [memory] } } });
   await page.evaluate(({ storageKey, withRetiredMemory }) => localStorage.setItem(storageKey, withRetiredMemory), { storageKey, withRetiredMemory });
