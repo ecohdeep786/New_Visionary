@@ -8024,6 +8024,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
@@ -8333,6 +8334,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
@@ -8463,6 +8465,7 @@
         "frontend/src/components/continuity/MigrationReview.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -8550,6 +8553,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/localMigrationClient.ts",
@@ -8584,17 +8588,18 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:321:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:344:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:471:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:472:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:473:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:476:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:479:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:482:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:485:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:486:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:489:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:346:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:373:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:508:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:509:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:510:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:513:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:516:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:519:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:522:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:523:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:526:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:529:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -8607,6 +8612,12 @@
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:73:7",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:82:11",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:83:11",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:75:11",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:79:29",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:84:13",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:85:13",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:92:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:101:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:7",
@@ -8673,10 +8684,11 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:30:53",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:32:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:41:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:43:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:42:53",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:44:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:53:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:56:11",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:58:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/Settings.jsx:38:7",
@@ -11067,6 +11079,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
@@ -11384,6 +11397,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
@@ -13486,6 +13500,7 @@
         "frontend/src/components/continuity/MigrationReview.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -13572,6 +13587,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/legacyMentorRecords.ts",
         "frontend/src/services/legacyStorageGuard.ts",
         "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/localMigrationClient.ts",
@@ -13606,17 +13622,18 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:321:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:344:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:471:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:472:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:473:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:476:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:479:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:482:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:485:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:486:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:489:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:346:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:373:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:508:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:509:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:510:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:513:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:516:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:519:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:522:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:523:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:526:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:529:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13629,6 +13646,12 @@
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:73:7",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:82:11",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:83:11",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:75:11",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:79:29",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:84:13",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:85:13",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:92:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:101:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:7",
@@ -13695,10 +13718,11 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:30:53",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:32:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:41:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:43:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:42:53",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:44:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:53:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:56:11",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:58:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -15348,7 +15372,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 94,
+      "line": 110,
       "column": 3
     },
     {
@@ -15357,7 +15381,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 108,
+      "line": 124,
       "column": 3
     },
     {
@@ -15366,7 +15390,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 59,
+      "line": 75,
       "column": 3
     },
     {
@@ -15375,7 +15399,25 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 80,
+      "line": 96,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/mentor-history",
+      "controller": "LocalMigrationController",
+      "handler": "mentorHistory",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 60,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/migration/local/mentor-history/settings",
+      "controller": "LocalMigrationController",
+      "handler": "mentorSettings",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 67,
       "column": 3
     },
     {
@@ -15384,7 +15426,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 73,
+      "line": 89,
       "column": 3
     },
     {
@@ -15393,7 +15435,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 87,
+      "line": 103,
       "column": 3
     },
     {
@@ -15402,7 +15444,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageProfile",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 44,
+      "line": 45,
       "column": 3
     },
     {
@@ -15411,7 +15453,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageDraft",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 51,
+      "line": 52,
       "column": 3
     },
     {
@@ -15420,7 +15462,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 37,
+      "line": 38,
       "column": 3
     },
     {
@@ -15429,7 +15471,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 66,
+      "line": 82,
       "column": 3
     },
     {
@@ -19038,9 +19080,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:321:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:346:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 321,
+      "line": 346,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19079,9 +19121,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:344:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:373:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 344,
+      "line": 373,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19118,9 +19160,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:471:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:508:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 471,
+      "line": 508,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19157,9 +19199,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:472:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:509:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 472,
+      "line": 509,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19196,9 +19238,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:473:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:510:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 473,
+      "line": 510,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19235,9 +19277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:476:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:513:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 476,
+      "line": 513,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19274,9 +19316,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:479:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:516:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 479,
+      "line": 516,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19313,9 +19355,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:482:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:519:82",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 482,
+      "line": 519,
       "column": 82,
       "tag": "ProductAction",
       "events": [
@@ -19352,9 +19394,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:485:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:522:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 485,
+      "line": 522,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19391,9 +19433,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:486:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:523:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 486,
+      "line": 523,
+      "column": 68,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadMentorBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "23f828078097328bcae643333cd06e7b75d7814070830d4ff67bc0f16ef27e82",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:526:51",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 526,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19430,9 +19511,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:489:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:529:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 489,
+      "line": 529,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -32391,6 +32472,210 @@
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:65:7",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 65,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "ef5b0897827854fb518e6eca9118d5a00851d9b20d34bb4895fd5e71d3844c82",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:75:11",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 75,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save(history.settings.restoreEnabled ? 'stop-restore' : 'allow-restore')}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={restoring}",
+      "declarationSha256": "c30b8754d11ba40a6dbb214e90078f06e05d8901e56fe5ae5f8c3760927f45f4",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:79:29",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 79,
+      "column": 29,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setConfirmClear(true)}"
+        }
+      ],
+      "calls": [
+        "setConfirmClear"
+      ],
+      "disabled": "disabled={action.pending || restoring}",
+      "declarationSha256": "5929d704dc14c5c0469b23a10dafebf2cc0c10fcacad7243477dd926c16d85c2",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:84:13",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 84,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save('clear-memory')}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={restoring}",
+      "declarationSha256": "c7a6799cc0f6b2aa5b05cd6aff4d6829ddf974578833ab6805081da1df7d0d71",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:85:13",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 85,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setConfirmClear(false)}"
+        }
+      ],
+      "calls": [
+        "setConfirmClear"
+      ],
+      "disabled": "disabled={action.pending}",
+      "declarationSha256": "ad1ef5d9bb68078a05b0f44770ade6f87fecd434f870f921047ba5c99bd92acc",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx:92:11",
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "line": 92,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save(lastAction)}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={action.pending}",
+      "declarationSha256": "18123f7fa705d216a649f739364df2195d7a9e6c5a5a15e38555e61753b8d3d0",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
       ],
       "hostedVerified": false
     },
@@ -59854,9 +60139,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:30:53",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:42:53",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 30,
+      "line": 42,
       "column": 53,
       "tag": "button",
       "events": [],
@@ -59870,7 +60155,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -59884,9 +60169,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:32:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:44:7",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 32,
+      "line": 44,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -59901,7 +60186,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -59915,9 +60200,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:41:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:53:7",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 41,
+      "line": 53,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -59932,7 +60217,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -59946,9 +60231,39 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:43:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:56:11",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 43,
+      "line": 56,
+      "column": 11,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "dca152221b84b7f2636bd876a46d5e4179a0914681359c562e49b03d62dae97c",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
+        "GET /api/workspaces/:workspaceId/preferences",
+        "PATCH /api/workspaces/:workspaceId/preferences"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:58:7",
+      "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
+      "line": 58,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -59963,7 +60278,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+      "classificationReason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -68956,7 +69271,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "2d55b055489101d6a9c9ab741299f8e79b0ef49a116cc69e74b355d504608571"
+      "sourceSha256": "95eea566536706704157bacec4e2ab6fc31dd4baf027193672168f09bf57c5a4"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -69085,6 +69400,10 @@
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
       "sourceSha256": "abcfc3c545fd3e98e3caa78d4a0e3d82a545ba4cb001a40f9fa91c8dec0c90d5"
+    },
+    {
+      "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "sourceSha256": "4b0e3eb2b4719f2b543f23248e6c6bc6a1aa5af7198c82436b3407540cb75669"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -69788,7 +70107,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "9c2075171e58ba02e1763400c1ab70caf036654418872cb105c143169af0c8db"
+      "sourceSha256": "a8348ec95d7ac62535117eb60d58238a737833d18192467d1af0602ec8120107"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -69992,7 +70311,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "62ffae8e9d120c3a9b2422d14672fc3ef285d074c0663d16641606b2ddaddf8a"
+      "sourceSha256": "703abd13c0baa50cec416829625d25519542bdc3a2dc78bea7e0bc2ed3060240"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -70284,7 +70603,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "sourceSha256": "0bc42bf8cec5f087d01081af7d21d138fa35a17f0714fc2c869874a96312d5c6"
+      "sourceSha256": "258acba4f2a4fff5c1c958a620aea50186ebbb7bac3a4df6d39a390bd2e1a658"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
@@ -70539,8 +70858,12 @@
       "sourceSha256": "86f036e7316d8b9b3a8329cc5cf4395b5ed8f0daaca97139574dd8b07c0093bb"
     },
     {
+      "file": "frontend/src/services/legacyMentorRecords.ts",
+      "sourceSha256": "0ea94b030461bff73fd32be889016d560564008c6d3fb528bc3943e5768d2341"
+    },
+    {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "c6c23bf3674949cabdf8c5fa9b519405b0ba1f920f4781fb825a7e286918256e"
+      "sourceSha256": "259dc0d65630cfdbf4ba7183387b840dc65f2b4d19b4d7f479e873ceaa5a915d"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -70564,11 +70887,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "ec480afa8aedaa334ae3f9865af3610a3bde6ef7468e2a0aa76cc0abbadab626"
+      "sourceSha256": "80fccfba363d4751b2ce0ae2deaa3def69b4a5c2067fa89776c4d5056809c270"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "473563458165acb6e920ea1f2d06de563f81697b43b2e12f7c412343db2d3d54"
+      "sourceSha256": "77f567932a83c27ef544aa811a64b2b3fd58d267476eeaaf15a27fd8805efe2c"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -70790,7 +71113,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "0d08af16397262e474f8b846af742e59ed43b5bfd727f078bce9fa38377c21e5"
+      "sourceSha256": "13908c58bd0c57845798b37cb5a6830129a9ff442d98276f1eaed94f7ff6664b"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -71413,6 +71736,19 @@
         ],
         "endpoints": [
           "PATCH /api/auth/profile"
+        ]
+      },
+      "frontend/src/components/dashboard/ConnectedMentorHistory.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/account/migration/local/mentor-history",
+          "POST /api/account/migration/local/mentor-history/settings"
         ]
       },
       "frontend/src/components/dashboard/ConnectedStageProfile.jsx": {
@@ -72599,7 +72935,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+        "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -73895,16 +74231,18 @@
           "/dashboard/settings",
           "/dashboard/learn",
           "/dashboard/build",
-          "/dashboard/profile"
+          "/dashboard/profile",
+          "/dashboard/personalization"
         ],
         "files": [
           "frontend/src/components/continuity/MigrationReview.jsx",
           "frontend/src/pages/dashboard/Settings.jsx",
           "frontend/src/services/localMigrationClient.ts",
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-          "frontend/src/components/dashboard/ConnectedStageProfile.jsx"
+          "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
+          "frontend/src/components/dashboard/ConnectedMentorHistory.jsx"
         ],
-        "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Owning services verify records before cleanup.",
+        "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Personalization restores earlier Guide history with the owner's current permission. Owning services verify records before cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -73918,6 +74256,8 @@
           "POST /api/account/migration/local/sessions",
           "GET /api/account/migration/local/stage-profile",
           "POST /api/account/migration/local/stage-profile/draft",
+          "GET /api/account/migration/local/mentor-history",
+          "POST /api/account/migration/local/mentor-history/settings",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
         ]
@@ -74863,12 +75203,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 262,
-    "controlDeclarations": 1411,
-    "routeReachableDeclarations": 1358,
-    "controlFiles": 203,
+    "registeredEndpoints": 264,
+    "controlDeclarations": 1419,
+    "routeReachableDeclarations": 1366,
+    "controlFiles": 204,
     "states": {
-      "connected": 1279,
+      "connected": 1287,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56

@@ -448,6 +448,14 @@
         "PATCH /api/auth/profile"
       ]
     },
+    "frontend/src/components/dashboard/ConnectedMentorHistory.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
+      "followUp": ["SYNC-02"],
+      "endpoints": ["GET /api/account/migration/local/mentor-history", "POST /api/account/migration/local/mentor-history/settings"]
+    },
     "frontend/src/components/dashboard/ConnectedStageProfile.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -1592,7 +1600,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
+      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -2787,15 +2795,16 @@
       "id": "device-learning-transfer",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build", "/dashboard/profile"],
+      "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build", "/dashboard/profile", "/dashboard/personalization"],
       "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
         "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-        "frontend/src/components/dashboard/ConnectedStageProfile.jsx"],
-      "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Owning services verify records before cleanup.",
+        "frontend/src/components/dashboard/ConnectedStageProfile.jsx", "frontend/src/components/dashboard/ConnectedMentorHistory.jsx"],
+      "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Personalization restores earlier Guide history with the owner's current permission. Owning services verify records before cleanup.",
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies", "GET /api/account/migration/local/seat-requests", "POST /api/account/migration/local/sessions",
         "GET /api/account/migration/local/stage-profile", "POST /api/account/migration/local/stage-profile/draft",
+        "GET /api/account/migration/local/mentor-history", "POST /api/account/migration/local/mentor-history/settings",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     {
