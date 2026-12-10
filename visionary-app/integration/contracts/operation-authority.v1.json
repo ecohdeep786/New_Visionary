@@ -4510,7 +4510,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
-      "sha256Lf": "fe518d5740321bf0c88f294055aa5f2880db29f37ca6b1aef3e820a4d99e15fa"
+      "sha256Lf": "3aa473af3fda78b054652a1de16fc5773d729e1d35f6b0f031b2555d0239fe72"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",

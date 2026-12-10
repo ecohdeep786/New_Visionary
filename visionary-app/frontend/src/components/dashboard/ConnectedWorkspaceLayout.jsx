@@ -39,6 +39,75 @@ export default function ConnectedWorkspaceLayout() {
   return <QueryProvider><ConnectedWorkspaceProvider><ConnectedWorkspaceShell /></ConnectedWorkspaceProvider></QueryProvider>;
 }
 
+function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [mobileLimit, setMobileLimit] = useState(4);
+  const navigation = useRef(null);
+  const trigger = useRef(null);
+  const navigationSelected = useRef(false);
+  const t = key => workspaceText(locale, key);
+
+  useEffect(() => {
+    const adapt = () => {
+      const textSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setMobileLimit(Math.max(2, Math.min(4, Math.floor(window.innerWidth / Math.max(64, textSize * 3.75)) - 1)));
+    };
+    adapt();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(adapt);
+    const fontObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(adapt);
+    if (navigation.current) observer?.observe(navigation.current);
+    fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    window.addEventListener('resize', adapt);
+    return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
+  }, [activeId]);
+  useEffect(() => { setOpen(false); }, [location.key]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const adapt = event => { if (event.matches) setOpen(false); };
+    desktop.addEventListener('change', adapt);
+    return () => desktop.removeEventListener('change', adapt);
+  }, []);
+
+  const presented = presentNavigation(role, tier, navigationFor(role, locale), secondaryNavigation(role, locale), location.pathname, mobileLimit);
+  function restoreFocus(event) {
+    event.preventDefault();
+    const target = navigationSelected.current ? document.getElementById('main')
+      : window.matchMedia('(min-width: 768px)').matches ? document.querySelector('[aria-controls="dashboard-navigation"]') : trigger.current;
+    target?.focus({ preventScroll: true });
+    navigationSelected.current = false;
+  }
+  function selectDestination() {
+    navigationSelected.current = true;
+    setOpen(false);
+  }
+  return <>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent id="mobile-workspace-navigation" lang={locale} side="left" onCloseAutoFocus={restoreFocus}
+        className="workspace-navigation-sheet w-[min(20rem,calc(100vw-2rem))] bg-[var(--v-surface)] p-0 pt-14 [&>button]:min-h-12 [&>button]:min-w-12">
+        <SheetTitle lang={locale} className="sr-only">{t("workspaceNavigation")}</SheetTitle>
+        <SheetDescription lang={locale} className="sr-only">{t("navigationDescription")}</SheetDescription>
+        <DashboardSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
+      </SheetContent>
+    </Sheet>
+    <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
+      className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-[var(--v-surface)] md:hidden">
+      {presented.mobile.map(item => {
+        const Icon = item.icon;
+        return <NavLink key={item.key} to={item.to} className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs">
+          <span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20} /></span><span>{item.label}</span>
+        </NavLink>;
+      })}
+      <button ref={trigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation"
+        aria-expanded={open} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined}
+        className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"
+        onClick={() => setOpen(true)}>
+        <span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20} /></span><span>{t("more")}</span>
+      </button>
+    </nav>
+  </>;
+}
+
 function ConnectedWorkspaceShell() {
   const { user } = useAuth();
   const connected = useConnectedWorkspace();
@@ -53,13 +122,8 @@ function ConnectedWorkspaceShell() {
   const role = user?.identity;
   const location = useLocation();
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileLimit, setMobileLimit] = useState(4);
-  const mobileNavigation = useRef(null);
   const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
-  const mobileTrigger = useRef(null);
-  const navigationSelected = useRef(false);
   const previousRoute = useRef('');
   useEffect(() => {
     const previous = document.documentElement.lang;
@@ -67,31 +131,11 @@ function ConnectedWorkspaceShell() {
     return () => { document.documentElement.lang = previous; };
   }, [locale]);
   useEffect(() => {
-    const adapt = () => {
-      const textSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setMobileLimit(Math.max(2, Math.min(4, Math.floor(window.innerWidth / Math.max(64, textSize * 3.75)) - 1)));
-    };
-    adapt();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(adapt);
-    const fontObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(adapt);
-    if (mobileNavigation.current) observer?.observe(mobileNavigation.current);
-    fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    window.addEventListener('resize', adapt);
-    return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
-  }, [active?.id]);
-  useEffect(() => { setMobileOpen(false); }, [location.key]);
-  useEffect(() => {
     const update = () => { setOffline(!navigator.onLine); setConnectionChanged(true); };
     setOffline(!navigator.onLine);
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
-  }, []);
-  useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 768px)');
-    const adapt = event => { if (event.matches) setMobileOpen(false); };
-    desktop.addEventListener('change', adapt);
-    return () => desktop.removeEventListener('change', adapt);
   }, []);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1200px)');
@@ -112,13 +156,7 @@ function ConnectedWorkspaceShell() {
     const frame = requestAnimationFrame(() => { if (!document.querySelector('[role="dialog"][data-state="open"]')) document.getElementById('main')?.focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, active?.id]);
-  const navigation = navigationFor(role, locale);
-  const secondary = secondaryNavigation(role, locale);
-  /* The connected shell presents the account's own navigation at the default
-   * tier with no workspace policy filter (KAN-210 degraded-state law): every
-   * destination lands on its service-backed surface or an honest room. */
   const tier = connected.presentation?.tier || 'higher';
-  const presented = presentNavigation(role, tier, navigation, secondary, location.pathname, mobileLimit);
   function shellFor(mainNode) {
     return <ThemeColorProvider accent={preferences.accent}>
       <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
@@ -126,24 +164,13 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined} data-text-size={preferences.largerText ? 'large' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
+        <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={() => setSidebarExpanded(true)} /></div>
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetContent id="mobile-workspace-navigation" lang={locale} side="left" onCloseAutoFocus={event => {
-              event.preventDefault();
-              const target = navigationSelected.current ? document.getElementById('main') : window.matchMedia('(min-width: 768px)').matches ? document.querySelector('[aria-controls="dashboard-navigation"]') : mobileTrigger.current;
-              target?.focus({ preventScroll: true });
-              navigationSelected.current = false;
-            }} className="workspace-navigation-sheet w-[min(20rem,calc(100vw-2rem))] bg-[var(--v-surface)] p-0 pt-14 [&>button]:min-h-12 [&>button]:min-w-12">
-              <SheetTitle lang={locale} className="sr-only">{t("workspaceNavigation")}</SheetTitle><SheetDescription lang={locale} className="sr-only">{t("navigationDescription")}</SheetDescription>
-              <DashboardSidebar id="mobile-dashboard-navigation" expanded onNavigate={() => { navigationSelected.current = true; setMobileOpen(false); }} />
-            </SheetContent>
-          </Sheet>
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">{mainNode}</main>
         </div>
-        <nav ref={mobileNavigation} lang={locale} aria-label={t("mobileNavigation")} className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-[var(--v-surface)] md:hidden">{presented.mobile.map(item => { const Icon = item.icon; return <NavLink key={item.key} to={item.to} className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"><span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20}/></span><span>{item.label}</span></NavLink>; })}<button ref={mobileTrigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation" aria-expanded={mobileOpen} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined} className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs" onClick={() => setMobileOpen(true)}><span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20}/></span><span>{t("more")}</span></button></nav>
+        <MobileWorkspaceNavigation activeId={active?.id} locale={locale} role={role} tier={tier} />
       </div>
     </ThemeColorProvider>;
   }

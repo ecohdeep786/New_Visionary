@@ -103,19 +103,27 @@ function observeVitals() {
   });
   const interaction = entry => {
     const key = entry.interactionId || entry.startTime;
-    interactions.set(key, Math.max(entry.duration, interactions.get(key) ?? 0));
+    if (entry.duration <= (interactions.get(key)?.duration ?? -1)) return;
+    interactions.set(key, {
+      type: entry.name, duration: entry.duration, inputDelayMs: Math.round(entry.processingStart - entry.startTime),
+      processingMs: Math.round(entry.processingEnd - entry.processingStart),
+      presentationMs: Math.max(0, Math.round(entry.startTime + entry.duration - entry.processingEnd)),
+    });
   };
   observe('event', entry => { if (entry.interactionId) interaction(entry); }, { durationThreshold: 16 });
   observe('first-input', interaction);
-  window.visionaryLabVitals = () => ({
-    lcpMs: lcp ? Math.round(lcp.time) : null, lcpElement: lcp?.element ?? null,
-    cls: Number(cls.toFixed(4)), labInteractionMs: interactions.size ? Math.max(...interactions.values()) : null,
-    interactionSamples: interactions.size,
-  });
+  window.visionaryLabVitals = () => {
+    const slowestInteraction = [...interactions.values()].sort((left, right) => right.duration - left.duration)[0] ?? null;
+    return {
+      lcpMs: lcp ? Math.round(lcp.time) : null, lcpElement: lcp?.element ?? null,
+      cls: Number(cls.toFixed(4)), labInteractionMs: slowestInteraction?.duration ?? null,
+      interactionSamples: interactions.size, slowestInteraction,
+    };
+  };
 }
 
 async function phoneVisit(actor) {
-  const context = await browser.newContext({ ...phone, storageState: await actor.context.storageState() });
+  const context = await browser.newContext({ ...phone, storageState: actor.storageState });
   try {
     await context.addInitScript(observeVitals);
     const page = await context.newPage();
@@ -138,6 +146,7 @@ async function phoneVisit(actor) {
     assert.ok(rawHtml.indexOf('rel="stylesheet"') > 0);
     assert.ok(rawHtml.indexOf('rel="stylesheet"') < rawHtml.indexOf('type="module"'));
     await page.locator('.workspace-shell[data-role="' + actor.role + '"]').waitFor();
+    await page.locator('#visionary-server-state').waitFor({ state: 'detached' });
     const network = await page.evaluate(() => {
       const resources = performance.getEntriesByType('resource');
       const assets = resources.filter(entry => /\.(js|css)$/.test(new URL(entry.name).pathname));
@@ -160,10 +169,12 @@ async function phoneVisit(actor) {
     await dialog.waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.activeElement?.matches('button[aria-controls="mobile-workspace-navigation"]'));
     await navigation.tap();
     await dialog.waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.activeElement?.matches('button[aria-controls="mobile-workspace-navigation"]'));
     // Event Timing entries are delivered after paint.
     const vitals = await page.evaluate(async () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -260,7 +271,11 @@ try {
     if (bytes > report.largestJsGzip.bytes) report.largestJsGzip = { bytes, file };
     if (bytes > budgets.routeGzipBytes) report.misses.push('JavaScript budget ' + file);
   }
-  for (const actor of actors) report.roles[actor.role] = { coldLoads: [] };
+  for (const actor of actors) {
+    actor.storageState = await actor.context.storageState();
+    await actor.context.close();
+    report.roles[actor.role] = { coldLoads: [] };
+  }
   for (let sample = 0; sample < samples; sample++) {
     for (const actor of actors) {
       const result = await phoneVisit(actor);

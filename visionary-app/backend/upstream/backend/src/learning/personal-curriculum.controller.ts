@@ -12,6 +12,8 @@ const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 
 @Controller('account/learning/curriculum')
 export class PersonalCurriculumController extends ProductRequestAuthority {
+  private readonly pendingQuota = new Map<string, Promise<void>>();
+
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly curriculum: PersonalCurriculumService) {
     super(accounts, config);
   }
@@ -26,7 +28,15 @@ export class PersonalCurriculumController extends ProductRequestAuthority {
     return raw.workspaceId;
   }
   private async run(uid: string, work: () => Promise<any>) {
-    await this.service.rateLimit('personal-curriculum', uid, 90);
+    // Each read reserves its own quota against the same Firestore document.
+    // Queue the reservations for this account while allowing data reads to overlap.
+    const reserve = () => this.service.rateLimit('personal-curriculum', uid, 90);
+    const previous = this.pendingQuota.get(uid);
+    const reservation = previous ? previous.then(reserve, reserve) : reserve();
+    this.pendingQuota.set(uid, reservation);
+    try { await reservation; }
+    finally { if (this.pendingQuota.get(uid) === reservation) this.pendingQuota.delete(uid); }
+
     try { return await work(); }
     catch (error) {
       if (error instanceof OverviewPolicyError) throw new ForbiddenException('This account is unavailable.');

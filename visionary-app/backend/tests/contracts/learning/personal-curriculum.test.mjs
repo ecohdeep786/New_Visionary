@@ -8,6 +8,7 @@ const require = createRequire(new URL('../../../upstream/backend/package.json', 
 const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
 const {normalizeCurriculumBundle, CurriculumBundleError} = require('./dist/src/learning/curriculum-bundle.js');
 const {PersonalCurriculumService} = require('./dist/src/learning/personal-curriculum.service.js');
+const {PersonalCurriculumController} = require('./dist/src/learning/personal-curriculum.controller.js');
 const {importCurriculumBundle} = require('./dist/prisma/curriculum-import.js');
 const {SubjectsService} = require('./dist/src/subjects/subjects.service.js');
 
@@ -71,6 +72,55 @@ function placeStore() {
   return {db, docs, reads};
 }
 const chapterNode = (id = 'cell', title = 'Cell') => ({id, title, topics: [], book: {id: 'science-book', title: 'Science-Textbook for class IX', subject: {id: 'science', name: 'Science', source: source()}}});
+
+function curriculumRequest(uid) {
+  return { cookies: { 'visionary-session': uid }, get: name => name === 'X-Visionary-Account' ? uid : undefined };
+}
+function curriculumController(rateLimit, reader) {
+  const accounts = { authenticate: async uid => ({ uid }), rateLimit };
+  const config = { get: key => key === 'DATA_PERSONAL_CURRICULUM_ENABLED' ? 'true' : undefined };
+  return new PersonalCurriculumController(accounts, config, reader);
+}
+
+test('curriculum reads reserve quota in account order and run their work independently', { timeout: 5000 }, async () => {
+  const firstQuota = Promise.withResolvers();
+  const readGate = Promise.withResolvers();
+  const calls = [];
+  const controller = curriculumController(async (scope, uid, limit) => {
+    calls.push({ scope, uid, limit });
+    if (uid === 'reader' && calls.filter(call => call.uid === uid).length === 1) await firstQuota.promise;
+  }, {
+    overview: async uid => uid === 'reader' ? await readGate.promise : 'independent overview',
+    progress: async () => 'recent reading',
+  });
+  const query = { workspaceId: 'personal' };
+  const overview = controller.overview(curriculumRequest('reader'), query);
+  const progress = controller.progress(curriculumRequest('reader'), { ...query, view: 'recent' });
+  assert.equal(await controller.overview(curriculumRequest('another-account'), query), 'independent overview');
+  assert.deepEqual(calls.map(call => call.uid), ['reader', 'another-account']);
+  firstQuota.resolve();
+  assert.equal(await progress, 'recent reading');
+  assert.deepEqual(calls, ['reader', 'another-account', 'reader'].map(uid => ({ scope: 'personal-curriculum', uid, limit: 90 })));
+  readGate.resolve('confirmed outline');
+  assert.equal(await overview, 'confirmed outline');
+});
+
+test('a failed quota reservation does not substitute for the next read authorization', { timeout: 5000 }, async () => {
+  const firstQuota = Promise.withResolvers();
+  let reservations = 0;
+  let reads = 0;
+  const controller = curriculumController(async () => {
+    if (++reservations === 1) await firstQuota.promise;
+  }, { overview: async () => ++reads, progress: async () => ++reads });
+  const request = curriculumRequest('reader');
+  const query = { workspaceId: 'personal' };
+  const refused = assert.rejects(controller.overview(request, query), /quota rejected/);
+  const progress = controller.progress(request, query);
+  firstQuota.reject(Error('quota rejected'));
+  await refused;
+  assert.equal(await progress, 1);
+  assert.equal(reservations, 2);
+});
 
 test('onboarding resolves canonical school, state, exam, higher-education and independent contexts', () => {
   assert.deepEqual(canonicalCurriculumSelection(profile()), {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']});
