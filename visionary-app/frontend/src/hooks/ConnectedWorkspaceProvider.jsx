@@ -50,14 +50,14 @@ function AccountWorkspaces({ children }) {
 	const context = useMemo(() => accountId ? createConnectedWorkspaceContext({ getAccountId, workspaces: workspacesClient }) : null,
 		[accountId, getAccountId, workspacesClient]);
 	const load = useCallback(async (requestedId, quiet = false, expectedRevision) => {
-		if (!context || selecting.current) return false;
+		if (!context || selecting.current) return null;
 		if (requestedId) selecting.current = true;
 		const request = ++revision.current;
 		if (!quiet) setState(current => ({ ...current, status: 'loading', error: '' }));
 		try {
 			const { workspaces, personal, preference } = requestedId
 				? await context.choose(requestedId, expectedRevision) : await context.load();
-			if (request !== revision.current) return false;
+			if (request !== revision.current) return null;
 			setState(current => {
 				const latest = (current.preference?.revision ?? -1) > preference.revision ? current.preference : preference;
 				const preferred = requestedId || current.activeId || latest.lastWorkspaceId;
@@ -65,18 +65,19 @@ function AccountWorkspaces({ children }) {
 				return { status: 'ready', workspaces, activeId: confirmed?.id || personal.id, error: '',
 					preference: latest, selectionLost: Boolean(preferred && !confirmed) };
 			});
-			return !requestedId || workspaces.some(row => row.id === requestedId);
+			return !requestedId || workspaces.some(row => row.id === requestedId) ? workspaces : null;
 		} catch (error) {
-			if (request !== revision.current) return false;
+			if (request !== revision.current) return null;
 			setState(current => ({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
 				requestId: error?.requestId,
 				activeId: [401, 403].includes(error?.status) ? null : current.activeId }));
-			return false;
+			return null;
 		} finally {
 			if (requestedId) selecting.current = false;
 		}
 	}, [context]);
-	const refresh = useCallback(() => load(null, true), [load]);
+	const refreshMemberships = useCallback(() => load(null, true), [load]);
+	const refresh = useCallback(async () => Boolean(await refreshMemberships()), [refreshMemberships]);
 	useEffect(() => {
 		// The initial document already completed the authenticated membership read.
 		// Every later mount, explicit retry, workspace switch and return from a hidden tab rechecks it.
@@ -124,7 +125,7 @@ function AccountWorkspaces({ children }) {
 		}
 	}, [workspacesClient, accountId, refreshPreference]);
 	const selectWorkspace = useCallback(id => state.status === 'ready'
-		? load(id, true, preference?.revision) : Promise.resolve(false), [load, state.status, preference?.revision]);
+		? load(id, true, preference?.revision).then(Boolean) : Promise.resolve(false), [load, state.status, preference?.revision]);
 	const value = useMemo(() => {
 		const ctx = state.status === 'ready' && active && accountId
 			? { personId: accountId, workspaceId: active.id, role: account?.identity, locale }
@@ -135,8 +136,9 @@ function AccountWorkspaces({ children }) {
 			workspaces: state.workspaces,
 			active,
 			selectWorkspace,
-			retry: () => load(),
+			retry: () => load().then(Boolean),
 			refresh,
+			refreshMemberships,
 			preference,
 			saveAccountSettings,
 			workspaceOptions,
@@ -152,7 +154,7 @@ function AccountWorkspaces({ children }) {
 			presentation: ctx ? presentationForPerson(ctx.role, { ageBand: account.age_band, learningContext: onboardingLearningContext(account) }) : null,
 			workspace: active,
 		};
-	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh, preference, appearance, saveAccountSettings, workspaceOptions, workspacesClient]);
+	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh, refreshMemberships, preference, appearance, saveAccountSettings, workspaceOptions, workspacesClient]);
 	return <ConnectedWorkspaceContext.Provider value={value}>{children}</ConnectedWorkspaceContext.Provider>;
 }
 

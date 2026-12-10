@@ -119,13 +119,18 @@ async function verifyClassroomReconnect(actor, path, { fieldName, initial, value
   await page.screenshot({ path: join(workDir, artifact), animations: 'disabled' });
 
   const target = base + workPath(actor, path);
-  await page.route(target, route => route.fulfill({ status: 503, json: { message: 'Temporary test interruption' } }), { times: 1 });
-  const unavailable = page.waitForResponse(response => response.url() === target && response.status() === 503);
-  await page.context().setOffline(false);
-  await unavailable;
-  await page.getByText('Your classroom changes are paused. Retry to check the saved work.', { exact: true }).waitFor();
-  assert.equal(await readOnly.inputValue(), value);
-  assert.equal((await read(actor, path))[draftKey].revision, before);
+  const failRead = route => route.fulfill({ status: 503, json: { message: 'Temporary test interruption' } });
+  await page.route(target, failRead);
+  try {
+    const unavailable = page.waitForResponse(response => response.url() === target && response.status() === 503);
+    await page.context().setOffline(false);
+    await unavailable;
+    await page.getByText('Your classroom changes are paused. Retry to check the saved work.', { exact: true }).waitFor();
+    assert.equal(await readOnly.inputValue(), value);
+    assert.equal((await read(actor, path))[draftKey].revision, before);
+  } finally {
+    await page.unroute(target, failRead);
+  }
 
   const checking = Promise.withResolvers();
   const release = Promise.withResolvers();
@@ -1327,36 +1332,48 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     { workspaceId, email: professional.email, role: 'MEMBER' }, 201);
   const restored = await request(returningProfessional, professional.uid, invitationBase + '/accept', { token: reissued.token }, 201);
   assert.equal(restored.workspaceId, workspaceId);
+  const preferencesBeforeLeave = await request(returningProfessional, professional.uid, '/api/account/preferences');
+  await request(returningProfessional, professional.uid, '/api/account/preferences', {
+    version: 1, commandId: randomUUID(), expectedRevision: preferencesBeforeLeave.revision, payload: { lastWorkspaceId: workspaceId },
+  }, 200, 'PATCH');
   const membershipPage = '/dashboard/workspaces';
-  assert.match(await serverMarkup(returningProfessional, membershipPage), /Leave Curriculum test school/);
-  const overviewStatuses = [];
-  const observeOverview = response => {
-    if (new URL(response.url()).pathname === '/api/overview/workspaces') {
-      overviewStatuses.push(response.status());
+  const workspaceResponses = [];
+  const observeWorkspace = response => {
+    const path = new URL(response.url()).pathname;
+    if (['/api/overview/workspaces', '/api/account/preferences', '/api/account/workspaces/leave'].includes(path)) {
+      workspaceResponses.push({ path, status: response.status() });
     }
   };
-  returningProfessional.on('response', observeOverview);
+  returningProfessional.on('response', observeWorkspace);
   try {
-    await returningProfessional.goto(base + membershipPage, { waitUntil: 'networkidle' });
+    const document = await returningProfessional.goto(base + membershipPage, { waitUntil: 'domcontentloaded' });
+    assert.equal(document.status(), 200);
+    assert.match(await document.text(), /Leave Curriculum test school/);
+    await returningProfessional.getByRole('button', { name: /Curriculum test school.*Current/ }).waitFor();
     await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
+    const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
+    const [leaveResponse] = await Promise.all([
+      returningProfessional.waitForResponse(response => new URL(response.url()).pathname === '/api/account/workspaces/leave' &&
+        response.request().method() === 'POST'),
+      leave.getByRole('button', { name: 'Leave workspace', exact: true }).click(),
+    ]);
+    assert.equal(leaveResponse.status(), 200);
+    await returningProfessional.getByText('You left Curriculum test school.', { exact: true }).waitFor({ timeout: 10000 });
+    await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).waitFor({ state: 'hidden' });
+    await returningProfessional.getByRole('button', { name: /Personal workspace.*Current/ }).waitFor();
+    const requestId = leaveResponse.headers()['x-request-id'];
+    assert.match(requestId, /^[a-f0-9-]{36}$/);
+    proof.workspaceLeave = { requestId, screenshot: 'active-workspace-leave-confirmed.png' };
+    await returningProfessional.screenshot({ path: join(workDir, proof.workspaceLeave.screenshot), animations: 'disabled' });
   } catch (error) {
-    const visible = await returningProfessional.locator('#main').innerText({ timeout: 3000 }).catch(() => 'Workspace page did not render.');
-    throw new Error('Could not open the confirmed membership. Workspace responses ' + JSON.stringify(overviewStatuses) + '. ' + visible, { cause: error });
+    const visible = await returningProfessional.locator('body').innerText({ timeout: 3000 }).catch(() => 'Workspace page did not render.');
+    throw new Error('Could not confirm leaving the active workspace. Responses ' + JSON.stringify(workspaceResponses) + '. ' + visible.slice(-1600), { cause: error });
   } finally {
-    returningProfessional.off('response', observeOverview);
+    returningProfessional.off('response', observeWorkspace);
   }
-  const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
-  const [leaveResponse] = await Promise.all([
-    returningProfessional.waitForResponse(response => new URL(response.url()).pathname === '/api/account/workspaces/leave' &&
-      response.request().method() === 'POST'),
-    leave.getByRole('button', { name: 'Leave workspace', exact: true }).click(),
-  ]);
-  assert.equal(leaveResponse.status(), 200);
-  await returningProfessional.getByText('You left Curriculum test school.', { exact: true }).waitFor();
-  await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
   assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
-  note('A newly issued code restored only the approved workspace membership. The Professional left through Workspaces and kept access to the personal Learn catalogue.');
+  note('The Professional left their active organization. Workspaces confirmed departure after selecting the personal workspace, which kept its own Learn catalogue.');
   const auditSession = await verifyOrganizationAuditAndSnapshot(admin, audiences[0], { cohortId, cohortName, assignmentId });
   await verifyEarlierSeatRequests(admin, professional, auditSession);
   await read(audiences[0], memberRoute + assignmentQuery, 404);

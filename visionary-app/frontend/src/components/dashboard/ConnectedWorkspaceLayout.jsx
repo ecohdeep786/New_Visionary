@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
@@ -142,6 +142,7 @@ function ConnectedWorkspaceShell() {
   const userName = user?.full_name || user?.email?.split("@")[0] || "Learner";
   const role = user?.identity;
   const location = useLocation();
+  const roomKey = matchPath('/dashboard/workspaces', location.pathname) ? 'workspaces:' + user?.id : active?.id;
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
@@ -169,14 +170,14 @@ function ConnectedWorkspaceShell() {
    * between workspace rooms, keyboard and screen-reader focus lands on the
    * main landmark (unless a dialog owns it). */
   useEffect(() => {
-    if (!active) return;
-    const route = active.id + ':' + location.pathname;
+    if (!active?.id) return;
+    const route = roomKey + ':' + location.pathname;
     const changed = previousRoute.current && previousRoute.current !== route;
     previousRoute.current = route;
     if (!changed) return;
     const frame = requestAnimationFrame(() => { if (!document.querySelector('[role="dialog"][data-state="open"]')) document.getElementById('main')?.focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(frame);
-  }, [location.pathname, active?.id]);
+  }, [location.pathname, active?.id, roomKey]);
   const tier = connected.presentation?.tier || 'higher';
   function shellFor(mainNode) {
     return <ThemeColorProvider accent={preferences.accent}>
@@ -224,7 +225,7 @@ function ConnectedWorkspaceShell() {
   const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    {permitted ? <Outlet key={active.id} /> : <RoleAreaUnavailable />}
+    {permitted ? <Outlet key={roomKey} /> : <RoleAreaUnavailable />}
     {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
 }

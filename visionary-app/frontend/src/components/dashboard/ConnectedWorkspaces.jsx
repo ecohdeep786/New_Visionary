@@ -26,7 +26,7 @@ const inviteErrors = {
 
 export default function ConnectedWorkspaces() {
   const { account: { id: accountId }, serverSession } = useAuth();
-  const { data, active, refresh, selectWorkspace, workspaces: memberships } = useConnectedWorkspace();
+  const { data, active, refresh, refreshMemberships, selectWorkspace, workspaces: memberships } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const navigate = useNavigate();
@@ -153,10 +153,11 @@ export default function ConnectedWorkspaces() {
         if (!current()) return;
         attempt.received = true;
       }
-      const remaining = await workspaces.find(accountId, id);
+      const confirmed = await refreshMemberships();
       if (!current()) return;
+      if (!confirmed) throw new Error('Context readback pending');
+      const remaining = confirmed.find(row => row.id === id);
       if (remaining && (!remaining.membershipRevision || remaining.membershipRevision === revision)) throw new Error('Readback pending');
-      if (!await refresh() || !current()) throw new Error('Context readback pending');
       const listed = await query.refetch();
       if (!current()) return;
       if (!listed.isSuccess) throw new Error('List readback pending');
