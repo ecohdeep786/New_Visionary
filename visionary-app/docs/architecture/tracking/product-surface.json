@@ -9364,6 +9364,7 @@
         "frontend/src/services/classroomWrittenQuestions.ts",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/consentClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
@@ -9389,14 +9390,14 @@
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountPrivacy.jsx:22:9",
-        "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:90",
+        "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:187",
         "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:23:33",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:84:63",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:88:13",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:89:13",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:95:7",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:96:18",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:97:28",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:63:63",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:67:13",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:68:13",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:74:7",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:75:18",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:76:28",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:101:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:7",
@@ -24538,22 +24539,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:90",
+      "id": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:187",
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
       "line": 17,
-      "column": 90,
+      "column": 187,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setAttempt(v => v + 1)}"
+          "expression": "{() => query.refetch()}"
         }
       ],
       "calls": [
-        "setAttempt"
+        "query.refetch"
       ],
-      "disabled": null,
-      "declarationSha256": "b877261f68e3adbb733ca702a95bd1b5e8fc1d7805d46dd841c87e9b38703486",
+      "disabled": "disabled={query.isFetching}",
+      "declarationSha256": "e2ebfc5740469592e46c03c6da9ddb294beee4b72391f7aee741bd07ebe6219b",
       "routeIds": [
         "/dashboard/privacy"
       ],
@@ -31726,9 +31727,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:84:63",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:63:63",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 84,
+      "line": 63,
       "column": 63,
       "tag": "button",
       "events": [
@@ -31757,9 +31758,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:88:13",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:67:13",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 88,
+      "line": 67,
       "column": 13,
       "tag": "button",
       "events": [
@@ -31785,9 +31786,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:89:13",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:68:13",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 89,
+      "line": 68,
       "column": 13,
       "tag": "button",
       "events": [
@@ -31815,9 +31816,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:95:7",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:74:7",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 95,
+      "line": 74,
       "column": 7,
       "tag": "button",
       "events": [
@@ -31846,9 +31847,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:96:18",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:75:18",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 96,
+      "line": 75,
       "column": 18,
       "tag": "button",
       "events": [
@@ -31878,9 +31879,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:97:28",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:76:28",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 97,
+      "line": 76,
       "column": 28,
       "tag": "button",
       "events": [
@@ -70037,7 +70038,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
-      "sourceSha256": "6c5df9b46ad35c16424898943a094ed69208e79e4ec56cea7b12152a0af8dfa6"
+      "sourceSha256": "54d426695c030b67efcc2cdcc8ae8234da0eb7972f2aa218f40c1962f39b0449"
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
@@ -70049,7 +70050,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
-      "sourceSha256": "cb528a934f407014d7c1e67434acf2a1ef3ec75625c72592eb0338c6ff7e9674"
+      "sourceSha256": "2a8898b6e93c9a067a4bb332c1b4307c900da93457aa98900fe4fa3cdf1f2e2e"
     },
     {
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
@@ -70125,7 +70126,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "sourceSha256": "53c31aaab41e63341bee170e5a39ceea8174a9390fa1787716ab0c4ff89b9278"
+      "sourceSha256": "da2a70b06ad0c0456368da6c5bbd77b035bcfd8b6c61fd094ea7b9db1a3b9f8e"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
@@ -70845,7 +70846,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "96ab32e795e4e8fcac50ecb4eacda2bc9f16a7247d58202eed07985214bffa9a"
+      "sourceSha256": "b462742436e8b52c1330d5a93639b4f1c56893273e9dbd7495d53ac300bdb8e0"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -71553,7 +71554,7 @@
     },
     {
       "file": "frontend/src/services/consentClient.js",
-      "sourceSha256": "c5e7e2d63143d46d5718eb003fe27ade3e9cb01a70f121a601bed531ccc4c1a1"
+      "sourceSha256": "8c9261094b6ab847a4820ec1c6e8243a7b609c8bfbe5eedd2b1a12b242c1f69f"
     },
     {
       "file": "frontend/src/services/continuityClient.js",
@@ -71693,7 +71694,7 @@
     },
     {
       "file": "frontend/src/services/privacyPolicyClient.js",
-      "sourceSha256": "44000b05d3b9025c34740883f07b6ccf2573b4474bf9e5cf04bcf94e950285b2"
+      "sourceSha256": "c7b0ca84d4abe286f52733914bcb28947e099601fcd5648afd10260dae5063f2"
     },
     {
       "file": "frontend/src/services/privacyRequestsClient.js",

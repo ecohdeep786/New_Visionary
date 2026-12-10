@@ -23,6 +23,6 @@ export default function AccountPrivacy() {
     </div>
     {(account.account_features?.privacy_exports || account.account_features?.privacy_deletions) &&
       <PrivacyRequests key={account.id} uid={account.id} features={account.account_features} locale={locale} />}
-    <ConnectedConsents accountId={account.id} /><ApprovedPrivacyPolicy accountId={account.id} />
+    <ConnectedConsents key={'consents-' + account.id} accountId={account.id} /><ApprovedPrivacyPolicy accountId={account.id} />
   </div>;
 }

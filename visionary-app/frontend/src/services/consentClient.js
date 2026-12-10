@@ -2,6 +2,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const date = value => typeof value === 'string' && value.length <= 30 && Number.isFinite(Date.parse(value));
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 128;
+export const consentsKey = (uid, cursor = null) => ['account', uid, 'consents', cursor];
 export function createConsentClient({ getAccountId, request = createAuthTransport({ basePath: '/api/account/privacy/consents' }) }) {
   async function call(path, options = {}) {
     const uid = getAccountId();
@@ -11,16 +12,18 @@ export function createConsentClient({ getAccountId, request = createAuthTranspor
     return result;
   }
   return {
-    async list(cursor) {
-      if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 512)) throw Error('Invalid consent page.');
-      const value = await call(cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
+    async list(cursor, signal) {
+      if (cursor != null && (typeof cursor !== 'string' || cursor.length > 512)) throw Error('Invalid consent page.');
+      const value = await call(cursor ? `?cursor=${encodeURIComponent(cursor)}` : '', { signal });
       if (typeof value.available !== 'boolean' || !Array.isArray(value.grants) || value.grants.length > 20 ||
-          !(value.nextCursor === null || typeof value.nextCursor === 'string' && value.nextCursor.length <= 512) ||
+          !(value.nextCursor === null || typeof value.nextCursor === 'string' && value.nextCursor.length > 0 &&
+            value.nextCursor.length <= 512 && value.nextCursor !== cursor) ||
           !value.available && (value.grants.length || value.nextCursor !== null) ||
-          value.grants.some(row => !id(row.id) || !text(row.purpose) || !text(row.consentVersion) ||
+          value.grants.some(row => !id(row?.id) || !text(row.purpose) || !row.purpose.trim() || !text(row.consentVersion) ||
             !(row.resourceId === null || text(row.resourceId)) || !['active', 'pending', 'expired', 'revoked'].includes(row.state) ||
             !date(row.grantedAt) || !(row.expiresAt === null || date(row.expiresAt)) || !(row.revokedAt === null || date(row.revokedAt)) ||
-            (row.state === 'revoked') !== (row.revokedAt !== null))) throw Error('The consent page could not be verified.');
+            (row.state === 'revoked') !== (row.revokedAt !== null)) ||
+          new Set(value.grants.map(row => row.id)).size !== value.grants.length) throw Error('The consent page could not be verified.');
       return value;
     },
     async revoke(grantId) {

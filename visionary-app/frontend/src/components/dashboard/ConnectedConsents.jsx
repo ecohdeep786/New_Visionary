@@ -1,23 +1,11 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { createAuthTransport } from '@/api/firebase/authTransport';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { consentsKey, createConsentClient } from '@/services/consentClient';
 
-const request = createAuthTransport({ basePath: '/api/account/privacy/consents' });
 const states = { active: 'Active', pending: 'Pending', expired: 'Expired', revoked: 'Revoked' };
-
-async function consentRequest(accountId, path, options) {
-  const check = () => {
-    if (firebaseAuth.currentProfile()?.id !== accountId) throw new Error('Account changed.');
-  };
-  check();
-  const value = await request(path, { ...options, accountId, beforeSend: check });
-  check();
-  if (value?.version !== 1 || value.uid !== accountId) throw new Error('The consent response could not be verified.');
-  return value;
-}
 
 export default function ConnectedConsents({ accountId }) {
   const { data } = useConnectedWorkspace();
@@ -29,19 +17,13 @@ export default function ConnectedConsents({ accountId }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const lock = useRef(false);
+  const client = useMemo(() => createConsentClient({
+    getAccountId: () => firebaseAuth.currentProfile()?.id === accountId ? accountId : null,
+  }), [accountId]);
   const query = useQuery({
-    queryKey: ['account', accountId, 'consents', cursor],
-    queryFn: async () => {
-      const value = await consentRequest(accountId, cursor ? '?' + new URLSearchParams({ cursor }) : '');
-      if (typeof value.available !== 'boolean' || !Array.isArray(value.grants) || value.grants.length > 20 ||
-        (!value.available && (value.grants.length || value.nextCursor !== null)) ||
-        (value.nextCursor !== null && (typeof value.nextCursor !== 'string' || !value.nextCursor || value.nextCursor.length > 512 || value.nextCursor === cursor)) ||
-        value.grants.some(row => typeof row?.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(row.id) ||
-          typeof row.purpose !== 'string' || !row.purpose.trim() || !Object.hasOwn(states, row.state)) ||
-        new Set(value.grants.map(row => row.id)).size !== value.grants.length) throw new Error('Invalid consent list.');
-      return value;
-    },
-    retry: false, gcTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: 'always',
+    queryKey: consentsKey(accountId, cursor),
+    queryFn: ({ signal }) => client.list(cursor, signal),
+    retry: false, retryOnMount: false, gcTime: 0, refetchOnMount: false, refetchOnWindowFocus: 'always',
   });
   const page = query.isSuccess ? query.data : null;
 
@@ -51,10 +33,7 @@ export default function ConnectedConsents({ accountId }) {
     setSaving(true);
     setNotice(null);
     try {
-      const result = await consentRequest(accountId, '/revoke', { method: 'POST', body: { grantId: selected } });
-      if (result.id !== selected || typeof result.revokedAt !== 'string' || !Number.isFinite(Date.parse(result.revokedAt))) {
-        throw new Error('Revocation could not be confirmed.');
-      }
+      await client.revoke(selected);
       setSelected(null);
       const latest = await query.refetch({ throwOnError: true });
       const revoked = latest.data?.grants.some(row => row.id === selected && row.state === 'revoked');

@@ -8,6 +8,8 @@ import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { workspaceSettingsKey } from './services/settingsPreferences';
 import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
+import { createConsentClient, consentsKey } from './services/consentClient';
+import { createPrivacyPolicyClient, privacyPolicyKey } from './services/privacyPolicyClient';
 import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './services/seatRequestsClient';
 import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
 import { memberCohortSelection, memberCohortsClient, memberCohortsEnabled, memberCohortsKey } from './services/memberCohortsClient';
@@ -191,8 +193,16 @@ async function learningPage(url, account, workspace, read, preference) {
       addQuery(orgAuditKey(uid, workspaceId, selection), client.audit(selection));
     }
   }
-  if (pathname === '/dashboard/privacy' && (account.account_features?.privacy_exports || account.account_features?.privacy_deletions)) {
-    addQuery(privacyRequestsKey(uid), privacyRequestsClient(uid, currentAccount, read).status());
+  if (pathname === '/dashboard/privacy') {
+    const consentClient = createConsentClient({ getAccountId: currentAccount,
+      request: (path, options) => read('/account/privacy/consents' + path, options) });
+    const policyClient = createPrivacyPolicyClient({ getAccountId: currentAccount,
+      request: (path, options) => read('/account/privacy' + path, options) });
+    addQuery(consentsKey(uid), consentClient.list());
+    addQuery(privacyPolicyKey(uid), policyClient.read());
+    if (account.account_features?.privacy_exports || account.account_features?.privacy_deletions) {
+      addQuery(privacyRequestsKey(uid), privacyRequestsClient(uid, currentAccount, read).status());
+    }
   }
   const organizationNotifications = organizationNotificationMode(account);
   if (organizationNotifications && organizationInboxAccess(workspace)) {

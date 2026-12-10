@@ -36,7 +36,9 @@ import { OrganizationAnalyticsController } from '../organization/organization-an
 import { OrganizationNotificationsController } from '../organization/organization-notifications.controller';
 import { OrganizationExportController } from '../organization/organization-export.controller';
 import { OrganizationController } from '../organization/organization.controller';
+import { ProductConsentController } from '../consent/product-consent.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
+import { PrivacyPolicyController } from '../privacycore/privacy-policy.controller';
 import { productRequestReference } from './product-request-reference';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
@@ -81,7 +83,9 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const guardians = app.get(GuardianController);
   const notifications = app.get(NotificationController);
   const support = app.get(SupportController);
+  const consents = app.get(ProductConsentController);
   const privacy = app.get(PrivacyJobsController);
+  const policy = app.get(PrivacyPolicyController);
   const organization = app.get(OrganizationController);
   const invitations = app.get(ProductInvitationController);
   const seatRequests = app.get(SeatRequestController);
@@ -226,6 +230,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         const organizationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(people|audit)$/.exec(resource.pathname);
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);
+        if (resource.pathname === '/account/privacy/consents') return await consents.list(scoped);
+        if (resource.pathname === '/account/privacy/policy') return await policy.policy(scoped);
         if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped, query.version);
         const reportExportPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/analytics\/exports$/.exec(resource.pathname);
         if (reportExportPath) return await organizationExports.status(scoped, reportExportPath[1], query);

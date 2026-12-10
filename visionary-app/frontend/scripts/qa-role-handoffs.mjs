@@ -1577,6 +1577,40 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   note('Roster removal, assignment withdrawal and approval revocation each closed access on the next authorized read. Member accounts could not open organization administration.');
 }
 
+async function verifyPrivacyDocuments(learner, other) {
+  const purpose = 'Sharing a saved work example';
+  const route = '/dashboard/privacy';
+  const grant = await realm.f.db.consentGrant.create({ data: {
+    uid: learner.uid, purpose, version: 'rehearsal-1', consentVersion: 'rehearsal-1',
+  } });
+  const first = await serverMarkup(learner.page, route, /Sharing a saved work example/);
+  assert.match(first, /Policy reference/);
+  assert.match(first, /Account and device security/);
+  assert.doesNotMatch(first, /Checking your consents|Checking the approved policy/);
+  assert.doesNotMatch(await serverMarkup(other.page, route), /Sharing a saved work example/);
+  await request(other.page, other.uid, '/api/account/privacy/consents/revoke', { grantId: grant.id }, 403);
+  const { page } = learner;
+  await page.goto(base + route, { waitUntil: 'domcontentloaded' });
+  const consents = page.getByRole('region', { name: 'Sharing consents' });
+  const row = consents.getByRole('listitem').filter({ hasText: purpose });
+  await row.getByRole('button', { name: 'Withdraw consent', exact: true }).click();
+  const save = page.waitForResponse(response => new URL(response.url()).pathname === '/api/account/privacy/consents/revoke');
+  await row.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click();
+  const response = await save;
+  assert.equal(response.status(), 200);
+  await consents.getByText('Consent revoked.', { exact: true }).waitFor();
+  const fresh = await signIn(learner.email);
+  const reopened = await serverMarkup(fresh, route, /Sharing a saved work example.*Revoked/);
+  assert.match(reopened, /Policy reference/);
+  assert.ok((await realm.f.db.consentGrant.findUnique({ where: { id: grant.id } })).revokedAt);
+  await fresh.goto(base + route, { waitUntil: 'domcontentloaded' });
+  await fresh.getByText(purpose + ' · Revoked', { exact: true }).waitFor();
+  await fresh.screenshot({ path: join(workDir, 'privacy-consent-restored.png'), animations: 'disabled' });
+  await fresh.context().close();
+  proof.privacy = { requestId: response.headers()['x-request-id'] ?? null, state: 'revoked', screenshot: 'privacy-consent-restored.png' };
+  note('Privacy rendered the approved policy and the owner’s consent in the first document. Only the owner could withdraw the grant, and a fresh sign-in rendered its confirmed revocation.');
+}
+
 try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
     DATA_CAREER_ENABLED: 'true', DATA_GUIDE_ENABLED: 'true',
@@ -1588,7 +1622,7 @@ try {
     DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
-    isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true,
+    isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true, syntheticConsents: true,
     productionDocumentsCommit: commit, releaseGrantReceipt } });
   if (!releaseGrantReceipt) await grantRehearsalAccess(realm.f);
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
@@ -1596,6 +1630,7 @@ try {
   const learner = await account('student', 'Mathematics learner');
   const parent = await account('parent', 'Verified guardian');
   const reviewer = await account('teacher', 'Authorized reviewer', reviewerUid);
+  await verifyPrivacyDocuments(learner, parent);
   await verifyPrivatePreparation(reviewer);
   await verifyTeacherGrowth(reviewer, learner);
   const className = 'Fractions workshop';

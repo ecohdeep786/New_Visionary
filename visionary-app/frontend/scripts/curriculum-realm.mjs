@@ -99,6 +99,15 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   app = await NestFactory.create(FirebaseProductModule, {
     logger: config.releaseGrantReceipt ? ['error'] : false, bodyParser: !config.productionDocumentsCommit,
   });
+  if (config.syntheticConsents) {
+    // Keep emulated identities on the disposable store. The hosted service requires its live realm.
+    const { ProductConsentService } = req('./dist/src/consent/product-consent.service.js');
+    const { WorkspaceRepository } = req('./dist/src/workspaces/workspace.repository.js');
+    const repository = WorkspaceRepository.forConsentRuntime(f.runtime, {
+      role: f.runtimeRole, schema: f.schema, database: new URL(f.config.runtimeUrl).pathname.slice(1),
+    });
+    app.get(ProductConsentService).store = () => repository;
+  }
   if (config.syntheticProjects) {
     // The live connector requires Cloud SQL. This realm uses the same project
     // API and service with its disposable PostgreSQL runtime role.
