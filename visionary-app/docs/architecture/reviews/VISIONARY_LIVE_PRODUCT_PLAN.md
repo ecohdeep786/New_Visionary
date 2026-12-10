@@ -847,3 +847,11 @@ The exact revision repeated three signed-in cold visits per role using the same 
 Each role met the median menu target in the lab. One Student interaction took 288 ms. Activity read p95 was 192 ms, checkpoint p95 was 205 ms, and Home next-action p95 ranged from 112 to 354 ms. Field INP and regional p95 still require hosted evidence.
 
 The repository check passed 998 frontend tests plus lint, both type checks, and both builds. The exact non-root image passed its runtime, asset-encoding, and shutdown checks. Browser evidence is in `artifacts/qa/authenticated-performance/0e7b07165f959ae6ca8076dba9dfb8a6f2061e6e/`, and the image receipt is in `artifacts/qa/product-image/0e7b07165f959ae6ca8076dba9dfb8a6f2061e6e/`. Both existing staging jobs were reachable and reported successful latest executions.
+
+### Stable layout during a lesson save
+
+At 320 px and 390 px, the Student lesson action row previously grew from 48 px to 83 px when the saved confirmation appeared. Application revision `9123f805cb96fa950826ac7401669c7c20caaa0c` reserves space for the localized save labels and confirmation or retry message. The visible controls and live status keep their positions through the operation.
+
+The compiled browser check measured the action container and button before saving, with the request held, after confirmation, and after an interrupted request and retry. All measurements stayed constant at both widths. The same account read revision 2 back through the API in both cases. The in-app preview reopens the Student’s saved Discovery of Cell lesson.
+
+The repository check passed 998 frontend tests, lint, both type checks, and both builds. The exact non-root release image passed its smoke checks. The measurements are in `artifacts/qa/lesson-save-layout/9123f805cb96fa950826ac7401669c7c20caaa0c/`, with the image receipt under `artifacts/qa/product-image/` for that revision. Staging migration and grant approval, hosted role verification, and reviewed Professional curriculum remain release gates.
