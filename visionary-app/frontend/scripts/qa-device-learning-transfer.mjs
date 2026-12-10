@@ -410,6 +410,14 @@ async function recoverConnectedLesson({ uid, workspaceId, sourceWorkspaceId, str
   const archiveId = lostBatch.body.mapping[archive.id];
   assert.notEqual(archiveId, completed.sessionId);
   assert.ok(!/answerIndex|checkPassed|correct|durableRevision/.test(JSON.stringify(lostBatch.sent)));
+  const wire = lostBatch.sent.records.learningUnits.find(lesson => lesson.id === draft.id);
+  for (const [target, source, status] of [
+    [foreign, oldSource, 404], [changed, { ...oldSource, version: '2026-07' }, 409], [newer, oldSource, 409],
+  ]) {
+    await assert.rejects(learning.importDeviceLessons(uid, workspaceId, [{ id: target.sessionId, unit: {
+      ...wire, source, connected: { sessionId: target.sessionId, teachingRevision: target.revision },
+    } }]), error => error.getStatus() === status);
+  }
   assert.equal(await first.evaluate(key => localStorage.getItem(key), snapshotKey), localBefore);
   const original = await api(second, sessionPath(active.sessionId) + '/resume' + scope(workspaceId), uid);
   assert.equal(original.status, 200);
@@ -637,13 +645,14 @@ try {
   const attempt = await api(second, resumePath + '/assessments', uid, { version: 1, commandId: randomUUID(), workspaceId,
     expectedRevision: 0, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed', checkId: question.id, selection: 1 });
   assert.equal(attempt.status, 409);
-  const checkpoint = second.waitForResponse(response => new URL(response.url()).pathname === resumePath + '/checkpoints' &&
-    response.request().method() === 'POST');
   await second.getByRole('radio', { name: 'One third' }).check();
-  await second.getByRole('button', { name: 'Save my place', exact: true }).last().click();
+  const [saved] = await Promise.all([
+    second.waitForResponse(response => new URL(response.url()).pathname === resumePath + '/checkpoints' &&
+      response.request().method() === 'POST'),
+    second.getByRole('button', { name: 'Save my place', exact: true }).last().click(),
+  ]);
+  assert.equal(saved.status(), 200, JSON.stringify((await saved.json()).message));
   await second.getByText('Saved to your account', { exact: true }).waitFor();
-  const saved = await checkpoint;
-  assert.equal(saved.status(), 200);
   expectContinuity({ requestId: saved.headers()['x-request-id'], status: saved.status() },
     'continuity.checkpoint.commit', resumeRoute + '/checkpoints');
   const saveReplay = await api(second, resumePath + '/checkpoints', uid, saved.request().postDataJSON());
@@ -686,6 +695,9 @@ try {
   result.continuityEvents = capturedEvents;
   record('The HTTP responses linked to redacted continuity telemetry for reads, commits, conflicts and replays');
   result.passed = true;
+} catch (failure) {
+  console.error(failure);
+  throw failure;
 } finally {
   if (!result.passed) {
     for (const [page, file] of [[first, 'failure-desktop.png'], [second, 'failure-phone.png']]) {
