@@ -115,7 +115,10 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     ],
     optimizeDeps: {
       entries: ['index.html'],
-      include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-router-dom'],
+      include: [
+        'react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime',
+        'react-router-dom', '@tanstack/react-query',
+      ],
     },
     ssr: {
       noExternal: isSsrBuild ? true : ['react-router', 'react-router-dom'],

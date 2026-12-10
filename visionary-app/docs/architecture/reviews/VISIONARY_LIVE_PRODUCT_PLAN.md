@@ -805,3 +805,27 @@ The workspace check passed 998 frontend tests, both type checks, lint and the cl
 The backend release check in a dedicated disposable database passed 300 tests with 2 conditional skips at revision 654f042ce79bed52cd59df06a7e5a1616a0f55ca. The log includes the older practice fallback and the scoped invitation and privacy fixtures.
 
 The in-app preview connects the Teacher's sample assignment to its reminder on Student Home. Hosted enablement requires the shared staging schema and the scoped SQL grants before setting `DATA_PLAN_DEFERRALS_ENABLED`. The existing staging jobs remain the cloud verification path. [Workspace runtime grants](../../../infrastructure/gcp/plan-deferrals/grants.sql).
+
+### Signed-in Home performance
+
+Application revision `4c6c6bad162bd67afb0aff96a2d3018bea6e7713` follows the master file’s section 10.11 and AC-26. The production server serves precompressed, immutable JavaScript and CSS with separate cache validators for each encoding. The dashboard requests its styles early and uses small Google Sans subsets for Latin text. The original font covers other scripts. The test compared the outlines and advances for all 565 subset glyphs at each weight and verified that Devanagari still loads the full font.
+
+Student Home’s curriculum outline and reading history had been reserving the same Firestore quota concurrently. A slow trace spent 3.10 seconds inside one reservation. The controller now queues each account’s quota reservations within the same process. The reads can still run in parallel after authorization. Tests confirmed another account stays independent and a failed reservation requires the next read to obtain its own quota.
+
+Three cold, signed-in visits per role used the compiled production renderer with disposable PostgreSQL and Firebase. The phone profile used a 412 px viewport, 4× CPU throttling, 1.6 Mbps downstream and 150 ms simulated network latency.
+
+| Role | Baseline median LCP | Candidate median LCP | Longest candidate LCP | Candidate median menu interaction |
+| --- | ---: | ---: | ---: | ---: |
+| Student | 8,548 ms | 1,580 ms | 1,612 ms | 256 ms |
+| Teacher | 5,964 ms | 1,532 ms | 1,568 ms | 248 ms |
+| Parent | 5,816 ms | 1,364 ms | 1,368 ms | 232 ms |
+| Professional | 5,880 ms | 1,416 ms | 1,456 ms | 256 ms |
+| Organization | 5,852 ms | 1,336 ms | 1,496 ms | 224 ms |
+
+All 15 candidate visits met the 2,500 ms LCP target. Maximum CLS was 0.0001. The largest JavaScript chunk was 128,914 bytes gzip. Each Home transferred 564,316 bytes of JavaScript and 54,068 bytes of CSS, down from 2,330,663 and 307,569 bytes respectively. Mobile navigation returned keyboard focus to the trigger after Escape. Its measured interaction latency remains above the 200 ms target.
+
+With 24 local samples per endpoint or role, activity read p95 was 102 ms, checkpoint p95 was 76 ms, and Home next-action p95 ranged from 74 to 163 ms. Regional API latency, field INP, and stability during save-status changes still require release evidence. [Lab and field measurement guidance](https://web.dev/articles/lab-and-field-differences).
+
+The repository check passed 998 frontend tests, lint, both type checks, and both builds. The 27 focused backend tests and exact non-root container smoke passed, including immutable asset negotiation, API and session policy, telemetry, and graceful drain. Raw measurements are in `artifacts/qa/authenticated-performance/4c6c6bad162bd67afb0aff96a2d3018bea6e7713/`. The image receipt is under `artifacts/qa/product-image/` for the same revision.
+
+All five worktree preview listeners were reachable. The live preview now prebundles React Query with React, and the browser confirmed that the Student workspace hydrates and responds to navigation. The Teacher’s published assignment and the Student’s matching reminder remain visible in their signed-in previews.
