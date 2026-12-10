@@ -47,7 +47,10 @@ async function request(page, path, uid, body) {
 
 async function waitForWorkspace(page) {
   for (let attempt = 0; attempt < 48; attempt++) {
-    const identity = await liveIdentity(page);
+    const identity = await liveIdentity(page).catch(error => {
+      if (!String(error.message).includes('Execution context was destroyed')) throw error;
+      return null;
+    });
     if (identity?.personId && identity.workspaceId) return identity;
     await delay(250);
   }
