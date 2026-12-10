@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
 import { profileText } from '@/lib/profileCopy';
 import ConnectedPlanBadge from './ConnectedPlanBadge';
-import { useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
+import { useCareerAction } from '@/hooks/useCareerAction';
+import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useAuth } from '@/lib/AuthContext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { classroomCopy } from '@/lib/classroomCopy';
 import { workspaceSettingsCopy } from '@/lib/workspaceSettingsCopy';
 import SavedSectionNavigation from './SavedSectionNavigation';
+import ClassroomDraftStatus from './ClassroomDraftStatus';
 
 /* The interface languages the product actually ships (FHE-19): the shell's
  * workspace strings exist for exactly these three. The saved account value
@@ -19,6 +24,7 @@ const supportedLanguages = [
   ['Bengali', 'বাংলা — Bengali', 'bn'],
 ];
 const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংলা: 'bn' };
+const emptyNameDraft = { revision: 0, value: null };
 
 export default function ConnectedProfile() {
   const { account, updateUser, checkUserAuth } = useAuth();
@@ -26,6 +32,7 @@ export default function ConnectedProfile() {
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const settingsCopy = workspaceSettingsCopy(locale);
+  const draftCopy = classroomCopy(locale);
   const settingsEnabled = Boolean(preference?.settings);
   const learningAreas = ['student', 'professional'].includes(account.identity);
   const profileSections = [
@@ -34,37 +41,66 @@ export default function ConnectedProfile() {
     ...(learningAreas ? [{ key: 'learning', anchor: 'profile-learning-areas', label: settingsCopy('Learning areas') }] : []),
   ];
   const savedName = account.full_name || '';
-  // Keep the base and edits together so a cross-device refresh cannot silently
-  // rebase a draft. A successful write or explicit reload clears both.
-  const [draft, setDraft] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const nameRevision = account.display_name_revision ?? 0;
+  const savedDraft = account.display_name_draft ?? emptyNameDraft;
+  const readProfile = useCallback(async () => {
+    const latest = await checkUserAuth({ quiet: true, passive: true });
+    if (!latest || latest.id !== account.id) throw Error('Profile readback unavailable.');
+    return latest;
+  }, [account.id, checkUserAuth]);
+  const writeEdit = useCallback((payload, commandId, expectedRevision) => updateUser({
+    display_name_edit: { version: 1, commandId, expectedRevision, payload },
+  }, { expectedUserId: account.id }), [account.id, updateUser]);
+  const readDraft = useCallback(async () => (await readProfile()).display_name_draft ?? emptyNameDraft, [readProfile]);
+  const writeDraft = useCallback(async (value, commandId, revision) =>
+    (await writeEdit({ draft: value }, commandId, revision)).display_name_draft, [writeEdit]);
+  const draft = useClassroomDraft(savedDraft, { read: readDraft, write: writeDraft, followSaved: true });
+  const action = useCareerAction();
+  const restoring = useIsRestoring();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState(null);
-  const lock = useRef(false);
-  const value = draft?.name ?? savedName;
-  const changed = draft && draft.base !== savedName;
+  const value = draft.value?.name ?? savedName;
+  const changed = draft.value && draft.value.baseRevision !== nameRevision;
+  const busy = action.pending || restoring || draft.readOnly;
+  const canApply = !busy && !checking && !changed && !draft.unsettled && draft.phase !== 'conflict' &&
+    draft.saved.revision === savedDraft.revision && Boolean(value.trim()) && value.trim() !== savedName;
+
+  function editName(name) {
+    draft.setValue(current => name === savedName ? null : { baseRevision: current?.baseRevision ?? nameRevision, name });
+    setMessage(null);
+  }
 
   const savedLanguage = account.preferred_language || 'English';
   const savedLanguageSupported = supportedLanguages.some(([stored]) => stored === savedLanguage);
 
   async function refresh() {
     setChecking(true); setMessage(null);
-    const latest = await checkUserAuth({ quiet: true, passive: true });
-    setChecking(false);
-    setMessage(latest ? { text: t('Profile checked against your account.') } : { error: true, text: t('Could not check your profile. Try again when connected.') });
+    try {
+      await readProfile();
+      setMessage({ text: t('Profile checked against your account.') });
+    } catch {
+      setMessage({ error: true, text: t('Could not check your profile. Try again when connected.') });
+    } finally { setChecking(false); }
   }
   async function save(event) {
     event.preventDefault();
-    if (lock.current || checking || changed || !draft || !value.trim() || value.trim() === savedName) return;
-    lock.current = true; setBusy(true); setMessage(null);
-    try {
-      await updateUser({ full_name: value.trim() }, { expectedUserId: account.id, expectedProfileName: draft.base });
-      setDraft(null);
-      setMessage({ text: t('Display name saved to your account.') });
-    } catch (error) {
-      if (error.status === 409) await checkUserAuth({ quiet: true, passive: true });
-      setMessage({ error: true, text: error.status === 409 ? t('Your name changed on another device. Your edits are still here. Review the saved name before trying again.') : t('Could not confirm the save. Your edits are still here.') });
-    } finally { lock.current = false; setBusy(false); }
+    if (!canApply) return;
+    setMessage(null);
+    const revision = draft.saved.revision;
+    await action.run('apply-name:' + revision, async commandId => {
+      try {
+        const receipt = await writeEdit({ apply: true }, commandId, revision);
+        const latest = await readProfile();
+        if (latest.full_name !== value.trim() || latest.display_name_draft?.value !== null ||
+            latest.display_name_draft.revision !== receipt.display_name_draft.revision) {
+          throw Object.assign(Error('The saved profile changed.'), { status: 409 });
+        }
+        setMessage({ text: t('Display name saved to your account.') });
+      } catch (error) {
+        if (error.status === 409) await readProfile().catch(() => {});
+        throw error;
+      }
+    });
   }
   async function changeLanguage(event) {
     /* The registered profile-update contract currently accepts only the
@@ -92,12 +128,19 @@ export default function ConnectedProfile() {
       <form onSubmit={save} className="settings-profile-form">
         <label htmlFor="connected-display-name" className="settings-field-label">{t('Display name')}</label>
         <input id="connected-display-name" className="v-field settings-field" value={value} required maxLength={80} disabled={busy}
-          onChange={event => { setDraft({ base: draft?.base ?? savedName, name: event.target.value }); setMessage(null); }} />
-        {changed && <p role="alert" className="v-notice">{t('The name on your account is now')} <strong>{savedName || 'blank'}</strong>.</p>}
+          onChange={event => editName(event.target.value)} />
+        {changed && <div className="v-notice">
+          <p role="alert">{t('The name on your account is now')} <strong>{savedName || 'blank'}</strong>.</p>
+          {draft.phase !== 'conflict' && <button type="button" className="v-button" disabled={busy || draft.phase === 'retry'}
+            onClick={() => draft.setValue(current => ({ ...current, baseRevision: nameRevision }))}>{draftCopy('Keep my edits')}</button>}
+        </div>}
+        <ClassroomDraftStatus draft={draft} copy={key => profileText(locale, t(draftCopy(key)))} leaveLabel="Leave profile editor?"
+          disabled={busy} statusLabel={draft.value || draft.unsettled ? undefined : ''} />
         <div className="settings-form-actions">
-          <button className="v-button primary" disabled={busy || checking || changed || !value.trim() || value.trim() === savedName}>{busy ? t('Saving…') : t('Save name')}</button>
-          <button type="button" className="v-button" disabled={busy || checking} onClick={refresh}>{checking ? t('Checking…') : t('Refresh profile')}</button>
-          {draft && <button type="button" className="v-button" disabled={busy} onClick={() => { setDraft(null); setMessage(null); }}>{t('Discard edits')}</button>}
+          <button className="v-button primary" disabled={!canApply}>{action.pending ? t('Saving…') : t('Save name')}</button>
+          <button type="button" className="v-button" disabled={action.pending || restoring || checking} onClick={refresh}>{checking ? t('Checking…') : t('Refresh profile')}</button>
+          {draft.value && <button type="button" className="v-button" disabled={busy || ['conflict', 'retry'].includes(draft.phase)}
+            onClick={() => { draft.setValue(null); setMessage(null); }}>{t('Discard edits')}</button>}
         </div>
         {!settingsEnabled && <fieldset className="settings-language">
           <legend className="settings-field-label">{t('Interface language')}</legend>
@@ -110,6 +153,7 @@ export default function ConnectedProfile() {
           <p id="connected-interface-language-note" className="v-muted settings-field-note">{t('The interface follows the language you chose during setup. English, Hindi and Bengali interfaces are available; switching here is coming soon. Your learning-language preference and your sources are separate choices.')}</p>
         </fieldset>}
         {message && <p className={message.error ? 'v-notice v-error settings-form-message' : 'v-notice settings-form-message'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+        {action.notice && !message && <p className="v-notice v-error settings-form-message" role="alert">{t(action.notice)}</p>}
       </form>
     </section>
     {settingsEnabled && <section className="settings-group" id="profile-interface-language">

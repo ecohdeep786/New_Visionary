@@ -17,11 +17,12 @@ test('Profile uses the connected account grammar without hiding saved details', 
 });
 
 test('Profile keeps server writes, conflicts and recovery intact', () => {
-  assert.match(profile, /updateUser\(\{ full_name: value.trim\(\) \}/);
-  assert.match(profile, /expectedUserId: account.id, expectedProfileName: draft.base/);
-  assert.match(profile, /error.status === 409/);
+  assert.match(profile, /useClassroomDraft\(savedDraft/);
+  assert.match(profile, /display_name_edit: \{ version: 1, commandId, expectedRevision, payload \}/);
+  assert.match(profile, /expectedUserId: account.id/);
+  assert.match(profile, /draft.value.baseRevision !== nameRevision/);
   assert.match(profile, /checkUserAuth\(\{ quiet: true, passive: true \}\)/);
-  assert.match(profile, /setDraft\(null\)/);
+  assert.match(profile, /draft.setValue\(null\)/);
   assert.match(profile, /Discard edits/);
 });
 

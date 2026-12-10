@@ -30,7 +30,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'auth/firebase-product/firebase-product.module.ts', 'auth/firebase-product/request-authority.ts',
   'auth/firebase-product/firebase-product.service.ts', 'auth/firebase-product/account-storage.ts',
   'auth/firebase-product/session-policy.ts', 'auth/firebase-product/identity-admission.ts',
-  'auth/firebase-product/profile.ts', 'auth/firebase-product/onboarding-draft.ts',
+  'auth/firebase-product/profile.ts', 'auth/firebase-product/onboarding-draft.ts', 'auth/firebase-product/display-name-draft.ts',
   'admission/admission.repository.ts', 'admission/admission.contract.ts', 'admission/student-admission.service.ts',
   'admission/admission-access.ts', 'platform/production-readiness.ts',
   'continuity/activity.contract.ts', 'continuity/activity.service.ts',

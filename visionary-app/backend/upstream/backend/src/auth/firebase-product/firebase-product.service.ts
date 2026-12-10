@@ -4,6 +4,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { FirebaseAdminService } from '../firebase/firebase-admin.service';
 import { onboardingProfile, publicProfile } from './profile';
+import { displayNameChanged, displayNameCommand, displayNameDraftView, type DisplayNameDraft } from './display-name-draft';
 import { draftProjection, onboardingChanged, onboardingDraftCommand, onboardingFinishRevision, StoredOnboardingDraft } from './onboarding-draft';
 import { freeBillingAccount } from '../../billing/billing-account';
 import { ACCOUNT_STORAGE_VERSION, LEGACY_BILLING_ACCOUNTS, billingDocument, deviceDocument, deviceRecord, eventDocument, identitySnapshot } from './account-storage';
@@ -28,6 +29,11 @@ function admittedProfile(data: Record<string, any>, state?: { status: string; cl
   const identity = data.onboarding?.status === 'complete' ? data.profile?.identity : data.onboarding?.draft?.value?.data?.identity;
   return state?.status === 'admitted' && (state.classification === 'adult' || identity === 'student');
 }
+function displayNameFields(account: Record<string, any>, name: string) {
+  const full_name = name.trim();
+  return { full_name, profile: { ...account.profile, full_name },
+    displayNameRevision: (account.displayNameRevision ?? 0) + (full_name === (account.full_name || '') ? 0 : 1) };
+}
 const assertAccountUid = (uid: unknown) => {
   if (typeof uid !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid) || /^__.*__$/.test(uid)) throw new UnauthorizedException('This identity needs a supported account identifier.');
 };
@@ -48,6 +54,8 @@ export class FirebaseProductService implements OnModuleDestroy {
     catch { /* An unavailable review configuration grants no reviewer controls. */ }
     const draft = data.onboarding?.status !== 'complete' && data.onboarding?.draft;
     return { ...publicProfile(uid, data), ...(draft ? { onboarding_draft: draftProjection(draft) } : {}),
+      ...(data.onboarding?.status === 'complete' ? { display_name_revision: data.displayNameRevision ?? 0,
+        display_name_draft: displayNameDraftView(data.displayNameDraft) } : {}),
       auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
       account_features: {
         admission: this.admission?.enabled() === true,
@@ -422,6 +430,37 @@ export class FirebaseProductService implements OnModuleDestroy {
       return this.accountProfile(uid, account);
     });
   }
+  async saveDisplayNameEdit(uid: string, input: unknown, expectedSessionVersion: number) {
+    const { commandId, expectedRevision, fingerprint, payload } = displayNameCommand(input);
+    return this.database(async () => {
+      const ref = this.db().collection('visionary_accounts').doc(uid);
+      return this.db().runTransaction(async tx => {
+        const current = (await tx.get(ref)).data();
+        if (accountSessionPolicy(current).version !== expectedSessionVersion) throw new UnauthorizedException('Your session ended. Sign in again.');
+        if (current?.onboarding?.status !== 'complete') throw new ConflictException('Complete setup before editing your profile.');
+        const saved: DisplayNameDraft | undefined = current.displayNameDraft;
+        if (saved?.lastCommand === commandId) {
+          if (saved.fingerprint !== fingerprint) throw displayNameChanged();
+          return this.profile(uid, current);
+        }
+        if ((saved?.revision ?? 0) !== expectedRevision) throw displayNameChanged();
+        const nameRevision = current.displayNameRevision ?? 0;
+        const updated: Record<string, any> = { ...current, version: (current.version || 0) + 1 };
+        let value: DisplayNameDraft['value'] = null;
+        if ('apply' in payload) {
+          const selected = saved?.value;
+          if (!selected || selected.baseRevision !== nameRevision || selected.name.trim().length === 0) throw displayNameChanged();
+          Object.assign(updated, displayNameFields(current, selected.name));
+        } else {
+          value = payload.draft;
+          if (value && value.baseRevision > nameRevision) throw displayNameChanged();
+        }
+        updated.displayNameDraft = { revision: expectedRevision + 1, value, lastCommand: commandId, fingerprint };
+        tx.set(ref, updated);
+        return this.profile(uid, updated);
+      });
+    });
+  }
   async updateProfile(uid: string, input: any, expectedSessionVersion?: number) {
     if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['full_name', 'preferences', 'expectedProfileName', 'expectedThemeColor'].includes(k))) throw new BadRequestException('Only display name and account accent may be edited here.');
     if (input.full_name !== undefined && (typeof input.full_name !== 'string' || !input.full_name.trim() || input.full_name.trim().length > 80)) throw new BadRequestException('Enter a name of 1 to 80 characters.');
@@ -436,7 +475,7 @@ export class FirebaseProductService implements OnModuleDestroy {
         if (input.expectedProfileName !== undefined && (current.full_name || '') !== input.expectedProfileName) throw new ConflictException('Your display name changed. Load the saved name and retry.');
         if (input.expectedThemeColor !== undefined && (current.preferences?.theme_color || 'blue') !== input.expectedThemeColor) throw new ConflictException('Your account accent changed. Load the saved color and retry.');
         const updated: Record<string, any> = { ...current, version: (current.version || 0) + 1 };
-        if (input.full_name !== undefined) { updated.full_name = input.full_name.trim(); updated.profile = { ...current.profile, full_name: updated.full_name }; }
+        if (input.full_name !== undefined) Object.assign(updated, displayNameFields(current, input.full_name));
         if (theme) updated.preferences = { ...current.preferences, theme_color: theme };
         tx.set(ref, updated); return this.profile(uid, updated);
       });

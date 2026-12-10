@@ -202,6 +202,51 @@ async function verifySupport(teacher, second, outsider) {
   note('Support restored the unsent reply in a fresh document. After the response dropped and the composer cleared, retry confirmed the original message and preserved the newer unsent draft.');
 }
 
+async function verifyProfile(teacher, outsider) {
+  const profileRoute = '/dashboard/profile';
+  const profileApi = '/api/auth/profile';
+  const { page } = teacher;
+  const name = 'Continuity teacher draft';
+  await page.goto(base + profileRoute, { waitUntil: 'domcontentloaded' });
+  const stage = await posted(page, profileApi, () => page.locator('#connected-display-name').fill(name), 'PATCH');
+  assert.equal(stage.body.full_name, 'Continuity teacher');
+  assert.equal(stage.body.display_name_draft.value.name, name);
+  await page.locator('.settings-profile-form').getByText('Saved to your account', { exact: true }).waitFor();
+
+  const fresh = await signIn(teacher, mac);
+  assert.match(await document(fresh.page, profileRoute), /id="connected-display-name"[^>]*value="Continuity teacher draft"/);
+  assert.doesNotMatch(await document(outsider.page, profileRoute), /Continuity teacher draft/);
+  await request(teacher, profileApi, {
+    display_name_edit: { ...stage.command.display_name_edit, payload: { draft: null } },
+  }, { method: 'PATCH', status: 409 });
+  await fresh.page.goto(base + profileRoute, { waitUntil: 'domcontentloaded' });
+  const saveName = fresh.page.getByRole('button', { name: 'Save name', exact: true });
+  let interrupted;
+  await fresh.page.route('**/api/auth/profile', async route => {
+    interrupted = route.request().postDataJSON();
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    assert.equal((await response.json()).display_name_draft.value, null);
+    await route.abort();
+  });
+  await saveName.click();
+  await fresh.page.getByRole('alert').getByText('The change could not be confirmed. Try again.', { exact: true }).waitFor();
+  await fresh.page.unroute('**/api/auth/profile');
+  const applied = await posted(fresh.page, profileApi, () => saveName.click(), 'PATCH');
+  assert.deepEqual(applied.command, interrupted);
+  assert.equal(applied.body.full_name, name);
+  assert.equal(applied.body.display_name_revision, 1);
+  assert.equal(applied.body.display_name_draft.revision, stage.body.display_name_draft.revision + 1);
+  assert.equal(applied.body.display_name_draft.value, null);
+  await fresh.page.getByText('Display name saved to your account.', { exact: true }).waitFor();
+  assert.deepEqual(fresh.hydrationErrors, []);
+  proof.profile = { stageRevision: stage.body.display_name_draft.revision, finalRevision: applied.body.display_name_draft.revision,
+    nameRevision: applied.body.display_name_revision, replayRequestId: applied.requestId };
+  await fresh.page.screenshot({ path: join(workDir, 'profile-name-confirmed.png'), animations: 'disabled' });
+  await fresh.page.context().close();
+  note('The Profile draft opened in the first document of a fresh sign-in. The other account could not see it. A lost apply response replayed the same command and kept one approved name revision.');
+}
+
 async function verifySettings(teacher, alternate) {
   const { page } = teacher;
   const firstPaint = await document(page, settings);
@@ -262,6 +307,7 @@ try {
   ] });
   const second = await verifyNotification(teacher, learner, alternate);
   await verifySupport(teacher, second, learner);
+  await verifyProfile(teacher, learner);
   await verifySettings(teacher, alternate);
   assert.deepEqual(teacher.hydrationErrors, []);
   assert.deepEqual(second.hydrationErrors, []);

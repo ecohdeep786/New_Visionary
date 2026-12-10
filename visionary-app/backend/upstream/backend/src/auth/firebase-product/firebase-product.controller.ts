@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
 import { FirebaseProductService } from './firebase-product.service';
+import { hasDisplayNameEdit } from './display-name-draft';
 import { ProductInvitationService } from '../../invitations/product-invitation.service';
 import { ProductRequestAuthority } from './request-authority';
 import { PersonalWorkspaceService } from '../../workspaces/personal-workspace.service';
@@ -89,8 +90,17 @@ export class FirebaseProductController extends ProductRequestAuthority {
     return this.service.completeOnboarding(uid, body, authSessionVersion,
       this.personal && (student => this.personal.provision(uid, { commandId: 'onboarding-v1', payload: { source: 'onboarding' } }, student)));
   }
-  @Patch('profile') async profile(@Req() req: Request, @Body() body: unknown) {
-    this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.updateProfile(uid, body, authSessionVersion);
+  @Patch('profile')
+  @Header('Cache-Control', 'no-store')
+  async profile(@Req() req: Request, @Body() body: unknown) {
+    this.csrf(req);
+    const { uid, authSessionVersion } = await this.commandAccount(req);
+    if (hasDisplayNameEdit(body)) {
+      await this.service.rateLimit('profile-draft', uid, 60);
+      return this.service.saveDisplayNameEdit(uid, body, authSessionVersion);
+    }
+    await this.service.rateLimit('profile', uid, 20);
+    return this.service.updateProfile(uid, body, authSessionVersion);
   }
   @Post('onboarding/introduction') async introduction(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.completeIntroduction(uid, body, authSessionVersion);

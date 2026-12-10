@@ -520,6 +520,46 @@ test('atomic rate budget and profile optimistic conflicts reject repeat abuse/ov
   await assert.rejects(service.updateProfile('fixture-adult', { onboarding_complete: true }), e => e.getStatus() === 400);
 });
 
+test('display-name drafts are private, versioned and applied once with the reviewed name revision', async () => {
+  const { service, rows, identity } = fixture();
+  const { uid } = identity;
+  const edit = (expectedRevision, payload) => ({
+    display_name_edit: { version: 1, commandId: randomUUID(), expectedRevision, payload },
+  });
+  const conflict = error => error.getStatus() === 409;
+  await service.signIn('fixture-token', metadata);
+  const initial = edit(0, { draft: { name: '  A changed name  ', baseRevision: 0 } });
+  await assert.rejects(service.saveDisplayNameEdit(uid, initial, 0), conflict);
+  await service.completeOnboarding(uid, setup);
+
+  const staged = await service.saveDisplayNameEdit(uid, initial, 0);
+  assert.equal(staged.full_name, setup.full_name);
+  assert.deepEqual(staged.display_name_draft, { revision: 1, value: initial.display_name_edit.payload.draft });
+  assert.deepEqual((await service.me(uid)).display_name_draft, staged.display_name_draft);
+  assert.deepEqual(await service.saveDisplayNameEdit(uid, initial, 0), staged);
+  const tampered = structuredClone(initial);
+  tampered.display_name_edit.payload.draft.name = 'Different payload';
+  await assert.rejects(service.saveDisplayNameEdit(uid, tampered, 0), conflict);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(0, { draft: null }), 0), conflict);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(1, { apply: true }), 1), error => error.getStatus() === 401);
+  await assert.rejects(service.saveDisplayNameEdit(uid, { ...edit(1, { apply: true }), full_name: 'Bypass' }, 0), error => error.getStatus() === 400);
+
+  // Earlier clients can still save the name. A draft against the earlier
+  // revision remains reviewable, including when the approved name returns.
+  await service.updateProfile(uid, { full_name: 'Updated elsewhere' }, 0);
+  await service.updateProfile(uid, { full_name: setup.full_name }, 0);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(1, { apply: true }), 0), conflict);
+  const rebased = await service.saveDisplayNameEdit(uid, edit(1, { draft: { name: '  A changed name  ', baseRevision: 2 } }), 0);
+  assert.equal(rebased.display_name_draft.revision, 2);
+  const apply = edit(2, { apply: true });
+  const [saved, replay] = await Promise.all([service.saveDisplayNameEdit(uid, apply, 0), service.saveDisplayNameEdit(uid, apply, 0)]);
+  assert.deepEqual(saved, replay);
+  assert.equal(saved.full_name, 'A changed name');
+  assert.equal(saved.display_name_revision, 3);
+  assert.deepEqual(saved.display_name_draft, { revision: 3, value: null });
+  assert.equal(rows.get('visionary_accounts/' + uid).profile.full_name, saved.full_name);
+});
+
 test('HTTP boundary requires exact origin and CSRF, and issues HttpOnly bound cookies', async () => {
   const { Module } = req('@nestjs/common'), { NestFactory } = req('@nestjs/core');
   const cookieParser = req('cookie-parser');

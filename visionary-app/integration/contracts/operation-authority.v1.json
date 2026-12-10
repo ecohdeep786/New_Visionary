@@ -4470,7 +4470,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "9424830a21f7e118d0dbf6ed7951853125b317a9bad8afe3abf864849b44fa35"
+      "sha256Lf": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -4634,7 +4634,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "c0822988b231b924d56dbaf469998f5ab3370cc87a176a4ce3e3c721c9967c05"
+      "sha256Lf": "b91474e0836bb58f65bcafe1eb1656b4b8f3e33c70f9e5914ee272382e22822d"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4655,6 +4655,10 @@
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts",
       "sha256Lf": "2b48b518b3eb36f7ecfb6f925c25d98025fadafcce55e65f97d849f91cfca46d"
+    },
+    {
+      "file": "backend/upstream/backend/src/auth/firebase-product/display-name-draft.ts",
+      "sha256Lf": "6c161568e1147f14be61dfc0b11cb9a152c07d1631bbe3906ee93313cd4123f4"
     },
     {
       "file": "backend/upstream/backend/src/admission/admission.repository.ts",
