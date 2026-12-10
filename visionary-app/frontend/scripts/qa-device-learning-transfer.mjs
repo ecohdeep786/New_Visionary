@@ -232,6 +232,113 @@ async function recoverSavedBuild({ uid, workspaceId, sourceWorkspaceId, foreignW
   record('Saved Build recovery verified 31 earlier texts across two history pages, server-rendered history and retry without replacing a newer account save');
 }
 
+async function recoverCompletedLesson({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated }) {
+  const { LearningService } = backendFixture.req('./dist/src/learning/learning.service.js');
+  const learning = realm.app.get(LearningService);
+  const period = { from: '2026-11-18', to: '2026-11-30' };
+  const existingCounts = await learning.captureGuardianCounts(uid, workspaceId, period, new Date());
+  const question = { id: 'fraction-equivalence', prompt: 'Which model shows one half of the whole?',
+    options: ['One quarter', 'Two equal quarters', 'Three equal quarters'], answerIndex: 1, explanation: 'Earlier answer key' };
+  const archived = { id: randomUUID(), conceptId: 'mathematics:fraction-models', title: 'Completed fraction models',
+    locale: 'en', stage: 'completed', updatedAt: '2026-11-23T08:30:00.000Z', practiceRound: 2,
+    difficulty: 2, checkPassed: true, practicePassed: true, artifactId: 'private-build-on-device',
+    explanation: 'Both shapes use the same size whole.', question, answer: { index: 1, correct: true, id: 'earlier-choice' },
+    attempts: [{ id: 'earlier-choice', question, kind: 'practice', at: '2026-11-22T08:15:00.000Z', selectedIndex: 1, correct: true, locale: 'en' }] };
+  const linked = { ...archived, id: randomUUID(), title: 'Earlier lesson with a durable session', durableSessionId: randomUUID() };
+  const foreign = { ...archived, id: randomUUID(), title: 'Another learner’s earlier lesson' };
+  await first.goto(realm.base + '/dashboard/settings');
+  const original = await first.evaluate(({ key, owner, neighbor, archived, linked, foreign }) => {
+    const snapshot = JSON.parse(localStorage.getItem(key));
+    snapshot.spaces[owner].units.push(archived, linked);
+    snapshot.spaces[neighbor].units.push(foreign);
+    const bytes = JSON.stringify(snapshot);
+    localStorage.setItem(key, bytes);
+    return bytes;
+  }, { key: snapshotKey, owner: sourceWorkspaceId, neighbor: foreignWorkspaceId, archived, linked, foreign });
+  const panel = first.getByRole('region', { name: transferHeading });
+  await panel.getByRole('button', { name: reviewAction }).click();
+  const reviewedLessons = panel.getByRole('list', { name: 'Earlier lessons' });
+  await reviewedLessons.getByText(archived.title, { exact: true }).waitFor();
+  await reviewedLessons.getByText('Earlier completed lesson', { exact: true }).waitFor();
+  assert.equal(await reviewedLessons.getByRole('listitem').count(), 1);
+  assert.equal(await panel.getByText(foreign.title, { exact: true }).count(), 0);
+  const posted = first.waitForResponse(response => response.url().endsWith('/batches') && response.request().method() === 'POST');
+  let appliedReceipt;
+  await first.route('**' + migrationPrefix + '/*/commit', async route => {
+    const response = await route.fetch();
+    appliedReceipt = { status: response.status(), body: await response.json() };
+    await route.abort('failed');
+  }, { times: 1 });
+  await panel.getByRole('button', { name: 'Move reviewed records' }).click();
+  const response = await posted;
+  const transfer = await response.json();
+  assert.equal(response.status(), 200, JSON.stringify(transfer.message));
+  await panel.getByRole('alert').filter({ hasText: /interrupted/ }).waitFor();
+  assert.equal(appliedReceipt?.status, 200, JSON.stringify(appliedReceipt?.body?.message));
+  assert.equal(await first.evaluate(key => localStorage.getItem(key), snapshotKey), original);
+  const sent = response.request().postDataJSON().records.learningUnits;
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].id, archived.id);
+  assert.ok(!JSON.stringify(sent).match(/answerIndex|correct|artifactId|earlier-choice|durableSessionId/));
+  const id = transfer.mapping[archived.id];
+  const sessionPath = '/api/account/learning/sessions/' + id;
+  const lessonPath = '/dashboard/learn?' + new URLSearchParams({ session: id });
+  const resume = await api(second, sessionPath + '/resume' + scope(workspaceId), uid);
+  assert.equal(resume.status, 200);
+  const { session, imported } = resume.body;
+  assert.equal(session.status, 'completed');
+  assert.equal(resume.body.effectiveStep, 'review');
+  assert.equal(imported.savedAt, archived.updatedAt);
+  assert.equal(imported.earlierAttempts[0].question.options[1], question.options[1]);
+  assert.equal(imported.earlierAttempts[0].selection, 1);
+  assert.equal(resume.body.lastAssessment, undefined);
+  assert.equal((await api(isolated, sessionPath + '/resume' + scope(stranger.workspaceId), stranger.personId)).status, 404);
+  const pins = { workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion };
+  assert.equal((await api(second, sessionPath + '/resume/checkpoints', uid, {
+    version: 1, commandId: randomUUID(), ...pins, expectedRevision: resume.body.resume.revision,
+    expectedTeachingRevision: session.revision, step: 'review', position: { anchor: 'lesson-view', offset: 0 },
+  })).status, 409);
+  assert.equal((await api(second, sessionPath + '/cancel', uid, {
+    version: 1, commandId: randomUUID(), ...pins, expectedRevision: session.revision,
+  })).status, 409);
+  assert.deepEqual(await learning.captureGuardianCounts(uid, workspaceId, period, new Date()), existingCounts);
+  assert.notEqual((await learning.latestResume(uid, workspaceId)).active?.session.sessionId, id);
+
+  await panel.getByRole('button', { name: 'Try again' }).click();
+  await panel.getByText('Moved one lesson to your account.', { exact: true }).waitFor();
+  await panel.getByRole('button', { name: reviewAction }).click();
+  const saved = await first.evaluate(key => JSON.parse(localStorage.getItem(key)), snapshotKey);
+  assert.deepEqual(saved.spaces[sourceWorkspaceId].earlierCompletedLessons, [archived]);
+  assert.ok(saved.spaces[sourceWorkspaceId].units.some(row => row.id === linked.id));
+  assert.ok(saved.spaces[foreignWorkspaceId].units.some(row => row.id === foreign.id));
+  assert.equal(await panel.getByText(archived.title, { exact: true }).count(), 0);
+  const download = first.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Download earlier lesson backup' }).click();
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  assert.deepEqual(backup.earlierCompletedLessons, [archived]);
+  assert.ok(!JSON.stringify(backup).includes(foreign.title));
+
+  const historyPath = '/dashboard/learn?view=history';
+  const server = 'http://127.0.0.1:' + realm.apiPort;
+  const historyDoc = await second.request.get(server + historyPath, { headers: { Accept: 'text/html' } });
+  assert.equal(historyDoc.status(), 200);
+  const historyHtml = (await historyDoc.text()).split('id="visionary-server-state"')[0];
+  assert.ok(historyHtml.includes('Earlier completed lesson') && historyHtml.includes(archived.title));
+  const lessonDoc = await second.request.get(server + lessonPath, { headers: { Accept: 'text/html' } });
+  assert.equal(lessonDoc.status(), 200);
+  assert.match(lessonDoc.headers()['cache-control'], /no-store/);
+  const lessonHtml = (await lessonDoc.text()).split('id="visionary-server-state"')[0];
+  for (const content of [imported.title, archived.explanation, question.prompt, question.options[1]]) assert.ok(lessonHtml.includes(content));
+  await second.goto(realm.base + historyPath);
+  await second.getByRole('link', { name: archived.title, exact: true }).click();
+  await second.getByRole('heading', { name: archived.title }).waitFor();
+  assert.equal(await second.getByRole('button', { name: 'Save my place', exact: true }).count(), 0);
+  await capture(second, 'earlier-completed-lesson.png');
+  result.completedLesson = { status: session.status, earlierAttempts: imported.earlierAttempts.length,
+    initialHistory: true, archiveRequestId: lessonDoc.headers()['x-request-id'] };
+  record('A completed device lesson restored separately from active work and guardian counts. A lost receipt kept the source. Retry archived the reviewed record once and left an owned backup.');
+}
+
 try {
   process.env.DATA_LOCAL_MIGRATION_ENABLED = 'true';
   process.env.DATA_CONTINUITY_ENABLED = 'true';
@@ -349,7 +456,7 @@ try {
   const completion = first.waitForResponse(response => new URL(response.url()).pathname === migrationBase + '/commit' &&
     response.request().method() === 'POST');
   await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();
-  await restoredPanel.getByText('Moved 6 lesson drafts to your account.', { exact: true }).waitFor();
+  await restoredPanel.getByText('Moved 6 lessons to your account.', { exact: true }).waitFor();
   const committed = await completion;
   assert.equal(committed.status(), 200);
   expectContinuity({ requestId: committed.headers()['x-request-id'], status: committed.status() },
@@ -439,6 +546,7 @@ try {
   expectContinuity(activityRead, 'continuity.activity.read', '/api/workspaces/:workspaceId/activities/:activityId');
 
   await recoverSavedBuild({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated });
+  await recoverCompletedLesson({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated });
 
   await realm.f.db.workspaceMembership.update({ where: { uid_workspaceId: { uid, workspaceId } }, data: { role: 'MEMBER' } });
   assert.equal((await api(first, statusPath, uid)).status, 404);

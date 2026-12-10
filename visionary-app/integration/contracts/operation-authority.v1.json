@@ -4750,7 +4750,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "28158adc7ba3fccf79eb4ae375eda9bb1ed324879bd59ad03bc652748ada7882"
+      "sha256Lf": "2d1c7cc85a0a454b3e3feed94d181ecab43bfef0943cab4798bc23acb2965b75"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4786,7 +4786,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "799deaa83c916d680c9544f49d5fd9352a4b4b13d853626b8920d85db963dd98"
+      "sha256Lf": "3bfb77fc27a3fe44254d68a7cdb01fb0a08508ecb6d091acf8866a8d9d634cff"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
@@ -5142,7 +5142,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "57d46f09997bee1b37e54a3165e03828376b6102b5e06a70e990ad1f15378eaa"
+      "sha256Lf": "438bf7423500eb8c3134ed4d15e308a89fc61d7cd9c9445d0ef67585dc19842f"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -5442,7 +5442,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "28158adc7ba3fccf79eb4ae375eda9bb1ed324879bd59ad03bc652748ada7882"
+      "sha256Lf": "2d1c7cc85a0a454b3e3feed94d181ecab43bfef0943cab4798bc23acb2965b75"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",

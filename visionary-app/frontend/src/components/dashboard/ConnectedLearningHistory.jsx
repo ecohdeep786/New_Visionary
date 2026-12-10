@@ -5,6 +5,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createLearningClosure, listRecentLearning } from '@/services/connectedLearning';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductAction from '@/components/ui/ProductAction';
@@ -97,6 +98,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
   }
 
   const formatter = new Intl.DateTimeFormat(locale === 'en' ? undefined : locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const archiveDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const Heading = embedded ? 'h2' : 'h1';
   return <ProductPanel aria-labelledby="saved-learning-heading" className="v-saved-learning" lang={locale}>
     <Heading id="saved-learning-heading" ref={headingFocus} tabIndex={-1} className="text-2xl font-semibold">{t('Saved learning')}</Heading>
@@ -117,7 +119,10 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
         {item.title
           ? <Link className="v-action-link font-medium break-words" to={'/dashboard/learn?' + new URLSearchParams({ session: item.id })}>{item.title}</Link>
           : <p className="font-medium break-words">{item.concept}</p>}
-        <p className="mt-1 text-sm v-muted">{item.archivedExample ? t('Earlier example') : item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
+        <p className="mt-1 text-sm v-muted">{item.status === 'completed' ? deviceTransferCopy(locale, 'Earlier completed lesson')
+          : item.archivedExample ? t('Earlier example') : item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>
+          {(item.status === 'completed' ? archiveDate : formatter).format(new Date(item.updatedAt))}
+        </time></p>
         {item.status === 'active' && confirmation?.id !== item.id &&
           <ProductAction className="mt-3" busy={working}
             ref={node => { if (node) closeTriggers.current.set(item.id, node); else closeTriggers.current.delete(item.id); }}

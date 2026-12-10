@@ -44,12 +44,13 @@ export default function AccountLearning({ practice = false }) {
 
   const resumeSession = practice ? null : params.get('session');
   const selectedTopic = params.get('node');
+  const history = !practice && !resumeSession && params.get('view') === 'history';
   const student = role === 'student';
   const personal = active?.isPersonal && active.role === 'OWNER';
   const personalCurriculum = personal && (student || role === 'professional');
   const title = copy(practice ? 'Your next practice' : 'Learn');
   const icon = practice ? Target : BookOpen;
-  if ((student || practice || resumeSession) && !personal) {
+  if ((student || practice || resumeSession || history) && !personal) {
     return <div className="v-page" lang={locale}>
       <WorkspaceIntro title={title} icon={icon} />
       <PersonalLearningWorkspace locale={locale} />
@@ -60,7 +61,8 @@ export default function AccountLearning({ practice = false }) {
   if (practice) content = <><ConnectedPracticeQueue locale={locale} /><ConnectedPracticeTracks locale={locale} /></>;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
-  } else if (personalCurriculum) content = <>
+  } else if (history) content = <ConnectedLearningHistory accountId={account.id} embedded />;
+  else if (personalCurriculum) content = <>
     {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
       accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
     <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />
@@ -73,9 +75,9 @@ export default function AccountLearning({ practice = false }) {
   </ProductPanel>;
 
   return <div className="v-page v-learn-page" lang={locale}>
-    <WorkspaceIntro title={title} description={!practice && student && !resumeSession ? copy('Your curriculum, subject by subject.') : undefined} icon={icon} />
+    <WorkspaceIntro title={title} description={!practice && student && !resumeSession && !history ? copy('Your curriculum, subject by subject.') : undefined} icon={icon} />
     {content}
-    {personal && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
+    {personal && !history && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
       {!practice && hasEarlierCurriculum && <ProductAction to={curriculumDraftLink()}>
         {deviceTransferCopy(locale, 'Earlier curriculum drafts')}
       </ProductAction>}

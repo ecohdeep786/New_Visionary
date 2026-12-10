@@ -271,7 +271,7 @@ async function learningPage(url, account, workspace, read, preference) {
       addVoice('lesson-' + sessionId, lesson, value => value.publishedLesson && value.session.status === 'active');
     }
   }
-  if (home || (learn && !sessionId && curriculumLearner)) {
+  if (home || (learn && !sessionId && curriculumLearner && searchParams.get('view') !== 'history')) {
     const node = learn ? searchParams.get('node') : null;
     const outline = node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId);
     add('personal-curriculum', [node || 'root'], outline);

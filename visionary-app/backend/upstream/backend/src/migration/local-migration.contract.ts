@@ -134,24 +134,40 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
   return { commandId: id(value.commandId, learningId), sourceDigest, ...mapping, batches };
 }
 
+function migrationLessonQuestion(input: unknown) {
+  const question = fields(input, ['id', 'prompt', 'options']);
+  if (!Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8) throw invalid();
+  return { id: id(question.id), prompt: text(question.prompt, 512),
+    options: (question.options as unknown[]).map(option => text(option, 240)) };
+}
+
 export function migrationUnit(input: unknown) {
   const value = fields(input, ['id', 'conceptId', 'title', 'stage', 'locale', 'updatedAt', 'practiceRound'],
-    ['explanation', 'source', 'question', 'selection', 'representation']);
+    ['explanation', 'source', 'question', 'selection', 'representation', 'earlierAttempts']);
+  const stage = enumValue(value.stage, stages);
   const source = value.source === undefined ? undefined : fields(value.source, ['provider', 'sourceId', 'version']);
-  const question = value.question === undefined ? undefined : fields(value.question, ['id', 'prompt', 'options']);
-  if (question && (!Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8)) throw invalid();
-  const savedQuestion = question && { id: id(question.id), prompt: text(question.prompt, 512),
-    options: (question.options as unknown[]).map(option => text(option, 240)) };
+  const savedQuestion = value.question === undefined ? undefined : migrationLessonQuestion(value.question);
   if (value.selection !== undefined && !savedQuestion) throw invalid();
   const selection = savedQuestion && value.selection !== undefined ? integer(value.selection, 0, savedQuestion.options.length - 1) : undefined;
   const representation = lessonRepresentation(value.representation);
-  return { id: id(value.id), conceptId: id(value.conceptId), title: text(value.title, 160),
-    stage: enumValue(value.stage, stages), locale: enumValue(value.locale, locales), updatedAt: timestamp(value.updatedAt),
+  const attempts = value.earlierAttempts;
+  if (attempts !== undefined && (stage !== 'completed' || !Array.isArray(attempts) || !attempts.length || attempts.length > 100)) throw invalid();
+  const earlierAttempts = (attempts as unknown[] | undefined)?.map(input => {
+    const row = fields(input, ['kind', 'at', 'question', 'selection'], ['locale']);
+    const question = migrationLessonQuestion(row.question);
+    return { kind: enumValue(row.kind, ['check', 'practice'] as const), at: timestamp(row.at), question,
+      selection: integer(row.selection, 0, question.options.length - 1),
+      ...(row.locale === undefined ? {} : { locale: enumValue(row.locale, locales) }) };
+  });
+  const unit = { id: id(value.id), conceptId: id(value.conceptId), title: text(value.title, 160),
+    stage, locale: enumValue(value.locale, locales), updatedAt: timestamp(value.updatedAt),
     practiceRound: integer(value.practiceRound, 0, 99),
     ...(value.explanation === undefined ? {} : { explanation: text(value.explanation, 1800) }),
     ...(source === undefined ? {} : { source: { provider: text(source.provider, 160), sourceId: text(source.sourceId, 256), version: text(source.version, 160) } }),
     ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
-    ...(representation ? { representation } : {}) };
+    ...(representation ? { representation } : {}), ...(earlierAttempts && { earlierAttempts }) };
+  if (stage === 'completed' && Buffer.byteLength(JSON.stringify([unit]), 'utf8') > 16_000) throw invalid();
+  return unit;
 }
 
 function projectDocument(input: unknown, requireTitle = false) {

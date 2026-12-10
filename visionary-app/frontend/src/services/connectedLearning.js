@@ -117,7 +117,8 @@ export async function listRecentLearning(uid, { workspaceId, after, signal, curr
     if (!row || typeof row.sessionId !== 'string' || !uuid.test(row.sessionId) || seen.has(row.sessionId) || !validTime(row.updatedAt) ||
         typeof row.concept !== 'string' || !row.concept.trim() || row.concept.length > 256 ||
         (row.title !== undefined && (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 240)) ||
-        !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
+        !['active', 'cancelled', 'completed'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
+        row.status === 'completed' && (row.concept !== 'device-transfer:' + row.sessionId || !row.title || row.phase !== 'explain') ||
         (row.archivedExample !== undefined && row.archivedExample !== true)) throw invalid();
     const cursor = row.updatedAt + '~' + row.sessionId;
     if (previous && cursor >= previous) throw invalid();
@@ -141,7 +142,7 @@ export async function listSavedLearning(uid, { after, workspaceId, request = req
       new Set(page.items.map(item => item?.sessionId)).size !== page.items.length ||
       page.items.some(item => item?.uid !== uid || item.workspaceId !== workspaceId || !uuid.test(item.sessionId) ||
         typeof item.concept?.conceptId !== 'string' || !item.concept.conceptId ||
-        !['active', 'cancelled'].includes(item.status) || !Number.isFinite(Date.parse(item.updatedAt)))) {
+        !['active', 'cancelled', 'completed'].includes(item.status) || !Number.isFinite(Date.parse(item.updatedAt)))) {
     throw Error('The server returned an invalid learning history.');
   }
   return { nextCursor: page.nextCursor, items: page.items.map(item => ({
@@ -185,7 +186,7 @@ export function createLearningClosure(getAccountId, request = requestLearning) {
       const value = await call(uid, pathFor(id));
       const reference = text => typeof text === 'string' && text.length > 0 && text.length <= 256;
       if (value?.version !== 1 || value.uid !== uid || value.sessionId !== id ||
-        !['active', 'cancelled'].includes(value.status) || !Number.isSafeInteger(value.revision) || value.revision < 0 ||
+        !['active', 'cancelled', 'completed'].includes(value.status) || !Number.isSafeInteger(value.revision) || value.revision < 0 ||
         !reference(value.workspaceId) || !reference(value.concept?.sourceVersion) || !reference(value.concept?.criteriaVersion)) {
         throw new Error('The current learning session could not be confirmed.');
       }

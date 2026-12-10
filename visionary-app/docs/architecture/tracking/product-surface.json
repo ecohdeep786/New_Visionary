@@ -5854,14 +5854,14 @@
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:94:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:112:20",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:9",
@@ -5869,23 +5869,23 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:139:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:141:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:624:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:638:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:644:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:656:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:660:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:662:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:674:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:676:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:687:51",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:689:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:698:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:703:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:730:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:732:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:736:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:742:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:659:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:673:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:679:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:691:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:695:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:697:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:709:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:711:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:722:51",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:724:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:733:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:738:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:765:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:767:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:771:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:777:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:38:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:45:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:62:65",
@@ -6409,14 +6409,14 @@
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:94:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:112:20",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:9",
@@ -6424,23 +6424,23 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:139:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:141:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:624:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:638:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:644:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:656:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:660:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:662:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:674:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:676:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:687:51",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:689:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:698:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:703:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:730:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:732:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:736:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:742:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:659:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:673:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:679:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:691:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:695:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:697:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:709:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:711:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:722:51",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:724:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:733:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:738:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:765:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:767:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:771:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:777:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:38:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:45:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:62:65",
@@ -6766,14 +6766,14 @@
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:43:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:88:9",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx:94:37",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:94:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:112:20",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:9",
@@ -6781,23 +6781,23 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:139:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:141:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:624:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:638:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:644:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:656:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:660:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:662:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:674:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:676:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:687:51",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:689:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:698:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:703:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:730:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:732:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:736:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:742:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:659:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:673:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:679:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:691:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:695:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:697:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:709:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:711:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:722:51",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:724:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:733:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:738:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:765:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:767:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:771:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:777:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:38:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:45:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:62:65",
@@ -8671,21 +8671,22 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:416:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:446:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:607:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:608:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:609:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:612:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:615:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:618:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:621:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:624:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:625:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:628:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:631:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:634:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:637:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:428:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:458:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:622:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:623:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:624:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:627:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:630:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:633:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:636:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:639:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:642:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:643:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:646:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:649:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:652:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:655:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13754,21 +13755,22 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:416:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:446:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:607:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:608:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:609:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:612:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:615:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:618:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:621:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:624:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:625:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:628:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:631:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:634:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:637:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:428:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:458:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:622:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:623:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:624:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:627:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:630:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:633:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:636:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:639:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:642:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:643:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:646:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:649:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:652:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:655:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13978,6 +13980,7 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -14167,14 +14170,14 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:25:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:37:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:82:47",
@@ -14366,6 +14369,7 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -14555,14 +14559,14 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:25:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:37:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:82:47",
@@ -14754,6 +14758,7 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -14946,14 +14951,14 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:25:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:37:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:82:47",
@@ -19263,9 +19268,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:416:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:428:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 416,
+      "line": 428,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19307,9 +19312,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:446:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:458:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 446,
+      "line": 458,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19349,9 +19354,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:607:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:622:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 607,
+      "line": 622,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19391,9 +19396,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:608:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:623:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 608,
+      "line": 623,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19433,9 +19438,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:609:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:624:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 609,
+      "line": 624,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19475,9 +19480,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:612:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:627:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 612,
+      "line": 627,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19517,9 +19522,51 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:615:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:630:38",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 615,
+      "line": 630,
+      "column": 38,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadLessonBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "413a468c52cef4c7211f16557ccecffbfc5e5105c0d7f0942b79764f91189afd",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
+        "POST /api/account/migration/local/stage-profile/classroom-preview",
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:633:76",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 633,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19559,9 +19606,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:618:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:636:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 618,
+      "line": 636,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19601,9 +19648,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:621:60",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:639:60",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 621,
+      "line": 639,
       "column": 60,
       "tag": "ProductAction",
       "events": [
@@ -19643,9 +19690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:624:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:642:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 624,
+      "line": 642,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19685,9 +19732,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:625:75",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:643:75",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 625,
+      "line": 643,
       "column": 75,
       "tag": "ProductAction",
       "events": [
@@ -19727,9 +19774,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:628:42",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:646:42",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 628,
+      "line": 646,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -19769,9 +19816,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:631:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:649:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 631,
+      "line": 649,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19811,9 +19858,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:634:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:652:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 634,
+      "line": 652,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19853,9 +19900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:637:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:655:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 637,
+      "line": 655,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -32065,9 +32112,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:107:7",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 105,
+      "line": 107,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -32096,9 +32143,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:19",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 106,
+      "line": 108,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -32133,9 +32180,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:111:17",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 109,
+      "line": 111,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -32171,9 +32218,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:118:13",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:13",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 118,
+      "line": 120,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -32201,9 +32248,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:122:11",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:11",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 122,
+      "line": 127,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -32240,9 +32287,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:133:13",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 128,
+      "line": 133,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -32275,9 +32322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:13",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 129,
+      "line": 134,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -32312,9 +32359,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:139:48",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 134,
+      "line": 139,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -32600,9 +32647,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 345,
+      "line": 378,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -32634,9 +32681,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:624:48",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:659:48",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 624,
+      "line": 659,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -32668,9 +32715,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:638:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:673:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 638,
+      "line": 673,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -32704,9 +32751,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:644:30",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:679:30",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 644,
+      "line": 679,
       "column": 30,
       "tag": "LiveVoiceControls",
       "events": [
@@ -32740,9 +32787,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:656:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:691:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 656,
+      "line": 691,
       "column": 11,
       "tag": "input",
       "events": [
@@ -32776,9 +32823,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:660:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:695:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 660,
+      "line": 695,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -32812,9 +32859,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:662:36",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:697:36",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 662,
+      "line": 697,
       "column": 36,
       "tag": "LessonPractice",
       "events": [
@@ -32853,9 +32900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:674:15",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:709:15",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 674,
+      "line": 709,
       "column": 15,
       "tag": "details",
       "events": [
@@ -32889,9 +32936,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:676:15",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:711:15",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 676,
+      "line": 711,
       "column": 15,
       "tag": "summary",
       "events": [],
@@ -32918,9 +32965,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:687:51",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:722:51",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 687,
+      "line": 722,
       "column": 51,
       "tag": "details",
       "events": [
@@ -32954,9 +33001,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:689:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:724:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 689,
+      "line": 724,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -32983,9 +33030,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:698:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:733:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 698,
+      "line": 733,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -33020,9 +33067,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:703:34",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:738:34",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 703,
+      "line": 738,
       "column": 34,
       "tag": "LearningRepresentation",
       "events": [
@@ -33057,9 +33104,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:730:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:765:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 730,
+      "line": 765,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -33093,9 +33140,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:732:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:767:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 732,
+      "line": 767,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -33129,9 +33176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:736:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:771:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 736,
+      "line": 771,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -33165,9 +33212,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:742:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:777:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 742,
+      "line": 777,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -70093,7 +70140,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "c35f28ee4c7471b3c8b070f33e6bd8a043e7190ee00a65d9de43f9327f889571"
+      "sourceSha256": "1b754fe61e61866cb7ccef44b119f7f4706d251eca5bbefb80fcc3afa4777086"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -70221,11 +70268,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "sourceSha256": "81d31858c72c905cf460a7be7a3b1052086243c0714f771153968509bd255ef0"
+      "sourceSha256": "143a9e2c380f5551552dd6808bd7b81ff7fd4a10aa656e71d5711692d7ac7f4c"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "abcfc3c545fd3e98e3caa78d4a0e3d82a545ba4cb001a40f9fa91c8dec0c90d5"
+      "sourceSha256": "070ff9f7e4151e7ddfa0df9128d0d0095a79f5065505958b666e0e080add4d48"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
@@ -70933,7 +70980,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "9e45fe35d93e62b0c77161bf5ebc550421185c3bbba1b7042b37e74b1d147de8"
+      "sourceSha256": "6efa8d2f6e7f5c19992f4411b66a35924ec9793711886d3594a445bafc04becf"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -71137,7 +71184,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "9a3d6b8de33d8ae1f1dca5caee8234583d4fe4da1dae8e60932329b7e0c83bc1"
+      "sourceSha256": "3ba642eff6b6f9a7829ecad0d5d49101b017acc1000f468d7000b40fcb29bdc1"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -71417,7 +71464,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "9c769bcee989677f7beae6b9e19decd6ddb093a04e2ec2559619c09d46e4967c"
+      "sourceSha256": "31add085fd4ee13c7e8beefdda26aa8d2215fd1195e1490e3ec7260fedea2e57"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -71629,7 +71676,7 @@
     },
     {
       "file": "frontend/src/services/connectedLearning.js",
-      "sourceSha256": "6bbc7a6515efd54cd21d5c9eee03b2d93ea69295e8978ec96fcef5256d8af313"
+      "sourceSha256": "cfe30b5f429bbab2ee5775b797e9b9758d00db29221b9c4e504e3e3573aaac6d"
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
@@ -71681,11 +71728,11 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "4ae8c0ca73730cd3cc9944f7e1ad20b96f89a00bffc60372dc98332b95728906"
+      "sourceSha256": "a17dc5d85f3de8ca60c5ff2f0d6f51a70ab5838b5444a7d7df4eb4f698599dd6"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
-      "sourceSha256": "86f036e7316d8b9b3a8329cc5cf4395b5ed8f0daaca97139574dd8b07c0093bb"
+      "sourceSha256": "07966e2b9d4fd1a129a136cc6860a1311448f0d32e460b10d18a20c40947aacf"
     },
     {
       "file": "frontend/src/services/legacyCurriculumDrafts.ts",
@@ -71721,11 +71768,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "348285743e80276711f913d849d19c1a12e0c3beb71dc41bdd310b08bf865a44"
+      "sourceSha256": "23d3cf161325472b6a70a46106d3a9f11a3b09fff1417fd24fabf6f9f89ecca3"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "ec118954fde66fd0f6e50277cdccd951cc94b4ba3befecf263297f12b648a36f"
+      "sourceSha256": "19f7839be5bf9e3587c4e9243110068b6756db758e902e5c370515e991fd9380"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -76064,11 +76111,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 269,
-    "controlDeclarations": 1433,
-    "routeReachableDeclarations": 1383,
+    "controlDeclarations": 1434,
+    "routeReachableDeclarations": 1384,
     "controlFiles": 205,
     "states": {
-      "connected": 1304,
+      "connected": 1305,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 53

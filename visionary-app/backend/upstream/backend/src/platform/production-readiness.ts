@@ -18,7 +18,7 @@ import { institutionReviewers, invitationPrivacy } from '../invitations/product-
 import { verifyInvitationAccess } from '../invitations/invitation-access';
 import { verifyGuardianAccess } from '../guardian/guardian.database';
 import { verifyPlanDeferralAccess } from '../continuity/plan-deferrals.service';
-import { guardianLearningQueries } from '../learning/learning.service';
+import { guardianLearningQueries, learningHistoryStatuses } from '../learning/learning.service';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
 import type { Prisma } from '@prisma/client';
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
@@ -376,7 +376,7 @@ export async function checkPublishedCurriculum(tx: Prisma.TransactionClient, req
 async function checkLearningIndexes(db: Firestore) {
   const scope = db.collection('visionary_operational_checks/readiness/learningSessions').where('workspaceId', '==', 'readiness');
   const active = scope.where('status', '==', 'active');
-  const queries = [scope.where('status', 'in', ['active', 'cancelled']), active,
+  const queries = [scope.where('status', 'in', learningHistoryStatuses), active,
     active.where('loop.phase', 'in', ['explain', 'check']), active.where('practiceActive', '==', true)];
   const checks = await Promise.allSettled(queries.map(query => query.orderBy('updatedAt', 'desc')
     .orderBy(FieldPath.documentId(), 'desc').limit(1).get()));

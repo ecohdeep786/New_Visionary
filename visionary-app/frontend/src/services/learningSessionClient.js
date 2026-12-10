@@ -13,7 +13,7 @@ function learningReceipt(value, uid) {
   if (!value || value.version !== 1 || value.uid !== uid || typeof value.sessionId !== 'string' || !id.test(value.sessionId) ||
     typeof value.workspaceId !== 'string' || !value.workspaceId ||
     !value.concept || typeof value.concept.sourceVersion !== 'string' || !value.concept.sourceVersion ||
-    typeof value.concept.criteriaVersion !== 'string' || !value.concept.criteriaVersion || !['active', 'cancelled'].includes(value.status) ||
+    typeof value.concept.criteriaVersion !== 'string' || !value.concept.criteriaVersion || !['active', 'cancelled', 'completed'].includes(value.status) ||
     !phases.includes(value.phase) || !Number.isSafeInteger(value.revision) || value.revision < 0 ||
     !Number.isSafeInteger(value.failedChecks) || !Number.isSafeInteger(value.maxFailedChecks) ||
     value.maxFailedChecks < 1 || value.maxFailedChecks > 3 || value.failedChecks > value.maxFailedChecks ||

@@ -186,7 +186,8 @@ type TransferPlan = NonNullable<Awaited<ReturnType<typeof prepareDeviceTransfer>
 type Transport = (path: string, options: { accountId: string; method?: 'POST'; body?: unknown; signal?: AbortSignal;
  beforeSend: () => void }) => Promise<unknown>;
 type ReadLesson = (id: string, signal?: AbortSignal) => Promise<{
- imported?: { fingerprint: string; title: string };
+ session?: { status: string };
+ imported?: { fingerprint: string; title: string; stage?: string };
  resume?: { revision: number } | null;
 }>;
 type ProjectDocument = { title: string; body: string; milestones: boolean[]; status: string };
@@ -642,6 +643,7 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
          const restored = await readers.lesson(targetId(lesson.id, uuid), signal);
          guard();
          if (restored.imported?.fingerprint !== plan.fingerprints.get(lesson.id) || restored.imported?.title !== lesson.title ||
+             lesson.stage === 'completed' && (restored.session?.status !== 'completed' || restored.imported?.stage !== 'completed') ||
              !restored.resume || restored.resume.revision < 1) throw unconfirmed();
        }));
      } else if (batch.kind === 'guideConversations') {

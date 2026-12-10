@@ -9,7 +9,7 @@ import { currentDeviceClassworkReview, currentDeviceClassworkStudyReview, curren
   currentDevicePlanDeferralReview, currentDevicePreparationReview, currentDeviceSeatReview, currentDeviceStageReview, currentDeviceTeacherReview, exportEarlierDeviceClasswork, exportEarlierDeviceClassworkStudies,
   currentDeviceMentorReview, exportEarlierMentorHistory, removeConfirmedMentorRecords, reviewDeviceMentorHistory,
   currentDeviceCurriculumReview, exportEarlierCurriculumBackup, removeConfirmedCurriculumDrafts, reviewDeviceCurriculumDrafts,
-  exportDeviceStageBackup, exportEarlierDeviceGuide, exportEarlierDeviceProjects, exportEarlierPreparationDrafts, exportEarlierSeatRequests, exportEarlierTeacherReviews,
+  exportDeviceStageBackup, exportEarlierDeviceGuide, exportEarlierDeviceLessons, exportEarlierDeviceProjects, exportEarlierPreparationDrafts, exportEarlierSeatRequests, exportEarlierTeacherReviews,
   removeConfirmedDeviceClasswork, removeConfirmedDeviceClassworkStudies, removeConfirmedDeviceGuide,
   removeConfirmedDeviceLessons, removeConfirmedDeviceProjects, reviewDeviceClasswork, reviewDeviceClassworkStudies,
   removeConfirmedDeviceSeatRequests, removeConfirmedTeacherReviews, reviewDeviceGuide, reviewDeviceLessons, reviewDeviceProjects,
@@ -194,6 +194,16 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
     }
   }
 
+  function downloadLessonBackup() {
+    if (!review?.source || busy || currentAccount() !== accountId) return;
+    try {
+      const archive = exportEarlierDeviceLessons(review.source);
+      downloadText('visionary-earlier-lessons.json', JSON.stringify(archive, null, 2), 'application/json');
+    } catch {
+      setNotice('Review this device again before downloading.');
+    }
+  }
+
   function downloadClassworkBackup() {
     if (!review?.classworkSource?.classworkBytes || busy || currentAccount() !== accountId) return;
     try {
@@ -357,6 +367,8 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   }
 
   const plan = review?.plan;
+  const completedLessons = plan?.lessons.some(lesson => lesson.stage === 'completed');
+  const hasLessonBackup = review?.source?.learningBytes && (completedLessons || review.source.blocked || review.source.earlierCompleted);
   const projectCopies = plan?.projects ?? [];
   const hasProjectBackup = Boolean(review?.projectSource &&
     (review.projectSource.artifacts.length || Object.keys(review.projectSource.editors).length));
@@ -389,7 +401,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   const includesRecords = guideCopies.length > 0 || classworkCopies.length > 0 || studyCopies.length > 0 ||
     reviewCopies.length > 0 || seatCopies.length > 0 || preparationCopies.length > 0 ||
     deferralCount > 0 || stageCount > 0 || mentorCount > 0 || curriculumCount > 0 ||
-    projectCopies.some(project => project.history !== undefined);
+    projectCopies.some(project => project.history !== undefined) || completedLessons;
   const recordLabel = includesRecords ? 'Move reviewed records' : projectCopies.length ? 'Move reviewed drafts' : 'Move reviewed lessons';
   return <ProductPanel id="settings-device-transfer" aria-labelledby="device-transfer-title">
     <h2 id="device-transfer-title" className="text-lg font-medium">{t(role === 'organization' ? 'Move earlier seat requests' : role === 'teacher' ? (preparationCapable ? 'Move earlier teaching drafts' : 'Move earlier review drafts') : recordsCapable ? 'Move saved work from this device'
@@ -425,7 +437,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       </p>}
       {!copied && transfer?.status === 'in_progress' && <p className="mt-3 v-muted">{t('A transfer was started. Review this device to continue.')}</p>}
       {confirmed?.lessons > 0 && <p className="mt-3" role="status">{t(confirmed.lessons === 1
-        ? 'Moved one lesson draft to your account.' : 'Moved {count} lesson drafts to your account.', { count: confirmed.lessons })}</p>}
+        ? 'Moved one lesson to your account.' : 'Moved {count} lessons to your account.', { count: confirmed.lessons })}</p>}
       {confirmed?.projects > 0 && <p className="mt-3" role="status">{t(confirmed.projects === 1
         ? 'Moved one Build project to your account.' : 'Moved {count} Build projects to your account.', { count: confirmed.projects })}</p>}
       {confirmed?.conversations > 0 && <p className="mt-3" role="status">{t(confirmed.conversations === 1
@@ -445,7 +457,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       <div className="mt-4 flex flex-wrap gap-3">
         <ProductAction busy={busy} onClick={inspect}>{t(recordsCapable ? 'Review device records'
           : projectCapable ? 'Review device drafts' : 'Review device lessons')}</ProductAction>
-        {confirmed?.lessons > 0 && <ProductAction to="/dashboard/learn">{common('Back to Learn')}</ProductAction>}
+        {confirmed?.lessons > 0 && <ProductAction to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>}
         {confirmed?.projects > 0 && <ProductAction to={copied?.copiedProjects.length === 1
           ? '/dashboard/build?artifact=' + encodeURIComponent(copied.copiedProjects[0]) : '/dashboard/build'}>
           {t(copied?.copiedProjects.length === 1 ? 'Open the copied project' : 'Open Build')}
@@ -484,8 +496,11 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         <p className="mt-2 v-muted">{t(includesRecords
           ? 'Your account confirms the transfer before the reviewed device copies are cleared.'
           : 'The moved drafts are removed from this device after your account confirms the transfer.')}</p>
-        {plan.lessons.length > 0 && <ol aria-label={t('Lesson drafts')} className="mt-2 list-decimal space-y-1 pl-6">
-          {plan.lessons.map(lesson => <li key={lesson.id} className="break-words" lang={lesson.locale}>{lesson.title}</li>)}
+        {plan.lessons.length > 0 && <ol aria-label={t(completedLessons ? 'Earlier lessons' : 'Lesson drafts')} className="mt-2 list-decimal space-y-1 pl-6">
+          {plan.lessons.map(lesson => <li key={lesson.id} className="break-words">
+            <span lang={lesson.locale}>{lesson.title}</span>
+            {lesson.stage === 'completed' && <p className="text-sm v-muted">{t('Earlier completed lesson')}</p>}
+          </li>)}
         </ol>}
         {projectCopies.length > 0 && <ul aria-label={t('Build projects')} className="mt-3 space-y-2">
           {projectCopies.map(project => <li key={project.id} className="grid gap-1 break-words rounded-xl border border-[var(--v-border)] p-3">
@@ -611,6 +626,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         </ProductAction>}
         {hasProjectBackup && <ProductAction disabled={busy} onClick={downloadProjectBackup}>
           {t('Download earlier Build backup')}
+        </ProductAction>}
+        {Boolean(hasLessonBackup) && <ProductAction disabled={busy} onClick={downloadLessonBackup}>
+          {t('Download earlier lesson backup')}
         </ProductAction>}
         {classworkBlocked > 0 && review.classworkSource?.classworkBytes && <ProductAction disabled={busy} onClick={downloadClassworkBackup}>
           {t('Download classwork draft backup')}

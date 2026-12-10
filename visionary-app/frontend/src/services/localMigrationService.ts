@@ -33,6 +33,28 @@ const boundedText = (value: unknown, length: number): value is string => typeof 
 const boundedInteger = (value: unknown, min: number, max: number): value is number =>
  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
+function reviewLessonQuestion(question: unknown) {
+ if (!object(question) || typeof question.id !== 'string' || !legacyReference.test(question.id) ||
+     !boundedText(question.prompt, 512) || !Array.isArray(question.options) || question.options.length < 2 ||
+     question.options.length > 8 || !question.options.every(option => boundedText(option, 240))) return null;
+ return { id: question.id, prompt: question.prompt, options: question.options as string[] };
+}
+
+function reviewEarlierLessonAttempts(raw: unknown) {
+ if (raw === undefined) return [];
+ if (!Array.isArray(raw) || raw.length > 100) return null;
+ const attempts = [];
+ for (const value of raw) {
+   if (!object(value) || (value.kind !== 'check' && value.kind !== 'practice') || !savedDate(value.at)) return null;
+   const question = reviewLessonQuestion(value.question);
+   if (!question || !boundedInteger(value.selectedIndex, 0, question.options.length - 1) ||
+       value.locale !== undefined && !legacyLocales.includes(value.locale as typeof legacyLocales[number])) return null;
+   attempts.push({ kind: value.kind, at: value.at, question, selection: value.selectedIndex,
+     ...(value.locale === undefined ? {} : { locale: value.locale }) });
+ }
+ return attempts;
+}
+
 function reviewLesson(value: unknown) {
  if (!object(value)) return null;
  const { id, conceptId, title, locale, stage, updatedAt, practiceRound, explanation } = value;
@@ -42,20 +64,22 @@ function reviewLesson(value: unknown) {
      typeof updatedAt !== 'string' || updatedAt.length !== 24 || !Number.isFinite(Date.parse(updatedAt)) ||
      new Date(updatedAt).toISOString() !== updatedAt || !boundedInteger(practiceRound, 0, 99) ||
      explanation !== undefined && !boundedText(explanation, 1800)) return null;
- // Preserve the original for reconciliation if it contains submitted work,
- // a separate reference or an in-flight command.
- if (value.answer || value.checkPassed || value.practicePassed || value.pending || value.response || value.classId || value.artifactId ||
-     value.conversationId || Object.keys(value).some(key => key.startsWith('durable')) ||
-     (value.attempts !== undefined && (!Array.isArray(value.attempts) || value.attempts.length > 0))) return null;
+ const historical = stage === 'completed';
+ // Classroom links and existing durable sessions require their owning records.
+ if (value.pending || value.classId || Object.keys(value).some(key => key.startsWith('durable'))) return null;
+ if (!historical && (value.answer || value.checkPassed || value.practicePassed || value.response || value.artifactId ||
+     value.conversationId || value.attempts !== undefined && (!Array.isArray(value.attempts) || value.attempts.length > 0))) return null;
+ const earlierAttempts = historical ? reviewEarlierLessonAttempts(value.attempts) : [];
+ if (!earlierAttempts) return null;
  const question = value.question;
- if (question !== undefined && (!object(question) || typeof question.id !== 'string' || !legacyReference.test(question.id) ||
-     !boundedText(question.prompt, 512) || !Array.isArray(question.options) || question.options.length < 2 ||
-     question.options.length > 8 || !question.options.every(option => boundedText(option, 240)))) return null;
- const savedQuestion = object(question) ? { id: question.id as string, prompt: question.prompt as string, options: question.options as string[] } : undefined;
+ const savedQuestion = question === undefined ? null : reviewLessonQuestion(question);
+ if (question !== undefined && !savedQuestion) return null;
  const answer = value.answerDraft;
  if (answer !== undefined && (!savedQuestion || !object(answer) || answer.round !== practiceRound ||
      answer.questionVersion !== JSON.stringify(question) || !boundedInteger(answer.index, 0, savedQuestion.options.length - 1))) return null;
- const selection = object(answer) ? answer.index as number : undefined;
+ const priorChoice = historical && savedQuestion && object(value.answer) && boundedInteger(value.answer.index, 0, savedQuestion.options.length - 1)
+   ? value.answer.index : undefined;
+ const selection = object(answer) ? answer.index as number : priorChoice;
  const view = value.representation;
  if (view !== undefined && (!object(view) || !['model', 'text'].includes(view.mode as string) || !boundedInteger(view.size, 1, 8) ||
      !boundedInteger(view.rotation, 0, 360) || view.point !== undefined && !boundedInteger(view.point, 0, 16))) return null;
@@ -66,10 +90,11 @@ function reviewLesson(value: unknown) {
  if (context !== undefined && (!object(provenance) || !boundedText(provenance.provider, 160) || !boundedText(provenance.sourceId, 256) ||
      !boundedText(provenance.version, 160))) return null;
  const source = object(provenance) ? { provider: provenance.provider as string, sourceId: provenance.sourceId as string, version: provenance.version as string } : undefined;
- return { id, conceptId, title, stage, locale, updatedAt, practiceRound,
+ const record = { id, conceptId, title, stage, locale, updatedAt, practiceRound,
    ...(explanation === undefined ? {} : { explanation }), ...(source ? { source } : {}),
    ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
-   ...(representation ? { representation } : {}) };
+   ...(representation ? { representation } : {}), ...(earlierAttempts.length ? { earlierAttempts } : {}) };
+ return historical && documentEncoder.encode(JSON.stringify([record])).length > 16_000 ? null : record;
 }
 
 function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher' | 'organization', kind: DeviceCopyKind, email?: string) {
@@ -484,7 +509,7 @@ export function removeConfirmedDevicePlanDeferrals(review: DevicePlanDeferralRev
 export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
  const { sourceWorkspaceId, workspaceBytes, blocked: ownerBlocked } = approvedDeviceWorkspace(uid, role, 'learningUnits');
  const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewLesson>>[],
-   blocked: ownerBlocked, workspaceBytes: null, learningBytes: null };
+   blocked: ownerBlocked, earlierCompleted: 0, workspaceBytes: null, learningBytes: null };
  if (!workspaceBytes) return empty;
  const learningBytes = localStorage.getItem(learningKey);
  if (!learningBytes) return empty;
@@ -493,6 +518,8 @@ export function reviewDeviceLessons(uid: string, role: 'student' | 'professional
  const space = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : undefined;
  if (space === undefined) return empty;
  if (!object(space) || !Array.isArray(space.units)) throw new Error('Device lessons could not be read.');
+ const backups = space.earlierCompletedLessons ?? [];
+ if (!Array.isArray(backups)) throw new Error('Device lessons could not be read.');
  const seen = new Map<string, number>();
  for (const row of space.units) {
    if (object(row) && typeof row.id === 'string') seen.set(row.id, (seen.get(row.id) || 0) + 1);
@@ -504,7 +531,7 @@ export function reviewDeviceLessons(uid: string, role: 'student' | 'professional
    if (row && seen.get(row.id) === 1) rows.push(row);
    else blocked++;
  }
- return { sourceWorkspaceId, rows, blocked, workspaceBytes, learningBytes };
+ return { sourceWorkspaceId, rows, blocked, earlierCompleted: backups.length, workspaceBytes, learningBytes };
 }
 
 export type DeviceLessonReview = ReturnType<typeof reviewDeviceLessons>;
@@ -519,6 +546,12 @@ export function currentDeviceLessonReview(review: DeviceLessonReview) {
  }
 }
 
+export function exportEarlierDeviceLessons(review: DeviceLessonReview) {
+ if (!review.learningBytes || !currentDeviceLessonReview(review)) throw Error('Review this device again before downloading.');
+ const space = JSON.parse(review.learningBytes).spaces[review.sourceWorkspaceId];
+ return { version: 1, lessons: space.units, earlierCompletedLessons: space.earlierCompletedLessons ?? [] };
+}
+
 /** Only the reviewed rows with a confirmed receipt are eligible for cleanup.
  * A mixed-account key keeps every other row and any workspace selection. */
 export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transferredIds: string[]) {
@@ -528,6 +561,9 @@ export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transfe
    const saved = JSON.parse(review.learningBytes);
    const space = saved.spaces[review.sourceWorkspaceId];
    const confirmed = new Set(transferredIds);
+   const historical = new Set(review.rows.filter(row => row.stage === 'completed' && confirmed.has(row.id)).map(row => row.id));
+   const backups = space.units.filter((row: { id?: string } | null) => historical.has(row?.id || ''));
+   if (backups.length) space.earlierCompletedLessons = [...(space.earlierCompletedLessons ?? []), ...backups];
    space.units = space.units.filter((row: { id?: string } | null) => !confirmed.has(row?.id || ''));
    if (!space.units.length && Object.keys(space).length === 1) delete saved.spaces[review.sourceWorkspaceId];
    if (Object.keys(saved.spaces).length) localStorage.setItem(learningKey, JSON.stringify(saved));

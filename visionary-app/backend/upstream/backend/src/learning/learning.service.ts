@@ -29,6 +29,8 @@ export function guardianLearningQueries(sessions: Query, workspaceId: string, fr
   return [started.count(), started.where('loop.phase', '==', 'check_passed').count()] as const;
 }
 
+export const learningHistoryStatuses = ['active', 'cancelled', 'completed'];
+
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
 const referenceText = (value: unknown, maximum: number): value is string =>
@@ -148,11 +150,14 @@ export class LearningService {
     const loop = data.loop as TeachingLoop;
     const authoredExample = authoredExampleOf(data.authoredExample);
     const pin = this.publishedPin(data);
-    return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: data.status,
+    const imported = data.importedLesson ? this.importedSnapshot(data).unit : null;
+    const historical = imported?.stage === 'completed';
+    if (data.status === 'completed' && !historical) throw new ServiceUnavailableException('Your completed lesson could not be confirmed.');
+    return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: historical ? 'completed' : data.status,
       concept: { conceptId: data.concept.conceptId, provider: data.concept.provider, sourceId: data.concept.sourceId,
         sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion },
       ...(authoredExample && this.fixtureMode ? { authoredExample } : {}),
-      ...(data.importedLesson && { title: this.importedSnapshot(data).unit.title }),
+      ...(imported && { title: imported.title }),
       ...(pin && { title: pin.title, publishedTopic: pin }),
       ...(this.archivedExample(data) ? { archivedExample: true } : {}),
       phase: loop.phase, revision: loop.revision, failedChecks: loop.failedChecks, maxFailedChecks: loop.maxFailedChecks,
@@ -346,15 +351,17 @@ export class LearningService {
         for (const [index, { id, unit }] of entries.entries()) {
           const existing = snapshots[index].data();
           const fingerprint = migrationDigest(unit);
+          const historical = unit.stage === 'completed';
           if (existing) {
             if (existing.uid !== uid || existing.workspaceId !== workspaceId || existing.sessionId !== id ||
                 !existing.importedLesson || this.importedSnapshot(existing).fingerprint !== fingerprint) {
               throw new ConflictException('This lesson was already transferred with other content. The device copy was kept.');
             }
+            if (historical && existing.status !== 'completed') tx.update(refs[index], { status: 'completed' });
             continue;
           }
           const pins = { uid, workspaceId, conceptId: 'device-transfer:' + id, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed' };
-          const at = snapshots[index].readTime.toDate().toISOString();
+          const at = historical ? unit.updatedAt : snapshots[index].readTime.toDate().toISOString();
           const loop = startTeachingLoop(pins, id, 3);
           const step = unit.stage === 'completed' ? 'review' : unit.stage;
           const resume: SavedLearningPosition = {
@@ -363,7 +370,7 @@ export class LearningService {
             ...(unit.representation ? { representation: unit.representation } : {}),
             ...(unit.question && unit.selection !== undefined ? { answerDraft: { checkId: unit.question.id, selection: unit.selection } } : {}),
           };
-          tx.create(refs[index], { schemaVersion: 1, uid, sessionId: id, workspaceId, status: 'active',
+          tx.create(refs[index], { schemaVersion: 1, uid, sessionId: id, workspaceId, status: historical ? 'completed' : 'active',
             createdAt: at, updatedAt: at, loop, check: null,
             concept: { conceptId: pins.conceptId, provider: 'Imported device lesson', sourceId: id,
               sourceVersion: pins.sourceVersion, criteriaVersion: pins.criteriaVersion },
@@ -414,7 +421,7 @@ export class LearningService {
       throw new NotFoundException('This learning session is unavailable.');
     }
     const session = this.read(data, uid);
-    if (!['active', 'cancelled'].includes(session.status) || data.loop.sessionId !== sessionId ||
+    if (!learningHistoryStatuses.includes(session.status) || data.loop.sessionId !== sessionId ||
         data.loop.uid !== uid || data.loop.workspaceId !== workspaceId || data.loop.conceptId !== session.concept.conceptId ||
         data.loop.sourceVersion !== session.concept.sourceVersion || data.loop.criteriaVersion !== session.concept.criteriaVersion) {
       throw new ServiceUnavailableException('Your saved position could not be checked.');
@@ -456,7 +463,8 @@ export class LearningService {
       ...(imported ? { imported: { fingerprint: imported.fingerprint, title: imported.unit.title, stage: imported.unit.stage,
         locale: imported.unit.locale, practiceRound: imported.unit.practiceRound, savedAt: imported.unit.updatedAt,
         ...(imported.unit.explanation ? { explanation: imported.unit.explanation } : {}),
-        ...(imported.unit.source ? { source: imported.unit.source } : {}) } } : {}),
+        ...(imported.unit.source ? { source: imported.unit.source } : {}),
+        ...(imported.unit.earlierAttempts ? { earlierAttempts: imported.unit.earlierAttempts } : {}) } } : {}),
       ...(session.status === 'active' && practice ? { practice } : {}),
       ...(reviewDueAt && { practiceReview: { dueAt: reviewDueAt, due: Date.parse(reviewDueAt) <= Date.now() } }),
       ...(evidence && { practiceEvidence: evidence }) };
@@ -560,7 +568,7 @@ export class LearningService {
             const { docs } = await tx.get(page);
             for (const latest of docs) {
               const data = latest.data();
-              if (this.archivedExample(data)) continue;
+              if (this.archivedExample(data) || data.importedLesson?.unit?.stage === 'completed') continue;
               if (!learningId.test(latest.id) || typeof data.updatedAt !== 'string' || !Number.isFinite(Date.parse(data.updatedAt))) {
                 throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
               }
@@ -645,7 +653,7 @@ export class LearningService {
   async recentHistory(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {
     return this.stored(async () => {
       let query = this.sessions(this.accounts.getDatabase(), uid)
-        .where('workspaceId', '==', workspaceId).where('status', 'in', ['active', 'cancelled'])
+        .where('workspaceId', '==', workspaceId).where('status', 'in', learningHistoryStatuses)
         .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
       if (after) query = query.startAfter(after.updatedAt, after.id);
       const pageSize = 20;
@@ -656,7 +664,7 @@ export class LearningService {
         const timestamp = Date.parse(row.updatedAt);
         if (!learningId.test(doc.id) || row.sessionId !== doc.id || row.workspaceId !== workspaceId ||
             typeof row.concept.conceptId !== 'string' || !row.concept.conceptId.trim() || row.concept.conceptId.length > 256 ||
-            !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
+            !learningHistoryStatuses.includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
             !Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== row.updatedAt) {
           throw new ServiceUnavailableException('Your recent learning could not be confirmed.');
         }
@@ -1054,6 +1062,9 @@ export class LearningService {
         catch { throw new ServiceUnavailableException('Learning progress could not be confirmed. Load your saved activity.'); }
         this.scope(data, command);
         if (command.expectedRevision !== loop.revision) throw changed();
+        if (data.importedLesson && this.importedSnapshot(data).unit.stage === 'completed') {
+          throw new ConflictException('This earlier completed lesson is read-only.');
+        }
         const at = now();
         const updated = data.status === 'active' ? { ...data, status: 'cancelled', cancelledAt: at, updatedAt: at } : data;
         const receipt = this.projection(updated);

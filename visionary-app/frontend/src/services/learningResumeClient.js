@@ -90,12 +90,13 @@ function confirmedPractice(practice, retained, authoredExample, publishedTotal, 
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
   const { session, resume, effectiveStep, question, lastAssessment, imported } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
-      session.sessionId !== sessionId || !['active', 'cancelled'].includes(session.status) || !revision(session.revision) ||
+      session.sessionId !== sessionId || !['active', 'cancelled', 'completed'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
       typeof session.concept?.conceptId !== 'string' || !session.concept.conceptId ||
       typeof session.concept.sourceVersion !== 'string' || !session.concept.sourceVersion ||
       typeof session.concept.criteriaVersion !== 'string' || !session.concept.criteriaVersion) throw unconfirmed();
   if (JSON.stringify(value).includes('"answerIndex"')) throw unconfirmed();
+  if ((session.status === 'completed') !== (imported?.stage === 'completed')) throw unconfirmed();
   if (resume !== null && (resume?.version !== 1 || !revision(resume.revision) || resume.revision < 1 ||
       !revision(resume.teachingRevision) || resume.teachingRevision > session.revision || !learningViews.includes(resume.step) ||
       resume.position?.anchor !== 'lesson-view' || !Number.isInteger(resume.position.offset) ||
@@ -110,6 +111,15 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       !Number.isFinite(Date.parse(imported.savedAt)) || (imported.explanation !== undefined && !boundedText(imported.explanation, 1800)) ||
       (imported.source !== undefined && (!boundedText(imported.source?.provider, 160) || !boundedText(imported.source?.sourceId, 256) ||
         !boundedText(imported.source?.version, 160))))) throw unconfirmed();
+  if (imported?.earlierAttempts !== undefined &&
+      (session.status !== 'completed' || !Array.isArray(imported.earlierAttempts) || !imported.earlierAttempts.length ||
+        imported.earlierAttempts.length > 100 || !imported.earlierAttempts.every(attempt =>
+          ['check', 'practice'].includes(attempt?.kind) && Number.isFinite(Date.parse(attempt.at)) &&
+          (attempt.locale === undefined || ['en', 'hi', 'bn'].includes(attempt.locale)) &&
+          boundedText(attempt.question?.id, 180) && boundedText(attempt.question?.prompt, 512) &&
+          Array.isArray(attempt.question?.options) && attempt.question.options.length >= 2 && attempt.question.options.length <= 8 &&
+          attempt.question.options.every(option => boundedText(option, 240)) &&
+          integer(attempt.selection, 0, attempt.question.options.length - 1)))) throw unconfirmed();
   if (question !== undefined && (!question || !imported && (session.status !== 'active' || session.phase !== 'check') ||
       !boundedText(question.checkId, 256) || !boundedText(question.prompt, 512) ||
       !Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8 ||

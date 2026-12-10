@@ -178,6 +178,39 @@ export default function ConnectedLessonResume({ locale, sessionId, openPractice 
     scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
 }
 
+function CompletedDeviceLesson({ data, locale }) {
+  const { imported, question, resume } = data;
+  const t = (key) => deviceTransferCopy(locale, key);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const attempts = imported.earlierAttempts ?? [];
+  const selection = resume?.answerDraft?.selection;
+  const lastChoice = question && selection !== undefined && !attempts.some(attempt =>
+    attempt.question.id === question.checkId && attempt.question.prompt === question.prompt && attempt.selection === selection);
+  return <ProductPanel aria-labelledby="completed-lesson-title">
+    <p className="text-sm v-muted">{t('Earlier completed lesson')}</p>
+    <h2 id="completed-lesson-title" className="mt-1 break-words text-2xl font-medium" lang={imported.locale}>{imported.title}</h2>
+    <time className="mt-2 block v-muted" dateTime={imported.savedAt}>{date.format(new Date(imported.savedAt))}</time>
+    {imported.source && <p className="mt-2 break-words v-muted">{t('Earlier source')} · {imported.source.provider}</p>}
+    {imported.explanation && <p className="mt-4 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>}
+    {(attempts.length > 0 || lastChoice) && <section className="mt-5" aria-labelledby="completed-lesson-answers">
+      <h3 id="completed-lesson-answers" className="font-medium">{t('Earlier answers')}</h3>
+      <p className="mt-1 v-muted">{t('These choices are saved as private history.')}</p>
+      <ul className="mt-2 divide-y">
+        {attempts.map((attempt, index) => <li key={index} className="py-3 break-words" lang={attempt.locale ?? imported.locale}>
+          <time className="text-sm v-muted" dateTime={attempt.at}>{date.format(new Date(attempt.at))}</time>
+          <p className="font-medium">{attempt.question.prompt}</p>
+          <p>{attempt.question.options[attempt.selection]}</p>
+        </li>)}
+        {lastChoice && <li className="py-3 break-words" lang={imported.locale}>
+          <p className="font-medium">{question.prompt}</p>
+          <p>{question.options[selection]}</p>
+        </li>}
+      </ul>
+    </section>}
+    <ProductAction className="mt-4" to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>
+  </ProductPanel>;
+}
+
 function LessonPosition({ locale, preferText, scope, openPractice }) {
   const t = connectedSurfaceCopy(locale);
   const cache = useQueryClient();
@@ -225,7 +258,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     }
   }, [saveState]);
   const data = read.data;
-  const closed = data?.session.status === 'cancelled';
+  const closed = data?.session.status === 'cancelled' || data?.session.status === 'completed';
   const availability = useLearningIntelligence(scope.accountId, Boolean(data?.publishedLesson && !closed));
   const practiceRuntime = availability.isError ? 'degraded' : availability.data?.find(item => item.capability === 'practice')?.state;
   const tutor = useLessonTutor({ scope, data, client, read, cache, queryKey, write, availability,
@@ -368,6 +401,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       <RequestReference id={read.error?.requestId} locale={locale} />
     </ProductState>
   </ProductPanel>;
+
+  if (data.session.status === 'completed') return <CompletedDeviceLesson data={data} locale={locale} />;
 
   const { session, question, lastAssessment, imported } = data;
   const stale = state !== 'ready';
