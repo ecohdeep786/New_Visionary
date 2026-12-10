@@ -980,7 +980,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   };
   returningProfessional.on('response', observeOverview);
   try {
-    await returningProfessional.goto(base + membershipPage, { waitUntil: 'domcontentloaded' });
+    await returningProfessional.goto(base + membershipPage, { waitUntil: 'networkidle' });
     await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
   } catch (error) {
     const visible = await returningProfessional.locator('#main').innerText({ timeout: 3000 }).catch(() => 'Workspace page did not render.');
@@ -989,9 +989,12 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     returningProfessional.off('response', observeOverview);
   }
   const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
-  const leaveResponse = returningProfessional.waitForResponse(response => new URL(response.url()).pathname === '/api/account/workspaces/leave');
-  await leave.getByRole('button', { name: 'Leave workspace', exact: true }).click();
-  assert.equal((await leaveResponse).status(), 200);
+  const [leaveResponse] = await Promise.all([
+    returningProfessional.waitForResponse(response => new URL(response.url()).pathname === '/api/account/workspaces/leave' &&
+      response.request().method() === 'POST'),
+    leave.getByRole('button', { name: 'Leave workspace', exact: true }).click(),
+  ]);
+  assert.equal(leaveResponse.status(), 200);
   await returningProfessional.getByText('You left Curriculum test school.', { exact: true }).waitFor();
   await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
