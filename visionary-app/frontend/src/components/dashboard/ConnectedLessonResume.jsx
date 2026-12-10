@@ -215,7 +215,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const conflict = useRef(null);
 
   useEffect(() => () => write.current?.abort(), []);
-  useEffect(() => { if (saveState === 'conflict') conflict.current?.focus(); }, [saveState]);
   useEffect(() => { if (assessmentState === 'confirmed') resultHeading.current?.focus(); }, [assessmentState]);
   useEffect(() => {
     if (saveState === 'saved' && focusPractice.current) {
@@ -233,6 +232,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const doubtOpen = Boolean(tutor.state?.doubt?.open);
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const storedSession = data?.session;
+  const editedChoice = choice && choice.question.checkId === data?.question?.checkId && choice.teachingRevision === storedSession?.revision;
+  const replacedChoice = data && choice && !editedChoice ? choice : null;
+  const positionConflict = (!closed && saveState === 'conflict') ||
+    Boolean(replacedChoice && saveState !== 'saving' && assessmentState !== 'sending');
   const published = data?.publishedLesson;
   const example = storedSession?.authoredExample && storedSession.sourceId === 'sample:math' && storedSession.provider === 'Visionary authored samples'
     ? sample(locale).concepts.find(concept => concept.id === storedSession.concept &&
@@ -242,6 +245,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const practice = (example || published?.study) && !closed ? data.practice : undefined;
   const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
   const readingPosition = activePosition?.step === displayedStep ? activePosition : null;
+
+  useEffect(() => { if (positionConflict) conflict.current?.focus(); }, [positionConflict]);
 
   useEffect(() => {
     if (autoTutor.current || !published || closed || restoring || state !== 'ready' ||
@@ -367,9 +372,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
   const assessmentPending = !closed && (assessing || assessmentState === 'retry');
-  const editsLocked = restoring || saving || assessmentPending || tutor.saving || !closed && (saveState === 'retry' || saveState === 'conflict');
-  const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
-  const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
+  const editsLocked = restoring || saving || assessmentPending || tutor.saving || positionConflict || !closed && saveState === 'retry';
+  const savedAnswer = activePosition?.answerDraft?.selection ?? null;
+  const answer = editedChoice ? choice.selection : savedAnswer;
   const view = lessonViews.find(item => item.id === displayedStep);
   const questionVisible = question && (view.id === 'check' || imported && view.id === 'practice');
   const practiceStep = view.id === 'practice' ? practice : undefined;
@@ -390,10 +395,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const editedReading = readingEdit?.step === displayedStep &&
     !sameReadingAnchor(readingEdit.position.readingAnchor, readingPosition?.readingAnchor);
   const dirty = selected !== null && selected !== data.effectiveStep || editedRepresentation || editedDisclosure || editedPractice ||
-    disclosure !== savedDisclosure || editedReading || Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
+    disclosure !== savedDisclosure || editedReading || Boolean(replacedChoice || editedChoice && answer !== savedAnswer);
 
   recordReading.current = position => {
-    if (assessmentPending || tutor.dirty || tutor.locked || !['idle', 'saved', 'saving'].includes(saveState) ||
+    if (positionConflict || assessmentPending || tutor.dirty || tutor.locked || !['idle', 'saved', 'saving'].includes(saveState) ||
         !position.readingAnchor || sameReadingAnchor(position.readingAnchor, readingPosition?.readingAnchor)) return;
     if (!saving) beginEdit();
     setReadingEdit({ step: displayedStep, position });
@@ -417,7 +422,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
   function selectAnswer(selection) {
     beginEdit();
-    setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
+    setChoice(selection === savedAnswer ? null : {
+      question, teachingRevision: session.revision, selection, locale: published?.locale ?? imported?.locale,
+    });
   }
 
   function select(id) {
@@ -427,7 +434,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   async function savePosition(action) {
-    if (write.current || closed || stale || doubtOpen || tutor.dirty || saveState === 'conflict' || assessmentPending) return;
+    if (write.current || closed || stale || doubtOpen || tutor.dirty || positionConflict || assessmentPending) return;
     const wantsHint = action?.kind === 'hint';
     const guidedAction = published && ['hint', 'next', 'review'].includes(action?.kind)
       ? { topicId: published.topicId, operation: wantsHint ? 'hint' : 'next' } : undefined;
@@ -517,7 +524,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
   async function submitAnswer() {
     if (imported) return;
-    if (write.current || closed || stale || doubtOpen || tutor.dirty || saveState === 'conflict' || saveState === 'retry') return;
+    if (write.current || closed || stale || doubtOpen || tutor.dirty || positionConflict || saveState === 'retry') return;
     const command = pendingAssessment.current ?? (question && answer !== null ? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
       expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
@@ -566,6 +573,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     if (next.isError) return;
     editBase.current = keepView ? { expectedRevision: next.data.resume?.revision ?? 0, expectedTeachingRevision: next.data.session.revision } : null;
     if (!keepView) {
+      pending.current = null;
+      pendingAssessment.current = null;
+      setAssessmentState('idle');
       setPracticeEntry(false);
       setSelected(null);
       setChoice(null);
@@ -589,9 +599,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     : dirty ? savingText : activePosition && view.id === activePosition.step ? savedText : '';
 
   return <ProductPanel ref={panel} aria-labelledby="resume-session-title">
-    {!closed && <SaveLessonEdits dirty={!doubtOpen && dirty || tutor.dirty}
-      state={tutor.saving || tutor.dirty ? tutor.status : saveState}
-      ready={!restoring && !stale && !assessmentPending && !tutor.overLimit}
+    {(!closed || replacedChoice) && <SaveLessonEdits dirty={Boolean(replacedChoice) || !doubtOpen && dirty || tutor.dirty}
+      state={positionConflict ? 'conflict' : tutor.saving || tutor.dirty ? tutor.status : saveState}
+      ready={!closed && !restoring && !stale && !assessmentPending && !tutor.overLimit}
       save={() => tutor.dirty ? tutor.save() : savePosition()} />}
     <div data-lesson-anchor="lesson-heading" className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -701,13 +711,23 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       <TutorSaveNotice tutor={tutor} disabled={stale || restoring} t={t} />
     </section>}
 
-    {!doubtOpen && (!closed && saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
-      <p role="alert">{t('This lesson changed on another device. Your selected view is still here.')}</p>
+    {positionConflict && (!doubtOpen || replacedChoice) ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
+      <p role="alert">{t(replacedChoice ? 'The saved check changed. You can copy your draft before loading your saved place.'
+        : 'This lesson changed on another device. Your selected view is still here.')}</p>
+      {replacedChoice && <div role="group" aria-labelledby="lesson-unsaved-answer" className="mt-3 space-y-1 text-sm">
+        <p id="lesson-unsaved-answer" className="font-medium">{t('Your unsaved answer')}</p>
+        <p className="select-text break-words" lang={replacedChoice.locale}>{replacedChoice.question.prompt}</p>
+        <p className="select-text break-words" lang={replacedChoice.selection === null ? undefined : replacedChoice.locale}>
+          {replacedChoice.selection === null ? t('Selection cleared') : replacedChoice.question.options[replacedChoice.selection]}
+        </p>
+      </div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
-        <ProductAction disabled={read.isFetching || read.isPaused} onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>
+        <ProductAction disabled={read.isPaused} busy={read.isFetching && !read.isPaused}
+          onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
+        {!replacedChoice && <ProductAction disabled={read.isFetching || read.isPaused}
+          onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>}
       </div>
-    </div> : <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
+    </div> : !doubtOpen && <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
       {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
         disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />
@@ -722,6 +742,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       {!stale && !closed && <LessonSaveText className="v-muted min-w-0 basis-full" role="status"
         text={saveText} labels={[savingText, savedText, unconfirmedText]} />}
       {stale && retry}
-    </div>)}
+    </div>}
   </ProductPanel>;
 }

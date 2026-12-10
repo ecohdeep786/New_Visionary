@@ -185,9 +185,42 @@ try {
   assert.match(await document(second, lesson, checkPrompt), /<input[^>]+type="radio"[^>]+checked/);
   await second.screenshot({ path: join(evidence, 'check-restored-phone.png') });
   note('A new sign-in restored the checked radio from the server-rendered document after the first browser closed.');
-  await second.getByRole('button', { name: 'Submit answer', exact: true }).click();
+  const grader = await login(identity, desktop);
+  await grader.goto(realm.base + lesson);
+  await grader.getByRole('radio', { name: '3/4', exact: true }).waitFor();
+  // Let the other sign-in grade while the phone's draft is still waiting for autosave.
+  await second.clock.install();
+  await second.clock.pauseAt(await second.evaluate(() => Date.now() + 100));
+  const unsaved = second.getByRole('radio', { name: '7/5', exact: true });
+  await unsaved.evaluate(input => input.click());
+  assert.equal(await unsaved.isChecked(), true);
+  assert.equal((await read(second, api, me)).body.resume.answerDraft.selection, 0);
+  await grader.getByRole('button', { name: 'Submit answer', exact: true }).click();
+  await grader.getByRole('group', { name: practicePrompt }).waitFor();
+
+  const refreshed = second.waitForResponse(response => response.url() === realm.base + api && response.request().method() === 'GET');
+  await second.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  const refreshedResponse = await refreshed;
+  assert.equal(refreshedResponse.status(), 200);
+  const graded = await refreshedResponse.json();
+  assert.equal(graded.lastAssessment.passed, true);
+  await second.clock.resume();
+
+  const preserved = second.getByRole('group', { name: 'Your unsaved answer' });
+  await preserved.waitFor({ timeout: 8000 });
+  assert.match(await preserved.innerText(), /Which ratio equals 0\.75\?[\s\S]*7\/5/);
+  assert.equal(await second.getByRole('button', { name: 'Submit answer', exact: true }).count(), 0);
+  assert.equal(await second.getByRole('button', { name: 'Keep this view', exact: true }).count(), 0);
+  assert.equal(await second.getByText('Saved to your account', { exact: true }).count(), 0);
+  await second.screenshot({ path: join(evidence, 'unsaved-check-conflict-phone.png') });
+  await second.getByRole('button', { name: 'Load saved place', exact: true }).click();
+  await preserved.waitFor({ state: 'hidden' });
   await second.getByRole('group', { name: practicePrompt }).waitFor();
   let saved = (await read(second, api, me)).body;
+  assert.equal(saved.resume.revision, graded.resume.revision);
+  assert.equal(saved.lastAssessment.id, graded.lastAssessment.id);
+  await grader.context().close();
+  note('A same-account assessment on the server preserved the phone’s unsaved answer and left the confirmed assessment unchanged after conflict resolution.');
   assert.equal(saved.lastAssessment.passed, true);
   assert.equal(saved.resume.answerDraft, undefined);
   assert.equal(saved.practice.explanation, undefined);
