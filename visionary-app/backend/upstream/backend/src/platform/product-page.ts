@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { Request } from 'express';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { AdmissionController } from '../admission/admission.controller';
 import { FirebaseProductController } from '../auth/firebase-product/firebase-product.controller';
 import { ContinuityQueryController } from '../continuity/continuity-query.controller';
@@ -41,6 +42,13 @@ import { productRequestReference } from './product-request-reference';
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
 type Renderer = (template: string, url: URL, read: PageRead, manifest: unknown) => Promise<RenderedPage>;
+const documentRetryDelayMs = 120;
+const documentRetryWindowMs = 1_500;
+
+function readStatus(error: unknown) {
+  const failure = error as { getStatus?: () => number; status?: number } | undefined | null;
+  return failure?.getStatus?.() ?? failure?.status;
+}
 
 // This bundle is built from the same route tree as the browser and is kept
 // outside the static directory. Load it once; create account authority per request.
@@ -91,6 +99,22 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
     url.pathname = queryStart < 0 ? requested : requested.slice(0, queryStart);
     url.search = queryStart < 0 ? '' : requested.slice(queryStart);
     let identity: ReturnType<typeof accounts.me> | undefined;
+    const retryUntil = performance.now() + documentRetryWindowMs;
+    const documentOpen = () => !req.res?.destroyed && !req.res?.writableEnded;
+    // Give initial workspace and curriculum reads the browser's short retry.
+    // Each controller runs its current account and workspace checks again.
+    const initialRead = async <T>(attempt: () => Promise<T>): Promise<T> => {
+      try { return await attempt(); }
+      catch (error) {
+        const status = readStatus(error);
+        const retryable = status === 502 || status === 503 || status === 504;
+        if (!retryable || !documentOpen() ||
+            performance.now() + documentRetryDelayMs >= retryUntil) throw error;
+        await delay(documentRetryDelayMs);
+        if (!documentOpen() || performance.now() >= retryUntil) throw error;
+        return attempt();
+      }
+    };
     const read: PageRead = async (path, options = {}) => {
       try {
         identity ??= accounts.me(req, '1');
@@ -183,8 +207,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           if (activity[2]) return await activities.read(scoped, activity[1], activity[2]);
           return await activities.list(scoped, activity[1], query.after, query.limit, undefined, 'BUILD', query.objectId);
         }
-        if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
-        if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
+        if (resource.pathname === '/overview/workspaces') return await initialRead(() => overview.workspaces(scoped, query.after, query.limit));
+        if (resource.pathname === '/account/preferences') return await initialRead(() => preferences.read(scoped));
         if (resource.pathname === '/account/invitations') return await invitations.activePage(scoped, query.workspaceId, query.after);
         const workspacePreference = /^\/workspaces\/([A-Za-z0-9_-]+)\/preferences$/.exec(resource.pathname);
         if (workspacePreference) return await workspacePreferences.read(scoped, workspacePreference[1]);
@@ -228,9 +252,9 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (supportCase) return await support.thread(scoped, supportCase[1], query);
         if (resource.pathname === '/account/migration/local/status') return await migration.status(scoped, query);
         if (resource.pathname === '/account/migration/local/classroom-studies') return await migration.earlierStudies(scoped, query);
-        if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
-        if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
-        if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);
+        if (resource.pathname === '/account/learning/curriculum') return await initialRead(() => curriculum.overview(scoped, query));
+        if (resource.pathname === '/account/learning/curriculum/node') return await initialRead(() => curriculum.node(scoped, query));
+        if (resource.pathname === '/account/learning/curriculum/progress') return await initialRead(() => curriculum.progress(scoped, query));
         if (resource.pathname === '/account/learning/sessions/published/position') return await publishedLessons.read(scoped, query);
         if (resource.pathname === '/account/learning/sessions/published/chapter-positions') return await publishedLessons.chapterPositions(scoped, query);
         if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
@@ -245,7 +269,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (match) return await continuity.next(scoped, match[1], query);
         throw Object.assign(Error(), { status: 404 });
       } catch (error) {
-        const status = error?.getStatus?.() ?? error?.status ?? 503;
+        const status = readStatus(error) ?? 503;
         const reference = productRequestReference(req);
         const recoverable = status === 429 || (Number.isInteger(status) && status >= 500 && status <= 599);
         if (reference && recoverable) reference.readStatus = Math.max(reference.readStatus ?? 0, status);

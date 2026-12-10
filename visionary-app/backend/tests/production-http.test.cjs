@@ -107,3 +107,84 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  assert.ok(!JSON.stringify(telemetry).includes(supplied));
  }catch(error){console.error(error);throw error;}finally{await app.close();const resolved=fs.realpathSync(root),parent=fs.realpathSync(os.tmpdir());if(path.dirname(resolved)!==parent||!path.basename(resolved).startsWith('kan162-http-'))throw Error('Refuse cleanup outside the exact temporary fixture boundary.');fs.rmSync(resolved,{recursive:true,force:true});}
 });
+
+test('initial workspace and curriculum reads recover once within the server document', async () => {
+  const { productPage } = req('./dist/src/platform/product-page.js');
+  const { beginProductRequest } = req('./dist/src/platform/product-request-reference.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'visionary-page-retry-'));
+  try {
+    const publicRoot = path.join(root, 'public');
+    fs.mkdirSync(path.join(publicRoot, '.vite'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'server'));
+    fs.writeFileSync(path.join(publicRoot, 'index.html'), '<div id="root"></div>');
+    fs.writeFileSync(path.join(publicRoot, '.vite', 'manifest.json'), '{}');
+    fs.writeFileSync(path.join(root, 'server', 'entry-server.cjs'), [
+      'exports.renderPage = async (_template, url, read) => {',
+      '  const { id } = await read("/auth/me?passive=1");',
+      '  const value = await read(url.searchParams.get("resource"), { accountId: id });',
+      '  return { status: 200, html: JSON.stringify(value) };',
+      '};',
+    ].join('\n'));
+
+    const statuses = [];
+    let attempts;
+    const accountId = 'synthetic-returning-account';
+    async function controllerRead(request) {
+      assert.equal(request.headers['x-visionary-account'], accountId);
+      attempts++;
+      if (statuses.length) throw Object.assign(Error('Synthetic service response'), { status: statuses.shift() });
+      return { active: 'personal', progress: { title: 'Saved chapter', revision: 4 } };
+    }
+    const controllers = new Map([
+      ['FirebaseProductController', { me: async () => ({ id: accountId }) }],
+      ['OverviewController', { workspaces: controllerRead }],
+      ['AccountPreferenceController', { read: controllerRead }],
+      ['PersonalCurriculumController', { overview: controllerRead, node: controllerRead, progress: controllerRead }],
+    ]);
+    const render = productPage({ get: token => controllers.get(token.name) ?? {} }, publicRoot, 'https://example.test');
+
+    function documentRequest(resource, responses, destroyed = false) {
+      attempts = 0;
+      statuses.splice(0, statuses.length, ...responses);
+      const res = { destroyed, setHeader() {} };
+      return {
+        request: { originalUrl: '/dashboard/learn?' + new URLSearchParams({ resource }), headers: {}, res },
+        reference: beginProductRequest(res),
+      };
+    }
+
+    for (const [resource, first] of [
+      ['/overview/workspaces?limit=20', 503],
+      ['/account/preferences', 504],
+      ['/account/learning/curriculum', 502],
+      ['/account/learning/curriculum/node', 503],
+      ['/account/learning/curriculum/progress', 503],
+    ]) {
+      const { request, reference } = documentRequest(resource, [first]);
+      const page = await render(request);
+      assert.deepEqual(JSON.parse(page.html), { active: 'personal', progress: { title: 'Saved chapter', revision: 4 } });
+      assert.equal(attempts, 2);
+      assert.equal(reference.readStatus, undefined);
+    }
+
+    for (const status of [401, 403, 404, 409, 429]) {
+      const { request } = documentRequest('/overview/workspaces', [status]);
+      await assert.rejects(render(request), error => error.status === status);
+      assert.equal(attempts, 1);
+    }
+
+    const outage = documentRequest('/account/learning/curriculum', [503, 503]);
+    await assert.rejects(render(outage.request), error => error.status === 503 && error.requestId === outage.reference.id);
+    assert.equal(attempts, 2);
+    assert.equal(outage.reference.readStatus, 503);
+
+    const disconnected = documentRequest('/account/learning/curriculum', [503], true);
+    await assert.rejects(render(disconnected.request), error => error.status === 503);
+    assert.equal(attempts, 1);
+  } finally {
+    const resolved = fs.realpathSync(root);
+    assert.equal(path.dirname(resolved), fs.realpathSync(os.tmpdir()));
+    assert.ok(path.basename(resolved).startsWith('visionary-page-retry-'));
+    fs.rmSync(resolved, { recursive: true, force: true });
+  }
+});
