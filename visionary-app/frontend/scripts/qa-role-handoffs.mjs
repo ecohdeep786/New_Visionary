@@ -1596,12 +1596,16 @@ async function verifyPrivacyDocuments(learner, other) {
   const row = consents.getByRole('listitem').filter({ hasText: purpose });
   await row.getByRole('button', { name: 'Withdraw consent', exact: true }).click();
   const [response] = await Promise.all([
-    page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/account/privacy/consents/revoke'),
+    page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/account/privacy/consents/revoke' &&
+      reply.request().method() === 'POST'),
     row.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click(),
   ]).catch(async error => {
     throw new Error('Withdrawal did not reach the product API. ' + await consents.innerText({ timeout: 3000 }), { cause: error });
   });
-  assert.equal(response.status(), 200);
+  assert.equal(response.status(), 201);
+  const receipt = await response.json();
+  assert.equal(receipt.id, grant.id);
+  assert.ok(Number.isFinite(Date.parse(receipt.revokedAt)));
   await consents.getByText('Consent revoked.', { exact: true }).waitFor();
   const fresh = await signIn(learner.email);
   const reopened = await serverMarkup(fresh, route, /Sharing a saved work example.*Revoked/);
