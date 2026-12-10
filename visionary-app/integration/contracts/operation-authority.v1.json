@@ -4674,7 +4674,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0edc56cb71187a7ac7f1529351160de389cc368cc901a570ad5d4163299b31b7"
+      "sha256Lf": "600d60a47b81b555d6e1dccbd2a9160c49d1b5ea3afd4aec61b53340fc9a16f8"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4886,7 +4886,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-runs.ts",
-      "sha256Lf": "b068df988f1dc9874e1017e29eddf03e2c1be610942c915892993103425ee778"
+      "sha256Lf": "557d393c9597fd3d37326574c049acc7de000fc72236b7ad418da53716ee6bbc"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
@@ -4934,7 +4934,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-app-runtime.ts",
-      "sha256Lf": "cc02095e08f43cafa66b2a89400bd1140eb92a8b03bcecfd0bcf123e1130eb3c"
+      "sha256Lf": "25ba7f5e06dc152854df50231a0c9b5e2798b64d777650a91c5c60be14d0038a"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-apps.ts",
@@ -5122,7 +5122,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "2a754a8f50cf5290fd2a86976513a56dc2203f0ebcc9b417b483e223a7c1915b"
+      "sha256Lf": "f2f88c337c5a7177085fe59caedde78134b3bde0452ff59c6d4ae426135fece2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -5334,7 +5334,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0edc56cb71187a7ac7f1529351160de389cc368cc901a570ad5d4163299b31b7"
+      "sha256Lf": "600d60a47b81b555d6e1dccbd2a9160c49d1b5ea3afd4aec61b53340fc9a16f8"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
