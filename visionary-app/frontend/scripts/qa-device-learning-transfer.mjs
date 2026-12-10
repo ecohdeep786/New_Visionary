@@ -23,7 +23,18 @@ const migrationPrefix = '/api/account/migration/local';
 const snapshotKey = 'visionary_learning_pipeline_v1';
 const scope = workspaceId => '?' + new URLSearchParams({ workspaceId });
 const record = step => { result.steps.push(step); console.log(step); };
+const continuityEvents = new Map();
+const capturedEvents = [];
 let realm, browser, first, second;
+
+function expectContinuity(response, event, route) {
+  assert.match(response.requestId, /^[a-f0-9-]{36}$/);
+  const observed = continuityEvents.get(response.requestId);
+  assert.ok(observed, event + ' should share the HTTP response reference');
+  assert.ok(Number.isSafeInteger(observed.latencyMs) && observed.latencyMs >= 0);
+  assert.deepEqual(observed, { event, route, requestId: response.requestId, status: response.status, latencyMs: observed.latencyMs });
+  capturedEvents.push(observed);
+}
 
 async function api(page, path, uid, body) {
   return page.evaluate(async ({ path, uid, body }) => {
@@ -35,7 +46,7 @@ async function api(page, path, uid, body) {
     }
     const response = await fetch(path, { method: body ? 'POST' : 'GET', headers, cache: 'no-store',
       ...(body ? { body: JSON.stringify(body) } : {}) });
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, requestId: response.headers.get('x-request-id'), body: await response.json() };
   }, { path, uid, body });
 }
 
@@ -123,7 +134,8 @@ try {
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note: record,
     config: { base: 'http://127.0.0.1:' + (4267 + shift), apiPort: 3067 + shift,
       authHost: '127.0.0.1:' + (59267 + shift), firestoreHost: '127.0.0.1:' + (58267 + shift),
-      hubPort: 44267 + shift, isolatedFrontendBuild: true, syntheticProjects: true, productionDocumentsCommit: commit } });
+      hubPort: 44267 + shift, isolatedFrontendBuild: true, syntheticProjects: true, productionDocumentsCommit: commit,
+      requestTelemetry: event => { if (event.event.startsWith('continuity.')) continuityEvents.set(event.requestId, event); } } });
   await narrowPrivileges(realm.f);
   const email = randomUUID() + '@example.test', outsider = randomUUID() + '@example.test';
   for (const address of [email, outsider]) await realm.admin.createUser({ email: address, password, emailVerified: true });
@@ -187,7 +199,8 @@ try {
   let interrupted;
   await first.route('**' + migrationPrefix + '/*/batches', async route => {
     const response = await route.fetch();
-    interrupted = { path: new URL(route.request().url()).pathname, body: route.request().postDataJSON(), applied: await response.json(), status: response.status() };
+    interrupted = { path: new URL(route.request().url()).pathname, body: route.request().postDataJSON(),
+      applied: await response.json(), status: response.status(), requestId: response.headers()['x-request-id'] };
     await route.abort('failed');
   }, { times: 1 });
   await panel.getByRole('button', { name: 'Move reviewed lessons' }).click();
@@ -195,6 +208,9 @@ try {
   assert.equal(interrupted?.status, 200, JSON.stringify(interrupted?.applied?.message));
   assert.equal(interrupted.applied.replayed, false);
   assert.equal(interrupted.applied.counts.learningUnits, 5);
+  const batchRoute = migrationPrefix + '/:migrationId/batches';
+  const commitRoute = migrationPrefix + '/:migrationId/commit';
+  expectContinuity(interrupted, 'continuity.migration.batch', batchRoute);
   assert.ok(!JSON.stringify(interrupted.body).includes('answerIndex') && !JSON.stringify(interrupted.body).includes(privateNeighbor.title));
   assert.deepEqual(await checkSource(), raw);
   assert.equal((await api(first, statusPath, uid)).body.transfer.status, 'in_progress');
@@ -203,12 +219,14 @@ try {
     version: 1, commandId: randomUUID(), sourceDigest: interrupted.body.sourceDigest,
   });
   assert.equal(early.status, 409);
+  expectContinuity(early, 'continuity.command.conflict', commitRoute);
   await capture(first, 'transfer-retry-keeps-original.png');
   record('An applied batch with a lost response preserved the device copy and blocked early completion');
 
   const exact = await api(first, interrupted.path, uid, interrupted.body);
   assert.equal(exact.status, 200, JSON.stringify(exact.body.message));
   assert.equal(exact.body.replayed, true);
+  expectContinuity(exact, 'continuity.command.replay', batchRoute);
   assert.deepEqual(exact.body.mapping, interrupted.applied.mapping);
   const changed = structuredClone(interrupted.body);
   changed.records.learningUnits[0].title = 'A different lesson';
@@ -221,8 +239,18 @@ try {
   const restoredPanel = first.getByRole('region', { name: /^Move (lessons|drafts) from this device$/ });
   await restoredPanel.getByText('A transfer was started. Review this device to continue.').waitFor();
   await restoredPanel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
+  const completion = first.waitForResponse(response => new URL(response.url()).pathname === migrationBase + '/commit' &&
+    response.request().method() === 'POST');
   await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();
   await restoredPanel.getByText('Moved 6 lesson drafts to your account.', { exact: true }).waitFor();
+  const committed = await completion;
+  assert.equal(committed.status(), 200);
+  expectContinuity({ requestId: committed.headers()['x-request-id'], status: committed.status() },
+    'continuity.migration.complete', commitRoute);
+  const completedReplay = await api(first, migrationBase + '/commit', uid, committed.request().postDataJSON());
+  assert.equal(completedReplay.status, 200);
+  assert.deepEqual(completedReplay.body, await committed.json());
+  expectContinuity(completedReplay, 'continuity.command.replay', commitRoute);
   const complete = await api(first, statusPath, uid);
   assert.equal(complete.body.transfer.status, 'complete');
   assert.match(complete.body.transfer.receiptDigest, /^sha256:[a-f0-9]{64}$/);
@@ -254,7 +282,11 @@ try {
   const view = await api(second, resumePath + scope(workspaceId), uid);
   assert.deepEqual(view.body.resume.representation, owned.representation);
   assert.equal(view.body.imported.savedAt, owned.updatedAt);
-  assert.equal((await api(isolated, resumePath + scope(stranger.workspaceId), stranger.personId)).status, 404);
+  const resumeRoute = '/api/account/learning/sessions/:sessionId/resume';
+  expectContinuity(view, 'continuity.resume.success', resumeRoute);
+  const foreign = await api(isolated, resumePath + scope(stranger.workspaceId), stranger.personId);
+  assert.equal(foreign.status, 404);
+  expectContinuity(foreign, 'continuity.resume.failure', resumeRoute);
   await second.getByText('Saved model settings', { exact: true }).click();
   await second.getByText('135°', { exact: true }).waitFor();
   result.lessonWidths = await checkLayout(second, second.locator('section[aria-labelledby="resume-session-title"]'), phone);
@@ -262,19 +294,50 @@ try {
   const attempt = await api(second, resumePath + '/assessments', uid, { version: 1, commandId: randomUUID(), workspaceId,
     expectedRevision: 0, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed', checkId: question.id, selection: 1 });
   assert.equal(attempt.status, 409);
+  const checkpoint = second.waitForResponse(response => new URL(response.url()).pathname === resumePath + '/checkpoints' &&
+    response.request().method() === 'POST');
   await second.getByRole('radio', { name: 'One third' }).check();
   await second.getByRole('button', { name: 'Save my place', exact: true }).last().click();
   await second.getByText('Saved to your account', { exact: true }).waitFor();
+  const saved = await checkpoint;
+  assert.equal(saved.status(), 200);
+  expectContinuity({ requestId: saved.headers()['x-request-id'], status: saved.status() },
+    'continuity.checkpoint.commit', resumeRoute + '/checkpoints');
+  const saveReplay = await api(second, resumePath + '/checkpoints', uid, saved.request().postDataJSON());
+  assert.equal(saveReplay.status, 200);
+  assert.equal(saveReplay.body.replayed, true);
+  expectContinuity(saveReplay, 'continuity.command.replay', resumeRoute + '/checkpoints');
   await first.goto(realm.base + lessonPath);
   await first.getByRole('radio', { name: 'One third' }).waitFor();
   assert.equal(await first.getByRole('radio', { name: 'One third' }).isChecked(), true);
   await capture(first, 'edited-device-draft-desktop.png');
   record('A second browser reopened the exact draft and model settings, then saved a new ungraded selection back to the first browser');
+
+  const workspace = '/api/workspaces/' + workspaceId;
+  const project = await api(first, workspace + '/projects', uid, { commandId: randomUUID(), title: 'Private project for log review' });
+  assert.equal(project.status, 201);
+  const draft = await api(first, workspace + '/projects/' + project.body.projectId + '/revisions', uid, {
+    commandId: randomUUID(), baseRevision: 0,
+    draft: { title: 'Private project for log review', body: 'Private draft marker', status: 'in-progress', milestones: [false, false, false] },
+  });
+  assert.equal(draft.status, 201);
+  const activity = await api(first, workspace + '/activities', uid, {
+    version: 1, commandId: randomUUID(), expectedRevision: 0, workspaceId, objectId: project.body.projectId,
+    payload: { kind: 'BUILD', objectType: 'project' },
+  });
+  assert.equal(activity.status, 200);
+  expectContinuity(activity, 'continuity.checkpoint.commit', '/api/workspaces/:workspaceId/activities');
+  const activityRead = await api(second, workspace + '/activities/' + activity.body.activity.id, uid);
+  assert.equal(activityRead.status, 200);
+  expectContinuity(activityRead, 'continuity.activity.read', '/api/workspaces/:workspaceId/activities/:activityId');
+
   await realm.f.db.workspaceMembership.update({ where: { uid_workspaceId: { uid, workspaceId } }, data: { role: 'MEMBER' } });
   assert.equal((await api(first, statusPath, uid)).status, 404);
   assert.equal((await api(first, interrupted.path, uid, interrupted.body)).status, 404);
   assert.equal((await api(second, resumePath + scope(workspaceId), uid)).status, 404);
   record('Loss of personal-workspace ownership blocked receipt, replay and draft reads');
+  result.continuityEvents = capturedEvents;
+  record('The HTTP responses linked to redacted continuity telemetry for reads, commits, conflicts and replays');
   result.passed = true;
 } finally {
   if (!result.passed) {

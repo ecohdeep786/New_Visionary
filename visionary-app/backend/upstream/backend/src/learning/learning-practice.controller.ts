@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { observeContinuityRequest } from '../platform/product-request-reference';
 import { learningPageScope, resumeWorkspaceId } from './learning-resume.contract';
 import { LearningService } from './learning.service';
 import { LearningWorkspaceAccess } from './learning-workspace-access';
@@ -56,6 +57,9 @@ export class LearningPracticeController extends ProductRequestAuthority {
     const { sessionId, command, guidance } = practiceGuidanceCommand(topicId, action, input);
     const { uid } = await this.commandAccount(req);
     await this.service.rateLimit('learning-position-write', uid, 30);
-    return this.workspaces.withOwner(uid, command.workspaceId, () => this.learning.checkpointResume(uid, sessionId, command, guidance));
+    const observation = observeContinuityRequest(req, 'checkpoint');
+    const result = await this.workspaces.withOwner(uid, command.workspaceId, () => this.learning.checkpointResume(uid, sessionId, command, guidance));
+    observation.replayed = result.replayed === true;
+    return result;
   }
 }

@@ -4454,7 +4454,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "2238cd604f8fc3bb5ce9f76e43b6b8e2558fdec5e173bf7d05d40e28322f553c"
+      "sha256Lf": "a7b84cebc6b2abc08323fcb2f15a8a65996ee1cafa35df61c1de96974f8c8acf"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4490,7 +4490,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sha256Lf": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
+      "sha256Lf": "4ec674fd09ce481760df0567e8a6fe9538baf2a003d549e945f8a49528458e62"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
@@ -4498,7 +4498,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "sha256Lf": "4e2634f182b6c736af7684d0120d1e4204c7d8192525a673fb2f1f28a030958a"
+      "sha256Lf": "0a464c717b4406a2387ed8cd120958083dc5f098ea1fa5d7a4eaf345552313f3"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
@@ -4610,7 +4610,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sha256Lf": "fc3e4d47ceabf858b4e6b618ca99d631d7404923a30b3318ae8fecda0ffa59e9"
+      "sha256Lf": "55e16bf5b3c886a8328b511e3b3a26ae29e5414cbae94e95d099c241d4b87b21"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
@@ -4714,7 +4714,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "2513a77713df4e8a0e9e9cdf8a25f7c94279f78dac80e8f562e1754409b4e4af"
+      "sha256Lf": "83818b22dd9a38c24c06eafbaac778e3addee9e160369264af5a90dab779ddce"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -5330,7 +5330,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "5b1469de2acf2f18d829033da5b181df450757669baf37ef2c5df97267f0bc18"
+      "sha256Lf": "7020cdb27d7b256e7580a9e80baaf28d2902131ce9d133ebe02863ff7618d805"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",

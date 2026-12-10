@@ -407,7 +407,8 @@ export class LocalMigrationService {
     return reply(replayed);
   }
 
-  async commit(uid: string, role: string, migrationId: string, { commandId, sourceDigest }: LocalMigrationCommit, classworkEligible = false) {
+  async commit(uid: string, role: string, migrationId: string, { commandId, sourceDigest }: LocalMigrationCommit,
+    classworkEligible = false, recordReplay?: (replayed: boolean) => void) {
     const candidate = await this.transaction(uid, async tx => {
       const { row } = await this.find(tx, uid, role, migrationId, sourceDigest);
       if (row.completedAt && row.commitCommandId !== commandId) throw changed();
@@ -439,7 +440,7 @@ export class LocalMigrationService {
       this.learning.verifyDeviceLessons(uid, owner.workspaceId, lessons.map(item => ({ id: item.objectId, fingerprint: item.fingerprint }))));
     if (projects.length) await this.projects.readback(owner,
       projects.map(item => ({ id: item.objectId, fingerprint: item.fingerprint })), Boolean(candidate.row.completedAt));
-    return this.transaction(uid, async tx => {
+    const result = await this.transaction(uid, async tx => {
       const { row, approval } = await this.find(tx, uid, role, migrationId, sourceDigest);
       await verifyDeviceClassworkBatch(tx, owner, classwork, Boolean(row.completedAt));
       await verifyDeviceReviewBatch(tx, owner, reviews);
@@ -452,7 +453,7 @@ export class LocalMigrationService {
       }
       if (row.completedAt) {
         if (row.commitCommandId !== commandId) throw changed();
-        return status(row);
+        return { view: status(row), replayed: true };
       }
       const mapping = candidate.items.map(item => projects.length || conversations.length || classwork.length || studies.length || reviews.length || seats.length || preparations.length || planDeferrals.length
         ? [item.kind, item.sourceId, item.objectId, item.fingerprint] : [item.sourceId, item.objectId, item.fingerprint]);
@@ -461,7 +462,9 @@ export class LocalMigrationService {
         data: { commitCommandId: commandId, receiptDigest, completedAt: new Date() } });
       await this.audit(tx, row, 'device_transfer.completed');
       await this.confirmScope(tx, uid, row.workspaceId, role, approval);
-      return status(complete);
+      return { view: status(complete), replayed: false };
     }, true);
+    recordReplay?.(result.replayed);
+    return result.view;
   }
 }

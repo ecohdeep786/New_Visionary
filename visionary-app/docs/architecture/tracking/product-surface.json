@@ -15098,7 +15098,7 @@
       "controller": "LearningPracticeController",
       "handler": "list",
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "line": 31,
+      "line": 32,
       "column": 3
     },
     {
@@ -15107,7 +15107,7 @@
       "controller": "LearningPracticeController",
       "handler": "hint",
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "line": 47,
+      "line": 48,
       "column": 3
     },
     {
@@ -15116,7 +15116,7 @@
       "controller": "LearningPracticeController",
       "handler": "next",
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "line": 40,
+      "line": 41,
       "column": 3
     },
     {
@@ -15125,7 +15125,7 @@
       "controller": "LearningPracticeController",
       "handler": "tracks",
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "line": 18,
+      "line": 19,
       "column": 3
     },
     {
@@ -15197,7 +15197,7 @@
       "controller": "LearningResumeController",
       "handler": "read",
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "line": 30,
+      "line": 31,
       "column": 3
     },
     {
@@ -15206,7 +15206,7 @@
       "controller": "LearningResumeController",
       "handler": "assess",
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "line": 50,
+      "line": 55,
       "column": 3
     },
     {
@@ -15215,7 +15215,7 @@
       "controller": "LearningResumeController",
       "handler": "save",
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "line": 39,
+      "line": 41,
       "column": 3
     },
     {
@@ -15269,7 +15269,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 77,
+      "line": 78,
       "column": 3
     },
     {
@@ -15278,7 +15278,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 88,
+      "line": 92,
       "column": 3
     },
     {
@@ -15287,7 +15287,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 42,
+      "line": 43,
       "column": 3
     },
     {
@@ -15296,7 +15296,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 63,
+      "line": 64,
       "column": 3
     },
     {
@@ -15305,7 +15305,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 56,
+      "line": 57,
       "column": 3
     },
     {
@@ -15314,7 +15314,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 70,
+      "line": 71,
       "column": 3
     },
     {
@@ -15323,7 +15323,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 35,
+      "line": 36,
       "column": 3
     },
     {
@@ -15332,7 +15332,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 49,
+      "line": 50,
       "column": 3
     },
     {
@@ -15926,7 +15926,7 @@
       "controller": "ActivityController",
       "handler": "list",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 31,
+      "line": 32,
       "column": 3
     },
     {
@@ -15935,7 +15935,7 @@
       "controller": "ActivityController",
       "handler": "ensure",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 61,
+      "line": 69,
       "column": 3
     },
     {
@@ -15944,7 +15944,7 @@
       "controller": "ActivityController",
       "handler": "read",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 43,
+      "line": 44,
       "column": 3
     },
     {
@@ -15953,7 +15953,7 @@
       "controller": "ActivityController",
       "handler": "abandon",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 82,
+      "line": 90,
       "column": 3
     },
     {
@@ -15962,7 +15962,7 @@
       "controller": "ActivityController",
       "handler": "checkpoint",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 68,
+      "line": 76,
       "column": 3
     },
     {
@@ -15971,7 +15971,7 @@
       "controller": "ActivityController",
       "handler": "complete",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 75,
+      "line": 83,
       "column": 3
     },
     {
@@ -15980,7 +15980,7 @@
       "controller": "ActivityController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 89,
+      "line": 97,
       "column": 3
     },
     {
@@ -15989,7 +15989,7 @@
       "controller": "ActivityController",
       "handler": "readDraft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 49,
+      "line": 52,
       "column": 3
     },
     {
@@ -70224,7 +70224,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sourceSha256": "fc3e4d47ceabf858b4e6b618ca99d631d7404923a30b3318ae8fecda0ffa59e9"
+      "sourceSha256": "55e16bf5b3c886a8328b511e3b3a26ae29e5414cbae94e95d099c241d4b87b21"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
@@ -70264,11 +70264,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "sourceSha256": "4e2634f182b6c736af7684d0120d1e4204c7d8192525a673fb2f1f28a030958a"
+      "sourceSha256": "0a464c717b4406a2387ed8cd120958083dc5f098ea1fa5d7a4eaf345552313f3"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sourceSha256": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
+      "sourceSha256": "4ec674fd09ce481760df0567e8a6fe9538baf2a003d549e945f8a49528458e62"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -70296,7 +70296,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "2238cd604f8fc3bb5ce9f76e43b6b8e2558fdec5e173bf7d05d40e28322f553c"
+      "sourceSha256": "a7b84cebc6b2abc08323fcb2f15a8a65996ee1cafa35df61c1de96974f8c8acf"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",

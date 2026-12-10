@@ -5,6 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
+import { observeContinuityRequest } from '../platform/product-request-reference';
 import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 
@@ -82,7 +83,10 @@ export class LocalMigrationController extends ProductRequestAuthority {
     const batch = migrationBatch(input);
     const email = role === 'organization' && batch.kind === 'seatRequests'
       ? (await this.service.currentVerifiedAccountEmail(uid)).verifiedEmail : undefined;
-    return this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email);
+    const observation = observeContinuityRequest(req, 'migrationBatch');
+    const result = await this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email);
+    observation.replayed = result.replayed;
+    return result;
   }
 
   @Post(':migrationId/commit')
@@ -90,6 +94,8 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async commit(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
     const { uid, role, classworkEligible } = await this.actor(req, 'commit', 12, true);
-    return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input), classworkEligible);
+    const observation = observeContinuityRequest(req, 'migrationComplete');
+    return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input), classworkEligible,
+      replayed => { observation.replayed = replayed; });
   }
 }

@@ -6,6 +6,7 @@ import { ActivityKind, ActivityStatus } from '@prisma/client';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { observeContinuityRequest } from '../platform/product-request-reference';
 import { activeProjectAccount } from '../projects/project-types';
 import { continuityId, Operation } from './activity.contract';
 import { ActivityService } from './activity.service';
@@ -43,19 +44,26 @@ export class ActivityController extends ProductRequestAuthority {
   @Get(':activityId')
   @Header('Cache-Control', 'no-store')
   async read(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('activityId') id: string) {
-    return this.activities.read(await this.scope(req, workspaceId), continuityId(id));
+    const scope = await this.scope(req, workspaceId);
+    observeContinuityRequest(req, 'activity');
+    return this.activities.read(scope, continuityId(id));
   }
 
   @Get(':activityId/drafts/:draftId')
   @Header('Cache-Control', 'no-store')
   async readDraft(@Req() req: Request, @Param('workspaceId') workspaceId: string,
     @Param('activityId') id: string, @Param('draftId') draftId: string) {
-    return this.activities.readDraft(await this.scope(req, workspaceId), continuityId(id), continuityId(draftId));
+    const scope = await this.scope(req, workspaceId);
+    observeContinuityRequest(req, 'activity');
+    return this.activities.readDraft(scope, continuityId(id), continuityId(draftId));
   }
 
   private async write(req: Request, workspaceId: string, operation: Operation, input: unknown, id?: string) {
-    return this.activities.command(await this.scope(req, workspaceId, true), operation, input,
-      id === undefined ? undefined : continuityId(id));
+    const scope = await this.scope(req, workspaceId, true);
+    const observation = observeContinuityRequest(req, 'checkpoint');
+    const result = await this.activities.command(scope, operation, input, id === undefined ? undefined : continuityId(id));
+    observation.replayed = result.replayed === true;
+    return result;
   }
 
   @Post()

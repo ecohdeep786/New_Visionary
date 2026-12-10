@@ -6,10 +6,10 @@ import type { RenderedPage } from './product-page';
 import * as cookieParser from 'cookie-parser';
 import { AUTH_SESSION_POLICY_VERSION } from '../auth/firebase-product/session-policy';
 import { productJson } from './product-json';
-import { beginProductRequest } from './product-request-reference';
+import { beginProductRequest, continuityRequestEvent, type ContinuityRequestEvent, type RequestReference } from './product-request-reference';
 
 type RequestObservation = {
-  event: 'product.api.request' | 'product.document.request';
+  event: 'product.api.request' | 'product.document.request' | ContinuityRequestEvent;
   route: string;
   readStatus?: number;
 };
@@ -78,15 +78,18 @@ export function configureProductionHttp(app: any, options: {
       ![1, 2].includes(options.trustedProxyHops) || !/^[a-f0-9]{40}$/.test(options.releaseCommit) || !/^[a-z0-9.-]+$/.test(options.firebaseAuthDomain) || options.firebaseAuthDomain.includes('..')) throw Error('Production HTTP configuration is incomplete.');
   app.getHttpAdapter().getInstance().set('trust proxy', options.trustedProxyHops);
   const emit = options.requestTelemetry;
-  function observe(res: Response, requestId: string, describe: () => RequestObservation | undefined) {
+  function observe(res: Response, reference: RequestReference, describe: () => RequestObservation | undefined) {
     if (!emit) return;
     const start = performance.now();
     res.once('finish', () => {
       const observation = describe();
       if (!observation) return;
       const latencyMs = Math.min(3_600_000, Math.round(performance.now() - start));
+      const details = { requestId: reference.id, status: res.statusCode, latencyMs };
       try {
-        emit({ ...observation, requestId, status: res.statusCode, latencyMs });
+        emit({ ...observation, ...details });
+        const event = continuityRequestEvent(reference, res.statusCode);
+        if (event) emit({ event, route: observation.route, ...details });
       } catch {
         // A sink outage must never interrupt product traffic.
       }
@@ -94,7 +97,7 @@ export function configureProductionHttp(app: any, options: {
   }
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const reference = beginProductRequest(res);
-    observe(res, reference.id, () => {
+    observe(res, reference, () => {
       // Express assigns the route template independently of the URL values.
       const template: unknown = req.route?.path;
       const route = typeof template === 'string' && /^\/api\/[A-Za-z0-9_:/-]{1,120}$/.test(template) ? template : 'unclassified';
@@ -163,7 +166,7 @@ export function configureProductionHttp(app: any, options: {
     if (options.render && !extname(decodedPath)) {
       const reference = beginProductRequest(res);
       const route = /^\/dashboard(?:\/|$)/.test(decodedPath) ? '/dashboard' : 'document';
-      observe(res, reference.id, () => reference.readStatus || res.statusCode >= 500
+      observe(res, reference, () => reference.readStatus || res.statusCode >= 500
         ? { event: 'product.document.request', route, ...(reference.readStatus && { readStatus: reference.readStatus }) }
         : undefined);
       res.setHeader('Cache-Control', 'private, no-store');

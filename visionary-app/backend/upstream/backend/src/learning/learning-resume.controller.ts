@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { observeContinuityRequest } from '../platform/product-request-reference';
 import { assessTeachingCheckCommand, learningId } from './learning.contract';
 import { learningCheckpoint, resumeWorkspaceId } from './learning-resume.contract';
 import { LearningService } from './learning.service';
@@ -33,6 +34,7 @@ export class LearningResumeController extends ProductRequestAuthority {
     if (Object.keys(query).length !== 1) throw new BadRequestException('Provide the current learning workspace.');
     const workspaceId = this.reference(sessionId, query.workspaceId);
     const { uid } = await this.commandAccount(req, false);
+    observeContinuityRequest(req, 'resume');
     return this.scoped(uid, workspaceId, false, () => this.learning.readResume(uid, workspaceId, sessionId));
   }
 
@@ -44,7 +46,10 @@ export class LearningResumeController extends ProductRequestAuthority {
     const command = learningCheckpoint(input);
     const workspaceId = this.reference(sessionId, command.workspaceId);
     const { uid } = await this.commandAccount(req);
-    return this.scoped(uid, workspaceId, true, () => this.learning.checkpointResume(uid, sessionId, command));
+    const observation = observeContinuityRequest(req, 'checkpoint');
+    const result = await this.scoped(uid, workspaceId, true, () => this.learning.checkpointResume(uid, sessionId, command));
+    observation.replayed = result.replayed === true;
+    return result;
   }
 
   @Post('assessments')
