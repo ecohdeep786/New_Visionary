@@ -82,8 +82,8 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const denied = guardianAccessLost(page.error);
   const data = page.error && (!reports || denied) ? null : page.data;
   const closedLink = data?.report?.link.state === 'closed' ? data.report.link.id : null;
-  const writeStatus = offline ? 'offline' : page.error || rechecking && !page.isFetching ? 'retry'
-    : rechecking || page.isPlaceholderData ? 'checking' : 'ready';
+  const writeStatus = offline ? 'offline' : page.error && !page.isFetching ? 'retry'
+    : rechecking || page.error || page.isPlaceholderData ? 'checking' : 'ready';
   const changed = () => cache.invalidateQueries({ queryKey: ['account', personId, 'guardian', workspaceId] });
 
   useEffect(() => {

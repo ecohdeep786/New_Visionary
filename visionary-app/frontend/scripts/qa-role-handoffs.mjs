@@ -520,6 +520,8 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   assert.equal(await draft(returning).inputValue(), 'practice');
   assert.equal(await conversation(returning).getByRole('listitem').count(), 2);
   await page.waitForURL(url => url.searchParams.get('period') === second.id);
+  await saved(returning).waitFor();
+  const before = (await read(parent, reportPath + '?period=' + first.id)).position.revision;
   await returning.screenshot({ path: join(workDir, 'parent-report-conversation.png'), animations: 'disabled' });
   await returning.clock.install();
   await returning.clock.pauseAt(await returning.evaluate(() => Date.now() + 100));
@@ -528,6 +530,7 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   await returning.context().setOffline(true);
   await returning.clock.resume();
   await draft(returning).and(returning.locator('select:disabled')).waitFor({ timeout: 8000 });
+  await returning.getByText('You are offline. Reconnect to save changes to this report.', { exact: true }).waitFor();
   assert.equal(await draft(returning).inputValue(), 'updates');
   assert.equal(await returning.getByRole('button', { name: 'Ask', exact: true }).isEnabled(), false);
   assert.equal(await saved(returning).count(), 0);
@@ -536,7 +539,9 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   const failedRead = route => route.fulfill({ status: 503, json: { message: 'Temporary report read failure' } });
   await returning.route(matches, failedRead);
   try {
+    const failed = returning.waitForResponse(response => matches(new URL(response.url())) && response.status() === 503);
     await returning.context().setOffline(false);
+    await failed;
     await returning.getByText('Your report could not be checked. Try again before making changes.', { exact: true }).waitFor();
     assert.equal(await draft(returning).inputValue(), 'updates');
     assert.equal(await draft(returning).isEnabled(), false);
@@ -550,25 +555,32 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
     await releaseCheck.promise;
     await route.continue();
   }, { times: 1 });
-  const fresh = returning.waitForResponse(response => matches(new URL(response.url())) && response.status() === 200);
-  const committed = posted(returning, positionPath, body => body.snapshotId === first.id && body.prompt === 'updates');
-  try {
-    await returning.getByRole('button', { name: 'Try again', exact: true }).click();
-    await Promise.race([checkStarted.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No report read on retry.')), 8000))]);
-    assert.equal(await draft(returning).isEnabled(), false);
-    assert.equal(await draft(returning).inputValue(), 'updates');
-    await returning.screenshot({ path: join(workDir, 'parent-report-reconnect.png'), animations: 'disabled' });
-  } finally {
-    releaseCheck.resolve();
-  }
-  const confirmed = await fresh;
+  const retry = returning.getByRole('button', { name: 'Try again', exact: true });
+  const [confirmed, committed] = await Promise.all([
+    returning.waitForResponse(response => matches(new URL(response.url())) && response.status() === 200),
+    posted(returning, positionPath, body => body.snapshotId === first.id && body.prompt === 'updates'),
+    (async () => {
+      try {
+        await retry.click({ timeout: 8000 });
+        await Promise.race([checkStarted.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No report read on retry.')), 8000))]);
+        await returning.getByText('Checking whether this report is still shared…', { exact: true }).waitFor({ timeout: 8000 });
+        assert.equal(await draft(returning).isEnabled(), false);
+        assert.equal(await draft(returning).inputValue(), 'updates');
+        assert.equal((await read(parent, reportPath + '?period=' + first.id)).position.revision, before);
+        await returning.screenshot({ path: join(workDir, 'parent-report-reconnect.png'), animations: 'disabled', timeout: 8000 });
+      } finally {
+        releaseCheck.resolve();
+      }
+    })(),
+  ]);
   const requestId = confirmed.headers()['x-request-id'];
   assert.match(requestId, /^[a-f0-9-]{36}$/);
-  assert.equal((await committed).status(), 200);
+  assert.equal(committed.status(), 200);
   await saved(returning).waitFor();
   const restoredReport = await read({ ...parent, page: returning }, reportPath + '?period=' + first.id);
   assert.equal(restoredReport.position.prompt, 'updates');
-  proof.parentReconnect = { requestId, revision: restoredReport.position.revision, screenshot: 'parent-report-reconnect.png' };
+  assert.equal(restoredReport.position.revision, before + 1);
+  proof.parentReconnect = { requestId, before, revision: restoredReport.position.revision, screenshot: 'parent-report-reconnect.png' };
   note('An unsent Parent question stayed visible through a network loss and a failed reconnect read. A confirmed reread reopened editing and saved the same draft.');
   note('The parent asked two questions on one shared report, saved a third as a draft, and switched periods. A fresh sign-in restored the two pinned answers and the first report’s unsent choice in SSR. The second period retained its own draft. Replaying the send produced one answer and the other account was denied.');
   return { returning, followUp, route, firstUrl };
