@@ -896,19 +896,26 @@ function readResourceEditor(bytes: string) {
  return { ...store, spaces: store.spaces };
 }
 
-function privateLessonDocument(draft: Record<string, unknown>) {
- return draft.kind === 'lesson' && draft.status === 'draft' && draft.audience === 'Personal' &&
+function privateLessonDocument(draft: Record<string, unknown>, allowReviewed = false) {
+ return draft.kind === 'lesson' && (draft.status === 'draft' || allowReviewed && draft.status === 'reviewed') &&
+   draft.audience === 'Personal' &&
    Object.keys(draft).every(key => lessonDraftFields.has(key)) &&
    (draft.checks === undefined || validWrittenQuestions(draft.checks, true)) && draft.objectiveSnapshot == null;
+}
+
+function preparationRecord(id: string, draft: Record<string, unknown>) {
+ const { title, body, checks } = draft;
+ if (!boundedText(title, 180) || title.trim() !== title || /[\x00-\x1f\x7f\p{Surrogate}]/u.test(title) ||
+     typeof body !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(body) ||
+     documentEncoder.encode(body).length > 12000) return null;
+ return { id, title, instructions: body,
+   ...(validWrittenQuestions(checks, true) && checks.length > 0 && { checks: writtenQuestionValues(checks) }) };
 }
 
 function earlierPreparation(id: string, baseKey: string, value: unknown, resources: unknown[]) {
  if (!legacyReference.test(id) || !object(value) || Object.keys(value).some(key => !['draft', 'baseRevision', 'savedAt'].includes(key)) ||
      !legacyTimestamp(value.savedAt) || !object(value.draft) || !privateLessonDocument(value.draft)) return null;
- const { title, body, id: resourceId, checks } = value.draft;
- if (!boundedText(title, 180) || title.trim() !== title || /[\x00-\x1f\x7f\p{Surrogate}]/u.test(title) ||
-     typeof body !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(body) ||
-     documentEncoder.encode(body).length > 12000) return null;
+ const resourceId = value.draft.id;
  if (baseKey === 'new:lesson') {
    if (resourceId !== undefined || value.baseRevision !== undefined) return null;
  } else {
@@ -920,31 +927,49 @@ function earlierPreparation(id: string, baseKey: string, value: unknown, resourc
      original.audience, original.checks, original.members, original.classIds, original.objectiveSnapshot]);
    if (value.baseRevision !== revision) return null;
  }
- return { id, title, instructions: body,
-   ...(validWrittenQuestions(checks, true) && checks.length > 0 && { checks: writtenQuestionValues(checks) }) };
+ return preparationRecord(id, value.draft);
 }
 
 export function reviewDevicePreparationDrafts(uid: string) {
  const { sourceWorkspaceId, workspaceBytes, data, blocked } = approvedDeviceWorkspace(uid, 'teacher', 'preparationDrafts');
  const result = { sourceWorkspaceId, workspaceBytes, blocked, bytes: null as string | null,
-   archive: new Map<string, unknown>(), rows: [] as NonNullable<ReturnType<typeof earlierPreparation>>[] };
+   archive: new Map<string, unknown>(), savedCopies: [] as Record<string, unknown>[],
+   savedIds: new Map<string, string>(), rows: [] as NonNullable<ReturnType<typeof preparationRecord>>[] };
  if (!workspaceBytes) return result;
- const bytes = localStorage.getItem(resourceEditorKey);
- if (!bytes) return result;
- const { spaces } = readResourceEditor(bytes);
- if (!Object.hasOwn(spaces, sourceWorkspaceId)) return result;
- const slots = spaces[sourceWorkspaceId];
+ result.bytes = localStorage.getItem(resourceEditorKey);
+ const spaces = result.bytes === null ? {} : readResourceEditor(result.bytes).spaces;
+ const slots = Object.hasOwn(spaces, sourceWorkspaceId) ? spaces[sourceWorkspaceId] : {};
  if (!object(slots)) throw Error('Earlier lesson drafts could not be read.');
- result.bytes = bytes;
  const resources = data && Array.isArray(data.resources) ? data.resources : [];
+ const editedResources = new Set<string>();
  for (const [id, value] of Object.entries(slots)) {
    const separator = id.lastIndexOf(':tab:');
    const baseKey = separator >= 0 ? id.slice(0, separator) : id;
+   editedResources.add(baseKey);
    if (baseKey !== 'new:lesson' && !(object(value) && object(value.draft) && value.draft.kind === 'lesson')) continue;
    result.archive.set(id, value);
    const row = separator < 0 || tabId.test(id.slice(separator + 5)) ? earlierPreparation(id, baseKey, value, resources) : null;
    if (row) result.rows.push(row);
    else result.blocked++;
+ }
+ const occurrences = new Map<string, number>();
+ for (const item of resources) {
+   if (object(item) && typeof item.id === 'string') occurrences.set(item.id, (occurrences.get(item.id) ?? 0) + 1);
+ }
+ for (const item of resources) {
+   if (!object(item) || item.kind !== 'lesson' || item.audience !== 'Personal') continue;
+   result.savedCopies.push(item);
+   const id = item.id;
+   if (typeof id !== 'string' || !tabId.test(id) || occurrences.get(id) !== 1 || editedResources.has(id) ||
+       !legacyTimestamp(item.updatedAt) || !privateLessonDocument(item, true)) {
+     result.blocked++;
+     continue;
+   }
+   const row = preparationRecord('saved-lesson:' + id, item);
+   if (row) {
+     result.savedIds.set(row.id, id);
+     result.rows.push(row);
+   } else result.blocked++;
  }
  result.rows.sort((a, b) => a.id < b.id ? -1 : 1);
  return result;
@@ -955,28 +980,44 @@ export type DevicePreparationReview = ReturnType<typeof reviewDevicePreparationD
 export function currentDevicePreparationReview(review: DevicePreparationReview) {
  if (deviceCopyQuarantined(review.sourceWorkspaceId, 'preparationDrafts')) return false;
  try {
-   return review.workspaceBytes !== null && review.bytes !== null &&
+   return review.workspaceBytes !== null &&
      localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(resourceEditorKey) === review.bytes;
  } catch { return false; }
 }
 
 export function exportEarlierPreparationDrafts(review: DevicePreparationReview) {
  if (!currentDevicePreparationReview(review)) throw Error('Review this device again before downloading.');
- return { version: 1, drafts: Object.fromEntries(review.archive) };
+ return { version: 1, drafts: Object.fromEntries(review.archive),
+   ...(review.savedCopies.length > 0 && { resources: review.savedCopies }) };
 }
 
 export function removeConfirmedPreparationDrafts(review: DevicePreparationReview, ids: string[]) {
  const confirmed = new Set(ids);
- if (!currentDevicePreparationReview(review) || !confirmed.size || confirmed.size !== ids.length ||
+ if (!review.workspaceBytes || !currentDevicePreparationReview(review) || !confirmed.size || confirmed.size !== ids.length ||
      !ids.every(id => review.rows.some(row => row.id === id))) return false;
  try {
-   const store = readResourceEditor(review.bytes!);
-   const slots = store.spaces[review.sourceWorkspaceId];
-   if (!object(slots) || !ids.every(id => Object.hasOwn(slots, id))) return false;
-   for (const id of confirmed) delete slots[id];
-   if (!Object.keys(slots).length) delete store.spaces[review.sourceWorkspaceId];
-   if (Object.keys(store.spaces).length) localStorage.setItem(resourceEditorKey, JSON.stringify(store));
-   else localStorage.removeItem(resourceEditorKey);
+   const savedIds = new Set(ids.map(id => review.savedIds.get(id)).filter((id): id is string => id !== undefined));
+   const editorIds = ids.filter(id => !review.savedIds.has(id));
+   let updatedWorkspace: Database | undefined;
+   if (savedIds.size) {
+     updatedWorkspace = readWorkspaceDb(review.workspaceBytes);
+     const data = updatedWorkspace.data[review.sourceWorkspaceId];
+     if (!Array.isArray(data?.resources)) return false;
+     const keep = data.resources.filter(item => !savedIds.has(item?.id));
+     if (data.resources.length - keep.length !== savedIds.size) return false;
+     data.resources = keep;
+   }
+   if (editorIds.length) {
+     if (review.bytes === null) return false;
+     const store = readResourceEditor(review.bytes);
+     const slots = store.spaces[review.sourceWorkspaceId];
+     if (!object(slots) || !editorIds.every(id => Object.hasOwn(slots, id))) return false;
+     for (const id of editorIds) delete slots[id];
+     if (!Object.keys(slots).length) delete store.spaces[review.sourceWorkspaceId];
+     if (Object.keys(store.spaces).length) localStorage.setItem(resourceEditorKey, JSON.stringify(store));
+     else localStorage.removeItem(resourceEditorKey);
+   }
+   if (updatedWorkspace) localStorage.setItem(workspaceKey, JSON.stringify(updatedWorkspace));
    return true;
  } catch { return false; }
 }

@@ -221,7 +221,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   }
 
   function downloadPreparationBackup() {
-    if (!review?.preparationSource?.archive.size || busy || currentAccount() !== accountId) return;
+    if (!hasPreparationBackup || busy || currentAccount() !== accountId) return;
     try {
       const backup = exportEarlierPreparationDrafts(review.preparationSource);
       downloadText('visionary-earlier-lesson-preparation.json', JSON.stringify(backup, null, 2), 'application/json');
@@ -279,7 +279,6 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       const studiesRemoved = !receipt.studies || removeConfirmedDeviceClassworkStudies(studySource, plan.studies.map(study => study.id));
       const reviewsRemoved = !receipt.reviews || removeConfirmedTeacherReviews(teacherSource, plan.reviews.map(draft => draft.id));
       const seatsRemoved = !receipt.seats || removeConfirmedDeviceSeatRequests(seatSource, plan.seats.map(request => request.id));
-      const preparationsRemoved = !receipt.preparations || removeConfirmedPreparationDrafts(preparationSource, plan.preparations.map(draft => draft.id));
       const deferralsRemoved = !receipt.deferrals || removeConfirmedDevicePlanDeferrals(deferralSource, plan.deferrals.map(row => row.id));
       const stagesRemoved = !receipt.stages || removeConfirmedDeviceStages(stageSource, plan.stages.map(row => row.id));
       const mentorRemoved = !receipt.mentor || removeConfirmedMentorRecords(mentorSource, plan.mentor.map(row => row.id));
@@ -289,6 +288,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       const projectsRemoved = !receipt.projects || removeConfirmedDeviceProjects(projectSource, plan.projects.map(project => project.id));
       const conversationsRemoved = !receipt.conversations ||
         removeConfirmedDeviceGuide(guideSource, plan.conversations.map(conversation => conversation.id));
+      const preparationsRemoved = !receipt.preparations || removeConfirmedPreparationDrafts(preparationSource, plan.preparations.map(draft => draft.id));
       if (!lessonsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'learningUnits');
       if (!projectsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'projectDrafts');
       if (!conversationsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'guideConversations');
@@ -345,6 +345,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   const seatBlocked = review?.seatMatches?.blocked ?? 0;
   const preparationCopies = plan?.preparations ?? [];
   const preparationBlocked = review?.preparationSource?.blocked ?? 0;
+  const hasPreparationBackup = Boolean(review?.preparationSource?.archive.size || review?.preparationSource?.savedCopies.length);
   const deferralCount = plan?.deferrals.length ?? 0;
   const deferralBlocked = review?.deferralSource?.blocked ?? 0;
   const stageCount = plan?.stages.length ?? 0;
@@ -584,7 +585,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         {reviewBlocked > 0 && review.teacherSource?.copies.size > 0 && <ProductAction disabled={busy} onClick={downloadReviewBackup}>
           {t('Download teacher review draft backup')}
         </ProductAction>}
-        {preparationBlocked > 0 && review.preparationSource?.archive.size > 0 && <ProductAction disabled={busy} onClick={downloadPreparationBackup}>
+        {preparationBlocked > 0 && hasPreparationBackup && <ProductAction disabled={busy} onClick={downloadPreparationBackup}>
           {t('Download preparation draft backup')}
         </ProductAction>}
         {stageBlocked > 0 && <ProductAction disabled={busy} onClick={downloadStageBackup}>{t('Download earlier learning-stage records')}</ProductAction>}

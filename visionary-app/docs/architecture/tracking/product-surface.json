@@ -8670,20 +8670,20 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:388:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:418:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:576:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:577:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:578:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:581:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:584:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:587:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:590:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:591:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:594:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:597:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:600:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:603:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:389:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:419:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:577:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:578:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:579:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:582:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:585:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:588:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:591:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:592:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:595:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:598:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:601:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:604:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13751,20 +13751,20 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:388:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:418:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:576:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:577:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:578:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:581:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:584:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:587:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:590:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:591:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:594:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:597:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:600:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:603:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:389:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:419:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:577:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:578:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:579:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:582:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:585:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:588:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:591:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:592:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:595:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:598:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:601:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:604:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -19250,9 +19250,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:388:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:389:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 388,
+      "line": 389,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19294,9 +19294,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:418:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:419:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 418,
+      "line": 419,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19336,9 +19336,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:576:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:577:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 576,
+      "line": 577,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19378,9 +19378,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:577:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:578:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 577,
+      "line": 578,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19420,9 +19420,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:578:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:579:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 578,
+      "line": 579,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19462,9 +19462,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:581:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:582:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 581,
+      "line": 582,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19504,9 +19504,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:584:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:585:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 584,
+      "line": 585,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19546,10 +19546,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:587:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:588:60",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 587,
-      "column": 82,
+      "line": 588,
+      "column": 60,
       "tag": "ProductAction",
       "events": [
         {
@@ -19588,9 +19588,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:590:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:591:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 590,
+      "line": 591,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19630,9 +19630,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:591:75",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:592:75",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 591,
+      "line": 592,
       "column": 75,
       "tag": "ProductAction",
       "events": [
@@ -19672,9 +19672,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:594:42",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:595:42",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 594,
+      "line": 595,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -19714,9 +19714,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:597:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:598:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 597,
+      "line": 598,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19756,9 +19756,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:600:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:601:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 600,
+      "line": 601,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19798,9 +19798,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:603:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:604:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 603,
+      "line": 604,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -70005,7 +70005,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "d5d33df1d70ebc4fb811e16b9243ab21b9d0d2efcfcfffe59c98313ca5b85f53"
+      "sourceSha256": "0e09a90e361f38837c428c39f5e63b21571e77949030c920a8e03093172b3109"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -71637,7 +71637,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "53fe18a608ea0bae35ff4f97c85e6670647ec0105147642ac681e38ff36738cb"
+      "sourceSha256": "b4795ba4ec86d73233b99f6e49ef212386bf8282a839aca65bd4bad0cdc96663"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
