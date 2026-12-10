@@ -76,8 +76,8 @@ export async function assignedCurriculum(tx: ClassroomTx, reference: CurriculumR
 }
 
 export async function versionWithCurriculum(tx: ClassroomTx, assignmentId: string, version: number) {
-  const { curriculumReference, ...published } = await assignmentVersion(tx, assignmentId, version);
-  return { ...published, curriculum: await assignedCurriculum(tx, curriculumReference) };
+  const { curriculumReference, checks, ...published } = await assignmentVersion(tx, assignmentId, version);
+  return { ...published, curriculum: await assignedCurriculum(tx, curriculumReference), ...(checks.length > 0 && { checks }) };
 }
 
 export async function requireCurriculum(tx: ClassroomTx, reference: CurriculumReference | null, current: boolean) {

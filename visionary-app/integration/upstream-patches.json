@@ -1184,6 +1184,22 @@
           "afterSha256": "4d03ff75d995741ee69904120cc401fbe566c5fd89a98c9a22884cf0c749b93c"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-classroom-written-questions-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-05 and WP-11.",
+      "reason": "Preserve teacher-authored questions, private learner drafts and submitted responses on their assignment editions.",
+      "diff": "integration/upstream-patches/2026-12-10-classroom-written-questions-schema.patch",
+      "diffSha256": "af699767a0b4ac045ac7a5e676963daaea524b62ebbb896b79489701f7e5047b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "4d03ff75d995741ee69904120cc401fbe566c5fd89a98c9a22884cf0c749b93c",
+          "afterSha256": "3365adfde1ddaa661d2720ba87df50b93a8c0cd8ac9733e43c9a692c9da0eab6"
+        }
+      ]
     }
   ]
 }

@@ -355,7 +355,7 @@ async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, 
   note('Teacher review transfer matched the exact current submission and guarded a newer review and a foreign account. A lost write response replayed once, and a failed readback kept the device copy. A fresh teacher sign-in restored the exact private feedback and points in the production document. Returning work released the feedback and preserved the learner’s original submission.');
 }
 
-async function verifyPreparationTransfer({ teacher, teacherEmail, learner, classId }) {
+async function verifyPreparationTransfer({ teacher, teacherEmail, learner, learnerEmail, other, classId }) {
   const { page, uid, workspaceId } = teacher;
   const space = uid + ':teacher';
   const otherSpace = learner.uid + ':teacher';
@@ -364,12 +364,15 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, class
   const savedAt = new Date().toISOString();
   const title = 'Earlier preparation for comparing fractions';
   const instructions = 'Shade both rectangles.\nCompare the two fractions and explain.';
-  const draft = { title, body: instructions, status: 'draft', audience: 'Personal', kind: 'lesson' };
-  const original = { ...draft, id: randomUUID(), title: 'Earlier saved lesson', updatedAt: savedAt };
-  const revision = JSON.stringify([original.updatedAt, original.title, original.body, original.status, original.audience, null, null, null, null]);
+  const firstQuestion = { id: randomUUID(), prompt: 'How did you choose a whole?' };
+  const secondQuestion = { id: randomUUID(), prompt: 'What do your rectangles show?' };
+  const checks = [firstQuestion, secondQuestion];
+  const draft = { title, body: instructions, status: 'draft', audience: 'Personal', kind: 'lesson', checks };
+  const original = { ...draft, id: randomUUID(), title: 'Earlier saved lesson', updatedAt: savedAt, checks: [] };
+  const revision = JSON.stringify([original.updatedAt, original.title, original.body, original.status, original.audience, original.checks, null, null, null]);
   const retained = {
     [original.id]: { draft: { ...original, body: 'An edit from a stale saved revision.' }, baseRevision: revision.replace(original.title, 'An older title'), savedAt },
-    'new:lesson': { draft: { ...draft, title: 'Lesson with earlier checks', checks: [{ id: randomUUID(), prompt: 'How did you choose a whole?' }] }, savedAt },
+    'new:lesson': { draft: { ...draft, title: 'Lesson with conflicting question IDs', checks: [firstQuestion, { ...secondQuestion, id: firstQuestion.id }] }, savedAt },
     'new:goal': { draft: { kind: 'goal', title: 'Another workspace tool', body: 'Keep in its source.' }, savedAt },
   };
   const foreign = { 'new:lesson': { draft: { ...draft, title: 'Another account’s older preparation' }, savedAt } };
@@ -402,7 +405,7 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, class
   await button(page, 'Move reviewed records').click();
   const response = await applied;
   const batchCommand = response.request().postDataJSON();
-  assert.deepEqual(batchCommand.records, { preparationDrafts: [{ id, title, instructions }] });
+  assert.deepEqual(batchCommand.records, { preparationDrafts: [{ id, title, instructions, checks }] });
   const batch = await expectStatus(response);
   const objectId = batch.mapping[id];
   assert.ok(objectId);
@@ -413,10 +416,10 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, class
   await page.unroute(readback);
   const detail = prepApi + '/' + objectId;
   const restored = await expectStatus(await read(teacher, detail));
-  assert.deepEqual(restored.draft.value, { title, instructions, curriculum: null, editorPosition: null });
+  assert.deepEqual(restored.draft.value, { title, instructions, curriculum: null, editorPosition: null, checks });
   assert.equal(restored.draft.revision, 1);
   const changed = structuredClone(batchCommand);
-  changed.records.preparationDrafts[0].instructions = 'Different content in a retry.';
+  changed.records.preparationDrafts[0].checks[0].prompt = 'A different question in a retry.';
   await expectStatus(await request(page, transfer + '/' + batch.migrationId + '/batches', uid, changed), 409);
 
   let commitStatus, savedReceipt;
@@ -456,7 +459,9 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, class
   assert.equal(document.status(), 200);
   assert.equal(document.headers()['x-visionary-revision'], commit);
   assert.match(document.headers()['cache-control'], /no-store/);
-  assert.ok(markup(await document.text()).includes(instructions));
+  const firstHtml = markup(await document.text());
+  assert.ok(firstHtml.includes(instructions));
+  assert.ok(firstHtml.includes(firstQuestion.prompt) && firstHtml.includes(secondQuestion.prompt));
   await fresh.page.goto(settings, { waitUntil: 'domcontentloaded' });
   await fresh.page.getByRole('link', { name: 'Open the saved preparation draft', exact: true }).click();
   await fresh.page.waitForURL(base + path);
@@ -465,14 +470,111 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, class
   assert.equal(await fresh.page.evaluate(key => localStorage.getItem(key), key), null);
   await fresh.page.screenshot({ path: join(evidence, 'restored-lesson-preparation.png'), animations: 'disabled' });
 
-  const assignment = await write(fresh, detail + '/assignment', { classId, expectedRevision: 1 });
+  const updatedChecks = [firstQuestion, { ...secondQuestion, prompt: 'Why do the rectangles need the same area?' }];
+  const savedQuestion = fresh.page.waitForResponse(reply => reply.url().endsWith(detail) && reply.request().method() === 'POST');
+  await editor.getByRole('textbox', { name: 'Question 2', exact: true }).fill(updatedChecks[1].prompt);
+  assert.equal((await expectStatus(await savedQuestion)).revision, 2);
+  await text(editor, 'Saved to your account').waitFor();
+  assert.deepEqual((await expectStatus(await read(teacher, detail))).draft.value.checks, updatedChecks);
+  const copied = fresh.page.waitForResponse(reply => reply.url().endsWith(detail + '/assignment') && reply.request().method() === 'POST');
+  await editor.getByRole('combobox', { name: 'Choose a class', exact: true }).selectOption(classId);
+  await button(editor, 'Create class assignment draft').click();
+  const assignment = await expectStatus(await copied);
   const assignmentPath = '/assignments/' + assignment.id;
   await expectStatus(await read(learner, assignmentPath), 404);
-  await write(fresh, assignmentPath + '/publish', { expectedRevision: assignment.revision });
+  await button(fresh.page, 'Publish version').click();
+  const publishedCommand = fresh.page.waitForResponse(reply => reply.url().endsWith(assignmentPath + '/publish'));
+  await button(fresh.page.getByRole('dialog', { name: 'Publish assignment version?', exact: true }), 'Confirm').click();
+  await expectStatus(await publishedCommand);
   const published = await expectStatus(await read(learner, assignmentPath));
   assert.equal(published.published.instructions, instructions);
+  assert.deepEqual(published.published.checks, updatedChecks);
+  await expectStatus(await read(other, assignmentPath), 404);
+
+  const start = await write(learner, assignmentPath + '/submissions', {});
+  const responsePath = '/submissions/' + start.id;
+  const workPage = '/dashboard/class/' + classId + '?assignment=' + assignment.id + '&submission=' + start.id + '&step=respond';
+  await expectStatus(await read(teacher, responsePath), 404);
+  await write(learner, responsePath + '/draft', { answer: '', step: 'respond', expectedRevision: 1, responses: [] });
+  await learner.page.goto(base + workPage);
+  const originalResponses = [
+    { questionId: firstQuestion.id, text: 'I used two paper strips of the same length.' },
+    { questionId: secondQuestion.id, text: 'Equal rectangles let the shaded pieces represent equal parts.' },
+  ];
+  for (const [index, question] of updatedChecks.entries()) {
+    const saved = learner.page.waitForResponse(reply => reply.url().endsWith(responsePath + '/draft'));
+    await learner.page.getByRole('textbox', { name: question.prompt, exact: true }).fill(originalResponses[index].text);
+    await expectStatus(await saved);
+    await text(learner.page, 'Saved to your account').waitFor();
+  }
+  const beforeAdopt = await expectStatus(await read(learner, responsePath));
+  assert.deepEqual(beforeAdopt.draft.responses, originalResponses);
+  const revisedChecks = [firstQuestion, { ...secondQuestion, prompt: 'Explain why three quarters exceeds one half.' }];
+  const revised = await write(teacher, assignmentPath + '/draft', { title, instructions, maxPoints: 10, checks: revisedChecks,
+    expectedRevision: assignment.revision });
+  await write(teacher, assignmentPath + '/publish', { expectedRevision: revised.revision });
+  assert.deepEqual((await expectStatus(await read(learner, responsePath))).assignment.checks, updatedChecks);
+  await write(learner, responsePath + '/adopt', { expectedRevision: beforeAdopt.draft.revision });
+  const adopted = await expectStatus(await read(learner, responsePath));
+  assert.equal(adopted.assignment.version, 2);
+  assert.deepEqual(adopted.draft.responses, [originalResponses[0]]);
+  assert.deepEqual(adopted.earlierResponseDraft, { assignmentVersion: 1, checks: updatedChecks, responses: originalResponses, hasEarlier: false });
+  await expectStatus(await request(learner.page, pathFor(learner, responsePath + '/draft'), learner.uid,
+    { version: 1, commandId: randomUUID(), expectedRevision: beforeAdopt.draft.revision, answer: '', step: 'respond', responses: originalResponses }), 409);
+  await expectStatus(await request(learner.page, pathFor(learner, responsePath + '/revisions'), learner.uid,
+    { version: 1, commandId: randomUUID(), expectedRevision: adopted.draft.revision }), 409);
+  await expectStatus(await read(other, responsePath), 404);
+
+  await write(learner, responsePath + '/draft', { answer: '', step: 'respond', expectedRevision: adopted.draft.revision });
+  const student = await newDevice(learnerEmail, 'student', { width: 390, height: 844 });
+  const studentDocument = await student.page.request.get(documents + workPage);
+  assert.equal(studentDocument.status(), 200);
+  assert.equal(studentDocument.headers()['x-visionary-revision'], commit);
+  const studentHtml = markup(await studentDocument.text());
+  assert.ok(studentHtml.includes(originalResponses[0].text) && studentHtml.includes(revisedChecks[1].prompt));
+  await student.page.goto(base + workPage);
+  assert.equal(await student.page.getByRole('textbox', { name: firstQuestion.prompt, exact: true }).inputValue(), originalResponses[0].text);
+  await text(student.page, 'Earlier saved responses').click();
+  await text(student.page, originalResponses[1].text).waitFor();
+  const updated = student.page.waitForResponse(reply => reply.url().endsWith(responsePath + '/draft'));
+  const newAnswer = 'Three of four equal parts covers a larger area than two of the same four parts.';
+  await student.page.getByRole('textbox', { name: revisedChecks[1].prompt, exact: true }).fill(newAnswer);
+  await expectStatus(await updated);
+  await text(student.page, 'Saved to your account').waitFor();
+  await student.page.screenshot({ path: join(evidence, 'reopened-written-responses.png'), animations: 'disabled' });
+  await button(student.page, 'Review').click();
+  await text(student.page, newAnswer).waitFor();
+  await button(student.page, 'Submit response').click();
+  const submitted = student.page.waitForResponse(reply => reply.url().endsWith(responsePath + '/revisions'));
+  await button(student.page.getByRole('dialog', { name: 'Submit this response?', exact: true }), 'Confirm').click();
+  await expectStatus(await submitted);
+  const teacherView = await expectStatus(await read(teacher, responsePath));
+  assert.equal(teacherView.draft, null);
+  assert.equal(teacherView.earlierResponseDraft, undefined);
+  assert.deepEqual(teacherView.history[0].responses, [originalResponses[0], { questionId: secondQuestion.id, text: newAnswer }]);
+  await expectStatus(await read(teacher, responsePath + '?beforeVersion=2'), 404);
+  const reviewDoc = await fresh.page.request.get(documents + workPage.replace('step=respond', 'step=review'));
+  assert.equal(reviewDoc.status(), 200);
+  const reviewHtml = markup(await reviewDoc.text());
+  assert.ok(reviewHtml.includes(newAnswer));
+  assert.ok(!reviewHtml.includes(originalResponses[1].text));
+  const review = await write(teacher, responsePath + '/reviews',
+    { expectedRevision: 0, submissionRevision: 1, feedback: 'Add one sentence about the size of each quarter.', points: null });
+  await write(teacher, responsePath + '/return', { expectedRevision: review.revision, submissionRevision: 1 });
+  const returned = await expectStatus(await read(student, responsePath));
+  assert.equal(returned.draft.step, 'revise');
+  assert.deepEqual(returned.draft.responses, teacherView.history[0].responses);
+  const changedResponse = [originalResponses[0], { questionId: secondQuestion.id, text: newAnswer + ' Each quarter is the same size.' }];
+  const revisionTwo = await write(student, responsePath + '/draft',
+    { answer: '', step: 'review', expectedRevision: returned.draft.revision, responses: changedResponse });
+  await write(student, responsePath + '/revisions', { expectedRevision: revisionTwo.revision });
+  const final = await expectStatus(await read(teacher, responsePath));
+  assert.deepEqual(final.history.map(row => row.responses), [changedResponse, teacherView.history[0].responses]);
+  proof.writtenResponses = { publishedVersion: 2, restoredQuestions: checks.length, submittedRevisions: final.history.length,
+    documentRequestId: studentDocument.headers()['x-request-id'], earlierDraftVersion: adopted.earlierResponseDraft.assignmentVersion };
+  await student.page.context().close();
   await fresh.page.context().close();
-  note('An earlier teaching draft restored exact instructions in a fresh signed-in server-rendered Prepare page. Failed readback and a lost receipt kept local copies until confirmation. Replay created one lesson. Other accounts were denied. Only an explicit class publication delivered the instructions to its learner.');
+  note('A teacher restored and edited earlier written questions, then published exactly that preparation as an assignment. A fresh learner sign-in reopened the answers. Adopting a changed prompt kept the earlier draft private and carried only the unchanged answer. The teacher saw two immutable submitted revisions and no earlier private drafts.');
 }
 
 try {
@@ -631,7 +733,7 @@ try {
   const earlierStudy = await verifyEarlierStudy(learner, deviceB, teacher, other);
   await verifyTeacherTransfer({ teacher, teacherEmail, learner, classId: home.id, assignmentId: freshId, submissionId: submission,
     newerAssignmentId: emptyId, newerSubmissionId: openEmpty.id });
-  await verifyPreparationTransfer({ teacher, teacherEmail, learner, classId: home.id });
+  await verifyPreparationTransfer({ teacher, teacherEmail, learner, learnerEmail, other, classId: home.id });
   proof.passed = true;
   proof.preview = base + earlierStudy;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');

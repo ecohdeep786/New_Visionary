@@ -207,7 +207,7 @@ type ReadClasswork = (submissionId: string, signal: AbortSignal) => Promise<{
 
 type ReadPreparation = (lessonId: string, signal: AbortSignal) => Promise<{
  id: string;
- draft: { revision: number; value: { title: string; instructions: string; curriculum: unknown; editorPosition: unknown } };
+ draft: { revision: number; value: { title: string; instructions: string; curriculum: unknown; editorPosition: unknown; checks?: unknown } };
 }>;
 
 type GuideSource = DeviceGuideReview['rows'][number];
@@ -647,7 +647,8 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
        guard();
        const { revision, value } = restored.draft;
        if (restored.id !== objectId || revision !== 1 || value.title !== expected.title || value.instructions !== expected.instructions ||
-           value.curriculum !== null || value.editorPosition !== null) throw unconfirmed();
+           value.curriculum !== null || value.editorPosition !== null ||
+           JSON.stringify(value.checks ?? []) !== JSON.stringify(expected.checks ?? [])) throw unconfirmed();
        copiedPreparations.push(objectId);
      } else if (batch.kind === 'seatRequests') {
        const expected = batch.rows[0];

@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
+  classroomUnavailable, classroomVersion, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
@@ -195,8 +195,9 @@ export class ClassroomController extends ProductRequestAuthority {
 
   @Get('submissions/:submissionId')
   @Header('Cache-Control', 'no-store')
-  async submission(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string) {
-    return this.classwork.read(await this.actor(req, workspace), classroomId(id));
+  async submission(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
+    @Query('beforeVersion') beforeVersion?: unknown) {
+    return this.classwork.read(await this.actor(req, workspace), classroomId(id), classroomVersion(beforeVersion));
   }
 
   @Get('submissions/:submissionId/study')

@@ -235,7 +235,7 @@
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft": "classroom-assignment-command",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions": "existing-json",
-    "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft": "existing-json",
+    "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft": "classroom-assignment-command",
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt": "existing-json",
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions": "existing-json",
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews": "existing-json",

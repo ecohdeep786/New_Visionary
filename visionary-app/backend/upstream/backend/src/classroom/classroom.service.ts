@@ -16,10 +16,10 @@ type AssignmentContent = Omit<ReturnType<typeof assignmentDraft>, 'commandId' | 
 export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, input: AssignmentContent) {
   await requireCurriculum(tx, input.curriculum ?? null, true);
   const id = randomUUID();
-  await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric)
+  await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric,checks)
     VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
       ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb,
-      ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb)`;
+      ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb,${JSON.stringify(input.checks ?? [])}::jsonb)`;
   return { id, revision: 1 };
 }
 
@@ -138,6 +138,7 @@ export class ClassroomService {
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
           maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
           dueDate: assignment.due_date, rubric: assignment.rubric,
+          ...(assignment.checks.length > 0 && { checks: assignment.checks }),
           curriculum: await assignedCurriculum(tx, assignment.curriculum_link) } }) };
     });
   }
@@ -164,6 +165,7 @@ export class ClassroomService {
             practice_questions=${JSON.stringify(input.practice ?? assignment.practice_questions)}::jsonb,
             curriculum_link=${curriculum ? JSON.stringify(curriculum) : null}::jsonb,
             due_date=${dueDate}::date,rubric=${JSON.stringify(input.rubric ?? assignment.rubric)}::jsonb,
+            checks=${JSON.stringify(input.checks ?? assignment.checks)}::jsonb,
             draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
         return { id, revision: saved.draft_revision };
       });
@@ -183,16 +185,19 @@ export class ClassroomService {
         if (!completeRubric(assignment.rubric, assignment.max_points)) {
           throw classroomConflict('rubric_incomplete', 'Name each criterion and match the rubric points to the assignment total.');
         }
+        if (assignment.checks.some(question => !question.prompt.trim())) {
+          throw classroomConflict('written_questions_incomplete', 'Finish each written question before publishing.');
+        }
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
         await requireCurriculum(tx, assignment.curriculum_link, false);
         const version = assignment.current_version + 1;
         await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions,
-          curriculum_link,due_date,rubric)
+          curriculum_link,due_date,rubric,checks)
           VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points},
             ${JSON.stringify(assignment.practice_questions)}::jsonb,${assignment.curriculum_link ? JSON.stringify(assignment.curriculum_link) : null}::jsonb,
-            ${assignment.due_date}::date,${JSON.stringify(assignment.rubric)}::jsonb)`;
+            ${assignment.due_date}::date,${JSON.stringify(assignment.rubric)}::jsonb,${JSON.stringify(assignment.checks)}::jsonb)`;
         await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
         return { id, assignmentVersion: version };
       });

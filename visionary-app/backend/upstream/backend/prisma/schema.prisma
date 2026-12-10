@@ -655,6 +655,7 @@ model ResourceDraft {
   revision       Int @default(1)
   title          String
   instructions   String
+  checks         Json @default("[]")
   curriculumLink Json? @map("curriculum_link")
   editorPosition Json? @map("editor_position")
   updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
@@ -1945,6 +1946,7 @@ model ClassroomAssignment {
   title          String
   instructions   String
   practiceQuestions Json @default("[]") @map("practice_questions")
+  checks         Json @default("[]")
   curriculumLink Json? @map("curriculum_link")
   dueDate        DateTime? @map("due_date") @db.Date
   rubric         Json @default("[]")
@@ -1968,6 +1970,7 @@ model ClassroomAssignmentVersion {
   title         String
   instructions  String
   practiceQuestions Json @default("[]") @map("practice_questions")
+  checks        Json @default("[]")
   curriculumLink Json? @map("curriculum_link")
   dueDate       DateTime? @map("due_date") @db.Date
   rubric        Json @default("[]")
@@ -1977,6 +1980,7 @@ model ClassroomAssignmentVersion {
   submissions   ClassroomSubmission[]
   revisions     ClassroomSubmissionRevision[]
   studies       ClassworkStudy[]
+  responseDrafts ClassroomResponseDraft[]
 
   @@id([assignmentId, versionNo])
   @@unique([assignmentId, draftRevision])
@@ -1999,6 +2003,7 @@ model ClassroomSubmission {
   revisions          ClassroomSubmissionRevision[]
   draft              ClassroomWorkDraft?
   studies            ClassworkStudy[]
+  responseDrafts     ClassroomResponseDraft[]
 
   @@unique([assignmentId, learnerUid])
   @@unique([id, assignmentId])
@@ -2017,6 +2022,18 @@ model ClassroomWorkDraft {
   submission   ClassroomSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("classwork_drafts")
+}
+
+model ClassroomResponseDraft {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  responses         Json
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, assignmentVersion])
+  @@map("classwork_response_drafts")
 }
 
 model ClassworkStudy {
@@ -2077,6 +2094,7 @@ model ClassroomSubmissionRevision {
   assignmentId      String @map("assignment_id") @db.Uuid
   assignmentVersion Int @map("assignment_version")
   answer            String
+  responses         Json @default("[]")
   submittedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
   submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
   published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)

@@ -3,6 +3,8 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher' | 'learner'; name: string };
 export type ClassroomStep = 'understand' | 'respond' | 'review' | 'revise';
 export type PracticeQuestion = { id: string; prompt: string; options: string[]; answerIndex: number | null; explanation: string };
+export type WrittenQuestion = { id: string; prompt: string };
+export type WrittenResponse = { questionId: string; text: string };
 export type CurriculumReference = { releaseId: string; topicId: string; digest: string };
 export type RubricCriterion = { id: string; label: string; description: string; maxPoints: number };
 export type RubricScore = { criterionId: string; points: number };
@@ -188,12 +190,37 @@ export function completePracticeQuestions(questions: PracticeQuestion[]) {
     new Set(question.options.map(option => option.toLowerCase())).size === question.options.length);
 }
 
-export function classroomStudyVersion(query: Record<string, unknown>) {
-  if (Object.keys(query).some(key => key !== 'assignmentVersion')) throw invalid();
-  const value = query.assignmentVersion;
+export function writtenQuestions(input: unknown): WrittenQuestion[] {
+  if (!Array.isArray(input) || input.length > 10) throw invalid();
+  const checks = input.map(row => {
+    if (!row || Object.keys(row).sort().join(',') !== 'id,prompt') throw invalid();
+    text(row.prompt, 500, false);
+    return { id: classroomId(row.id), prompt: row.prompt as string };
+  });
+  if (new Set(checks.map(check => check.id)).size !== checks.length) throw invalid();
+  return checks;
+}
+
+function writtenResponses(input: unknown): WrittenResponse[] {
+  if (!Array.isArray(input) || input.length > 10) throw invalid();
+  const responses = input.map(row => {
+    if (!row || Object.keys(row).sort().join(',') !== 'questionId,text') throw invalid();
+    return { questionId: classroomId(row.questionId), text: text(row.text, 12000, true) };
+  });
+  if (new Set(responses.map(row => row.questionId)).size !== responses.length ||
+      Buffer.byteLength(JSON.stringify(responses)) > 12000) throw invalid();
+  return responses;
+}
+
+export function classroomVersion(value: unknown) {
   if (value === undefined) return null;
   if (typeof value !== 'string' || !/^[1-9]\d{0,9}$/.test(value)) throw invalid();
   return integer(Number(value), 1);
+}
+
+export function classroomStudyVersion(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => key !== 'assignmentVersion')) throw invalid();
+  return classroomVersion(query.assignmentVersion);
 }
 
 export function studyPosition(value: unknown) {
@@ -275,7 +302,7 @@ export function classroomReceipt(value: unknown) {
 }
 
 export function assignmentDraft(value: unknown, create = false) {
-  const optional = optionalFields(value, ['practice', 'curriculum', 'dueDate', 'rubric']);
+  const optional = optionalFields(value, ['practice', 'curriculum', 'dueDate', 'rubric', 'checks']);
   const fields = ['title', 'instructions', 'maxPoints', ...optional];
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   return {
@@ -285,6 +312,7 @@ export function assignmentDraft(value: unknown, create = false) {
     ...(optional.includes('curriculum') && { curriculum: curriculumReference(row.curriculum) }),
     ...(optional.includes('dueDate') && { dueDate: calendarDate(row.dueDate) }),
     ...(optional.includes('rubric') && { rubric: assignmentRubric(row.rubric) }),
+    ...(optional.includes('checks') && { checks: writtenQuestions(row.checks) }),
   };
 }
 
@@ -294,12 +322,14 @@ export function assignmentPublish(value: unknown) {
 }
 
 export function preparationDraft(value: unknown, create = false) {
-  const fields = ['title', 'instructions', 'curriculum', 'editorPosition'];
+  const optional = optionalFields(value, ['checks']);
+  const fields = ['title', 'instructions', 'curriculum', 'editorPosition', ...optional];
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   const instructions = text(row.instructions, 12000, true);
   return { commandId, expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
     title: text(row.title, 180, false, true), instructions, curriculum: curriculumReference(row.curriculum),
-    editorPosition: editorPosition(row.editorPosition, instructions.length) ?? null };
+    editorPosition: editorPosition(row.editorPosition, instructions.length) ?? null,
+    ...(optional.includes('checks') && { checks: writtenQuestions(row.checks) }) };
 }
 
 export function preparationAssignment(value: unknown) {
@@ -310,12 +340,13 @@ export function preparationAssignment(value: unknown) {
 export const classroomAnswer = (value: unknown) => text(value, 12000, true);
 
 export function workDraft(value: unknown) {
-  const optional = optionalFields(value, ['editorPosition']);
+  const optional = optionalFields(value, ['editorPosition', 'responses']);
   const { row, commandId } = command(value, ['expectedRevision', 'answer', 'step', ...optional]);
   if (!steps.includes(row.step as ClassroomStep)) throw invalid();
   const answer = classroomAnswer(row.answer);
   return { commandId, expectedRevision: integer(row.expectedRevision, 1), answer, step: row.step as ClassroomStep,
-    ...(optional.length && { editorPosition: editorPosition(row.editorPosition, answer.length) }) };
+    ...(optional.includes('editorPosition') && { editorPosition: editorPosition(row.editorPosition, answer.length) }),
+    ...(optional.includes('responses') && { responses: writtenResponses(row.responses) }) };
 }
 
 export function reviewDraft(value: unknown) {

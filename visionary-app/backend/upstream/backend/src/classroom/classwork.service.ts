@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { recordClassroomNotification } from '../notifications/classroom-notifications';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, storedEditorPosition, type ClassroomActor, type ClassroomEditorPosition,
-  type ClassroomStep, type RubricCriterion, type RubricScore, type assignmentPublish, type workDraft, type reviewDraft,
+  type ClassroomStep, type RubricCriterion, type RubricScore, type WrittenQuestion, type WrittenResponse, type assignmentPublish, type workDraft, type reviewDraft,
   type releaseReview } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
@@ -13,7 +13,7 @@ import { assignmentById, assignmentVersion, classEnvelope, classRole, classView,
 type DraftRow = { revision: number; answer: string; step: ClassroomStep; editor_position: ClassroomEditorPosition | null; updated_at: Date };
 type ReviewRow = { revision: number; feedback: string; points: number | null; rubric_scores: RubricScore[];
   editor_position: ClassroomEditorPosition | null; updated_at: Date };
-type HistoryRow = { revision_no: number; assignment_version: number; answer: string; submitted_at: Date;
+type HistoryRow = { revision_no: number; assignment_version: number; answer: string; responses: WrittenResponse[]; submitted_at: Date;
   decision: 'returned' | 'graded' | null; feedback: string | null; points: number | null; released_at: Date | null;
   rubric_scores: RubricScore[] | null; rubric: RubricCriterion[]; max_points: number };
 const unavailableState = () => classroomConflict('classwork_state_changed', 'The submission status changed. Reopen the saved work.');
@@ -23,6 +23,34 @@ async function learnerDraft(tx: ClassroomTx, id: string) {
   const [row] = await tx.$queryRaw<DraftRow[]>`SELECT revision,answer,step,editor_position,updated_at FROM classwork_drafts WHERE submission_id=${id}::uuid`;
   if (!row) throw classroomUnavailable();
   return row;
+}
+
+async function writtenDraft(tx: ClassroomTx, submission: SubmissionRow) {
+  const [row] = await tx.$queryRaw<{ responses: WrittenResponse[] }[]>`SELECT responses FROM classwork_response_drafts
+    WHERE submission_id=${submission.id}::uuid AND assignment_version=${submission.assignment_version}`;
+  return row?.responses ?? [];
+}
+
+async function storeWrittenDraft(tx: ClassroomTx, submission: SubmissionRow, version: number, responses: WrittenResponse[]) {
+  await tx.$executeRaw`INSERT INTO classwork_response_drafts(submission_id,assignment_id,assignment_version,responses)
+    VALUES (${submission.id}::uuid,${submission.assignment_id}::uuid,${version},${JSON.stringify(responses)}::jsonb)
+    ON CONFLICT (submission_id,assignment_version) DO UPDATE SET responses=EXCLUDED.responses`;
+}
+
+function orderedResponses(checks: WrittenQuestion[], responses: WrittenResponse[]) {
+  const answers = new Map(responses.map(row => [row.questionId, row.text]));
+  const ordered = checks.filter(check => answers.has(check.id)).map(check => ({ questionId: check.id, text: answers.get(check.id)! }));
+  if (ordered.length !== responses.length) throw classroomConflict('written_questions_changed', 'Review the questions in the current assignment version.');
+  return ordered;
+}
+
+async function earlierWrittenDraft(tx: ClassroomTx, submission: SubmissionRow, beforeVersion: number) {
+  const rows = await tx.$queryRaw<{ assignmentVersion: number; checks: WrittenQuestion[]; responses: WrittenResponse[] }[]>`
+    SELECT d.assignment_version AS "assignmentVersion",v.checks,d.responses FROM classwork_response_drafts d
+    JOIN assignment_versions v ON v.assignment_id=d.assignment_id AND v.version_no=d.assignment_version
+    WHERE d.submission_id=${submission.id}::uuid AND d.assignment_version<${beforeVersion} AND d.responses<>'[]'::jsonb
+    ORDER BY d.assignment_version DESC LIMIT 2`;
+  return rows[0] && { ...rows[0], hasEarlier: rows.length === 2 };
 }
 
 export async function teacherDraft(tx: ClassroomTx, id: string, revision: number) {
@@ -98,22 +126,26 @@ export class ClassworkService {
     });
   }
 
-  read(actor: ClassroomActor, id: string) {
+  read(actor: ClassroomActor, id: string, beforeVersion: number | null = null) {
     return this.db.transaction(async tx => {
       const { classroom, submission } = await scopedSubmission(tx, actor, id, false);
+      if (beforeVersion !== null && (actor.role !== 'learner' || beforeVersion > submission.assignment_version)) throw classroomUnavailable();
       const current = await assignmentById(tx, submission.assignment_id);
       const assignment = await versionWithCurriculum(tx, submission.assignment_id, submission.assignment_version);
       const [learner] = await tx.$queryRaw<{ learner_name: string }[]>`SELECT learner_name FROM classroom_enrollments
         WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${submission.learner_uid} AND revoked_at IS NULL`;
       if (!learner) throw classroomUnavailable();
       const history = await tx.$queryRaw<HistoryRow[]>`
-        SELECT r.revision_no,r.assignment_version,r.answer,r.submitted_at,v.decision,v.feedback,v.points,v.released_at,
+        SELECT r.revision_no,r.assignment_version,r.answer,r.responses,r.submitted_at,v.decision,v.feedback,v.points,v.released_at,
           v.rubric_scores,a.rubric,a.max_points
         FROM submission_revisions r JOIN assignment_versions a ON a.assignment_id=r.assignment_id AND a.version_no=r.assignment_version
         LEFT JOIN submission_reviews v
           ON v.submission_id=r.submission_id AND v.submission_revision=r.revision_no
         WHERE r.submission_id=${id}::uuid ORDER BY r.revision_no DESC LIMIT 10`;
       const draft = actor.role === 'learner' && writable(submission) ? await learnerDraft(tx, id) : null;
+      const responses = draft && assignment.checks?.length ? await writtenDraft(tx, submission) : undefined;
+      const before = beforeVersion ?? submission.assignment_version;
+      const earlierResponseDraft = actor.role === 'learner' && before > 1 ? await earlierWrittenDraft(tx, submission, before) : undefined;
       const review = actor.role === 'teacher' && submission.state === 'submitted'
         ? await teacherDraft(tx, id, submission.current_revision) : null;
       return {
@@ -122,13 +154,15 @@ export class ClassworkService {
         submission: { submissionId: id, state: submission.state, revision: submission.current_revision },
         learnerName: actor.role === 'teacher' ? learner.learner_name : null,
         draft: draft ? { revision: draft.revision, answer: draft.answer, step: draft.step,
-          editorPosition: draft.editor_position, updatedAt: draft.updated_at.toISOString() } : null,
+          editorPosition: draft.editor_position, updatedAt: draft.updated_at.toISOString(), ...(responses && { responses }) } : null,
+        ...(earlierResponseDraft && { earlierResponseDraft }),
         reviewDraft: actor.role === 'teacher' && submission.state === 'submitted'
           ? { revision: review?.revision ?? 0, feedback: review?.feedback ?? '', points: review?.points ?? null,
               rubricScores: review?.rubric_scores ?? [], editorPosition: review?.editor_position ?? null,
               updatedAt: review?.updated_at.toISOString() ?? null } : null,
         history: history.map(row => ({ revision: row.revision_no, assignmentVersion: row.assignment_version,
-          answer: row.answer, submittedAt: row.submitted_at.toISOString(), review: releasedReview(row) })),
+          answer: row.answer, ...(row.responses.length > 0 && { responses: row.responses }),
+          submittedAt: row.submitted_at.toISOString(), review: releasedReview(row) })),
       };
     });
   }
@@ -146,6 +180,11 @@ export class ClassworkService {
               THEN editor_position ELSE ${input.editorPosition ? JSON.stringify(input.editorPosition) : null}::jsonb END
           WHERE submission_id=${id}::uuid AND revision=${input.expectedRevision} RETURNING revision`;
         if (!updated) throw classroomRevisionConflict();
+        if (input.responses) {
+          const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+          const responses = orderedResponses(version.checks, input.responses);
+          if (version.checks.length > 0) await storeWrittenDraft(tx, submission, submission.assignment_version, responses);
+        }
         return { id, revision: updated.revision };
       });
     });
@@ -163,6 +202,15 @@ export class ClassworkService {
         if (assignment.current_version !== submission.assignment_version) {
           const version = await assignmentVersion(tx, submission.assignment_id, assignment.current_version);
           await requireCurriculum(tx, version.curriculumReference, false);
+          if (version.checks.length > 0) {
+            const previous = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+            const matching = new Set(version.checks.filter(check => previous.checks.some(row => row.id === check.id && row.prompt === check.prompt))
+              .map(check => check.id));
+            if (matching.size > 0) {
+              const carried = (await writtenDraft(tx, submission)).filter(row => matching.has(row.questionId));
+              if (carried.length > 0) await storeWrittenDraft(tx, submission, version.version, orderedResponses(version.checks, carried));
+            }
+          }
           await tx.$executeRaw`UPDATE submissions SET assignment_version=${assignment.current_version} WHERE id=${id}::uuid`;
           await tx.$executeRaw`UPDATE classwork_drafts SET step='understand',revision=revision+1,updated_at=clock_timestamp()
             WHERE submission_id=${id}::uuid`;
@@ -183,10 +231,15 @@ export class ClassworkService {
         const latest = await assignmentById(tx, submission.assignment_id);
         if (submission.state === 'draft' && latest.current_version !== submission.assignment_version)
           throw classroomConflict('assignment_version_changed', 'A newer assignment version is available. Review it before submitting.');
-        if (!draft.answer.trim()) throw classroomConflict('answer_required', 'Write and save your response before submitting.');
+        const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+        const responses = version.checks.length > 0 ? orderedResponses(version.checks, await writtenDraft(tx, submission)) : [];
+        if (version.checks.length > 0 && (responses.length !== version.checks.length || responses.some(row => !row.text.trim())))
+          throw classroomConflict('written_responses_required', 'Write and save a response to each written question.');
+        if (!version.checks.length && !draft.answer.trim()) throw classroomConflict('answer_required', 'Write and save your response before submitting.');
         const revision = submission.current_revision + 1;
-        await tx.$executeRaw`INSERT INTO submission_revisions(submission_id,revision_no,assignment_id,assignment_version,answer)
-          VALUES (${id}::uuid,${revision},${submission.assignment_id}::uuid,${submission.assignment_version},${draft.answer})`;
+        await tx.$executeRaw`INSERT INTO submission_revisions(submission_id,revision_no,assignment_id,assignment_version,answer,responses)
+          VALUES (${id}::uuid,${revision},${submission.assignment_id}::uuid,${submission.assignment_version},
+            ${version.checks.length > 0 ? '' : draft.answer},${JSON.stringify(responses)}::jsonb)`;
         await tx.$executeRaw`UPDATE submissions SET current_revision=${revision},state='submitted' WHERE id=${id}::uuid`;
         if (this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') {
           await recordClassroomNotification(tx, { uid: classroom.teacher_uid, workspaceId: classroom.workspace_id },

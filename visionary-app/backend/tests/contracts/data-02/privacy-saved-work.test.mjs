@@ -102,6 +102,7 @@ test('the export worker reads bounded personal saved work using only the release
   const instructions = 'Shade the unequal parts.\nExplain the difference.';
   const savedAt = new Date('2026-12-10T08:00:01.240Z');
   const preparationId = randomUUID();
+  const checks = [{ id: randomUUID(), prompt: 'How would you choose a common whole?' }];
   const preparations = [
     [preparationId, uid, personal, 'Restored lesson preparation'],
     [randomUUID(), uid, shared, 'Shared preparation'],
@@ -111,8 +112,8 @@ test('the export worker reads bounded personal saved work using only the release
   for (const [id, owner, workspaceId, title] of preparations) {
     await db.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind,created_at)
       VALUES (${id}::uuid,${owner},${workspaceId},'teacher-lesson',${savedAt})`;
-    await db.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions,editor_position,updated_at)
-      VALUES (${id}::uuid,${title},${instructions},${JSON.stringify(editorPosition)}::jsonb,${savedAt})`;
+    await db.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions,editor_position,updated_at,checks)
+      VALUES (${id}::uuid,${title},${instructions},${JSON.stringify(editorPosition)}::jsonb,${savedAt},${JSON.stringify(checks)}::jsonb)`;
   }
   await assert.rejects(runtime.$executeRaw`UPDATE resource_drafts SET instructions='Replacement'`, /permission denied/i);
   await db.$executeRawUnsafe('REVOKE SELECT (instructions) ON resource_drafts FROM ' + q(runtimeRole));
@@ -234,7 +235,7 @@ test('the export worker reads bounded personal saved work using only the release
   assert.equal(archive.savedPreparation.drafts.length, 1);
   const { createdAt, updatedAt, ...exportedDraft } = archive.savedPreparation.drafts[0];
   assert.deepEqual(exportedDraft, {
-    id: preparationId, revision: 1, title: 'Restored lesson preparation', instructions, curriculum: null, editorPosition,
+    id: preparationId, revision: 1, title: 'Restored lesson preparation', instructions, curriculum: null, editorPosition, checks,
   });
   assert.equal(Date.parse(createdAt), savedAt.getTime());
   assert.equal(Date.parse(updatedAt), savedAt.getTime());

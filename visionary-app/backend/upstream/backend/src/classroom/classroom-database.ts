@@ -38,12 +38,12 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
   const [identity] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
       ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands'),
-      ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences'),('resources'),('resource_drafts')),
+      ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences'),('resources'),('resource_drafts'),('classwork_response_drafts')),
     catalog(name) AS (VALUES ('curriculum_releases'),('curriculum_sources'),('board_master'),('grade_master'),
       ('subject_master'),('book_master'),('chapter_master'),('topic_master')),
     allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classroom_enrollments','revoked_at'),
       ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
-      ('assignments','practice_questions'),('assignments','curriculum_link'),('assignments','due_date'),('assignments','rubric'),
+      ('assignments','practice_questions'),('assignments','curriculum_link'),('assignments','due_date'),('assignments','rubric'),('assignments','checks'),
       ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
       ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),
       ('classwork_drafts','step'),('classwork_drafts','updated_at'),('classwork_drafts','editor_position'),('submission_review_drafts','revision'),
@@ -53,6 +53,7 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
       ('classwork_studies','revision'),('classwork_studies','round'),('classwork_studies','updated_at'),('classwork_studies','editor_position'),
       ('classroom_gradebook_preferences','assignment_id'),('classroom_gradebook_preferences','status'),
       ('classroom_gradebook_preferences','revision'),('classroom_gradebook_preferences','updated_at'),
+      ('classwork_response_drafts','responses'),('resource_drafts','checks'),
       ('resource_drafts','revision'),('resource_drafts','title'),('resource_drafts','instructions'),
       ('resource_drafts','curriculum_link'),('resource_drafts','editor_position'),('resource_drafts','updated_at'))
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')

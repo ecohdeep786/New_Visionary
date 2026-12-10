@@ -272,7 +272,7 @@ function ClassroomRoom({ view, selection, client, locale, t, reload, onStep }) {
         selected={selection.submissionId} filters={reviewFilters} client={client} locale={locale} t={t}>{submission}</ClassroomReviewQueue>
       : submission || (view.assignment ? <>
       <ProductAction to={classroomLink(classId, { tab })}>{t(returnLabel)}</ProductAction>
-      {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} reload={reload} />
+      {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} reload={reload} />
         : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} onOpen={onOpenWork} />}
     </> : tab === 'roster' && view.roster ? <Roster key={classId} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
       : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook

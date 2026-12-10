@@ -19,7 +19,7 @@ const workerColumns = {
   guide_device_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
   guide_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
   resources: ['id', 'uid', 'workspace_id', 'kind', 'created_at'],
-  resource_drafts: ['resource_id', 'revision', 'title', 'instructions', 'curriculum_link', 'editor_position', 'updated_at'],
+  resource_drafts: ['resource_id', 'revision', 'title', 'instructions', 'curriculum_link', 'editor_position', 'updated_at', 'checks'],
   career_goals: ['id', 'uid', 'workspace_id', 'goal_kind', 'revision', 'data', 'updated_at'],
   career_evidence: ['id', 'goal_id', 'kind', 'source_id', 'source_revision', 'title', 'note', 'created_at'],
   self_reviews: ['goal_id', 'revision', 'body', 'updated_at'],
@@ -127,7 +127,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       UNION ALL
       SELECT 'preparationDrafts', r.id::text, 0, jsonb_build_object(
         'id',r.id,'revision',d.revision,'title',d.title,'instructions',d.instructions,'curriculum',d.curriculum_link,
-        'editorPosition',d.editor_position,'createdAt',r.created_at,'updatedAt',d.updated_at)
+        'editorPosition',d.editor_position,'createdAt',r.created_at,'updatedAt',d.updated_at,'checks',d.checks)
       FROM owned_workspace w JOIN resources r ON r.workspace_id=w.id
       JOIN resource_drafts d ON d.resource_id=r.id WHERE r.uid=${uid} AND r.kind='teacher-lesson'
       UNION ALL

@@ -9,7 +9,8 @@ const changed = () => new ConflictException('This lesson draft differs from the 
 async function confirmPreparation(tx: ClassroomTx, scope: ClassroomScope, entry: Entry, completed: boolean) {
   const draft = await findPreparationDraft(tx, scope, entry.objectId);
   if (!draft || !completed && (draft.revision !== 1 || draft.curriculum !== null || draft.editorPosition !== null ||
-      migrationDigest({ id: entry.sourceId, title: draft.title, instructions: draft.instructions }) !== entry.fingerprint)) throw changed();
+      migrationDigest({ id: entry.sourceId, title: draft.title, instructions: draft.instructions,
+        ...(draft.checks.length > 0 && { checks: draft.checks }) }) !== entry.fingerprint)) throw changed();
 }
 
 export async function verifyDevicePreparation(tx: ClassroomTx, scope: ClassroomScope, entry: Entry, completed: boolean) {
@@ -29,7 +30,7 @@ export async function importDevicePreparation(tx: ClassroomTx, scope: ClassroomS
     }
   } else {
     await insertPreparationDraft(tx, scope, entry.objectId, { title: source.title, instructions: source.instructions,
-      curriculum: null, editorPosition: null });
+      curriculum: null, editorPosition: null, checks: source.checks });
   }
   await confirmPreparation(tx, scope, entry, false);
 }

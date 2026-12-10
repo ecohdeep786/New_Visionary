@@ -2,13 +2,15 @@
 GRANT SELECT, INSERT ON product.classrooms, product.classroom_enrollments, product.assignments,
   product.assignment_versions, product.submissions, product.classwork_drafts, product.submission_revisions,
   product.submission_review_drafts, product.submission_reviews, product.classroom_commands, product.classwork_studies,
-  product.classwork_study_attempts, product.classroom_gradebook_preferences, product.resources, product.resource_drafts TO WORKSPACE_ROLE;
-GRANT UPDATE (revision,title,instructions,curriculum_link,editor_position,updated_at) ON product.resource_drafts TO WORKSPACE_ROLE;
+  product.classwork_study_attempts, product.classroom_gradebook_preferences, product.resources, product.resource_drafts,
+  product.classwork_response_drafts TO WORKSPACE_ROLE;
+GRANT UPDATE (revision,title,instructions,curriculum_link,editor_position,updated_at,checks) ON product.resource_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (name) ON product.classrooms TO WORKSPACE_ROLE;
 GRANT UPDATE (revoked_at) ON product.classroom_enrollments TO WORKSPACE_ROLE;
-GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric) ON product.assignments TO WORKSPACE_ROLE;
+GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric,checks) ON product.assignments TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_version,current_revision,state) ON product.submissions TO WORKSPACE_ROLE;
 GRANT UPDATE (revision,answer,step,updated_at,editor_position) ON product.classwork_drafts TO WORKSPACE_ROLE;
+GRANT UPDATE (responses) ON product.classwork_response_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (revision,feedback,points,rubric_scores,updated_at,editor_position) ON product.submission_review_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (question,mode,position,selected_option,revision,round,updated_at,editor_position) ON product.classwork_studies TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_id,status,revision,updated_at) ON product.classroom_gradebook_preferences TO WORKSPACE_ROLE;

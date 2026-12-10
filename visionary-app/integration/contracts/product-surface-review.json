@@ -628,15 +628,15 @@
       ]
     },
     "frontend/src/components/dashboard/LessonChecksEditor.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The teacher's written questions save with the private preparation or assignment revision. Publishing pins the questions for enrolled learners.",
+      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish"
       ]
     },
     "frontend/src/components/dashboard/LessonObjectivePreview.jsx": {

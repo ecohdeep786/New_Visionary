@@ -1,6 +1,7 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams, curriculumReference, sameCurriculum } from './classroomCurriculum.js';
 import { calendarDueDate, confirmedReleasedGrade, confirmedRubric, confirmedRubricScores } from './classroomAssessment.js';
+import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues } from './classroomWrittenQuestions.ts';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -104,7 +105,8 @@ function classView(value, role) {
 function published(value, target) {
   return value?.assignmentId === target && number(value.version) && number(value.draftRevision) && valid(value.title, 1, 180) &&
     valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt) &&
-    confirmedAssignedCurriculum(value.curriculum) && calendarDueDate(value.dueDate) && confirmedRubric(value.rubric, value.maxPoints);
+    confirmedAssignedCurriculum(value.curriculum) && calendarDueDate(value.dueDate) && confirmedRubric(value.rubric, value.maxPoints) &&
+    validWrittenQuestions(value.checks ?? []);
 }
 
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
@@ -195,10 +197,12 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       const value = draft?.value;
       if (role !== 'teacher' || reply.id !== lesson || !number(draft?.revision) || !date(draft.updatedAt) ||
           !valid(value?.title, 1, 180) || !valid(value.instructions, 0, 12000) ||
+          !validWrittenQuestions(value.checks ?? [], true) ||
           !validEditorPosition(value.editorPosition, value.instructions) || !confirmedAssignedCurriculum(curriculum) ||
           !sameCurriculum(value.curriculum, curriculum?.reference ?? null)) throw unconfirmed();
       const canonical = { title: value.title, instructions: value.instructions,
-        curriculum: curriculumReference(value.curriculum), editorPosition: classroomEditorPosition(value.editorPosition) };
+        curriculum: curriculumReference(value.curriculum), editorPosition: classroomEditorPosition(value.editorPosition),
+        ...(value.checks?.length > 0 && { checks: writtenQuestionValues(value.checks) }) };
       return { ...reply, draft: { ...draft, value: canonical } };
     },
     createPreparation: command => write(preparationsRoute, command),
@@ -295,7 +299,8 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       if (role === 'teacher') {
         confirmedQuestions(reply.draft.practice, true);
         if (!confirmedAssignedCurriculum(reply.draft.curriculum) || !calendarDueDate(reply.draft.dueDate) ||
-            !confirmedRubric(reply.draft.rubric, reply.draft.maxPoints, true)) throw unconfirmed();
+            !confirmedRubric(reply.draft.rubric, reply.draft.maxPoints, true) ||
+            !validWrittenQuestions(reply.draft.checks ?? [], true)) throw unconfirmed();
       }
       if (reply.published?.practice !== undefined) throw unconfirmed();
       return reply;
@@ -305,15 +310,22 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       const query = requested == null ? '' : '?assignmentVersion=' + String(requested);
       return confirmedStudy(await send(workPath(submissionId) + '/study' + query, { signal }), submissionId, requested);
     },
-    async submission(submissionId, signal) {
-      const reply = await send(workPath(submissionId), { signal });
-      const { submission, draft, reviewDraft, history, assignment } = reply;
+    async submission(submissionId, signal, beforeVersion) {
+      if (beforeVersion !== undefined && (role !== 'learner' || !number(beforeVersion, 2) || beforeVersion > 2147483646)) throw unavailable();
+      const query = beforeVersion === undefined ? '' : '?beforeVersion=' + beforeVersion;
+      const reply = await send(workPath(submissionId) + query, { signal });
+      const { submission, draft, reviewDraft, history, assignment, earlierResponseDraft } = reply;
+      const checks = assignment?.checks ?? [];
       if (!classView(reply.classroom, role) || submission?.submissionId !== submissionId ||
           !classroomStates.includes(submission.state) || !number(submission.revision, 0) ||
           !classroomId(assignment?.assignmentId) || !published(assignment, assignment.assignmentId) ||
           !number(reply.currentAssignmentVersion, assignment.version) ||
           (role === 'teacher' ? draft !== null || !valid(reply.learnerName, 1, 100) : reviewDraft !== null || reply.learnerName !== null) ||
+          (earlierResponseDraft !== undefined && (role !== 'learner' || !number(earlierResponseDraft?.assignmentVersion) ||
+            earlierResponseDraft.assignmentVersion >= (beforeVersion ?? assignment.version) || typeof earlierResponseDraft.hasEarlier !== 'boolean' ||
+            !validWrittenQuestions(earlierResponseDraft.checks) || !validWrittenResponses(earlierResponseDraft.responses, earlierResponseDraft.checks))) ||
           (draft !== null && (!number(draft?.revision) || !valid(draft.answer, 0, 12000) || !classroomSteps.includes(draft.step) ||
+            !validWrittenResponses(draft.responses ?? [], checks) ||
             !validEditorPosition(draft.editorPosition, draft.answer) || !date(draft.updatedAt))) ||
           (reviewDraft !== null && (!number(reviewDraft?.revision, 0) || !valid(reviewDraft.feedback, 0, 6000) ||
             !validEditorPosition(reviewDraft.editorPosition, reviewDraft.feedback) ||
@@ -321,7 +333,9 @@ export function classroomClient(scope, active, currentAccount, request = transpo
             (assignment.rubric.length > 0 && reviewDraft.points !== null) ||
             (reviewDraft.points !== null && (!points(reviewDraft.points) || reviewDraft.points > assignment.maxPoints)))) ||
           !Array.isArray(history) || history.length > 10 || !history.every(row =>
-            number(row?.revision) && number(row.assignmentVersion) && valid(row.answer, 1, 12000) && date(row.submittedAt) &&
+            number(row?.revision) && number(row.assignmentVersion) && date(row.submittedAt) &&
+            (checks.length ? row.assignmentVersion === assignment.version && row.answer === '' && validWrittenResponses(row.responses, checks, true)
+              : valid(row.answer, 1, 12000) && row.responses === undefined) &&
             (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
               confirmedReleasedGrade(row.review) && date(row.review.releasedAt)))) throw unconfirmed();
       return reply;

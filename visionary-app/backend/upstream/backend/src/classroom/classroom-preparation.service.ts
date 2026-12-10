@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference } from './classroom-curriculum';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable,
-  type ClassroomActor, type ClassroomEditorPosition, type CurriculumReference, type preparationAssignment, type preparationDraft } from './classroom-contract';
+  type ClassroomActor, type ClassroomEditorPosition, type CurriculumReference, type WrittenQuestion,
+  type preparationAssignment, type preparationDraft } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { classEnvelope, classRole, classroomCommand, scopedClassroom } from './classroom-scope';
 import { insertAssignmentDraft } from './classroom.service';
@@ -11,14 +12,14 @@ import { insertAssignmentDraft } from './classroom.service';
 type Draft = ReturnType<typeof preparationDraft>;
 type Scope = Pick<ClassroomActor, 'uid' | 'workspaceId'>;
 type StoredDraft = { id: string; revision: number; title: string; instructions: string; curriculum: CurriculumReference | null;
-  editorPosition: ClassroomEditorPosition | null; updatedAt: Date };
+  checks: WrittenQuestion[]; editorPosition: ClassroomEditorPosition | null; updatedAt: Date };
 const scopeSql = (actor: Scope) => Prisma.sql`r.uid=${actor.uid} AND r.workspace_id=${actor.workspaceId} AND r.kind='teacher-lesson'`;
 const pageSize = 20;
 
 export async function findPreparationDraft(tx: ClassroomTx, actor: Scope, id: string) {
   const [draft] = await tx.$queryRaw<StoredDraft[]>`
     SELECT r.id,d.revision,d.title,d.instructions,d.curriculum_link AS curriculum,d.editor_position AS "editorPosition",
-      d.updated_at AS "updatedAt"
+      d.checks,d.updated_at AS "updatedAt"
       FROM resources r JOIN resource_drafts d ON d.resource_id=r.id
       WHERE ${scopeSql(actor)} AND r.id=${id}::uuid`;
   return draft;
@@ -31,14 +32,14 @@ async function scopedDraft(tx: ClassroomTx, actor: Scope, id: string) {
 }
 
 export async function insertPreparationDraft(tx: ClassroomTx, actor: Scope, id: string,
-  draft: Pick<Draft, 'title' | 'instructions' | 'curriculum' | 'editorPosition'>) {
+  draft: Pick<Draft, 'title' | 'instructions' | 'curriculum' | 'editorPosition' | 'checks'>) {
   await requireCurriculum(tx, draft.curriculum, true);
   await tx.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind)
     VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},'teacher-lesson')`;
-  await tx.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions,curriculum_link,editor_position)
+  await tx.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions,curriculum_link,editor_position,checks)
     VALUES (${id}::uuid,${draft.title},${draft.instructions},
       ${draft.curriculum ? JSON.stringify(draft.curriculum) : null}::jsonb,
-      ${draft.editorPosition ? JSON.stringify(draft.editorPosition) : null}::jsonb)`;
+      ${draft.editorPosition ? JSON.stringify(draft.editorPosition) : null}::jsonb,${JSON.stringify(draft.checks ?? [])}::jsonb)`;
   return { id, revision: 1 };
 }
 
@@ -74,7 +75,8 @@ export class ClassroomPreparationService {
       await lockClassroomScopes(tx, [actor]);
       const draft = await scopedDraft(tx, actor, id);
       return { ...classEnvelope(actor), id, draft: { revision: draft.revision, updatedAt: draft.updatedAt.toISOString(),
-        value: { title: draft.title, instructions: draft.instructions, curriculum: draft.curriculum, editorPosition: draft.editorPosition } },
+        value: { title: draft.title, instructions: draft.instructions, curriculum: draft.curriculum, editorPosition: draft.editorPosition,
+          ...(draft.checks.length > 0 && { checks: draft.checks }) } },
         curriculum: await assignedCurriculum(tx, draft.curriculum) };
     });
   }
@@ -98,7 +100,8 @@ export class ClassroomPreparationService {
         const revision = current.revision + 1;
         await tx.$executeRaw`UPDATE resource_drafts SET revision=${revision},title=${draft.title},instructions=${draft.instructions},
           curriculum_link=${draft.curriculum ? JSON.stringify(draft.curriculum) : null}::jsonb,
-          editor_position=${draft.editorPosition ? JSON.stringify(draft.editorPosition) : null}::jsonb,updated_at=clock_timestamp()
+          editor_position=${draft.editorPosition ? JSON.stringify(draft.editorPosition) : null}::jsonb,
+          checks=${JSON.stringify(draft.checks ?? current.checks)}::jsonb,updated_at=clock_timestamp()
           WHERE resource_id=${id}::uuid`;
         return { id, revision };
       });
@@ -114,7 +117,7 @@ export class ClassroomPreparationService {
         if (current.revision !== input.expectedRevision) throw classroomRevisionConflict();
         if (!current.instructions.trim()) throw classroomConflict('preparation_incomplete', 'Add lesson instructions before creating a class assignment.');
         return insertAssignmentDraft(tx, input.classId, { title: current.title, instructions: current.instructions,
-          maxPoints: 10, curriculum: current.curriculum, practice: [], rubric: [], dueDate: null });
+          maxPoints: 10, curriculum: current.curriculum, practice: [], rubric: [], dueDate: null, checks: current.checks });
       });
     });
   }

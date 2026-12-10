@@ -2,6 +2,7 @@ import type { Database } from '../domain/workspace.ts';
 import { deviceCopyQuarantined, type DeviceCopyKind } from './legacyStorageGuard.ts';
 import { legacyMentorRecord, type MentorRecordKind } from './legacyMentorRecords.ts';
 import { curriculumGraphId, reviewCurriculumGraph, type DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
+import { validWrittenQuestions, writtenQuestionValues } from './classroomWrittenQuestions.ts';
 export type { DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
@@ -859,13 +860,13 @@ function readResourceEditor(bytes: string) {
 function privateLessonDocument(draft: Record<string, unknown>) {
  return draft.kind === 'lesson' && draft.status === 'draft' && draft.audience === 'Personal' &&
    Object.keys(draft).every(key => lessonDraftFields.has(key)) &&
-   (draft.checks === undefined || Array.isArray(draft.checks) && draft.checks.length === 0) && draft.objectiveSnapshot == null;
+   (draft.checks === undefined || validWrittenQuestions(draft.checks, true)) && draft.objectiveSnapshot == null;
 }
 
 function earlierPreparation(id: string, baseKey: string, value: unknown, resources: unknown[]) {
  if (!legacyReference.test(id) || !object(value) || Object.keys(value).some(key => !['draft', 'baseRevision', 'savedAt'].includes(key)) ||
      !legacyTimestamp(value.savedAt) || !object(value.draft) || !privateLessonDocument(value.draft)) return null;
- const { title, body, id: resourceId } = value.draft;
+ const { title, body, id: resourceId, checks } = value.draft;
  if (!boundedText(title, 180) || title.trim() !== title || /[\x00-\x1f\x7f\p{Surrogate}]/u.test(title) ||
      typeof body !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(body) ||
      documentEncoder.encode(body).length > 12000) return null;
@@ -880,7 +881,8 @@ function earlierPreparation(id: string, baseKey: string, value: unknown, resourc
      original.audience, original.checks, original.members, original.classIds, original.objectiveSnapshot]);
    if (value.baseRevision !== revision) return null;
  }
- return { id, title, instructions: body };
+ return { id, title, instructions: body,
+   ...(validWrittenQuestions(checks, true) && checks.length > 0 && { checks: writtenQuestionValues(checks) }) };
 }
 
 export function reviewDevicePreparationDrafts(uid: string) {

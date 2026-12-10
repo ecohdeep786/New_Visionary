@@ -1,23 +1,25 @@
 import { useCallback, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { classroomEditorPosition, classroomId, classroomLink, preparationKey, preparationLink,
   preparationListKey, preparationSelection } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
+import { validWrittenQuestions, writtenQuestionValues } from '@/services/classroomWrittenQuestions';
 import ProductAction from '@/components/ui/ProductAction';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
+import LessonChecksEditor from './LessonChecksEditor';
 
 const unconfirmed = () => new Error('The saved lesson draft could not be confirmed.');
 const denied = error => [400, 401, 403, 404].includes(error?.status);
 const validTitle = title => title.trim().length > 0 && title.length <= 180 && !/[\x00-\x1f\x7f\p{Surrogate}]/u.test(title);
 const valid = value => validTitle(value.title) && new TextEncoder().encode(value.instructions).length <= 12000 &&
-  !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(value.instructions);
+  !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(value.instructions) && validWrittenQuestions(value.checks, true);
 const normalize = value => ({ title: value.title.trim(), instructions: value.instructions, curriculum: value.curriculum,
-  editorPosition: classroomEditorPosition(value.editorPosition) });
+  editorPosition: classroomEditorPosition(value.editorPosition), checks: writtenQuestionValues(value.checks) });
 
 function ReadNotice({ query, noun, t }) {
   if (query.isError) return <>
@@ -81,7 +83,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       </> : <ReadNotice query={list} noun="Opening lesson drafts…" t={t} />}
     </section>
     {lesson && (document.data && !document.isError
-      ? <PreparationEditor key={lesson} record={document.data} client={client} classes={classes} t={t}
+      ? <PreparationEditor key={lesson} record={document.data} client={client} classes={classes} t={t} locale={locale}
           onRead={saved => { cache.setQueryData(preparationKey(personId, workspaceId, lesson), saved); void refreshList(); }} />
       : <section className="v-card v-classroom-card">
           {!classroomId(lesson) ? <p role="alert">{t('This lesson draft is unavailable.')}</p>
@@ -90,7 +92,8 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   </>;
 }
 
-function PreparationEditor({ record, classes, client, t, onRead }) {
+function PreparationEditor({ record, classes, client, t, locale, onRead }) {
+  const restoring = useIsRestoring();
   const navigate = useNavigate();
   const action = useClassroomCommand();
   const pages = useClassroomCommand();
@@ -103,9 +106,9 @@ function PreparationEditor({ record, classes, client, t, onRead }) {
   const read = useCallback(async () => {
     const saved = await client.preparation(id);
     onRead(saved);
-    return saved.draft;
+    return { ...saved.draft, value: normalize(saved.draft.value) };
   }, [client, id, onRead]);
-  const draft = useClassroomDraft(record.draft, { write, read, validate: valid, normalize, followSaved: true });
+  const draft = useClassroomDraft({ ...record.draft, value: normalize(record.draft.value) }, { write, read, validate: valid, normalize, followSaved: true });
   const material = [record.curriculum, picked].find(item => sameCurriculum(item?.reference ?? null, draft.value.curriculum));
   const nextClasses = more ? more.nextAfter : classes.nextAfter;
   const options = [...classes.items, ...(more?.items ?? [])];
@@ -125,6 +128,7 @@ function PreparationEditor({ record, classes, client, t, onRead }) {
       const saved = await client.assignment(receipt.id);
       if (saved.classroom.classId !== classId || saved.draft?.revision !== receipt.revision ||
           saved.draft.title !== value.title || saved.draft.instructions !== value.instructions ||
+          JSON.stringify(writtenQuestionValues(saved.draft.checks)) !== JSON.stringify(value.checks) ||
           !sameCurriculum(saved.draft.curriculum?.reference ?? null, value.curriculum)) throw unconfirmed();
       navigate(classroomLink(classId, { assignment: receipt.id, step: 'prepare' }));
     });
@@ -152,6 +156,8 @@ function PreparationEditor({ record, classes, client, t, onRead }) {
         {draft.value.curriculum && <ProductAction disabled={action.busy} onClick={() => attach(null)}>{t('Remove curriculum topic')}</ProductAction>}
       </div>
     </div>
+    <LessonChecksEditor checks={draft.value.checks} disabled={restoring || action.busy || draft.readOnly} locale={locale}
+      onChange={checks => draft.setValue(value => ({ ...value, checks }))} />
     <ClassroomDraftStatus draft={draft} copy={t} disabled={action.busy} />
     <form className="v-classroom-fields" onSubmit={openClassDraft}>
       {options.length > 0 ? <label>{t('Choose a class')}<select className="v-field" value={classId} disabled={action.busy}

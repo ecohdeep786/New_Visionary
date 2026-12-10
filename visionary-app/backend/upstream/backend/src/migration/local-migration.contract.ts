@@ -242,12 +242,13 @@ function migrationTeacherReview(input: unknown, commandId: string) {
 export type LegacyTeacherReview = ReturnType<typeof migrationTeacherReview>;
 
 function migrationPreparationDraft(input: unknown, commandId: string) {
-  const value = fields(input, ['id', 'title', 'instructions']);
-  const { title, instructions } = preparationDraft({
+  const value = fields(input, ['id', 'title', 'instructions'], ['checks']);
+  const { title, instructions, checks } = preparationDraft({
     version: 1, commandId, title: value.title, instructions: value.instructions, curriculum: null, editorPosition: null,
+    ...(Object.hasOwn(value, 'checks') && { checks: value.checks }),
   }, true);
-  if (title !== value.title) throw invalid();
-  return { id: id(value.id), title, instructions };
+  if (title !== value.title || checks && migrationDigest(checks) !== migrationDigest(value.checks)) throw invalid();
+  return { id: id(value.id), title, instructions, ...(checks?.length && { checks }) };
 }
 
 export type LegacyPreparationDraft = ReturnType<typeof migrationPreparationDraft>;

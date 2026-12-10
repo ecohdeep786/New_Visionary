@@ -1,0 +1,29 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 057ee049f..ec0901c3d 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -657,0 +658 @@ model ResourceDraft {
++  checks         Json @default("[]")
+@@ -1947,0 +1949 @@ model ClassroomAssignment {
++  checks         Json @default("[]")
+@@ -1970,0 +1973 @@ model ClassroomAssignmentVersion {
++  checks        Json @default("[]")
+@@ -1979,0 +1983 @@ model ClassroomAssignmentVersion {
++  responseDrafts ClassroomResponseDraft[]
+@@ -2001,0 +2006 @@ model ClassroomSubmission {
++  responseDrafts     ClassroomResponseDraft[]
+@@ -2021,0 +2027,12 @@ model ClassroomWorkDraft {
++model ClassroomResponseDraft {
++  submissionId      String @map("submission_id") @db.Uuid
++  assignmentId      String @map("assignment_id") @db.Uuid
++  assignmentVersion Int @map("assignment_version")
++  responses         Json
++  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
++  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([submissionId, assignmentVersion])
++  @@map("classwork_response_drafts")
++}
++
+@@ -2079,0 +2097 @@ model ClassroomSubmissionRevision {
++  responses         Json @default("[]")
