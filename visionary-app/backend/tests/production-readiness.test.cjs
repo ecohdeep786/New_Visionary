@@ -1,7 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createReadinessCheck, checkCloudStorage } =
-  require('../upstream/backend/dist/src/platform/production-readiness.js');
+const { spawnSync } = require('node:child_process');
+const { readFile } = require('node:fs/promises');
+const { join } = require('node:path');
+const { backend, req, stagingDatabase } = require('./contracts/data-02/postgres-fixture.cjs');
+const { createReadinessCheck, checkCloudStorage, checkPublishedCurriculum } =
+  req('./dist/src/platform/production-readiness.js');
+const { BuildAppRuntime } = req('./dist/src/projects/project-app-runtime.js');
+const { buildRunWorkerReady } = req('./dist/src/projects/project-runs.js');
 
 const healthy = async () => {};
 
@@ -88,6 +94,67 @@ test('Cloud Storage checks object metadata within the allowed prefix without wri
   }
   await assert.rejects(checkCloudStorage(bucket, signal, async () => Response.json({ access_token: 'untrusted' })),
     /Cloud Storage identity is unavailable/);
+});
+
+test('full release requires a published Professional catalogue and fresh Build worker profiles', {
+  skip: !process.env.DATA_TEST_DATABASE_URL, timeout: 180_000,
+}, async t => {
+  const f = await stagingDatabase();
+  t.after(() => f.close());
+  const migration = spawnSync(process.execPath, [req.resolve('prisma/build/index.js'), 'migrate', 'deploy',
+    '--schema', join(backend, 'prisma', 'schema.prisma')], {
+    cwd: backend, env: { ...process.env, DATABASE_URL: f.config.migrationUrl, DIRECT_URL: f.config.migrationUrl },
+    encoding: 'utf8', timeout: 150_000,
+  });
+  assert.equal(migration.status, 0, 'The disposable Prisma history must apply.');
+  await f.grantRuntime();
+  const { importCurriculumBundle } = req('./dist/prisma/curriculum-import.js');
+  const school = JSON.parse(await readFile(join(backend, 'prisma', 'curriculum', 'cbse-secondary-2026-27.json'), 'utf8'));
+  await importCurriculumBundle(f.db, school);
+  const core = () => f.runtime.$transaction(tx => checkPublishedCurriculum(tx, false));
+  const full = () => f.runtime.$transaction(tx => checkPublishedCurriculum(tx, true));
+  await core();
+  await assert.rejects(full(), /Published Professional curriculum is unavailable/);
+  const { professionalTracksFixture } = await import('../../frontend/scripts/professional-track-fixture.mjs');
+  await importCurriculumBundle(f.db, professionalTracksFixture({ status: 'candidate' }));
+  await assert.rejects(full(), /Published Professional curriculum is unavailable/);
+  await importCurriculumBundle(f.db, professionalTracksFixture({ revision: 2 }));
+  await full();
+  await f.admin.$executeRawUnsafe('REVOKE SELECT ON "' + f.schema + '".published_topic_studies FROM "' + f.runtimeRole + '"');
+  await assert.rejects(full(), /Published study access could not be confirmed/);
+
+  await f.db.$executeRaw`INSERT INTO build_runner_health (profile,seen_at) VALUES
+    ('isolated-v1',clock_timestamp()),('interactive-v1',clock_timestamp() - INTERVAL '2 minutes')`;
+  assert.deepEqual(await f.runtime.$transaction(async tx => [
+    await buildRunWorkerReady(tx), await buildRunWorkerReady(tx, 'interactive-v1'),
+  ]), [true, false]);
+  await f.db.$executeRaw`UPDATE build_runner_health SET seen_at=clock_timestamp() WHERE profile='interactive-v1'`;
+  assert.equal(await f.runtime.$transaction(tx => buildRunWorkerReady(tx, 'interactive-v1')), true);
+});
+
+test('interactive Build readiness requires the authenticated runtime and its reviewed profile', async () => {
+  const origin = 'https://fixture-build-runtime.run.app';
+  const { signal } = new AbortController();
+  const headers = async audience => {
+    assert.equal(audience, origin);
+    return { Authorization: 'Bearer test.header.signature' };
+  };
+  const provider = (status, reply) => async (url, init) => {
+    assert.equal(url, origin + '/healthz');
+    assert.equal(init.signal, signal);
+    assert.equal(init.headers.get('Authorization'), 'Bearer test.header.signature');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.method, undefined);
+    return Response.json(reply, { status });
+  };
+  await new BuildAppRuntime(origin, headers, provider(200, { version: 1, profile: 'interactive-v1' })).verifyReady(signal);
+  for (const [status, reply] of [[403, {}], [503, {}], [200, { version: 1, profile: 'isolated-v1' }],
+    [200, { version: 2, profile: 'interactive-v1' }]]) {
+    await assert.rejects(new BuildAppRuntime(origin, headers, provider(status, reply)).verifyReady(signal),
+      error => error.getResponse().code === 'app_runner_unavailable');
+  }
+  await assert.rejects(new BuildAppRuntime(origin, async () => ({}), () => assert.fail('An anonymous probe is not accepted.'))
+    .verifyReady(signal), error => error.getResponse().code === 'app_runner_unavailable');
 });
 
 function identityResponse() {

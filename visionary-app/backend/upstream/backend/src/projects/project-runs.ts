@@ -63,7 +63,7 @@ function runView(row: RunRow) {
 const envelope = (scope: Scope) => ({ version: 1, uid: scope.uid, workspaceId: scope.workspaceId, projectId: scope.projectId });
 const active = (status: State) => status === 'queued' || status === 'running';
 
-async function workerReady(tx: Tx, profile = 'isolated-v1') {
+export async function buildRunWorkerReady(tx: Tx, profile = 'isolated-v1') {
   const [row] = await tx.$queryRaw<{ ready: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM build_runner_health
       WHERE profile=${profile} AND seen_at BETWEEN clock_timestamp() - INTERVAL '75 seconds'
@@ -86,7 +86,7 @@ export class ProjectRuns {
   async list(tx: Tx, scope: Scope) {
     const rows = await tx.$queryRaw<RunRow[]>`SELECT ${columns} FROM build_runs WHERE project_id=${scope.projectId}
       ORDER BY created_at DESC, run_id DESC LIMIT 10`;
-    return { ...envelope(scope), ready: await workerReady(tx), items: rows.map(runView) };
+    return { ...envelope(scope), ready: await buildRunWorkerReady(tx), items: rows.map(runView) };
   }
 
   async start(tx: Tx, scope: Scope, sources: ProjectSources, input: StartRun) {
@@ -114,7 +114,7 @@ export class ProjectRuns {
       throw new ConflictException({
         code: 'unsupported_run_input', message: 'Save an index.html, index.js, or interactive app manifest before running. Only source files are supported.',
       });
-    if (!await workerReady(tx, app ? 'interactive-v1' : 'isolated-v1')) throw closed();
+    if (!await buildRunWorkerReady(tx, app ? 'interactive-v1' : 'isolated-v1')) throw closed();
     // Serialize backlog admission across accounts. The caller already holds the account lock
     // used for the per-account limit and same-project idempotency.
     await tx.$queryRaw`SELECT true FROM pg_advisory_xact_lock(893452607)`;

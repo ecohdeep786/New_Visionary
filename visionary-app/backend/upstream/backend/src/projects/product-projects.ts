@@ -12,7 +12,7 @@ import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { PrivateProjectService } from './project-service';
 import { ProjectSources } from './project-sources';
 import { verifyProjectSourceAccess } from './project-source-authority';
-import { ProjectRuns } from './project-runs';
+import { buildRunWorkerReady, ProjectRuns } from './project-runs';
 import { verifyProjectRunAccess } from './project-run-authority';
 import { ProjectDeployments } from './project-deployments';
 import { verifyProjectDeploymentAccess } from './project-deployment-authority';
@@ -32,6 +32,7 @@ export class ProductProjects implements OnModuleDestroy {
   private service?: Promise<PrivateProjectService>;
   private copilotAccess?: Promise<PrivateProjectService>;
   private appsAccess?: Promise<PrivateProjectService>;
+  private appRuntime?: BuildAppRuntime;
   constructor(private readonly config: ConfigService) {}
   open(): Promise<PrivateProjectService> {
     if (this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true') throw Error('Projects unavailable');
@@ -83,7 +84,12 @@ export class ProductProjects implements OnModuleDestroy {
     if (this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') !== 'true') throw Error('Build runs require the source editor.');
     await this.open();
     if (!this.client) throw Error('Project database binding unavailable.');
-    await this.client.$transaction(verifyProjectRunAccess, { maxWait: 1500, timeout: 3000 });
+    await this.client.$transaction(async tx => {
+      await verifyProjectRunAccess(tx);
+      if (!await buildRunWorkerReady(tx) || buildAppsEnabled(this.config) && !await buildRunWorkerReady(tx, 'interactive-v1')) {
+        throw Error('The Build worker has not confirmed availability.');
+      }
+    }, { maxWait: 1500, timeout: 3000 });
   }
   async checkDeploymentAccess() {
     if (this.config.get('DATA_BUILD_RUNS_ENABLED') !== 'true' || this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') !== 'true')
@@ -113,6 +119,13 @@ export class ProductProjects implements OnModuleDestroy {
         .then(() => service).catch(error => { this.appsAccess = undefined; throw error; });
     }
     return this.appsAccess;
+  }
+  async checkBuildAppRuntime(signal: AbortSignal) {
+    await this.openBuildApps();
+    await this.buildAppRuntime().verifyReady(signal);
+  }
+  private buildAppRuntime() {
+    return this.appRuntime ??= new BuildAppRuntime(this.config.get('BUILD_APP_SANDBOX_ORIGIN'));
   }
   private async connectUploads(db: PrismaClient) {
     const target = workspaceCloudSqlTarget(this.config);
@@ -146,7 +159,7 @@ export class ProductProjects implements OnModuleDestroy {
     if (runs) await db.$transaction(verifyProjectRunAccess, { maxWait: 1500, timeout: 3000 });
     const deployments = runs && this.config.get('DATA_BUILD_DEPLOYMENTS_ENABLED') === 'true' ? new ProjectDeployments() : undefined;
     const copilot = buildCopilotEnabled(this.config) ? new ProjectCopilot() : undefined;
-    const apps = runs && interactive ? new ProjectApps(new BuildAppRuntime(this.config.get('BUILD_APP_SANDBOX_ORIGIN')), runs, deployments) : undefined;
+    const apps = runs && interactive ? new ProjectApps(this.buildAppRuntime(), runs, deployments) : undefined;
     if (deployments) await db.$transaction(verifyProjectDeploymentAccess, { maxWait: 1500, timeout: 3000 });
     if (this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
       return new PrivateProjectService(db, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot, apps);

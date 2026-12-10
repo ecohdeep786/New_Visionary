@@ -65,13 +65,51 @@ function voiceRuntime(origin) {
   return { enabled: true, timeout: 300 };
 }
 
+export const productionProductEnvironment = Object.freeze({
+  ...Object.fromEntries([
+    'WORKSPACE_PROVISIONING', 'OVERVIEW', 'CONSENT', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY',
+    'LIBRARY_READING_RESUME', 'PLAN_DEFERRALS', 'CONTINUITY', 'LOCAL_MIGRATION', 'GUIDE',
+    'BUILD_PROJECTS', 'PROJECT_SOURCE_EDITOR', 'BUILD_RUNS', 'BUILD_APPS', 'BUILD_DEPLOYMENTS',
+    'PROJECT_UPLOADS', 'PROJECT_REVISION_FILES', 'PROJECT_DOWNLOADS',
+    'CLASSROOM', 'GUARDIAN', 'CAREER', 'ADMISSION', 'INSTITUTION_INVITATIONS',
+    'ORGANIZATION', 'ORGANIZATION_COHORTS', 'ORGANIZATION_CURRICULUM', 'ORGANIZATION_ANALYTICS',
+    'ORGANIZATION_NOTIFICATIONS', 'ORGANIZATION_SEAT_REQUESTS', 'ORGANIZATION_EXPORTS',
+    'WORKSPACE_SETTINGS', 'WORKSPACE_SELF_LEAVE', 'NOTIFICATIONS', 'SUPPORT_CASES',
+    'PRIVACY_EXPORTS', 'PRIVACY_DELETION_REQUESTS',
+  ].map(feature => ['DATA_' + feature + '_ENABLED', 'true'])),
+  DATA_WORKSPACE_DATABASE_MODE: 'cloud-sql',
+  DATA_PROJECT_UPLOAD_BUCKET: production.project + '-file-quarantine',
+  DATA_PRIVACY_EXPORT_BUCKET: production.project + '-privacy-exports',
+  DATA_PROFESSIONAL_CURRICULUM_REQUIRED: 'true',
+});
+
+function verifyProductDatabaseBindings(container) {
+  const env = container?.env ?? [];
+  const missing = ['DATA_WORKSPACE_RUNTIME_URL', 'DATA_PROJECTS_RUNTIME_URL'].filter(name => {
+    const rows = env.filter(row => row.name === name);
+    const ref = rows[0]?.valueFrom?.secretKeyRef;
+    return rows.length !== 1 || rows[0].value !== undefined || !/^[a-zA-Z0-9_-]+$/.test(ref?.name ?? '') ||
+      !/^[1-9][0-9]*$/.test(ref?.key ?? '') || ref.optional === true;
+  });
+  if (missing.length) throw Error('Bind versioned production database secrets before release (' + missing.join(', ') + ').');
+}
+
+function verifyProductCandidate(revision) {
+  const container = revision.spec.containers[0];
+  verifyProductDatabaseBindings(container);
+  const env = container.env ?? [];
+  for (const [name, value] of Object.entries(productionProductEnvironment)) {
+    const rows = env.filter(row => row.name === name);
+    if (rows.length !== 1 || rows[0].value !== value || rows[0].valueFrom) {
+      throw Error('Candidate is missing the required product configuration (' + name + ').');
+    }
+  }
+}
+
 export function releaseDeployArgs({ commit, image, suffix, globalSignOut, voiceOrigin = '' }) {
   if (typeof globalSignOut !== 'boolean') throw Error('An explicit rollout policy is required.');
   const voice = voiceRuntime(voiceOrigin);
-  const environment = { ...releaseEnvironment(commit, globalSignOut), DATA_WORKSPACE_PROVISIONING_ENABLED: 'true',
-    DATA_OVERVIEW_ENABLED: 'true', DATA_PERSONAL_CURRICULUM_ENABLED: 'true', DATA_PUBLISHED_LIBRARY_ENABLED: 'true',
-    DATA_BUILD_PROJECTS_ENABLED: 'true', DATA_CONTINUITY_ENABLED: 'true', DATA_LOCAL_MIGRATION_ENABLED: 'true',
-    DATA_GUIDE_ENABLED: 'true', DATA_PROJECT_SOURCE_EDITOR_ENABLED: 'true',
+  const environment = { ...releaseEnvironment(commit, globalSignOut), ...productionProductEnvironment,
     DATA_LIVE_VOICE_ENABLED: String(voice.enabled), VOICE_MODEL_ORIGIN: voiceOrigin };
   return ['run', 'deploy', production.service, '--image=' + image, '--revision-suffix=' + suffix, '--no-traffic', '--tag=' + production.tag,
     '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=' + voice.timeout + 's', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
@@ -127,8 +165,9 @@ export async function probe(origin, path, commit, fetcher = fetch) {
   const response = await fetcher(origin + path, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(15000),
     ...(path === '/__deploy-check' ? { headers: { 'X-Forwarded-For': '198.51.100.99' } } : {}) });
   const body = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
+  const expectedStatus = path === '/api/ready' ? 'ready' : 'ok';
   if (response.status !== 200 || response.headers.get('x-visionary-revision') !== commit || response.headers.get('cache-control') !== 'no-store' ||
-      body.status !== 'ok' || (path === '/__deploy-check' && (body.forwardedForSanitized !== true || body.ready !== true))) throw Error('Release health/provenance/proxy-boundary check failed.');
+      body.status !== expectedStatus || (path === '/__deploy-check' && (body.forwardedForSanitized !== true || body.ready !== true))) throw Error('Release health/provenance/proxy-boundary check failed.');
   return body;
 }
 export async function publicChecks(commit, fetcher = fetch, expectedPolicy, expectedMethods) {
@@ -164,6 +203,7 @@ export async function deployRelease({ commit, revision, image, voiceOrigin = '',
   const initialService = await readService();
   if (initialService.metadata?.annotations?.['run.googleapis.com/maxScale'] !== '1') throw Error('Service cost limit must be bootstrapped first.');
   if (initialService.metadata?.annotations?.['run.googleapis.com/ingress'] !== 'internal-and-cloud-load-balancing') throw Error('Canonical ingress must be bootstrapped before a main release.');
+  verifyProductDatabaseBindings(initialService.spec?.template?.spec?.containers?.[0]);
   const previous = currentRevision(initialService), previousRevision = await readRevision(previous);
   const previousCommit = verifyRevision(previousRevision);
   if (!(await ancestor(previousCommit))) throw Error('Previous release must belong to main history.');
@@ -178,6 +218,7 @@ export async function deployRelease({ commit, revision, image, voiceOrigin = '',
     await deploy({ globalSignOut: authPolicy.globalSignOut, voiceOrigin });
     const candidate = await readRevision(revision);
     verifyRevision(candidate, commit, image, voiceOrigin);
+    verifyProductCandidate(candidate);
     verifyAuthPolicy({ authPolicy: revisionAuthPolicy(candidate) }, authPolicy);
     let lastError;
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -359,7 +400,11 @@ async function cli(mode) {
     deploy: policy => gcloud(releaseDeployArgs({ commit, image, suffix, ...policy })),
     baselineProbe: sha => probe(production.origin, '/api/health', sha),
     moveTraffic, candidateProbe: () => probe(production.origin, '/__deploy-check', commit),
-    canonicalChecks: (sha, policy) => publicChecks(sha || commit, fetch, policy, !sha || sha === commit ? { email: true, google: true, phone: true } : undefined),
+    canonicalChecks: async (sha, policy) => {
+      const current = sha ?? commit;
+      await publicChecks(current, fetch, policy, current === commit ? { email: true, google: true, phone: true } : undefined);
+      if (current === commit) await probe(production.origin, '/api/ready', commit);
+    },
   });
   writeFileSync('deployed-release.json', JSON.stringify(receipt, null, 2) + '\n');
 }

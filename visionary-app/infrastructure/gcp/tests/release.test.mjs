@@ -1,18 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { production, trustedRun, releaseEnvironment, environmentFlag, verifyRevision, deployRelease, baselineRelease, command, probe, currentRevision, revisionAuthPolicy, releaseDeployArgs } from '../release.mjs';
+import { production, trustedRun, releaseEnvironment, environmentFlag, verifyRevision, deployRelease, baselineRelease, command, probe, currentRevision, revisionAuthPolicy, releaseDeployArgs, productionProductEnvironment } from '../release.mjs';
 
 const commit = 'a'.repeat(40), previousCommit = 'b'.repeat(40);
 const revision = production.service + '-g' + commit.slice(0, 12) + '-1-1', previous = production.service + '-previous';
 const image = production.image + '@sha256:' + 'c'.repeat(64);
 const run = { GITHUB_REPOSITORY: 'ecohdeep786/New_Visionary', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'push', GITHUB_WORKFLOW_REF: 'ecohdeep786/New_Visionary/.github/workflows/production.yml@refs/heads/main', GITHUB_SHA: commit, GITHUB_RUN_ID: '1', GITHUB_RUN_ATTEMPT: '1' };
+const databaseBindings = () => [
+  { name: 'DATA_WORKSPACE_RUNTIME_URL', valueFrom: { secretKeyRef: { name: 'workspace-runtime', key: '3' } } },
+  { name: 'DATA_PROJECTS_RUNTIME_URL', valueFrom: { secretKeyRef: { name: 'projects-runtime', key: '2' } } },
+];
 function compatible(source = previousCommit, enabled = false, secretVersion = source === previousCommit ? production.rollbackSecretVersion : production.secretVersion) {
-  return { metadata: { annotations: { 'autoscaling.knative.dev/maxScale': '1', 'run.googleapis.com/cpu-throttling': 'true', 'run.googleapis.com/startup-cpu-boost': 'false', 'run.googleapis.com/execution-environment': 'gen2' } }, spec: { serviceAccountName: production.runtime, containerConcurrency: 20, timeoutSeconds: 30, containers: [{ image, resources: { limits: { cpu: '1', memory: '512Mi' } }, env: Object.entries({ ...releaseEnvironment(source, enabled), AUTH_RATE_LIMIT_KEY: undefined }).filter(([, value]) => value !== undefined).map(([name, value]) => ({ name, value })).concat([{ name: 'AUTH_RATE_LIMIT_KEY', valueFrom: { secretKeyRef: { name: production.secret, key: secretVersion } } }]) }] } };
+  const settings = { ...releaseEnvironment(source, enabled), ...(source === commit && productionProductEnvironment) };
+  const env = Object.entries(settings).map(([name, value]) => ({ name, value }));
+  if (source === commit) env.push(...databaseBindings());
+  env.push({ name: 'AUTH_RATE_LIMIT_KEY', valueFrom: { secretKeyRef: { name: production.secret, key: secretVersion } } });
+  return { metadata: { annotations: { 'autoscaling.knative.dev/maxScale': '1', 'run.googleapis.com/cpu-throttling': 'true', 'run.googleapis.com/startup-cpu-boost': 'false', 'run.googleapis.com/execution-environment': 'gen2' } },
+    spec: { serviceAccountName: production.runtime, containerConcurrency: 20, timeoutSeconds: 30,
+      containers: [{ image, resources: { limits: { cpu: '1', memory: '512Mi' } }, env }] } };
 }
 function fixture(overrides = {}) {
   const calls = []; let current = previous;
   const options = { commit, revision, image,
-    readService: async () => ({ metadata: { annotations: { 'run.googleapis.com/ingress': 'internal-and-cloud-load-balancing', 'run.googleapis.com/maxScale': '1' } }, status: { traffic: [{ revisionName: current, percent: 100 }] } }),
+    readService: async () => ({ metadata: { annotations: { 'run.googleapis.com/ingress': 'internal-and-cloud-load-balancing', 'run.googleapis.com/maxScale': '1' } },
+      spec: { template: { spec: { containers: [{ env: databaseBindings() }] } } },
+      status: { traffic: [{ revisionName: current, percent: 100 }] } }),
     readRevision: async name => compatible(name === previous ? previousCommit : commit, name !== previous),
     ancestor: async () => true, assertCurrentMain: async () => { calls.push('main'); },
     deploy: async () => { calls.push('deploy'); },
@@ -88,15 +100,56 @@ test('the production CLI command carries the derived rollout policy into pinned 
     assert.ok(!actual.some(arg => arg.startsWith('--set-env-vars=') || arg.startsWith('--set-secrets=')));
     assert.ok(actual.includes('--ingress=internal-and-cloud-load-balancing'));
     const environment = actual.find(arg => arg.startsWith('--update-env-vars='));
-    for (const feature of ['WORKSPACE_PROVISIONING', 'OVERVIEW', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY', 'BUILD_PROJECTS', 'CONTINUITY', 'LOCAL_MIGRATION', 'GUIDE', 'PROJECT_SOURCE_EDITOR']) {
-      assert.ok(environment.includes('DATA_' + feature + '_ENABLED=true'));
+    const deployed = new Map(environment.slice('--update-env-vars='.length).split(',').map(entry => entry.split('=')));
+    for (const feature of [
+      'WORKSPACE_PROVISIONING', 'OVERVIEW', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY', 'BUILD_PROJECTS',
+      'CONTINUITY', 'LOCAL_MIGRATION', 'GUIDE', 'PROJECT_SOURCE_EDITOR', 'CLASSROOM', 'GUARDIAN', 'CAREER',
+      'ORGANIZATION_CURRICULUM', 'ORGANIZATION_ANALYTICS', 'ORGANIZATION_EXPORTS', 'SUPPORT_CASES',
+      'WORKSPACE_SETTINGS', 'BUILD_RUNS', 'BUILD_APPS', 'BUILD_DEPLOYMENTS', 'PRIVACY_EXPORTS',
+    ]) {
+      assert.equal(deployed.get('DATA_' + feature + '_ENABLED'), 'true', feature);
     }
+    assert.equal(deployed.get('DATA_WORKSPACE_DATABASE_MODE'), 'cloud-sql');
+    assert.equal(deployed.get('DATA_PROFESSIONAL_CURRICULUM_REQUIRED'), 'true');
+    assert.equal(deployed.get('DATA_PROJECT_UPLOAD_BUCKET'), 'visionary-research-file-quarantine');
+    assert.equal(deployed.get('DATA_PRIVACY_EXPORT_BUCKET'), 'visionary-research-privacy-exports');
     assert.match(environment, /AUTH_SESSION_POLICY_VERSION=1/);
     assert.match(environment, new RegExp('AUTH_GLOBAL_LOGOUT_ENABLED=' + enabled + '(,|$)'));
     assert.match(environment, /AUTH_PHONE_SIGNIN_ENABLED=true/);
     assert.match(environment, /PRODUCT_REQUEST_TELEMETRY_ENABLED=true/);
   }
   assert.throws(() => releaseDeployArgs({ commit, image, suffix: 'fixture' }), /explicit rollout policy/);
+});
+
+test('a main release stops before deployment without versioned workspace and project credentials', async () => {
+  for (const makeInvalid of [
+    env => { env.pop(); },
+    env => { env[0] = { name: env[0].name, value: 'inline-fixture' }; },
+    env => { env[0].valueFrom.secretKeyRef.key = 'latest'; },
+  ]) {
+    const f = fixture();
+    const read = f.options.readService;
+    f.options.readService = async () => {
+      const service = await read();
+      makeInvalid(service.spec.template.spec.containers[0].env);
+      return service;
+    };
+    await assert.rejects(deployRelease(f.options), /Bind versioned production database secrets/);
+    assert.deepEqual(f.calls, ['main']);
+    assert.equal(f.getCurrent(), previous);
+  }
+});
+
+test('a candidate with an inactive role, unbound storage or a dropped database credential receives no traffic', async () => {
+  for (const name of ['DATA_CLASSROOM_ENABLED', 'DATA_GUARDIAN_ENABLED', 'DATA_CAREER_ENABLED',
+    'DATA_ORGANIZATION_ANALYTICS_ENABLED', 'DATA_PRIVACY_EXPORT_BUCKET', 'DATA_PROJECTS_RUNTIME_URL']) {
+    const candidate = compatible(commit, true);
+    candidate.spec.containers[0].env = candidate.spec.containers[0].env.filter(row => row.name !== name);
+    const f = fixture({ readRevision: async current => current === previous ? compatible() : candidate });
+    await assert.rejects(deployRelease(f.options), new RegExp(name));
+    assert.deepEqual(f.calls, ['main', 'deploy']);
+    assert.equal(f.getCurrent(), previous);
+  }
 });
 
 test('the release binds live voice to the qualified private model and its connection deadline', async () => {
@@ -242,6 +295,15 @@ test('health requires expected source, JSON success and no-store and refuses red
   await probe(production.origin, '/__deploy-check', commit, async (_url, options) => { assert.equal(options.redirect, 'manual'); assert.equal(options.headers['X-Forwarded-For'], '198.51.100.99'); return response(); });
   for (const fake of [response(302), response(200, previousCommit), response(200, commit, 'public'), response(200, commit, 'no-store', false),
     response(503), response(200, commit, 'no-store', true, false)]) await assert.rejects(probe(production.origin, '/__deploy-check', commit, async () => fake));
+});
+
+test('the canonical readiness probe requires the released SHA and dependencies ready', async () => {
+  const response = (status, state, sha = commit) => Response.json({ status: state },
+    { status, headers: { 'cache-control': 'no-store', 'x-visionary-revision': sha } });
+  await probe(production.origin, '/api/ready', commit, async () => response(200, 'ready'));
+  for (const bad of [response(200, 'ok'), response(503, 'unavailable'), response(200, 'ready', previousCommit)]) {
+    await assert.rejects(probe(production.origin, '/api/ready', commit, async () => bad));
+  }
 });
 
 function baselineFixture() {

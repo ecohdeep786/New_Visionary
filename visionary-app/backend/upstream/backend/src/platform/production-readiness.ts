@@ -30,13 +30,16 @@ import { guideAskEnabled } from '../guide/intelligence-gateway';
 import { guideClipsEnabled } from '../guide/guide-clip.contract';
 import { verifyGuideClipAccess } from '../guide/guide-clip-store';
 
-type Dependency = 'cloudSql' | 'firestore' | 'cloudStorage' | 'projectSql';
+type RequiredDependency = 'cloudSql' | 'firestore' | 'cloudStorage';
+type ProjectDependency = 'projectSql' | 'projectSourceSql' | 'projectRunSql' | 'projectAppRuntime' |
+  'projectCopilotSql' | 'projectDeploymentSql' | 'projectFileSql';
+type Dependency = RequiredDependency | ProjectDependency;
 type Probe = (signal: AbortSignal) => Promise<void>;
 
 // Coalesce monitoring requests. Keep slow SDK calls single-flight even after
 // returning 503, so an outage cannot fill the workspace pool with probes.
 export function createReadinessCheck(
-  probes: Record<Exclude<Dependency, 'projectSql'>, Probe> & { projectSql?: Probe },
+  probes: Record<RequiredDependency, Probe> & Partial<Record<ProjectDependency, Probe>>,
   report: (unavailable: Dependency[]) => void,
   { timeoutMs = 4_000, reuseMs = 5_000 } = {},
 ) {
@@ -53,7 +56,7 @@ export function createReadinessCheck(
     const ready = new Set<Dependency>();
     const checks = Promise.all(names.map(async name => {
       try {
-        await probes[name](controller.signal);
+        await probes[name]!(controller.signal);
         ready.add(name);
       } catch {
         // Only the fixed dependency name leaves the probe.
@@ -277,18 +280,23 @@ export async function checkClassroomGuideSchema(tx: Prisma.TransactionClient) {
   if (!present?.ready) throw Error('Assignment conversations are unavailable.');
 }
 
-export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
-  const [catalog] = await tx.$queryRaw<{ published: boolean; studiesReadable: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM curriculum_releases r
+export async function checkPublishedCurriculum(tx: Prisma.TransactionClient, requireProfessional = false) {
+  const [catalog] = await tx.$queryRaw<{ published: boolean; professional: boolean; studiesReadable: boolean }[]>`
+    WITH catalogue AS NOT MATERIALIZED (
+      SELECT r.kind FROM curriculum_releases r
       JOIN subject_master s ON s."curriculumReleaseId"=r.id AND s."isActive"
       JOIN curriculum_sources source ON source.id=s."sourceId" AND source."officialUrl" LIKE 'https://%'
       JOIN book_master b ON b."subjectId"=s.id AND b."isActive"
       JOIN chapter_master c ON c."bookId"=b.id AND c."isActive"
       JOIN topic_master t ON t."chapterId"=c.id AND t.status='active'
-      WHERE r.status='published' AND r."isCurrent") AS published,
+      WHERE r.status='published' AND r."isCurrent"
+    )
+    SELECT EXISTS (SELECT 1 FROM catalogue) AS published,
+      (NOT ${requireProfessional} OR EXISTS (SELECT 1 FROM catalogue WHERE kind='professional')) AS professional,
       has_table_privilege(to_regclass('published_topic_studies'), 'SELECT')
         AND NOT has_table_privilege(to_regclass('published_topic_studies'), 'INSERT,UPDATE,DELETE,TRUNCATE') AS "studiesReadable"`;
   if (!catalog?.published) throw Error('Published curriculum is unavailable.');
+  if (!catalog.professional) throw Error('Published Professional curriculum is unavailable.');
   if (!catalog.studiesReadable) throw Error('Published study access could not be confirmed.');
 }
 
@@ -352,7 +360,9 @@ export function productionReadiness(
         }
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');
-        if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
+        if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') {
+          await checkPublishedCurriculum(tx, config.get('DATA_PROFESSIONAL_CURRICULUM_REQUIRED') === 'true');
+        }
       }, { maxWait: 1_500, timeout: 3_000 });
     },
     async firestore() {
@@ -386,13 +396,19 @@ export function productionReadiness(
       async projectRunSql() { await projects.checkRunAccess(); },
     } : {}),
     ...(config.get('DATA_BUILD_APPS_ENABLED') === 'true' ? {
-      async projectAppSql() { await projects.openBuildApps(); },
+      async projectAppRuntime(signal) { await projects.checkBuildAppRuntime(signal); },
     } : {}),
     ...(config.get('DATA_BUILD_COPILOT_ENABLED') === 'true' ? {
       async projectCopilotSql() { await projects.openCopilot(); },
     } : {}),
     ...(config.get('DATA_BUILD_DEPLOYMENTS_ENABLED') === 'true' ? {
       async projectDeploymentSql() { await projects.checkDeploymentAccess(); },
+    } : {}),
+    ...(config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' || config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' ? {
+      async projectFileSql() {
+        if (config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true') await projects.openUploads();
+        if (config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true') await projects.openDownloads();
+      },
     } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);

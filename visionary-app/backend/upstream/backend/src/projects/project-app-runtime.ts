@@ -16,13 +16,34 @@ export class BuildAppRuntime {
 
   get available() { return this.origin !== null; }
 
+  private async authenticatedHeaders(origin: string, signal: AbortSignal) {
+    const headers = new Headers(await withinDeadline(this.headers(origin), signal));
+    if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(headers.get('Authorization') ?? '')) throw unavailable();
+    return headers;
+  }
+
+  async verifyReady(signal: AbortSignal) {
+    if (!this.origin) throw unavailable();
+    try {
+      const headers = await this.authenticatedHeaders(this.origin, signal);
+      const response = await this.request(this.origin + '/healthz', { headers, signal, redirect: 'error', cache: 'no-store' });
+      if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') ?? '')) {
+        await response.body?.cancel();
+        throw unavailable();
+      }
+      const health = await withinDeadline(response.json(), signal);
+      if (health?.version !== 1 || health.profile !== 'interactive-v1') throw unavailable();
+    } catch {
+      throw unavailable();
+    }
+  }
+
   async step(input: Step) {
     if (!this.origin) throw unavailable();
     const signal = AbortSignal.timeout(8500);
     let output: Record<string, unknown>;
     try {
-      const headers = new Headers(await withinDeadline(this.headers(this.origin), signal));
-      if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(headers.get('Authorization') ?? '')) throw unavailable();
+      const headers = await this.authenticatedHeaders(this.origin, signal);
       headers.set('Content-Type', 'application/json');
       const response = await this.request(this.origin + '/build/action', { method: 'POST', signal, headers, redirect: 'error', cache: 'no-store',
         body: JSON.stringify({ version: 1, requestId: input.commandId, sourceDigest: input.sourceDigest, sources: input.sources,
