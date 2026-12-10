@@ -1200,6 +1200,22 @@
           "afterSha256": "3365adfde1ddaa661d2720ba87df50b93a8c0cd8ac9733e43c9a692c9da0eab6"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-earlier-career-direction-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-07 and WP-11.",
+      "reason": "Preserve confirmed personal Career and Teacher Growth drafts and their earlier source separately from the current goal.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-career-direction-schema.patch",
+      "diffSha256": "f525824b09bf6028caf3a7c1d93b8038d63d2de06db5f73598b6fcf3ce3fb941",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3365adfde1ddaa661d2720ba87df50b93a8c0cd8ac9733e43c9a692c9da0eab6",
+          "afterSha256": "72ab46308c6bacaf5d853f62cf6f92cf01d61bb03e7df2d2e7f77af27da75de0"
+        }
+      ]
     }
   ]
 }
