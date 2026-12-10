@@ -71633,7 +71633,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "a75f47ecdddb53595d89d99b07f2a3ebcb788ee080e6be6975115d9b237dbf35"
+      "sourceSha256": "9be48eb8a92d6fea8f43b722b558828379888ec6877995a40910784c62c7b854"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",

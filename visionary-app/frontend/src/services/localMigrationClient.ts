@@ -568,6 +568,7 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      sourcePersonId: accountId, sourceDigest, targets: [target], batches: manifest });
    const started = transfer(initial, sourceDigest);
    const { migrationId, count } = started;
+   const completedReceiptDigest = started.status === 'complete' ? started.receiptDigest : undefined;
    if (started.lessons !== lessons.length || started.projects !== projects.length ||
        started.conversations !== conversations.length || started.classwork !== classwork.length ||
        started.studies !== studies.length || started.reviews !== reviews.length || started.seats !== seats.length || started.preparations !== preparations.length ||
@@ -654,9 +655,11 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
        const restored = await readers.preparation(objectId, signal);
        guard();
        const { revision, value } = restored.draft;
-       if (restored.id !== objectId || revision !== 1 || value.title !== expected.title || value.instructions !== expected.instructions ||
+       // A completed transfer already confirmed the original revision. The owner may have since edited it.
+       const editedAfterTransfer = completedReceiptDigest !== undefined && response.replayed === true && revision > 1;
+       if (restored.id !== objectId || !editedAfterTransfer && (revision !== 1 || value.title !== expected.title || value.instructions !== expected.instructions ||
            value.curriculum !== null || value.editorPosition !== null ||
-           JSON.stringify(value.checks ?? []) !== JSON.stringify(expected.checks ?? [])) throw unconfirmed();
+           JSON.stringify(value.checks ?? []) !== JSON.stringify(expected.checks ?? []))) throw unconfirmed();
        copiedPreparations.push(objectId);
      } else if (batch.kind === 'seatRequests') {
        const expected = batch.rows[0];
@@ -743,6 +746,7 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    const { current: confirmed } = await status(signal, sourceDigest);
    if (result.status !== 'complete' || result.migrationId !== migrationId || result.count !== count || confirmed?.status !== 'complete' ||
        confirmed.migrationId !== migrationId || confirmed.receiptDigest !== result.receiptDigest ||
+       (completedReceiptDigest !== undefined && confirmed.receiptDigest !== completedReceiptDigest) ||
        confirmed.lessons !== lessons.length || confirmed.projects !== projects.length ||
        confirmed.conversations !== conversations.length || confirmed.classwork !== classwork.length ||
        confirmed.studies !== studies.length || studies.length === 1 && confirmed.studyId !== copiedStudies[0] ||

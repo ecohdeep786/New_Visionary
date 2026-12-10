@@ -616,6 +616,7 @@ async function verifySavedLessonTransfer(teacher, teacherEmail, other) {
 
   const sourceId = 'saved-lesson:' + lesson.id;
   const prepApi = '/classroom/preparations';
+  const interrupted = () => text(page, 'The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
   let applied;
   await page.route('**/api/account/migration/local/*/batches', async route => {
     assert.deepEqual(route.request().postDataJSON().records,
@@ -624,14 +625,19 @@ async function verifySavedLessonTransfer(teacher, teacherEmail, other) {
     await route.abort('failed');
   }, { times: 1 });
   await button(page, 'Move reviewed records').click();
-  await text(page, 'The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
+  await interrupted();
   assert.deepEqual(await copy(), workspace);
   const objectId = applied?.mapping[sourceId];
   assert.ok(objectId);
+  let committed;
+  await page.route('**/api/account/migration/local/*/commit', async route => {
+    committed = await expectStatus(await route.fetch());
+    await route.abort('failed');
+  }, { times: 1 });
   await button(page, 'Try again').click();
-  await text(page, 'Moved one preparation draft to your account.').waitFor();
-  assert.deepEqual(await copy(), { ...workspace, data: { ...workspace.data, [space]: { resources: kept } } });
-  assert.equal(await realm.f.db.auditEvent.count({ where: { operation: 'device_transfer.batch_applied', resourceId: applied.migrationId } }), 1);
+  await interrupted();
+  assert.equal(committed.status, 'complete');
+  assert.deepEqual(await copy(), workspace);
   await expectStatus(await read(other, prepApi + '/' + objectId), 404);
 
   const fresh = await newDevice(teacherEmail, 'teacher');
@@ -645,9 +651,21 @@ async function verifySavedLessonTransfer(teacher, teacherEmail, other) {
   await text(fresh.page, 'Saved to your account').waitFor();
   assert.equal(await fresh.page.getByRole('textbox', { name: 'Lesson instructions', exact: true }).inputValue(), lesson.body);
   await fresh.page.screenshot({ path: join(evidence, 'restored-saved-teacher-lesson.png'), animations: 'disabled' });
+  const instructions = lesson.body + ' Ask students to check their prediction.';
+  const detail = prepApi + '/' + objectId;
+  const edited = await write(fresh, detail, { expectedRevision: 1, title: lesson.title, instructions,
+    curriculum: null, editorPosition: null, checks: lesson.checks });
+  assert.equal(edited.revision, 2);
+
+  await button(page, 'Try again').click();
+  await text(page, 'Moved one preparation draft to your account.').waitFor();
+  assert.deepEqual(await copy(), { ...workspace, data: { ...workspace.data, [space]: { resources: kept } } });
+  assert.equal((await expectStatus(await read(fresh, detail))).draft.value.instructions, instructions);
+  assert.equal(await realm.f.db.auditEvent.count({ where: { operation: 'device_transfer.batch_applied', resourceId: applied.migrationId } }), 1);
   await fresh.page.context().close();
-  proof.savedTeacherLesson = { restored: 1, retained: kept.length, documentRequestId: document.headers()['x-request-id'] };
-  note('A previously saved lesson moved into private Prepare even with no editor backup. A lost acknowledgement kept the old copy until replay confirmed one server draft. A fresh Teacher sign-in opened the original instructions and written question in its first document.');
+  proof.savedTeacherLesson = { restored: 1, retained: kept.length, retainedRevision: edited.revision,
+    documentRequestId: document.headers()['x-request-id'] };
+  note('A previously saved lesson moved into private Prepare with no editor backup. A fresh Teacher sign-in opened its original instructions and question in the first document. After the teacher edited it there, replay recovered the lost receipt and preserved the newer draft.');
 }
 
 async function verifyWrittenResponseTransfer({ teacher, learner, learnerEmail, other, classId }) {
