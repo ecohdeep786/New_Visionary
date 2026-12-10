@@ -194,7 +194,8 @@ try {
   const unsaved = second.getByRole('radio', { name: '7/5', exact: true });
   await unsaved.evaluate(input => input.click());
   assert.equal(await unsaved.isChecked(), true);
-  assert.equal((await read(second, api, me)).body.resume.answerDraft.selection, 0);
+  const beforeAssessment = (await read(second, api, me)).body;
+  assert.equal(beforeAssessment.resume.answerDraft.selection, 0);
   await grader.getByRole('button', { name: 'Submit answer', exact: true }).click();
   await grader.getByRole('group', { name: practicePrompt }).waitFor();
 
@@ -204,6 +205,8 @@ try {
   assert.equal(refreshedResponse.status(), 200);
   const graded = await refreshedResponse.json();
   assert.equal(graded.lastAssessment.passed, true);
+  const requestId = refreshedResponse.headers()['x-request-id'];
+  assert.match(requestId, /^[a-f0-9-]{36}$/);
   await second.clock.resume();
 
   const preserved = second.getByRole('group', { name: 'Your unsaved answer' });
@@ -212,6 +215,7 @@ try {
   assert.equal(await second.getByRole('button', { name: 'Submit answer', exact: true }).count(), 0);
   assert.equal(await second.getByRole('button', { name: 'Keep this view', exact: true }).count(), 0);
   assert.equal(await second.getByText('Saved to your account', { exact: true }).count(), 0);
+  assert.equal(await second.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))), false);
   await second.screenshot({ path: join(evidence, 'unsaved-check-conflict-phone.png') });
   await second.getByRole('button', { name: 'Load saved place', exact: true }).click();
   await preserved.waitFor({ state: 'hidden' });
@@ -219,6 +223,9 @@ try {
   let saved = (await read(second, api, me)).body;
   assert.equal(saved.resume.revision, graded.resume.revision);
   assert.equal(saved.lastAssessment.id, graded.lastAssessment.id);
+  report.answerConflict = { readerViewport: phone, writerViewport: desktop, requestId,
+    beforeRevision: beforeAssessment.resume.revision, gradedRevision: graded.resume.revision,
+    resolvedRevision: saved.resume.revision, screenshot: 'unsaved-check-conflict-phone.png' };
   await grader.context().close();
   note('A same-account assessment on the server preserved the phone’s unsaved answer and left the confirmed assessment unchanged after conflict resolution.');
   assert.equal(saved.lastAssessment.passed, true);
