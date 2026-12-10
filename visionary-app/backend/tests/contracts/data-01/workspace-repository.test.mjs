@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import fixture from './postgres-fixture.cjs';
 const { WorkspaceRepository } = fixture.req('./dist/src/workspaces/workspace.repository.js');
 let env, db, repo, ws;
@@ -417,8 +418,10 @@ test('actual consent HTTP service pages by signed account scope and commits owne
   assert.match(runtimeRole, /^consent_http_[a-f0-9]{32}$/);
   await db.$executeRawUnsafe(`CREATE ROLE "${runtimeRole}" LOGIN PASSWORD 'synthetic-consent-http-only'`);
   await db.$executeRawUnsafe(`GRANT USAGE ON SCHEMA "${env.schema}" TO "${runtimeRole}"`);
-  await db.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA "${env.schema}" TO "${runtimeRole}"`);
-  await db.$executeRawUnsafe(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA "${env.schema}" TO "${runtimeRole}"`);
+  const grantSql = await readFile(new URL('../../../../infrastructure/gcp/consent/grants.sql', import.meta.url), 'utf8');
+  for (const statement of grantSql.replace(/^--.*$/gm, '').split(';').map(part => part.trim()).filter(Boolean)) {
+    await db.$executeRawUnsafe(statement.replaceAll('product.', `"${env.schema}".`).replaceAll('WORKSPACE_ROLE', `"${runtimeRole}"`));
+  }
   await assert.rejects(WorkspaceRepository.forConsentRuntime(db, { role: decodeURIComponent(url.username), schema: env.schema, database: url.pathname.slice(1) })
     .listAccountConsents(uid), error => error.getStatus() === 503, 'the product boundary rejects the privileged fixture administrator');
   url.username = runtimeRole; url.password = 'synthetic-consent-http-only';
@@ -428,7 +431,14 @@ test('actual consent HTTP service pages by signed account scope and commits owne
     AUTH_RATE_LIMIT_KEY: secret, DATA_CONSENT_ENABLED: 'true', DATA_WORKSPACE_DATABASE_MODE: 'synthetic',
     DATA_WORKSPACE_ENVIRONMENT_ID: 'consent-http-review',
     DATA_WORKSPACE_RUNTIME_URL: String(url), DATA_WORKSPACE_RUNTIME_ROLE: decodeURIComponent(url.username), DATA_WORKSPACE_SCHEMA: env.schema });
-  const accounts = { async authenticate(session) { if (!['subject', 'foreign'].includes(session)) throw new UnauthorizedException(); return { uid: session === 'subject' ? uid : foreign }; }, async rateLimit() {} };
+  const accounts = {
+    async authenticate(session) {
+      if (session === 'subject' || session === 'returning-subject') return { uid };
+      if (session === 'foreign') return { uid: foreign };
+      throw new UnauthorizedException();
+    },
+    async rateLimit() {},
+  };
   const service = new ProductConsentService(accounts, config);
   class FixtureModule {}
   Module({ controllers: [ProductConsentController], providers: [{ provide: FirebaseProductService, useValue: accounts },
@@ -451,6 +461,11 @@ test('actual consent HTTP service pages by signed account scope and commits owne
     assert.equal((await fetch(endpoint, { headers })).status, 503, 'DDL-capable runtime roles cannot read consent');
     await db.$executeRawUnsafe(`REVOKE CREATE ON SCHEMA "${env.schema}" FROM "${runtimeRole}"`);
     assert.equal((await fetch(endpoint, { headers })).status, 200);
+    const { checkConsentAccess } = fixture.req('./dist/src/platform/production-readiness.js');
+    await service.client.$transaction(checkConsentAccess);
+    await db.$executeRawUnsafe(`REVOKE UPDATE ("revokedAt") ON "${env.schema}".share_grants FROM "${runtimeRole}"`);
+    await assert.rejects(service.client.$transaction(checkConsentAccess), /Account consent storage is unavailable/);
+    await db.$executeRawUnsafe(`GRANT UPDATE ("revokedAt") ON "${env.schema}".share_grants TO "${runtimeRole}"`);
     const cursorUrl = endpoint + '?cursor=' + encodeURIComponent(page.nextCursor);
     assert.equal((await fetch(cursorUrl, { headers: { ...headers, Cookie: 'visionary-session=foreign', 'X-Visionary-Account': foreign } })).status, 400);
     const next = await (await fetch(cursorUrl, { headers })).json(); assert.equal(next.grants.length, 1); assert.equal(next.nextCursor, null);
@@ -469,11 +484,21 @@ test('actual consent HTTP service pages by signed account scope and commits owne
     const selected = await enqueue(uid, page.grants[0].resourceId);
     const unaffected = await enqueue(uid, page.grants[1].resourceId);
     const otherAccount = await enqueue(foreign);
+    const share = await db.shareGrant.create({ data: { uid, resourceType: 'project',
+      resourceId: page.grants[0].resourceId, scope: 'view', purpose: 'downloads', consentVersion: 'http-v1' } });
+    await db.$executeRawUnsafe(`REVOKE INSERT (status) ON "${env.schema}".outbox_events FROM "${runtimeRole}"`);
+    assert.equal((await revoke({ grantId: page.grants[0].id })).status, 503);
+    assert.equal((await db.consentGrant.findUniqueOrThrow({ where: { id: page.grants[0].id } })).revokedAt, null);
+    assert.equal((await db.shareGrant.findUniqueOrThrow({ where: { id: share.id } })).revokedAt, null);
+    assert.equal(await db.auditEvent.count({ where: { uid, operation: 'consent.revoked' } }), 0);
+    await db.$executeRawUnsafe(`GRANT INSERT (status) ON "${env.schema}".outbox_events TO "${runtimeRole}"`);
+
     const response = await revoke({ grantId: page.grants[0].id }); assert.equal(response.status, 201); assert.equal(response.headers.get('cache-control'), 'no-store');
     const receipt = await response.json(); assert.equal(receipt.uid, uid); assert.equal(receipt.id, page.grants[0].id);
     assert.deepEqual(await (await revoke({ grantId: receipt.id })).json(), receipt);
     assert.ok((await db.consentGrant.findUnique({ where: { id: receipt.id } })).revokedAt);
     assert.equal((await db.consentGrant.findUnique({ where: { id: other.id } })).revokedAt, null);
+    assert.equal((await db.shareGrant.findUniqueOrThrow({ where: { id: share.id } })).revokedAt.toISOString(), receipt.revokedAt);
     assert.equal(await db.auditEvent.count({ where: { uid, operation: 'consent.revoked' } }), 1);
     assert.equal(await db.outboxEvent.count({ where: { uid, topic: 'consent.revoked' } }), 1);
     const store = new PostgresOutboxDeliveryStore(db, beforeRevoke);
@@ -484,7 +509,11 @@ test('actual consent HTTP service pages by signed account scope and commits owne
     for (const [job, state] of [[selected, 'CANCELLED'], [unaffected, 'PENDING'], [otherAccount, 'PENDING']]) {
       assert.equal((await db.consentJob.findUniqueOrThrow({ where: { id: job.id } })).state, state);
     }
-    const refreshed = await (await fetch(endpoint, { headers })).json(); assert.equal(refreshed.grants[0].state, 'revoked');
+    const returned = await fetch(endpoint, { headers: {
+      ...headers, Cookie: 'visionary-session=returning-subject; visionary-device=returning-fixture',
+    } });
+    assert.equal(returned.status, 200);
+    assert.equal((await returned.json()).grants[0].state, 'revoked');
     const original = service.repository;
     service.repository = { listAccountConsents: async () => { throw Error('private synthetic connection failure'); } };
     const outage = await fetch(endpoint, { headers }); assert.equal(outage.status, 503); assert.ok(!(await outage.text()).includes('private synthetic'));

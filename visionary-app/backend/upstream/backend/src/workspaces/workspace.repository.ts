@@ -127,12 +127,17 @@ export class WorkspaceRepository {
       await this.assertConsentRuntime(tx);
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) throw new ForbiddenException('Consent grant is unavailable.');
-      const grant = await tx.consentGrant.findFirst({ where: { id: grantId, uid } });
+      const grant = await tx.consentGrant.findFirst({
+        where: { id: grantId, uid },
+        select: { purpose: true, resourceId: true, consentVersion: true, revokedAt: true },
+      });
       if (!grant) throw new ForbiddenException('Consent grant is unavailable.');
       if (grant.revokedAt) return { id: grantId, revokedAt: grant.revokedAt.toISOString() };
 
       const [clock] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
-      await tx.consentGrant.update({ where: { id: grantId, uid, revokedAt: null }, data: { revokedAt: clock.now } });
+      await tx.consentGrant.update({
+        where: { id: grantId, uid, revokedAt: null }, data: { revokedAt: clock.now }, select: { id: true },
+      });
       // Persist revocation on the affected shares so later consent cannot reactivate them.
       await tx.shareGrant.updateMany({
         where: {
@@ -146,10 +151,10 @@ export class WorkspaceRepository {
       });
       const result = { id: grantId, revokedAt: clock.now.toISOString() };
       await tx.auditEvent.create({ data: { uid, actorUid: uid, actorType: 'user', operation: 'consent.revoked',
-        resourceType: 'consentGrant', resourceId: grantId, outcome: 'SUCCESS' } });
+        resourceType: 'consentGrant', resourceId: grantId, outcome: 'SUCCESS' }, select: { id: true } });
       await tx.outboxEvent.create({ data: { uid, topic: 'consent.revoked', payload: {
         ...result, purpose: grant.purpose, resourceId: grant.resourceId, consentVersion: grant.consentVersion,
-      } } });
+      } }, select: { id: true } });
       return result;
     });
   }
@@ -161,7 +166,9 @@ export class WorkspaceRepository {
       await this.assertConsentRuntime(tx);
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) return { grants: [], next: null };
-      if (await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' } })) throw new ForbiddenException('Consent subject is unavailable.');
+      if (await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' }, select: { id: true } })) {
+        throw new ForbiddenException('Consent subject is unavailable.');
+      }
       const [clock] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
       const rows = await tx.consentGrant.findMany({ where: { uid, ...(after ? { id: { gt: after } } : {}) },
         orderBy: { id: 'asc' }, take: 21, select: { id: true, purpose: true, resourceId: true, consentVersion: true,

@@ -26,7 +26,9 @@ The trusted main workflow enables the account, Learn, Classroom, Parent, Career,
 
 The candidate checks the [learning and guardian Firestore indexes](../firebase/firestore.indexes.json), published curriculum, current Build worker profiles, the private interactive sandbox and authorized file access. The readiness probe also checks the private export bucket. Provider-dependent model features retain their existing qualification controls. The same revision must report `/api/ready` through the canonical domain after promotion. A failed check follows the existing rollback path.
 
-Use the existing staging jobs for database and dependency verification. Record the actual hosted sign-ins, permissions, saved revisions and cross-role handoffs before merging the release. [Implementation and acceptance evidence](../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md).
+Use the existing staging jobs for database and dependency verification. Apply the reviewed [account consent grants](consent/grants.sql) to the workspace runtime role alongside the other domain grants. The readiness probe checks that the role can record a consent revocation and close the affected shares.
+
+The five-role browser rehearsal accepts the read-only staging SQL grant receipt through `ROLE_HANDOFF_STAGING_GRANTS`. Run `node frontend/scripts/qa-role-handoffs.mjs` with the existing disposable database and Firebase emulator setup. It replays the workspace and project grants as separate database roles and records the input receipt's SHA-256. Record hosted sign-ins, saved revisions and cross-role handoffs before merging the release. [Implementation and acceptance evidence](../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md).
 
 ## First-time owner setup
 

@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import fixture from '../../backend/tests/contracts/data-02/postgres-fixture.cjs';
+import { provisionReleaseGrants } from './release-runtime-grants.mjs';
 
 /* Local integration realm for the personal curriculum: the real production
  * frontend build, the registered product backend module, isolated Firebase
@@ -55,7 +56,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   }
   await note('isolated Firebase emulators ready', { authHost, firestoreHost, projectId });
 
-  f = await stagingDatabase();
+  f = await stagingDatabase({ separateProjects: Boolean(config.releaseGrantReceipt) });
   const prismaCli = req.resolve('prisma/build/index.js');
   const migration = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', path.join(backend, 'prisma/schema.prisma')], {
     cwd: backend, env: { ...process.env, DATABASE_URL: f.config.migrationUrl, DIRECT_URL: f.config.migrationUrl }, encoding: 'utf8', timeout: 180_000,
@@ -69,7 +70,17 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     const result = await importCurriculumBundle(f.db, bundle);
     assert.equal(result.dryRun, false); assert.equal(result.counts.concepts, 0);
   }
-  await f.grantRuntime();
+  if (config.releaseGrantReceipt) {
+    try {
+      await provisionReleaseGrants(f, config.releaseGrantReceipt);
+    } catch (error) {
+      spawnSync('taskkill', ['/PID', String(emulators.pid), '/T', '/F'], { windowsHide: true });
+      await f.close();
+      throw error;
+    }
+  } else {
+    await f.grantRuntime();
+  }
   Object.assign(process.env, {
     NODE_ENV: 'test', FIREBASE_PROJECT_ID: projectId, FIREBASE_PROJECT_KIND: 'emulator', FIRESTORE_DATABASE_ID: '(default)',
     FIREBASE_AUTH_EMULATOR_HOST: authHost, FIRESTORE_EMULATOR_HOST: firestoreHost,
@@ -85,10 +96,13 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   const { NestFactory } = req('@nestjs/core');
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
   const { FirebaseAdminService } = req('./dist/src/auth/firebase/firebase-admin.service.js');
-  app = await NestFactory.create(FirebaseProductModule, { logger: false, bodyParser: !config.productionDocumentsCommit });
+  app = await NestFactory.create(FirebaseProductModule, {
+    logger: config.releaseGrantReceipt ? ['error'] : false, bodyParser: !config.productionDocumentsCommit,
+  });
   if (config.syntheticProjects) {
     // The live connector requires Cloud SQL. This realm uses the same project
     // API and service with its disposable PostgreSQL runtime role.
+    const projectDatabase = f.projectsRuntime ?? f.runtime;
     const { ProductProjects } = req('./dist/src/projects/product-projects.js');
     const { PrivateProjectService } = req('./dist/src/projects/project-service.js');
     process.env.DATA_BUILD_PROJECTS_ENABLED = 'true';
@@ -98,7 +112,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       const { verifyProjectSourceAccess } = req('./dist/src/projects/project-source-authority.js');
       process.env.DATA_PROJECT_SOURCE_EDITOR_ENABLED = 'true';
       sources = new ProjectSources();
-      app.get(ProductProjects).checkSourceAccess = () => f.runtime.$transaction(verifyProjectSourceAccess);
+      app.get(ProductProjects).checkSourceAccess = () => projectDatabase.$transaction(verifyProjectSourceAccess);
     }
     let copilot;
     if (config.syntheticCopilot) {
@@ -108,10 +122,10 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       process.env.DATA_BUILD_COPILOT_ENABLED = 'true';
       copilot = new ProjectCopilot();
       app.get(ProductProjects).openCopilot = async () => {
-        await f.runtime.$transaction(verifyProjectCopilotAccess);
+        await projectDatabase.$transaction(verifyProjectCopilotAccess);
         return projects;
       };
-      app.get(ProductProjects).copilotVersion = () => f.runtime.$transaction(readyBuildCopilot);
+      app.get(ProductProjects).copilotVersion = () => projectDatabase.$transaction(readyBuildCopilot);
     }
     const projectRuntime = app.get(ProductProjects);
     let runs, deployments, apps;
@@ -127,16 +141,16 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       runs = new ProjectRuns(true);
       deployments = new ProjectDeployments();
       apps = new ProjectApps(config.syntheticBuildAppRuntime, runs, deployments);
-      projectRuntime.checkRunAccess = () => f.runtime.$transaction(verifyProjectRunAccess);
-      projectRuntime.checkDeploymentAccess = () => f.runtime.$transaction(verifyProjectDeploymentAccess);
+      projectRuntime.checkRunAccess = () => projectDatabase.$transaction(verifyProjectRunAccess);
+      projectRuntime.checkDeploymentAccess = () => projectDatabase.$transaction(verifyProjectDeploymentAccess);
       projectRuntime.openBuildApps = async () => {
-        await f.runtime.$transaction(verifyProjectAppAccess);
+        await projectDatabase.$transaction(verifyProjectAppAccess);
         return projects;
       };
     }
-    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot, apps);
+    const projects = new PrivateProjectService(projectDatabase, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot, apps);
     projectRuntime.open = async () => projects;
-    projectRuntime.continuityConnection = async () => f.runtime;
+    projectRuntime.continuityConnection = async () => projectDatabase;
   }
   const admin = app.get(FirebaseAdminService).getAuth();
 

@@ -138,6 +138,27 @@ export async function checkWorkspacePreferenceAccess(tx: Prisma.TransactionClien
   if (!access?.allowed) throw Error('Workspace preferences are unavailable.');
 }
 
+export async function checkConsentAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH required(relation, access, names) AS (VALUES
+      ('persons', 'SELECT', ARRAY['uid']), ('persons', 'UPDATE', ARRAY['updatedAt']),
+      ('deletion_tombstones', 'SELECT', ARRAY['id','uid','resourceType']),
+      ('consent_grants', 'SELECT', ARRAY['id','uid','purpose','resourceId','consentVersion','grantedAt','expiresAt','revokedAt']),
+      ('consent_grants', 'UPDATE', ARRAY['revokedAt']),
+      ('share_grants', 'SELECT', ARRAY['id','uid','purpose','resourceId','consentVersion','revokedAt']),
+      ('share_grants', 'UPDATE', ARRAY['revokedAt']),
+      ('audit_events', 'SELECT', ARRAY['id']),
+      ('audit_events', 'INSERT', ARRAY['id','uid','operation','actorType','actorUid','resourceType','resourceId','outcome','createdAt']),
+      ('outbox_events', 'SELECT', ARRAY['id']),
+      ('outbox_events', 'INSERT', ARRAY['id','uid','topic','payload','status','createdAt']))
+    SELECT bool_and(has_column_privilege(relation, name, access))
+      AND has_sequence_privilege('outbox_events_cursor_seq', 'USAGE')
+      AND NOT has_table_privilege('consent_grants', 'UPDATE,DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_table_privilege('share_grants', 'UPDATE,DELETE,TRUNCATE,TRIGGER') AS allowed
+    FROM required CROSS JOIN LATERAL unnest(names) AS columns(name)`;
+  if (!access?.allowed) throw Error('Account consent storage is unavailable.');
+}
+
 export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH settings(name) AS (VALUES ('interfaceLocale'), ('theme'), ('accent'), ('reducedMotion'), ('largerText'),
@@ -329,6 +350,7 @@ export function productionReadiness(
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
+        if (config.get('DATA_CONSENT_ENABLED') === 'true') await checkConsentAccess(tx);
         if (config.get('DATA_PLAN_DEFERRALS_ENABLED') === 'true') await verifyPlanDeferralAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';

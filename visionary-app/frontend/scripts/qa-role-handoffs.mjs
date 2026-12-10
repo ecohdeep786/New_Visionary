@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -23,6 +23,16 @@ const privacyNamespace = 'role-invitation-rehearsal';
 const invitationBase = '/api/account/invitations';
 const password = 'Classroom-' + randomBytes(18).toString('hex');
 const proof = { commit, environment: 'Compiled SSR with disposable PostgreSQL and Firebase emulators', assertions: [], passed: false };
+const grantsPath = process.env.ROLE_HANDOFF_STAGING_GRANTS;
+let releaseGrantReceipt;
+if (grantsPath) {
+  const receipt = await readFile(grantsPath, 'utf8');
+  releaseGrantReceipt = JSON.parse(receipt);
+  proof.databasePermissions = {
+    profile: 'Separate workspace and project roles with staged baseline and release SQL',
+    baselineSha256: createHash('sha256').update(receipt).digest('hex'),
+  };
+}
 const note = message => { proof.assertions.push(message); console.log(message); };
 const listeners = await Promise.all(Array.from({ length: 5 }, async () => {
   const listener = createServer();
@@ -42,7 +52,7 @@ async function request(page, uid, path, data, status = 200, method = 'POST') {
     method, headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await page.request.get(base + '/api/auth/csrf')).json()).token }, data,
   });
   const body = await response.json();
-  assert.equal(response.status(), status, body.message ?? path);
+  assert.equal(response.status(), status, path + (body.message ? ': ' + body.message : ''));
   if (data === undefined && path.startsWith('/api/workspaces/') && status === 200) assert.match(response.headers()['cache-control'], /no-store/);
   return body;
 }
@@ -1561,8 +1571,9 @@ try {
     DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
-    isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true, productionDocumentsCommit: commit } });
-  await grantRehearsalAccess(realm.f);
+    isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true,
+    productionDocumentsCommit: commit, releaseGrantReceipt } });
+  if (!releaseGrantReceipt) await grantRehearsalAccess(realm.f);
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const teacher = await account('teacher', 'Mathematics teacher');
   const learner = await account('student', 'Mathematics learner');
