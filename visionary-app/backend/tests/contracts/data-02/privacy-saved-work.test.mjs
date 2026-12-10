@@ -185,6 +185,19 @@ test('the export worker reads bounded personal saved work using only the release
   ] });
   await assert.rejects(runtime.$queryRaw`SELECT last_fingerprint FROM stage_profile_drafts`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE plan_deferrals SET step_key='unit:changed'`, /permission denied/i);
+  const guideMemoryId = randomUUID();
+  const guideMemory = { id: 'memory:ref-0123456789abcdef', kind: 'memory', at: savedAt.toISOString(),
+    app: 'PRACTICE', action: 'answer', conceptId: 'light-and-shadows' };
+  for (const [id, actor, workspaceId, sourceId, confirmed] of [
+    [guideMemoryId, uid, personal, guideMemory.id, savedAt],
+    [randomUUID(), uid, personal, 'memory:ref-1123456789abcdef', null],
+    [randomUUID(), uid, shared, guideMemory.id, savedAt],
+    [randomUUID(), outsider, personal, guideMemory.id, savedAt],
+  ]) {
+    await db.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,record,confirmed_at)
+      VALUES (${id}::uuid,${actor},${workspaceId},${sourceId},'memory',${savedAt},${JSON.stringify({ ...guideMemory, id: sourceId })}::jsonb,${confirmed})`;
+  }
+  await assert.rejects(runtime.$queryRaw`SELECT source_id FROM earlier_mentor_records`, /permission denied/i);
 
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
   const archive = await capture();
@@ -235,6 +248,7 @@ test('the export worker reads bounded personal saved work using only the release
     { id: transitionId, original: transitionOriginal, verification: 'unverified', recordedAt: savedAt.getTime() },
   ]);
   assert.ok(!JSON.stringify(continuity).includes(lastCommandId));
+  assert.deepEqual(continuity.earlierMentorHistory, [{ id: guideMemoryId, detail: guideMemory }]);
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
   await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   await runtime.$transaction(tx => verifySavedWorkReader(tx, true));

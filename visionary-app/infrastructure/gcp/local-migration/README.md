@@ -25,4 +25,6 @@ Learners and professionals can restore their earlier learning-stage draft and pe
 
 Learning-stage transfer requires migration 73 and the [stage profile grants](stage-grants.sql). The workspace identity can insert and read the earlier copies and update the editable draft fields. The readiness check verifies these privileges and the immutable original records.
 
+Earlier Guide history requires migration 74 and the [Guide history grants](mentor-history-grants.sql). The current owner must allow restoration before moving reviewed evidence, activity and memory from a personal workspace. The transfer rechecks the setting in its write and confirmation transactions. Confirmed records appear in Personalization. Earlier evidence is historical. Clearing Guide memory deletes restored memory entries through the memory-only view and sets a server cutoff for subsequent imports. An earlier classroom evidence record still needs its owning class mapping.
+
 The production migration job requires a pinned and verified staging receipt. Follow the existing migration and application promotion procedures for the reviewed source.

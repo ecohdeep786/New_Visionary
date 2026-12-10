@@ -66,6 +66,7 @@ export class FirebaseProductService implements OnModuleDestroy {
         classroom_study_transfer: this.config.get('DATA_CLASSROOM_ENABLED') === 'true' &&
           this.config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true',
         stage_profile_transfer: this.config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true',
+        mentor_history_transfer: this.config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true',
         workspace_settings: this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true',
         notifications: this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true',
         support_cases: this.config.get('DATA_SUPPORT_CASES_ENABLED') === 'true',

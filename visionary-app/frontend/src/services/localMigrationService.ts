@@ -1,5 +1,6 @@
 import type { Database } from '../domain/workspace.ts';
 import { deviceCopyQuarantined, type DeviceCopyKind } from './legacyStorageGuard.ts';
+import { legacyMentorRecord, type MentorRecordKind } from './legacyMentorRecords.ts';
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
 function readWorkspaceDb(raw: string | null): Database {
@@ -89,6 +90,86 @@ function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' |
 
 const stageDraftKey = (workspaceId: string) => 'visionary_stage_editor_v1:' + workspaceId;
 const stageHistoryKey = 'visionary_stage_transitions_v1';
+const mentorKey = 'visionary_mentor_v1';
+const mentorGroups = [['evidence', 'evidence'], ['event', 'events'], ['memory', 'memory']] as const;
+
+function mentorSpace(bytes: string, owner: { uid: string; workspaceId: string; role: string }) {
+ const source: unknown = JSON.parse(bytes);
+ if (!object(source) || source.version !== 1 || !object(source.spaces)) throw Error();
+ const space = source.spaces[owner.workspaceId];
+ if (space === undefined) return null;
+ if (!object(space) || space.owner !== owner.uid || space.role !== owner.role ||
+     !Array.isArray(space.evidence) || !Array.isArray(space.events) || !Array.isArray(space.memory)) throw Error();
+ return { source, spaces: source.spaces, space };
+}
+
+export type DeviceMentorRecord = ReturnType<typeof legacyMentorRecord>;
+
+export function reviewDeviceMentorHistory(uid: string, role: 'student' | 'professional' | 'teacher', memoryClearedAt?: string | null) {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'mentorRecords');
+ const owner = { uid, role, workspaceId: sourceWorkspaceId };
+ const mentorBytes = workspaceBytes ? localStorage.getItem(mentorKey) : null;
+ const rows: DeviceMentorRecord[] = [];
+ let retained = blocked;
+ const existing = mentorBytes ? mentorSpace(mentorBytes, owner) : null;
+ if (existing) {
+   const seen = new Set<string>();
+   const deviceCutoff = existing.space.memoryDeletedAt;
+   for (const [kind, key] of mentorGroups) {
+     for (const raw of array(existing.space[key], 'Guide history')) {
+       try {
+         const row = legacyMentorRecord(raw, kind, owner);
+         if (kind === 'memory' && (memoryClearedAt && row.at <= memoryClearedAt ||
+             deviceCutoff !== undefined && (typeof deviceCutoff !== 'string' || !Number.isFinite(Date.parse(deviceCutoff)) || row.at <= deviceCutoff))) throw Error();
+         if (seen.has(row.id)) throw Error();
+         seen.add(row.id);
+         rows.push(row);
+       } catch { retained++; }
+     }
+   }
+ }
+ return { owner, sourceWorkspaceId, workspaceBytes, mentorBytes, rows, retained };
+}
+
+export type DeviceMentorReview = ReturnType<typeof reviewDeviceMentorHistory>;
+
+export function currentDeviceMentorReview(review: DeviceMentorReview) {
+ try {
+   return Boolean(review.workspaceBytes && !deviceCopyQuarantined(review.sourceWorkspaceId, 'mentorRecords') &&
+     review.workspaceBytes === localStorage.getItem(workspaceKey) && review.mentorBytes === localStorage.getItem(mentorKey));
+ } catch { return false; }
+}
+
+export function exportEarlierMentorHistory(review: DeviceMentorReview) {
+ if (!review.mentorBytes || !currentDeviceMentorReview(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, workspaceId: review.sourceWorkspaceId, history: mentorSpace(review.mentorBytes, review.owner)?.space ?? null };
+}
+
+export function removeConfirmedMentorRecords(review: DeviceMentorReview, transferredIds: readonly string[]) {
+ if (!review.mentorBytes || !transferredIds.length || !currentDeviceMentorReview(review)) return false;
+ const existing = mentorSpace(review.mentorBytes, review.owner);
+ if (!existing) return false;
+ const selected = new Set(transferredIds);
+ const confirmed = new Map(review.rows.map(row => [row.id, JSON.stringify(row)]));
+ const keep = (input: unknown, kind: MentorRecordKind) => {
+   try {
+     const row = legacyMentorRecord(input, kind, review.owner);
+     if (selected.has(row.id) && confirmed.get(row.id) === JSON.stringify(row)) {
+       selected.delete(row.id);
+       return false;
+     }
+   } catch { /* Incompatible records stay available on the device. */ }
+   return true;
+ };
+ for (const [kind, key] of mentorGroups) existing.space[key] = array(existing.space[key], 'Guide history').filter(row => keep(row, kind));
+ if (selected.size) return false;
+ if (mentorGroups.every(([, key]) => (existing.space[key] as unknown[]).length === 0)) delete existing.spaces[review.sourceWorkspaceId];
+ try {
+   if (Object.keys(existing.spaces).length) localStorage.setItem(mentorKey, JSON.stringify(existing.source));
+   else localStorage.removeItem(mentorKey);
+ } catch { return false; }
+ return true;
+}
 
 function stageText(input: unknown, maximum: number) {
  if (typeof input !== 'string' || input.length > maximum || /[\u0000\ud800-\udfff]/u.test(input)) throw Error();

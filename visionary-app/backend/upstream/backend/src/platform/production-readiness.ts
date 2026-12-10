@@ -235,6 +235,27 @@ export async function checkStageTransferAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Learning-stage transfer is unavailable.');
 }
 
+export async function checkMentorHistoryAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH tables(name) AS (VALUES ('mentor_history_settings'), ('earlier_mentor_records')),
+      edits(name) AS (VALUES ('restore_enabled'), ('revision'), ('memory_cleared_at'), ('last_command_id'), ('last_fingerprint')),
+      records(name) AS (VALUES ('id'), ('uid'), ('workspace_id'), ('source_id'), ('kind'), ('recorded_at'), ('record'))
+    SELECT (SELECT bool_and(has_table_privilege(to_regclass(name),'SELECT') AND has_table_privilege(to_regclass(name),'INSERT')
+      AND NOT has_table_privilege(to_regclass(name),'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM tables)
+      AND (SELECT bool_and(has_column_privilege(to_regclass('mentor_history_settings'),name,'UPDATE')) FROM edits)
+      AND NOT has_column_privilege(to_regclass('mentor_history_settings'),'uid','UPDATE')
+      AND NOT has_column_privilege(to_regclass('mentor_history_settings'),'workspace_id','UPDATE')
+      AND (SELECT bool_and(NOT has_column_privilege(to_regclass('earlier_mentor_records'),name,'UPDATE')) FROM records)
+      AND has_column_privilege(to_regclass('earlier_mentor_records'),'confirmed_at','UPDATE')
+      AND has_column_privilege(to_regclass('earlier_mentor_memory'),'uid','SELECT')
+      AND has_column_privilege(to_regclass('earlier_mentor_memory'),'workspace_id','SELECT')
+      AND has_table_privilege(to_regclass('earlier_mentor_memory'),'DELETE')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('local_migration_items')
+        AND conname='local_migration_items_kind_check' AND convalidated
+        AND position('mentorRecords' IN pg_get_constraintdef(oid))>0) AS allowed`;
+  if (!access?.allowed) throw Error('Earlier Guide history is unavailable.');
+}
+
 export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH writable(table_name, column_name) AS (VALUES
@@ -381,6 +402,7 @@ export function productionReadiness(
           await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer, classroomEnabled,
             config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true');
           await checkStageTransferAccess(tx);
+          await checkMentorHistoryAccess(tx);
         }
         if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
         if (guideClipsEnabled(config)) await verifyGuideClipAccess(tx);

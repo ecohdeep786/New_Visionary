@@ -1,4 +1,13 @@
 const entries = [
+  ['Earlier Guide history', 'गाइड का पुराना इतिहास', 'গাইডের আগের ইতিহাস'],
+  ['Reviewed earlier Guide records: {count}', 'देखे गए पुराने गाइड रिकॉर्ड: {count}', 'পর্যালোচিত আগের গাইড রেকর্ড: {count}'],
+  ['Saved {count} earlier Guide records to your account.', 'गाइड के {count} पुराने रिकॉर्ड आपके खाते में सहेजे गए।', 'গাইডের আগের {count}টি রেকর্ড আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।'],
+  ['Allow earlier Guide history', 'गाइड का पुराना इतिहास वापस लाने दें', 'গাইডের আগের ইতিহাস ফেরানোর অনুমতি দিন'],
+  ['Stop allowing restoration', 'वापस लाने की अनुमति हटाएँ', 'ফেরানোর অনুমতি বন্ধ করুন'],
+  ['Clear saved Guide memory', 'गाइड की सहेजी गई यादें मिटाएँ', 'গাইডের সংরক্ষিত স্মৃতি মুছুন'],
+  ['Confirm clearing Guide memory', 'गाइड की यादें मिटाने की पुष्टि करें', 'গাইডের স্মৃতি মোছা নিশ্চিত করুন'],
+  ['Guide memory cleared.', 'गाइड की यादें मिटा दी गईं।', 'গাইডের স্মৃতি মোছা হয়েছে।'],
+  ['Allow restoration to include the earlier Guide records from this device.', 'इस डिवाइस के पुराने गाइड रिकॉर्ड शामिल करने के लिए वापस लाने की अनुमति दें।', 'এই ডিভাইসের আগের গাইড রেকর্ড অন্তর্ভুক্ত করতে ফেরানোর অনুমতি দিন।'],
   ['Saved {count} learning-stage records to your account.', 'सीखने के स्तर के {count} रिकॉर्ड आपके खाते में सहेजे गए।', 'শেখার পর্যায়ের {count}টি রেকর্ড আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।'],
   ['Open learning-stage records', 'सीखने के स्तर के रिकॉर्ड खोलें', 'শেখার পর্যায়ের রেকর্ড খুলুন'],
   ['Reviewed learning-stage records: {count}', 'देखे गए सीखने के स्तर के रिकॉर्ड: {count}', 'পর্যালোচিত শেখার পর্যায়ের রেকর্ড: {count}'],

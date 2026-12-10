@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { privacyCopy } from '@/lib/privacyCopy';
@@ -7,9 +7,21 @@ import { roomCopy } from '@/lib/roomCopy';
 import StagePresentationSummary from '@/components/dashboard/StagePresentationSummary';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import WorkspaceSettingsPage from '@/components/dashboard/WorkspaceSettingsPage';
+import ConnectedMentorHistory from '@/components/dashboard/ConnectedMentorHistory';
+import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
+import { mentorHistoryLink, mentorHistorySelection } from '@/services/localMigrationClient';
+import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 
 export default function AccountPreferences({ embedded = false }) {
-  const { preference } = useWorkspace();
+  const { preference, ctx: { locale } } = useWorkspace();
+  const { account } = useAuth();
+  const { workspaces } = useConnectedWorkspace();
+  const [params] = useSearchParams();
+  if (!embedded && params.get('view') === 'earlier-mentor' && account.account_features?.mentor_history_transfer &&
+      ['student', 'teacher', 'professional'].includes(account.identity)) {
+    const personal = workspaces?.find(row => row.isPersonal && row.role === 'OWNER');
+    return <ConnectedMentorHistory workspaceId={personal?.id} selection={mentorHistorySelection(params)} locale={locale} />;
+  }
   if (!embedded && preference?.settings) return <WorkspaceSettingsPage personalization />;
   return <GuidePreferences embedded={embedded} />;
 }
@@ -39,7 +51,10 @@ function GuidePreferences({ embedded }) {
     <section className={groupClass}><SectionHeading>{t('Language and accessibility')}</SectionHeading>
       <p className="v-muted mt-3">{t('Interface language')} · {account.preferred_language || 'English'}</p>
       <Link className="v-button mt-4" to="/dashboard/profile">{t('Your profile')}</Link></section>
-    <WorkspaceDetails title={t('What Guide remembers')} className={embedded ? 'settings-memory' : ''}><p className="v-muted">{unavailable}</p>
+    <WorkspaceDetails title={t('What Guide remembers')} className={embedded ? 'settings-memory' : ''}>
+      {account.account_features?.mentor_history_transfer && ['student', 'teacher', 'professional'].includes(account.identity)
+        ? <Link className="v-button mt-4 mr-2" to={mentorHistoryLink()}>{deviceTransferCopy(locale, 'Earlier Guide history')}</Link>
+        : <p className="v-muted">{unavailable}</p>}
       <Link className="v-button mt-4" to="/dashboard/privacy">{t('Privacy & consent')}</Link></WorkspaceDetails>
   </div>;
 }

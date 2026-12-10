@@ -9,6 +9,7 @@ import { observeContinuityRequest } from '../platform/product-request-reference'
 import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 import { stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
+import { mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
 
 @Controller('account/migration/local')
 export class LocalMigrationController extends ProductRequestAuthority {
@@ -54,6 +55,21 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async stageDraft(@Req() req: Request, @Body() input: unknown) {
     const { uid, role } = await this.actor(req, 'stage-draft', 60, true);
     return this.migrations.saveStageProfileDraft(uid, role, stageDraftCommand(input));
+  }
+
+  @Get('mentor-history')
+  @Header('Cache-Control', 'no-store')
+  async mentorHistory(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'mentor-history', 60);
+    return this.migrations.mentorHistory(uid, role, mentorHistoryQuery(query));
+  }
+
+  @Post('mentor-history/settings')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async mentorSettings(@Req() req: Request, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'mentor-history-settings', 20, true);
+    return this.migrations.saveMentorHistorySettings(uid, role, mentorHistoryCommand(input));
   }
 
   @Get('classroom-preview')

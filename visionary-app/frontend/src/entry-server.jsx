@@ -32,7 +32,7 @@ import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
   readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
-import { earlierClassroomStudySelection, localMigrationClient } from './services/localMigrationClient';
+import { earlierClassroomStudySelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
@@ -356,6 +356,14 @@ async function pageSession(url, read) {
       session.stageProfile = await transfer.stageProfile(after).then(
         data => ({ workspaceId: personal.id, after, data }),
         () => ({ workspaceId: personal.id, after, retry: true }));
+    }
+    if (url.pathname === '/dashboard/personalization' && url.searchParams.get('view') === 'earlier-mentor' &&
+        account.account_features?.mentor_history_transfer && ['student', 'teacher', 'professional'].includes(account.identity)) {
+      const selection = mentorHistorySelection(url.searchParams);
+      const transfer = localMigrationClient(uid, personal.id, () => uid, (path, options) => read('/account/migration/local' + path, options));
+      session.mentorHistory = await transfer.mentorHistory(selection).then(
+        data => ({ workspaceId: personal.id, ...selection, data }),
+        () => ({ workspaceId: personal.id, ...selection, retry: true }));
     }
     const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
     if (url.pathname === '/dashboard/classes' && url.searchParams.get('view') === 'earlier-study') {
