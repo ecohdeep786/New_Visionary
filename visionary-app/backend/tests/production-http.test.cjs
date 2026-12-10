@@ -139,6 +139,7 @@ test('initial workspace and curriculum reads recover once within the server docu
       ['FirebaseProductController', { me: async () => ({ id: accountId }) }],
       ['OverviewController', { workspaces: controllerRead }],
       ['AccountPreferenceController', { read: controllerRead }],
+      ['LocalMigrationController', { stageProfile: controllerRead }],
       ['PersonalCurriculumController', { overview: controllerRead, node: controllerRead, progress: controllerRead }],
     ]);
     const render = productPage({ get: token => controllers.get(token.name) ?? {} }, publicRoot, 'https://example.test');
@@ -159,6 +160,7 @@ test('initial workspace and curriculum reads recover once within the server docu
       ['/account/learning/curriculum', 502],
       ['/account/learning/curriculum/node', 503],
       ['/account/learning/curriculum/progress', 503],
+      ['/account/migration/local/stage-profile?workspaceId=synthetic-personal', 503],
     ]) {
       const { request, reference } = documentRequest(resource, [first]);
       const page = await render(request);

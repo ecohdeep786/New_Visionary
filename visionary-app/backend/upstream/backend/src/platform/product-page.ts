@@ -252,6 +252,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (supportCase) return await support.thread(scoped, supportCase[1], query);
         if (resource.pathname === '/account/migration/local/status') return await migration.status(scoped, query);
         if (resource.pathname === '/account/migration/local/classroom-studies') return await migration.earlierStudies(scoped, query);
+        if (resource.pathname === '/account/migration/local/stage-profile') return await initialRead(() => migration.stageProfile(scoped, query));
         if (resource.pathname === '/account/learning/curriculum') return await initialRead(() => curriculum.overview(scoped, query));
         if (resource.pathname === '/account/learning/curriculum/node') return await initialRead(() => curriculum.node(scoped, query));
         if (resource.pathname === '/account/learning/curriculum/progress') return await initialRead(() => curriculum.progress(scoped, query));

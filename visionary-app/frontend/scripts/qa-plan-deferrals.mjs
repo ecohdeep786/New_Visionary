@@ -135,9 +135,9 @@ async function verifyStageTransfer(student, stranger, teacher) {
 
   const fresh = await signIn(student, { viewport });
   const html = await document(fresh.page, stagePath);
-  assert.match(html, /Class 10 draft/);
-  assert.match(html, /Earlier Class 9 study update/);
-  assert.match(html, /Evidence unverified/);
+  assert.ok(html.includes('Class 10 draft'), 'The initial Profile document omitted the saved draft.');
+  assert.ok(html.includes('Earlier Class 9 study update'), 'The initial Profile document omitted the earlier stage record.');
+  assert.ok(html.includes('Evidence unverified'), 'The earlier record did not disclose its verification state.');
   assert.doesNotMatch(html, /Earlier classroom promotion|Another account stage/);
   assert.equal((await request(student, '/api/auth/me?passive=1')).grade_level, 'Class 9');
   for (const other of [stranger, teacher]) {
