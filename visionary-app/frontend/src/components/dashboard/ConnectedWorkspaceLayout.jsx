@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
@@ -20,8 +20,7 @@ import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
 import RequestReference from '@/components/ui/RequestReference';
 import { feedbackSurface } from '@/services/feedbackClient';
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { CloudOff, Ellipsis } from "lucide-react";
+import { CloudOff, Ellipsis, X } from "lucide-react";
 import './workspace.css';
 import './workspace-design.css';
 import '@/styles/workspace-premium.css';
@@ -39,11 +38,14 @@ export default function ConnectedWorkspaceLayout() {
   return <QueryProvider><ConnectedWorkspaceProvider><ConnectedWorkspaceShell /></ConnectedWorkspaceProvider></QueryProvider>;
 }
 
+const MobileNavigationSidebar = memo(DashboardSidebar);
+
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [mobileLimit, setMobileLimit] = useState(4);
   const navigation = useRef(null);
+  const dialog = useRef(null);
   const trigger = useRef(null);
   const navigationSelected = useRef(false);
   const t = key => workspaceText(locale, key);
@@ -61,35 +63,54 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
     window.addEventListener('resize', adapt);
     return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
   }, [activeId]);
-  useEffect(() => { setOpen(false); }, [location.key]);
+  useEffect(() => { dialog.current?.close(); }, [location.key]);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
-    const adapt = event => { if (event.matches) setOpen(false); };
+    const adapt = event => { if (event.matches) dialog.current?.close(); };
     desktop.addEventListener('change', adapt);
     return () => desktop.removeEventListener('change', adapt);
   }, []);
 
-  const presented = presentNavigation(role, tier, navigationFor(role, locale), secondaryNavigation(role, locale), location.pathname, mobileLimit);
-  function restoreFocus(event) {
-    event.preventDefault();
+  const presented = useMemo(() => presentNavigation(role, tier, navigationFor(role, locale),
+    secondaryNavigation(role, locale), location.pathname, mobileLimit), [role, tier, locale, location.pathname, mobileLimit]);
+  function restoreFocus() {
+    if (dialog.current?.open) return;
+    setOpen(false);
     const target = navigationSelected.current ? document.getElementById('main')
       : window.matchMedia('(min-width: 768px)').matches ? document.querySelector('[aria-controls="dashboard-navigation"]') : trigger.current;
     target?.focus({ preventScroll: true });
     navigationSelected.current = false;
   }
-  function selectDestination() {
+  const selectDestination = useCallback(() => {
     navigationSelected.current = true;
-    setOpen(false);
+    dialog.current.close();
+  }, []);
+  function openNavigation() {
+    dialog.current.showModal();
+    setOpen(true);
   }
+  function closeFromBackdrop(event) {
+    const panel = event.currentTarget;
+    if (panel !== event.target) return;
+    const bounds = panel.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom) panel.close();
+  }
+  const closeLabel = locale === 'hi' ? 'बंद करें' : locale === 'bn' ? 'বন্ধ করুন' : 'Close';
   return <>
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent id="mobile-workspace-navigation" lang={locale} side="left" onCloseAutoFocus={restoreFocus}
-        className="workspace-navigation-sheet w-[min(20rem,calc(100vw-2rem))] bg-[var(--v-surface)] p-0 pt-14 [&>button]:min-h-12 [&>button]:min-w-12">
-        <SheetTitle lang={locale} className="sr-only">{t("workspaceNavigation")}</SheetTitle>
-        <SheetDescription lang={locale} className="sr-only">{t("navigationDescription")}</SheetDescription>
-        <DashboardSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
-      </SheetContent>
-    </Sheet>
+    <dialog ref={dialog} id="mobile-workspace-navigation" role="dialog" lang={locale}
+      aria-labelledby="mobile-workspace-navigation-title" aria-describedby="mobile-workspace-navigation-description"
+      aria-modal={open || undefined} data-state={open ? 'open' : 'closed'} onClose={restoreFocus} onClick={closeFromBackdrop}
+      className="workspace-navigation-sheet fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-2rem))] max-w-none border-r border-[var(--v-border)] bg-[var(--v-surface)] p-0 pt-14 text-[var(--v-text)] shadow-lg backdrop:bg-black/80 open:animate-in open:slide-in-from-left open:duration-500">
+      <button type="button" autoFocus onClick={() => dialog.current.close()}
+        className="absolute right-4 top-4 grid min-h-12 min-w-12 place-items-center rounded-sm opacity-70 hover:opacity-100">
+        <X aria-hidden="true" className="h-4 w-4" />
+        <span className="sr-only" lang={['hi','bn'].includes(locale) ? locale : 'en'}>{closeLabel}</span>
+      </button>
+      <h2 id="mobile-workspace-navigation-title" className="sr-only">{t("workspaceNavigation")}</h2>
+      <p id="mobile-workspace-navigation-description" className="sr-only">{t("navigationDescription")}</p>
+      <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
+    </dialog>
     <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
       className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-[var(--v-surface)] md:hidden">
       {presented.mobile.map(item => {
@@ -101,7 +122,7 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
       <button ref={trigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation"
         aria-expanded={open} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined}
         className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"
-        onClick={() => setOpen(true)}>
+        onClick={openNavigation}>
         <span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20} /></span><span>{t("more")}</span>
       </button>
     </nav>

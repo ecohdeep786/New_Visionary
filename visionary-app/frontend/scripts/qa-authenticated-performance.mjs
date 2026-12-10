@@ -185,6 +185,25 @@ async function phoneVisit(actor) {
     assert.deepEqual(errors, [], 'The server-rendered Home hydrated without a browser error.');
     assert.ok(network.latinProductFont, 'The product should use the Latin subset for this English fixture.');
     assert.ok(!network.fullProductFont, 'English Home should avoid the full font download.');
+    if (actor.role === 'student' && !report.phoneNavigationVerified) {
+      await navigation.tap();
+      await dialog.waitFor();
+      assert.ok(await dialog.evaluate(element => element.matches(':modal')));
+      await page.keyboard.press('Tab');
+      assert.ok(await dialog.evaluate(element => element.contains(document.activeElement)));
+      await page.touchscreen.tap(phone.viewport.width - 4, phone.viewport.height / 2);
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.matches('button[aria-controls="mobile-workspace-navigation"]'));
+      await navigation.tap();
+      await dialog.waitFor();
+      await Promise.all([
+        page.waitForURL(origin + '/dashboard/learn'),
+        dialog.getByRole('link', { name: 'Learn', exact: true }).tap(),
+      ]);
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.id === 'main');
+      report.phoneNavigationVerified = true;
+    }
     if (actor.role === 'student' && !report.fullFontFallbackVerified) {
       const fallback = page.waitForResponse(response => new URL(response.url()).pathname === '/fonts/GoogleSans-Regular.woff2');
       const loaded = await page.evaluate(async () => (await document.fonts.load('400 16px "Google Sans"', 'गणित')).length);
