@@ -204,6 +204,8 @@ async function verifySupport(teacher, second, outsider) {
 
 async function verifySettings(teacher, alternate) {
   const { page } = teacher;
+  const firstPaint = await document(page, settings);
+  assert.match(firstPaint, /<select[^>]*\bid="settings-theme"[^>]*\bdisabled(?:=|[\s>])/);
   await page.goto(base + settings, { waitUntil: 'domcontentloaded' });
   await posted(page, preference, () => page.locator('#settings-theme').selectOption('dark'), 'PATCH');
   await page.locator('.workspace-shell[data-appearance="dark"]').waitFor();

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useSettingsAction } from '@/hooks/useSettingsAction';
@@ -49,12 +49,15 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
   const settings = preference.settings;
   const t = workspaceSettingsCopy(locale);
   const action = useSettingsAction();
+  const restoring = useIsRestoring();
+  const disabled = restoring || action.pending;
   const [intent, setIntent] = useState(null);
   const lastChange = useRef(null);
   const legacy = active.role === 'OWNER' && (active.isPersonal && ['student', 'professional', 'teacher'].includes(role) ||
     !active.isPersonal && role === 'organization' && account.account_features?.organization_seat_requests);
   const sectionsHere = sections.filter(item => item.key !== 'legacy' || legacy).map(item => ({ ...item, label: t(item.label) }));
   const select = async payload => {
+    if (disabled) return;
     lastChange.current = payload;
     setIntent(payload);
     try { await action.run(payload, preference.revision, saveAccountSettings); }
@@ -69,7 +72,7 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
       <ProductPanel id="settings-language" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-language-title">
         <h2 id="settings-language-title" className="settings-section-title">{t('Language & Region')}</h2>
         <label htmlFor="settings-interface-language" className="text-sm font-medium">{t('Interface language')}</label>
-        <select id="settings-interface-language" className="v-field max-w-xs" value={displayed.interfaceLocale ?? locale} disabled={action.pending}
+        <select id="settings-interface-language" className="v-field max-w-xs" value={displayed.interfaceLocale ?? locale} disabled={disabled}
           onChange={event => select({ interfaceLocale: event.target.value })}>
           {languageOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
         </select>
@@ -77,11 +80,11 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
       <ProductPanel id="settings-appearance" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-appearance-title">
         <h2 id="settings-appearance-title" className="settings-section-title">{t('Appearance')}</h2>
         <label htmlFor="settings-theme" className="text-sm font-medium">{t('Theme')}</label>
-        <select id="settings-theme" className="v-field max-w-xs" value={displayed.theme} disabled={action.pending}
+        <select id="settings-theme" className="v-field max-w-xs" value={displayed.theme} disabled={disabled}
           onChange={event => select({ theme: event.target.value })}>
           {appearanceModes.map(mode => <option key={mode} value={mode}>{t(modes[mode])}</option>)}
         </select>
-        <fieldset className="settings-accent-options" disabled={action.pending}>
+        <fieldset className="settings-accent-options" disabled={disabled}>
           <legend className="mb-2 text-sm font-medium">{t('Accent color')}</legend>
           {googleColors.map(color => <label key={color.name} className="settings-accent-option" data-selected={accent === color.name}>
             <input className="sr-only peer" type="radio" name="settings-accent" value={color.name} checked={accent === color.name}
@@ -95,12 +98,12 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
       <ProductPanel id="settings-accessibility" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-accessibility-title">
         <h2 id="settings-accessibility-title" className="settings-section-title">{t('Accessibility & Motion')}</h2>
         <label className="flex min-h-11 items-center gap-3">
-          <input className="h-5 w-5" type="checkbox" checked={displayed.reducedMotion} disabled={action.pending}
+          <input className="h-5 w-5" type="checkbox" checked={displayed.reducedMotion} disabled={disabled}
             onChange={event => select({ reducedMotion: event.target.checked })} />
           {t('Reduce motion')}
         </label>
         <label className="flex min-h-11 items-center gap-3">
-          <input className="h-5 w-5" type="checkbox" checked={displayed.largerText} disabled={action.pending}
+          <input className="h-5 w-5" type="checkbox" checked={displayed.largerText} disabled={disabled}
             onChange={event => select({ largerText: event.target.checked })} />
           {t('Larger text')}
         </label>
@@ -116,11 +119,12 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
 }
 
 function DefaultWorkspace({ scope, t }) {
+  const restoring = useIsRestoring();
   const [status, setStatus] = useState(null);
   const saving = useRef(false);
   const selected = scope.preference.lastWorkspaceId ?? scope.workspaces.find(item => item.isPersonal && item.role === 'OWNER')?.id;
   async function choose(id) {
-    if (saving.current || id === selected) return;
+    if (restoring || saving.current || id === selected) return;
     saving.current = true;
     setStatus('saving');
     try {
@@ -131,7 +135,7 @@ function DefaultWorkspace({ scope, t }) {
     <h2 id="default-workspace-title" className="settings-section-title">{t('Default Workspace')}</h2>
     <p className="v-muted">{t('Open this workspace when you return.')}</p>
     <label htmlFor="settings-default-workspace" className="text-sm font-medium">{t('Choose workspace')}</label>
-    <select id="settings-default-workspace" className="v-field max-w-sm" value={selected} disabled={status === 'saving'}
+    <select id="settings-default-workspace" className="v-field max-w-sm" value={selected} disabled={restoring || status === 'saving'}
       onChange={event => choose(event.target.value)}>
       {scope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select>
@@ -155,6 +159,7 @@ function WorkspaceOptionsEditor({ scope, server, t }) {
   const { personId, workspaceId } = scope.ctx;
   const api = scope.workspaceSettingsClient;
   const cache = useQueryClient();
+  const restoring = useIsRestoring();
   const action = useSettingsAction();
   const readWorkspace = useCallback(async () => {
     const latest = await api.workspaceSettings(personId, workspaceId);
@@ -185,7 +190,7 @@ function WorkspaceOptionsEditor({ scope, server, t }) {
     }
   });
   return <div className="grid gap-3">
-    <fieldset className="grid gap-4 sm:grid-cols-2" disabled={action.pending}>
+    <fieldset className="grid gap-4 sm:grid-cols-2" disabled={restoring || action.pending}>
       <div className="grid gap-1">
         <label htmlFor="settings-workspace-density" className="text-sm font-medium">{t('Display density')}</label>
         <select id="settings-workspace-density" className="v-field" value={draft.value.density}

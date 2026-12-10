@@ -8627,17 +8627,17 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
         "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:40:15",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:75:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:83:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:90:13",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:101:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:106:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:138:5",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:154:21",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:203:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:212:7",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:214:24",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
@@ -9514,11 +9514,11 @@
         "frontend/src/components/dashboard/SupportCases.jsx:199:9",
         "frontend/src/components/dashboard/SupportCases.jsx:211:44",
         "frontend/src/components/dashboard/SupportCases.jsx:213:5",
-        "frontend/src/components/dashboard/SupportCases.jsx:285:7",
-        "frontend/src/components/dashboard/SupportCases.jsx:293:7",
-        "frontend/src/components/dashboard/SupportCases.jsx:297:21",
-        "frontend/src/components/dashboard/SupportCases.jsx:304:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:286:7",
+        "frontend/src/components/dashboard/SupportCases.jsx:294:7",
+        "frontend/src/components/dashboard/SupportCases.jsx:298:21",
         "frontend/src/components/dashboard/SupportCases.jsx:305:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:306:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -13634,17 +13634,17 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
         "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:40:15",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:75:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:83:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:90:13",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:101:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:106:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:138:5",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:154:21",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:203:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:212:7",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:214:24",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
@@ -47372,9 +47372,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:285:7",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:286:7",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 285,
+      "line": 286,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -47393,7 +47393,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "0e7364e54919f5b9b25f2125e196cca18a6c7620e29f42439871f13a5b834413",
+      "declarationSha256": "c19e59e170d10bf07ad61d3cd1a511a37e0542236552db6063d385e08becd3e9",
       "routeIds": [
         "/dashboard/support"
       ],
@@ -47420,9 +47420,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:293:7",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:294:7",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 293,
+      "line": 294,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -47460,9 +47460,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:297:21",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:298:21",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 297,
+      "line": 298,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -47502,9 +47502,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:304:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:305:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 304,
+      "line": 305,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -47544,9 +47544,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:305:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:306:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 305,
+      "line": 306,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -48765,9 +48765,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:75:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 72,
+      "line": 75,
       "column": 9,
       "tag": "select",
       "events": [
@@ -48779,8 +48779,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={action.pending}",
-      "declarationSha256": "787d295dae553b84252c78c003936308d16dfa3c83aff95fcfaa39d5b6422283",
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "ce24bf4d0490f45d238215e64bd94a3e09f94fd502d5f278d17d6cd7a26cc6dd",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -48802,9 +48802,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:83:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 80,
+      "line": 83,
       "column": 9,
       "tag": "select",
       "events": [
@@ -48816,8 +48816,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={action.pending}",
-      "declarationSha256": "f2351b0441bd97dc45376cafe06b6fec1fd80e0555213f781c5363477a7063f5",
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "86a757c1080d19f2a0529b78ed1785c28cf052aa076d672b47ec634e9606efad",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -48839,9 +48839,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:90:13",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 87,
+      "line": 90,
       "column": 13,
       "tag": "input",
       "events": [
@@ -48876,9 +48876,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:101:11",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 98,
+      "line": 101,
       "column": 11,
       "tag": "input",
       "events": [
@@ -48890,8 +48890,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={action.pending}",
-      "declarationSha256": "0553423f394b97dbed4b60df714ec021edebb8ac547144675882aa493a74c1cb",
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "e51ba0dc2685cfb95fb55782c83cfcd56a3a4dbd439858c02c18c500e648a23a",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -48913,9 +48913,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:106:11",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 103,
+      "line": 106,
       "column": 11,
       "tag": "input",
       "events": [
@@ -48927,8 +48927,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={action.pending}",
-      "declarationSha256": "ddd06a12737474227edb1dfeb62ae2d26e33a2ff52e9c92111fbfc2bd6308b92",
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "ee131fdfbba1d32d2e7113d8a6a245281878a91a991c7bc990eee2fc7fa0d5f4",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -48950,9 +48950,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:138:5",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 134,
+      "line": 138,
       "column": 5,
       "tag": "select",
       "events": [
@@ -48964,8 +48964,8 @@
       "calls": [
         "choose"
       ],
-      "disabled": "disabled={status === 'saving'}",
-      "declarationSha256": "3e082491011aed9fa7038aa883472b48dd0983b281f1042245a8314856e84553",
+      "disabled": "disabled={restoring || status === 'saving'}",
+      "declarationSha256": "c123d7ab5ec11da0c590963100238131938fd803512e4d670cfa6f321764b435",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -48987,9 +48987,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:154:21",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 150,
+      "line": 154,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -49024,9 +49024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 191,
+      "line": 196,
       "column": 9,
       "tag": "select",
       "events": [
@@ -49061,9 +49061,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:203:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 198,
+      "line": 203,
       "column": 9,
       "tag": "select",
       "events": [
@@ -49098,9 +49098,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:212:7",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 207,
+      "line": 212,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -49135,9 +49135,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:214:24",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 209,
+      "line": 214,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -68754,7 +68754,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "sourceSha256": "cd21272377fda07b14a51856d5adb7e2f5d2f8bea53bfd116e8aefa925c3d51b"
+      "sourceSha256": "45a9d62ea2a3cdc9d5c019633d1b6b66113d6bb46c051649586b9cc54d8f43d0"
     },
     {
       "file": "frontend/src/components/dashboard/teacher/ClassCard.jsx",
@@ -68814,7 +68814,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "sourceSha256": "083b92381535caa7bbee04f2c19746165bc14a0f2f52024b250cb27ea59847b5"
+      "sourceSha256": "202a43f203b49e017951b598a9e9c206678f9deabf72d0906412c725845496f7"
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceSwitcher.jsx",

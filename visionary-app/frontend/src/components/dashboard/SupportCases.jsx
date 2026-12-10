@@ -229,6 +229,7 @@ function SupportReply({ client, item, initial, t, locale, changed, showLatest })
   const confirmation = useRef(null);
   const action = useCareerAction();
   const [submission, setSubmission] = useState(null);
+  const restoring = useIsRestoring();
   const id = item.id;
   const isClosed = item.closedAt !== null;
   const read = useCallback(() => client.draft(id), [client, id]);
@@ -243,7 +244,7 @@ function SupportReply({ client, item, initial, t, locale, changed, showLatest })
     field.current.scrollTop = scrollTop;
   }, [draft.dirty, draft.saved]);
   const update = event => {
-    if (isClosed || submission) return;
+    if (restoring || isClosed || submission) return;
     const node = event.currentTarget;
     const next = { text: node.value, selectionStart: node.selectionStart, selectionEnd: node.selectionEnd,
       scrollTop: Math.min(1000000, Math.max(0, Math.round(node.scrollTop))) };
@@ -283,7 +284,7 @@ function SupportReply({ client, item, initial, t, locale, changed, showLatest })
     <div className="grid gap-1 text-sm font-medium">
       <label htmlFor="support-case-reply">{t(isClosed ? 'Saved reply draft' : 'Reply')}</label>
       <textarea id="support-case-reply" ref={field} className="v-field" rows={4} maxLength={6000} value={draft.value.text}
-        onChange={update} onScroll={update} onSelect={update} readOnly={isClosed || Boolean(submission) || action.pending} />
+        onChange={update} onScroll={update} onSelect={update} readOnly={restoring || isClosed || Boolean(submission) || action.pending} />
     </div>
     {!isClosed && <>
       {!canSaveReply(draft.value) && <p className="v-muted text-sm" role="status">{t('Shorten your text to continue.')}</p>}
