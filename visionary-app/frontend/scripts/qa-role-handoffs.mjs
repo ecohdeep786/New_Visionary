@@ -1587,6 +1587,7 @@ async function verifyPrivacyDocuments(learner, other) {
   assert.match(first, /Policy reference/);
   assert.match(first, /Account and device security/);
   assert.doesNotMatch(first, /Checking your consents|Checking the approved policy/);
+  assert.match(first, /<button[^>]+disabled[^>]*>Withdraw consent<\/button>/);
   assert.doesNotMatch(await serverMarkup(other.page, route), /Sharing a saved work example/);
   await request(other.page, other.uid, '/api/account/privacy/consents/revoke', { grantId: grant.id }, 403);
   const { page } = learner;
@@ -1594,9 +1595,12 @@ async function verifyPrivacyDocuments(learner, other) {
   const consents = page.getByRole('region', { name: 'Sharing consents' });
   const row = consents.getByRole('listitem').filter({ hasText: purpose });
   await row.getByRole('button', { name: 'Withdraw consent', exact: true }).click();
-  const save = page.waitForResponse(response => new URL(response.url()).pathname === '/api/account/privacy/consents/revoke');
-  await row.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click();
-  const response = await save;
+  const [response] = await Promise.all([
+    page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/account/privacy/consents/revoke'),
+    row.getByRole('button', { name: 'Confirm withdrawal', exact: true }).click(),
+  ]).catch(async error => {
+    throw new Error('Withdrawal did not reach the product API. ' + await consents.innerText({ timeout: 3000 }), { cause: error });
+  });
   assert.equal(response.status(), 200);
   await consents.getByText('Consent revoked.', { exact: true }).waitFor();
   const fresh = await signIn(learner.email);

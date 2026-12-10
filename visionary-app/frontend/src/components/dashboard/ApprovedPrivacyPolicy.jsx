@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createPrivacyPolicyClient, privacyPolicyKey } from '@/services/privacyPolicyClient';
 const labels = { auth_device: 'Account and device security', learning_text: 'Private learning text', source_files: 'Source files', billing_audit: 'Billing and audit records', model_artifacts: 'Model operation metadata', admission_proof: 'Admission and relationship proof', voice_transcript: 'Requested voice input', offline_pack: 'Offline learning packs', pilot_feedback: 'Reviewed pilot feedback' };
 export default function ApprovedPrivacyPolicy({ accountId }) {
+  const restoring = useIsRestoring();
   const client = useMemo(() => createPrivacyPolicyClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null }), [accountId]);
   const query = useQuery({
     queryKey: privacyPolicyKey(accountId),
@@ -14,7 +15,7 @@ export default function ApprovedPrivacyPolicy({ accountId }) {
   return <section className="max-w-2xl rounded-2xl border bg-white p-6" lang="en" aria-labelledby="approved-policy-title">
     <h2 id="approved-policy-title" className="text-lg font-medium">Approved data policy</h2>
     {query.isPending && <p role="status" className="v-muted mt-3">Checking the approved policy for your account…</p>}
-    {query.isError && <><p role="alert" className="v-notice v-error mt-3">The approved policy is unavailable. Your records are preserved. Retry when your account connection is ready.</p><button type="button" className="mt-3 min-h-11 rounded-xl border px-4" disabled={query.isFetching} onClick={() => query.refetch()}>Retry policy</button></>}
+    {query.isError && <><p role="alert" className="v-notice v-error mt-3">The approved policy is unavailable. Your records are preserved. Retry when your account connection is ready.</p><button type="button" className="mt-3 min-h-11 rounded-xl border px-4" disabled={restoring || query.isFetching} onClick={() => query.refetch()}>Retry policy</button></>}
     {policy && <>
       <p className="v-muted mt-3">Approved by {policy.approvedBy.name}, {policy.approvedBy.role}.</p>
       <p className="mt-3">Your existing records are preserved. There is no automatic purge or default use for model training.</p>
