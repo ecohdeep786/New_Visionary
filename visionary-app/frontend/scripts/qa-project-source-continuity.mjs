@@ -419,6 +419,7 @@ try {
   const privateDocument = await second.goto(realm.base + path);
   assert.doesNotMatch(await privateDocument.text(), /Study observations|const lessonCount/);
   await second.locator('.workspace-shell').waitFor();
+  await second.waitForLoadState('networkidle');
   assert.equal(await sourceNav(second).count(), 0);
   assert.notEqual(await second.evaluate(() => window.sourceVisibleAfterSwitch), true);
   note('Signing out and changing accounts in the same browser denied the earlier project, with no source flash in the document or editor.');
@@ -427,8 +428,14 @@ try {
   console.error(failure);
   process.exitCode = 1;
 } finally {
-  await browser?.close();
+  try {
+    await browser?.close();
+    await realm?.close();
+  } catch (failure) {
+    console.error(failure);
+    result.passed = false;
+    process.exitCode = 1;
+  }
   await writeFile(join(evidence, 'verification.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify({ evidence, passed: result.passed }));
-  await realm?.close();
 }

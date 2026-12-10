@@ -197,7 +197,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     app, admin, f, bundles, importCurriculumBundle, base, apiPort,
     logs: () => ({ previewLog, emulatorLog }),
     async close() {
-      if (app && (config.syntheticBuildAppRuntime || config.syntheticGuideClips)) {
+      if (app && (config.productionDocumentsCommit || config.syntheticBuildAppRuntime || config.syntheticGuideClips)) {
         // Drain the compiled HTTP handlers before closing their Firestore client.
         const server = app.getHttpServer();
         const deadline = setTimeout(() => server.closeAllConnections(), 7500);
