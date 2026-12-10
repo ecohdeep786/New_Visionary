@@ -57,7 +57,7 @@ test("Learn is the source-backed personal curriculum with a real place to return
   assert.match(resume, /state === 'pending'/);
   assert.match(resume, /state === 'paused-empty'/);
   assert.match(resume, /if \(!data\) return <ProductPanel aria-labelledby="resume-error-title">/);
-  assert.match(resume, /onClick=\{\(\) => read.refetch\(\)\}/);
+  assert.match(resume, /onClick=\{refresh\}/);
   assert.match(resume, /await client.save[\s\S]+await client.read/);
   assert.doesNotMatch(resume, /answerIndex|correct answer|question:/i);
 });
