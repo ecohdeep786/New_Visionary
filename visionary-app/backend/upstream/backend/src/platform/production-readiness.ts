@@ -221,7 +221,7 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
 
 export async function checkStageTransferAccess(tx: Prisma.TransactionClient) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    WITH tables(name) AS (VALUES ('stage_profile_drafts'), ('stage_transitions')),
+    WITH tables(name) AS (VALUES ('stage_profile_drafts'), ('stage_transitions'), ('stage_transition_confirmations')),
       edits(name) AS (VALUES ('fields'), ('revision'), ('last_command_id'), ('last_fingerprint'), ('updated_at')),
       original(name) AS (VALUES ('id'), ('uid'), ('workspace_id'), ('original'))
     SELECT (SELECT bool_and(has_table_privilege(to_regclass(name),'SELECT') AND has_table_privilege(to_regclass(name),'INSERT')
@@ -229,6 +229,7 @@ export async function checkStageTransferAccess(tx: Prisma.TransactionClient) {
       AND (SELECT bool_and(has_column_privilege(to_regclass('stage_profile_drafts'),name,'UPDATE')) FROM edits)
       AND (SELECT bool_and(NOT has_column_privilege(to_regclass('stage_profile_drafts'),name,'UPDATE')) FROM original)
       AND NOT has_any_column_privilege(to_regclass('stage_transitions'),'UPDATE')
+      AND NOT has_any_column_privilege(to_regclass('stage_transition_confirmations'),'UPDATE')
       AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('local_migration_items')
         AND conname='local_migration_items_kind_check' AND convalidated
         AND position('stageRecords' IN pg_get_constraintdef(oid))>0) AS allowed`;

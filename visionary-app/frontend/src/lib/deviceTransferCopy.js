@@ -1,4 +1,5 @@
 const entries = [
+  ['Earlier classroom promotions', 'कक्षा में पहले हुए स्तर बदलाव', 'শ্রেণিকক্ষে আগের পর্যায় পরিবর্তন'],
   ['Earlier classroom evidence', 'कक्षा के पुराने सीखने के रिकॉर्ड', 'শ্রেণিকক্ষের আগের শেখার রেকর্ড'],
   ['This classroom is no longer available here.', 'यह कक्षा अब यहाँ उपलब्ध नहीं है।', 'এই শ্রেণিকক্ষটি এখন আর এখানে পাওয়া যাবে না।'],
   ['Earlier Guide history', 'गाइड का पुराना इतिहास', 'গাইডের আগের ইতিহাস'],

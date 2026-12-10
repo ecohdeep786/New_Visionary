@@ -349,10 +349,38 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      if (!id(transition.id, uuid) || transition.verification !== 'unverified' || !date(transition.notifiedAt) ||
          typeof transition.reason !== 'string' || typeof transition.state !== 'string' ||
          typeof record(transition.from).classLevel !== 'string' || typeof record(transition.to).classLevel !== 'string') throw unconfirmed();
-     return transition as StageHistory;
+     const classroom = transition.classroom;
+     if (transition.trigger === 'teacher-promotion' && classroom === undefined ||
+         transition.trigger !== 'teacher-promotion' && classroom !== undefined) throw unconfirmed();
+     if (classroom != null) {
+       const match = record(classroom);
+       if (!id(match.id, uuid) || typeof match.name !== 'string' || !match.name.trim() || match.name.length > 100) throw unconfirmed();
+     }
+     return transition as StageHistory & { classroom?: { id: string; name: string } | null };
    });
    return { draft: reply.draft === null ? null : stageDraftView(reply.draft), transitions,
      after: typeof reply.after === 'string' ? reply.after : null };
+ }
+ async function reconcileStageClassrooms(source: DeviceStageReview, enabled: boolean, signal: AbortSignal) {
+   const references = source.rows.flatMap(row => row.kind === 'transition' && row.promotion ? [{ id: row.id, promotion: row.promotion }] : []);
+   const classrooms = new Map<string, string>();
+   if (enabled) {
+     for (let start = 0; start < references.length; start += 40) {
+       const records = references.slice(start, start + 40);
+       const remaining = new Map(records.map(row => [row.id, row.promotion.classId]));
+       const reply = await send('/stage-profile/classroom-preview', signal, { version: 1, workspaceId, records });
+       if (!Array.isArray(reply.matches) || reply.matches.length > remaining.size) throw unconfirmed();
+       for (const input of reply.matches) {
+         const { sourceId, classId, name } = record(input);
+         if (!id(sourceId, uuid) || !id(classId, uuid) || remaining.get(sourceId) !== classId ||
+             typeof name !== 'string' || !name.trim() || name.length > 100) throw unconfirmed();
+         remaining.delete(sourceId);
+         classrooms.set(sourceId, name);
+       }
+     }
+   }
+   const rows = source.rows.filter(row => row.kind !== 'transition' || !row.promotion || classrooms.has(row.id));
+   return { ...source, rows, classrooms, blocked: source.blocked + source.rows.length - rows.length };
  }
  async function saveStageDraft(fields: StageFields, commandId: string, expectedRevision: number) {
    const reply = await send('/stage-profile/draft', undefined, { version: 1, workspaceId, commandId, expectedRevision, fields });
@@ -641,6 +669,6 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
          confirmed.review.assignmentId !== reviews[0].assignmentId || confirmed.review.classId !== reviews[0].classId)) throw unconfirmed();
    return { ...confirmed, copiedProjects, copiedConversations, copiedClasswork, copiedStudies };
  }
- return { status, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, stageProfile, saveStageDraft,
+ return { status, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, stageProfile, saveStageDraft, reconcileStageClassrooms,
    mentorHistory, saveMentorSettings, reconcileMentorClassrooms, move };
 }

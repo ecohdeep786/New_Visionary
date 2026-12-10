@@ -28,6 +28,7 @@ const workerColumns = {
   earlier_classroom_studies: ['id', 'uid', 'workspace_id', 'snapshot', 'imported_at'],
   stage_profile_drafts: ['id', 'uid', 'workspace_id', 'original', 'fields', 'revision', 'updated_at'],
   stage_transitions: ['id', 'uid', 'workspace_id', 'recorded_at', 'original'],
+  stage_transition_confirmations: ['transition_id'],
   earlier_mentor_records: ['id', 'uid', 'workspace_id', 'record', 'memory_record', 'confirmed_at'],
 };
 
@@ -159,8 +160,13 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       FROM owned_workspace w JOIN stage_profile_drafts d ON d.workspace_id=w.id WHERE d.uid=${uid}
       UNION ALL
       SELECT 'stageTransitions', t.id::text, 0, jsonb_build_object(
-        'id',t.id,'recordedAt',t.recorded_at,'original',t.original,'verification','unverified')
-      FROM owned_workspace w JOIN stage_transitions t ON t.workspace_id=w.id WHERE t.uid=${uid}
+        'id',t.id,'recordedAt',t.recorded_at,
+        'original',CASE WHEN jsonb_typeof(t.original->'promotion')='object'
+          THEN jsonb_set(t.original,'{promotion}',(t.original->'promotion')-'teacherUid')
+          ELSE t.original END,
+        'verification','unverified')
+      FROM owned_workspace w JOIN stage_transitions t ON t.workspace_id=w.id
+        JOIN stage_transition_confirmations c ON c.transition_id=t.id WHERE t.uid=${uid}
       UNION ALL
       SELECT 'earlierMentorHistory', h.id::text, 0, jsonb_build_object('id',h.id,'detail',COALESCE(h.record,h.memory_record))
       FROM owned_workspace w JOIN earlier_mentor_records h ON h.workspace_id=w.id

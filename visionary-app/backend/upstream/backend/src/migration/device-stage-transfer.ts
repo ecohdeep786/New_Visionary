@@ -1,7 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { deviceClassroomMatches, matchStageClassrooms } from './device-classroom-scope';
 import { migrationDigest } from './local-migration.contract';
-import { stageDraftFields, stageTransferRecord, type stageDraftCommand, type StageTransferRecord } from './stage-transfer.contract';
+import { stageDraftFields, stagePromotionReferences, stageTransferRecord, type stageDraftCommand, type StageTransferRecord } from './stage-transfer.contract';
 
 type Owner = { uid: string; workspaceId: string };
 type Entry = { id: string; sourceId: string; fingerprint: string };
@@ -14,7 +15,7 @@ function draftView(draft: Draft) {
   return { id: draft.id, base: original.base, fields: stageDraftFields(draft.fields), revision: draft.revision };
 }
 
-export async function confirmStageRecords(tx: Prisma.TransactionClient, owner: Owner, entries: Entry[]) {
+export async function verifyStageRecords(tx: Prisma.TransactionClient, owner: Owner, entries: Entry[]) {
   if (!entries.length) return [];
   const where = { ...owner, id: { in: entries.map(entry => entry.id) } };
   const [drafts, transitions] = await Promise.all([
@@ -25,7 +26,7 @@ export async function confirmStageRecords(tx: Prisma.TransactionClient, owner: O
   return entries.map(({ id, sourceId, fingerprint }) => {
     const original = originals.get(id);
     if (!original || original.id !== sourceId || migrationDigest(original) !== fingerprint) throw changed();
-    return { id, sourceId, fingerprint };
+    return { id, sourceId, fingerprint, original };
   });
 }
 
@@ -41,23 +42,40 @@ export async function importStageRecords(tx: Prisma.TransactionClient, owner: Ow
       await tx.stageTransition.create({ data: { ...identity, original, recordedAt: new Date(original.notifiedAt) } });
     }
   }
-  await confirmStageRecords(tx, owner, entries);
+  await verifyStageRecords(tx, owner, entries);
 }
 
-export async function readStageProfile(tx: Prisma.TransactionClient, owner: Owner, after?: string) {
-  const cursor = after && await tx.stageTransition.findFirst({ where: { ...owner, id: after }, select: { id: true } });
+export async function confirmStageTransitions(tx: Prisma.TransactionClient,
+  records: Awaited<ReturnType<typeof verifyStageRecords>>, confirmedAt: Date) {
+  const ids = records.filter(row => row.original.kind === 'transition').map(row => row.id);
+  if (ids.length) await tx.stageTransitionConfirmation.createMany({
+    data: ids.map(transitionId => ({ transitionId, confirmedAt })), skipDuplicates: true,
+  });
+}
+
+export async function readStageProfile(tx: Prisma.TransactionClient, owner: Owner, after: string | undefined, classroomEnabled: boolean) {
+  const confirmed = { ...owner, confirmation: { isNot: null } };
+  const cursor = after && await tx.stageTransition.findFirst({ where: { ...confirmed, id: after }, select: { id: true } });
   if (after && !cursor) throw new NotFoundException('This learning-stage history page is unavailable.');
   const [draft, history] = await Promise.all([
     tx.stageProfileDraft.findUnique({ where: { uid_workspaceId: owner } }),
-    tx.stageTransition.findMany({ where: owner, orderBy: [{ recordedAt: 'desc' }, { id: 'desc' }],
+    tx.stageTransition.findMany({ where: confirmed, orderBy: [{ recordedAt: 'desc' }, { id: 'desc' }],
       ...(cursor ? { cursor, skip: 1 } : {}), take: 21, select: { id: true, original: true } }),
   ]);
-  const transitions = history.slice(0, 20).map(row => {
-    const record = stageTransferRecord(row.original);
-    if (record.kind !== 'transition') throw changed();
+  const records = history.slice(0, 20).map(row => {
+    const original = stageTransferRecord(row.original);
+    if (original.kind !== 'transition') throw changed();
+    return { id: row.id, original };
+  });
+  const references = stagePromotionReferences(records.map(row => row.original));
+  const matches = classroomEnabled ? matchStageClassrooms(
+    await deviceClassroomMatches(tx, owner, references.map(row => row.promotion.classId)), references) : [];
+  const classrooms = new Map(matches.map(({ sourceId, classId, name }) => [sourceId, { id: classId, name }]));
+  const transitions = records.map(({ id, original: record }) => {
     // Legacy counters have no authoritative assessment or promotion receipt.
-    const { evidence: _evidence, id: _sourceId, kind: _kind, ...value } = record;
-    return { id: row.id, ...value, verification: 'unverified' as const };
+    const { evidence: _evidence, id: sourceId, kind: _kind, promotion, ...value } = record;
+    return { id, ...value, verification: 'unverified' as const,
+      ...(promotion && { classroom: classrooms.get(sourceId) ?? null }) };
   });
   return { draft: draft ? draftView(draft) : null, transitions, after: history.length > 20 ? transitions.at(-1)!.id : null };
 }

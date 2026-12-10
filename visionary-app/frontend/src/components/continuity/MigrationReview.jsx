@@ -96,7 +96,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       const preparationSource = latest.preparationDrafts ? reviewDevicePreparationDrafts(accountId) : undefined;
       const deferralSource = latest.planDeferrals && latest.currentPlanDay
         ? reviewDevicePlanDeferrals(accountId, role, latest.currentPlanDay) : undefined;
-      const stageSource = latest.stageRecords ? reviewDeviceStageRecords(accountId, role) : undefined;
+      const earlierStages = latest.stageRecords ? reviewDeviceStageRecords(accountId, role) : undefined;
+      const stageSource = earlierStages
+        ? await client.reconcileStageClassrooms(earlierStages, role === 'student' && latest.classworkDrafts, controller.signal) : undefined;
       const earlierMentor = latest.mentorSettings
         ? reviewDeviceMentorHistory(accountId, role, latest.mentorSettings.memoryClearedAt) : undefined;
       const mentorSource = earlierMentor
@@ -317,6 +319,8 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   const deferralBlocked = review?.deferralSource?.blocked ?? 0;
   const stageCount = plan?.stages.length ?? 0;
   const stageBlocked = review?.stageSource?.blocked ?? 0;
+  const promotionClassNames = [...new Set(plan?.stages.flatMap(row => row.kind === 'transition' && row.promotion
+    ? [review.stageSource.classrooms.get(row.id)] : []) ?? [])];
   const mentorCount = plan?.mentor.length ?? 0;
   const mentorClassNames = [...new Set(plan?.mentor.flatMap(row => row.kind === 'evidence' && row.classId
     ? [review.mentorSource.classrooms.get(row.classId)] : []) ?? [])];
@@ -464,6 +468,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         {plan.remainingSeats > 0 && <p className="mt-3 v-muted">{t('More seat requests can be reviewed in the next transfer.')}</p>}
         {deferralCount > 0 && <p className="mt-3">{t('Reviewed plan deferrals: {count}', { count: deferralCount })}</p>}
         {stageCount > 0 && <p className="mt-3">{t('Reviewed learning-stage records: {count}', { count: stageCount })}</p>}
+        {promotionClassNames.length > 0 && <p className="mt-2 v-muted">
+          {t('Earlier classroom promotions')}{' · '}{promotionClassNames.join(', ')}
+        </p>}
         {mentorCount > 0 && <p className="mt-3">{t('Reviewed earlier Guide records: {count}', { count: mentorCount })}</p>}
         {mentorClassNames.length > 0 && <p className="mt-2 v-muted">
           {t('Earlier classroom evidence')}{' · '}{mentorClassNames.join(', ')}

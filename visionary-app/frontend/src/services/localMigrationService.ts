@@ -205,14 +205,23 @@ function earlierStageCount(input: unknown) {
  return input;
 }
 
-function earlierStageTransition(input: Record<string, unknown>, uid: string) {
+function earlierStagePromotion(scope: unknown, actor: unknown) {
+ if (!object(scope) || Object.keys(scope).some(key => !['classId', 'organizationEmail'].includes(key)) ||
+     typeof scope.classId !== 'string' || !tabId.test(scope.classId) ||
+     typeof actor !== 'string' || !/^[A-Za-z0-9._:@+-]{1,128}$/.test(actor)) throw Error();
+ if (scope.organizationEmail !== undefined && !stageText(scope.organizationEmail, 320).trim()) throw Error();
+ return { classId: scope.classId, teacherUid: actor, organization: scope.organizationEmail !== undefined };
+}
+
+function earlierStageTransition(input: Record<string, unknown>, uid: string, role: 'student' | 'professional') {
  const { id, policy, state, actor, diff } = input;
  const trigger = input.trigger ?? null;
- if (typeof id !== 'string' || !tabId.test(id) || (actor !== undefined && actor !== uid) ||
-     input.classScope !== undefined || trigger === 'teacher-promotion' ||
+ const promotion = trigger === 'teacher-promotion' && role === 'student' ? earlierStagePromotion(input.classScope, actor) : undefined;
+ if (typeof id !== 'string' || !tabId.test(id) ||
+     (!promotion && (input.classScope !== undefined || (actor !== undefined && actor !== uid))) ||
      (policy !== 'AUTO' && policy !== 'CONFIRM') || typeof state !== 'string' ||
      !['notified', 'applied', 'postponed', 'undone', 'awaiting-confirm', 'suggested', 'superseded'].includes(state) ||
-     (trigger !== null && (typeof trigger !== 'string' || !['self-confirmation', 'user-declared', 'calendar', 'evidence'].includes(trigger))) ||
+     (!promotion && trigger !== null && (typeof trigger !== 'string' || !['self-confirmation', 'user-declared', 'calendar', 'evidence'].includes(trigger))) ||
      !object(diff) || typeof diff.dueDatesRetained !== 'boolean') throw Error();
  const notifiedAt = earlierStageDate(input.notifiedAt);
  const appliedAt = input.appliedAt == null ? null : earlierStageDate(input.appliedAt);
@@ -229,9 +238,13 @@ function earlierStageTransition(input: Record<string, unknown>, uid: string) {
  const laterWorkCount = input.laterWorkCount == null ? null : earlierStageCount(input.laterWorkCount);
  const evidence = { unitsKept: earlierStageCount(diff.unitsKept), planStepsKept: earlierStageCount(diff.planStepsKept),
    openClassworkKept: earlierStageCount(diff.openClassworkKept), dueDatesRetained: diff.dueDatesRetained };
- return { kind: 'transition' as const, id, from: earlierStageProfile(input.from), to: earlierStageProfile(input.to), policy,
+ const from = earlierStageProfile(input.from);
+ const to = earlierStageProfile(input.to);
+ if (promotion && (policy !== 'AUTO' || (state !== 'applied' && state !== 'undone') || !/^\d{1,2}$/.test(to.classLevel) ||
+     Number(to.classLevel) - Number(from.classLevel.match(/\d+/)?.[0]) !== 1)) throw Error();
+ return { kind: 'transition' as const, id, from, to, policy,
    state, trigger, reason: stageText(input.reason, 200), evidence, notifiedAt, appliedAt, postponedAt, postponedUntil, undoneAt,
-   eventId, boundaryReasons, laterWorkCount };
+   eventId, boundaryReasons, laterWorkCount, ...(promotion && { promotion }) };
 }
 
 export type DeviceStageRecord = ReturnType<typeof earlierStageDraft> | ReturnType<typeof earlierStageTransition>;
@@ -257,7 +270,7 @@ export function reviewDeviceStageRecords(uid: string, role: 'student' | 'profess
      for (const entry of owned) {
        try {
          if (occurrences.get(entry.id) !== 1) throw Error();
-         review.rows.push(earlierStageTransition(entry, uid));
+         review.rows.push(earlierStageTransition(entry, uid, role));
        } catch { review.blocked++; }
      }
    } catch { review.blocked++; }

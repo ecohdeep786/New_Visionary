@@ -178,11 +178,17 @@ test('the export worker reads bounded personal saved work using only the release
   ] });
   const transitionOriginal = { kind: 'transition', id: 'earlier-stage-notice', state: 'notified',
     from: { classLevel: 'Class 9' }, to: { classLevel: 'Class 10' }, notifiedAt: savedAt.toISOString() };
+  const classroomStage = { ...transitionOriginal, state: 'applied', trigger: 'teacher-promotion',
+    promotion: { classId: randomUUID(), teacherUid: 'private-earlier-teacher', organization: false } };
+  const sharedStage = randomUUID(), otherStage = randomUUID();
   await db.stageTransition.createMany({ data: [
-    { id: transitionId, uid, workspaceId: personal, original: transitionOriginal, recordedAt: savedAt },
-    { id: randomUUID(), uid, workspaceId: shared, original: { ...transitionOriginal, id: 'shared-stage-notice' }, recordedAt: savedAt },
-    { id: randomUUID(), uid: outsider, workspaceId: personal, original: { ...transitionOriginal, id: 'other-author-stage-notice' }, recordedAt: savedAt },
+    { id: transitionId, uid, workspaceId: personal, original: classroomStage, recordedAt: savedAt },
+    { id: randomUUID(), uid, workspaceId: personal, original: { ...classroomStage, id: 'pending-stage-notice' }, recordedAt: savedAt },
+    { id: sharedStage, uid, workspaceId: shared, original: { ...transitionOriginal, id: 'shared-stage-notice' }, recordedAt: savedAt },
+    { id: otherStage, uid: outsider, workspaceId: personal, original: { ...transitionOriginal, id: 'other-author-stage-notice' }, recordedAt: savedAt },
   ] });
+  await db.stageTransitionConfirmation.createMany({ data: [transitionId, sharedStage, otherStage]
+    .map(transitionId => ({ transitionId, confirmedAt: savedAt })) });
   await assert.rejects(runtime.$queryRaw`SELECT last_fingerprint FROM stage_profile_drafts`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE plan_deferrals SET step_key='unit:changed'`, /permission denied/i);
   const guideMemoryId = randomUUID();
@@ -246,9 +252,11 @@ test('the export worker reads bounded personal saved work using only the release
   assert.deepEqual(continuity.stageDrafts.map(({ updatedAt, ...entry }) => ({ ...entry, updatedAt: Date.parse(updatedAt) })), [
     { id: stageDraftId, original: stageOriginal, fields: stageFields, revision: 2, updatedAt: savedAt.getTime() },
   ]);
+  const { teacherUid, ...promotionRef } = classroomStage.promotion;
   assert.deepEqual(continuity.stageTransitions.map(({ recordedAt, ...entry }) => ({ ...entry, recordedAt: Date.parse(recordedAt) })), [
-    { id: transitionId, original: transitionOriginal, verification: 'unverified', recordedAt: savedAt.getTime() },
+    { id: transitionId, original: { ...classroomStage, promotion: promotionRef }, verification: 'unverified', recordedAt: savedAt.getTime() },
   ]);
+  assert.ok(!JSON.stringify(continuity).includes(teacherUid));
   assert.ok(!JSON.stringify(continuity).includes(lastCommandId));
   assert.deepEqual(continuity.earlierMentorHistory, [{ id: guideMemoryId, detail: guideMemory }]);
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();

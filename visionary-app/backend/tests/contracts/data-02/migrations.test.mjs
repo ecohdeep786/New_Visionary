@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -58,6 +59,38 @@ test('accepted empty-staging versions 1-3 upgrade additively without changing hi
   }
   assert.equal((await upgrade.applyAll()).applied,0);
   assert.equal((await upgrade.verify()).consistent,true);
+}));
+
+test('stage transition confirmation backfill binds prior receipts to the exact owner, workspace and original', () => fixture(async f => {
+  const registry = canonicalMigrations(backend).filter(migration => migration.version <= 75);
+  const store = f.store();
+  await new MigrationRunner(store, registry.filter(migration => migration.version < 75)).applyAll();
+  const uid = 'earlier-stage-owner';
+  const member = await f.db.person.create({ data: { uid } });
+  const personal = await f.db.workspace.create({ data: { uid: member.uid, name: 'Earlier home', slug: 'earlier-home', isPersonal: true } });
+  const shared = await f.db.workspace.create({ data: { uid: member.uid, name: 'Earlier school', slug: 'earlier-school' } });
+  const recordedAt = new Date('2026-11-02T08:00:00.000Z');
+  const completedAt = new Date('2026-12-09T09:00:00.000Z');
+  const sourceIds = ['accepted-class-change', 'pending-class-change', 'foreign-workspace', 'changed-original', 'missing-batch'];
+  const transitionIds = sourceIds.map(() => randomUUID());
+  for (const [index, sourceId] of sourceIds.entries()) {
+    const id = transitionIds[index], transferId = randomUUID();
+    await f.db.$executeRaw`INSERT INTO stage_transitions(id,uid,workspace_id,recorded_at,original)
+      VALUES (${id}::uuid,${uid},${personal.id},${recordedAt},${JSON.stringify({ id: sourceId })}::jsonb)`;
+    await f.db.localMigration.create({ data: { id: transferId, uid, workspaceId: index === 2 ? shared.id : personal.id,
+      sourceWorkspaceId: uid + ':student', role: 'student', sourceDigest: 'sha256:' + String(index).repeat(64), commandId: randomUUID(),
+      manifest: [], ...(index !== 1 && { completedAt, commitCommandId: randomUUID(), receiptDigest: 'sha256:' + 'a'.repeat(64) }) } });
+    await f.db.localMigrationBatch.create({ data: { migrationId: transferId, batchIndex: 0, commandId: randomUUID(),
+      appliedAt: index === 4 ? null : completedAt } });
+    await f.db.localMigrationItem.create({ data: { migrationId: transferId, batchIndex: 0, kind: 'stageRecords',
+      sourceId: index === 3 ? 'other-source' : sourceId, objectId: id, fingerprint: 'sha256:' + 'b'.repeat(64) } });
+  }
+  const runner = new MigrationRunner(store, registry);
+  assert.equal((await runner.applyAll()).applied, 1);
+  assert.deepEqual(await f.db.stageTransitionConfirmation.findMany(), [{ transitionId: transitionIds[0], confirmedAt: completedAt }]);
+  assert.equal(await f.db.stageTransition.count(), sourceIds.length);
+  assert.equal((await runner.applyAll()).applied, 0);
+  assert.equal((await runner.verify()).consistent, true);
 }));
 
 test('downloads do not bypass the retained-data migration gate or mutate existing rows and receipts',()=>fixture(async f=>{

@@ -86,7 +86,7 @@ const error = page => page.getByRole('alert').filter({ hasText: 'The change coul
 const key = assignment => 'classwork:' + assignment.id;
 const heading = (page, name) => page.getByRole('heading', { name, exact: true });
 
-async function verifyStageTransfer(student, stranger, teacher) {
+async function verifyStageTransfer(student, stranger, teacher, classroom) {
   const { page } = student;
   const source = student.uid + ':student';
   const stagePath = '/dashboard/profile?view=learning-stage';
@@ -101,10 +101,34 @@ async function verifyStageTransfer(student, stranger, teacher) {
     trigger: 'user-declared', actor: student.uid, reason: 'Earlier Class 9 study update', notifiedAt: at, appliedAt: at,
     diff: { unitsKept: 2, planStepsKept: 1, openClassworkKept: 0, dueDatesRetained: true } };
   const needsProof = { ...transition, id: randomUUID(), trigger: 'teacher-promotion', actor: teacher.uid, reason: 'Earlier classroom promotion' };
+  const promote = { ...transition, id: randomUUID(), trigger: 'teacher-promotion', actor: teacher.uid,
+    from: after, to: { ...after, classLevel: '10' }, classScope: { classId: classroom.classId },
+    reason: 'Earlier continuation to Class 10' };
+  const prior = await classCommand(teacher, '/classes', { name: 'Previous plan classroom', subject: 'Science' });
+  const old = (await request(teacher, workspacePath(teacher) + '/classes/' + prior.id)).classroom;
+  await classCommand(student, '/classes/join', { code: old.joinCode });
+  const revoked = { ...promote, id: randomUUID(), classScope: { classId: old.classId }, reason: 'Promotion from a revoked classroom' };
+  const forgedTeacher = { ...promote, id: randomUUID(), actor: stranger.uid, reason: 'Wrong classroom teacher' };
+  const mismatchedOrganization = { ...promote, id: randomUUID(), classScope: { ...promote.classScope, organizationEmail: 'school@example.test' },
+    reason: 'Wrong classroom workspace type' };
   const foreign = { ...transition, id: randomUUID(), personId: stranger.uid, actor: stranger.uid, reason: 'Another account stage' };
-  const history = [transition, needsProof, foreign];
+  const history = [transition, promote, revoked, needsProof, forgedTeacher, mismatchedOrganization, foreign];
   const originalDraft = JSON.stringify({ version: 1, personId: student.uid, base: JSON.stringify(after), fields });
   const originalHistory = JSON.stringify({ version: 1, transitions: history });
+  const profileRead = profileApi + '?workspaceId=' + student.workspaceId;
+  const roomPreview = { version: 1, workspaceId: student.workspaceId, records: [promote, forgedTeacher, mismatchedOrganization].map(row => ({
+    id: row.id, promotion: { classId: row.classScope.classId, teacherUid: row.actor, organization: Boolean(row.classScope.organizationEmail) },
+  })) };
+  assert.deepEqual((await request(student, profileApi + '/classroom-preview', roomPreview)).matches,
+    [{ sourceId: promote.id, classId: classroom.classId, name: classroom.name }]);
+  await request(teacher, profileApi + '/classroom-preview', roomPreview, 404);
+  await request(stranger, profileApi + '/classroom-preview', roomPreview, 404);
+  const revoke = async classId => {
+    const roster = '/classes/' + classId + '/roster';
+    const { items } = await request(teacher, workspacePath(teacher) + roster);
+    assert.equal(items.length, 1);
+    await classCommand(teacher, roster + '/' + items[0].enrollmentId + '/revoke', {});
+  };
 
   await page.goto(base + settings);
   await page.evaluate(({ draftKey, historyKey, originalDraft, originalHistory }) => {
@@ -112,7 +136,8 @@ async function verifyStageTransfer(student, stranger, teacher) {
     localStorage.setItem(historyKey, originalHistory);
   }, { draftKey, historyKey, originalDraft, originalHistory });
   await button(page, 'Review device records').click();
-  await page.getByText('Reviewed learning-stage records: 2', { exact: true }).waitFor();
+  await page.getByText('Reviewed learning-stage records: 4', { exact: true }).waitFor();
+  await page.getByText('Earlier classroom promotions · ' + classroom.name + ', ' + old.name, { exact: true }).waitFor();
   await page.getByText('Unconfirmed learning-stage records stay on this device.', { exact: true }).waitFor();
   assert.equal(await realm.f.db.stageProfileDraft.count({ where: { uid: student.uid } }), 0);
 
@@ -122,23 +147,44 @@ async function verifyStageTransfer(student, stranger, teacher) {
   await page.getByText('The transfer was interrupted. Retry to continue. Your device copy is still here.', { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(({ draftKey, historyKey }) =>
     [localStorage.getItem(draftKey), localStorage.getItem(historyKey)], { draftKey, historyKey }), [originalDraft, originalHistory]);
+  assert.deepEqual((await request(student, profileRead)).transitions, []);
   await page.unroute('**/api/account/migration/local/status?*');
+  const commitRoute = '**/api/account/migration/local/*/commit';
+  await page.route(commitRoute, async route => {
+    await revoke(old.classId);
+    await route.continue();
+  });
   const retry = page.waitForResponse(response => response.url().endsWith('/batches') && response.ok());
   await button(page, 'Try again').click();
   assert.equal((await (await retry).json()).replayed, true);
-  await page.getByText('Saved 2 learning-stage records to your account.', { exact: true }).waitFor();
+  await page.getByText('The server found a different transfer for this draft. Your device copy is still here.', { exact: true }).waitFor();
+  await page.unroute(commitRoute);
+  assert.deepEqual((await request(student, profileRead)).transitions, []);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), historyKey), originalHistory);
+  await button(page, 'Review device records').click();
+  await page.getByText('Reviewed learning-stage records: 3', { exact: true }).waitFor();
+  await button(page, 'Move reviewed records').click();
+  await page.getByText('Saved 3 learning-stage records to your account.', { exact: true }).waitFor();
   assert.equal(await page.evaluate(key => localStorage.getItem(key), draftKey), null);
-  assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).transitions, historyKey), history.slice(1));
+  assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).transitions, historyKey), history.slice(2));
   const receipt = await request(student, transfer + '/status?workspaceId=' + student.workspaceId);
-  assert.equal(receipt.transfer.counts.stageRecords, 2);
-  assert.equal(await realm.f.db.stageTransition.count({ where: { uid: student.uid } }), 1);
+  assert.equal(receipt.transfer.counts.stageRecords, 3);
+  assert.equal(await realm.f.db.stageTransition.count({ where: { uid: student.uid, confirmation: { isNot: null } } }), 2);
+  assert.equal(await realm.f.db.stageTransition.count({ where: { uid: student.uid, confirmation: null } }), 1);
+  const profile = await request(student, profileRead);
+  const restored = profile.transitions.find(row => row.trigger === 'teacher-promotion');
+  assert.deepEqual(restored.classroom, { id: classroom.classId, name: classroom.name });
+  assert.equal(restored.verification, 'unverified');
+  assert.equal(Object.hasOwn(restored, 'promotion'), false);
 
   const fresh = await signIn(student, { viewport });
   const html = await document(fresh.page, stagePath);
   assert.ok(html.includes('Class 10 draft'), 'The initial Profile document omitted the saved draft.');
   assert.ok(html.includes('Earlier Class 9 study update'), 'The initial Profile document omitted the earlier stage record.');
   assert.ok(html.includes('Evidence unverified'), 'The earlier record did not disclose its verification state.');
-  assert.doesNotMatch(html, /Earlier classroom promotion|Another account stage/);
+  assert.match(html, new RegExp('/dashboard/class/' + classroom.classId + '[^>]*>' + classroom.name));
+  assert.match(html, /Earlier continuation to Class 10/);
+  assert.doesNotMatch(html, /Another account stage|Promotion from a revoked classroom|Wrong classroom teacher|Wrong classroom workspace type/);
   assert.equal((await request(student, '/api/auth/me?passive=1')).grade_level, 'Class 9');
   for (const other of [stranger, teacher]) {
     await request(other, profileApi + '?workspaceId=' + student.workspaceId, undefined, 404);
@@ -156,13 +202,19 @@ async function verifyStageTransfer(student, stranger, teacher) {
   await request(student, profileApi + '/draft', { ...body, commandId: randomUUID() }, 409);
   assert.match(await document(page, stagePath), /Class 10 edited draft/);
   const verified = await request(student, transfer + '/status?workspaceId=' + student.workspaceId + '&sourceDigest=' + receipt.transfer.sourceDigest);
-  assert.equal(verified.copiedStageRecords.length, 2);
+  assert.equal(verified.copiedStageRecords.length, 3);
   assert.equal(verified.transfer.receiptDigest, receipt.transfer.receiptDigest);
   assert.equal((await request(student, '/api/auth/me?passive=1')).grade_level, 'Class 9');
   await fresh.page.screenshot({ path: join(workDir, 'student-stage-phone.png') });
+  await revoke(classroom.classId);
+  await request(fresh, workspacePath(student) + '/classes/' + classroom.classId, undefined, 404);
+  const unlinked = (await request(fresh, profileRead)).transitions.find(row => row.id === restored.id);
+  assert.equal(unlinked.classroom, null);
+  assert.equal(unlinked.reason, restored.reason);
+  assert.doesNotMatch(await document(fresh.page, stagePath), new RegExp('/dashboard/class/' + classroom.classId));
   await fresh.page.context().close();
-  proof.stages = { restoredRecords: 2, draftRevision: 2, originalReceiptVerified: true, currentClass: 'Class 9' };
-  note('A Student restored an earlier stage draft and history from the first server-rendered Profile document. A failed readback retained the original bytes, retry kept one copy, and editing the draft preserved the current class and transfer receipt.');
+  proof.stages = { restoredRecords: 3, draftRevision: 2, originalReceiptVerified: true, currentClass: 'Class 9', classAccessRevoked: true };
+  note('Teacher, class and enrollment checks rejected a mismatched promotion. Revocation during confirmation kept the device copy. The remaining draft and two eligible transitions reopened in the first Profile document. A later revocation removed the class link and preserved the earlier result and current Class 9 profile.');
 }
 
 try {
@@ -186,7 +238,8 @@ try {
   await assert.rejects(f.runtime.$transaction(verifyPlanDeferralAccess), /Daily plan deferrals are unavailable/);
   await f.admin.$executeRawUnsafe('REVOKE UPDATE (day) ON ' + schema + '.plan_deferrals FROM ' + role);
 
-  await f.admin.$executeRawUnsafe('REVOKE ALL ON ' + schema + '.stage_profile_drafts,' + schema + '.stage_transitions FROM ' + role);
+  await f.admin.$executeRawUnsafe('REVOKE ALL ON ' + ['stage_profile_drafts', 'stage_transitions', 'stage_transition_confirmations']
+    .map(table => schema + '.' + table).join(',') + ' FROM ' + role);
   const stageGrants = await readFile(join(root, 'infrastructure/gcp/local-migration/stage-grants.sql'), 'utf8');
   for (const sql of stageGrants.replace(/^--.*$/gm, '').split(';').filter(line => line.trim())) {
     await f.admin.$executeRawUnsafe(sql.replaceAll('product.', schema + '.').replaceAll('WORKSPACE_ROLE', role));
@@ -196,6 +249,9 @@ try {
   await f.admin.$executeRawUnsafe('GRANT UPDATE (original) ON ' + schema + '.stage_profile_drafts TO ' + role);
   await assert.rejects(f.runtime.$transaction(checkStageTransferAccess), /Learning-stage transfer is unavailable/);
   await f.admin.$executeRawUnsafe('REVOKE UPDATE (original) ON ' + schema + '.stage_profile_drafts FROM ' + role);
+  await f.admin.$executeRawUnsafe('GRANT UPDATE (original) ON ' + schema + '.stage_transitions TO ' + role);
+  await assert.rejects(f.runtime.$transaction(checkStageTransferAccess), /Learning-stage transfer is unavailable/);
+  await f.admin.$executeRawUnsafe('REVOKE UPDATE (original) ON ' + schema + '.stage_transitions FROM ' + role);
 
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const teacher = await account('teacher');
@@ -304,7 +360,7 @@ try {
   assert.equal(resumed.next.reminder, undefined);
   await first.waitForLoadState('networkidle');
   note('Settings reviewed two owned records. Readback failure kept the original bytes. Replay moved two exact records and left the foreign and unmatched copies. A previous day’s deferral left today’s reminder visible.');
-  await verifyStageTransfer(student, stranger, teacher);
+  await verifyStageTransfer(student, stranger, teacher, classroom);
   proof.passed = true;
 } catch (failure) {
   console.error(failure);

@@ -2,7 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { migrationDigest } from './local-migration.contract';
 import { mentorClassroomIds, mentorHistoryRecord, type MentorHistoryRecord, type mentorHistoryCommand, type mentorHistoryQuery } from './mentor-history.contract';
-import { mentorClassroomMatches } from './mentor-classroom-scope';
+import { deviceClassroomMatches } from './device-classroom-scope';
 
 type Owner = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
@@ -109,7 +109,7 @@ export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }
   const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,COALESCE(record,memory_record) AS record FROM earlier_mentor_records
     WHERE ${scope} ${position} ORDER BY recorded_at DESC,id DESC LIMIT 21`;
   const records = rows.slice(0, 20).map(({ id, record }) => ({ id, detail: mentorHistoryRecord(record) }));
-  const matches = classroomEnabled ? await mentorClassroomMatches(tx, owner, mentorClassroomIds(records.map(row => row.detail))) : [];
+  const matches = classroomEnabled ? await deviceClassroomMatches(tx, owner, mentorClassroomIds(records.map(row => row.detail))) : [];
   const names = new Map(matches.map(({ id, name }) => [id, name]));
   const items = records.map(row => {
     const classId = row.detail.kind === 'evidence' ? row.detail.classId : undefined;

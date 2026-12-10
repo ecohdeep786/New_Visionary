@@ -587,11 +587,20 @@ model StageTransition {
   workspaceId String    @map("workspace_id")
   recordedAt  DateTime  @db.Timestamptz(3) @map("recorded_at")
   original    Json
+  confirmation StageTransitionConfirmation?
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
 
   @@index([uid, workspaceId, recordedAt(sort: Desc), id(sort: Desc)], map: "stage_transitions_owner_history_idx")
   @@map("stage_transitions")
+}
+
+model StageTransitionConfirmation {
+  transitionId String @id @db.Uuid @map("transition_id")
+  confirmedAt  DateTime @db.Timestamptz(3) @map("confirmed_at")
+  transition   StageTransition @relation(fields: [transitionId], references: [id], onDelete: Cascade)
+
+  @@map("stage_transition_confirmations")
 }
 
 model AccountPreference {

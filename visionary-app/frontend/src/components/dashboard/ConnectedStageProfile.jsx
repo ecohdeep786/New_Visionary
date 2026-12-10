@@ -53,7 +53,7 @@ export default function ConnectedStageProfile({ workspaceId, after, locale }) {
   const initial = serverSession?.stageProfile;
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.stageProfile(after, signal),
     initialData: initial?.workspaceId === workspaceId && initial?.after === after ? initial.data : undefined,
-    retry: false, staleTime: 5_000, enabled: Boolean(workspaceId) });
+    retry: false, staleTime: 5_000, refetchOnWindowFocus: 'always', enabled: Boolean(workspaceId) });
   const reload = useCallback(async () => {
     const result = await client.stageProfile(after);
     cache.setQueryData(key, result);
@@ -82,6 +82,8 @@ export default function ConnectedStageProfile({ workspaceId, after, locale }) {
           <time dateTime={row.notifiedAt}>{date.format(new Date(row.notifiedAt))}</time>
           <p>{stageSummary(row.from) || t('No stage recorded')} → {stageSummary(row.to) || t('No stage recorded')}</p>
           <p className="v-muted">{row.reason || t('Earlier stage record')} · {t('Evidence unverified')}</p>
+          {row.classroom && <ProductAction variant="quiet" to={'/dashboard/class/' + row.classroom.id}>{row.classroom.name}</ProductAction>}
+          {row.classroom === null && <p className="v-muted">{t('This classroom is no longer available here.')}</p>}
         </li>)}
       </ul> : <p className="v-muted">{t('No earlier stage changes are saved.')}</p>}
       {history.after && <ProductAction to={'/dashboard/profile?view=learning-stage&after=' + history.after}>{t('Earlier changes')}</ProductAction>}
