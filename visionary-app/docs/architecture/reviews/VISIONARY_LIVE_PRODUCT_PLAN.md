@@ -829,3 +829,21 @@ With 24 local samples per endpoint or role, activity read p95 was 102 ms, checkp
 The repository check passed 998 frontend tests, lint, both type checks, and both builds. The 27 focused backend tests and exact non-root container smoke passed, including immutable asset negotiation, API and session policy, telemetry, and graceful drain. Raw measurements are in `artifacts/qa/authenticated-performance/4c6c6bad162bd67afb0aff96a2d3018bea6e7713/`. The image receipt is under `artifacts/qa/product-image/` for the same revision.
 
 All five worktree preview listeners were reachable. The live preview now prebundles React Query with React, and the browser confirmed that the Student workspace hydrates and responds to navigation. The Teacher’s published assignment and the Student’s matching reminder remain visible in their signed-in previews.
+
+### Phone workspace navigation
+
+Application revision `0e7b07165f959ae6ca8076dba9dfb8a6f2061e6e` opens the phone menu through the browser’s modal dialog and keeps the existing role destinations. The compiled browser check covered keyboard interaction inside the modal, Escape and backdrop dismissal, focus restoration, and opening Learn from the menu with focus landing on the destination. [Browser modal behavior](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal).
+
+The exact revision repeated three signed-in cold visits per role using the same phone profile. All 15 loads met the 2,500 ms LCP budget. The largest CLS was 0.0001.
+
+| Role | Median LCP | Longest LCP | Median menu interaction | Longest menu interaction |
+| --- | ---: | ---: | ---: | ---: |
+| Student | 1,688 ms | 2,268 ms | 200 ms | 288 ms |
+| Teacher | 1,524 ms | 1,540 ms | 168 ms | 192 ms |
+| Parent | 1,408 ms | 1,496 ms | 152 ms | 176 ms |
+| Professional | 1,528 ms | 1,568 ms | 152 ms | 152 ms |
+| Organization | 1,416 ms | 1,496 ms | 160 ms | 168 ms |
+
+Each role met the median menu target in the lab. One Student interaction took 288 ms. Activity read p95 was 192 ms, checkpoint p95 was 205 ms, and Home next-action p95 ranged from 112 to 354 ms. Field INP and regional p95 still require hosted evidence.
+
+The repository check passed 998 frontend tests plus lint, both type checks, and both builds. The exact non-root image passed its runtime, asset-encoding, and shutdown checks. Browser evidence is in `artifacts/qa/authenticated-performance/0e7b07165f959ae6ca8076dba9dfb8a6f2061e6e/`, and the image receipt is in `artifacts/qa/product-image/0e7b07165f959ae6ca8076dba9dfb8a6f2061e6e/`. Both existing staging jobs were reachable and reported successful latest executions.
