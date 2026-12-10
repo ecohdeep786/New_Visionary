@@ -7150,25 +7150,25 @@
         "frontend/src/components/dashboard/ProjectRunPanel.jsx:217:67",
         "frontend/src/components/dashboard/ProjectRunPanel.jsx:231:9",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:52:9",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:30",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:250:9",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:256:33",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:257:27",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:260:21",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:262:7",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:263:18",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:267:7",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:268:7",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:272:28",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:278:7",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:282:9",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:289:9",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:292:11",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:299:27",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:305:29",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:306:29",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:309:28",
-        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:313:15",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:269:30",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:270:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:276:33",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:277:27",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:280:21",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:282:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:283:18",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:287:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:288:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:292:28",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:298:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:302:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:309:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:312:11",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:319:27",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:325:29",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:326:29",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:329:28",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:333:15",
         "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
@@ -46074,9 +46074,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:30",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:269:30",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 249,
+      "line": 269,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -46105,9 +46105,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:250:9",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:270:9",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 250,
+      "line": 270,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -46138,9 +46138,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:256:33",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:276:33",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 256,
+      "line": 276,
       "column": 33,
       "tag": "ProductAction",
       "events": [
@@ -46171,9 +46171,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:257:27",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:277:27",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 257,
+      "line": 277,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -46204,9 +46204,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:260:21",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:280:21",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 260,
+      "line": 280,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -46235,9 +46235,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:262:7",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:282:7",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 262,
+      "line": 282,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -46268,9 +46268,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:263:18",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:283:18",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 263,
+      "line": 283,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -46302,9 +46302,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:267:7",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:287:7",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 267,
+      "line": 287,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -46336,9 +46336,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:268:7",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:288:7",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 268,
+      "line": 288,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -46371,9 +46371,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:272:28",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:292:28",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 272,
+      "line": 292,
       "column": 28,
       "tag": "form",
       "events": [
@@ -46407,9 +46407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:278:7",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:298:7",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 278,
+      "line": 298,
       "column": 7,
       "tag": "input",
       "events": [
@@ -46422,7 +46422,7 @@
         "setPathInput"
       ],
       "disabled": null,
-      "declarationSha256": "3e905229f0add9f5214e651fe4a94708513de6f5b374cc14b212a6bab532d1b6",
+      "declarationSha256": "9a493eb212517af945ae3477e8b7c0fc696f5b8345367caa15846a7c527343fb",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -46440,9 +46440,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:282:9",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:302:9",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 282,
+      "line": 302,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -46473,9 +46473,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:289:9",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:309:9",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 289,
+      "line": 309,
       "column": 9,
       "tag": "SourceTree",
       "events": [
@@ -46504,9 +46504,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:292:11",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:312:11",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 292,
+      "line": 312,
       "column": 11,
       "tag": "SourceTree",
       "events": [
@@ -46535,9 +46535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:299:27",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:319:27",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 299,
+      "line": 319,
       "column": 27,
       "tag": "textarea",
       "events": [
@@ -46560,7 +46560,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "12f685a5dd148bdd82cf0f74b26d5ba5167cfa4bfd384fa0baa95751d81336ba",
+      "declarationSha256": "f68d590e7ba1b7524f2d0d10999d257e5f0e6a8f8c07c8f95c3125094a839ae8",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -46578,9 +46578,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:305:29",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:325:29",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 305,
+      "line": 325,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -46609,9 +46609,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:306:29",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:326:29",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 306,
+      "line": 326,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -46642,9 +46642,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:309:28",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:329:28",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 309,
+      "line": 329,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -46677,9 +46677,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:313:15",
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:333:15",
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "line": 313,
+      "line": 333,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -68722,7 +68722,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
-      "sourceSha256": "36280dda5666e4d5de0c3a869edabd490af6b3d134af012e60a007fc4c7029b3"
+      "sourceSha256": "2cbec5f3424562b513c42d6aa21f21dc157eee4c0d7cc86c77f0c2b5e15592ce"
     },
     {
       "file": "frontend/src/components/dashboard/PublishedChapterTopics.jsx",

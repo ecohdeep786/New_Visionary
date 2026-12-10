@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useIsRestoring } from '@tanstack/react-query';
 import { ChevronDown, FileCode, FolderOpen, Plus } from 'lucide-react';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { sourceFileLimit, sourceSelectionStart, sourceSize, validSourcePath, validSourceText } from '@/services/projectSourceClient';
@@ -61,6 +61,9 @@ function SourceTree({ files, selected, disabled, onOpen }) {
 export default function ProjectSourceEditor({ id, client, head, revision, seed, refresh, locked, onState, onLatest, onDraft, locale }) {
   const t = projectSourceCopy(locale);
   const online = useSyncExternalStore(listenOnline, isOnline, onlineOnServer);
+  const restoring = useIsRestoring();
+  const [connectionVersion, setConnectionVersion] = useState(0);
+  const [verifiedConnection, setVerifiedConnection] = useState(0);
   const [view, setView] = useState(seed?.draft ?? null);
   const [phase, setPhase] = useState(seed && !seed.draft ? 'unavailable' : 'idle');
   const [buffer, setBuffer] = useState(null);
@@ -77,11 +80,20 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
   const detached = Boolean(view && view.baseRevision !== view.headRevision && mode === 'draft');
   const headChanged = Boolean(view && view.headRevision !== head && mode === 'draft');
   const busy = ['loading', 'saving'].includes(phase);
-  const ready = Boolean(view && view.mode === mode && online && !locked && !busy);
+  const needsReadback = connectionVersion !== verifiedConnection;
+  const canEdit = online && !restoring && !needsReadback && !locked && phase !== 'unavailable';
+  const ready = Boolean(view && view.mode === mode && canEdit && !busy);
   const blocked = !ready || Boolean(buffer) || ['retry', 'conflict'].includes(phase);
   const savedSelection = view?.selectedPath === view?.file?.path ? view?.selection ?? sourceSelectionStart : sourceSelectionStart;
 
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    function requireReadback(connected) {
+      if (!connected) setConnectionVersion(version => version + 1);
+    }
+    requireReadback(isOnline());
+    return listenOnline(requireReadback);
+  }, []);
   useEffect(() => {
     if (!field.current || buffer) return;
     field.current.setSelectionRange(savedSelection.start, savedSelection.end);
@@ -91,16 +103,16 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
   useEffect(() => {
     onState({
       busy, unsaved: Boolean(buffer) || phase === 'retry' || phase === 'saving',
-      blocksVersion: mode !== 'draft' || !view || busy || !online || detached || headChanged ||
+      blocksVersion: mode !== 'draft' || !view || busy || !canEdit || detached || headChanged ||
         Boolean(buffer) || ['conflict', 'retry', 'unavailable'].includes(phase),
       pin: mode === 'draft' && view?.changed && view.revision > 0 ? { revision: view.revision, digest: view.manifestDigest } : null,
       draft: mode === 'draft' && view ? { revision: view.revision, digest: view.manifestDigest } : null,
       headRevision: view?.headRevision,
     });
-  }, [buffer, busy, detached, headChanged, mode, onState, online, phase, view]);
+  }, [buffer, busy, canEdit, detached, headChanged, mode, onState, phase, view]);
 
   const read = useCallback(async (path, discard = false) => {
-    if (!online || request.current) return;
+    if (!isOnline() || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setPhase('loading');
@@ -112,9 +124,12 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
         pending.current = null;
         setBuffer(null);
       }
+      const needsChoice = !discard && buffer && (phase === 'conflict' || phase === 'unavailable' || !view ||
+        next.revision !== view.revision || next.headRevision !== view.headRevision);
       setView(next);
       setCompare(false);
-      setPhase('idle');
+      setVerifiedConnection(connectionVersion);
+      setPhase(pending.current ? 'retry' : needsChoice ? 'conflict' : 'idle');
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (lostAccess(failure)) setView(null);
@@ -122,24 +137,24 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
     } finally {
       if (request.current === controller) request.current = null;
     }
-  }, [client, id, online, revision]);
+  }, [buffer, client, connectionVersion, id, phase, revision, view]);
 
   const beganRead = useRef(Boolean(seed));
-  useEffect(() => {
-    if (beganRead.current || !online) return;
-    beganRead.current = true;
-    void read();
-  }, [online, read]);
-
   const lastProject = useRef({ head, refresh });
+  const attemptedConnection = useRef(0);
   useEffect(() => {
-    if ((lastProject.current.head === head && lastProject.current.refresh === refresh) || locked || buffer || busy) return;
+    if (!online || locked || busy || request.current) return;
+    if (needsReadback) {
+      if (attemptedConnection.current === connectionVersion) return;
+      attemptedConnection.current = connectionVersion;
+    } else if (beganRead.current && (buffer || (lastProject.current.head === head && lastProject.current.refresh === refresh))) return;
+    beganRead.current = true;
     lastProject.current = { head, refresh };
-    void read();
-  }, [buffer, busy, head, locked, read, refresh]);
+    void read(mode === 'revision' ? view?.file?.path : undefined);
+  }, [buffer, busy, connectionVersion, head, locked, mode, needsReadback, online, read, refresh, view]);
 
   const perform = useCallback(async (action, keepBuffer = false) => {
-    if (!view || !online || request.current || locked || mode !== 'draft') return;
+    if (!view || !canEdit || !isOnline() || request.current || mode !== 'draft') return;
     const controller = new AbortController();
     request.current = controller;
     const attempt = pending.current ?? { ...action, commandId: crypto.randomUUID(),
@@ -168,9 +183,14 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
       if (controller.signal.aborted) return;
       if (failure?.code === 'draft_conflict') {
         pending.current = null;
-        setPhase('conflict');
-        try { setView(await client.read(id, { signal: controller.signal })); }
-        catch (readFailure) {
+        setPhase('loading');
+        try {
+          const latest = await client.read(id, { signal: controller.signal });
+          controller.signal.throwIfAborted();
+          setView(latest);
+          setPhase('conflict');
+        } catch (readFailure) {
+          if (controller.signal.aborted) return;
           if (lostAccess(readFailure)) setView(null);
           setPhase('unavailable');
         }
@@ -187,7 +207,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
     } finally {
       if (request.current === controller) request.current = null;
     }
-  }, [buffer, client, id, locked, mode, online, view]);
+  }, [buffer, canEdit, client, id, mode, view]);
 
   const save = useCallback(() => {
     if (buffer && !detached && !headChanged) void perform({ operation: 'write', ...buffer });
@@ -204,7 +224,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
   }, [buffer, detached, headChanged, phase, ready, save]);
 
   function edit(event) {
-    if (!editingFile || mode !== 'draft' || !online || locked || detached || headChanged || phase === 'loading' ||
+    if (!editingFile || mode !== 'draft' || !canEdit || !isOnline() || detached || headChanged || phase === 'loading' ||
         (phase === 'saving' && pending.current?.operation !== 'write')) return;
     const target = event.currentTarget;
     if (event.type !== 'change' && target !== document.activeElement) return;
@@ -231,7 +251,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
 
   const status = !online ? 'Reconnect to save your source files.'
     : phase === 'unavailable' ? 'Source files could not be opened.'
-    : phase === 'loading' || !view ? 'Opening source files…'
+    : phase === 'loading' || needsReadback || !view ? 'Opening source files…'
     : phase === 'retry' ? 'The file save could not be confirmed.'
     : phase === 'conflict' ? 'The file draft changed on another device.'
     : phase === 'saving' ? 'Saving file draft…'
@@ -276,7 +296,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
     }}>
       <label className="text-sm" htmlFor="source-path">{t('File path')}</label>
       <input id="source-path" className="v-field" value={pathInput} maxLength={220} placeholder="src/app.js"
-        onChange={event => setPathInput(event.target.value)} autoComplete="off" />
+        readOnly={!canEdit || busy} onChange={event => setPathInput(event.target.value)} autoComplete="off" />
       <div className="project-source-actions">
         <ProductAction type="submit" variant="primary" disabled={blocked || !pathInput || detached || headChanged}>{t('Create file')}</ProductAction>
         <ProductAction onClick={() => setPathInput(null)} disabled={busy}>{t('Cancel')}</ProductAction>
@@ -297,7 +317,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
         {selected && <>
           <label className="font-medium" htmlFor={editingFile ? 'project-source-code' : undefined}>{selected.path}</label>
           {editingFile && <textarea id="project-source-code" ref={field} className="project-source-code v-field" aria-label={t('Code in {path}', { path: editingFile.path })}
-            readOnly={mode === 'revision' || locked || !online || detached || headChanged || phase === 'loading' ||
+            readOnly={mode === 'revision' || !canEdit || detached || headChanged || phase === 'loading' ||
               (phase === 'saving' && pending.current?.operation !== 'write')}
             value={fileText} rows={10} spellCheck={false}
             onChange={edit} onSelect={edit} onScroll={edit} onBlur={buffer && phase === 'idle' ? save : undefined} />}

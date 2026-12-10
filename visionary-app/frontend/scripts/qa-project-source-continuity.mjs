@@ -255,6 +255,60 @@ try {
   assert.equal((await read('?path=index.html')).file.text, firstEdit);
   note('A stale save required a choice and keeping the edit preserved the other device’s file.');
 
+  const bufferedText = 'const lessonCount = 12;';
+  const newerText = 'const lessonCount = 6;';
+  const editor = code(second, 'src/app.js');
+  const beforeOffline = await read('?path=src%2Fapp.js');
+  const offline = second.getByText('Reconnect to save your source files.', { exact: true });
+  let releaseRead, startRead;
+  const waitingForRead = new Promise(resolve => { startRead = resolve; });
+  const holdRead = new Promise(resolve => { releaseRead = resolve; });
+  let reconnectWrites = 0;
+  await second.route(pattern, async route => {
+    if (route.request().method() === 'POST') {
+      reconnectWrites += 1;
+    } else {
+      startRead();
+      await holdRead;
+    }
+    await route.continue();
+  });
+  try {
+    await editor.fill(bufferedText);
+    await second.context().setOffline(true);
+    await offline.waitFor();
+    assert.equal(await editor.inputValue(), bufferedText);
+    assert.equal(await editor.getAttribute('readonly'), '');
+    assert.equal(await saved(second).count(), 0);
+    assert.ok(await second.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
+    const newer = await mine(drafts, sourceCommand(beforeOffline, {
+      operation: 'write', path: 'src/app.js', text: newerText, selection: zero,
+    }));
+    assert.equal(newer.status, 201);
+    await second.context().setOffline(false);
+    await Promise.race([waitingForRead, delay(10000).then(() => { throw Error('Reconnect did not read the current source draft.'); })]);
+    await second.getByText('Opening source files…', { exact: true }).waitFor();
+    assert.equal(await editor.getAttribute('readonly'), '');
+    assert.equal(await editor.inputValue(), bufferedText);
+    assert.equal(await buttons(second, 'Save file draft').isEnabled(), false);
+    releaseRead();
+
+    await second.getByText('The file draft changed on another device.', { exact: true }).waitFor();
+    assert.equal(await editor.inputValue(), bufferedText);
+    assert.equal(await buttons(second, 'Save file draft').isEnabled(), false);
+    await capture(second, 'source-reconnect-conflict.png');
+    await buttons(second, 'Load latest').click();
+    await saved(second).waitFor();
+    assert.equal(await editor.inputValue(), newerText);
+    assert.equal((await read('?path=src%2Fapp.js')).revision, newer.body.revision);
+    assert.equal(reconnectWrites, 0);
+    result.reconnect = { originalRevision: beforeOffline.revision, currentRevision: newer.body.revision, writes: reconnectWrites };
+  } finally {
+    releaseRead();
+    await second.unroute(pattern);
+  }
+  note('Reconnecting held the edit read-only until the server answered, preserved the unsaved text and required a choice before further writes.');
+
   let accepted;
   await second.route(pattern, async route => {
     if (route.request().method() !== 'POST') return route.continue();
@@ -336,6 +390,30 @@ try {
   assert.equal((await request(strangerPage, anotherDraft, stranger.personId, ownCommand)).status, 404);
   assert.equal((await request(strangerPage, anotherDraft, stranger.personId)).status, 404);
   note('An older document-only writer inherits the exact files. Another account and a revoked workspace member cannot read or replay source drafts.');
+
+  await second.goto(realm.base + path);
+  await saved(second).waitFor();
+  await second.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await second.getByRole('menuitem', { name: /^Sign out(?: on all devices)?$/ }).click();
+  await second.waitForURL('**/login');
+  await loginViaUi(second, realm.base, { email: other, password });
+  assert.equal((await waitForWorkspace(second)).personId, stranger.personId);
+  assert.equal((await request(second, drafts, stranger.personId)).status, 404);
+
+  await second.addInitScript(({ title, source }) => {
+    const inspect = () => {
+      if (document.body?.textContent.includes(title) ||
+          document.getElementById('project-source-code')?.value.includes(source)) window.sourceVisibleAfterSwitch = true;
+    };
+    new MutationObserver(inspect).observe(document, { subtree: true, childList: true, characterData: true });
+    window.addEventListener('pageshow', inspect);
+  }, { title: projectDraft.title, source: initialJs });
+  const privateDocument = await second.goto(realm.base + path);
+  assert.doesNotMatch(await privateDocument.text(), /Study observations|const lessonCount/);
+  await second.locator('.workspace-shell').waitFor();
+  assert.equal(await sourceNav(second).count(), 0);
+  assert.notEqual(await second.evaluate(() => window.sourceVisibleAfterSwitch), true);
+  note('Signing out and changing accounts in the same browser denied the earlier project, with no source flash in the document or editor.');
   result.passed = true;
 } catch (failure) {
   console.error(failure);
