@@ -87,8 +87,12 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       const latest = await client.status(controller.signal);
       if (controller.signal.aborted || currentAccount() !== accountId) return;
       const deviceLessons = role === 'teacher' || role === 'organization' ? null : reviewDeviceLessons(accountId, role);
+      const studyClassrooms = latest.classworkDrafts
+        ? classroomClient({ personId: accountId, workspaceId, role }, () => !controller.signal.aborted, currentAccount)
+        : null;
       const source = deviceLessons && await reconcileDeviceLessons(deviceLessons, (sessionId, signal) =>
-        learningResumeClient({ accountId, workspaceId, sessionId }, currentAccount).read(signal), controller.signal);
+        learningResumeClient({ accountId, workspaceId, sessionId }, currentAccount).read(signal), controller.signal,
+        studyClassrooms ? async (classId, signal) => (await studyClassrooms.detail(classId, null, signal)).classroom : undefined);
       const earlierProjects = latest.projectDrafts ? reviewDeviceProjects(accountId, role, latest.savedProjects) : undefined;
       const projectSource = earlierProjects && latest.savedProjects
         ? await client.reconcileProjects(earlierProjects, controller.signal) : earlierProjects;
@@ -351,9 +355,10 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         const conflict = error?.status === 409;
         if (conflict) setReview(null);
         setRetry(!conflict);
-        setNotice(conflict
-          ? 'The server found a different transfer for this draft. Your device copy is still here.'
-          : 'The transfer was interrupted. Retry to continue. Your device copy is still here.');
+        setNotice(error?.code === 'classroom_transfer_scope_changed'
+          ? 'The classroom match changed. Your device copy is still here.'
+          : conflict ? 'The server found a different transfer for this draft. Your device copy is still here.'
+            : 'The transfer was interrupted. Retry to continue. Your device copy is still here.');
       }
     } finally {
       active.current = null;
@@ -372,7 +377,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   const plan = review?.plan;
   const completedLessons = plan?.lessons.some(lesson => lesson.stage === 'completed');
   const hasLessonBackup = review?.source?.learningBytes && (completedLessons || review.source.blocked ||
-    review.source.backupCount || plan?.lessons.some(lesson => lesson.connected));
+    review.source.backupCount || plan?.lessons.some(lesson => lesson.connected || lesson.classroom));
   const projectCopies = plan?.projects ?? [];
   const hasProjectBackup = Boolean(review?.projectSource &&
     (review.projectSource.artifacts.length || Object.keys(review.projectSource.editors).length));
@@ -504,6 +509,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
           {plan.lessons.map(lesson => <li key={lesson.id} className="break-words">
             <span lang={lesson.locale}>{lesson.title}</span>
             {lesson.stage === 'completed' && <p className="text-sm v-muted">{t('Earlier completed lesson')}</p>}
+            {lesson.classroom && <p className="text-sm v-muted">{review.source.classrooms.get(lesson.classroom.id)}</p>}
           </li>)}
         </ol>}
         {projectCopies.length > 0 && <ul aria-label={t('Build projects')} className="mt-3 space-y-2">

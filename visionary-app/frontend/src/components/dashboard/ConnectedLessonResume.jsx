@@ -15,6 +15,7 @@ import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningS
 import { sample } from '@/lib/authoredExamples';
 import { measureLessonPosition, restoreLessonPosition, sameReadingAnchor } from '@/lib/lessonReadingPosition';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
+import { classroomLink } from '@/services/classroomClient';
 import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
 import { LessonDoubt, LiveLessonTutor, TutorSaveNotice } from '@/components/dashboard/LessonTutor';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
@@ -178,40 +179,53 @@ export default function ConnectedLessonResume({ locale, sessionId, openPractice 
     scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
 }
 
-function CompletedDeviceLesson({ data, locale }) {
-  const { imported, question, resume } = data;
-  const t = (key) => deviceTransferCopy(locale, key);
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const attempts = imported.earlierAttempts ?? [];
-  const selection = resume?.answerDraft?.selection;
+function EarlierLessonAnswers({ earlier, locale, question, selection }) {
+  const attempts = earlier.earlierAttempts ?? [];
   const lastChoice = question && selection !== undefined && !attempts.some(attempt =>
     attempt.question.id === question.checkId && attempt.question.prompt === question.prompt && attempt.selection === selection);
+  if (!attempts.length && !lastChoice) return null;
+  const t = (key) => deviceTransferCopy(locale, key);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  return <section className="mt-5" aria-labelledby="earlier-lesson-answers">
+    <h3 id="earlier-lesson-answers" className="font-medium">{t('Earlier answers')}</h3>
+    <p className="mt-1 v-muted">{t('These choices are saved as private history.')}</p>
+    <ul className="mt-2 divide-y">
+      {attempts.map((attempt, index) => <li key={index} className="py-3 break-words" lang={attempt.locale ?? earlier.locale}>
+        <time className="text-sm v-muted" dateTime={attempt.at}>{date.format(new Date(attempt.at))}</time>
+        <p className="font-medium">{attempt.question.prompt}</p>
+        <p>{attempt.question.options[attempt.selection]}</p>
+      </li>)}
+      {lastChoice && <li className="py-3 break-words" lang={earlier.locale}>
+        <p className="font-medium">{question.prompt}</p>
+        <p>{question.options[selection]}</p>
+      </li>}
+    </ul>
+  </section>;
+}
+
+function EarlierLessonClassroom({ classroom, locale }) {
+  return <ProductAction variant="quiet" to={classroomLink(classroom.id)}>
+    {deviceTransferCopy(locale, 'Open class {name}', { name: classroom.name })}
+  </ProductAction>;
+}
+
+function CompletedDeviceLesson({ data, locale, fresh }) {
+  const { imported, classroom, question, resume } = data;
+  const t = (key) => deviceTransferCopy(locale, key);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   return <ProductPanel aria-labelledby="completed-lesson-title">
     <p className="text-sm v-muted">{t('Earlier completed lesson')}</p>
     <h2 id="completed-lesson-title" className="mt-1 break-words text-2xl font-medium" lang={imported.locale}>{imported.title}</h2>
     <time className="mt-2 block v-muted" dateTime={imported.savedAt}>{date.format(new Date(imported.savedAt))}</time>
     {imported.source && <p className="mt-2 break-words v-muted">{t('Earlier source')} · {imported.source.provider}</p>}
     {imported.explanation && <p className="mt-4 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>}
-    {(attempts.length > 0 || lastChoice) && <section className="mt-5" aria-labelledby="completed-lesson-answers">
-      <h3 id="completed-lesson-answers" className="font-medium">{t('Earlier answers')}</h3>
-      <p className="mt-1 v-muted">{t('These choices are saved as private history.')}</p>
-      <ul className="mt-2 divide-y">
-        {attempts.map((attempt, index) => <li key={index} className="py-3 break-words" lang={attempt.locale ?? imported.locale}>
-          <time className="text-sm v-muted" dateTime={attempt.at}>{date.format(new Date(attempt.at))}</time>
-          <p className="font-medium">{attempt.question.prompt}</p>
-          <p>{attempt.question.options[attempt.selection]}</p>
-        </li>)}
-        {lastChoice && <li className="py-3 break-words" lang={imported.locale}>
-          <p className="font-medium">{question.prompt}</p>
-          <p>{question.options[selection]}</p>
-        </li>}
-      </ul>
-    </section>}
+    <EarlierLessonAnswers earlier={imported} locale={locale} question={question} selection={resume?.answerDraft?.selection} />
     <div className="mt-4 flex flex-wrap gap-2">
       <ProductAction to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>
       {imported.originalSessionId && <ProductAction to={`/dashboard/learn?session=${imported.originalSessionId}`}>
         {t('Open linked lesson')}
       </ProductAction>}
+      {fresh && classroom && <EarlierLessonClassroom classroom={classroom} locale={locale} />}
     </div>
   </ProductPanel>;
 }
@@ -407,7 +421,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     </ProductState>
   </ProductPanel>;
 
-  if (data.session.status === 'completed') return <CompletedDeviceLesson data={data} locale={locale} />;
+  if (data.session.status === 'completed') return <CompletedDeviceLesson data={data} locale={locale} fresh={state === 'ready'} />;
 
   const { session, question, lastAssessment, imported, attachment } = data;
   const earlier = imported ?? attachment;
@@ -753,7 +767,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
             onChange={patch => { beginEdit(); setRepresentationEdits(previous => ({ ...previous, ...patch })); }} />}
         </div>
       </div>}
+      {earlier?.earlierAttempts && <EarlierLessonAnswers earlier={earlier} locale={locale} />}
       <div data-lesson-anchor="lesson-links" className="mt-3 flex flex-wrap gap-2">
+        {!stale && data.classroom && <EarlierLessonClassroom classroom={data.classroom} locale={locale} />}
         {published && view.id === 'build' && !closed
           ? <ProductAction variant="quiet" to={'/dashboard/build?' + new URLSearchParams({ learning: session.id })}>
             {t('Apply this topic in a project')}<ArrowRight size={16} aria-hidden="true" />

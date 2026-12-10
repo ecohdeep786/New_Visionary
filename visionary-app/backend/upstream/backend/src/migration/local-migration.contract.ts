@@ -143,11 +143,13 @@ function migrationLessonQuestion(input: unknown) {
 
 export function migrationUnit(input: unknown) {
   const value = fields(input, ['id', 'conceptId', 'title', 'stage', 'locale', 'updatedAt', 'practiceRound'],
-    ['explanation', 'source', 'question', 'selection', 'representation', 'earlierAttempts', 'connected']);
+    ['explanation', 'source', 'question', 'selection', 'representation', 'earlierAttempts', 'connected', 'classroom']);
   const stage = enumValue(value.stage, stages);
   const source = value.source === undefined ? undefined : fields(value.source, ['provider', 'sourceId', 'version']);
   const link = value.connected === undefined ? undefined : fields(value.connected, ['sessionId', 'teachingRevision']);
-  if (link && !source) throw invalid();
+  const classSource = value.classroom === undefined ? undefined : fields(value.classroom, ['id', 'subject']);
+  if ((link || classSource) && !source) throw invalid();
+  const classroom = classSource && { id: classroomId(classSource.id), subject: text(classSource.subject, 100) };
   const connected = link && { sessionId: id(link.sessionId, learningId),
     teachingRevision: integer(link.teachingRevision, 0, Number.MAX_SAFE_INTEGER - 1) };
   const savedQuestion = value.question === undefined ? undefined : migrationLessonQuestion(value.question);
@@ -155,7 +157,8 @@ export function migrationUnit(input: unknown) {
   const selection = savedQuestion && value.selection !== undefined ? integer(value.selection, 0, savedQuestion.options.length - 1) : undefined;
   const representation = lessonRepresentation(value.representation);
   const attempts = value.earlierAttempts;
-  if (attempts !== undefined && (stage !== 'completed' || !Array.isArray(attempts) || !attempts.length || attempts.length > 100)) throw invalid();
+  if (attempts !== undefined && (stage !== 'completed' && !classroom ||
+      !Array.isArray(attempts) || !attempts.length || attempts.length > 100)) throw invalid();
   const earlierAttempts = (attempts as unknown[] | undefined)?.map(input => {
     const row = fields(input, ['kind', 'at', 'question', 'selection'], ['locale']);
     const question = migrationLessonQuestion(row.question);
@@ -169,8 +172,9 @@ export function migrationUnit(input: unknown) {
     ...(value.explanation === undefined ? {} : { explanation: text(value.explanation, 1800) }),
     ...(source === undefined ? {} : { source: { provider: text(source.provider, 160), sourceId: text(source.sourceId, 256), version: text(source.version, 160) } }),
     ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
-    ...(representation ? { representation } : {}), ...(earlierAttempts && { earlierAttempts }), ...(connected && { connected }) };
-  if ((stage === 'completed' || connected) && Buffer.byteLength(JSON.stringify([unit]), 'utf8') > 16_000) throw invalid();
+    ...(representation ? { representation } : {}), ...(earlierAttempts && { earlierAttempts }),
+    ...(connected && { connected }), ...(classroom && { classroom }) };
+  if ((stage === 'completed' || connected || classroom) && Buffer.byteLength(JSON.stringify([unit]), 'utf8') > 16_000) throw invalid();
   return unit;
 }
 
@@ -419,6 +423,7 @@ export function migrationCommit(input: unknown) {
 }
 
 export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
+export type DeviceLessonClassroom = NonNullable<LegacyLearningUnit['classroom']>;
 export type LegacyProjectDraft = {
   id: string;
   artifactId: string;

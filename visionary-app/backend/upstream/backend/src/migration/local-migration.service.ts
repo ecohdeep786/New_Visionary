@@ -463,10 +463,11 @@ export class LocalMigrationService {
     const mentorTransfer = kind === 'mentorRecords';
     const curriculumTransfer = kind === 'curriculumDrafts';
     const mentorClasses = request.kind === 'mentorRecords' ? mentorClassroomIds(request.history) : [];
+    const lessonClassrooms = request.kind === 'learningUnits' ? request.units.flatMap(unit => unit.classroom ? [unit.classroom] : []) : [];
     const promotions = request.kind === 'stageRecords' ? stagePromotionReferences(request.stages) : [];
     if (mentorTransfer && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
     if (curriculumTransfer && !supportsCurriculumDrafts(role)) throw new NotFoundException('Earlier curriculum drafts are unavailable.');
-    if (mentorClasses.length) this.requireClasswork(classworkEligible);
+    if (mentorClasses.length || lessonClassrooms.length) this.requireClasswork(classworkEligible);
     if (promotions.length) this.requireClasswork(role === 'student' && classworkEligible);
     if (stageTransfer && !learnerStage(role)) throw new NotFoundException('Learning-stage transfer is unavailable.');
     if (planTransfer && !this.planTransferAvailable(role)) throw new NotFoundException('Daily plan transfer is unavailable.');
@@ -490,7 +491,7 @@ export class LocalMigrationService {
       const confirmed = manifest(row)[batchIndex];
       if (row.workspaceId !== targetWorkspaceId || row.sourceWorkspaceId !== sourceWorkspaceId) throw new ForbiddenException('Use the workspace approved for this transfer.');
       if (!confirmed || (confirmed.kind ?? lessonKind) !== kind || confirmed.count !== records.length || confirmed.digest !== migrationDigest(records)) throw changed();
-      if (!row.completedAt) await lockDeviceClassrooms(tx, owner, mentorClasses, promotions);
+      if (!row.completedAt) await lockDeviceClassrooms(tx, owner, mentorClasses, promotions, lessonClassrooms);
       const prior = await tx.localMigrationBatch.findUnique({ where: { migrationId_batchIndex: keys } });
       if (prior) {
         if (prior.commandId !== commandId) throw changed();
@@ -591,7 +592,7 @@ export class LocalMigrationService {
       await this.workspaces.withOwner(uid, targetWorkspaceId, async () => {
         // Firestore owns the lesson. The stable object ID and content digest
         // let a retry recover a write between the two SQL transactions.
-        await this.learning.importDeviceLessons(uid, targetWorkspaceId, lessons);
+        if (!admission.completed) await this.learning.importDeviceLessons(uid, targetWorkspaceId, lessons);
         await this.learning.verifyDeviceLessons(uid, targetWorkspaceId, lessons);
       });
     }
@@ -600,6 +601,7 @@ export class LocalMigrationService {
       const { row } = await this.find(tx, uid, role, migrationId, sourceDigest);
       const prior = await tx.localMigrationBatch.findUnique({ where: { migrationId_batchIndex: keys } });
       if (!prior || prior.commandId !== commandId) throw changed();
+      if (!row.completedAt) await lockDeviceClassrooms(tx, owner, [], [], lessonClassrooms);
       if (prior.appliedAt) return true;
       await tx.localMigrationBatch.update({ where: { migrationId_batchIndex: keys }, data: { appliedAt: new Date() }, select: { appliedAt: true } });
       await this.audit(tx, row, 'device_transfer.batch_applied');
@@ -646,8 +648,8 @@ export class LocalMigrationService {
     if (stageRecords.length && !learnerStage(role)) throw new NotFoundException('Learning-stage transfer is unavailable.');
     if (curriculumDrafts.length && !supportsCurriculumDrafts(role)) throw new NotFoundException('Earlier curriculum drafts are unavailable.');
     if (planDeferrals.length && !this.planTransferAvailable(role)) throw new NotFoundException('Daily plan transfer is unavailable.');
-    if (lessons.length) await this.workspaces.withOwner(uid, owner.workspaceId, () =>
-      this.learning.verifyDeviceLessons(uid, owner.workspaceId, lessons.map(item => ({ id: item.objectId, fingerprint: item.fingerprint }))));
+    const lessonClassrooms = lessons.length ? await this.workspaces.withOwner(uid, owner.workspaceId, () =>
+      this.learning.verifyDeviceLessons(uid, owner.workspaceId, lessons.map(item => ({ id: item.objectId, fingerprint: item.fingerprint })))) : [];
     if (projects.length) await this.projects.readback(owner,
       projects.map(item => ({ id: item.objectId, fingerprint: item.fingerprint })), Boolean(candidate.row.completedAt));
     const result = await this.transaction(uid, async tx => {
@@ -657,12 +659,13 @@ export class LocalMigrationService {
       await verifyCurriculumDrafts(tx, owner, curriculumDrafts);
       const classIds = row.completedAt ? [] : mentorClassroomIds(history.map(item => item.record));
       const promotions = row.completedAt ? [] : stagePromotionReferences(stages.map(item => item.original));
-      if (classIds.length) this.requireClasswork(classworkEligible);
+      const classes = row.completedAt ? [] : lessonClassrooms;
+      if (classIds.length || classes.length) this.requireClasswork(classworkEligible);
       if (promotions.length) this.requireClasswork(role === 'student' && classworkEligible);
-      const hosts = await requireDeviceClassrooms(tx, owner, classIds, promotions);
-      // Take all learner and host locks in the Classroom order before validating any class-linked transfer.
+      const hosts = await requireDeviceClassrooms(tx, owner, classIds, promotions, classes);
+      // Hold the same learner and Classroom host locks used to change enrollment.
       await verifyDeviceClassworkBatch(tx, owner, classwork, Boolean(row.completedAt), hosts);
-      await requireDeviceClassrooms(tx, owner, classIds, promotions);
+      await requireDeviceClassrooms(tx, owner, classIds, promotions, classes);
       await verifyDeviceReviewBatch(tx, owner, reviews);
       await confirmedPlanDeferrals(tx, owner, planDeferrals);
       if (!row.completedAt) await confirmMentorRecords(tx, owner, mentorRecords);

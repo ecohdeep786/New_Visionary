@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { classroomProfileRole } from '../classroom/classroom-contract';
+import { ClassroomDatabase } from '../classroom/classroom-database';
+import { confirmedLessonClassroom } from '../migration/device-classroom-scope';
 import { observeContinuityRequest } from '../platform/product-request-reference';
 import { assessTeachingCheckCommand, learningId } from './learning.contract';
 import { learningCheckpoint, resumeWorkspaceId } from './learning-resume.contract';
@@ -12,7 +15,7 @@ import { LearningWorkspaceAccess } from './learning-workspace-access';
 @Controller('account/learning/sessions/:sessionId/resume')
 export class LearningResumeController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly learning: LearningService,
-    private readonly workspaces: LearningWorkspaceAccess) {
+    private readonly workspaces: LearningWorkspaceAccess, private readonly classrooms: ClassroomDatabase) {
     super(accounts, config);
   }
 
@@ -35,7 +38,10 @@ export class LearningResumeController extends ProductRequestAuthority {
     const workspaceId = this.reference(sessionId, query.workspaceId);
     const { uid } = await this.commandAccount(req, false);
     observeContinuityRequest(req, 'resume');
-    return this.scoped(uid, workspaceId, false, () => this.learning.readResume(uid, workspaceId, sessionId));
+    return this.scoped(uid, workspaceId, false, () => this.learning.readResume(uid, workspaceId, sessionId, async (reference, fingerprint) => {
+      if (this.config.get('DATA_CLASSROOM_ENABLED') !== 'true' || classroomProfileRole(await this.service.me(uid)) !== 'learner') return null;
+      return this.classrooms.transaction(tx => confirmedLessonClassroom(tx, { uid, workspaceId }, sessionId, reference, fingerprint));
+    }));
   }
 
   @Post('checkpoints')

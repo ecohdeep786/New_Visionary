@@ -12,7 +12,7 @@ import { changePractice, examplePractice, practiceOrder, practiceQuestion, pract
 import { PracticeIntelligence, type PracticeModelInput, type PracticeOperation } from './practice-guidance';
 import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } from './published-practice';
 import { modelProfile } from '../guide/model-profile';
-import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
+import { migrationDigest, migrationUnit, type DeviceLessonClassroom, type LegacyLearningUnit } from '../migration/local-migration.contract';
 import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson, type readPublishedChapter, type readPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
@@ -451,7 +451,7 @@ export class LearningService {
   }
 
   async verifyDeviceLessons(uid: string, workspaceId: string, entries: { id: string; fingerprint: string }[]) {
-    if (!entries.length) return;
+    if (!entries.length) return [];
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
@@ -460,13 +460,15 @@ export class LearningService {
         return [ref, ref.collection('resume').doc('current')];
       });
       const snapshots = await db.getAll(...refs);
-      for (const [index, entry] of entries.entries()) {
+      return entries.flatMap((entry, index) => {
         const data = snapshots[index * 2].data(), position = snapshots[index * 2 + 1].data();
         const restored = this.resumeView(data, uid, workspaceId, entry.id, position);
-        if (!restored.resume || (restored.imported ?? restored.attachment)?.fingerprint !== entry.fingerprint) {
+        const copy = data?.importedLesson ? this.importedSnapshot(data) : this.attachedSnapshot(data);
+        if (!restored.resume || copy.fingerprint !== entry.fingerprint) {
           throw new ServiceUnavailableException('Your imported lesson could not be read back.');
         }
-      }
+        return copy.unit.classroom ? [copy.unit.classroom] : [];
+      });
     });
   }
 
@@ -538,6 +540,7 @@ export class LearningService {
       ...(attachment ? { attachment: { fingerprint: attachment.fingerprint, title: attachment.unit.title,
         locale: attachment.unit.locale, savedAt: attachment.unit.updatedAt,
         ...(attachment.unit.explanation && { explanation: attachment.unit.explanation }),
+        ...(attachment.unit.earlierAttempts && { earlierAttempts: attachment.unit.earlierAttempts }),
         ...(attachment.unit.stage === 'practice' && attachment.unit.question &&
           { practiceDraft: { question: attachment.unit.question, ...(attachment.unit.selection !== undefined &&
             { selection: attachment.unit.selection }) } }) } } : {}),
@@ -596,11 +599,12 @@ export class LearningService {
     });
   }
 
-  async readResume(uid: string, workspaceId: string, sessionId: string) {
+  async readResume(uid: string, workspaceId: string, sessionId: string,
+    confirmClassroom?: (classroom: DeviceLessonClassroom, fingerprint: string) => Promise<{ id: string; name: string } | null>) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
-      const response = await db.runTransaction(async tx => {
+      const { response, classroomSource } = await db.runTransaction(async tx => {
         const ref = sessions.doc(sessionId);
         const [session, position] = await Promise.all([
           tx.get(ref),
@@ -613,8 +617,10 @@ export class LearningService {
         const view = { ...this.resumeView(data, uid, workspaceId, sessionId, position.data(), material),
           ...(material && savedTutor && { tutor: readTutorState(savedTutor, material.pin.digest) }),
           ...(material && { publishedLesson: displayPublishedLesson(material) }) };
+        const classroomSource = confirmClassroom && (data.importedLesson?.unit?.classroom ? this.importedSnapshot(data)
+          : data.attachedDeviceLesson?.unit?.classroom ? this.attachedSnapshot(data) : null);
         const id = data.loop.lastReceiptId;
-        if (view.session.status !== 'active' || view.session.phase === 'check' || !id) return view;
+        if (view.session.status !== 'active' || view.session.phase === 'check' || !id) return { response: view, classroomSource };
         if (!learningId.test(id)) throw new ServiceUnavailableException('The check result could not be confirmed.');
         const result = (await tx.get(ref.collection('assessments').doc(id))).data();
         if (result?.receiptId !== id || result.uid !== uid || result.sessionId !== sessionId ||
@@ -623,11 +629,12 @@ export class LearningService {
           throw new ServiceUnavailableException('The check result could not be confirmed.');
         }
         const feedback = material?.study?.checks.find(item => item.id === result.checkId)?.feedback;
-        return { ...view, lastAssessment: { id: id as string, checkId: result.checkId as string, passed: result.passed as boolean,
-          ...(feedback && { feedback }) } };
+        return { response: { ...view, lastAssessment: { id: id as string, checkId: result.checkId as string, passed: result.passed as boolean,
+          ...(feedback && { feedback }) } }, classroomSource };
       }, { readOnly: true });
+      const classroom = classroomSource?.unit.classroom && await confirmClassroom?.(classroomSource.unit.classroom, classroomSource.fingerprint);
       this.logger.log('continuity.resume.read');
-      return response;
+      return { ...response, ...(classroom && { classroom }) };
     });
   }
 

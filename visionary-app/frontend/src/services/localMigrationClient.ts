@@ -195,6 +195,9 @@ type ReadLesson = (id: string, signal?: AbortSignal) => Promise<{
 }>;
 
 type DeviceLesson = DeviceLessonReview['rows'][number];
+type ReadLessonClassroom = (classId: string, signal: AbortSignal) => Promise<{ classId: string; subject: string; name: string }>;
+const transferReadDenied = (error: unknown) =>
+ Boolean(error && typeof error === 'object' && 'status' in error && [403, 404, 409].includes(Number(error.status)));
 
 async function matchesLinkedLesson(lesson: DeviceLesson, read: ReadLesson, signal: AbortSignal) {
  const { connected, source } = lesson;
@@ -214,20 +217,39 @@ async function matchesLinkedLesson(lesson: DeviceLesson, read: ReadLesson, signa
    return session.phase === 'check' && question?.checkId === lesson.question?.id && question?.prompt === lesson.question?.prompt &&
      Boolean(question && lesson.question && JSON.stringify(question.options) === JSON.stringify(lesson.question.options));
  } catch (error) {
-   if (error && typeof error === 'object' && 'status' in error && [403, 404, 409].includes(Number(error.status))) return false;
+   if (transferReadDenied(error)) return false;
    throw error;
  }
 }
 
-export async function reconcileDeviceLessons(source: DeviceLessonReview, read: ReadLesson, signal: AbortSignal): Promise<DeviceLessonReview> {
+export async function reconcileDeviceLessons(source: DeviceLessonReview, read: ReadLesson, signal: AbortSignal,
+ readClassroom?: ReadLessonClassroom) {
  const rows: DeviceLesson[] = [];
+ const classrooms = new Map<string, string>();
+ const classroomReads = new Map<string, Promise<Awaited<ReturnType<ReadLessonClassroom>> | null>>();
+
+ async function review(lesson: DeviceLesson) {
+   if (lesson.classroom) {
+     if (!readClassroom) return null;
+     const { id, subject } = lesson.classroom;
+     const pending = classroomReads.get(id) ?? readClassroom(id, signal).catch(error => {
+       if (transferReadDenied(error)) return null;
+       throw error;
+     });
+     classroomReads.set(id, pending);
+     const current = await pending;
+     if (current?.classId !== id || current.subject !== subject) return null;
+     classrooms.set(id, current.name);
+   }
+   return !lesson.connected || await matchesLinkedLesson(lesson, read, signal) ? lesson : null;
+ }
+
  for (let start = 0; start < source.rows.length; start += 5) {
-   const checked = await Promise.all(source.rows.slice(start, start + 5).map(async lesson =>
-     !lesson.connected || await matchesLinkedLesson(lesson, read, signal) ? lesson : null));
+   const checked = await Promise.all(source.rows.slice(start, start + 5).map(review));
    signal.throwIfAborted();
    for (const lesson of checked) if (lesson) rows.push(lesson);
  }
- return { ...source, rows, blocked: source.blocked + source.rows.length - rows.length };
+ return { ...source, rows, classrooms, blocked: source.blocked + source.rows.length - rows.length };
 }
 type ProjectDocument = { title: string; body: string; milestones: boolean[]; status: string };
 type ProjectVersion = { revisionNo: number; payload: (ProjectDocument & { deviceTextOnly?: never; deviceSavedAt?: string }) |

@@ -165,6 +165,8 @@ const entries = [
   ['Earlier completed lesson', 'पहले पूरा किया गया पाठ', 'আগে সম্পন্ন করা পাঠ'],
   ['Earlier source', 'पहले का स्रोत', 'আগের উৎস'],
   ['Open linked lesson', 'जुड़ा हुआ पाठ खोलें', 'সংযুক্ত পাঠ খুলুন'],
+  ['Open class {name}', '{name} कक्षा खोलें', '{name} শ্রেণি খুলুন'],
+  ['The classroom match changed. Your device copy is still here.', 'कक्षा का मिलान बदल गया है। पुरानी कॉपी अब भी इस डिवाइस पर है।', 'শ্রেণির মিল বদলেছে। আগের কপিটি এখনও এই ডিভাইসে আছে।'],
   ['Restored lesson draft', 'वापस पाया गया पाठ ड्राफ़्ट', 'ফিরিয়ে আনা পাঠের খসড়া'],
   ['Earlier practice draft', 'अभ्यास का पुराना ड्राफ़्ट', 'আগের অনুশীলনের খসড়া'],
   ['Earlier answers', 'पहले दिए गए उत्तर', 'আগের উত্তর'],

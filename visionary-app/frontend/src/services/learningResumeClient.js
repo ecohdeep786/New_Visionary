@@ -93,8 +93,15 @@ function validEarlierQuestion(question) {
     question.options.every(option => boundedText(option, 240));
 }
 
+function validEarlierAttempts(attempts) {
+  return Array.isArray(attempts) && attempts.length > 0 && attempts.length <= 100 && attempts.every(attempt =>
+    ['check', 'practice'].includes(attempt?.kind) && Number.isFinite(Date.parse(attempt.at)) &&
+    (attempt.locale === undefined || ['en', 'hi', 'bn'].includes(attempt.locale)) &&
+    validEarlierQuestion(attempt.question) && integer(attempt.selection, 0, attempt.question.options.length - 1));
+}
+
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
-  const { session, resume, effectiveStep, question, lastAssessment, imported, attachment } = value || {};
+  const { session, resume, effectiveStep, question, lastAssessment, imported, attachment, classroom } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
       session.sessionId !== sessionId || !['active', 'cancelled', 'completed'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
@@ -117,12 +124,10 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       !Number.isFinite(Date.parse(imported.savedAt)) || (imported.explanation !== undefined && !boundedText(imported.explanation, 1800)) ||
       (imported.source !== undefined && (!boundedText(imported.source?.provider, 160) || !boundedText(imported.source?.sourceId, 256) ||
         !boundedText(imported.source?.version, 160))))) throw unconfirmed();
-  if (imported?.earlierAttempts !== undefined &&
-      (session.status !== 'completed' || !Array.isArray(imported.earlierAttempts) || !imported.earlierAttempts.length ||
-        imported.earlierAttempts.length > 100 || !imported.earlierAttempts.every(attempt =>
-          ['check', 'practice'].includes(attempt?.kind) && Number.isFinite(Date.parse(attempt.at)) &&
-          (attempt.locale === undefined || ['en', 'hi', 'bn'].includes(attempt.locale)) &&
-          validEarlierQuestion(attempt.question) && integer(attempt.selection, 0, attempt.question.options.length - 1)))) throw unconfirmed();
+  const earlierAttempts = (imported ?? attachment)?.earlierAttempts;
+  if (earlierAttempts !== undefined && !validEarlierAttempts(earlierAttempts)) throw unconfirmed();
+  if (classroom !== undefined && (!(imported || attachment) || typeof classroom?.id !== 'string' ||
+      !sessionReference.test(classroom.id) || !boundedText(classroom.name, 100))) throw unconfirmed();
   if (imported?.originalSessionId !== undefined && (session.status !== 'completed' ||
       typeof imported.originalSessionId !== 'string' || !sessionReference.test(imported.originalSessionId) ||
       imported.originalSessionId === sessionId)) throw unconfirmed();
@@ -188,7 +193,8 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       ...(imported.earlierAttempts && { earlierAttempts: imported.earlierAttempts }) } } : {}),
     ...(attachment ? { attachment: { fingerprint: attachment.fingerprint, title: attachment.title,
       locale: attachment.locale, savedAt: attachment.savedAt, ...(attachment.explanation && { explanation: attachment.explanation }),
-      ...(practiceDraft && { practiceDraft }) } } : {}),
+      ...(practiceDraft && { practiceDraft }), ...(attachment.earlierAttempts && { earlierAttempts: attachment.earlierAttempts }) } } : {}),
+    ...(classroom && { classroom: { id: classroom.id, name: classroom.name } }),
     ...(practice ? { practice: { ...practice, ...(review && { review }) } } : {}),
     ...(publishedLesson ? { publishedLesson } : {}),
     ...(tutor ? { tutor } : {}),

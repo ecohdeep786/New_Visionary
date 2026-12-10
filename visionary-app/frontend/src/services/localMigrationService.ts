@@ -66,15 +66,18 @@ function reviewLesson(value: unknown) {
      explanation !== undefined && !boundedText(explanation, 1800)) return null;
  const historical = stage === 'completed';
  // A pending teaching command belongs to the earlier feature. It cannot be replayed from a transfer.
- if (value.pending || value.classId || value.durableStart || value.durablePresent || value.durableAssess || value.durableCancel) return null;
+ if (value.pending || value.durableStart || value.durablePresent || value.durableAssess || value.durableCancel) return null;
+ const classId = value.classId;
+ if (classId !== undefined && (typeof classId !== 'string' || !tabId.test(classId))) return null;
  const durableId = value.durableSessionId;
  if (durableId !== undefined && (typeof durableId !== 'string' || !tabId.test(durableId) ||
      !boundedInteger(value.durableRevision, 0, Number.MAX_SAFE_INTEGER - 1))) return null;
  const connected = typeof durableId === 'string' ? { sessionId: durableId, teachingRevision: value.durableRevision as number } : undefined;
  if (!connected && Object.keys(value).some(key => key.startsWith('durable'))) return null;
- if (!historical && !connected && (value.answer || value.checkPassed || value.practicePassed || value.response || value.artifactId ||
+ if (!historical && !connected && !classId && (value.answer || value.checkPassed || value.practicePassed || value.response || value.artifactId ||
      value.conversationId || value.attempts !== undefined && (!Array.isArray(value.attempts) || value.attempts.length > 0))) return null;
- const earlierAttempts = historical ? reviewEarlierLessonAttempts(value.attempts) : [];
+ if (!historical && classId && object(value.response) && value.response.status === 'blocked') return null;
+ const earlierAttempts = historical || classId ? reviewEarlierLessonAttempts(value.attempts) : [];
  if (!earlierAttempts) return null;
  const question = value.question;
  const savedQuestion = question === undefined ? null : reviewLessonQuestion(question);
@@ -95,14 +98,18 @@ function reviewLesson(value: unknown) {
  if (context !== undefined && (!object(provenance) || !boundedText(provenance.provider, 160) || !boundedText(provenance.sourceId, 256) ||
      !boundedText(provenance.version, 160))) return null;
  const source = object(provenance) ? { provider: provenance.provider as string, sourceId: provenance.sourceId as string, version: provenance.version as string } : undefined;
+ const selectionContext = object(context) ? context.selection : undefined;
+ const subject = object(selectionContext) ? selectionContext.subject : undefined;
+ if (classId && (!source || !boundedText(subject, 100))) return null;
+ const classroom = typeof classId === 'string' && typeof subject === 'string' ? { id: classId, subject } : undefined;
  if (connected && (!source || !historical && (value.durableCancelled === true ||
      stage === 'check' && savedQuestion?.id !== value.durableCheckId))) return null;
  const record = { id, conceptId, title, stage, locale, updatedAt, practiceRound,
    ...(explanation === undefined ? {} : { explanation }), ...(source ? { source } : {}),
    ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
    ...(representation ? { representation } : {}), ...(earlierAttempts.length ? { earlierAttempts } : {}),
-   ...(connected ? { connected } : {}) };
- return (historical || connected) && documentEncoder.encode(JSON.stringify([record])).length > 16_000 ? null : record;
+   ...(connected ? { connected } : {}), ...(classroom ? { classroom } : {}) };
+ return (historical || connected || classroom) && documentEncoder.encode(JSON.stringify([record])).length > 16_000 ? null : record;
 }
 
 function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher' | 'organization', kind: DeviceCopyKind, email?: string) {
@@ -573,7 +580,7 @@ export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transfe
    const historical = new Set(review.rows.filter(row => row.stage === 'completed' && confirmed.has(row.id)).map(row => row.id));
    const backups = space.units.filter((row: { id?: string } | null) => historical.has(row?.id || ''));
    if (backups.length) space.earlierCompletedLessons = [...(space.earlierCompletedLessons ?? []), ...backups];
-   const attached = new Set(review.rows.filter(row => row.connected && row.stage !== 'completed' && confirmed.has(row.id)).map(row => row.id));
+   const attached = new Set(review.rows.filter(row => (row.connected || row.classroom) && row.stage !== 'completed' && confirmed.has(row.id)).map(row => row.id));
    const earlier = space.units.filter((row: { id?: string } | null) => attached.has(row?.id || ''));
    if (earlier.length) space.earlierConnectedLessons = [...(space.earlierConnectedLessons ?? []), ...earlier];
    space.units = space.units.filter((row: { id?: string } | null) => !confirmed.has(row?.id || ''));

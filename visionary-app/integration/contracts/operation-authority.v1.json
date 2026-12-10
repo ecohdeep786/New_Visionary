@@ -4562,7 +4562,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sha256Lf": "4ec674fd09ce481760df0567e8a6fe9538baf2a003d549e945f8a49528458e62"
+      "sha256Lf": "239669b1046f8228d20971008f4bb5e5edfc59ee234b9b99d11d189e319516c5"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
@@ -4786,11 +4786,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "9b58ca8efd24b36fa38235c405512c25fee01db486b6bae63dbb12907b34e575"
+      "sha256Lf": "0c3847cdbc26393119992da6b4844b5323c40d603df7dacfc2130f03c47b15bb"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "6e01febd568e51273c5d24f3c1ef2a66e19d7f521bcb619baf52e773447264f0"
+      "sha256Lf": "b57ca0d7bec3837725c18a16e9cd1719f663222a4df439e75cd7e02a5bf95949"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -4834,7 +4834,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classroom-scope.ts",
-      "sha256Lf": "3b1b3c7d52480f601180d352b8f48db6595969996a316bff0b5302906eb8eafb"
+      "sha256Lf": "f53d3ac60616af331853906b3c2b187dcff3f9f8406f4f65b22f218dcb50b591"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -5142,7 +5142,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "2b7dd6def251e9dfe45ee8d64a3f7c6588f8b7a8b88d5da33a53ee057a8f1274"
+      "sha256Lf": "6de2576159d38093ee7510922e77e4d16d1f9b4e126afc4269b7c737f829cd28"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
