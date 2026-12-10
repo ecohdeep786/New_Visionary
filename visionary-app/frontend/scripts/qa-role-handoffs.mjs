@@ -93,12 +93,29 @@ const workPath = (actor, path) => '/api/workspaces/' + actor.workspaceId + path;
 const read = (actor, path, status) => request(actor.page, actor.uid, workPath(actor, path), undefined, status);
 const command = (actor, path, input, versioned = true) => request(actor.page, actor.uid, workPath(actor, path),
   { ...(versioned ? { version: 1 } : {}), commandId: randomUUID(), ...input });
-async function serverMarkup(page, path) {
+async function serverMarkup(page, path, expected) {
   const response = await page.request.get('http://127.0.0.1:' + apiPort + path);
   assert.equal(response.status(), 200);
   assert.equal(response.headers()['x-visionary-revision'], commit);
   assert.match(response.headers()['cache-control'], /no-store/);
-  return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const body = await response.text();
+  const markup = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  if (expected && !expected.test(markup)) {
+    const embedded = /<script type="application\/json" id="visionary-server-state">([\s\S]*?)<\/script>/.exec(body);
+    const state = embedded ? JSON.parse(embedded[1]) : {};
+    const active = state.workspace?.workspaces?.find(row => row.id === state.workspace?.activeId);
+    const failure = {
+      path,
+      requestReference: response.headers()['x-request-id'],
+      workspaceStatus: state.workspace?.status,
+      workspaceError: state.workspace?.error || undefined,
+      personalWorkspace: active?.isPersonal,
+      queries: state.queries?.map(row => ({ kind: row.key[2], readStatus: row.error?.status ?? 200, status: row.data?.status })),
+    };
+    (proof.ssrFailures ??= []).push(failure);
+    assert.fail('Expected ' + expected + ' in the server document. ' + JSON.stringify(failure));
+  }
+  return markup;
 }
 
 async function goOfflineWithDraft(page, field, value) {
@@ -756,7 +773,7 @@ async function verifyMembershipRevocation({ admin, professional, returningProfes
   assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
   await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
   assert.equal((await liveIdentity(returningProfessional)).workspaceId, professional.workspaceId);
-  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
+  await serverMarkup(returningProfessional, '/dashboard/learn', /Software Engineering/);
 
   const operation = 'workspace.membership.revoked';
   const audit = (await read(admin, '/organization/audit?period=7&source=membership')).entries;
@@ -1548,7 +1565,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     returningProfessional.off('response', observeWorkspace);
   }
   assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
-  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
+  await serverMarkup(returningProfessional, '/dashboard/learn', /Software Engineering/);
   note('The Professional left their active organization. Workspaces confirmed departure after selecting the personal workspace, which kept its own Learn catalogue.');
   const auditSession = await verifyOrganizationAuditAndSnapshot(admin, audiences[0], { cohortId, cohortName, assignmentId });
   await verifyEarlierSeatRequests(admin, professional, auditSession);
