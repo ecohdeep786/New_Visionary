@@ -501,6 +501,8 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   assert.deepEqual((await read(parent, reportPath + '?period=' + first.id)).questions.map(question => question.id), [followUp, initial]);
   await read(outsider, guardian + '/questions/' + followUp, 404);
   await choose(page, first.id, 'practice');
+  await page.waitForURL(url => url.searchParams.get('period') === first.id && url.searchParams.get('question') === followUp);
+  const firstUrl = page.url();
 
   await periodPicker(page).selectOption(second.id);
   await page.waitForURL(url => url.searchParams.get('period') === second.id);
@@ -519,8 +521,57 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   assert.equal(await conversation(returning).getByRole('listitem').count(), 2);
   await page.waitForURL(url => url.searchParams.get('period') === second.id);
   await returning.screenshot({ path: join(workDir, 'parent-report-conversation.png'), animations: 'disabled' });
+  await returning.clock.install();
+  await returning.clock.pauseAt(await returning.evaluate(() => Date.now() + 100));
+  await draft(returning).selectOption('updates');
+  assert.equal(await draft(returning).inputValue(), 'updates');
+  await returning.context().setOffline(true);
+  await returning.clock.resume();
+  await draft(returning).and(returning.locator('select:disabled')).waitFor({ timeout: 8000 });
+  assert.equal(await draft(returning).inputValue(), 'updates');
+  assert.equal(await returning.getByRole('button', { name: 'Ask', exact: true }).isEnabled(), false);
+  assert.equal(await saved(returning).count(), 0);
+  const reportRequest = workPath(parent, reportPath);
+  const matches = url => url.pathname === reportRequest;
+  const failedRead = route => route.fulfill({ status: 503, json: { message: 'Temporary report read failure' } });
+  await returning.route(matches, failedRead);
+  try {
+    await returning.context().setOffline(false);
+    await returning.getByText('Your report could not be checked. Try again before making changes.', { exact: true }).waitFor();
+    assert.equal(await draft(returning).inputValue(), 'updates');
+    assert.equal(await draft(returning).isEnabled(), false);
+  } finally {
+    await returning.unroute(matches, failedRead);
+  }
+  const checkStarted = Promise.withResolvers();
+  const releaseCheck = Promise.withResolvers();
+  await returning.route(matches, async route => {
+    checkStarted.resolve();
+    await releaseCheck.promise;
+    await route.continue();
+  }, { times: 1 });
+  const fresh = returning.waitForResponse(response => matches(new URL(response.url())) && response.status() === 200);
+  const committed = posted(returning, positionPath, body => body.snapshotId === first.id && body.prompt === 'updates');
+  try {
+    await returning.getByRole('button', { name: 'Try again', exact: true }).click();
+    await Promise.race([checkStarted.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No report read on retry.')), 8000))]);
+    assert.equal(await draft(returning).isEnabled(), false);
+    assert.equal(await draft(returning).inputValue(), 'updates');
+    await returning.screenshot({ path: join(workDir, 'parent-report-reconnect.png'), animations: 'disabled' });
+  } finally {
+    releaseCheck.resolve();
+  }
+  const confirmed = await fresh;
+  const requestId = confirmed.headers()['x-request-id'];
+  assert.match(requestId, /^[a-f0-9-]{36}$/);
+  assert.equal((await committed).status(), 200);
+  await saved(returning).waitFor();
+  const restoredReport = await read({ ...parent, page: returning }, reportPath + '?period=' + first.id);
+  assert.equal(restoredReport.position.prompt, 'updates');
+  proof.parentReconnect = { requestId, revision: restoredReport.position.revision, screenshot: 'parent-report-reconnect.png' };
+  note('An unsent Parent question stayed visible through a network loss and a failed reconnect read. A confirmed reread reopened editing and saved the same draft.');
   note('The parent asked two questions on one shared report, saved a third as a draft, and switched periods. A fresh sign-in restored the two pinned answers and the first report’s unsent choice in SSR. The second period retained its own draft. Replaying the send produced one answer and the other account was denied.');
-  return { returning, followUp, route };
+  return { returning, followUp, route, firstUrl };
 }
 
 async function verifyCareerMentoring(professional, outsider) {
@@ -1493,8 +1544,34 @@ try {
   assert.ok(parentHtml.includes('Teacher updates') && parentHtml.includes('Released classroom reviews') && !parentHtml.includes(feedback));
   const shorter = await link(learner, { action: 'capture', linkId, expectedRevision: consent.revision, from: day(-3), to: day(0) });
   const alternate = await read(parent, reportPath + '?period=' + shorter.id);
-  const { returning, followUp, route } = await verifyReportConversation(parent, reviewer, linkId, snapshot.report, alternate.report);
+  const { returning, followUp, route, firstUrl } = await verifyReportConversation(parent, reviewer, linkId, snapshot.report, alternate.report);
+  await Promise.all([parent.page.context().setOffline(true), returning.context().setOffline(true)]);
   await command(learner, '/guardian/links/' + linkId + '/revoke', { expectedRevision: consent.revision }, false);
+  for (const view of [parent.page, returning]) {
+    await view.context().setOffline(false);
+    await view.getByRole('heading', { name: 'No longer shared', exact: true }).waitFor();
+    assert.equal(await view.getByRole('region', { name: 'Report conversation', exact: true }).count(), 0);
+    assert.equal(await view.getByRole('combobox', { name: 'Report question', exact: true }).count(), 0);
+  }
+  const openedEarlier = Promise.withResolvers();
+  const releaseEarlier = Promise.withResolvers();
+  await parent.page.route(url => url.pathname === workPath(parent, reportPath) &&
+    url.searchParams.get('period') === snapshot.report.id, async route => {
+    openedEarlier.resolve();
+    await releaseEarlier.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await parent.page.goBack({ waitUntil: 'domcontentloaded' });
+    await parent.page.waitForURL(firstUrl);
+    await Promise.race([openedEarlier.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No authorized read of the earlier period.')), 8000))]);
+    assert.equal(await parent.page.getByRole('region', { name: 'Report conversation', exact: true }).count(), 0);
+    assert.equal(await parent.page.getByRole('combobox', { name: 'Report question', exact: true }).count(), 0);
+  } finally {
+    releaseEarlier.resolve();
+  }
+  await parent.page.getByRole('heading', { name: 'No longer shared', exact: true }).waitFor();
+  await parent.page.screenshot({ path: join(workDir, 'parent-report-closed.png'), animations: 'disabled' });
   assert.equal((await read(parent, reportPath)).report, null);
   await request(returning, parent.uid, workPath(parent, '/guardian/questions/' + followUp), undefined, 404);
   for (const view of [parent.page, returning]) {
@@ -1502,7 +1579,7 @@ try {
     assert.ok(closed.includes('No longer shared') && !closed.includes('Report conversation') && !closed.includes('Released classroom reviews'));
   }
   await returning.context().close();
-  note('The guardian received one released review in the fixed, consented aggregate. Private responses and feedback stayed with the classroom. Revocation closed both reports and the saved answer from the two signed-in sessions.');
+  note('The guardian received one released review in the fixed, consented aggregate. Revocation closed both open reports on reconnect, blocked the saved answer and kept the earlier period hidden on browser Back until the server reread it.');
 
   const enrollment = (await read(teacher, classPath + '/roster')).items[0];
   await command(teacher, classPath + '/roster/' + enrollment.enrollmentId + '/revoke', {});

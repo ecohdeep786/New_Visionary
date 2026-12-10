@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'react';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { ClassroomWriteContext } from '@/lib/classroomWrites';
+import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
@@ -307,7 +307,7 @@ function submissionDraftKey(view) {
 
 export function ClassroomSubmissionPanel({ view, client, locale, t, reload, onStep }) {
   const { submission, assignment, history, role } = view;
-  const writeStatus = useContext(ClassroomWriteContext);
+  const writeStatus = useContext(WorkspaceWriteContext);
   const [draftView, setDraftView] = useState(view);
   const [draftPending, setDraftPending] = useState(false);
   const originalKey = submissionDraftKey(draftView);
@@ -351,12 +351,12 @@ export function ClassroomSubmissionPanel({ view, client, locale, t, reload, onSt
         <p role="alert">{t('This classwork changed. You can copy your draft before opening the current work.')}</p>
         <ProductAction onClick={() => setDraftPending(false)}>{t('Open current work')}</ProductAction>
       </div>}
-      <ClassroomWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
+      <WorkspaceWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
         {role === 'learner' && editing.draft && <LearnerDraft key={editorKey} view={editing} client={client} t={t}
           reload={reload} onStep={onStep} onPending={setDraftPending} />}
         {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
           reload={reload} onPending={setDraftPending} />}
-      </ClassroomWriteContext.Provider>
+      </WorkspaceWriteContext.Provider>
     </div>
   </section>;
 }

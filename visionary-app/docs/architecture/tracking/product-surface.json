@@ -4758,12 +4758,12 @@
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/onboardingDraft.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/requestReference.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/Onboarding.jsx"
       ],
       "roles": [
@@ -5738,6 +5738,7 @@
         "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -6272,6 +6273,7 @@
         "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -6609,6 +6611,7 @@
         "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -6941,6 +6944,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useProjectPosition.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -7473,6 +7477,7 @@
         "frontend/src/hooks/useGuideView.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useLiveVoice.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -7739,7 +7744,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -7765,6 +7769,7 @@
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceSettingsCopy.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountPlans.jsx",
         "frontend/src/pages/dashboard/Plans.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
@@ -7982,7 +7987,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -8010,6 +8014,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -8480,7 +8485,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -8511,6 +8515,7 @@
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceSettingsCopy.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountPreferences.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/pages/dashboard/Settings.jsx",
@@ -8745,6 +8750,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -8757,7 +8763,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -8785,6 +8790,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountRelationships.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -8818,9 +8824,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountOrganization.jsx:111:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:122:7",
         "frontend/src/components/dashboard/AccountOrganization.jsx:131:15",
@@ -8902,13 +8909,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -9403,7 +9410,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -9429,6 +9435,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/pages/dashboard/Support.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -9604,6 +9611,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -9616,7 +9624,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -9644,6 +9651,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountRelationships.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -9673,9 +9681,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountOrganization.jsx:111:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:122:7",
         "frontend/src/components/dashboard/AccountOrganization.jsx:131:15",
@@ -9757,13 +9766,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -9863,6 +9872,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -9875,7 +9885,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -9903,6 +9912,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountRelationships.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -9932,9 +9942,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountOrganization.jsx:111:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:122:7",
         "frontend/src/components/dashboard/AccountOrganization.jsx:131:15",
@@ -10016,13 +10027,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -10122,6 +10133,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -10134,7 +10146,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -10162,6 +10173,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountRelationships.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -10191,9 +10203,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountOrganization.jsx:111:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:122:7",
         "frontend/src/components/dashboard/AccountOrganization.jsx:131:15",
@@ -10275,13 +10288,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -10581,7 +10594,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -10606,6 +10618,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountCareer.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -11000,7 +11013,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -11028,6 +11040,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -11317,7 +11330,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -11345,6 +11357,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -11810,7 +11823,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -11837,6 +11849,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -12098,7 +12111,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -12125,6 +12137,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -12386,7 +12399,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -12413,6 +12425,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -12674,7 +12687,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -12701,6 +12713,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -12943,6 +12956,7 @@
         "frontend/src/hooks/useAccountUpdatePosition.js",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -12955,7 +12969,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -12981,6 +12994,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -13014,9 +13028,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:37:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:72:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:44",
@@ -13114,13 +13129,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -13213,6 +13228,7 @@
         "frontend/src/hooks/useAccountUpdatePosition.js",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -13225,7 +13241,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -13251,6 +13266,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
@@ -13280,9 +13296,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:37:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:72:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:44",
@@ -13380,13 +13397,13 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
         "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
-        "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
-        "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
-        "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
-        "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
+        "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
@@ -13489,7 +13506,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -13520,6 +13536,7 @@
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceSettingsCopy.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountPreferences.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountDevices.js",
@@ -13772,7 +13789,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectedReadState.js",
@@ -13805,6 +13821,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountCareer.jsx",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
@@ -14156,7 +14173,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectedReadState.js",
@@ -14189,6 +14205,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountCareer.jsx",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
@@ -14540,7 +14557,6 @@
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classTabCopy.js",
         "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classroomWrites.js",
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/cohortCopy.js",
         "frontend/src/lib/connectedReadState.js",
@@ -14573,6 +14589,7 @@
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/AccountCareer.jsx",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
@@ -20556,9 +20573,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:34:7",
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "line": 32,
+      "line": 34,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20597,9 +20614,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:46:27",
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "line": 44,
+      "line": 46,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -20638,22 +20655,62 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:107:9",
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "line": 90,
+      "line": 107,
       "column": 9,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => page.refetch()}"
+          "expression": "{() => reports ? refresh() : page.refetch()}"
         }
       ],
       "calls": [
-        "page.refetch"
+        "page.refetch",
+        "refresh"
       ],
+      "disabled": "disabled={reports && offline}",
+      "declarationSha256": "4c34b82541df08d05a86f517e2f6bb1294a83d49436d3e1ce5f6ccad05afc1da",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:114:35",
+      "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
+      "line": 114,
+      "column": 35,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{refresh}"
+        }
+      ],
+      "calls": [],
       "disabled": null,
-      "declarationSha256": "865b200e1bf4d5d5e002727f5f0a26aac3099bfee96e3e7f95e8e75551ebbaef",
+      "declarationSha256": "160bdc63e3e64c34b4702bac42dfff66088657910b8adea74109793b15989037",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38137,9 +38194,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:151:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:166:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 151,
+      "line": 166,
       "column": 11,
       "tag": "select",
       "events": [
@@ -38151,8 +38208,8 @@
       "calls": [
         "move"
       ],
-      "disabled": null,
-      "declarationSha256": "75644608ba444a2666b64e66e7a470abd66904c50f4946897a3db23155ef3836",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "bad64c60d263613610cf4f3098a8035fcc91d7bd997f1511c91eaa9c44ec515a",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38179,9 +38236,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:156:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:171:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 156,
+      "line": 171,
       "column": 11,
       "tag": "select",
       "events": [
@@ -38193,8 +38250,8 @@
       "calls": [
         "move"
       ],
-      "disabled": null,
-      "declarationSha256": "006a6982c9bfc3f0c8b538a9e8e88aaba88f43748ce800f7c2697d5e2361901d",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "1613c461daca041fac6e0bb98113aa0da6682bdfa76eb0f4a0b5c909c21d2e97",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38221,9 +38278,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:169:36",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:184:36",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 169,
+      "line": 184,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -38235,8 +38292,8 @@
       "calls": [
         "changeView"
       ],
-      "disabled": null,
-      "declarationSha256": "611254adb7f8690a0007ee6247abfcdadf53d8520ba9b80401c97eed0d7baaf6",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "c7bb569d4a8126a96041015c7e59daf5aff6fcbdb22df7650c9e3c8a079dcd3e",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38263,9 +38320,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:184:7",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:199:7",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 184,
+      "line": 199,
       "column": 7,
       "tag": "form",
       "events": [
@@ -38303,9 +38360,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:186:11",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:201:11",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 186,
+      "line": 201,
       "column": 11,
       "tag": "select",
       "events": [
@@ -38317,8 +38374,8 @@
       "calls": [
         "changeView"
       ],
-      "disabled": null,
-      "declarationSha256": "d50a801dc625fed2a14d63caa84ba65d79f5a0b8b8dedeca368ff4d83f0c9e10",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "10b9d9b965b51f046446b4813c2d4d1b0b61daec5da8822b76256444809d582c",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38345,9 +38402,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:196:26",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:211:26",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 196,
+      "line": 211,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -38357,8 +38414,8 @@
         }
       ],
       "calls": [],
-      "disabled": null,
-      "declarationSha256": "069700e366021a6753d8cc4f66539aea8f143a5c66350a3c743705d50eb1b14f",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "f7429cd623e6229fa4b94773dc61d167e5096c438877d04da25bd84ddd09adcd",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -38385,9 +38442,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuardianReports.jsx:203:15",
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:218:15",
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "line": 203,
+      "line": 218,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -38399,8 +38456,8 @@
       "calls": [
         "changeView"
       ],
-      "disabled": null,
-      "declarationSha256": "1803df1c54f2c8faf5f61d30cfad42f7d1cb30983972940fa9ee4ac6685acec9",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "f379ce5122594eaa56dfb0e5abfa1930b69bafafe847b17d761074209fe7313a",
       "routeIds": [
         "/dashboard/connections",
         "/dashboard/child",
@@ -68650,7 +68707,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "sourceSha256": "7c2416187d68f5d7baf690287c1e3fd7d05665201e33d16b4033d4b1f3ed46d8"
+      "sourceSha256": "2676c36deb01c62cc27ed72c638c3351f1e160e1b7c75e37d5114727b4ef4ffc"
     },
     {
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
@@ -68750,7 +68807,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "sourceSha256": "2d982656ffdd49d87381e48eceb7c87bc8c90c7f9bf06e145f051f1f850be382"
+      "sourceSha256": "c5d9dc1ff635b7fbb5449fa5d3d490d7b4d53a7bc94b9134f0b390e21c94f066"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
@@ -68838,7 +68895,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuardianReports.jsx",
-      "sourceSha256": "7377bb78e3d7f86a3d671a936ca03331fd988a50b38704a3cbe64c5ec00a6a33"
+      "sourceSha256": "3f4a19a9a2b1d24e1b9d231aca852f4692b65ca7765ef8dc2322ee7da7fc619c"
     },
     {
       "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
@@ -69490,11 +69547,11 @@
     },
     {
       "file": "frontend/src/hooks/useClassroomCommand.js",
-      "sourceSha256": "53adfd10f219d0949091a1455e25960f175be63adb901dda1e8360ecc6a6f639"
+      "sourceSha256": "16b14a483f5ffb6b52c9241915ff593e6c77e7e22ccd6fdaf05ecb6273b1d2d2"
     },
     {
       "file": "frontend/src/hooks/useClassroomDraft.js",
-      "sourceSha256": "80b7c53d8717c3b5554bd4a810643a4d2d6b4a17f04a7351054ee863d6abd849"
+      "sourceSha256": "e92891917ef68ccad16bd65f2e0d803c0fac239cb14935fc6f6a9b30c472cd4a"
     },
     {
       "file": "frontend/src/hooks/useConnectedLearningOverview.js",
@@ -69522,7 +69579,7 @@
     },
     {
       "file": "frontend/src/hooks/useLearningResume.js",
-      "sourceSha256": "06d92b3eeda621db03af975bdae71e617d8aad3ca4b8ba1735a97a47a45b703f"
+      "sourceSha256": "cfab453d597c091ad437d209c2525f47c1f9cdcc0113cbb595af1d522fe2a8fd"
     },
     {
       "file": "frontend/src/hooks/useLessonTutor.js",
@@ -69539,6 +69596,10 @@
     {
       "file": "frontend/src/hooks/useProjectPosition.js",
       "sourceSha256": "7d68f3882103f9e67f08d3444c6d35c99882f1514888fb224f5f4b286c94f995"
+    },
+    {
+      "file": "frontend/src/hooks/useQueryReconnect.js",
+      "sourceSha256": "89cf1f392b32af63886453a7cb09d315419af77d9f0a31ae4f2203ac2c5fa950"
     },
     {
       "file": "frontend/src/hooks/useSettingsAction.js",
@@ -69619,10 +69680,6 @@
     {
       "file": "frontend/src/lib/classroomCopy.js",
       "sourceSha256": "d361906ce6ebfd46679b3ff8907c7784b68aa44ed340a28c8b55fc19948c2ad0"
-    },
-    {
-      "file": "frontend/src/lib/classroomWrites.js",
-      "sourceSha256": "fd3a5858fa358df64c391c1b5c4e92c7d495233918db5907146f726740430af6"
     },
     {
       "file": "frontend/src/lib/classTabCopy.js",
@@ -69917,6 +69974,10 @@
       "sourceSha256": "ab002dfc4ba93e213c60af424e4e1b1adfc75056b892d32caa0180c464b5fdec"
     },
     {
+      "file": "frontend/src/lib/workspaceWrites.js",
+      "sourceSha256": "8cb5ec67cfb70ec0c2f9c42da31818d411f5a3db1f984333d79601a75c84245f"
+    },
+    {
       "file": "frontend/src/main.jsx",
       "sourceSha256": "535166e6f4b475b1ad1a8d3052ca0d66dde971362690aed4f6e0c5ceb07118f8"
     },
@@ -69938,7 +69999,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "sourceSha256": "0ec2a0da71aea6c320894df4f5d9feb3fe6aab315ec165f0e408e771cd5a5135"
+      "sourceSha256": "29f8a3bd3cb6f59ff9348a45e070dd602b51d19af3c79835f5c37cd20eddda06"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
@@ -70186,7 +70247,7 @@
     },
     {
       "file": "frontend/src/services/guardianClient.js",
-      "sourceSha256": "eb07ac0ea33622f5dff35cfe7a5887b360474e7367e6179d5f5e9668e8ef42f3"
+      "sourceSha256": "ca7c32e3c0a0f21cea95f704c990ca4c4f2576af87baa68de218c85cb9c402a7"
     },
     {
       "file": "frontend/src/services/guideClient.js",
@@ -74533,11 +74594,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 260,
-    "controlDeclarations": 1403,
-    "routeReachableDeclarations": 1350,
+    "controlDeclarations": 1404,
+    "routeReachableDeclarations": 1351,
     "controlFiles": 202,
     "states": {
-      "connected": 1271,
+      "connected": 1272,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56

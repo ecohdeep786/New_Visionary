@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { ClassroomWriteContext, classroomWriteAllowed } from '@/lib/classroomWrites';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 
 const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const unchanged = value => value;
@@ -20,10 +20,10 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   const unsettled = dirty || phase === 'saving' || phase === 'retry';
   const blocker = useBlocker(unsettled);
   const leavePrompt = useRef(null);
-  const writeStatus = useContext(ClassroomWriteContext);
-  const readOnly = !classroomWriteAllowed(writeStatus);
+  const writeStatus = useContext(WorkspaceWriteContext);
+  const readOnly = !workspaceWriteAllowed(writeStatus);
   const edit = useCallback(next => {
-    if (classroomWriteAllowed(writeStatus)) setValue(next);
+    if (workspaceWriteAllowed(writeStatus)) setValue(next);
   }, [writeStatus]);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   }, [unsettled]);
 
   const save = useCallback(async () => {
-    if (!classroomWriteAllowed(writeStatus) || busy.current || (!pending.current && (!dirty || !canSave)) || phase === 'conflict') return;
+    if (!workspaceWriteAllowed(writeStatus) || busy.current || (!pending.current && (!dirty || !canSave)) || phase === 'conflict') return;
     const attempt = pending.current ?? { value: normalize(value), commandId: crypto.randomUUID(), revision: saved.revision };
     pending.current = attempt;
     busy.current = true;
@@ -88,7 +88,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   }, [canSave, dirty, phase, readOnly, save]);
 
   async function resolve(keep) {
-    if (!classroomWriteAllowed(writeStatus) || busy.current) return;
+    if (!workspaceWriteAllowed(writeStatus) || busy.current) return;
     busy.current = true;
     setPhase('saving');
     try {

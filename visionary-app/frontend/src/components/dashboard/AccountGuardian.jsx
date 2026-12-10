@@ -1,13 +1,15 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useCareerAction } from '@/hooks/useCareerAction';
+import { useQueryReconnect } from '@/hooks/useQueryReconnect';
+import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useAuth } from '@/lib/AuthContext';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductAction from '@/components/ui/ProductAction';
-import { guardianClient, guardianKey, guardianRoute, guardianSelection, loadGuardianPage } from '@/services/guardianClient';
+import { guardianAccessLost, guardianClient, guardianKey, guardianRoute, guardianSelection, loadGuardianPage } from '@/services/guardianClient';
 import GuardianConnections, { displayDate } from './GuardianConnections';
 import GuardianReports from './GuardianReports';
 import './guardian-workspace.css';
@@ -64,17 +66,31 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const cache = useQueryClient();
   const action = useCareerAction();
   const client = useMemo(() => guardianClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
+  const reports = mode === 'reports';
   const page = useQuery({ queryKey: guardianKey(personId, workspaceId, mode, selection),
     queryFn: ({ signal }) => loadGuardianPage(client, mode, selection, account, signal),
     placeholderData: previous => {
       const selected = previous?.report;
-      if (mode === 'reports' && selected?.report && selected.link.id === selection.child &&
+      if (reports && selected?.report && selected.link.id === selection.child &&
           selected.report.id === selection.period && (!selection.question || previous.question?.id === selection.question)) return previous;
       return undefined;
     },
-    retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: 'always', refetchInterval: 15000 });
-  const data = page.error ? null : page.data;
+    ...(reports && { gcTime: 0 }),
+    retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: 'always',
+    refetchOnReconnect: !reports, refetchInterval: 15000 });
+  const { offline, rechecking, refresh } = useQueryReconnect(page.refetch, reports);
+  const denied = guardianAccessLost(page.error);
+  const data = page.error && (!reports || denied) ? null : page.data;
+  const closedLink = data?.report?.link.state === 'closed' ? data.report.link.id : null;
+  const writeStatus = offline ? 'offline' : page.error || rechecking && !page.isFetching ? 'retry'
+    : rechecking || page.isPlaceholderData ? 'checking' : 'ready';
   const changed = () => cache.invalidateQueries({ queryKey: ['account', personId, 'guardian', workspaceId] });
+
+  useEffect(() => {
+    if (!closedLink) return;
+    cache.removeQueries({ queryKey: ['account', personId, 'guardian', workspaceId, 'reports'], type: 'inactive',
+      predicate: query => query.state.data?.report?.link.id === closedLink });
+  }, [cache, closedLink, personId, workspaceId]);
   return <div className="v-page v-guardian-flow grid min-w-0 gap-4" lang="en">
     <header className="grid gap-2">
       <h1 className="v-title">{headings[mode]}</h1>
@@ -85,13 +101,22 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
     </header>
     {action.notice && <p role="alert" className="v-notice v-error">{action.notice}</p>}
     {!data && <ProductPanel className="grid gap-3" role="status">
-      <p>{page.error ? [401,403,404].includes(page.error.status) ? 'This sharing record is unavailable.' : 'Your sharing records could not be checked.' : 'Opening your family workspace…'}</p>
+      <p>{denied ? 'This sharing record is unavailable.' : reports && offline ? 'Reconnect to open your shared report.'
+        : page.error ? 'Your sharing records could not be checked.' : 'Opening your family workspace…'}</p>
       {page.error && <div className="flex flex-wrap gap-2">
-        <ProductAction onClick={() => page.refetch()}>Try again</ProductAction>
+        <ProductAction disabled={reports && offline} onClick={() => reports ? refresh() : page.refetch()}>Try again</ProductAction>
         {selection.review && <ProductAction to={guardianRoute('links')}>Return to connections</ProductAction>}
       </div>}
     </ProductPanel>}
-    {data && (mode === 'reports' ? <GuardianReports page={data} {...{ client, selection, locale, action, changed }} />
+    {reports && data?.report?.report && writeStatus !== 'ready' && <ProductPanel className="grid min-w-0 gap-2">
+      <p role="status">{writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to this report.'
+        : writeStatus === 'retry' ? 'Your report could not be checked. Try again before making changes.' : 'Checking whether this report is still shared…'}</p>
+      {writeStatus === 'retry' && <ProductAction className="justify-self-start" busy={page.isFetching}
+        onClick={refresh}>Try again</ProductAction>}
+    </ProductPanel>}
+    {data && (reports ? <WorkspaceWriteContext.Provider value={writeStatus}>
+      <GuardianReports page={data} {...{ client, selection, locale, action, changed }} />
+    </WorkspaceWriteContext.Provider>
       : mode === 'notifications' ? <GuardianNotifications {...{ data, selection, locale, client, action, changed }} />
       : <GuardianConnections {...{ data, mode, account, locale, client, action, changed, selection }} />)}
   </div>;

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { ClassroomWriteContext, classroomWriteAllowed } from '@/lib/classroomWrites';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 
 export function useClassroomCommand() {
   const [busy, setBusy] = useState(false);
@@ -7,13 +7,13 @@ export function useClassroomCommand() {
   const pending = useRef(null);
   const lock = useRef(false);
   const mounted = useRef(true);
-  const writeStatus = useContext(ClassroomWriteContext);
+  const writeStatus = useContext(WorkspaceWriteContext);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
   async function run(key, perform) {
-    if (lock.current || !classroomWriteAllowed(writeStatus)) return;
+    if (lock.current || !workspaceWriteAllowed(writeStatus)) return;
     lock.current = true;
     setBusy(true);
     setNotice('');
@@ -31,5 +31,5 @@ export function useClassroomCommand() {
       if (mounted.current) setBusy(false);
     }
   }
-  return { busy, readOnly: !classroomWriteAllowed(writeStatus), notice, run };
+  return { busy, readOnly: !workspaceWriteAllowed(writeStatus), notice, run };
 }

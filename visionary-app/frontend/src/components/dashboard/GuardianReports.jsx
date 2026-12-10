@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
-import { guardianRoute, guardianSections } from '@/services/guardianClient';
+import { guardianAccessLost, guardianRoute, guardianSections } from '@/services/guardianClient';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { displayDate } from './GuardianConnections';
 
 const sections = {
@@ -43,6 +44,11 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   const paging = useCareerAction();
   const entering = useRef(true);
   const savingQuestion = useRef(false);
+  const writeStatus = useContext(WorkspaceWriteContext);
+  const recheckSharing = failure => {
+    if (guardianAccessLost(failure)) void changed();
+    throw failure;
+  };
 
   const fallback = {
     linkId: link.id, snapshotId: report.id,
@@ -52,8 +58,15 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
     questionId: selection.question ?? stored.value?.questionId ?? null,
   };
   const draft = useClassroomDraft(initial, {
-    write: (value, commandId, expectedRevision) => client.position({ ...value, commandId, expectedRevision }),
-    read: async () => savedPosition(await client.reports(link.id, report.id)),
+    write: (value, commandId, expectedRevision) => client.position({ ...value, commandId, expectedRevision }).catch(recheckSharing),
+    read: async () => {
+      const latest = await client.reports(link.id, report.id).catch(recheckSharing);
+      if (!latest.report) {
+        void changed();
+        throw Error('The report is unavailable.');
+      }
+      return savedPosition(latest);
+    },
     followSaved: true,
   });
   const value = entering.current ? fallback : draft.value ?? fallback;
@@ -64,7 +77,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   const question = page.question;
 
   useEffect(() => {
-    if (!entering.current) return;
+    if (!entering.current || draft.readOnly) return;
     entering.current = false;
     if (!initial.value || fallback.section !== initial.value.section || fallback.questionId !== initial.value.questionId) draft.setValue(fallback);
   }, [draft, fallback, initial.value]);
@@ -99,11 +112,11 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
 
   useEffect(() => {
     const saved = draft.saved.value;
-    if (!saved || draft.unsettled) return;
+    if (!saved || draft.unsettled || draft.readOnly) return;
     const route = guardianRoute('reports', { child: saved.linkId, period: saved.snapshotId, section: saved.section, question: saved.questionId });
     if (route === '/dashboard/reports?' + search.toString()) return;
     navigate(route, { replace: true, preventScrollReset: true });
-  }, [draft.saved.value, draft.unsettled, navigate, search]);
+  }, [draft.saved.value, draft.unsettled, draft.readOnly, navigate, search]);
 
   function move(event, kind) {
     const selected = event.target.value;
@@ -116,7 +129,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   const nextQuestion = earlier ? earlier.next : page.report.nextQuestion;
   function olderQuestions() {
     void paging.run(nextQuestion, async () => {
-      const previous = await client.reports(link.id, report.id, undefined, nextQuestion);
+      const previous = await client.reports(link.id, report.id, undefined, nextQuestion).catch(recheckSharing);
       if (!previous.report) { await changed(); return; }
       setEarlier(current => ({
         items: [...(current?.items ?? []), ...previous.questions], next: previous.nextQuestion ?? null,
@@ -125,7 +138,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
   }
   function ask(event) {
     event.preventDefault();
-    if (!value.prompt || draft.unsettled || draft.phase === 'conflict') return;
+    if (!workspaceWriteAllowed(writeStatus) || !value.prompt || draft.unsettled || draft.phase === 'conflict') return;
     const input = { snapshotId: report.id, prompt: value.prompt, expectedRevision: draft.saved.revision };
     void action.run(JSON.stringify(['ask', input]), async commandId => {
       savingQuestion.current = true;
@@ -135,6 +148,8 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
         if (answer.linkId !== link.id || answer.snapshotId !== report.id || answer.prompt !== input.prompt) throw Error();
         await draft.resolve(false);
         await changed();
+      } catch (failure) {
+        recheckSharing(failure);
       } finally {
         savingQuestion.current = false;
       }
@@ -148,12 +163,12 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
     <ProductPanel className="grid min-w-0 gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid min-w-0 gap-1">Child
-          <select className="v-field min-w-0" value={link.id} onChange={event => move(event, 'child')}>
+          <select className="v-field min-w-0" value={link.id} disabled={draft.readOnly} onChange={event => move(event, 'child')}>
             {children.map(item => <option key={item.id} value={item.id}>{item.learnerName ?? 'Closed connection'}</option>)}
           </select>
         </label>
         <label className="grid min-w-0 gap-1">Report period
-          <select className="v-field min-w-0" value={report.id} onChange={event => move(event, 'period')}>
+          <select className="v-field min-w-0" value={report.id} disabled={draft.readOnly} onChange={event => move(event, 'period')}>
             {periods.map(period => <option key={period.id} value={period.id}>
               {displayDate(locale, period.from)} – {displayDate(locale, period.to)}
             </option>)}
@@ -166,7 +181,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
       </div>
     </ProductPanel>
     <nav className="flex flex-wrap gap-2" aria-label="Report sections">
-      {guardianSections.map(key => <ProductAction key={key} onClick={() => changeView({ section: key, scrollTop: 0 })}
+      {guardianSections.map(key => <ProductAction key={key} disabled={draft.readOnly} onClick={() => changeView({ section: key, scrollTop: 0 })}
         variant={value.section === key ? 'primary' : 'secondary'} aria-pressed={value.section === key}>
         {sections[key].title}
       </ProductAction>)}
@@ -183,17 +198,17 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
       </div>
       <form onSubmit={ask} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 flex-1 basis-60 gap-1">Report question
-          <select className="v-field min-w-0" value={value.prompt ?? ''} onChange={event => changeView({ prompt: event.target.value || null })}>
+          <select className="v-field min-w-0" value={value.prompt ?? ''} disabled={draft.readOnly} onChange={event => changeView({ prompt: event.target.value || null })}>
             <option value="">Choose a question</option>
             {guardianSections.map(key => <option key={key} value={key}>{sections[key].question}</option>)}
           </select>
         </label>
-        <ProductAction type="submit" variant="primary" disabled={!value.prompt || draft.unsettled || draft.phase === 'conflict'}
+        <ProductAction type="submit" variant="primary" disabled={draft.readOnly || !value.prompt || draft.unsettled || draft.phase === 'conflict'}
           busy={action.pending}>Ask</ProductAction>
       </form>
       {history.length > 0 && <section className="grid gap-3" aria-label="Report conversation">
         <h3 className="font-semibold">Report conversation</h3>
-        {nextQuestion && <ProductAction className="justify-self-start" busy={paging.pending} onClick={olderQuestions}>Older questions</ProductAction>}
+        {nextQuestion && <ProductAction className="justify-self-start" disabled={draft.readOnly} busy={paging.pending} onClick={olderQuestions}>Older questions</ProductAction>}
         {paging.notice && <p role="alert">{paging.notice}</p>}
         <ol className="grid gap-2">
           {history.map(item => {
@@ -201,7 +216,7 @@ function ReportBody({ page, client, selection, locale, action, changed }) {
             const selected = item.id === value.questionId;
             return <li key={item.id} className="v-notice grid gap-1" aria-label={selected ? 'Saved answer' : undefined}>
               <ProductAction variant="quiet" aria-pressed={selected} className="justify-self-start text-left"
-                onClick={() => changeView({ questionId: item.id })}>{topic.question}</ProductAction>
+                disabled={draft.readOnly} onClick={() => changeView({ questionId: item.id })}>{topic.question}</ProductAction>
               <p>{topic.unit} · <strong>{formatter.format(item.count ?? report[topic.metric])}</strong></p>
               <p className="v-muted text-sm">{displayDate(locale, report.from)} – {displayDate(locale, report.to)} · Snapshot captured {displayDate(locale, report.capturedAt)}</p>
             </li>;

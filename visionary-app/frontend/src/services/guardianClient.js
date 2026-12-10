@@ -48,6 +48,8 @@ export function guardianMode(account, workspace, pathname) {
   if (pathname === '/dashboard/notifications') return 'notifications';
   return null;
 }
+export const guardianAccessLost = error => [401, 403, 404, 410].includes(error?.status);
+
 export const guardianSelection = query => ({
   after: query.get('after'), review: query.get('review'), child: query.get('child'),
   period: query.get('period'), question: query.get('question'), filter: query.get('filter') === 'unread' ? 'unread' : 'all',
@@ -119,6 +121,14 @@ export async function loadGuardianPage(client, mode, selection, account, signal)
   const child = selection.child ?? list.position?.linkId ?? list.items.find(item => item.state === 'active')?.id ?? list.items[0]?.id;
   if (!child) return { list, report: null, question: null };
   const report = await client.reports(child, selection.period, signal);
+  if (report.link.state === 'closed') {
+    return {
+      list: { ...list, items: list.items.map(item => item.id === child ? report.link : item),
+        position: list.position?.linkId === child ? null : list.position },
+      report,
+      question: null,
+    };
+  }
   const threadId = selection.question ?? report.position?.questionId;
   let question = null;
   if (threadId && report.report) {

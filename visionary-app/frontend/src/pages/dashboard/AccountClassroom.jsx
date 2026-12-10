@@ -8,7 +8,7 @@ import { earlierClassroomStudyLink } from '@/services/localMigrationClient';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
 import { classroomCopy } from '@/lib/classroomCopy';
-import { ClassroomWriteContext } from '@/lib/classroomWrites';
+import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -116,7 +116,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const view = state.key === key ? state : null;
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
-  return <ClassroomWriteContext.Provider value={classId ? writeStatus : null}>
+  return <WorkspaceWriteContext.Provider value={classId ? writeStatus : null}>
     <div className="v-page v-classroom" lang={locale}>
       {allowed && classId && view?.data && writeStatus !== 'ready' && <div className="v-notice v-classroom-card">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save classroom changes.'
@@ -136,7 +136,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
           {classId && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
         </section>}
     </div>
-  </ClassroomWriteContext.Provider>;
+  </WorkspaceWriteContext.Provider>;
 }
 
 function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed }) {
