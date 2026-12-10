@@ -79,7 +79,7 @@ async function account(role) {
   await actor.page.locator('.workspace-shell').waitFor();
   const identity = await liveIdentity(actor.page);
   assert.equal(identity.personId, uid);
-  return { ...actor, workspaceId: identity.workspaceId };
+  return { ...actor, workspaceId: identity.workspaceId, workspaceName: identity.workspaceName };
 }
 
 async function document(page, path) {
@@ -129,7 +129,9 @@ async function verifyNotification(teacher, learner, alternate) {
     await session.page.getByRole('link', { name: 'Notifications · ' + (baseline.unread + 1) + ' unread', exact: true }).waitFor();
   }
   await second.page.waitForFunction(() => document.querySelector('.workspace-search-shortcut')?.textContent === '⌘K');
-  assert.equal((await liveIdentity(page)).workspaceId, alternate);
+  for (const session of [teacher, second]) {
+    await session.page.locator('.workspace-switcher').getByText('Shared continuity workspace', { exact: true }).waitFor();
+  }
   const { items } = await request(teacher, inbox + '?filter=all');
   const matching = items.filter(item => item.assignmentTitle === assignmentTitle);
   assert.equal(matching.length, 1);
@@ -142,7 +144,8 @@ async function verifyNotification(teacher, learner, alternate) {
   const destination = new URL(page.url());
   assert.equal(destination.searchParams.get('submission'), submission.id);
   assert.equal(destination.searchParams.get('assignment'), assignment.id);
-  assert.equal((await liveIdentity(page)).workspaceId, teacher.workspaceId);
+  await page.locator('.workspace-switcher').getByText(teacher.workspaceName, { exact: true }).waitFor();
+  assert.equal((await request(teacher, preference)).lastWorkspaceId, teacher.workspaceId);
   await second.page.getByRole('listitem').filter({ has: heading(second.page, assignmentTitle) })
     .getByText('Assignment submitted', { exact: true }).waitFor({ timeout: 24000 });
   assert.equal((await request(second, inbox + '/summary')).unread, baseline.unread);
@@ -216,7 +219,7 @@ async function verifySettings(teacher, alternate) {
   assert.match(markup, /data-motion="reduced"/);
   assert.match(markup, /lang="bn"/);
   await fresh.page.goto(base + settings, { waitUntil: 'domcontentloaded' });
-  assert.equal((await liveIdentity(fresh.page)).workspaceId, alternate);
+  await fresh.page.locator('.workspace-switcher').getByText('Shared continuity workspace', { exact: true }).waitFor();
   assert.equal(await fresh.page.locator('#settings-interface-language').inputValue(), 'bn');
   assert.equal(await fresh.page.locator('#settings-theme').inputValue(), 'dark');
   assert.equal(await fresh.page.locator('#settings-default-workspace').inputValue(), alternate);
@@ -224,6 +227,7 @@ async function verifySettings(teacher, alternate) {
   assert.deepEqual(fresh.hydrationErrors, []);
   await fresh.page.screenshot({ path: join(workDir, 'same-account-settings.png'), animations: 'disabled' });
   const saved = await request(fresh, preference);
+  assert.equal(saved.lastWorkspaceId, alternate);
   proof.settings = { revision: saved.revision, workspaceId: alternate, locale: saved.settings.interfaceLocale, viewport: mac.viewport };
   note('Theme, language, reduced motion and the authorized default workspace were restored in the first HTML and browser controls after a new sign-in.');
 }
