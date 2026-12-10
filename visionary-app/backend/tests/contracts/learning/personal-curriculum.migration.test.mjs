@@ -21,6 +21,7 @@ assert.equal(curriculumMigrations.at(-1), provenance);
 
 function deploy(directory, url) {
   const result = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', join(directory, 'prisma/schema.prisma')], {
+    cwd: backend,
     env: { ...process.env, DATABASE_URL: String(url), DIRECT_URL: String(url), NO_COLOR: '1', PRISMA_HIDE_UPDATE_MESSAGE: '1' },
     encoding: 'utf8', timeout: 180_000, windowsHide: true,
   });
