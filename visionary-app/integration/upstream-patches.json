@@ -1152,6 +1152,22 @@
           "afterSha256": "3caa5887465cfb0eafebe7a287811fbc70a93b25158d2430c40c967bd5b3c7a3"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-stage-transition-confirmation-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-11 and Appendix C.",
+      "reason": "Keep restored stage transitions immutable and publish them to Profile and account exports after the reviewed transfer commits.",
+      "diff": "integration/upstream-patches/2026-12-10-stage-transition-confirmation-schema.patch",
+      "diffSha256": "e3e40a262540a7187f8a04b578a8072024b0cc8b67885cea8ae922f76da05a40",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3caa5887465cfb0eafebe7a287811fbc70a93b25158d2430c40c967bd5b3c7a3",
+          "afterSha256": "5e635c0ac06158305d1a62c0883aac27c66967c34caab8f340023038af319dfd"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,15 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index c60cb751e..6b5425594 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -589,0 +590 @@ model StageTransition {
++  confirmation StageTransitionConfirmation?
+@@ -596,0 +598,8 @@ model StageTransition {
++model StageTransitionConfirmation {
++  transitionId String @id @db.Uuid @map("transition_id")
++  confirmedAt  DateTime @db.Timestamptz(3) @map("confirmed_at")
++  transition   StageTransition @relation(fields: [transitionId], references: [id], onDelete: Cascade)
++
++  @@map("stage_transition_confirmations")
++}
++
