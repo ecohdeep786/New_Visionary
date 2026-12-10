@@ -539,7 +539,7 @@ async function verifyMembershipRevocation({ admin, professional, returningProfes
   assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
   await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
   assert.equal((await liveIdentity(returningProfessional)).workspaceId, professional.workspaceId);
-  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Preparation request saved/);
+  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
 
   const operation = 'workspace.membership.revoked';
   const audit = (await read(admin, '/organization/audit?period=7&source=membership')).entries;
@@ -888,9 +888,9 @@ async function verifyProfessionalTracks(professional, teacher) {
   assert.equal(track.title, 'Service Reliability');
   assert.match(await serverMarkup(page, root), /Software Engineering/);
   await page.goto(base + root, { waitUntil: 'networkidle' });
-  await page.getByLabel('Track category', { exact: true }).selectOption(engineering.id);
-  await page.getByLabel('Track subcategory', { exact: true }).selectOption(quality.id);
-  await page.getByLabel('Skill track', { exact: true }).selectOption(track.id);
+  await page.getByRole('combobox', { name: 'Track category', exact: true }).selectOption(engineering.id);
+  await page.getByRole('combobox', { name: 'Track subcategory', exact: true }).selectOption(quality.id);
+  await page.getByRole('combobox', { name: 'Skill track', exact: true }).selectOption(track.id);
   await page.getByLabel('Career or skill goal', { exact: true }).fill('Measure my service availability');
   const response = page.waitForResponse(reply => reply.url() === base + workPath(professional, '/career/goals') && reply.request().method() === 'POST');
   await page.getByRole('button', { name: 'Create goal', exact: true }).click();
@@ -928,6 +928,34 @@ async function verifyProfessionalTracks(professional, teacher) {
   assert.ok(retired.includes('This track is unavailable in your current curriculum.') && !retired.includes('Open track in Learn'));
   await returning.context().close();
   note('A catalogue replacement rejected new attachments to the earlier edition, preserved the prior command receipt, and kept the pinned reference on an older client’s subsequent goal update.');
+}
+
+async function verifyCompanyCareer(company, personalWorkspaceId) {
+  const { page, uid, workspaceId } = company;
+  const { edition, items: [category] } = await read(company, '/career/tracks');
+  const byCategory = new URLSearchParams({ edition, categoryId: category.id });
+  const { items: [subcategory] } = await read(company, '/career/tracks?' + byCategory);
+  byCategory.set('subcategoryId', subcategory.id);
+  const { items: [track] } = await read(company, '/career/tracks?' + byCategory);
+  const id = randomUUID();
+  await command(company, '/career/goals', { id, expectedRevision: 0, data: {
+    title: 'Plan a reliability review for the company workspace', category: track.category, skill: track.title,
+    outcome: '', step: 'direction', evidence: { source: null, note: '' }, portfolio: null, recipient: '', track,
+  } });
+  const goal = '/dashboard/career?' + new URLSearchParams({ goal: id });
+  const learn = '/dashboard/learn?' + new URLSearchParams({ node: track.id });
+  assert.match(await serverMarkup(page, goal), /Open track in personal Learn/);
+  await page.goto(base + goal, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Open track in personal Learn', exact: true }).click();
+  await page.waitForURL(base + learn);
+  const preferences = await request(page, uid, '/api/account/preferences');
+  assert.equal(preferences.lastWorkspaceId, personalWorkspaceId);
+  assert.match(await serverMarkup(page, learn), /Measuring Service Availability/);
+  await read({ ...company, workspaceId: personalWorkspaceId }, '/career/goals?goal=' + id, 404);
+  assert.deepEqual((await read(company, '/career/goals?goal=' + id)).selected.data.track, track);
+  await request(page, uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+    expectedRevision: preferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+  note('A company goal opened the same published edition in personal Learn after a confirmed workspace switch. The goal stayed in the company workspace.');
 }
 
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
@@ -1030,6 +1058,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     expectedRevision: personal.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
   note('The enrolled student opened the assigned edition inside the account’s own Learn workflow. Roles without a matching personal edition kept their shared source access.');
 
+  await verifyCompanyCareer({ ...audiences[2], page: returningProfessional }, professional.workspaceId);
   await addOrRemove(audiences[1], false);
   await read(audiences[1], memberRoute + assignmentQuery, 404);
   assert.ok(!(await serverMarkup(learner.page, sourcePage)).includes(material.source.officialUrl));
@@ -1067,8 +1096,8 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   await returningProfessional.getByText('You left Curriculum test school.', { exact: true }).waitFor();
   await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
-  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Preparation request saved/);
-  note('A newly issued code restored only the approved workspace membership. The Professional left through Workspaces while retaining the private Learn request.');
+  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Software Engineering/);
+  note('A newly issued code restored only the approved workspace membership. The Professional left through Workspaces and kept access to the personal Learn catalogue.');
   await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
   await read(audiences[0], memberRoute + assignmentQuery, 404);
   assert.deepEqual((await read(audiences[0], memberRoute + cohortQuery)).items, []);
