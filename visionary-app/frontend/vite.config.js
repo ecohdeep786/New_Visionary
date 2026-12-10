@@ -1,5 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import { promisify } from 'node:util'
+import { brotliCompress, constants, gzip } from 'node:zlib'
 import { fileURLToPath, URL } from 'node:url'
 import { worktreeRendering } from './scripts/worktree-rendering.mjs'
 
@@ -70,13 +74,45 @@ const apiProxy = target => ({
   '/api': { target, changeOrigin: false },
 });
 
+const encodeBrotli = promisify(brotliCompress);
+const encodeGzip = promisify(gzip);
+
+function precompressedAssets() {
+  return {
+    name: 'precompressed-product-assets',
+    apply: 'build',
+    async writeBundle(output, bundle) {
+      const assets = Object.values(bundle).filter(asset => /^assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(asset.fileName));
+      if (!assets.length) return;
+      const directory = join(output.dir, 'assets', '.encoded');
+      await mkdir(directory, { recursive: true });
+      await Promise.all(assets.map(async asset => {
+        const source = Buffer.from(asset.type === 'chunk' ? asset.code : asset.source);
+        if (source.length < 1024) return;
+        const variants = await Promise.all([
+          encodeBrotli(source, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }),
+          encodeGzip(source),
+        ]);
+        const file = basename(asset.fileName);
+        await Promise.all(variants.map((bytes, index) => bytes.length < source.length
+          ? writeFile(join(directory, file + (index === 0 ? '.br' : '.gz')), bytes)
+          : undefined));
+      }));
+    },
+  };
+}
+
 export default defineConfig(({ mode, isSsrBuild }) => {
   const isProd = mode === 'production'
   const firebase = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_FIREBASE_');
   const authApiTarget = process.env.VISIONARY_AUTH_TEST_PROXY || process.env.VISIONARY_WORKTREE_API || 'http://127.0.0.1:3001';
   if (process.env.VISIONARY_AUTH_TEST_PROXY && (isProd || !process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(authApiTarget))) throw new Error('The test auth proxy requires a development demo project and loopback target.');
   return {
-    plugins: [react(), worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget)],
+    plugins: [
+      react(),
+      worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget),
+      !isSsrBuild && precompressedAssets(),
+    ],
     optimizeDeps: {
       entries: ['index.html'],
       include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-router-dom'],

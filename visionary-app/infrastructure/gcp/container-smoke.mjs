@@ -36,7 +36,20 @@ try {
     a.deepEqual(fs.readdirSync('/app/server'),['entry-server.cjs']);
     for(const path of ['/app/backend/dist','/app/backend/node_modules','/app/backend/web-realm.sha256','/app/public','/app/server','/app/server/entry-server.cjs']){a.equal(fs.statSync(path).uid,0);a.throws(()=>fs.accessSync(path,fs.constants.W_OK));}
     const login=await fetcher(production.origin+'/login');
-    a.equal(login.status,200);a.match(await login.text(),/<h1[^>]*>Sign in to Visionary</);
+    a.equal(login.status,200);
+    const loginHtml=await login.text();
+    a.match(loginHtml,/<h1[^>]*>Sign in to Visionary</);
+    a.ok(loginHtml.includes('/fonts/GoogleSansFlex-Regular.woff2'));
+    const scriptPath=loginHtml.match(/<script type="module" crossorigin src="(\\/assets\\/[\\w.-]+\\.js)"/)?.[1];
+    a.ok(scriptPath);
+    const asset=await fetcher(production.origin+scriptPath,{headers:{'Accept-Encoding':'br'}});
+    a.equal(asset.status,200);
+    a.equal(asset.headers.get('content-encoding'),'br');
+    a.equal(asset.headers.get('vary'),'Accept-Encoding');
+    a.equal(asset.headers.get('cache-control'),'public, max-age=31536000, immutable');
+    a.match(asset.headers.get('content-type'),/javascript/);
+    const identity=await fetcher(production.origin+scriptPath,{headers:{'Accept-Encoding':'identity'}});
+    a.equal(await asset.text(),await identity.text());
     const learn=await fetcher(production.origin+'/dashboard/learn',{redirect:'manual'});
     a.equal(learn.status,302);a.equal(new URL(learn.headers.get('location'),production.origin).pathname,'/login');
     a.match(learn.headers.get('cache-control'),/no-store/);
@@ -71,6 +84,7 @@ try {
   }
   assert.ok(!logs.includes('kan51-synthetic-private-marker'));
   receipt.requestTelemetryVerified = true;
+  receipt.compiledAssetEncodingVerified = true;
 
   // An admitted request can finish while a stalled request body is bounded by
   // the drain deadline. Both connections are open before SIGTERM.

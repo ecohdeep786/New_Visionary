@@ -32,6 +32,7 @@
     "qa:route-sweep": "node scripts/connected-route-sweep.mjs",
     "qa:realm-journeys": "node scripts/realm-integration-factory.mjs",
     "qa:role-e2e": "node scripts/role-journey-e2e.mjs",
+    "qa:auth-performance": "node scripts/qa-authenticated-performance.mjs",
     "preview:curriculum": "node scripts/serve-curriculum-preview.mjs",
     "qa:curriculum": "node scripts/personal-curriculum-quality.mjs"
   },

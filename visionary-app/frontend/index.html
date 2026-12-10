@@ -30,11 +30,13 @@
          fetch of the same URL, and the preload cache reuse then misses —
          observed 2026-10-27 as a full css-initiated re-fetch of all four
          faces at ~5.3s (double delivery) with the attribute present. -->
+    <!-- public-preloads -->
     <link rel="preload" as="font" href="/fonts/GoogleSansFlex-Regular.woff2" crossorigin>
     <link rel="preload" as="font" href="/fonts/GoogleSansFlex-Medium.woff2" crossorigin>
     <link rel="preload" as="font" href="/fonts/GoogleSansFlex-Bold.woff2" crossorigin>
     <link rel="preload" as="font" href="/fonts/GoogleSansFlex-Semibold.woff2" crossorigin>
     <script defer src="/landing-preload.js"></script>
+    <!-- /public-preloads -->
     <title>Visionary — Learn, Ask, Build</title>
   </head>
   <body>

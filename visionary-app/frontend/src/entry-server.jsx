@@ -439,6 +439,20 @@ function routeStyles(matches, manifest, template) {
   return [...styles].map(file => '<link rel="stylesheet" href="/' + file + '">').join('');
 }
 
+function styleDocument(template, routeCss, isDashboard) {
+  if (!isDashboard || !template.includes('<!-- public-preloads -->')) {
+    return template.replace('</head>', () => routeCss + '</head>');
+  }
+  // Preserve the Vite stylesheet order while requesting CSS ahead of modules.
+  const globalCss = [];
+  const shell = template.replace(/<link rel="stylesheet" crossorigin href="\/assets\/[\w./-]+\.css">/g, link => {
+    globalCss.push(link);
+    return '';
+  });
+  return shell.replace(/<!-- public-preloads -->[\s\S]*?<!-- \/public-preloads -->/,
+    () => globalCss.join('') + routeCss);
+}
+
 export async function renderPage(template, url, read, manifest = {}) {
   const session = await pageSession(url, read);
   const protectedPage = /^\/(dashboard(?:\/|$)|onboarding(?:\/verification)?\/?$)/.test(url.pathname);
@@ -472,7 +486,8 @@ export async function renderPage(template, url, read, manifest = {}) {
   const localized = session.workspace?.status === 'ready'
     ? template.replace('<html lang="en">', () => '<html lang="' + accountLocale(session.account, session.workspace.preference) + '">')
     : template;
-  const styled = localized.replace('</head>', () => routeStyles(context.matches, manifest, template) + '</head>');
+  const styled = styleDocument(localized, routeStyles(context.matches, manifest, template),
+    /^\/dashboard(?:\/|$)/.test(url.pathname));
   const html = styled.replace('<div id="root"></div>', () => '<div id="root">' + content +
     '</div><script type="application/json" id="visionary-server-state">' + data + '</script>');
   return { status: session.unavailable && protectedPage ? 503 : context.matches.at(-1)?.route.path === '*' ? 404 : 200,

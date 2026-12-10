@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { isAbsolute, join, extname } from 'node:path';
 import { static as serveStatic, raw } from 'express';
 import type { Request, Response, NextFunction } from 'express';
@@ -18,6 +18,44 @@ type RequestTelemetry = RequestObservation & {
   status: number;
   latencyMs: number;
 };
+
+const immutableAsset = 'public, max-age=31536000, immutable';
+const compiledAssetName = /^\/assets\/([\w.-]+-[\w-]{8}\.(?:js|css))$/;
+const assetEncodings = [
+  { name: 'br', suffix: '.br' },
+  { name: 'gzip', suffix: '.gz' },
+] as const;
+
+function compiledAssets(publicRoot: string) {
+  const root = join(publicRoot, 'assets', '.encoded');
+  const names = new Set(existsSync(root) ? readdirSync(root) : []);
+  return (req: Request, res: Response, path: string) => {
+    const file = compiledAssetName.exec(path)?.[1];
+    if (!file) return false;
+    const variants = assetEncodings.filter(variant => names.has(file + variant.suffix));
+    if (!variants.length) return false;
+    res.vary('Accept-Encoding');
+    // Keep byte ranges and their validators tied to the original asset.
+    if (req.headers.range && req.acceptsEncodings('identity')) return false;
+    const encoding = req.acceptsEncodings(...variants.map(variant => variant.name), 'identity');
+    if (encoding === 'identity') return false;
+    const variant = variants.find(candidate => candidate.name === encoding);
+    if (!variant) {
+      res.status(406).end();
+      return true;
+    }
+    res.type(extname(file));
+    res.sendFile(file + variant.suffix, {
+      root, acceptRanges: false, lastModified: false,
+      headers: {
+        'Cache-Control': immutableAsset,
+        'Content-Encoding': variant.name,
+        ETag: `W/"${file}-${variant.name}"`,
+      },
+    });
+    return true;
+  };
+}
 
 // Separate production composition; the local auth entrypoint and its callers
 // retain their current behavior. Proxy depth is explicit: one managed Cloud Run
@@ -112,7 +150,8 @@ export function configureProductionHttp(app: any, options: {
     res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable', ready, authPolicy,
       forwardedForSanitized: !forwardedFor.includes('198.51.100.99') });
   });
-  const files = serveStatic(options.publicRoot, { index: false, dotfiles: 'deny', fallthrough: true, setHeaders(res, file) { res.setHeader('Cache-Control', file.includes(`${join(options.publicRoot, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
+  const encodedAsset = compiledAssets(options.publicRoot);
+  const files = serveStatic(options.publicRoot, { index: false, dotfiles: 'deny', fallthrough: true, setHeaders(res, file) { res.setHeader('Cache-Control', file.includes(`${join(options.publicRoot, 'assets')}`) ? immutableAsset : 'no-cache'); } });
   app.use((req: Request, res: Response, next: NextFunction) => {
     // Unknown /api paths must remain JSON errors, never the SPA HTML document.
     if (req.path === '/api' || req.path.startsWith('/api/') || !['GET', 'HEAD'].includes(req.method)) return next();
@@ -133,6 +172,7 @@ export function configureProductionHttp(app: any, options: {
         res.status(page.status).type('html').send(page.html ?? '');
       }).catch(() => res.status(503).type('html').send(`<!doctype html><html lang="en"><title>Visionary is temporarily unavailable</title><main><h1>This page could not be opened.</h1><p>Reload to try again. Your saved work is retained.</p><p>Request reference <code>${reference.id}</code></p></main></html>`));
     }
+    if (encodedAsset(req, res, decodedPath)) return;
     files(req, res, () => {
       if (extname(req.path)) return res.status(404).end();
       res.setHeader('Cache-Control', 'no-cache'); res.sendFile(join(options.publicRoot, 'index.html'));

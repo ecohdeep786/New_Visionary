@@ -1,9 +1,18 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os'),{createRequire}=require('node:module');
+const { brotliCompressSync, gzipSync } = require('node:zlib');
 const req=createRequire(path.resolve(__dirname,'../upstream/backend/package.json'));req('reflect-metadata');
 const {Module,Controller,Get,Req}=req('@nestjs/common'),{NestFactory}=req('@nestjs/core');
 const {configureProductionHttp}=req('./dist/src/platform/production-http.js');
 for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundaries with ${hops} verified proxy hops`,async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kan162-http-'));fs.mkdirSync(path.join(root,'assets'));fs.writeFileSync(path.join(root,'index.html'),'<!doctype html><html><body>Product fixture</body></html>');fs.writeFileSync(path.join(root,'assets','fixture-hash.js'),'console.log("fixture");');
+ const compiled = 'fixture-HASH0001.js';
+ const source = 'console.log("compiled fixture");\n'.repeat(50);
+ const assetRoot = path.join(root, 'assets');
+ const encodedRoot = path.join(assetRoot, '.encoded');
+ fs.mkdirSync(encodedRoot);
+ fs.writeFileSync(path.join(assetRoot, compiled), source);
+ fs.writeFileSync(path.join(encodedRoot, compiled + '.br'), brotliCompressSync(source));
+ fs.writeFileSync(path.join(encodedRoot, compiled + '.gz'), gzipSync(source));
  class Probe{probe(request){return {ip:request.ip,cookies:request.cookies};}} Controller('probe')(Probe);Get(['',':value'])(Probe.prototype,'probe',Object.getOwnPropertyDescriptor(Probe.prototype,'probe'));Req()(Probe.prototype,'probe',0);
  class Fixture{}Module({controllers:[Probe]})(Fixture);const app=await NestFactory.create(Fixture,{logger:false,bodyParser:false});
  const telemetry=[];
@@ -17,6 +26,43 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  assert.match(frameSources(csp), /https:\/\/app\.visionary\.org\.in\/api\/workspaces\/ /);
  assert.doesNotMatch(frameSources(csp), /'self'/);
  const asset=await fetch(base+'/assets/fixture-hash.js');assert.equal(asset.status,200);assert.match(asset.headers.get('cache-control'),/immutable/);assert.equal((await fetch(base+'/missing.js')).status,404);
+ const resource = base + '/assets/' + compiled;
+ const load = (encoding, options = {}) => fetch(resource, {
+   ...options,
+   headers: { 'Accept-Encoding': encoding, ...options.headers },
+ });
+ const variants = [];
+ for (const encoding of ['br', 'gzip', 'identity']) {
+   const response = await load(encoding);
+   assert.equal(response.status, 200);
+   assert.equal(response.headers.get('content-encoding'), encoding === 'identity' ? null : encoding);
+   assert.match(response.headers.get('content-type'), /javascript/);
+   assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+   assert.equal(response.headers.get('vary'), 'Accept-Encoding');
+   assert.equal(await response.text(), source);
+   const etag = response.headers.get('etag');
+   assert.ok(etag);
+   variants.push(etag);
+   const unchanged = await load(encoding, { cache: 'force-cache', headers: { 'If-None-Match': etag } });
+   assert.equal(unchanged.status, 304);
+   assert.equal(unchanged.headers.get('vary'), 'Accept-Encoding');
+   assert.equal(await unchanged.text(), '');
+ }
+ assert.equal(new Set(variants).size, 3);
+ assert.equal((await load('br', { cache: 'force-cache', headers: { 'If-None-Match': variants[2] } })).status, 200);
+ assert.equal((await load('br;q=0, gzip;q=1')).headers.get('content-encoding'), 'gzip');
+ assert.equal((await load('br;q=0.1, identity;q=1')).headers.get('content-encoding'), null);
+ assert.equal((await load('br;q=0, gzip;q=0, identity;q=0')).status, 406);
+ const encodedHead = await load('br', { method: 'HEAD' });
+ assert.equal(encodedHead.headers.get('content-encoding'), 'br');
+ assert.equal(encodedHead.headers.get('etag'), variants[0]);
+ assert.equal(await encodedHead.text(), '');
+ const range = await load('br, gzip', { headers: { Range: 'bytes=0-6' } });
+ assert.equal(range.status, 206);
+ assert.equal(range.headers.get('content-encoding'), null);
+ assert.equal(range.headers.get('vary'), 'Accept-Encoding');
+ assert.equal(await range.text(), source.slice(0, 7));
+ assert.equal((await fetch(base + '/assets/%2eencoded/' + compiled + '.br')).status, 404);
  const missing=await fetch(base+'/api/unknown');assert.equal(missing.status,404);assert.match(missing.headers.get('content-type'),/json/);assert.equal(missing.headers.get('cache-control'),'no-store');assert.equal((await fetch(base+'/healthz')).status,200);
  const health=await fetch(base+'/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',authPolicy:{version:1,globalSignOut:false}});assert.equal(health.headers.get('cache-control'),'no-store');assert.equal(health.headers.get('x-visionary-revision'),'0123456789abcdef0123456789abcdef01234567');assert.equal((await fetch(base+'/api/health/nested')).status,404);
  const readiness = await fetch(base + '/api/ready');

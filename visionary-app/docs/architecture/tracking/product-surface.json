@@ -69345,7 +69345,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "816c88944bc94d9b0a1d494d27857db1050ad7512e44de6a4d269e2e8ab1a5f3"
+      "sourceSha256": "605200e6781ebdd935f55c2c1622a9aa14a54306b510475b8e2b08fa1a6591cd"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
