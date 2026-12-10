@@ -10582,6 +10582,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCareerAction.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -10649,33 +10650,33 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:47:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:49:7",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:65:24",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:17:10",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:26:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:27:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:43:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:44:15",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:89:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:91:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:92:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:97:9",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:112:13",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:114:11",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:117:23",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:120:5",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:40:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:46:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:49:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:53:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:56:7",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:72:24",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:18:10",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:28:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:29:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:46:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:47:15",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:94:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:96:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:98:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:103:9",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:119:13",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:122:11",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:125:23",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:128:5",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:30:9",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:41:9",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:49:23",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:31",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:17",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:23",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:31",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:17",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:53:28",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:72:7",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:78:20",
         "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
@@ -10739,18 +10740,19 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13777,6 +13779,7 @@
         "frontend/src/hooks/useClassroomClient.js",
         "frontend/src/hooks/useClassroomCommand.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -13932,33 +13935,33 @@
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:47:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:49:7",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:65:24",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:17:10",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:26:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:27:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:43:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:44:15",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:89:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:91:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:92:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:97:9",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:112:13",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:114:11",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:117:23",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:120:5",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:40:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:46:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:49:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:53:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:56:7",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:72:24",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:18:10",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:28:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:29:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:46:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:47:15",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:94:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:96:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:98:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:103:9",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:119:13",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:122:11",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:125:23",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:128:5",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:30:9",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:41:9",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:49:23",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:31",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:17",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:23",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:31",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:17",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:53:28",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:72:7",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:78:20",
         "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
@@ -14052,18 +14055,19 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -14161,6 +14165,7 @@
         "frontend/src/hooks/useClassroomClient.js",
         "frontend/src/hooks/useClassroomCommand.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -14316,33 +14321,33 @@
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:47:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:49:7",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:65:24",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:17:10",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:26:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:27:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:43:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:44:15",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:89:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:91:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:92:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:97:9",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:112:13",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:114:11",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:117:23",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:120:5",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:40:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:46:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:49:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:53:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:56:7",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:72:24",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:18:10",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:28:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:29:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:46:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:47:15",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:94:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:96:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:98:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:103:9",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:119:13",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:122:11",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:125:23",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:128:5",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:30:9",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:41:9",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:49:23",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:31",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:17",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:23",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:31",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:17",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:53:28",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:72:7",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:78:20",
         "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
@@ -14436,18 +14441,19 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -14545,6 +14551,7 @@
         "frontend/src/hooks/useClassroomClient.js",
         "frontend/src/hooks/useClassroomCommand.js",
         "frontend/src/hooks/useClassroomDraft.js",
+        "frontend/src/hooks/useQueryReconnect.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -14703,33 +14710,33 @@
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:342:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:347:26",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:348:21",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:47:9",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:49:7",
-        "frontend/src/components/dashboard/CareerEvidence.jsx:65:24",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:17:10",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:26:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:27:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:43:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:44:15",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:89:5",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:91:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:92:7",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:97:9",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:112:13",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:114:11",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:117:23",
-        "frontend/src/components/dashboard/CareerPortfolio.jsx:120:5",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:40:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:46:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:49:11",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:53:9",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:56:7",
+        "frontend/src/components/dashboard/CareerEvidence.jsx:72:24",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:18:10",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:28:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:29:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:46:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:47:15",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:94:5",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:96:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:98:7",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:103:9",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:119:13",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:122:11",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:125:23",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx:128:5",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:30:9",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:41:9",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:49:23",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:31",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:17",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
-        "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:23",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:31",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:17",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:53:28",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:72:7",
+        "frontend/src/components/dashboard/CareerSourcePicker.jsx:78:20",
         "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
         "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
@@ -14823,18 +14830,19 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -24400,9 +24408,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:40:9",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 34,
+      "line": 40,
       "column": 9,
       "tag": "select",
       "events": [
@@ -24412,8 +24420,8 @@
         }
       ],
       "calls": [],
-      "disabled": null,
-      "declarationSha256": "06b3769db96eb04a2ff3ca53ed5c92b63c13dcf53715295e5505fabf21166423",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "c99788222e9263023d4838f29f19162890f05311a48f5340f4298fdec7eb7b8d",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24437,9 +24445,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:46:11",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 40,
+      "line": 46,
       "column": 11,
       "tag": "BuildPinPicker",
       "events": [
@@ -24452,7 +24460,7 @@
         "write"
       ],
       "disabled": null,
-      "declarationSha256": "e98908bf465f5f245a33afeef037dd3b9356cf2db7d3445315cb93fbb6bb77b8",
+      "declarationSha256": "3d3cf580f379309338034d8b01dc1e9033b0acd6aa1b3f064dd73f99a22d020d",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24476,9 +24484,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:49:11",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 43,
+      "line": 49,
       "column": 11,
       "tag": "LessonSourcePicker",
       "events": [
@@ -24491,7 +24499,7 @@
         "write"
       ],
       "disabled": null,
-      "declarationSha256": "ccb32f869d25a6a2c5c990f9d1508088210dd66d9f831967e1c8b2a02c7dc201",
+      "declarationSha256": "bc5f9bf97de7a8427205510f98a9a4556d6fd78abd5f01050d04e2311f74395a",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24515,9 +24523,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:47:9",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:53:9",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 47,
+      "line": 53,
       "column": 9,
       "tag": "textarea",
       "events": [
@@ -24530,7 +24538,7 @@
         "write"
       ],
       "disabled": null,
-      "declarationSha256": "a5a252eb2a4433306d105245221fefb8d8a6869ecd7c837b63d3af5fffe3605e",
+      "declarationSha256": "8eea43c130acb986f032b21b061ba8822db3f2a99baaa18fc92971e94a09fee1",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24554,9 +24562,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:49:7",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:56:7",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 49,
+      "line": 56,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -24591,9 +24599,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:65:24",
+      "id": "frontend/src/components/dashboard/CareerEvidence.jsx:72:24",
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "line": 65,
+      "line": 72,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -24628,9 +24636,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:17:10",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:18:10",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 17,
+      "line": 18,
       "column": 10,
       "tag": "dialog",
       "events": [
@@ -24669,9 +24677,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:26:7",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:28:7",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 26,
+      "line": 28,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -24707,9 +24715,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:27:7",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:29:7",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 27,
+      "line": 29,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -24719,8 +24727,8 @@
         }
       ],
       "calls": [],
-      "disabled": null,
-      "declarationSha256": "eb1158e849d5d32083f76863626a499eb56c8148245ac156011002d83705610e",
+      "disabled": "disabled={readOnly}",
+      "declarationSha256": "e659c9deaa5c3dbb0c0d079ab029909778119250039ed799552ce57d2d3a03bf",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24745,9 +24753,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:43:5",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:46:5",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 43,
+      "line": 46,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -24783,9 +24791,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:44:15",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:47:15",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 44,
+      "line": 47,
       "column": 15,
       "tag": "input",
       "events": [
@@ -24823,9 +24831,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:89:5",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:94:5",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 89,
+      "line": 94,
       "column": 5,
       "tag": "form",
       "events": [
@@ -24861,9 +24869,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:91:7",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:96:7",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 91,
+      "line": 96,
       "column": 7,
       "tag": "BuildPinPicker",
       "events": [
@@ -24876,7 +24884,7 @@
         "change"
       ],
       "disabled": null,
-      "declarationSha256": "1facb4a0f97f809f99894f88ff60890ffc7e682dee895b7b95e2f81ae6962426",
+      "declarationSha256": "78681756f98a81fc2ee7b49e32fa6f58d4306325e97ce18433121235eed56d72",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24901,9 +24909,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:92:7",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:98:7",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 92,
+      "line": 98,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -24942,9 +24950,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:97:9",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:103:9",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 97,
+      "line": 103,
       "column": 9,
       "tag": "input",
       "events": [
@@ -24957,7 +24965,7 @@
         "change"
       ],
       "disabled": null,
-      "declarationSha256": "8d0949e4b6cb22711645b6f41163afb386c4c7f09305073d80f77e86413f24b8",
+      "declarationSha256": "874d1071abd179b7209cd9d70f8cd86a64cb23a8a63990554d89af37a703ff07",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -24982,9 +24990,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:112:13",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:119:13",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 112,
+      "line": 119,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -24996,8 +25004,8 @@
       "calls": [
         "setConfirmation"
       ],
-      "disabled": null,
-      "declarationSha256": "be6fac86ec6f2e20bfdf9ac9a04c770791dfd7d69ec93a90f3f435ff4c9c898d",
+      "disabled": "disabled={draft.readOnly}",
+      "declarationSha256": "053e3f47b24e3dd5433f32c71fd20dd599e5e7a4784de5005f00edeb30f5a0f9",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -25022,9 +25030,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:114:11",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:122:11",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 114,
+      "line": 122,
       "column": 11,
       "tag": "CopyPortfolioLink",
       "events": [],
@@ -25055,9 +25063,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:117:23",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:125:23",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 117,
+      "line": 125,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -25093,9 +25101,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:120:5",
+      "id": "frontend/src/components/dashboard/CareerPortfolio.jsx:128:5",
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "line": 120,
+      "line": 128,
       "column": 5,
       "tag": "ShareConfirmation",
       "events": [
@@ -25110,7 +25118,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "cfa5e6c3830a092c449a2da5fcca1333e265ae7066635be164ed854e03a93b9c",
+      "declarationSha256": "13ec86a2b02beccaf0c18eb6b9bb3f549632bada65fad6373023a801a236fd0d",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -25151,8 +25159,8 @@
         "setAfter",
         "visible.find"
       ],
-      "disabled": null,
-      "declarationSha256": "0dbfc5dc050dbc079e49bd85c4db169b10d6465649070fb14129ccac11591b77",
+      "disabled": "disabled={readOnly}",
+      "declarationSha256": "3eaa8834e1b683c8956146211a97f408407c8c271a64166b35f2ab4d5a092b1a",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -25189,8 +25197,8 @@
         "Number",
         "onChange"
       ],
-      "disabled": null,
-      "declarationSha256": "cdf24efaa480fd59105cd919923590e099e9f5d0a23bda6e26b3815ef9c2e98c",
+      "disabled": "disabled={readOnly}",
+      "declarationSha256": "95f84f93f810e4802b7f6cdf508be84b35cf769e8a6bffa6e4e18d667ad85e18",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -25212,9 +25220,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:49:23",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:23",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 49,
+      "line": 50,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -25247,9 +25255,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:50:31",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:31",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 50,
+      "line": 51,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -25284,9 +25292,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:51:17",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:17",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 51,
+      "line": 52,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -25321,9 +25329,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:53:28",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 52,
+      "line": 53,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -25358,9 +25366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:72:7",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 71,
+      "line": 72,
       "column": 7,
       "tag": "select",
       "events": [
@@ -25372,8 +25380,8 @@
       "calls": [
         "onChange"
       ],
-      "disabled": null,
-      "declarationSha256": "9c996ffde2f4f154d9e820ab817a3feafc2117743fdba820d354797895889ec2",
+      "disabled": "disabled={readOnly}",
+      "declarationSha256": "448600c7ad875364a6fa523a19166586676f69d76a18910f1f038af14fe9d139",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -25395,9 +25403,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+      "id": "frontend/src/components/dashboard/CareerSourcePicker.jsx:78:20",
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "line": 77,
+      "line": 78,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -57784,22 +57792,20 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 78,
+      "line": 96,
       "column": 25,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => current.refetch()}"
+          "expression": "{refresh}"
         }
       ],
-      "calls": [
-        "current.refetch"
-      ],
-      "disabled": null,
-      "declarationSha256": "e6effc0c888e8806d389181aeea4cff2576d122c335af115e508ce917cc140e4",
+      "calls": [],
+      "disabled": "disabled={offline}",
+      "declarationSha256": "93e8ebd1bd6169ffe8c34fb4faa12505826073daa53a9b8cd075f9516e141d95",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57825,9 +57831,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 113,
+      "line": 102,
+      "column": 37,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{refresh}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "0a2dc66d19bc76f1dfcb0a75f1a0885473f6a200e687cb5e9bf640c85d26edc5",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 139,
       "column": 7,
       "tag": "input",
       "events": [
@@ -57840,7 +57885,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "e5ba3b55eb22df532099241f3c67cfc0a4245beed869f0fff6bba1f8a9a287b2",
+      "declarationSha256": "760e5efe64c062c0013fcbc90df0a9f8856fef866f784523289fd381ddfc55cb",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57866,9 +57911,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 115,
+      "line": 141,
       "column": 50,
       "tag": "CareerTracks",
       "events": [
@@ -57879,7 +57924,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "c3174b9391819d88a038f2c3b73e561d4d1995b986769455107cc645a2681046",
+      "declarationSha256": "5cb2525b69b3b4f42c9c58f9568e486a6411124cf3d77f0ec524a1629373b53b",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57905,9 +57950,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 119,
+      "line": 145,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57920,7 +57965,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "46524bb03d5adcdb88d32bbaf3c7ec6d2aa12958c5e1f68ce0f7a6ef8bdc5cd5",
+      "declarationSha256": "95821a0971f0c700c168486a89b5dc844859a45a4987c176c360039642040a50",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57946,9 +57991,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 122,
+      "line": 148,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57961,7 +58006,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "99d953f6dc78e30278a7a098f3cc2c40511474d4c2275d921387c5a26ed8619f",
+      "declarationSha256": "5f8ca555706851b880e3ca0507cadfa1357c864ece3da40a6afba3215facc3c9",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57987,9 +58032,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 126,
+      "line": 152,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -58002,7 +58047,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "86bb0956fd94dd94bbc1bc0556144d0e6bae47cb0e999f2ca9296adc62f92a6f",
+      "declarationSha256": "5119cb2fd35c8b422f3ece28bc663cba11821a01113433fa3f56e3b6f19f1361",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -58028,9 +58073,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 149,
+      "line": 178,
       "column": 10,
       "tag": "form",
       "events": [
@@ -58067,22 +58112,23 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 151,
+      "line": 180,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
         {
           "event": "onChange",
-          "expression": "{next => setData(current => ({ ...current, ...next }))}"
+          "expression": "{next => { if (workspaceWriteAllowed(writeStatus)) setData(current => ({ ...current, ...next })); }}"
         }
       ],
       "calls": [
-        "setData"
+        "setData",
+        "workspaceWriteAllowed"
       ],
       "disabled": null,
-      "declarationSha256": "d1a9f16fedba168b4db704166d7830c4d7459d0675714eed1ca8a390519ae293",
+      "declarationSha256": "20159d3e43f69564fb5201bdf8f36ec08e56004bb4020ad6aedc8cb558ed013c",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -58108,9 +58154,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 195,
+      "line": 229,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -58123,8 +58169,8 @@
         "setFailed",
         "setRetry"
       ],
-      "disabled": null,
-      "declarationSha256": "f76c140da706f54c7ef53431b05c7b26dc08033034075efce122c4a40a97db4f",
+      "disabled": "disabled={readOnly}",
+      "declarationSha256": "67bbeaebd51ab093a8a9aca7e32d9503a462ac92417fe0f1484845d6c2d21004",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -58150,9 +58196,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 218,
+      "line": 253,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -58165,7 +58211,7 @@
         "draft.setValue"
       ],
       "disabled": null,
-      "declarationSha256": "78c273bf7abe77a14bf442a4bcf066e81bad83cd28d4f60871be2f7f3fa99884",
+      "declarationSha256": "1ac1eabb9ab05eab7b188ad3e98e80ae193379744d207c23984a0c854cffd900",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -58191,9 +58237,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 245,
+      "line": 281,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -58230,9 +58276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 262,
+      "line": 298,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -58245,7 +58291,7 @@
         "draft.setValue"
       ],
       "disabled": null,
-      "declarationSha256": "89e1cba881aac9190c71541fe61ec94953e89c516fc5bfdbbc6d77972d946636",
+      "declarationSha256": "e053fcb80bc0622060af8dda9346fc2d1e6f3d426e55bcbc8a3d1737549aebd2",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -68755,19 +68801,19 @@
     },
     {
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "sourceSha256": "f9b1e0a39e2c2e31672eb92838f7ec4eb2a0a5c938e87148624348063eb6ea13"
+      "sourceSha256": "d5fda253da854cae5c4518244f3ae9b64f31ca27f48a1a05a0705d9a70cad797"
     },
     {
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "sourceSha256": "4173242ed2f74e5a0f40848a25a79afbb587598388ca2c979adf4cbbd6ec09f2"
+      "sourceSha256": "42a2c975d5bec800d52f08872c94c85e8e944ec1f2c0c231f79fbb20804f040b"
     },
     {
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
-      "sourceSha256": "74c75b3ac094d63657d17ac7fe122c430ada3ba3993c405805b2aa74cec0bbba"
+      "sourceSha256": "f2e3a866162a67d5af0559e6052b3e4cb8ed59b20ed142f074006b776dabd4ef"
     },
     {
       "file": "frontend/src/components/dashboard/CareerTracks.jsx",
-      "sourceSha256": "2d158840fa3ead9ac3d987497ee419c673be7d7f5413dbda52eaa349d4e3a0b3"
+      "sourceSha256": "9a973f95044207070d178f716ce043fcf844d7b613598a10e277b9bf577cecfe"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomAssessment.jsx",
@@ -69667,7 +69713,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "4f3d78ddbd55d7dbc296607d18624cfcfca7edb745368546e8aa3069a375a2a8"
+      "sourceSha256": "3880c041991c6eade19f9eee90bdf7ff4dddaba42d1733f25d156084e4a74638"
     },
     {
       "file": "frontend/src/lib/classAssessment.js",
@@ -69995,7 +70041,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "a9ba8b92d1efa94e20f27b62e461b5875a020ba011987f99c9bbdee2be848ef7"
+      "sourceSha256": "9813ec38bf4b62e9ecd6f6b9ced2f74e25ad87d306bcd1156a33b1a03a6c2c69"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -74594,11 +74640,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 260,
-    "controlDeclarations": 1404,
-    "routeReachableDeclarations": 1351,
+    "controlDeclarations": 1405,
+    "routeReachableDeclarations": 1352,
     "controlFiles": 202,
     "states": {
-      "connected": 1272,
+      "connected": 1273,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56

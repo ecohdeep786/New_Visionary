@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import ProductAction from '@/components/ui/ProductAction';
 import { useCareerAction } from '@/hooks/useCareerAction';
 
-export function BuildPinPicker({ t, scope, client, sources, pin, onChange }) {
+export function BuildPinPicker({ t, scope, client, sources, pin, onChange, readOnly }) {
   const [projects, setProjects] = useState(sources.projects);
   const [nextProject, setNextProject] = useState(sources.nextProject);
   const action = useCareerAction();
@@ -27,7 +27,7 @@ export function BuildPinPicker({ t, scope, client, sources, pin, onChange }) {
   return <div className="grid gap-3 min-w-0">
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm font-medium">{t('Build project')}
-        <select className="v-field" value={projectId ?? ''} onChange={event => {
+        <select className="v-field" value={projectId ?? ''} disabled={readOnly} onChange={event => {
           const selected = visible.find(item => item.id === event.target.value);
           setAfter(null);
           onChange(selected ? { projectId: selected.id, revision: selected.revision } : null);
@@ -38,7 +38,8 @@ export function BuildPinPicker({ t, scope, client, sources, pin, onChange }) {
         </select>
       </label>
       {pin && <label className="grid gap-1 text-sm font-medium">{t('Saved revision')}
-        <select className="v-field" value={pin.revision} onChange={event => onChange({ ...pin, revision: Number(event.target.value) })}>
+        <select className="v-field" value={pin.revision} disabled={readOnly}
+          onChange={event => onChange({ ...pin, revision: Number(event.target.value) })}>
           {!revisions.some(item => item.revision === pin.revision) &&
             <option value={pin.revision}>{t('Revision {number}', { number: pin.revision })}</option>}
           {revisions.map(item => <option key={item.revision} value={item.revision}>{t('Revision {number}', { number: item.revision })}</option>)}
@@ -55,7 +56,7 @@ export function BuildPinPicker({ t, scope, client, sources, pin, onChange }) {
   </div>;
 }
 
-export function LessonSourcePicker({ t, client, sources, id, onChange }) {
+export function LessonSourcePicker({ t, client, sources, id, onChange, readOnly }) {
   const [lessons, setLessons] = useState(sources.lessons);
   const [nextLesson, setNextLesson] = useState(sources.nextLesson);
   const action = useCareerAction();
@@ -68,7 +69,7 @@ export function LessonSourcePicker({ t, client, sources, id, onChange }) {
   }
   return <div className="grid gap-3">
     <label className="grid gap-1 text-sm font-medium">{t('Saved lesson')}
-      <select className="v-field" value={id ?? ''} onChange={event => onChange(event.target.value || null)}>
+      <select className="v-field" value={id ?? ''} disabled={readOnly} onChange={event => onChange(event.target.value || null)}>
         <option value="">{t('Choose a lesson')}</option>
         {id && !lessons.some(lesson => lesson.id === id) && <option value={id}>{t('Saved lesson')}</option>}
         {lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}

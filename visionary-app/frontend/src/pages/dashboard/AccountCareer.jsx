@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
+import { useQueryReconnect } from '@/hooks/useQueryReconnect';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
 import { careerAccessLost, careerClient, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
@@ -51,12 +53,27 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
     [personId, workspaceId, teaching]);
   const scope = useMemo(() => careerScope(personId, workspaceId, teaching), [personId, workspaceId, teaching]);
   const key = careerKey(personId, workspaceId, id, step, page, teaching);
-  const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client, { goal: id, step, page }, signal), retry: false });
+  const requested = useMemo(() => ({ goal: id, step, page }), [id, step, page]);
+  const opened = useRef(null);
+  const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
+    opened.current?.requested === requested ? opened.current.selection : requested, signal),
+    retry: false, refetchOnReconnect: false });
+  const { offline, rechecking, refresh } = useQueryReconnect(current.refetch);
+  const writeStatus = offline ? 'offline' : current.error && !current.isFetching ? 'retry'
+    : rechecking || current.error ? 'checking' : 'ready';
+  const readOnly = !workspaceWriteAllowed(writeStatus);
   const creating = search.has('new');
   const [epoch, setEpoch] = useState(0);
   const visible = current.error && careerAccessLost(current.error) ? null : current.data;
   const goal = visible?.goals.selected;
   const catalogue = visible?.catalogue;
+  const openedStep = visible?.step;
+  const openedGoal = goal?.id;
+  useEffect(() => {
+    // A reread must check the editor already open, even if another sign-in changed the last goal.
+    if (openedGoal) opened.current = { requested, selection: { ...requested, goal: openedGoal, step: openedStep } };
+  }, [openedGoal, openedStep, requested]);
+
   async function reload() {
     const result = await current.refetch();
     if (result.error) throw result.error;
@@ -74,12 +91,19 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
     {!visible ? <section className="v-card grid gap-3" role="status">
-      <p>{t(current.error ? careerAccessLost(current.error) ? 'This career workspace is unavailable.' : 'Your career work could not be checked.' : 'Opening your career workspace…')}</p>
-      {current.error && <ProductAction className="justify-self-start" onClick={() => current.refetch()}>{t('Try again')}</ProductAction>}
+      <p>{t(current.error ? careerAccessLost(current.error) ? 'This career workspace is unavailable.' : 'Your career work could not be checked.'
+        : offline ? 'Reconnect to open your saved goals.' : 'Opening your career workspace…')}</p>
+      {current.error && <ProductAction className="justify-self-start" busy={current.isFetching} disabled={offline} onClick={refresh}>{t('Try again')}</ProductAction>}
     </section> : <div className="grid gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2.4fr)]">
+      {readOnly && <div className="v-notice grid gap-2 lg:col-span-2">
+        <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to your goals.'
+          : writeStatus === 'retry' ? 'Your saved goals could not be checked. Try again before editing.'
+          : 'Checking your saved goals…')}</p>
+        {writeStatus === 'retry' && <ProductAction className="justify-self-start" onClick={refresh}>{t('Try again')}</ProductAction>}
+      </div>}
       <aside className="v-card grid gap-3 self-start" aria-label={t('Career goals')}>
         <h2 className="text-lg font-semibold">{t('Career goals')}</h2>
-        <ProductAction className="justify-self-start" variant="primary" to={path + '?new=1'}>{t('New goal')}</ProductAction>
+        <ProductAction className="justify-self-start" variant="primary" disabled={readOnly} to={path + '?new=1'}>{t('New goal')}</ProductAction>
         {visible.goals.items.length > 0 && <nav className="grid gap-2" aria-label={t('Saved goals')}>
           {visible.goals.items.map(item => <ProductAction key={item.id} variant="quiet"
             aria-current={!creating && item.id === goal?.id ? 'page' : undefined}
@@ -89,18 +113,20 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
         {page && <ProductAction to={path}>{t('Latest goals')}</ProductAction>}
       </aside>
       <section className="min-w-0 grid gap-4" aria-label={t('Career goal workspace')}>
-        {creating || !goal
-          ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
-            path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
-          : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
-            client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
-            catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
+        <WorkspaceWriteContext.Provider value={writeStatus}>
+          {creating || !goal
+            ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
+              path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
+            : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
+              client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
+              catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
+        </WorkspaceWriteContext.Provider>
       </section>
     </div>}
   </div>;
 }
 
-function DirectionFields({ value, onChange, t, client, scope, catalogue, ready = false }) {
+function DirectionFields({ value, onChange, t, client, scope, catalogue, ready = false, readOnly }) {
   function chooseTrack(track) {
     onChange({
       track,
@@ -110,20 +136,20 @@ function DirectionFields({ value, onChange, t, client, scope, catalogue, ready =
   }
   return <>
     <label className="grid gap-1 text-sm font-medium">{t('Career or skill goal')}
-      <input className="v-field" required maxLength={180} value={value.title} onChange={event => onChange({ title: event.target.value })} />
+      <input className="v-field" required maxLength={180} value={value.title} readOnly={readOnly} onChange={event => onChange({ title: event.target.value })} />
     </label>
     {(catalogue !== undefined || value.track) && <CareerTracks client={client} scope={scope} catalogue={catalogue}
-      saved={value.track} onChange={chooseTrack} ready={ready} t={t} />}
+      saved={value.track} onChange={chooseTrack} ready={ready} readOnly={readOnly} t={t} />}
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm font-medium">{t('Professional category')}
-        <input className="v-field" required maxLength={100} value={value.category} onChange={event => onChange({ category: event.target.value })} />
+        <input className="v-field" required maxLength={100} value={value.category} readOnly={readOnly} onChange={event => onChange({ category: event.target.value })} />
       </label>
       <label className="grid gap-1 text-sm font-medium">{t(catalogue === undefined ? 'Skill track' : 'Skill to develop')}
-        <input className="v-field" required maxLength={160} value={value.skill} onChange={event => onChange({ skill: event.target.value })} />
+        <input className="v-field" required maxLength={160} value={value.skill} readOnly={readOnly} onChange={event => onChange({ skill: event.target.value })} />
       </label>
     </div>
     <label className="grid gap-1 text-sm font-medium">{t('What would useful progress look like?')}
-      <textarea className="v-field" rows={4} maxLength={1500} value={value.outcome} onChange={event => onChange({ outcome: event.target.value })} />
+      <textarea className="v-field" rows={4} maxLength={1500} value={value.outcome} readOnly={readOnly} onChange={event => onChange({ outcome: event.target.value })} />
     </label>
   </>;
 }
@@ -131,11 +157,14 @@ function DirectionFields({ value, onChange, t, client, scope, catalogue, ready =
 function NewGoal({ client, t, scope, catalogue, path, cancel }) {
   const action = useCareerAction();
   const [data, setData] = useState(emptyGoal);
+  const writeStatus = useContext(WorkspaceWriteContext);
+  const readOnly = !workspaceWriteAllowed(writeStatus);
   const ids = useRef(null);
   const navigate = useNavigate();
   const cache = useQueryClient();
   function create(event) {
     event.preventDefault();
+    if (!workspaceWriteAllowed(writeStatus)) return;
     const value = normalize(data);
     if (!validGoal(value)) return;
     const key = JSON.stringify(value);
@@ -148,10 +177,10 @@ function NewGoal({ client, t, scope, catalogue, path, cancel }) {
   }
   return <form className="v-card grid gap-4" onSubmit={create}>
     <h2 className="text-lg font-semibold">{t('New career goal')}</h2>
-    <DirectionFields value={data} t={t} client={client} scope={scope} catalogue={catalogue}
-      onChange={next => setData(current => ({ ...current, ...next }))} />
+    <DirectionFields value={data} t={t} client={client} scope={scope} catalogue={catalogue} readOnly={readOnly}
+      onChange={next => { if (workspaceWriteAllowed(writeStatus)) setData(current => ({ ...current, ...next })); }} />
     <div className="flex flex-wrap gap-2">
-      <ProductAction variant="primary" type="submit" busy={action.pending} disabled={!validGoal(data)}>{t('Create goal')}</ProductAction>
+      <ProductAction variant="primary" type="submit" busy={action.pending} disabled={readOnly || !validGoal(data)}>{t('Create goal')}</ProductAction>
       {cancel && <ProductAction to={cancel}>{t('Cancel')}</ProductAction>}
     </div>
     {action.notice && <p role="alert">{t(action.notice)}</p>}
@@ -159,40 +188,46 @@ function NewGoal({ client, t, scope, catalogue, path, cancel }) {
 }
 
 function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring, catalogue }) {
-  const [record, setRecord] = useState(goal);
+  const [confirmed, setConfirmed] = useState(goal);
+  const record = goal.data.step === step && goal.revision > confirmed.revision ? goal : confirmed;
+  const writeStatus = useContext(WorkspaceWriteContext);
+  const readOnly = !workspaceWriteAllowed(writeStatus);
   const [failed, setFailed] = useState(false);
   const draftCommand = useRef(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (record.data.step === step) return;
+    if (record.data.step === step || !workspaceWriteAllowed(writeStatus)) return;
     const controller = new AbortController();
     const persist = async () => {
       const latest = (await client.goals(record.id, null, controller.signal)).selected;
       if (latest.data.step !== step) {
+        controller.signal.throwIfAborted();
+        if (!workspaceWriteAllowed(writeStatus)) return;
         if (draftCommand.current?.revision !== latest.revision) draftCommand.current = { revision: latest.revision, id: crypto.randomUUID() };
         await client.saveGoal({ commandId: draftCommand.current.id, id: latest.id, expectedRevision: latest.revision,
           data: { ...latest.data, step } }, controller.signal);
       }
       const saved = (await client.goals(record.id, null, controller.signal)).selected;
       if (saved.data.step !== step) throw Error();
-      setRecord(saved);
+      setConfirmed(saved);
     };
     void persist().catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [client, record, retry, step]);
+  }, [client, record, retry, step, writeStatus]);
   return <>
     <header className="v-card grid gap-3">
       <h2 className="text-xl font-semibold">{goal.data.title}</h2>
       <p className="v-muted">{goal.data.category} · {goal.data.skill}</p>
       <nav className="flex flex-wrap gap-2" aria-label={t('Career steps')}>
         {careerSteps.map(item => <ProductAction variant={step === item ? 'primary' : 'secondary'} key={item}
-          to={careerURL(goal.id, item, path)} aria-current={step === item ? 'step' : undefined}>{t(labels[item])}</ProductAction>)}
+          to={careerURL(goal.id, item, path)} disabled={readOnly} aria-current={step === item ? 'step' : undefined}>{t(labels[item])}</ProductAction>)}
       </nav>
     </header>
     {record.data.step !== step
       ? <div className="v-card grid gap-2" role="status">
         <p>{t(failed ? 'The saved step could not be confirmed.' : 'Opening the saved step…')}</p>
-        {failed && <ProductAction className="justify-self-start" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
+        {failed && <ProductAction className="justify-self-start" disabled={readOnly}
+          onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
       : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
       : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t}
@@ -208,14 +243,14 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, me
       const goal = (await client.goals(record.id, null)).selected;
       showGoal(goal);
       return { revision: goal.revision, value: goal.data };
-    }, validate: validGoal, normalize,
+    }, validate: validGoal, normalize, followSaved: true,
   });
-  const ready = !draft.unsettled && draft.phase !== 'conflict';
+  const ready = !draft.readOnly && !draft.unsettled && draft.phase !== 'conflict';
   const props = { t, scope, id: record.id, client, draft, ready, panel, reload };
   return <>
     {step === 'direction' && <section className="v-card grid gap-4">
       <h2 className="text-lg font-semibold">{t('Goal details')}</h2>
-      <DirectionFields value={draft.value} t={t} client={client} scope={scope} catalogue={catalogue} ready={ready}
+      <DirectionFields value={draft.value} t={t} client={client} scope={scope} catalogue={catalogue} ready={ready} readOnly={draft.readOnly}
         onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
       {mentoring && <MentoringAction client={client} id={record.id} revision={draft.saved.revision} ready={ready} t={t} />}
     </section>}
@@ -226,12 +261,13 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, me
 }
 
 function MentoringAction({ client, id, revision, ready, t }) {
+  const writeStatus = useContext(WorkspaceWriteContext);
   const navigate = useNavigate();
   const action = useCareerAction();
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
   function open() {
-    if (!ready) return;
+    if (!ready || !workspaceWriteAllowed(writeStatus)) return;
     return action.run(JSON.stringify([id, revision]), async commandId => {
       const controller = new AbortController();
       active.current = controller;
@@ -253,13 +289,14 @@ function SelfReview({ id, client, saved, t }) {
     read: async () => {
       const checked = await client.review(id);
       return { revision: checked.revision, value: checked.body };
-    },
+    }, followSaved: true,
   });
   return <section className="v-card grid gap-4" aria-label={t('Private self-review')}>
     <h2 className="text-lg font-semibold">{t('Private self-review')}</h2>
     <p className="v-muted">{t('Use this private reflection to record what you learned and what to improve.')}</p>
     <label className="grid gap-1 text-sm font-medium">{t('Your reflection')}
-      <textarea className="v-field" rows={7} maxLength={3000} value={draft.value} onChange={event => draft.setValue(event.target.value)} />
+      <textarea className="v-field" rows={7} maxLength={3000} value={draft.value} readOnly={draft.readOnly}
+        onChange={event => draft.setValue(event.target.value)} />
     </label>
     <DraftStatus draft={draft} t={t} />
   </section>;

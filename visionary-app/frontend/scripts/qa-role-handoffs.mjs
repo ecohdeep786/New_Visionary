@@ -586,6 +586,73 @@ async function verifyReportConversation(parent, outsider, linkId, first, second)
   return { returning, followUp, route, firstUrl };
 }
 
+async function verifyCareerReconnect(professional, editor, goalId, goal) {
+  const reviewPath = '/career/self-reviews';
+  const reviewUrl = reviewPath + '?' + new URLSearchParams({ goal: goalId });
+  const savedReflection = 'Review the dashboard with the team.';
+  const unsent = 'Review the dashboard and compare the weekly figures.';
+  await command(professional, reviewPath, { goalId, expectedRevision: 0, body: savedReflection });
+  await editor.setViewportSize({ width: 390, height: 844 });
+  await editor.goto(base + '/dashboard/growth', { waitUntil: 'networkidle' });
+  const field = editor.getByRole('textbox', { name: 'Your reflection', exact: true });
+  await editor.getByRole('heading', { name: goal.title, exact: true }).waitFor();
+  assert.equal(await field.inputValue(), savedReflection);
+  const before = (await read(professional, reviewUrl)).revision;
+  await editor.clock.install();
+  await goOfflineWithDraft(editor, field, unsent);
+  await editor.getByText('You are offline. Reconnect to save changes to your goals.', { exact: true }).waitFor();
+  assert.equal(await editor.getByRole('button', { name: 'Save draft', exact: true }).isEnabled(), false);
+  assert.equal(await editor.getByText('Saved to your account', { exact: true }).count(), 0);
+  // Changing the last goal from another sign-in must not displace the open reflection.
+  await command(professional, '/career/goals', { id: randomUUID(), expectedRevision: 0,
+    data: { ...goal, title: 'Another career goal' } });
+
+  const matches = url => url.pathname === workPath(professional, reviewPath) && url.searchParams.get('goal') === goalId;
+  const failRead = route => route.fulfill({ status: 503, json: { message: 'Temporary career read failure' } });
+  await editor.route(matches, failRead);
+  try {
+    const failed = editor.waitForResponse(response => matches(new URL(response.url())) && response.status() === 503);
+    await editor.context().setOffline(false);
+    await failed;
+    await editor.getByText('Your saved goals could not be checked. Try again before editing.', { exact: true }).waitFor();
+    assert.equal(await field.and(editor.locator('textarea[readonly]')).inputValue(), unsent);
+  } finally {
+    await editor.unroute(matches, failRead);
+  }
+
+  const checking = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await editor.route(matches, async route => {
+    checking.resolve();
+    await release.promise;
+    await route.continue();
+  }, { times: 1 });
+  const [confirmed] = await Promise.all([
+    editor.waitForResponse(response => matches(new URL(response.url())) && response.status() === 200),
+    (async () => {
+      try {
+        await editor.getByRole('button', { name: 'Try again', exact: true }).click({ timeout: 8000 });
+        await Promise.race([checking.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No career read on retry.')), 8000))]);
+        await editor.getByText('Checking your saved goals…', { exact: true }).waitFor({ timeout: 8000 });
+        assert.equal(await field.and(editor.locator('textarea[readonly]')).inputValue(), unsent);
+        assert.equal((await read(professional, reviewUrl)).revision, before);
+        await editor.screenshot({ path: join(workDir, 'career-reflection-reconnect.png'), animations: 'disabled', timeout: 8000 });
+      } finally {
+        release.resolve();
+      }
+    })(),
+  ]);
+  await editor.getByText('Saved to your account', { exact: true }).waitFor();
+  const stored = await read(professional, reviewUrl);
+  assert.equal(stored.body, unsent);
+  assert.equal(stored.revision, before + 1);
+  assert.match(await serverMarkup(professional.page, '/dashboard/growth?goal=' + goalId + '&step=review'), /compare the weekly figures/);
+  const requestId = confirmed.headers()['x-request-id'];
+  assert.match(requestId, /^[a-f0-9-]{36}$/);
+  proof.careerReconnect = { requestId, before, revision: stored.revision, screenshot: 'career-reflection-reconnect.png' };
+  note('An offline Professional reflection stayed with its original goal through a failed reread and a newer goal created in another sign-in. The authorized retry saved the reflection once and the other sign-in received it in SSR.');
+}
+
 async function verifyCareerMentoring(professional, outsider) {
   const goalId = randomUUID();
   const title = 'Build a useful demand dashboard';
@@ -622,8 +689,9 @@ async function verifyCareerMentoring(professional, outsider) {
   assert.ok(!(await serverMarkup(outsider.page, ask)).includes(question));
   await second.getByRole('link', { name: 'Back to saved goal', exact: true }).click();
   await second.waitForURL(base + career);
-  await second.close();
   note('Career opened one goal-bound Ask thread. A fresh sign-in resumed the saved question in the initial HTML, and a different professional could not open it.');
+  await verifyCareerReconnect(professional, second, goalId, goal);
+  await second.context().close();
 }
 
 async function verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material }) {

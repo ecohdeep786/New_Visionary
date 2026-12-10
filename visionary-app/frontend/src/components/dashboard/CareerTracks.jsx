@@ -43,7 +43,7 @@ function OpenTrack({ saved, ready, t }) {
   </>;
 }
 
-export default function CareerTracks({ client, scope, catalogue, saved, onChange, ready, t }) {
+export default function CareerTracks({ client, scope, catalogue, saved, onChange, ready, readOnly, t }) {
   const cache = useQueryClient();
   const [categoryId, setCategory] = useState('');
   const [subcategoryId, setSubcategory] = useState('');
@@ -69,7 +69,7 @@ export default function CareerTracks({ client, scope, catalogue, saved, onChange
     if (track) onChange(track);
   }
 
-  return <fieldset className="grid gap-2 min-w-0">
+  return <fieldset className="grid gap-2 min-w-0" disabled={readOnly}>
     <legend className="text-sm font-semibold">{t('Published skill tracks')}</legend>
     {saved && <>
       <p className="text-sm">{saved.category} · {saved.subcategory} · <strong>{saved.title}</strong></p>

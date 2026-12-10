@@ -1,20 +1,26 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useCareerAction } from '@/hooks/useCareerAction';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { BuildPinPicker, LessonSourcePicker } from '@/components/dashboard/CareerSourcePicker';
 import ProductAction from '@/components/ui/ProductAction';
 
 export default function CareerEvidence({ t, client, scope, id, draft, ready, panel, reload }) {
   const { evidence } = draft.value;
-  const [kind, setKind] = useState(evidence.source?.kind ?? 'project');
-  const [history, setHistory] = useState(panel.history);
+  const writeStatus = useContext(WorkspaceWriteContext);
+  const [emptyKind, setEmptyKind] = useState(evidence.source?.kind ?? 'project');
+  const kind = evidence.source?.kind ?? emptyKind;
+  const [older, setOlder] = useState(null);
+  const history = older?.firstPage === panel.history ? older.history : panel.history;
   const submit = useCareerAction();
   const paging = useCareerAction();
   const write = patch => draft.setValue(current => ({ ...current, evidence: { ...current.evidence, ...patch } }));
   function selectKind(event) {
-    setKind(event.target.value);
+    if (!workspaceWriteAllowed(writeStatus)) return;
+    setEmptyKind(event.target.value);
     write({ source: null });
   }
   async function add() {
+    if (!ready || !evidence.source || !workspaceWriteAllowed(writeStatus)) return;
     const expectedRevision = draft.saved.revision;
     await submit.run('evidence:' + expectedRevision, async commandId => {
       await client.addEvidence(id, { ...evidence, expectedRevision, commandId });
@@ -24,27 +30,28 @@ export default function CareerEvidence({ t, client, scope, id, draft, ready, pan
   function more() {
     void paging.run(history.next, async () => {
       const next = await client.evidence(id, history.next);
-      setHistory({ ...next, items: [...history.items, ...next.items] });
+      setOlder({ firstPage: panel.history, history: { ...next, items: [...history.items, ...next.items] } });
     });
   }
   return <>
     <div className="v-card grid gap-4">
       <h2 className="text-lg font-semibold">{t('Skill evidence')}</h2>
       <label className="grid gap-1 text-sm font-medium">{t('Evidence source')}
-        <select className="v-field" value={kind} onChange={selectKind}>
+        <select className="v-field" value={kind} disabled={draft.readOnly} onChange={selectKind}>
           <option value="project">{t('Build revision')}</option>
           <option value="lesson">{t('Saved lesson')}</option>
         </select>
       </label>
       {kind === 'project'
-        ? <BuildPinPicker t={t} scope={scope} client={client} sources={panel.sources}
+        ? <BuildPinPicker t={t} scope={scope} client={client} sources={panel.sources} readOnly={draft.readOnly}
           pin={evidence.source?.kind === 'project' ? { projectId: evidence.source.id, revision: evidence.source.revision } : null}
           onChange={pin => write({ source: pin && { kind: 'project', id: pin.projectId, revision: pin.revision } })} />
-        : <LessonSourcePicker t={t} client={client} sources={panel.sources}
+        : <LessonSourcePicker t={t} client={client} sources={panel.sources} readOnly={draft.readOnly}
           id={evidence.source?.kind === 'lesson' ? evidence.source.id : null}
           onChange={lesson => write({ source: lesson && { kind: 'lesson', id: lesson } })} />}
       <label className="grid gap-1 text-sm font-medium">{t('Evidence note')}
-        <textarea className="v-field" rows={4} maxLength={1500} value={evidence.note} onChange={event => write({ note: event.target.value })} />
+        <textarea className="v-field" rows={4} maxLength={1500} value={evidence.note} readOnly={draft.readOnly}
+          onChange={event => write({ note: event.target.value })} />
       </label>
       <ProductAction className="justify-self-start" variant="primary" busy={submit.pending}
         disabled={!evidence.source || !ready} onClick={add}>{t('Add evidence')}</ProductAction>
