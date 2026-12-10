@@ -91,6 +91,71 @@ async function serverMarkup(page, path) {
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
+async function goOfflineWithDraft(page, field, value) {
+  // Keep the typed text in memory until the network is disconnected.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await field.evaluate((input, text) => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+  assert.equal(await field.inputValue(), value);
+  await page.context().setOffline(true);
+  await page.clock.resume();
+  await field.and(page.locator('textarea[readonly]')).waitFor({ timeout: 8000 });
+}
+
+async function verifyClassroomReconnect(actor, path, { fieldName, initial, value, draftKey, property, artifact }) {
+  const { page } = actor;
+  const field = page.getByRole('textbox', { name: fieldName, exact: true });
+  const readOnly = field.and(page.locator('textarea[readonly]'));
+  assert.equal(await field.inputValue(), initial);
+  const before = (await read(actor, path))[draftKey].revision;
+  await page.clock.install();
+  await goOfflineWithDraft(page, field, value);
+  await page.getByText('You are offline. Reconnect to save classroom changes.', { exact: true }).waitFor();
+  assert.equal(await field.inputValue(), value);
+  assert.equal(await page.getByRole('button', { name: 'Save draft', exact: true }).isEnabled(), false);
+  assert.equal(await page.getByText('Saved to your account', { exact: true }).count(), 0);
+  await page.screenshot({ path: join(workDir, artifact), animations: 'disabled' });
+
+  const target = base + workPath(actor, path);
+  await page.route(target, route => route.fulfill({ status: 503, json: { message: 'Temporary test interruption' } }), { times: 1 });
+  const unavailable = page.waitForResponse(response => response.url() === target && response.status() === 503);
+  await page.context().setOffline(false);
+  await unavailable;
+  await page.getByText('Your classroom changes are paused. Retry to check the saved work.', { exact: true }).waitFor();
+  assert.equal(await readOnly.inputValue(), value);
+  assert.equal((await read(actor, path))[draftKey].revision, before);
+
+  const checking = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route(target, async route => {
+    checking.resolve();
+    await release.promise;
+    await route.continue();
+  }, { times: 1 });
+  const fresh = page.waitForResponse(response => response.url() === target && response.request().method() === 'GET');
+  try {
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await Promise.race([checking.promise, new Promise((_, reject) => setTimeout(() => reject(Error('No classroom read on retry.')), 8000))]);
+    assert.equal(await readOnly.inputValue(), value);
+  } finally {
+    release.resolve();
+  }
+  const confirmed = await fresh;
+  assert.equal(confirmed.status(), 200);
+  const requestId = confirmed.headers()['x-request-id'];
+  assert.match(requestId, /^[a-f0-9-]{36}$/);
+  await page.getByText('Saved to your account', { exact: true }).waitFor();
+  const stored = (await read(actor, path))[draftKey];
+  assert.equal(stored[property], value);
+  assert.equal(stored.revision, before + 1);
+  proof.classroomReconnect ??= [];
+  proof.classroomReconnect.push({ field: fieldName, viewport: page.viewportSize(), requestId, before,
+    after: stored.revision, screenshot: artifact });
+  return stored;
+}
+
 async function verifyPrivatePreparation(outsider) {
   const owner = await account('teacher', 'Lesson preparation teacher');
   const learner = await account('student', 'Lesson preparation learner');
@@ -1334,7 +1399,16 @@ try {
   await command(teacher, assignmentPath + '/publish', { expectedRevision: assignment.revision });
   const { id: submissionId } = await command(learner, assignmentPath + '/submissions', {});
   const submissionPath = '/submissions/' + submissionId;
-  const draft = await command(learner, submissionPath + '/draft', { expectedRevision: 1, step: 'review', answer });
+  const outline = 'I compared the four quarters with the two halves.';
+  await command(learner, submissionPath + '/draft', { expectedRevision: 1, step: 'respond', answer: outline });
+  const workRoute = '/dashboard/class/' + classId + '?' + new URLSearchParams({
+    assignment: assignment.id, submission: submissionId, step: 'respond',
+  });
+  await learner.page.setViewportSize({ width: 390, height: 844 });
+  await learner.page.goto(base + workRoute, { waitUntil: 'domcontentloaded' });
+  const learnerDraft = await verifyClassroomReconnect(learner, submissionPath, { fieldName: 'Your response', initial: outline,
+    value: answer, draftKey: 'draft', property: 'answer', artifact: 'learner-offline-response.png' });
+  const draft = await command(learner, submissionPath + '/draft', { expectedRevision: learnerDraft.revision, step: 'review', answer });
   assert.deepEqual((await read(teacher, insights)).totals, { classes: 1, learners: 1, assignments: 1, pendingReviews: 0 });
   await read(learner, insights, 404);
   assert.deepEqual((await read(reviewer, insights)).totals, { classes: 0, learners: 0, assignments: 0, pendingReviews: 0 });
@@ -1358,16 +1432,31 @@ try {
   assert.equal((await read(teacher, classPath + '/review-queue')).items[0].submissionId, submissionId);
   note('Teacher Insights SSR and review links tracked the learner’s current submission. Another teacher and the learner could not read the private report.');
 
-  const review = await command(teacher, submissionPath + '/reviews', { expectedRevision: 0, submissionRevision: 1, feedback, points: 8 });
+  const reviewNote = 'Check whether the areas match.';
+  await command(teacher, submissionPath + '/reviews', { expectedRevision: 0, submissionRevision: 1, feedback: reviewNote, points: 8 });
+  await queuedWork.click();
+  const review = await verifyClassroomReconnect({ ...teacher, page: secondTeacher }, submissionPath, { fieldName: 'Feedback', initial: reviewNote,
+    value: feedback, draftKey: 'reviewDraft', property: 'feedback', artifact: 'teacher-offline-review.png' });
+  note('Learner responses and teacher feedback survived an offline interval and a failed refresh, then saved after an authorized reread.');
   assert.equal((await read(teacher, insights)).totals.pendingReviews, 1);
   assert.ok(!JSON.stringify(await read(learner, submissionPath)).includes(feedback));
+  const alternateFeedback = 'A private follow-up that has not been saved.';
+  const feedbackField = secondTeacher.getByRole('textbox', { name: 'Feedback', exact: true });
+  await goOfflineWithDraft(secondTeacher, feedbackField, alternateFeedback);
   await command(teacher, submissionPath + '/finalize', { expectedRevision: review.revision, submissionRevision: 1 });
+  await secondTeacher.context().setOffline(false);
+  await secondTeacher.getByRole('alert').filter({ hasText: 'This classwork changed.' }).waitFor();
+  assert.equal(await feedbackField.and(secondTeacher.locator('textarea[readonly]')).inputValue(), alternateFeedback);
+  await secondTeacher.screenshot({ path: join(workDir, 'teacher-review-replaced.png'), animations: 'disabled' });
+  await secondTeacher.getByRole('button', { name: 'Open current work', exact: true }).click();
+  await feedbackField.waitFor({ state: 'hidden' });
+  await secondTeacher.getByText(feedback, { exact: true }).waitFor();
   assert.equal((await read(teacher, insights)).totals.pendingReviews, 0);
   const graded = await read(learner, submissionPath);
   assert.equal(graded.submission.state, 'graded');
   assert.equal(graded.history[0].review.feedback, feedback);
   assert.equal(graded.history[0].review.points, 8);
-  note('A private review left the item pending. Releasing the grade cleared Insights and made the released feedback and score available to the learner.');
+  note('Releasing a grade from another sign-in kept the earlier unsaved review visible for copying. The learner received the released feedback and score.');
 
   const link = (actor, input) => command(actor, '/guardian/links', input, false);
   const { id: linkId } = await link(learner, { action: 'invite' });

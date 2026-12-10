@@ -1,18 +1,18 @@
 import ProductAction from '@/components/ui/ProductAction';
 
 export default function ClassroomDraftStatus({ draft, copy: t, leaveLabel = 'Leave classroom editor?', disabled = false, statusLabel }) {
-  const { phase, dirty, save, resolve, blocker, leavePrompt } = draft;
-  const status = statusLabel ?? (phase === 'saving' ? 'Saving…' : phase === 'retry' ?
+  const { phase, dirty, save, resolve, blocker, leavePrompt, readOnly } = draft;
+  const status = readOnly ? '' : statusLabel ?? (phase === 'saving' ? 'Saving…' : phase === 'retry' ?
     'Save could not be confirmed.' : dirty ? 'Unsaved changes' : 'Saved to your account');
   return <>
     <div className="v-classroom-actions">
       {phase === 'conflict' ? <>
         <p role="alert">{t(draft.conflictCode === 'curriculum_source_changed' ?
           'The curriculum source changed. Choose the topic again to save this draft.' : 'This draft changed on another device.')}</p>
-        <ProductAction disabled={disabled} onClick={() => resolve(false)}>{t('Load saved draft')}</ProductAction>
-        <ProductAction disabled={disabled} onClick={() => resolve(true)}>{t('Keep my edits')}</ProductAction>
+        <ProductAction disabled={disabled || readOnly} onClick={() => resolve(false)}>{t('Load saved draft')}</ProductAction>
+        <ProductAction disabled={disabled || readOnly} onClick={() => resolve(true)}>{t('Keep my edits')}</ProductAction>
       </> : <>
-        <ProductAction busy={phase === 'saving'} disabled={disabled || (!dirty || !draft.canSave) && phase !== 'retry'} onClick={save}>
+        <ProductAction busy={phase === 'saving'} disabled={disabled || readOnly || (!dirty || !draft.canSave) && phase !== 'retry'} onClick={save}>
           {t(phase === 'retry' ? 'Retry save' : 'Save draft')}
         </ProductAction>
         {status && <p className="v-muted text-sm" role="status">{t(status)}</p>}

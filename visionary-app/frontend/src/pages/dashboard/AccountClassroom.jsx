@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onlineManager } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -7,6 +8,7 @@ import { earlierClassroomStudyLink } from '@/services/localMigrationClient';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { ClassroomWriteContext } from '@/lib/classroomWrites';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -54,13 +56,23 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const seed = serverSession?.path === location.pathname + location.search &&
     serverSession.classroom?.workspaceId === workspaceId ? serverSession.classroom : null;
   const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter]);
-  const [state, setState] = useState({ key, ...seed });
+  const [state, setState] = useState({ key, ...seed, connectionVersion: 0 });
   const [refresh, setRefresh] = useState(0);
+  const [connection, setConnection] = useState({ online: true, version: 0 });
+  const { online, version: connectionVersion } = connection;
   const initial = useRef(seed?.data ? key : null);
   const client = useClassroomClient(scope);
   useEffect(() => {
-    if (!classroomRole(role) || prepare && role !== 'teacher') return;
-    if (initial.current === key && refresh === 0) {
+    const update = online => setConnection(current => current.online === online ? current
+      : { online, version: current.version + Number(!online) });
+    const unsubscribe = onlineManager.subscribe(update);
+    update(onlineManager.isOnline());
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!online || !classroomRole(role) || prepare && role !== 'teacher') return;
+    if (initial.current === key && refresh === 0 && connectionVersion === 0) {
       initial.current = null;
       return;
     }
@@ -68,13 +80,19 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     const gradebookFilters = filterStatus === undefined ? null : { status: filterStatus, assignmentId: filterAssignment };
     const reviewFilters = tab === 'review' ? { learnerId: reviewLearner, assignmentId: filterAssignment, after: reviewAfter } : null;
     loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters, reviewFilters }, controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ key, data });
+      if (!controller.signal.aborted) setState({ key, data, connectionVersion });
     }).catch(error => {
-      if (!controller.signal.aborted) setState({ key, unavailable: unavailable(error), retry: !unavailable(error) });
+      if (controller.signal.aborted) return;
+      if (unavailable(error)) setState({ key, unavailable: true });
+      else setState(current => ({ key, retry: true, data: current.key === key ? current.data : undefined }));
     });
     return () => controller.abort();
-  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter]);
-  const reload = useCallback(() => setRefresh(value => value + 1), []);
+  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
+    reviewLearner, reviewAfter, online, connectionVersion]);
+  const reload = useCallback(() => {
+    setState(current => current.retry ? { ...current, retry: false } : current);
+    setRefresh(value => value + 1);
+  }, []);
   useEffect(() => {
     if (!submissionId || !classroomRole(role)) return;
     let timer;
@@ -85,12 +103,10 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     };
     document.addEventListener('visibilitychange', recheck);
     window.addEventListener('focus', recheck);
-    window.addEventListener('online', recheck);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', recheck);
       window.removeEventListener('focus', recheck);
-      window.removeEventListener('online', recheck);
     };
   }, [reload, role, submissionId]);
   const onStep = useCallback(step => {
@@ -99,20 +115,28 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   }, [assignmentId, classId, navigate, params, submissionId, tab]);
   const view = state.key === key ? state : null;
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
-  return <div className="v-page v-classroom" lang={locale}>
-    {allowed && view?.data ? classId
-      ? <ClassroomRoom view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
-      : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
-      : <section className="v-card">
-        <h1 className="v-title">{t('Classroom')}</h1>
-        <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
-          : view?.retry ? 'The classroom could not be loaded.' : 'Opening classroom…')}</p>
-        {view?.retry && <ProductAction onClick={reload}>{t('Retry')}</ProductAction>}
-        {view?.unavailable && tab === 'review' && role === 'teacher' && classroomId(classId) &&
-          <ProductAction to={classroomLink(classId, { tab: 'review' })}>{t('Back to review queue')}</ProductAction>}
-        {classId && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
-      </section>}
-  </div>;
+  const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
+  return <ClassroomWriteContext.Provider value={classId ? writeStatus : null}>
+    <div className="v-page v-classroom" lang={locale}>
+      {allowed && classId && view?.data && writeStatus !== 'ready' && <div className="v-notice v-classroom-card">
+        <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save classroom changes.'
+          : writeStatus === 'retry' ? 'Your classroom changes are paused. Retry to check the saved work.' : 'Checking saved classroom work…')}</p>
+        {writeStatus === 'retry' && <ProductAction onClick={reload}>{t('Retry')}</ProductAction>}
+      </div>}
+      {allowed && view?.data ? classId
+        ? <ClassroomRoom view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+        : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
+        : <section className="v-card">
+          <h1 className="v-title">{t('Classroom')}</h1>
+          <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
+            : view?.retry ? 'The classroom could not be loaded.' : 'Opening classroom…')}</p>
+          {view?.retry && <ProductAction disabled={!online} onClick={reload}>{t('Retry')}</ProductAction>}
+          {view?.unavailable && tab === 'review' && role === 'teacher' && classroomId(classId) &&
+            <ProductAction to={classroomLink(classId, { tab: 'review' })}>{t('Back to review queue')}</ProductAction>}
+          {classId && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
+        </section>}
+    </div>
+  </ClassroomWriteContext.Provider>;
 }
 
 function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed }) {
@@ -191,7 +215,7 @@ function NewAssignment({ classId, client, t }) {
     <h2>{t('New assignment')}</h2>
     <label>{t('Assignment title')}<input className="v-field" required maxLength={180} value={title}
       onChange={event => setTitle(event.target.value)} /></label>
-    <ProductAction variant="primary" type="submit" busy={action.busy}>{t('Create assignment draft')}</ProductAction>
+    <ProductAction variant="primary" type="submit" disabled={action.readOnly} busy={action.busy}>{t('Create assignment draft')}</ProductAction>
     {actionMessage(action, t)}
   </form>;
 }
@@ -212,7 +236,7 @@ function ClassroomRoom({ view, selection, client, locale, t, reload, onStep }) {
     ...reviewParams(reviewFilters) });
   const submission = view.submission && <div className="v-classroom-card">
     <ProductAction to={returnTo}>{t(returnLabel)}</ProductAction>
-    <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
+    <ClassroomSubmissionPanel key={view.submission.submission.submissionId}
       view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
   </div>;
   return <>
@@ -327,11 +351,11 @@ function Roster({ roster, classroom, client, t, reload }) {
       {items.map(row => <li key={row.enrollmentId}>
         <p>{row.name}</p>
         {removing === row.enrollmentId ? <div className="v-classroom-actions">
-          <ProductAction busy={action.busy} onClick={() => revoke(row.enrollmentId)}>{t('Confirm removal')}</ProductAction>
+          <ProductAction disabled={action.readOnly} busy={action.busy} onClick={() => revoke(row.enrollmentId)}>{t('Confirm removal')}</ProductAction>
           <ProductAction disabled={action.busy} onClick={() => setRemoving(null)}>{t('Cancel')}</ProductAction>
         </div> : <div className="v-classroom-actions">
           <ProductAction to={classroomLink(classroom.classId, { tab: 'review', learner: row.enrollmentId })}>{t('Review submissions')}</ProductAction>
-          <ProductAction onClick={() => setRemoving(row.enrollmentId)}>{t('Remove learner')}</ProductAction>
+          <ProductAction disabled={action.readOnly} onClick={() => setRemoving(row.enrollmentId)}>{t('Remove learner')}</ProductAction>
         </div>}
       </li>)}
     </ul> : <p className="v-muted">{t('No learners have joined.')}</p>}

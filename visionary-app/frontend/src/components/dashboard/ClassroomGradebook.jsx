@@ -75,7 +75,7 @@ export default function ClassroomGradebook({ gradebook, detail, explicit, client
       <div className="v-classroom-fields">
         <div className="v-classroom-field">
           <label htmlFor={assignmentField}>{t('Assignment')}</label>
-          <select id={assignmentField} className="v-field" value={selection.assignmentId ?? ''} disabled={action.busy}
+          <select id={assignmentField} className="v-field" value={selection.assignmentId ?? ''} disabled={action.busy || action.readOnly}
             onChange={event => setSelection({ ...selection, assignmentId: event.target.value || null })}>
             <option value="">{t('All assignments')}</option>
             {options.map(item => <option key={item.assignmentId} value={item.assignmentId}>{item.title}</option>)}
@@ -83,14 +83,14 @@ export default function ClassroomGradebook({ gradebook, detail, explicit, client
         </div>
         <div className="v-classroom-field">
           <label htmlFor={statusField}>{t('Submission status')}</label>
-          <select id={statusField} className="v-field" value={selection.status} disabled={action.busy}
+          <select id={statusField} className="v-field" value={selection.status} disabled={action.busy || action.readOnly}
             onChange={event => setSelection({ ...selection, status: event.target.value })}>
             {gradebookStatuses.map(status => <option key={status} value={status}>{t(status === 'all' ? 'All statuses' : classroomStateName[status])}</option>)}
           </select>
         </div>
       </div>
       <div className="v-classroom-actions">
-        <ProductAction variant="primary" type="submit" busy={action.busy} disabled={conflict || sameFilters(selection, preference)}>
+        <ProductAction variant="primary" type="submit" busy={action.busy} disabled={action.readOnly || conflict || sameFilters(selection, preference)}>
           {t('Apply filters')}
         </ProductAction>
         {optionAfter && <ProductAction busy={action.busy} onClick={moreChoices}>{t('Load more assignment choices')}</ProductAction>}

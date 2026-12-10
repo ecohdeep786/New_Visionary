@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { ClassroomWriteContext, classroomWriteAllowed } from '@/lib/classroomWrites';
 
 const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const unchanged = value => value;
@@ -19,6 +20,12 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   const unsettled = dirty || phase === 'saving' || phase === 'retry';
   const blocker = useBlocker(unsettled);
   const leavePrompt = useRef(null);
+  const writeStatus = useContext(ClassroomWriteContext);
+  const readOnly = !classroomWriteAllowed(writeStatus);
+  const edit = useCallback(next => {
+    if (classroomWriteAllowed(writeStatus)) setValue(next);
+  }, [writeStatus]);
+
   useEffect(() => {
     active.current = true;
     return () => { active.current = false; };
@@ -42,7 +49,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   }, [unsettled]);
 
   const save = useCallback(async () => {
-    if (busy.current || (!pending.current && (!dirty || !canSave)) || phase === 'conflict') return;
+    if (!classroomWriteAllowed(writeStatus) || busy.current || (!pending.current && (!dirty || !canSave)) || phase === 'conflict') return;
     const attempt = pending.current ?? { value: normalize(value), commandId: crypto.randomUUID(), revision: saved.revision };
     pending.current = attempt;
     busy.current = true;
@@ -72,16 +79,16 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
         } else setPhase('retry');
       }
     } finally { busy.current = false; }
-  }, [canSave, dirty, normalize, phase, read, saved.revision, value, write]);
+  }, [canSave, dirty, normalize, phase, read, saved.revision, value, write, writeStatus]);
 
   useEffect(() => {
-    if (!dirty || !canSave || !['ready', 'saved'].includes(phase)) return;
+    if (readOnly || !dirty || !canSave || !['ready', 'saved'].includes(phase)) return;
     const timer = setTimeout(save, 650);
     return () => clearTimeout(timer);
-  }, [canSave, dirty, phase, save]);
+  }, [canSave, dirty, phase, readOnly, save]);
 
   async function resolve(keep) {
-    if (busy.current) return;
+    if (!classroomWriteAllowed(writeStatus) || busy.current) return;
     busy.current = true;
     setPhase('saving');
     try {
@@ -99,5 +106,5 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
     } finally { busy.current = false; }
   }
 
-  return { value, setValue, saved, phase, conflictCode, restoration, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
+  return { value, setValue: edit, saved, phase, conflictCode, restoration, dirty, unsettled, canSave, readOnly, save, resolve, blocker, leavePrompt };
 }

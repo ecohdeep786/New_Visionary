@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { ClassroomWriteContext } from '@/lib/classroomWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
@@ -108,19 +109,19 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
         </ProductAction>
       </div>}
     </header>
-    <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy}
+    <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy} readOnly={editor.readOnly}
       onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>
     <div className="v-classroom-field">
       <label htmlFor={instructionsId}>{t('Instructions')}</label>
       <textarea id={instructionsId} className="v-field v-classroom-text" maxLength={3000} value={editor.value.instructions}
-        disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, instructions: event.target.value })} />
+        disabled={action.busy} readOnly={editor.readOnly} onChange={event => editor.setValue({ ...editor.value, instructions: event.target.value })} />
     </div>
     <div className="v-classroom-fields">
       <label>{t('Maximum points')}<input className="v-field v-classroom-points" type="number" min={1} max={10000}
-        value={editor.value.maxPoints} disabled={action.busy}
+        value={editor.value.maxPoints} disabled={action.busy} readOnly={editor.readOnly}
         onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
       <label>{t('Due date (optional)')}<input className="v-field" type="date" min="0001-01-01" max="9999-12-31"
-        value={editor.value.dueDate ?? ''} disabled={action.busy}
+        value={editor.value.dueDate ?? ''} disabled={action.busy} readOnly={editor.readOnly}
         onChange={event => editor.setValue({ ...editor.value, dueDate: event.target.value || null })} /></label>
     </div>
     {!valid && <p role="status">{t('Enter a title and a point total between 1 and 10,000.')}</p>}
@@ -128,15 +129,15 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
       <h3>{t('Curriculum attachment')}</h3>
       <AssignedCurriculum curriculum={material} t={t} />
       <div className="v-classroom-actions">
-        <CurriculumPicker client={client} disabled={action.busy} onAttach={attach} t={t} />
-        {editor.value.curriculum && <ProductAction disabled={action.busy} onClick={() => attach(null)}>
+        <CurriculumPicker client={client} disabled={action.busy || editor.readOnly} onAttach={attach} t={t} />
+        {editor.value.curriculum && <ProductAction disabled={action.busy || editor.readOnly} onClick={() => attach(null)}>
           {t('Remove curriculum topic')}
         </ProductAction>}
       </div>
     </div>
-    <RubricEditor rubric={editor.value.rubric} maxPoints={editor.value.maxPoints} disabled={action.busy} t={t}
+    <RubricEditor rubric={editor.value.rubric} maxPoints={editor.value.maxPoints} disabled={action.busy || editor.readOnly} t={t}
       onChange={rubric => editor.setValue({ ...editor.value, rubric })} />
-    <ClassroomPracticeEditor questions={editor.value.practice} disabled={action.busy} t={t}
+    <ClassroomPracticeEditor questions={editor.value.practice} disabled={action.busy || editor.readOnly} t={t}
       onChange={practice => editor.setValue({ ...editor.value, practice })} />
     {!editor.canSave && valid && <p role="status">{t('Check the deadline, criterion points and draft text before saving.')}</p>}
     {!readyToPublish && <p className="v-muted">{t('Complete each rehearsal question before publishing.')}</p>}
@@ -145,7 +146,7 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
     <ConfirmClassroomAction label={t('Publish version')} confirmation={t('Publish assignment version?')}
       detail={t('Learners in this class will be able to open this version.')}
       busy={action.busy} t={t}
-      disabled={!valid || !readyToPublish || !rubricReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
+      disabled={editor.readOnly || !valid || !readyToPublish || !rubricReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
         !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision} onConfirm={publish} />
     <ResultNotice action={action} t={t} />
   </section>;
@@ -170,12 +171,12 @@ export function PublishedClasswork({ assignment, client, locale, t, onOpen }) {
     <p className="v-classroom-prose">{version.instructions}</p>
     <ScoringRubric rubric={version.rubric} t={t} />
     <AssignedCurriculum curriculum={version.curriculum} t={t} />
-    <ProductAction variant="primary" busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
+    <ProductAction variant="primary" disabled={action.readOnly} busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
     <ResultNotice action={action} t={t} />
   </section>;
 }
 
-function LearnerDraft({ view, client, t, reload, onStep }) {
+function LearnerDraft({ view, client, t, reload, onStep, onPending }) {
   const { submission, assignment, currentAssignmentVersion } = view;
   const id = submission.submissionId;
   const answerId = useId();
@@ -186,9 +187,10 @@ function LearnerDraft({ view, client, t, reload, onStep }) {
   });
   const action = useClassroomCommand();
   const savedStep = editor.saved.value.step;
+  useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);
   useEffect(() => {
-    if (!editor.unsettled) onStep(savedStep);
-  }, [editor.unsettled, onStep, savedStep]);
+    if (!editor.unsettled && !editor.readOnly) onStep(savedStep);
+  }, [editor.readOnly, editor.unsettled, onStep, savedStep]);
   const versionChanged = submission.state === 'draft' && currentAssignmentVersion !== assignment.version;
   const tabs = submission.state === 'returned' ? ['revise', 'review'] : ['understand', 'respond', 'review'];
   const editable = editor.value.step === 'respond' || editor.value.step === 'revise';
@@ -215,13 +217,13 @@ function LearnerDraft({ view, client, t, reload, onStep }) {
     <h3>{t('Your classwork draft')}</h3>
     {versionChanged && <div className="v-notice">
       <p>{t('A newer assignment version is available. Your saved response will carry forward.')}</p>
-      <ProductAction busy={action.busy} disabled={editor.unsettled || editor.phase === 'conflict'} onClick={adopt}>
+      <ProductAction busy={action.busy} disabled={editor.readOnly || editor.unsettled || editor.phase === 'conflict'} onClick={adopt}>
         {t('Use latest assignment version')}
       </ProductAction>
     </div>}
     <div className="v-classroom-actions" aria-label={t('Classwork step')}>
       {tabs.map(step => <ProductAction key={step} aria-pressed={editor.value.step === step}
-        variant={editor.value.step === step ? 'primary' : 'secondary'} disabled={action.busy}
+        variant={editor.value.step === step ? 'primary' : 'secondary'} disabled={action.busy || editor.readOnly}
         onClick={() => editor.setValue({ ...editor.value, step })}>{t(stepName[step])}</ProductAction>)}
     </div>
     {editable ? <div className="v-classroom-field">
@@ -234,13 +236,13 @@ function LearnerDraft({ view, client, t, reload, onStep }) {
       label={t(submission.state === 'returned' ? 'Submit revision' : 'Submit response')}
       confirmation={t('Submit this response?')} detail={t('Your teacher will see the saved response as a new submission.')}
       busy={action.busy} t={t}
-      disabled={editor.unsettled || editor.phase === 'conflict' || versionChanged || !editor.saved.value.answer.trim()}
+      disabled={editor.readOnly || editor.unsettled || editor.phase === 'conflict' || versionChanged || !editor.saved.value.answer.trim()}
       onConfirm={submit} />}
     <ResultNotice action={action} t={t} />
   </section>;
 }
 
-function TeacherDraft({ view, client, t, reload }) {
+function TeacherDraft({ view, client, t, reload, onPending }) {
   const { submission, assignment, reviewDraft } = view;
   const id = submission.submissionId;
   const feedbackId = useId();
@@ -253,6 +255,7 @@ function TeacherDraft({ view, client, t, reload }) {
     write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
     read: async () => draftState((await client.submission(id)).reviewDraft, reviewValues),
   });
+  useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);
   const action = useClassroomCommand();
   const savedScores = editor.saved.value.rubricScores;
   const gradePoints = rubric.length ? savedScores.length === rubric.length
@@ -272,17 +275,17 @@ function TeacherDraft({ view, client, t, reload }) {
       reload();
     });
   }
-  const blocked = editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
+  const blocked = editor.readOnly || editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
   return <section className="v-card v-classroom-card" aria-label={t('Teacher review draft')}>
     <h3>{t('Teacher review draft')}</h3>
-    {rubric.length > 0 && <RubricScoring rubric={rubric} scores={editor.value.rubricScores} disabled={action.busy} t={t}
+    {rubric.length > 0 && <RubricScoring rubric={rubric} scores={editor.value.rubricScores} disabled={action.busy || editor.readOnly} t={t}
       onChange={rubricScores => editor.setValue({ ...editor.value, rubricScores })} />}
     <div className="v-classroom-field">
       <label htmlFor={feedbackId}>{t('Feedback')}</label>
       <ClassroomDraftTextarea id={feedbackId} editor={editor} name="feedback" maxLength={1500} disabled={action.busy} />
     </div>
     {!rubric.length && <label>{t('Points')}<input className="v-field v-classroom-points" type="number" min={0} max={assignment.maxPoints} step={1}
-      value={editor.value.points ?? ''} disabled={action.busy}
+      value={editor.value.points ?? ''} disabled={action.busy} readOnly={editor.readOnly}
       onChange={event => editor.setValue({ ...editor.value, points: event.target.value === '' ? null : Number(event.target.value) })} /></label>}
     {!editor.canSave && <p role="status">{t('Enter whole scores within each point limit.')}</p>}
     <ClassroomDraftStatus draft={editor} copy={t} />
@@ -296,8 +299,23 @@ function TeacherDraft({ view, client, t, reload }) {
   </section>;
 }
 
+function submissionDraftKey(view) {
+  const { role, submission, assignment } = view;
+  const draft = role === 'learner' ? view.draft : view.reviewDraft;
+  return draft ? JSON.stringify([submission.state, submission.revision, assignment.version]) : null;
+}
+
 export function ClassroomSubmissionPanel({ view, client, locale, t, reload, onStep }) {
   const { submission, assignment, history, role } = view;
+  const writeStatus = useContext(ClassroomWriteContext);
+  const [draftView, setDraftView] = useState(view);
+  const [draftPending, setDraftPending] = useState(false);
+  const originalKey = submissionDraftKey(draftView);
+  const currentKey = submissionDraftKey(view);
+  const replaced = draftPending && originalKey !== null && originalKey !== currentKey;
+  if (!replaced && draftView !== view) setDraftView(view);
+  const editing = replaced ? draftView : view;
+  const editorKey = replaced ? originalKey : currentKey;
   return <section className="v-classroom-card" aria-label={t('Classwork')}>
     <header className="v-card v-classroom-card">
       <h2>{assignment.title}</h2>
@@ -329,8 +347,16 @@ export function ClassroomSubmissionPanel({ view, client, locale, t, reload, onSt
           </div>}
         </article>)}
       </section>}
-      {role === 'learner' && view.draft && <LearnerDraft key={assignment.version} view={view} client={client} t={t} reload={reload} onStep={onStep} />}
-      {role === 'teacher' && view.reviewDraft && <TeacherDraft key={submission.revision} view={view} client={client} t={t} reload={reload} />}
+      {replaced && <div className="v-notice v-classroom-card">
+        <p role="alert">{t('This classwork changed. You can copy your draft before opening the current work.')}</p>
+        <ProductAction onClick={() => setDraftPending(false)}>{t('Open current work')}</ProductAction>
+      </div>}
+      <ClassroomWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
+        {role === 'learner' && editing.draft && <LearnerDraft key={editorKey} view={editing} client={client} t={t}
+          reload={reload} onStep={onStep} onPending={setDraftPending} />}
+        {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
+          reload={reload} onPending={setDraftPending} />}
+      </ClassroomWriteContext.Provider>
     </div>
   </section>;
 }

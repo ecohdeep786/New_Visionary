@@ -6,7 +6,7 @@ export default function ClassroomDraftTextarea({ editor, name, id, maxLength, di
   const field = useRef(null);
   const restored = useRef(null);
   const restoring = useRef(false);
-  const { value, setValue, restoration } = editor;
+  const { value, setValue, restoration, readOnly } = editor;
   const { editorPosition } = value;
 
   useEffect(() => {
@@ -56,17 +56,17 @@ export default function ClassroomDraftTextarea({ editor, name, id, maxLength, di
   useEffect(() => {
     const input = field.current;
     const main = input?.closest('main');
-    if (disabled || !main) return;
+    if (disabled || readOnly || !main) return;
     const scroll = () => {
       if (!restoring.current && input === document.activeElement) capture(input);
     };
     main.addEventListener('scroll', scroll, { passive: true });
     return () => main.removeEventListener('scroll', scroll);
-  }, [capture, disabled]);
+  }, [capture, disabled, readOnly]);
 
   const track = event => {
-    if (!disabled && !restoring.current && document.activeElement === event.currentTarget) capture(event.currentTarget);
+    if (!disabled && !readOnly && !restoring.current && document.activeElement === event.currentTarget) capture(event.currentTarget);
   };
   return <textarea ref={field} id={id} className="v-field v-classroom-text" maxLength={maxLength} value={value[name]}
-    disabled={disabled} onChange={event => capture(event.currentTarget)} onSelect={track} onScroll={track} />;
+    disabled={disabled} readOnly={readOnly} onChange={event => capture(event.currentTarget)} onSelect={track} onScroll={track} />;
 }

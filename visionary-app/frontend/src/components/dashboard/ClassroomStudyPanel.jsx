@@ -84,7 +84,7 @@ function StudyEditor({ study, client, t, onCommit }) {
   const { question, mode, position, choice } = editor.value;
   const practice = study.questions[position];
   const result = confirmed.result?.position === position && confirmed.result.choice === choice ? confirmed.result : null;
-  const ready = !editor.unsettled && editor.phase !== 'conflict' && editor.saved.revision === confirmed.draft.revision;
+  const ready = !editor.readOnly && !editor.unsettled && editor.phase !== 'conflict' && editor.saved.revision === confirmed.draft.revision;
   const canCheck = ready && choice !== null && mode === 'practice';
 
   async function commit(retry) {
@@ -113,9 +113,9 @@ function StudyEditor({ study, client, t, onCommit }) {
   const hasConversation = confirmed.guideConversation && !confirmed.guideConversation.archived;
   return <section className="v-card v-classroom-card" aria-label={t('Study workspace')}>
     <div className="v-classroom-actions" aria-label={t('Study section')}>
-      <ProductAction aria-pressed={mode === 'question'} disabled={action.busy}
+      <ProductAction aria-pressed={mode === 'question'} disabled={action.busy || editor.readOnly}
         onClick={() => editor.setValue({ ...editor.value, mode: 'question' })}>{t('Question')}</ProductAction>
-      <ProductAction aria-pressed={mode === 'practice'} disabled={action.busy || !study.questions.length}
+      <ProductAction aria-pressed={mode === 'practice'} disabled={action.busy || editor.readOnly || !study.questions.length}
         onClick={() => editor.setValue({ ...editor.value, mode: 'practice' })}>{t('Rehearsal')}</ProductAction>
       {study.askAvailable && <ProductAction onClick={openGuide} disabled={!ready || action.busy}>
         {t(hasConversation ? 'Open Ask conversation' : 'Ask about this assignment')}
@@ -132,7 +132,7 @@ function StudyEditor({ study, client, t, onCommit }) {
       {!study.questions.length && <p className="v-muted">{t('This version has no rehearsal questions.')}</p>}
     </> : <>
       <p className="v-muted">{t('Question {number} of {total}', { number: position + 1, total: study.questions.length })}</p>
-      <fieldset className="v-classroom-card" disabled={action.busy || Boolean(result)}>
+      <fieldset className="v-classroom-card" disabled={action.busy || editor.readOnly || Boolean(result)}>
         <legend className="font-semibold">{practice.prompt}</legend>
         {practice.options.map((option, index) => <label className="v-classroom-choice" key={index}>
           <input type="radio" name={choicesId} checked={choice === index}
