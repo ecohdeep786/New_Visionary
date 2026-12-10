@@ -124,7 +124,7 @@ test('Home chooses an approaching assignment after saved work and due practice',
     { currentScope: async () => 'personal' },
     { latestResume: async () => ({ active, due }) },
     { progress: async () => ({ progress: null }) },
-    { get: () => 'true' }, {}, { latestDraft: async () => null },
+    { get: key => key === 'DATA_PERSONAL_CURRICULUM_ENABLED' ? 'true' : undefined }, {}, { latestDraft: async () => null },
     { read: async () => ({ recent: null, queue, teaching: null }) },
   );
   const options = { includeProjects: false, identity: 'student', classroom: { uid, workspaceId, role: 'learner' } };
@@ -168,7 +168,8 @@ test('Home selects an authorized workspace before reopening an unfinished lesson
     assert.equal(id, personal);
     return { progress: { nodeId: 'current-topic', title: 'Published topic',
       trail: [{ title: 'Science' }], updatedAt: '2026-12-08T09:00:00Z' } };
-  } }, { get: () => 'true' }, {}, { latestDraft: async () => draft });
+  } }, { get: key => ['DATA_GUIDE_ENABLED', 'DATA_PERSONAL_CURRICULUM_ENABLED'].includes(key) ? 'true' : undefined },
+  {}, { latestDraft: async () => draft });
   const options = { includeProjects: false, identity: 'student' };
   assert.equal((await service.next(uid, shared, options)).next.activityId, draft.id);
   assert.equal(personalReads, 0);
