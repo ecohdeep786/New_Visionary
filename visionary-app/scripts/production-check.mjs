@@ -159,7 +159,8 @@ try {
     join(testRoot, 'contracts/data-02/support-case-intake.test.mjs'),
     join(testRoot, 'contracts/data-02/family-home.test.mjs'),
     join(testRoot, 'contracts/data-02/privacy-saved-work.test.mjs')], root);
-  if (hasInvitations) run(['--test', '--test-reporter=tap', ...invitationTests.map(name => join(testRoot, 'contracts/data-04', name))], root);
+  if (hasInvitations) run(['--test', '--test-concurrency=' + postgresConcurrency, '--test-reporter=tap',
+    ...invitationTests.map(name => join(testRoot, 'contracts/data-04', name))], root);
   if (hasPrivacy) run([join(root, 'scripts/provision-check.mjs'), '--suite', 'privacycore', '--root', temporary], root);
 } finally {
   const actual = realpathSync(temporary);
