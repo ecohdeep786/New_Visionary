@@ -8588,18 +8588,18 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:346:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:373:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:508:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:509:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:510:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:513:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:516:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:519:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:522:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:523:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:526:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:529:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:350:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:377:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:515:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:516:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:517:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:520:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:523:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:526:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:529:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:530:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:533:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:536:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13622,18 +13622,18 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:346:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:373:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:508:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:509:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:510:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:513:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:516:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:519:82",
-        "frontend/src/components/continuity/MigrationReview.jsx:522:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:523:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:526:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:529:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:350:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:377:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:515:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:516:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:517:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:520:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:523:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:526:82",
+        "frontend/src/components/continuity/MigrationReview.jsx:529:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:530:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:533:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:536:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -15372,7 +15372,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 110,
+      "line": 117,
       "column": 3
     },
     {
@@ -15381,7 +15381,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 124,
+      "line": 131,
       "column": 3
     },
     {
@@ -15390,7 +15390,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 75,
+      "line": 82,
       "column": 3
     },
     {
@@ -15399,7 +15399,16 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 96,
+      "line": 103,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/mentor-classroom-preview",
+      "controller": "LocalMigrationController",
+      "handler": "previewMentorClassrooms",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 67,
       "column": 3
     },
     {
@@ -15417,7 +15426,7 @@
       "controller": "LocalMigrationController",
       "handler": "mentorSettings",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 67,
+      "line": 74,
       "column": 3
     },
     {
@@ -15426,7 +15435,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 89,
+      "line": 96,
       "column": 3
     },
     {
@@ -15435,7 +15444,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 103,
+      "line": 110,
       "column": 3
     },
     {
@@ -15471,7 +15480,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 82,
+      "line": 89,
       "column": 3
     },
     {
@@ -19080,9 +19089,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:346:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:350:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 346,
+      "line": 350,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19103,7 +19112,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19115,15 +19124,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:373:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:377:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 373,
+      "line": 377,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19142,7 +19152,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19154,15 +19164,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:508:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:515:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 508,
+      "line": 515,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19181,7 +19192,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19193,15 +19204,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:509:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:516:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 509,
+      "line": 516,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19220,7 +19232,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19232,15 +19244,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:510:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:517:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 510,
+      "line": 517,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19259,7 +19272,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19271,15 +19284,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:513:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:520:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 513,
+      "line": 520,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19298,7 +19312,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19310,15 +19324,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:516:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:523:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 516,
+      "line": 523,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19337,7 +19352,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19349,15 +19364,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:519:82",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:526:82",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 519,
+      "line": 526,
       "column": 82,
       "tag": "ProductAction",
       "events": [
@@ -19376,7 +19392,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19388,15 +19404,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:522:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:529:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 522,
+      "line": 529,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19415,7 +19432,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19427,15 +19444,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:523:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:530:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 523,
+      "line": 530,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19454,7 +19472,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19466,15 +19484,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:526:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:533:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 526,
+      "line": 533,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19493,7 +19512,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19505,15 +19524,16 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:529:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:536:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 529,
+      "line": 536,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -19532,7 +19552,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19544,6 +19564,7 @@
         "GET /api/account/migration/local/classroom-studies",
         "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
       ],
@@ -69271,7 +69292,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "95eea566536706704157bacec4e2ab6fc31dd4baf027193672168f09bf57c5a4"
+      "sourceSha256": "2bb0967a9afd7e5d262b69c7d06d36f8d68cae6d9add8022deae03bf4b5da57e"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -69403,7 +69424,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
-      "sourceSha256": "4b0e3eb2b4719f2b543f23248e6c6bc6a1aa5af7198c82436b3407540cb75669"
+      "sourceSha256": "18d858bd63464e1db1629110cc20542c30ba7ba056e5741215360eaad71075d6"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -70311,7 +70332,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "703abd13c0baa50cec416829625d25519542bdc3a2dc78bea7e0bc2ed3060240"
+      "sourceSha256": "a1c4ef6f720e3a9be7954fe8fc3ff4ac5387aa424f54dc7a3f5031f1f0e501c2"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -70859,7 +70880,7 @@
     },
     {
       "file": "frontend/src/services/legacyMentorRecords.ts",
-      "sourceSha256": "0ea94b030461bff73fd32be889016d560564008c6d3fb528bc3943e5768d2341"
+      "sourceSha256": "1a32027c31614ab3acdb3f4054a189ec68490bbaa79bbb6d1f2db826ee645fca"
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
@@ -70887,7 +70908,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "80fccfba363d4751b2ce0ae2deaa3def69b4a5c2067fa89776c4d5056809c270"
+      "sourceSha256": "61dd9e3558ab7c5870386bc7fea31cfebfa4ef4b18c23557224d163bee5bf442"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
@@ -71113,7 +71134,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "13908c58bd0c57845798b37cb5a6830129a9ff442d98276f1eaed94f7ff6664b"
+      "sourceSha256": "34b0ac2690ef513502979d2c3d39762518c7b26b52c2989b15e63558f1dad398"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -73062,7 +73083,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+        "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -73074,6 +73095,7 @@
           "GET /api/account/migration/local/classroom-studies",
           "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
+          "GET /api/account/migration/local/mentor-classroom-preview",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
         ]
@@ -74242,7 +74264,7 @@
           "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
           "frontend/src/components/dashboard/ConnectedMentorHistory.jsx"
         ],
-        "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Personalization restores earlier Guide history with the owner's current permission. Owning services verify records before cleanup.",
+        "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Profile restores the earlier stage draft and history. Guide history requires the owner's current permission and an exact, active Classroom enrollment for class evidence. Owning services verify records before cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -74257,6 +74279,7 @@
           "GET /api/account/migration/local/stage-profile",
           "POST /api/account/migration/local/stage-profile/draft",
           "GET /api/account/migration/local/mentor-history",
+          "GET /api/account/migration/local/mentor-classroom-preview",
           "POST /api/account/migration/local/mentor-history/settings",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
@@ -75203,7 +75226,7 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 264,
+    "registeredEndpoints": 265,
     "controlDeclarations": 1419,
     "routeReachableDeclarations": 1366,
     "controlFiles": 204,

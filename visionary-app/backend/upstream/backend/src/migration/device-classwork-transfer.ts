@@ -49,15 +49,16 @@ export async function verifyDeviceClasswork(tx: ClassroomTx, owner: ClassroomSco
     assignmentVersion: submission.assignment_version, answer: draft.answer, step: draft.step }) !== item.fingerprint) throw changed();
 }
 
-export async function verifyDeviceClassworkBatch(tx: ClassroomTx, owner: ClassroomScope, items: ClassworkTransferItem[], completed: boolean) {
-  if (!items.length) return;
-  const hosts = await tx.$queryRaw<ClassroomScope[]>`
+export async function verifyDeviceClassworkBatch(tx: ClassroomTx, owner: ClassroomScope, items: ClassworkTransferItem[],
+  completed: boolean, additionalHosts: ClassroomScope[] = []) {
+  if (!items.length && !additionalHosts.length) return;
+  const hosts = items.length ? await tx.$queryRaw<ClassroomScope[]>`
     SELECT DISTINCT c.teacher_uid AS uid, c.workspace_id AS "workspaceId" FROM submissions s
     JOIN classrooms c ON c.id=s.classroom_id
     WHERE s.id IN (${Prisma.join(items.map(item => Prisma.sql`${item.id}::uuid`))})
-      AND s.learner_uid=${owner.uid} AND s.learner_workspace_id=${owner.workspaceId}`;
+      AND s.learner_uid=${owner.uid} AND s.learner_workspace_id=${owner.workspaceId}` : [];
   // Match the Classroom lock order even when the transfer spans several teachers.
-  await lockClassroomScopes(tx, [owner, ...hosts]);
+  await lockClassroomScopes(tx, [owner, ...hosts, ...additionalHosts]);
   for (const item of items) await verifyDeviceClasswork(tx, owner, item, completed);
 }
 

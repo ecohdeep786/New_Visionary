@@ -83,9 +83,20 @@ const change = (actor, action, expectedRevision, commandId = randomUUID(), works
   historyEndpoint + '/settings', { version: 1, workspaceId, commandId, expectedRevision, action }, expected);
 const review = page => button(page, 'Review device records').click();
 const originalCopy = page => page.evaluate(key => localStorage.getItem(key), storageKey);
+const classroomPath = actor => '/api/workspaces/' + actor.workspaceId + '/classes';
+async function classroom(teacher, name) {
+  const { id } = await request(teacher, classroomPath(teacher), { version: 1, commandId: randomUUID(), name, subject: 'Science' });
+  return (await request(teacher, classroomPath(teacher) + '/' + id)).classroom;
+}
+async function revoke(teacher, { classId }) {
+  const base = classroomPath(teacher) + '/' + classId + '/roster';
+  const { items } = await request(teacher, base);
+  assert.equal(items.length, 1);
+  return request(teacher, base + '/' + items[0].enrollmentId + '/revoke', { version: 1, commandId: randomUUID() });
+}
 
 try {
-  Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_WORKSPACE_SETTINGS_ENABLED: 'true' });
+  Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_WORKSPACE_SETTINGS_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
     isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
@@ -109,19 +120,33 @@ try {
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const learner = await account('student');
   const teacher = await account('teacher');
+  const matched = await classroom(teacher, 'Restored Science Class');
+  const revokedDuringTransfer = await classroom(teacher, 'Previous Science Class');
+  const unjoined = await classroom(teacher, 'Private Unjoined Class');
+  for (const joined of [matched, revokedDuringTransfer]) {
+    await request(learner, classroomPath(learner) + '/join',
+      { version: 1, commandId: randomUUID(), code: joined.joinCode });
+  }
+  const roomPreview = transfer + '/mentor-classroom-preview?' + new URLSearchParams({ workspaceId: learner.workspaceId,
+    classrooms: [matched.classId, unjoined.classId].join(',') });
+  assert.deepEqual((await request(learner, roomPreview)).classrooms, [{ id: matched.classId, name: matched.name }]);
+  await request(teacher, roomPreview, undefined, 404);
   const page = learner.page;
   const sourceId = learner.uid + ':student';
   const otherSource = teacher.uid + ':teacher';
   const at = new Date(Date.now() - 86400_000).toISOString();
   const evidence = { id: 'earlier-shadow-result', conceptId: 'light-and-shadows', sessionId: 'earlier-student-session',
     kind: 'practice', correct: 2, total: 3, verified: true, at, language: 'en', board: 'CBSE', classLevel: 'Class 9' };
-  const linked = { ...evidence, id: 'needs-class-mapping', classId: randomUUID() };
+  const linked = { ...evidence, id: 'earlier-class-result', conceptId: 'reflection-of-light', classId: matched.classId };
+  const losingAccess = { ...evidence, id: 'earlier-revoked-result', conceptId: 'refraction-of-light', classId: revokedDuringTransfer.classId };
+  const unmatched = { ...evidence, id: 'needs-class-mapping', classId: unjoined.classId };
   const eventId = opaque('outcome:' + evidence.id);
   const event = { id: eventId, user_id: opaque(learner.uid), workspace_id: opaque(sourceId), role: 'student',
     session_id: opaque(evidence.sessionId), concept_id: opaque(evidence.conceptId), app: 'PRACTICE', action: 'answer',
     input_type: 'selection', language: 'en', pedagogy_used: 'practice', verification_result: 'incorrect', timestamp: at, latency: 14 };
   const memory = { id: eventId, at, app: 'PRACTICE', action: 'answer', conceptId: evidence.conceptId };
-  const ownSpace = { owner: learner.uid, role: 'student', evidence: [evidence, linked], events: [event], memory: [memory], memoryEpoch: 0 };
+  const ownSpace = { owner: learner.uid, role: 'student', evidence: [evidence, linked, losingAccess, unmatched],
+    events: [event], memory: [memory], memoryEpoch: 0 };
   const otherSpace = { owner: teacher.uid, role: 'teacher', evidence: [{ ...evidence, id: 'other-teacher-record' }], events: [], memory: [], memoryEpoch: 0 };
   const database = { version: 2, people: [{ id: learner.uid, roles: ['student'] }, { id: teacher.uid, roles: ['teacher'] }],
     workspaces: [{ id: sourceId, personId: learner.uid, role: 'student' }, { id: otherSource, personId: teacher.uid, role: 'teacher' }],
@@ -145,7 +170,9 @@ try {
   assert.equal((await history(learner)).settings.restoreEnabled, true);
   await page.goto(base + '/dashboard/settings');
   await review(page);
-  await page.getByText('Reviewed earlier Guide records: 3', { exact: true }).waitFor();
+  await page.getByText('Reviewed earlier Guide records: 5', { exact: true }).waitFor();
+  await page.getByText('Earlier classroom evidence · ' + matched.name + ', ' + revokedDuringTransfer.name, { exact: true }).waitFor();
+  assert.equal(await page.getByText(unjoined.name, { exact: false }).count(), 0);
   await page.route('**/api/account/migration/local/status?*', route =>
     new URL(route.request().url()).searchParams.has('sourceDigest') ? route.abort('failed') : route.continue());
   await button(page, 'Move reviewed records').click();
@@ -165,20 +192,35 @@ try {
   assert.equal(renewed.settings.restoreEnabled, true);
   assert.equal((await change(returned, 'allow-restore', stopped.settings.revision, renewedId)).replayed, true);
   await review(page);
+  const commitRoute = '**/api/account/migration/local/*/commit';
+  await page.route(commitRoute, async route => {
+    await revoke(teacher, revokedDuringTransfer);
+    await route.continue();
+  });
   const replay = page.waitForResponse(response => response.url().endsWith('/batches') && response.ok());
   await button(page, 'Move reviewed records').click();
   assert.equal((await (await replay).json()).replayed, true);
-  await page.getByText('Saved 3 earlier Guide records to your account.', { exact: true }).waitFor();
+  await page.getByText('The server found a different transfer for this draft. Your device copy is still here.', { exact: true }).waitFor();
+  await page.unroute(commitRoute);
+  assert.deepEqual((await history(learner)).records, []);
+  assert.equal(await originalCopy(page), original);
+  await review(page);
+  await page.getByText('Reviewed earlier Guide records: 4', { exact: true }).waitFor();
+  await button(page, 'Move reviewed records').click();
+  await page.getByText('Saved 4 earlier Guide records to your account.', { exact: true }).waitFor();
   const remaining = JSON.parse(await originalCopy(page));
-  assert.deepEqual(remaining.spaces[sourceId], { ...ownSpace, evidence: [linked], events: [], memory: [] });
+  assert.deepEqual(remaining.spaces[sourceId], { ...ownSpace, evidence: [losingAccess, unmatched], events: [], memory: [] });
   assert.deepEqual(remaining.spaces[otherSource], otherSpace);
   const stored = await history(returned);
-  assert.deepEqual(stored.records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'memory']);
-  const earlierEvidence = stored.records.find(row => row.detail.kind === 'evidence');
+  assert.deepEqual(stored.records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'evidence', 'memory']);
+  const earlierEvidence = stored.records.find(row => row.detail.id === 'evidence:' + evidence.id);
+  const classEvidence = stored.records.find(row => row.detail.id === 'evidence:' + linked.id);
+  assert.equal(classEvidence.detail.classId, matched.classId);
+  assert.deepEqual(classEvidence.classroom, { id: matched.classId, name: matched.name });
   assert.equal(earlierEvidence.detail.conceptId, evidence.conceptId);
   await assert.rejects(f.runtime.$executeRaw`UPDATE earlier_mentor_records SET memory_record='{}'::jsonb
     WHERE id=${earlierEvidence.id}::uuid`, /constraint.*earlier_mentor_record_kind/i);
-  note('A failed readback and a second sign-in stopping restoration kept the original bytes. An authorized replay confirmed one copy of each owned record.');
+  note('Interrupted readback, stopping restoration, and a Classroom revocation after staging each kept the original bytes. The reviewed retry confirmed one copy of the still eligible records.');
 
   const document = await returned.page.request.get('http://127.0.0.1:' + apiPort + pagePath);
   assert.equal(document.status(), 200);
@@ -187,14 +229,24 @@ try {
   const markup = (await document.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
   assert.match(markup, /Earlier learning evidence[\s\S]*light-and-shadows/);
   assert.match(markup, /2 of 3 recorded on the earlier device/);
-  assert.doesNotMatch(markup, /other-teacher-record|needs-class-mapping/);
+  assert.match(markup, new RegExp('/dashboard/class/' + matched.classId + '[^>]*>Restored Science Class'));
+  assert.doesNotMatch(markup, /other-teacher-record|needs-class-mapping|Private Unjoined Class|Previous Science Class/);
+  await revoke(teacher, matched);
+  const reopened = await history(returned);
+  assert.equal(reopened.records.find(row => row.id === classEvidence.id).classroom, null);
+  await request(returned, classroomPath(learner) + '/' + matched.classId, undefined, 404);
+  await returned.page.goto(base + pagePath + '&kind=evidence');
+  await returned.page.getByText('This classroom is no longer available here.', { exact: true }).waitFor();
+  assert.equal(await returned.page.getByRole('link', { name: matched.name, exact: true }).count(), 0);
+  assert.equal(await returned.page.getByText('Earlier learning evidence · reflection-of-light', { exact: false }).count(), 1);
+  await returned.page.screenshot({ path: join(workDir, 'earlier-classroom-evidence-phone.png') });
   await returned.page.goto(base + pagePath + '&kind=memory');
   await returned.page.getByText('Earlier Guide memory', { exact: false }).last().waitFor();
   await returned.page.screenshot({ path: join(workDir, 'earlier-guide-privacy-phone.png') });
   await button(returned.page, 'Clear saved Guide memory').click();
   await button(returned.page, 'Confirm clearing Guide memory').click();
   await returned.page.getByText('Guide memory cleared.', { exact: true }).waitFor();
-  assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['event', 'evidence']);
+  assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'evidence']);
   assert.equal(await f.db.$queryRaw`SELECT EXISTS(SELECT 1 FROM earlier_mentor_records WHERE memory_record IS NOT NULL) AS present`
     .then(rows => rows[0].present), false);
   const withRetiredMemory = JSON.stringify({ ...remaining, spaces: { ...remaining.spaces, [sourceId]: { ...remaining.spaces[sourceId], memory: [memory] } } });
@@ -203,7 +255,7 @@ try {
   await review(page);
   await page.getByText('Some earlier Guide records need a separate review and stay on this device.', { exact: true }).waitFor();
   assert.equal(await button(page, 'Move reviewed records').count(), 0);
-  note('The returning learner saw private history in the first server-rendered document. Clearing memory kept the evidence and events and refused restoration of the cleared copy.');
+  note('The returning learner saw the verified classroom link in the first document. Revocation closed the link and preserved the learner’s private result. Clearing memory preserved earlier evidence and activity.');
   proof.passed = true;
 } finally {
   await writeFile(join(workDir, 'receipt.json'), JSON.stringify(proof, null, 2) + '\n');

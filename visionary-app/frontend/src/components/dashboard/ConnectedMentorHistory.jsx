@@ -27,7 +27,7 @@ export default function ConnectedMentorHistory({ workspaceId, selection, locale 
   const initial = serverSession?.mentorHistory;
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.mentorHistory({ after, kind }, signal),
     initialData: initial?.workspaceId === workspaceId && initial?.after === after && initial?.kind === kind ? initial?.data : undefined,
-    retry: false, staleTime: 5_000, enabled: Boolean(workspaceId) });
+    retry: false, staleTime: 5_000, refetchOnWindowFocus: 'always', enabled: Boolean(workspaceId) });
   const history = query.data;
   const action = useSettingsAction();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -99,11 +99,13 @@ export default function ConnectedMentorHistory({ workspaceId, selection, locale 
             aria-current={kind === value ? 'page' : undefined}>{t(label)}</ProductAction>)}
         </nav>
         {history.records.length ? <ul className="grid gap-3">
-          {history.records.map(({ id, detail }) => <li key={id} className="break-words">
+          {history.records.map(({ id, detail, classroom }) => <li key={id} className="break-words">
             <time className="v-muted" dateTime={detail.at}>{date.format(new Date(detail.at))}</time>
             {detail.kind === 'evidence' ? <>
               <p>{t('Earlier learning evidence')} · {detail.conceptId}</p>
               <p className="v-muted">{t('{correct} of {total} recorded on the earlier device', { correct: detail.correct, total: detail.total })}</p>
+              {classroom && <ProductAction variant="quiet" to={'/dashboard/class/' + classroom.id}>{classroom.name}</ProductAction>}
+              {classroom === null && <p className="v-muted">{t('This classroom is no longer available here.')}</p>}
             </> : <>
               <p>{t(appNames[detail.app])} · {t(actionNames[detail.action])}</p>
               <p className="v-muted">{t(detail.kind === 'memory' ? 'Earlier Guide memory' : 'Earlier activity')}

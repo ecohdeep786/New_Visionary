@@ -19,7 +19,9 @@ import { importDeviceStudy, readDeviceStudies, verifyDeviceStudy } from './devic
 import { confirmStageRecords, importStageRecords, readStageProfile, writeStageProfileDraft } from './device-stage-transfer';
 import { confirmMentorRecords, earlierMentorHistory, importMentorRecords, mentorRestoreSettings, requireMentorRestore,
   updateMentorRestoreSettings, verifyMentorRecords } from './device-mentor-history';
-import { supportsMentorHistory, type mentorHistoryCommand, type mentorHistoryQuery } from './mentor-history.contract';
+import { mentorClassroomIds, supportsMentorHistory, type mentorClassroomQuery, type mentorHistoryCommand,
+  type mentorHistoryQuery } from './mentor-history.contract';
+import { lockMentorClassrooms, mentorClassroomMatches, requireMentorClassrooms } from './mentor-classroom-scope';
 import type { stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
 import { migrationDigest, migrationManifestEntry, migrationObjectId, type LocalMigrationBatchCommand, type LocalMigrationCommit,
   type LocalMigrationPlan, type migrationClassroomQuery, type migrationReviewQuery, type migrationSeatQuery, type migrationStudyQuery } from './local-migration.contract';
@@ -207,14 +209,20 @@ export class LocalMigrationService {
           select: { objectId: true, sourceId: true, fingerprint: true }, orderBy: { sourceId: 'asc' },
         })).map(({ objectId, ...item }) => ({ ...item, id: objectId }))) : undefined;
       const mentorSettings = supportsMentorHistory(role) ? await mentorRestoreSettings(tx, { uid, workspaceId }) : undefined;
-      const copiedMentorRecords = sourceDigest && transfer && mentorSettings && receipt?.counts.mentorRecords
-        ? await verifyMentorRecords(tx, { uid, workspaceId }, (await tx.localMigrationItem.findMany({
+      let copiedMentorRecords: { id: string; sourceId: string; fingerprint: string }[] | undefined;
+      if (sourceDigest && transfer && mentorSettings && receipt?.counts.mentorRecords) {
+        const items = await tx.localMigrationItem.findMany({
           where: { migrationId: transfer.id, kind: 'mentorRecords' },
           select: { objectId: true, sourceId: true, fingerprint: true }, orderBy: { sourceId: 'asc' },
-        })).map(({ objectId, ...item }) => ({ ...item, id: objectId }))) : undefined;
+        });
+        const verified = await verifyMentorRecords(tx, { uid, workspaceId },
+          items.map(({ objectId, ...item }) => ({ ...item, id: objectId })));
+        copiedMentorRecords = verified.map(({ id, sourceId, fingerprint }) => ({ id, sourceId, fingerprint }));
+      }
       await this.confirmScope(tx, uid, workspaceId, role, approval);
       return { version: 1, uid, workspaceId, ...(planDeferrals && { currentPlanDay: planDay() }),
-        ...(mentorSettings && { mentorSettings }), ...(copiedMentorRecords && { copiedMentorRecords }),
+        ...(mentorSettings && { mentorSettings, mentorClassroomEvidence: this.classworkAvailable(classworkEligible) }),
+        ...(copiedMentorRecords && { copiedMentorRecords }),
         ...(copiedPlanDeferrals && { copiedPlanDeferrals }), ...(copiedStageRecords && { copiedStageRecords }), transfer: receipt && {
         ...receipt, ...(conversationId && { conversationId }), ...(studyId && { studyId }), ...(review && { review }), ...(preparationId && { preparationId }),
       }, supported: { projectDrafts: personalLearner && this.projects.available(), guideConversations: personalLearner && this.guideAvailable,
@@ -246,14 +254,24 @@ export class LocalMigrationService {
     }, true);
   }
 
-  mentorHistory(uid: string, role: string, query: ReturnType<typeof mentorHistoryQuery>) {
+  mentorHistory(uid: string, role: string, query: ReturnType<typeof mentorHistoryQuery>, classworkEligible: boolean) {
     if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
     const { workspaceId } = query;
     return this.transaction(uid, async tx => {
       await this.owner(tx, uid, workspaceId);
-      const history = await earlierMentorHistory(tx, { uid, workspaceId }, query);
+      const history = await earlierMentorHistory(tx, { uid, workspaceId }, query, this.classworkAvailable(classworkEligible));
       await this.owner(tx, uid, workspaceId);
       return { version: 1, uid, workspaceId, ...history };
+    });
+  }
+
+  previewMentorClassrooms(uid: string, { workspaceId, classIds }: ReturnType<typeof mentorClassroomQuery>, classworkEligible: boolean) {
+    this.requireClasswork(classworkEligible);
+    return this.transaction(uid, async tx => {
+      await this.owner(tx, uid, workspaceId);
+      const classrooms = (await mentorClassroomMatches(tx, { uid, workspaceId }, classIds)).map(({ id, name }) => ({ id, name }));
+      await this.owner(tx, uid, workspaceId);
+      return { version: 1, uid, workspaceId, classrooms };
     });
   }
 
@@ -361,7 +379,9 @@ export class LocalMigrationService {
     const planTransfer = kind === 'planDeferrals';
     const stageTransfer = kind === 'stageRecords';
     const mentorTransfer = kind === 'mentorRecords';
+    const mentorClasses = request.kind === 'mentorRecords' ? mentorClassroomIds(request.history) : [];
     if (mentorTransfer && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+    if (mentorClasses.length) this.requireClasswork(classworkEligible);
     if (stageTransfer && !learnerStage(role)) throw new NotFoundException('Learning-stage transfer is unavailable.');
     if (planTransfer && !this.planTransferAvailable(role)) throw new NotFoundException('Daily plan transfer is unavailable.');
     const atomic = kind === 'guideConversations' || kind === 'reviewDrafts' || kind === 'seatRequests' ||
@@ -380,6 +400,7 @@ export class LocalMigrationService {
       const confirmed = manifest(row)[batchIndex];
       if (row.workspaceId !== targetWorkspaceId || row.sourceWorkspaceId !== sourceWorkspaceId) throw new ForbiddenException('Use the workspace approved for this transfer.');
       if (!confirmed || (confirmed.kind ?? lessonKind) !== kind || confirmed.count !== records.length || confirmed.digest !== migrationDigest(records)) throw changed();
+      if (!row.completedAt && mentorClasses.length) await lockMentorClassrooms(tx, owner, mentorClasses);
       const prior = await tx.localMigrationBatch.findUnique({ where: { migrationId_batchIndex: keys } });
       if (prior) {
         if (prior.commandId !== commandId) throw changed();
@@ -528,11 +549,17 @@ export class LocalMigrationService {
       projects.map(item => ({ id: item.objectId, fingerprint: item.fingerprint })), Boolean(candidate.row.completedAt));
     const result = await this.transaction(uid, async tx => {
       const { row, approval } = await this.find(tx, uid, role, migrationId, sourceDigest);
-      await verifyDeviceClassworkBatch(tx, owner, classwork, Boolean(row.completedAt));
+      const history = await verifyMentorRecords(tx, owner, mentorRecords);
+      const classIds = row.completedAt ? [] : mentorClassroomIds(history.map(item => item.record));
+      if (classIds.length) this.requireClasswork(classworkEligible);
+      const mentorHosts = await requireMentorClassrooms(tx, owner, classIds);
+      // Take all learner and host locks in the Classroom order before validating any class-linked transfer.
+      await verifyDeviceClassworkBatch(tx, owner, classwork, Boolean(row.completedAt), mentorHosts);
+      await requireMentorClassrooms(tx, owner, classIds);
       await verifyDeviceReviewBatch(tx, owner, reviews);
       await confirmedPlanDeferrals(tx, owner, planDeferrals);
       await confirmStageRecords(tx, owner, stageRecords);
-      await confirmMentorRecords(tx, owner, mentorRecords, Boolean(row.completedAt));
+      if (!row.completedAt) await confirmMentorRecords(tx, owner, mentorRecords);
       for (const draft of preparations) await verifyDevicePreparation(tx, owner, draft, Boolean(row.completedAt));
       for (const seat of seats) await verifyDeviceSeat(tx, owner, { ...seat, id: seat.objectId });
       for (const study of studies) await verifyDeviceStudy(tx, owner, { ...study, id: study.objectId });

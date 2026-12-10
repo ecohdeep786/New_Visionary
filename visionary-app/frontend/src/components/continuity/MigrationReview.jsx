@@ -97,8 +97,10 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       const deferralSource = latest.planDeferrals && latest.currentPlanDay
         ? reviewDevicePlanDeferrals(accountId, role, latest.currentPlanDay) : undefined;
       const stageSource = latest.stageRecords ? reviewDeviceStageRecords(accountId, role) : undefined;
-      const mentorSource = latest.mentorSettings
+      const earlierMentor = latest.mentorSettings
         ? reviewDeviceMentorHistory(accountId, role, latest.mentorSettings.memoryClearedAt) : undefined;
+      const mentorSource = earlierMentor
+        ? await client.reconcileMentorClassrooms(earlierMentor, latest.mentorClassroomEvidence, controller.signal) : undefined;
       const plan = await prepareDeviceTransfer(source, accountId, workspaceId, role, projectSource, guideSource,
         classworkMatches, studySource, teacherMatches, seatMatches, preparationSource, deferralSource, stageSource,
         latest.mentorSettings?.restoreEnabled ? mentorSource : undefined);
@@ -316,6 +318,8 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
   const stageCount = plan?.stages.length ?? 0;
   const stageBlocked = review?.stageSource?.blocked ?? 0;
   const mentorCount = plan?.mentor.length ?? 0;
+  const mentorClassNames = [...new Set(plan?.mentor.flatMap(row => row.kind === 'evidence' && row.classId
+    ? [review.mentorSource.classrooms.get(row.classId)] : []) ?? [])];
   const mentorRetained = review?.mentorSource?.retained ?? 0;
   const mentorPermissionNeeded = Boolean(review?.mentorSource?.rows.length && !review.mentorRestoreEnabled);
   const includesRecords = guideCopies.length > 0 || classworkCopies.length > 0 || studyCopies.length > 0 ||
@@ -461,6 +465,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         {deferralCount > 0 && <p className="mt-3">{t('Reviewed plan deferrals: {count}', { count: deferralCount })}</p>}
         {stageCount > 0 && <p className="mt-3">{t('Reviewed learning-stage records: {count}', { count: stageCount })}</p>}
         {mentorCount > 0 && <p className="mt-3">{t('Reviewed earlier Guide records: {count}', { count: mentorCount })}</p>}
+        {mentorClassNames.length > 0 && <p className="mt-2 v-muted">
+          {t('Earlier classroom evidence')}{' · '}{mentorClassNames.join(', ')}
+        </p>}
         {plan.remainingMentorRecords > 0 && <p className="mt-3 v-muted">{t('More Guide records can be reviewed in the next transfer.')}</p>}
         {plan.remainingStages > 0 && <p className="mt-3 v-muted">{t('More learning-stage records can be reviewed in the next transfer.')}</p>}
         {plan.remainingDeferrals > 0 && <p className="mt-3 v-muted">{t('More plan deferrals can be reviewed in the next transfer.')}</p>}

@@ -9,7 +9,7 @@ import { observeContinuityRequest } from '../platform/product-request-reference'
 import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 import { stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
-import { mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
+import { mentorClassroomQuery, mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
 
 @Controller('account/migration/local')
 export class LocalMigrationController extends ProductRequestAuthority {
@@ -60,8 +60,15 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Get('mentor-history')
   @Header('Cache-Control', 'no-store')
   async mentorHistory(@Req() req: Request, @Query() query: Record<string, unknown>) {
-    const { uid, role } = await this.actor(req, 'mentor-history', 60);
-    return this.migrations.mentorHistory(uid, role, mentorHistoryQuery(query));
+    const { uid, role, classworkEligible } = await this.actor(req, 'mentor-history', 60);
+    return this.migrations.mentorHistory(uid, role, mentorHistoryQuery(query), classworkEligible);
+  }
+
+  @Get('mentor-classroom-preview')
+  @Header('Cache-Control', 'no-store')
+  async previewMentorClassrooms(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, classworkEligible } = await this.actor(req, 'mentor-classroom-preview', 60);
+    return this.migrations.previewMentorClassrooms(uid, mentorClassroomQuery(query), classworkEligible);
   }
 
   @Post('mentor-history/settings')

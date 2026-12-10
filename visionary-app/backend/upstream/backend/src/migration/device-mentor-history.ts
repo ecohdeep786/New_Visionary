@@ -1,7 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { migrationDigest } from './local-migration.contract';
-import { mentorHistoryRecord, type MentorHistoryRecord, type mentorHistoryCommand, type mentorHistoryQuery } from './mentor-history.contract';
+import { mentorClassroomIds, mentorHistoryRecord, type MentorHistoryRecord, type mentorHistoryCommand, type mentorHistoryQuery } from './mentor-history.contract';
+import { mentorClassroomMatches } from './mentor-classroom-scope';
 
 type Owner = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
@@ -65,7 +66,7 @@ export async function verifyMentorRecords(tx: Tx, { uid, workspaceId }: Owner, e
   return entries.map(entry => {
     const record = records.get(entry.id);
     if (!record || record.id !== entry.sourceId || migrationDigest(record) !== entry.fingerprint) throw changed();
-    return { ...entry };
+    return { ...entry, record };
   });
 }
 
@@ -86,17 +87,15 @@ export async function importMentorRecords(tx: Tx, owner: Owner, entries: Entry[]
   await verifyMentorRecords(tx, owner, entries);
 }
 
-export async function confirmMentorRecords(tx: Tx, owner: Owner, entries: Entry[], completed: boolean) {
+export async function confirmMentorRecords(tx: Tx, owner: Owner, entries: Entry[]) {
   if (!entries.length) return;
-  await verifyMentorRecords(tx, owner, entries);
-  if (completed) return;
   await requireMentorRestore(tx, owner);
   const ids = Prisma.join(entries.map(entry => Prisma.sql`${entry.id}::uuid`));
   await tx.$executeRaw`UPDATE earlier_mentor_records SET confirmed_at=CURRENT_TIMESTAMP
     WHERE uid=${owner.uid} AND workspace_id=${owner.workspaceId} AND id IN (${ids}) AND confirmed_at IS NULL`;
 }
 
-export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }: ReturnType<typeof mentorHistoryQuery>) {
+export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }: ReturnType<typeof mentorHistoryQuery>, classroomEnabled: boolean) {
   const { uid, workspaceId } = owner;
   const scope = Prisma.sql`uid=${uid} AND workspace_id=${workspaceId} AND confirmed_at IS NOT NULL AND COALESCE(record,memory_record) IS NOT NULL
     ${kind ? Prisma.sql`AND kind=${kind}` : Prisma.empty}`;
@@ -110,5 +109,12 @@ export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }
   const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,COALESCE(record,memory_record) AS record FROM earlier_mentor_records
     WHERE ${scope} ${position} ORDER BY recorded_at DESC,id DESC LIMIT 21`;
   const records = rows.slice(0, 20).map(({ id, record }) => ({ id, detail: mentorHistoryRecord(record) }));
-  return { records, after: rows.length > 20 ? records.at(-1)!.id : null, settings: await mentorRestoreSettings(tx, owner) };
+  const matches = classroomEnabled ? await mentorClassroomMatches(tx, owner, mentorClassroomIds(records.map(row => row.detail))) : [];
+  const names = new Map(matches.map(({ id, name }) => [id, name]));
+  const items = records.map(row => {
+    const classId = row.detail.kind === 'evidence' ? row.detail.classId : undefined;
+    const name = classId && names.get(classId);
+    return { ...row, ...(classId && { classroom: name ? { id: classId, name } : null }) };
+  });
+  return { records: items, after: rows.length > 20 ? records.at(-1)!.id : null, settings: await mentorRestoreSettings(tx, owner) };
 }

@@ -1,5 +1,6 @@
 const reference = /^[A-Za-z0-9:._~-]{1,170}$/;
 const opaque = /^ref-[a-f0-9]{16}$/;
+const classroomId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const apps = ['LEARN', 'ASK', 'PRACTICE', 'BUILD', 'COMMUNITY'] as const;
 const actions = ['view', 'start', 'request', 'response', 'answer', 'save', 'complete', 'resume', 'delete_memory', 'remove', 'report'] as const;
 const locales = ['en', 'hi', 'bn'] as const;
@@ -48,12 +49,12 @@ export function legacyMentorRecord(input: unknown, kind: MentorRecordKind, owner
  if (kind === 'evidence') {
    const row = fields(input, ['id','at','conceptId','sessionId','kind','correct','total','verified','language','board','classLevel','classId']);
    const total = number(row.total, 1_000_000);
-   // Classroom evidence needs its own active classroom mapping.
-   if (row.classId != null || typeof row.verified !== 'boolean') throw Error();
+   if (typeof row.verified !== 'boolean') throw Error();
    return { id: 'evidence:' + id(row.id, reference), kind, at: date(row.at), conceptId: id(row.conceptId, reference),
      sessionId: id(row.sessionId, reference), outcome: option(row.kind, ['check','practice','application'] as const),
      correct: number(row.correct, total), total, verifiedOnDevice: row.verified,
-     locale: row.language == null ? null : option(row.language, locales), board: label(row.board), classLevel: label(row.classLevel) };
+     locale: row.language == null ? null : option(row.language, locales), board: label(row.board), classLevel: label(row.classLevel),
+     ...(row.classId != null && { classId: id(row.classId, classroomId) }) };
  }
  if (kind === 'memory') {
    const row = fields(input, ['id','at','app','action','conceptId']);

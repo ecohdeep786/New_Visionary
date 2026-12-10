@@ -29,6 +29,7 @@
     "GET /api/account/migration/local/stage-profile": "existing-json",
     "POST /api/account/migration/local/stage-profile/draft": "existing-json",
     "GET /api/account/migration/local/mentor-history": "existing-json",
+    "GET /api/account/migration/local/mentor-classroom-preview": "existing-json",
     "POST /api/account/migration/local/mentor-history/settings": "existing-json",
     "GET /api/account/migration/local/classroom-preview": "existing-json",
     "GET /api/account/migration/local/teacher-review-preview": "existing-json",

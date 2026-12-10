@@ -1,4 +1,6 @@
 const entries = [
+  ['Earlier classroom evidence', 'कक्षा के पुराने सीखने के रिकॉर्ड', 'শ্রেণিকক্ষের আগের শেখার রেকর্ড'],
+  ['This classroom is no longer available here.', 'यह कक्षा अब यहाँ उपलब्ध नहीं है।', 'এই শ্রেণিকক্ষটি এখন আর এখানে পাওয়া যাবে না।'],
   ['Earlier Guide history', 'गाइड का पुराना इतिहास', 'গাইডের আগের ইতিহাস'],
   ['Reviewed earlier Guide records: {count}', 'देखे गए पुराने गाइड रिकॉर्ड: {count}', 'পর্যালোচিত আগের গাইড রেকর্ড: {count}'],
   ['Saved {count} earlier Guide records to your account.', 'गाइड के {count} पुराने रिकॉर्ड आपके खाते में सहेजे गए।', 'গাইডের আগের {count}টি রেকর্ড আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।'],

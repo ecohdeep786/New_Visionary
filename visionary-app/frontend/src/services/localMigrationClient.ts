@@ -287,7 +287,8 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      preparationDrafts: supported?.preparationDrafts === true, planDeferrals: supported?.planDeferrals === true,
      currentPlanDay: typeof currentPlanDay === 'string' ? currentPlanDay : undefined,
      copiedPlanDeferrals: result.copiedPlanDeferrals, stageRecords: supported?.stageRecords === true, copiedStageRecords: result.copiedStageRecords,
-     mentorSettings: result.mentorSettings === undefined ? undefined : mentorSettingsView(result.mentorSettings), copiedMentorRecords: result.copiedMentorRecords };
+     mentorSettings: result.mentorSettings === undefined ? undefined : mentorSettingsView(result.mentorSettings),
+     mentorClassroomEvidence: result.mentorClassroomEvidence === true, copiedMentorRecords: result.copiedMentorRecords };
  }
  async function mentorHistory({ after, kind }: MentorSelection, signal?: AbortSignal) {
    const reply = await send('/mentor-history?' + new URLSearchParams({ workspaceId, ...(after ? { after } : {}), ...(kind ? { kind } : {}) }), signal);
@@ -297,7 +298,18 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      const detail = record(row.detail);
      if (!id(row.id, uuid) || !mentorKinds.some(value => value === detail.kind) || kind && kind !== detail.kind ||
          !date(detail.at) || typeof detail.id !== 'string') throw unconfirmed();
-     return { id: row.id, detail: detail as DeviceMentorRecord };
+     const classId = detail.kind === 'evidence' ? detail.classId : undefined;
+     let classroom: { id: string; name: string } | null | undefined;
+     if (classId !== undefined) {
+       if (!id(classId, uuid)) throw unconfirmed();
+       if (row.classroom === null) classroom = null;
+       else {
+         const match = record(row.classroom);
+         if (match.id !== classId || typeof match.name !== 'string' || !match.name.trim() || match.name.length > 100) throw unconfirmed();
+         classroom = { id: classId, name: match.name };
+       }
+     } else if (row.classroom !== undefined) throw unconfirmed();
+     return { id: row.id, detail: detail as DeviceMentorRecord, classroom };
    });
    return { records, after: typeof reply.after === 'string' ? reply.after : null, settings: mentorSettingsView(reply.settings) };
  }
@@ -308,6 +320,26 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    const settings = mentorSettingsView(result.settings);
    if (settings.revision !== expectedRevision + 1 || typeof result.replayed !== 'boolean') throw unconfirmed();
    return settings;
+ }
+ async function reconcileMentorClassrooms(source: DeviceMentorReview, enabled: boolean, signal: AbortSignal) {
+   const classIds = [...new Set(source.rows.flatMap(row => row.kind === 'evidence' && row.classId ? [row.classId] : []))];
+   const classrooms = new Map<string, string>();
+   if (enabled) {
+     for (let start = 0; start < classIds.length; start += 40) {
+       const remaining = new Set(classIds.slice(start, start + 40));
+       const params = new URLSearchParams({ workspaceId, classrooms: [...remaining].join(',') });
+       const result = await send('/mentor-classroom-preview?' + params, signal);
+       if (!Array.isArray(result.classrooms) || result.classrooms.length > remaining.size) throw unconfirmed();
+       for (const input of result.classrooms) {
+         const match = record(input);
+         if (!id(match.id, uuid) || !remaining.delete(match.id) || typeof match.name !== 'string' ||
+             !match.name.trim() || match.name.length > 100) throw unconfirmed();
+         classrooms.set(match.id, match.name);
+       }
+     }
+   }
+   const rows = source.rows.filter(row => row.kind !== 'evidence' || !row.classId || classrooms.has(row.classId));
+   return { ...source, rows, classrooms, retained: source.retained + source.rows.length - rows.length };
  }
  async function stageProfile(after?: string, signal?: AbortSignal) {
    const reply = await send('/stage-profile?' + new URLSearchParams({ workspaceId, ...(after ? { after } : {}) }), signal);
@@ -610,5 +642,5 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    return { ...confirmed, copiedProjects, copiedConversations, copiedClasswork, copiedStudies };
  }
  return { status, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, stageProfile, saveStageDraft,
-   mentorHistory, saveMentorSettings, move };
+   mentorHistory, saveMentorSettings, reconcileMentorClassrooms, move };
 }
