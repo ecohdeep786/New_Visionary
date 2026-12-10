@@ -7915,7 +7915,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "equitable-free-paid-continuity"
       ]
     },
@@ -8255,6 +8254,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedProfile.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -8271,6 +8271,7 @@
         "frontend/src/components/dashboard/guideIdentity.js",
         "frontend/src/components/dashboard/shellCopy.js",
         "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/ui/ProductAction.jsx",
         "frontend/src/components/ui/RequestReference.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
@@ -8279,6 +8280,8 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useSettingsAction.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -8319,6 +8322,7 @@
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspaceSettingsCopy.js",
         "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/lib/workspaceWrites.js",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
@@ -8349,15 +8353,22 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:83:9",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:92:7",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:94:9",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:98:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:99:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:100:21",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:104:11",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:118:7",
-        "frontend/src/components/dashboard/ConnectedProfile.jsx:123:7",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:119:9",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:128:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:130:9",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:134:42",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:140:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:141:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:142:27",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:147:11",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:162:7",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx:167:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:101:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:7",
@@ -8408,6 +8419,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8685,7 +8697,6 @@
         "private-project-apps",
         "private-project-deployments",
         "learn-to-build-private-project",
-        "classroom-assignment-submission",
         "privacy-memory-export",
         "account-records-ui-binding",
         "private-project-file-transfer",
@@ -8952,8 +8963,7 @@
         "school-guardian-admission",
         "test-invoice-and-family",
         "feedback-receipt",
-        "workspace-role-switching",
-        "classroom-assignment-submission"
+        "workspace-role-switching"
       ]
     },
     {
@@ -9549,7 +9559,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "notifications-and-support-delivery"
       ]
     },
@@ -9810,7 +9819,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "parent-support-and-summary"
       ]
     },
@@ -10071,7 +10079,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "parent-support-and-summary"
       ]
     },
@@ -10332,7 +10339,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -10765,7 +10771,6 @@
         "guide-conversation-continuity",
         "guide-voice-clips",
         "teacher-private-growth",
-        "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
     },
@@ -13179,7 +13184,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "notifications-and-support-delivery"
       ]
     },
@@ -13447,7 +13451,6 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "classroom-assignment-submission",
         "organization-governance",
         "notifications-and-support-delivery"
       ]
@@ -13708,7 +13711,6 @@
         "private-project-deployments",
         "learn-to-build-private-project",
         "stage-change-bridge-continuity",
-        "classroom-assignment-submission",
         "privacy-memory-export",
         "account-records-ui-binding",
         "private-project-file-transfer",
@@ -15696,7 +15698,7 @@
       "controller": "FirebaseProductController",
       "handler": "getCsrf",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 19,
+      "line": 20,
       "column": 3
     },
     {
@@ -15705,7 +15707,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 103,
+      "line": 113,
       "column": 3
     },
     {
@@ -15714,7 +15716,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 98,
+      "line": 108,
       "column": 3
     },
     {
@@ -15723,7 +15725,7 @@
       "controller": "FirebaseProductController",
       "handler": "me",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 35,
+      "line": 36,
       "column": 3
     },
     {
@@ -15732,7 +15734,7 @@
       "controller": "FirebaseProductController",
       "handler": "methods",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 17,
+      "line": 18,
       "column": 3
     },
     {
@@ -15741,7 +15743,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 85,
+      "line": 86,
       "column": 3
     },
     {
@@ -15750,7 +15752,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboardingDraft",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 77,
+      "line": 78,
       "column": 3
     },
     {
@@ -15759,7 +15761,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 95,
+      "line": 105,
       "column": 3
     },
     {
@@ -15768,7 +15770,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 92,
+      "line": 93,
       "column": 3
     },
     {
@@ -15777,7 +15779,7 @@
       "controller": "FirebaseProductController",
       "handler": "login",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 24,
+      "line": 25,
       "column": 3
     },
     {
@@ -26555,6 +26557,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26577,18 +26580,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -26611,6 +26608,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26633,18 +26631,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -26665,6 +26657,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26687,18 +26680,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -26722,6 +26709,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26744,18 +26732,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -26778,6 +26760,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26800,18 +26783,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -26834,6 +26811,7 @@
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/support",
@@ -26856,18 +26834,12 @@
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "execution": "client",
+      "classificationReason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
       "followUp": [
-        "ROLE-01",
-        "ROLE-02",
         "SYNC-02"
       ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
+      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -32655,9 +32627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:83:9",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:119:9",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 83,
+      "line": 119,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -32671,7 +32643,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32681,9 +32653,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:92:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:128:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 92,
+      "line": 128,
       "column": 7,
       "tag": "form",
       "events": [
@@ -32701,7 +32673,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32711,30 +32683,29 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:94:9",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:130:9",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 94,
+      "line": 130,
       "column": 9,
       "tag": "input",
       "events": [
         {
           "event": "onChange",
-          "expression": "{event => { setDraft({ base: draft?.base ?? savedName, name: event.target.value }); setMessage(null); }}"
+          "expression": "{event => editName(event.target.value)}"
         }
       ],
       "calls": [
-        "setDraft",
-        "setMessage"
+        "editName"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "12ebfa834c7503ffd2e95c40c79502dc844fd4d394e59af72f3a74c8bb8fec67",
+      "declarationSha256": "cbd9e65190aad19b323237ae4bfd56c2e59d47577923405a409319166c7bc816",
       "routeIds": [
         "/dashboard/profile"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32744,22 +32715,54 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:98:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:134:42",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 98,
+      "line": 134,
+      "column": 42,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => draft.setValue(current => ({ ...current, baseRevision: nameRevision }))}"
+        }
+      ],
+      "calls": [
+        "draft.setValue"
+      ],
+      "disabled": "disabled={busy || draft.phase === 'retry'}",
+      "declarationSha256": "3e24980405774d72346b1b892d9f48400c94da7df08b7a0961e81e2cc9363f0e",
+      "routeIds": [
+        "/dashboard/profile"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "PATCH /api/auth/profile"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:140:11",
+      "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
+      "line": 140,
       "column": 11,
       "tag": "button",
       "events": [],
       "calls": [],
-      "disabled": "disabled={busy || checking || changed || !value.trim() || value.trim() === savedName}",
-      "declarationSha256": "53e5cd00d6fe2d0babdb53790aaa00160bb1adaff6bc73419399614bce4aa985",
+      "disabled": "disabled={!canApply}",
+      "declarationSha256": "2762582693bd8e50e2ebc6072c2f182f7b051845fc95ff23db137392efee31b6",
       "routeIds": [
         "/dashboard/profile"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32769,9 +32772,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:99:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:141:11",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 99,
+      "line": 141,
       "column": 11,
       "tag": "button",
       "events": [
@@ -32781,15 +32784,15 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={busy || checking}",
-      "declarationSha256": "f69385e03760f6dfb0cb259a6e61ec2081c5c61c391a21a0500d47c7220c46e7",
+      "disabled": "disabled={action.pending || restoring || checking}",
+      "declarationSha256": "caf6b91e00bc9d61d243bd9ffafacdff9f03ef0ce96431e2ea164efb0ce3c54f",
       "routeIds": [
         "/dashboard/profile"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32799,30 +32802,30 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:100:21",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:142:27",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 100,
-      "column": 21,
+      "line": 142,
+      "column": 27,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => { setDraft(null); setMessage(null); }}"
+          "expression": "{() => { draft.setValue(null); setMessage(null); }}"
         }
       ],
       "calls": [
-        "setDraft",
+        "draft.setValue",
         "setMessage"
       ],
-      "disabled": "disabled={busy}",
-      "declarationSha256": "aa6ae0acaf0b1628fb6b9df18b40607146bc7bd5d21f728de4a9ed50f5566598",
+      "disabled": "disabled={busy || ['conflict', 'retry'].includes(draft.phase)}",
+      "declarationSha256": "160aa4e0e7bc67b010f1558b34c46a45133b93f03b7d014fb885181af5c5c286",
       "routeIds": [
         "/dashboard/profile"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32832,9 +32835,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:104:11",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:147:11",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 104,
+      "line": 147,
       "column": 11,
       "tag": "select",
       "events": [
@@ -32852,7 +32855,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32862,9 +32865,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:118:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:162:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 118,
+      "line": 162,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -32878,7 +32881,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -32888,9 +32891,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:123:7",
+      "id": "frontend/src/components/dashboard/ConnectedProfile.jsx:167:7",
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "line": 123,
+      "line": 167,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -32904,7 +32907,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Edits the account display name on the server with an expected-name conflict check.",
+      "classificationReason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -56904,6 +56907,7 @@
         "/dashboard/ask",
         "/dashboard/subscription",
         "/dashboard/class/:classId",
+        "/dashboard/profile",
         "/dashboard/settings",
         "/dashboard/connections",
         "/dashboard/workspaces",
@@ -68937,7 +68941,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "sourceSha256": "4e11ba098dd125a7f4cd43477cfda7ed9b0002ac64a138b9bf8e4c7725266ed3"
+      "sourceSha256": "a0f3240d52633c8901ddb80f750f93e2596c05fede043a4c52da79874146f39e"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
@@ -69969,7 +69973,7 @@
     },
     {
       "file": "frontend/src/lib/profileCopy.js",
-      "sourceSha256": "cd7c138d83dc8a1aa4576a81e243ff3a5b986c0012bc2dd1af93efc3377dcb3b"
+      "sourceSha256": "2c2a841e42f766868afcbf8efa252122bc19bbb1260216353ec1a7c8216afc97"
     },
     {
       "file": "frontend/src/lib/projectCopilotCopy.js",
@@ -70523,7 +70527,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "9424830a21f7e118d0dbf6ed7951853125b317a9bad8afe3abf864849b44fa35"
+      "sourceSha256": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -71240,7 +71244,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Edits the account display name on the server with an expected-name conflict check.",
+        "reason": "Restores the account display-name draft on the server and checks both draft and saved name revisions before applying it.",
         "followUp": [
           "SCOPE-06"
         ],
@@ -72686,17 +72690,10 @@
       "frontend/src/components/dashboard/ClassroomDraftStatus.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
-        "execution": "server",
-        "reason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+        "execution": "client",
+        "reason": "Shows the caller's confirmed save state, stale revision recovery and editor exit controls. The owning screen supplies the authenticated commands.",
         "followUp": [
-          "ROLE-01",
-          "ROLE-02",
           "SYNC-02"
-        ],
-        "endpoints": [
-          "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-          "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-          "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
         ]
       },
       "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx": {
@@ -74231,7 +74228,6 @@
           "frontend/src/pages/dashboard/AccountClassroom.jsx",
           "frontend/src/components/dashboard/TeacherPreparation.jsx",
           "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-          "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
           "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
           "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
           "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
@@ -74688,11 +74684,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 260,
-    "controlDeclarations": 1406,
-    "routeReachableDeclarations": 1353,
+    "controlDeclarations": 1407,
+    "routeReachableDeclarations": 1354,
     "controlFiles": 202,
     "states": {
-      "connected": 1274,
+      "connected": 1275,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 56
