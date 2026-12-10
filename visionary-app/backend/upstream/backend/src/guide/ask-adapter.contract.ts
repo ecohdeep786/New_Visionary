@@ -68,9 +68,11 @@ export function askInput(value: unknown): AskInput {
       !Array.isArray(data.history) || data.history.length > 8) throw invalid();
   const sourceRevision = data.sourceRevision === null ? null : token(data.sourceRevision, sourceId);
   const context = askContext(data.context);
+  const category = option(data.category, categories);
   if ((context === null) !== (sourceRevision === null) || !context && data.sources.length > 0) throw invalid();
   if (context?.kind === 'career' &&
-      (data.category !== 'professional' || !/^[a-f0-9]{64}$/.test(sourceRevision ?? '') || data.sources.length)) throw invalid();
+      ((category !== 'professional' && category !== 'teacher') ||
+        !/^[a-f0-9]{64}$/.test(sourceRevision ?? '') || data.sources.length)) throw invalid();
   const sources = data.sources.map(value => {
     const item = exact(value, ['id', 'title', 'url']);
     const url = new URL(text(item.url, 2048));
@@ -80,7 +82,7 @@ export function askInput(value: unknown): AskInput {
   if (new Set(sources.map(source => source.id)).size !== sources.length) throw invalid();
   const request: AskInput = { version: 1, requestId: token(data.requestId, learningId), runId: token(data.runId, learningId),
     uid: token(data.uid, /^[^/\s\x00-\x1f\x7f]{1,128}$/), workspaceId: token(data.workspaceId, resumeWorkspaceId),
-    category: option(data.category, categories), subcategory: data.subcategory === null ? null : text(data.subcategory, 120),
+    category, subcategory: data.subcategory === null ? null : text(data.subcategory, 120),
     locale: token(data.locale, localeTag), sourceRevision,
     context,
     sources, history: data.history.map(value => {
