@@ -21,6 +21,7 @@ const workerColumns = {
   resources: ['id', 'uid', 'workspace_id', 'kind', 'created_at'],
   resource_drafts: ['resource_id', 'revision', 'title', 'instructions', 'curriculum_link', 'editor_position', 'updated_at', 'checks'],
   career_goals: ['id', 'uid', 'workspace_id', 'goal_kind', 'revision', 'data', 'updated_at'],
+  career_direction_drafts: ['resource_id', 'revision', 'original', 'data', 'confirmed_at', 'converted_at', 'updated_at'],
   career_evidence: ['id', 'goal_id', 'kind', 'source_id', 'source_revision', 'title', 'note', 'created_at'],
   self_reviews: ['goal_id', 'revision', 'body', 'updated_at'],
   portfolio_shares: ['id', 'goal_id', 'project_id', 'project_revision', 'created_at', 'revoked_at'],
@@ -131,6 +132,13 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       FROM owned_workspace w JOIN resources r ON r.workspace_id=w.id
       JOIN resource_drafts d ON d.resource_id=r.id WHERE r.uid=${uid} AND r.kind='teacher-lesson'
       UNION ALL
+      SELECT 'growthDirections', r.id::text, 0, jsonb_build_object(
+        'id',r.id,'kind',r.kind,'revision',d.revision,'original',d.original,'data',d.data,
+        'confirmedAt',d.confirmed_at,'convertedAt',d.converted_at,'updatedAt',d.updated_at)
+      FROM owned_workspace w JOIN resources r ON r.workspace_id=w.id
+      JOIN career_direction_drafts d ON d.resource_id=r.id
+      WHERE r.uid=${uid} AND r.kind IN ('career-direction','teaching-direction') AND d.confirmed_at IS NOT NULL
+      UNION ALL
       SELECT 'growthGoals', g.id::text, 0, jsonb_build_object(
         'id',g.id,'kind',g.goal_kind,'revision',g.revision,'data',g.data,'updatedAt',g.updated_at)
       FROM owned_goals g
@@ -204,7 +212,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
     },
     savedPreparation: { drafts: rows.preparationDrafts ?? [] },
     savedGrowth: {
-      goals: rows.growthGoals ?? [], evidence: rows.growthEvidence ?? [],
+      goals: rows.growthGoals ?? [], directions: rows.growthDirections ?? [], evidence: rows.growthEvidence ?? [],
       selfReviews: rows.growthReviews ?? [], shares: rows.growthShares ?? [],
     },
     savedContinuity: {

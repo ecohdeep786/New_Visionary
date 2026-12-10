@@ -239,7 +239,8 @@ async function learningPage(url, account, workspace, read, preference) {
     const selection = careerSelection(searchParams);
     if (!teachingGrowth && pathname === '/dashboard/growth' && !selection.step) selection.step = 'review';
     const client = careerClient(uid, workspaceId, currentAccount, read, teachingGrowth);
-    addQuery(careerKey(uid, workspaceId, selection.goal, selection.step, selection.page, teachingGrowth), loadCareerPage(client, selection));
+    addQuery(careerKey(uid, workspaceId, selection.goal, selection.step, selection.page, teachingGrowth,
+      selection.direction, selection.directionAfter), loadCareerPage(client, selection));
   }
   const share = /^\/dashboard\/portfolio\/([^/]+)$/.exec(pathname);
   if (share) addQuery(portfolioKey(uid, share[1]), readPortfolio(uid, share[1], currentAccount, read));

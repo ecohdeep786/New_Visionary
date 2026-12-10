@@ -27,15 +27,17 @@ const withQuery = (path, params) => {
 };
 export const careerSteps = ['direction', 'evidence', 'review', 'portfolio'];
 export const careerURL = (id, step, path = '/dashboard/career') => withQuery(path, { goal: id, step });
+export const careerDirectionURL = (path, direction, directionAfter) => withQuery(path, { direction, directionAfter });
 export const portfolioURL = id => '/dashboard/portfolio/' + validId(id);
 export const careerScope = (uid, workspaceId, teaching = false) => ['account', uid, teaching ? 'teacher-growth' : 'career', workspaceId];
-export const careerKey = (uid, workspaceId, goal, step, page, teaching = false) =>
-  [...careerScope(uid, workspaceId, teaching), goal, step, page];
+export const careerKey = (uid, workspaceId, goal, step, page, teaching = false, direction = null, directionAfter = null) =>
+  [...careerScope(uid, workspaceId, teaching), goal, step, page, ...(direction || directionAfter ? ['earlier', direction, directionAfter] : [])];
 export const portfolioKey = (uid, id) => ['account', uid, 'portfolio', id];
 export const careerAccessLost = failure => [400, 401, 403, 404, 409].includes(failure?.status);
 export const careerSelection = search => {
   const step = search.get('step');
-  return { goal: search.get('goal'), step: careerSteps.includes(step) ? step : null, page: search.get('after') };
+  return { goal: search.get('goal'), step: careerSteps.includes(step) ? step : null, page: search.get('after'),
+    direction: search.get('direction'), directionAfter: search.get('directionAfter') };
 };
 const knownId = value => typeof value === 'string' && uuid.test(value);
 const optionalId = value => value === null || knownId(value);
@@ -49,6 +51,16 @@ const goal = value => knownId(value?.id) && revision(value.revision) && date(val
   (value.data.evidence.source === null || source(value.data.evidence.source)) &&
   (value.data.portfolio === null || validPin(value.data.portfolio)) && text(value.data.recipient, 254) &&
   (value.data.track == null || trackPin(value.data.track));
+const earlierText = value => date(value?.savedAt) && text(value.title, 160) && text(value.outcome, 6000) &&
+  (value.conceptId === undefined || text(value.conceptId, 256, 1));
+const directionView = value => knownId(value?.id) && revision(value.revision) && date(value.updatedAt) &&
+  (value.goalId === null || value.goalId === value.id) &&
+  text(value.original?.id, 180, 1) && earlierText(value.original.draft) && (value.original.base === null || earlierText(value.original.base)) &&
+  text(value.data?.title, 180) && text(value.data.outcome, 6000) && text(value.data.category, 100) &&
+  text(value.data.skill, 160) && (value.data.track == null || trackPin(value.data.track));
+const directionPage = value => Array.isArray(value?.items) && value.items.length <= 20 &&
+  value.items.every(item => knownId(item?.id) && text(item.title, 180) && date(item.updatedAt)) &&
+  optionalId(value.next) && (value.selected === null || directionView(value.selected));
 const evidence = value => knownId(value?.id) && ['project','lesson'].includes(value.kind) &&
   (value.kind === 'project' ? validProject(value.sourceId) && revision(Number(value.sourceRevision)) : knownId(value.sourceId)) &&
   text(value.sourceRevision, 256, 1) && text(value.title, 300, 1) && text(value.note, 6000) && date(value.createdAt);
@@ -95,12 +107,16 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
     return reply;
   }
   return {
-    async goals(id, after, signal) {
-      if (id !== null) validId(id);
-      const reply = await scoped(withQuery('/goals', { goal: id, after }), signal);
+    async goals(id, after, signal, { direction, directionAfter } = {}) {
+      if (id != null) validId(id);
+      if (direction != null) validId(direction);
+      if (directionAfter != null) validId(directionAfter);
+      const reply = await scoped(withQuery('/goals', { goal: id, after, direction, directionAfter }), signal);
       if (typeof reply.personal !== 'boolean' || (reply.mentoring !== undefined && typeof reply.mentoring !== 'boolean') || !Array.isArray(reply.items) || reply.items.length > 20 ||
           !reply.items.every(counter) || !optionalId(reply.next) || (reply.selected !== null && !goal(reply.selected)) ||
-          (id && reply.selected?.id !== id) || (reply.trackCatalogue !== undefined && reply.trackCatalogue !== true)) throw unconfirmed();
+          (id && reply.selected?.id !== id) || (reply.trackCatalogue !== undefined && reply.trackCatalogue !== true) ||
+          reply.directions != null && (!reply.personal || !directionPage(reply.directions)) ||
+          direction && reply.directions?.selected?.id !== direction || directionAfter && !reply.directions) throw unconfirmed();
       return reply;
     },
     async tracks({ edition = null, categoryId = null, subcategoryId = null } = {}, signal) {
@@ -115,6 +131,8 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
       return result;
     },
     saveGoal: (command, signal) => save('/goals', command, command.id, signal),
+    saveDirection: (id, command, signal) => save('/directions/' + validId(id), command, id, signal),
+    createGoalFromDirection: (id, command, signal) => save('/directions/' + validId(id) + '/goal', command, id, signal),
     async openMentoring(goalId, command, signal) {
       const reply = await scoped(goalPath(goalId) + '/mentoring', signal, { version: 1, ...command });
       if (!knownId(reply.id) || reply.commandId !== command.commandId) throw unconfirmed();
@@ -174,13 +192,14 @@ export async function readPortfolio(uid, id, currentAccount, transport = request
 }
 
 export async function loadCareerPage(client, selection, signal) {
-  const goals = await client.goals(selection.goal, selection.page, signal);
+  const { direction, directionAfter } = selection;
+  const goals = await client.goals(selection.goal, selection.page, signal, { direction, directionAfter });
   const catalogue = goals.trackCatalogue ? await client.tracks({}, signal).catch(() => {
     signal?.throwIfAborted();
     return null;
   }) : undefined;
   const current = goals.selected;
-  if (!current) return { goals, catalogue, step: 'direction' };
+  if (!current || direction) return { goals, catalogue, step: 'direction' };
   const step = selection.step ?? current.data.step;
   let panel = null;
   if (step === 'evidence') {

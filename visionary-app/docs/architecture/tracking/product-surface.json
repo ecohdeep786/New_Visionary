@@ -8626,6 +8626,7 @@
         "frontend/src/services/accountDevices.js",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/careerClient.js",
         "frontend/src/services/classroomAssessment.js",
         "frontend/src/services/classroomClient.js",
         "frontend/src/services/classroomCurriculum.js",
@@ -8671,22 +8672,23 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:437:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:467:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:632:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:633:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:634:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:637:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:640:38",
-        "frontend/src/components/continuity/MigrationReview.jsx:643:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:646:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:649:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:652:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:653:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:656:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:659:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:662:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:665:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:460:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:494:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:668:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:669:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:670:35",
+        "frontend/src/components/continuity/MigrationReview.jsx:673:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:676:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:679:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:682:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:685:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:688:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:691:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:692:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:695:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:698:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:701:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:704:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -10864,19 +10866,22 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:109:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:162:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:169:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:224:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:255:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:328:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:356:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:373:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13710,6 +13715,7 @@
         "frontend/src/services/accountDevices.js",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/careerClient.js",
         "frontend/src/services/classroomAssessment.js",
         "frontend/src/services/classroomClient.js",
         "frontend/src/services/classroomCurriculum.js",
@@ -13755,22 +13761,23 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:437:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:467:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:632:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:633:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:634:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:637:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:640:38",
-        "frontend/src/components/continuity/MigrationReview.jsx:643:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:646:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:649:60",
-        "frontend/src/components/continuity/MigrationReview.jsx:652:30",
-        "frontend/src/components/continuity/MigrationReview.jsx:653:75",
-        "frontend/src/components/continuity/MigrationReview.jsx:656:42",
-        "frontend/src/components/continuity/MigrationReview.jsx:659:68",
-        "frontend/src/components/continuity/MigrationReview.jsx:662:51",
-        "frontend/src/components/continuity/MigrationReview.jsx:665:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:460:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:494:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:668:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:669:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:670:35",
+        "frontend/src/components/continuity/MigrationReview.jsx:673:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:676:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:679:38",
+        "frontend/src/components/continuity/MigrationReview.jsx:682:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:685:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:688:60",
+        "frontend/src/components/continuity/MigrationReview.jsx:691:30",
+        "frontend/src/components/continuity/MigrationReview.jsx:692:75",
+        "frontend/src/components/continuity/MigrationReview.jsx:695:42",
+        "frontend/src/components/continuity/MigrationReview.jsx:698:68",
+        "frontend/src/components/continuity/MigrationReview.jsx:701:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:704:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -14239,19 +14246,22 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:109:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:162:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:169:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:224:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:255:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:328:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:356:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:373:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -14628,19 +14638,22 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:109:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:162:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:169:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:224:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:255:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:328:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:356:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:373:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -15020,19 +15033,22 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:109:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:162:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:169:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:224:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:253:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:255:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:328:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:356:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:373:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -15515,7 +15531,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 150,
+      "line": 152,
       "column": 3
     },
     {
@@ -15524,7 +15540,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 164,
+      "line": 166,
       "column": 3
     },
     {
@@ -15533,7 +15549,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewClassroom",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 107,
+      "line": 109,
       "column": 3
     },
     {
@@ -15542,7 +15558,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 136,
+      "line": 138,
       "column": 3
     },
     {
@@ -15551,7 +15567,7 @@
       "controller": "LocalMigrationController",
       "handler": "curriculumDrafts",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 47,
+      "line": 49,
       "column": 3
     },
     {
@@ -15560,7 +15576,7 @@
       "controller": "LocalMigrationController",
       "handler": "saveCurriculumDraft",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 54,
+      "line": 56,
       "column": 3
     },
     {
@@ -15569,7 +15585,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewMentorClassrooms",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 92,
+      "line": 94,
       "column": 3
     },
     {
@@ -15578,7 +15594,7 @@
       "controller": "LocalMigrationController",
       "handler": "mentorHistory",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 85,
+      "line": 87,
       "column": 3
     },
     {
@@ -15587,7 +15603,7 @@
       "controller": "LocalMigrationController",
       "handler": "mentorSettings",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 99,
+      "line": 101,
       "column": 3
     },
     {
@@ -15596,7 +15612,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewProjects",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 114,
+      "line": 116,
       "column": 3
     },
     {
@@ -15605,7 +15621,7 @@
       "controller": "LocalMigrationController",
       "handler": "earlierSeats",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 129,
+      "line": 131,
       "column": 3
     },
     {
@@ -15614,7 +15630,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 143,
+      "line": 145,
       "column": 3
     },
     {
@@ -15623,7 +15639,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageProfile",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 62,
+      "line": 64,
       "column": 3
     },
     {
@@ -15632,7 +15648,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageClassrooms",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 69,
+      "line": 71,
       "column": 3
     },
     {
@@ -15641,7 +15657,7 @@
       "controller": "LocalMigrationController",
       "handler": "stageDraft",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 77,
+      "line": 79,
       "column": 3
     },
     {
@@ -15650,7 +15666,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 40,
+      "line": 42,
       "column": 3
     },
     {
@@ -15659,7 +15675,7 @@
       "controller": "LocalMigrationController",
       "handler": "previewReviews",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 122,
+      "line": 124,
       "column": 3
     },
     {
@@ -16356,6 +16372,24 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/career/directions/:directionId",
+      "controller": "CareerController",
+      "handler": "saveDirection",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 50,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/career/directions/:directionId/goal",
+      "controller": "CareerController",
+      "handler": "createGoalFromDirection",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 58,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/workspaces/:workspaceId/career/goals",
       "controller": "CareerController",
@@ -16379,7 +16413,7 @@
       "controller": "CareerController",
       "handler": "evidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 57,
+      "line": 73,
       "column": 3
     },
     {
@@ -16388,7 +16422,7 @@
       "controller": "CareerController",
       "handler": "addEvidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 63,
+      "line": 79,
       "column": 3
     },
     {
@@ -16397,7 +16431,7 @@
       "controller": "CareerController",
       "handler": "mentoring",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 50,
+      "line": 66,
       "column": 3
     },
     {
@@ -16406,7 +16440,7 @@
       "controller": "CareerController",
       "handler": "preview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 93,
+      "line": 109,
       "column": 3
     },
     {
@@ -16415,7 +16449,7 @@
       "controller": "CareerController",
       "handler": "shares",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 102,
+      "line": 118,
       "column": 3
     },
     {
@@ -16424,7 +16458,7 @@
       "controller": "CareerController",
       "handler": "share",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 109,
+      "line": 125,
       "column": 3
     },
     {
@@ -16433,7 +16467,7 @@
       "controller": "CareerController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 115,
+      "line": 131,
       "column": 3
     },
     {
@@ -16442,7 +16476,7 @@
       "controller": "CareerController",
       "handler": "review",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 69,
+      "line": 85,
       "column": 3
     },
     {
@@ -16451,7 +16485,7 @@
       "controller": "CareerController",
       "handler": "saveReview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 75,
+      "line": 91,
       "column": 3
     },
     {
@@ -16460,7 +16494,7 @@
       "controller": "CareerController",
       "handler": "sources",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 81,
+      "line": 97,
       "column": 3
     },
     {
@@ -16469,7 +16503,7 @@
       "controller": "CareerController",
       "handler": "revisions",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 87,
+      "line": 103,
       "column": 3
     },
     {
@@ -19268,9 +19302,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:437:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:460:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 437,
+      "line": 460,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -19312,9 +19346,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:467:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:494:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 467,
+      "line": 494,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19354,9 +19388,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:632:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:668:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 632,
+      "line": 668,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -19396,9 +19430,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:633:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:669:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 633,
+      "line": 669,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19438,9 +19472,51 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:634:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:670:35",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 634,
+      "line": 670,
+      "column": 35,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadDirectionBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "13a7ee80f21e966e8429c6b002cdafa5e9b3ba4f0340274a89540faadf5d7157",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/mentor-classroom-preview",
+        "POST /api/account/migration/local/stage-profile/classroom-preview",
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:673:46",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 673,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -19480,9 +19556,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:637:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:676:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 637,
+      "line": 676,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19522,9 +19598,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:640:38",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:679:38",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 640,
+      "line": 679,
       "column": 38,
       "tag": "ProductAction",
       "events": [
@@ -19564,9 +19640,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:643:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:682:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 643,
+      "line": 682,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -19606,9 +19682,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:646:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:685:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 646,
+      "line": 685,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -19648,9 +19724,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:649:60",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:688:60",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 649,
+      "line": 688,
       "column": 60,
       "tag": "ProductAction",
       "events": [
@@ -19690,9 +19766,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:652:30",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:691:30",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 652,
+      "line": 691,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -19732,9 +19808,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:653:75",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:692:75",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 653,
+      "line": 692,
       "column": 75,
       "tag": "ProductAction",
       "events": [
@@ -19774,9 +19850,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:656:42",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:695:42",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 656,
+      "line": 695,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -19816,9 +19892,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:659:68",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:698:68",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 659,
+      "line": 698,
       "column": 68,
       "tag": "ProductAction",
       "events": [
@@ -19858,9 +19934,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:662:51",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:701:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 662,
+      "line": 701,
       "column": 51,
       "tag": "ProductAction",
       "events": [
@@ -19900,9 +19976,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:665:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:704:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 665,
+      "line": 704,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -59157,9 +59233,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:96:25",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:103:25",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 96,
+      "line": 103,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -59196,9 +59272,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:102:37",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:109:37",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 102,
+      "line": 109,
       "column": 37,
       "tag": "ProductAction",
       "events": [
@@ -59235,9 +59311,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:139:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:160:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 139,
+      "line": 160,
       "column": 7,
       "tag": "input",
       "events": [
@@ -59276,9 +59352,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:141:50",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:162:50",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 141,
+      "line": 162,
       "column": 50,
       "tag": "CareerTracks",
       "events": [
@@ -59315,9 +59391,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:145:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:166:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 145,
+      "line": 166,
       "column": 9,
       "tag": "input",
       "events": [
@@ -59356,9 +59432,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:148:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:169:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 148,
+      "line": 169,
       "column": 9,
       "tag": "input",
       "events": [
@@ -59397,9 +59473,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:152:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 152,
+      "line": 173,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -59412,7 +59488,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "5119cb2fd35c8b422f3ece28bc663cba11821a01113433fa3f56e3b6f19f1361",
+      "declarationSha256": "64214fa9b0e778e95b6445463714046913edbf70e951ed3bac837e9cff9fb177",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -59438,9 +59514,123 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:178:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 178,
+      "line": 214,
+      "column": 5,
+      "tag": "DirectionFields",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{next => draft.setValue(current => ({ ...current, ...next }))}"
+        }
+      ],
+      "calls": [
+        "draft.setValue"
+      ],
+      "disabled": null,
+      "declarationSha256": "57b7075b434da99ea175654cb8742e46842eaef20bb98cef742cb0b22f72043c",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 218,
+      "column": 7,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "3bf6b6caf3eed488db5debdc58a1d78fcb27e4c3f99ace134cbdd4acf6faf701",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:224:7",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 224,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{create}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "7034542e7eb76df950425ca369f3d078710e585bfc282adb3cf71a972f4d6948",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:253:10",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 253,
       "column": 10,
       "tag": "form",
       "events": [
@@ -59477,9 +59667,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:180:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:255:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 180,
+      "line": 255,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -59519,9 +59709,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:229:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:304:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 229,
+      "line": 304,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -59561,9 +59751,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:253:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:328:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 253,
+      "line": 328,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -59602,9 +59792,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:281:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:356:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 281,
+      "line": 356,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -59641,9 +59831,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:298:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:373:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 298,
+      "line": 373,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -70140,7 +70330,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "575f344ed810d079274df8f00ca7c2a1e8001bb854635431f795f201c517c2ec"
+      "sourceSha256": "e55939fdab65c6b77b3f007ab3d99999f4d92391733aff08612ed79e8b1ed6b5"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -70980,7 +71170,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "6efa8d2f6e7f5c19992f4411b66a35924ec9793711886d3594a445bafc04becf"
+      "sourceSha256": "49705210ab8e0efb858c3d07df618f9f99f9aa1cb80c060ba993069d13fb7b75"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -71120,7 +71310,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "3880c041991c6eade19f9eee90bdf7ff4dddaba42d1733f25d156084e4a74638"
+      "sourceSha256": "748f91cc3b7c88e2bbedeb4dd5034fb8150acc5803833f9acd5b8f0fc346d434"
     },
     {
       "file": "frontend/src/lib/classAssessment.js",
@@ -71184,7 +71374,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "32773b06b42554026e9356c018778e16dcd791e188c5b63f35d5f90cd26ab3a6"
+      "sourceSha256": "fb45359acbe76123e6f28e016337bdf03bb834f318cd8e24710bff76968d9c1a"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -71448,7 +71638,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "4f8c50e1fa2387c5d77330f8b8a03fa7e30a9daf96a8e2a9782867f6ec5d835b"
+      "sourceSha256": "4dcbbb4a18ef5ce0b94ec79b1c2322221470dbc57385c22c746ec9eb57fab0ca"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -71656,7 +71846,7 @@
     },
     {
       "file": "frontend/src/services/careerClient.js",
-      "sourceSha256": "496cf08dfed800d54ed12f9d9601e8f1190608c3bd70ea6e98658e23546fca88"
+      "sourceSha256": "85566f4460e5f6b02739299d5a39828ffbf64f0f29cb0ceb0ac770ffe97983f4"
     },
     {
       "file": "frontend/src/services/classroomAssessment.js",
@@ -71744,7 +71934,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "63790cc577935f3718d6039a57fa38bba2e5df3ae51210f11c629e14626711b9"
+      "sourceSha256": "e67fb7ab253030d98ded1ab10e76da4b4f02036d7d8f0159a332024c3daee63f"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -71768,11 +71958,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "8f26eea9a5fb47ef390f39f8efce113e916b4974645235590247a53114dac02a"
+      "sourceSha256": "aad4ae135d2db865177a845ec5fc7c7aa338d2ee4ae61c47d7366bf8f2e604e8"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "c9ae455da2a9295d7ba7cc5417073a29e4d1e456eeaf52f655129fbb61bdb713"
+      "sourceSha256": "7149df2439f3a8b3cd051cad36445c1253765ef5476231f5917eaebf250cfc2e"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -71906,7 +72096,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sourceSha256": "a54b57a70295cdeee61355d6bd63873f3df75f72dfb8327de3a12d25080d0948"
+      "sourceSha256": "4169c1598a03e0b22cf5d6040d97f9d6eba08883fc2cb0254a2f807ea46992b3"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -71994,7 +72184,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "ebd069adfb9e14a68e9456635c6fef6b48e419f662b2b027072e53dbf2577952"
+      "sourceSha256": "60a7410fad1ef8c477a94d5cd19639f8c1874bc85ce5a3453f39c99802364bef"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -76110,12 +76300,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 269,
-    "controlDeclarations": 1434,
-    "routeReachableDeclarations": 1384,
+    "registeredEndpoints": 271,
+    "controlDeclarations": 1438,
+    "routeReachableDeclarations": 1388,
     "controlFiles": 205,
     "states": {
-      "connected": 1305,
+      "connected": 1309,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 53

@@ -7,8 +7,10 @@ import { LearningService } from '../learning/learning.service';
 import { ProductProjects } from '../projects/product-projects';
 import { ProjectError } from '../projects/project-types';
 import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
-import { careerChanged, careerEnvelope, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
-  type evidenceCommand, type goalCommand, type goalQuery, type mentoringCommand, type pinQuery, type reviewCommand, type trackQuery } from './career-contract';
+import { careerChanged, careerDirectionData, careerEnvelope, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft,
+  type ProjectPin, type careerDirectionCommand, type evidenceCommand, type goalCommand, type goalQuery,
+  type mentoringCommand, type pinQuery, type reviewCommand, type trackQuery } from './career-contract';
+import { confirmedCareerDirection, readCareerDirections } from './career-direction-store';
 import { careerMentoringEnabled, careerMentoringGoal } from './career-mentoring';
 import { confirmCareerTrack, readCareerTracks } from './career-tracks';
 
@@ -31,6 +33,15 @@ export async function touchGoal(tx: CareerTx, id: string) {
   await tx.$executeRaw`UPDATE career_goals SET updated_at=clock_timestamp() WHERE id=${id}::uuid`;
 }
 
+async function insertCareerGoal(tx: CareerTx, actor: CareerActor, id: string, data: GoalDraft) {
+  if (data.track) await confirmCareerTrack(tx, actor, data.track);
+  const created = await tx.$executeRaw`
+    INSERT INTO career_goals(id,uid,workspace_id,goal_kind,revision,data)
+    VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},${actor.goalKind ?? 'professional'},1,${JSON.stringify(data)}::jsonb)
+    ON CONFLICT (id) DO NOTHING`;
+  if (!created) throw careerChanged();
+}
+
 export function projectReadFailure(error: unknown): never {
   if (error instanceof ProjectError && ['unknown_revision','unavailable'].includes(error.code)) throw careerUnavailable();
   throw projectUnavailable();
@@ -41,8 +52,10 @@ export class CareerService {
   constructor(private readonly db: CareerDatabase, private readonly config: ConfigService,
     private readonly projects: ProductProjects, private readonly access: LearningWorkspaceAccess, private readonly learning: LearningService) {}
 
-  goals(actor: CareerActor, { goal, after }: ReturnType<typeof goalQuery>) {
+  goals(actor: CareerActor, { goal, after, direction = null, directionAfter = null }: ReturnType<typeof goalQuery>) {
     return this.db.scoped(actor, async (tx, workspace) => {
+      if (!workspace.personal && (direction || directionAfter)) throw careerUnavailable();
+      const directions = workspace.personal ? await readCareerDirections(tx, actor, direction, directionAfter) : null;
       const anchor = after ? await ownedGoal(tx, actor, after) : null;
       const rows = await tx.$queryRaw<Goal[]>`SELECT ${goalColumns} FROM career_goals
         WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} AND goal_kind=${actor.goalKind ?? 'professional'}
@@ -51,7 +64,7 @@ export class CareerService {
       const selected = goal ? await ownedGoal(tx, actor, goal) : rows[0];
       return { ...careerEnvelope(actor), personal: workspace.personal, mentoring: careerMentoringEnabled(this.config),
         ...(actor.trackSelection && { trackCatalogue: true }),
-        selected: selected ? careerGoalView(selected) : null,
+        selected: selected ? careerGoalView(selected) : null, directions,
         items: rows.slice(0, 20).map(row => ({ id: row.id, title: row.data.title, category: row.data.category,
           skill: row.data.skill, step: row.data.step, updatedAt: row.updatedAt.toISOString() })),
         next: rows.length > 20 ? rows[19].id : null };
@@ -85,12 +98,7 @@ export class CareerService {
     return this.db.command(actor, 'save_goal', input, async tx => {
       const revision = expectedRevision + 1;
       if (expectedRevision === 0) {
-        if (data.track) await confirmCareerTrack(tx, actor, data.track);
-        const created = await tx.$executeRaw`
-          INSERT INTO career_goals(id,uid,workspace_id,goal_kind,revision,data)
-          VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},${actor.goalKind ?? 'professional'},1,${JSON.stringify(data)}::jsonb)
-          ON CONFLICT (id) DO NOTHING`;
-        if (!created) throw careerChanged();
+        await insertCareerGoal(tx, actor, id, data);
       } else {
         const goal = await ownedGoal(tx, actor, id);
         if (goal.revision !== expectedRevision) throw careerChanged();
@@ -100,6 +108,35 @@ export class CareerService {
         await tx.$executeRaw`UPDATE career_goals SET data=${JSON.stringify(confirmed)}::jsonb,revision=${revision},
           updated_at=clock_timestamp() WHERE id=${id}::uuid`;
       }
+      return { id, revision };
+    });
+  }
+
+  saveDirection(actor: CareerActor, id: string, input: ReturnType<typeof careerDirectionCommand>) {
+    const command = { ...input, id };
+    return this.db.command(actor, 'save_earlier_direction', command, async (tx, workspace) => {
+      if (!workspace.personal) throw careerUnavailable();
+      const row = await confirmedCareerDirection(tx, actor, id);
+      if (row.revision !== input.expectedRevision || row.convertedAt) throw careerChanged();
+      const revision = row.revision + 1;
+      await tx.$executeRaw`UPDATE career_direction_drafts SET data=${JSON.stringify(input.data)}::jsonb,
+        revision=${revision},updated_at=clock_timestamp() WHERE resource_id=${id}::uuid`;
+      return { id, revision };
+    });
+  }
+
+  createGoalFromDirection(actor: CareerActor, id: string, input: ReturnType<typeof mentoringCommand>) {
+    const command = { ...input, id };
+    return this.db.command(actor, 'create_goal_from_earlier_direction', command, async (tx, workspace) => {
+      if (!workspace.personal) throw careerUnavailable();
+      const row = await confirmedCareerDirection(tx, actor, id);
+      if (row.revision !== input.expectedRevision || row.convertedAt) throw careerChanged();
+      const data = goalData({ ...careerDirectionData(row.data), step: 'direction',
+        evidence: { source: null, note: '' }, portfolio: null, recipient: '' });
+      await insertCareerGoal(tx, actor, id, data);
+      const revision = row.revision + 1;
+      await tx.$executeRaw`UPDATE career_direction_drafts SET revision=${revision},
+        converted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE resource_id=${id}::uuid`;
       return { id, revision };
     });
   }

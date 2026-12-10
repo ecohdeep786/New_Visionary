@@ -627,7 +627,7 @@
     "careerRead": {
       "actor": "Verified expected adult teacher or professional and bounded read budget",
       "workspace": "Personal owner for Teacher Growth. Professionals use authorized personal or company workspaces.",
-      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Professional tracks use the current published curriculum for the verified profile",
+      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Confirmed earlier goal drafts require a personal workspace. Professional tracks use the current published curriculum for the verified profile.",
       "source": "Sources use owned saved lesson or Build revision coordinates",
       "consent": "Company membership does not authorize another person’s career work",
       "stores": [
@@ -673,6 +673,18 @@
         "career",
         "projects",
         "learning",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "careerDirectionWrite": {
+      "actor": "Verified expected adult teacher or professional, exact Origin and CSRF and bounded write budget",
+      "workspace": "The confirmed earlier draft belongs to the current account, role and locked personal workspace.",
+      "object": "Revision-fenced saving and replay-safe explicit goal creation preserve the transferred original.",
+      "source": "A selected skill track is validated against the authorized current catalogue before creating a goal.",
+      "consent": "Earlier draft edits and the new goal remain private to the account.",
+      "stores": [
+        "career",
         "auth"
       ],
       "state": "observed"
@@ -2901,6 +2913,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/career/directions/:directionId",
+      "profile": "careerDirectionWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/directions/:directionId/goal",
+      "profile": "careerDirectionWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/career/goals",
       "profile": "careerWrite",
       "controller": "CareerController",
@@ -4526,7 +4552,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "ebd069adfb9e14a68e9456635c6fef6b48e419f662b2b027072e53dbf2577952"
+      "sha256Lf": "60a7410fad1ef8c477a94d5cd19639f8c1874bc85ce5a3453f39c99802364bef"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4662,7 +4688,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "a54b57a70295cdeee61355d6bd63873f3df75f72dfb8327de3a12d25080d0948"
+      "sha256Lf": "4169c1598a03e0b22cf5d6040d97f9d6eba08883fc2cb0254a2f807ea46992b3"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -4750,7 +4776,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "2d1c7cc85a0a454b3e3feed94d181ecab43bfef0943cab4798bc23acb2965b75"
+      "sha256Lf": "0ae683b2c7066c0454921ddafbdf0c69b1672fe04d0483963991432782500318"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4786,11 +4812,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "0c3847cdbc26393119992da6b4844b5323c40d603df7dacfc2130f03c47b15bb"
+      "sha256Lf": "f3cb6c3bd110e96f0c0375c985d5b044309fda14e2ebc624568c765d244a5d4a"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "b57ca0d7bec3837725c18a16e9cd1719f663222a4df439e75cd7e02a5bf95949"
+      "sha256Lf": "8165f589dd3f9ed41cb1b7a17c148e53ce7e6d4a108bfca34b28ce0c37957523"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -4807,6 +4833,14 @@
     {
       "file": "backend/upstream/backend/src/migration/device-preparation-transfer.ts",
       "sha256Lf": "d7f707b15c47007d068124576e183013b75f794bdee0c6a419f080b3a3b59ce2"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/career-direction-transfer.contract.ts",
+      "sha256Lf": "fecab7e075b400e42fac1226306b635ee8458b741939643e62eae8f0aa7fe4b6"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/device-career-direction.ts",
+      "sha256Lf": "b067727a38fbcaa23d7f8642c3d6c2def9072bd5aa83a96c80dc962deea5d791"
     },
     {
       "file": "backend/upstream/backend/src/migration/stage-transfer.contract.ts",
@@ -4926,11 +4960,15 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "24d592b17cc07810c323c473d4314fd898d84303463cb84c7bfdb63c026c2f08"
+      "sha256Lf": "792c2739061a76c8a8d0d0d948ae52b76bc807225ee288aa9d7fbeddc8700f20"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
-      "sha256Lf": "5b247c512ed6f8420de22bc324e38b8cb01c758d2c7e047017731389ac1f72d6"
+      "sha256Lf": "3d258a8cc910c0371ac22147115cbdeab3cda5811c56e825dc40985da6e24c9a"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/career-direction-store.ts",
+      "sha256Lf": "c848d442f86afa8f021bc1d88329a41d8e9db19a91fe075e66eeedf57756092a"
     },
     {
       "file": "backend/upstream/backend/src/career/career-mentoring.ts",
@@ -4942,7 +4980,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "dfb5596b6ef0f315af455dd12a4563eae99453c6b6207430705f7e324666718c"
+      "sha256Lf": "31638c0c21e004641057089fdf5eb7791d7a536c7dbdac0508b2a43888858283"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
@@ -5370,7 +5408,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "3214085353ac5d48fcabf2404107899b0531d406fb316e2c5913e6d9160bd4e3"
+      "sha256Lf": "1e421a8249629d64629ceb5e1c75b7bfa2934e6e437675aa15bdbefe4ff3cc09"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
@@ -5442,7 +5480,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "2d1c7cc85a0a454b3e3feed94d181ecab43bfef0943cab4798bc23acb2965b75"
+      "sha256Lf": "0ae683b2c7066c0454921ddafbdf0c69b1672fe04d0483963991432782500318"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -5454,7 +5492,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f9dde3e98b3023f47305bb9d3d913cf366d638418cb5a784aa2b772401b358cf"
+      "sha256Lf": "9115f85900919161f90c4ec254f2209f0542671cc55dcd18bd503c0aa3ca0a48"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -539,6 +539,8 @@
     "POST /api/account/support/cases/:caseId/close": "existing-json",
     "POST /api/account/support/position": "existing-json",
     "POST /api/workspaces/:workspaceId/career/goals": "existing-json",
+    "POST /api/workspaces/:workspaceId/career/directions/:directionId": "existing-json",
+    "POST /api/workspaces/:workspaceId/career/directions/:directionId/goal": "existing-json",
     "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring": "existing-json",
     "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence": "existing-json",
     "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence": "existing-json",

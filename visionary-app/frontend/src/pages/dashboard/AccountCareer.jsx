@@ -8,7 +8,7 @@ import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
-import { careerAccessLost, careerClient, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
+import { careerAccessLost, careerClient, careerDirectionURL, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
@@ -20,7 +20,8 @@ const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review',
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
 const bytes = value => new TextEncoder().encode(value).length;
 const validGoal = value => [value.title, value.category, value.skill].every(field => field.trim()) &&
-  bytes(value.title) <= 180 && bytes(value.category) <= 100 && bytes(value.skill) <= 160 && bytes(value.recipient) <= 254;
+  bytes(value.title) <= 180 && bytes(value.category) <= 100 && bytes(value.skill) <= 160 &&
+  bytes(value.outcome) <= 6000 && bytes(value.recipient) <= 254;
 const emptyGoal = { title: '', outcome: '', category: '', skill: '', step: 'direction',
   evidence: { source: null, note: '' }, portfolio: null, recipient: '' };
 const DraftStatus = ({ draft, t }) => <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave career editor?" />;
@@ -45,15 +46,15 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
   const selection = careerSelection(search);
-  const { goal: id, page } = selection;
+  const { goal: id, page, direction, directionAfter } = selection;
   const step = selection.step ?? (growth && !teaching ? 'review' : null);
   const path = growth ? '/dashboard/growth' : '/dashboard/career';
   const cache = useQueryClient();
   const client = useMemo(() => careerClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id, undefined, teaching),
     [personId, workspaceId, teaching]);
   const scope = useMemo(() => careerScope(personId, workspaceId, teaching), [personId, workspaceId, teaching]);
-  const key = careerKey(personId, workspaceId, id, step, page, teaching);
-  const requested = useMemo(() => ({ goal: id, step, page }), [id, step, page]);
+  const key = careerKey(personId, workspaceId, id, step, page, teaching, direction, directionAfter);
+  const requested = useMemo(() => ({ goal: id, step, page, direction, directionAfter }), [id, step, page, direction, directionAfter]);
   const opened = useRef(null);
   const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
     opened.current?.requested === requested ? opened.current.selection : requested, signal),
@@ -66,13 +67,14 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const [epoch, setEpoch] = useState(0);
   const visible = current.error && careerAccessLost(current.error) ? null : current.data;
   const goal = visible?.goals.selected;
+  const directions = visible?.goals.directions;
   const catalogue = visible?.catalogue;
   const openedStep = visible?.step;
   const openedGoal = goal?.id;
   useEffect(() => {
     // A reread must check the editor already open, even if another sign-in changed the last goal.
-    if (openedGoal) opened.current = { requested, selection: { ...requested, goal: openedGoal, step: openedStep } };
-  }, [openedGoal, openedStep, requested]);
+    if (openedGoal && !direction && !directionAfter) opened.current = { requested, selection: { ...requested, goal: openedGoal, step: openedStep } };
+  }, [openedGoal, openedStep, requested, direction, directionAfter]);
 
   async function reload() {
     const result = await current.refetch();
@@ -83,6 +85,11 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
     cache.setQueryData(key, data => data && { ...data, goals: { ...data.goals, selected: value,
       items: data.goals.items.map(item => item.id === value.id ? { ...item, title: value.data.title,
         category: value.data.category, skill: value.data.skill, step: value.data.step, updatedAt: value.updatedAt } : item) } });
+  }
+  function showDirection(value) {
+    cache.setQueryData(key, data => data && { ...data, goals: { ...data.goals, directions: { ...data.goals.directions, selected: value,
+      items: data.goals.directions.items.map(item => item.id === value.id
+        ? { ...item, title: value.data.title, updatedAt: value.updatedAt } : item) } } });
   }
   return <div className="v-page grid gap-5" lang={locale}>
     <header className="grid gap-2">
@@ -106,18 +113,32 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
         <ProductAction className="justify-self-start" variant="primary" disabled={readOnly} to={path + '?new=1'}>{t('New goal')}</ProductAction>
         {visible.goals.items.length > 0 && <nav className="grid gap-2" aria-label={t('Saved goals')}>
           {visible.goals.items.map(item => <ProductAction key={item.id} variant="quiet"
-            aria-current={!creating && item.id === goal?.id ? 'page' : undefined}
+            aria-current={!creating && !direction && item.id === goal?.id ? 'page' : undefined}
             to={careerURL(item.id, null, path)} className="justify-start text-left">{item.title}</ProductAction>)}
         </nav>}
         {visible.goals.next && <ProductAction to={path + '?' + new URLSearchParams({ after: visible.goals.next })}>{t('Older goals')}</ProductAction>}
         {page && <ProductAction to={path}>{t('Latest goals')}</ProductAction>}
+        {(directions?.items.length > 0 || directionAfter) && <>
+          <h2 className="text-lg font-semibold">{t('Earlier goal drafts')}</h2>
+          <nav className="grid gap-2" aria-label={t('Earlier goal drafts')}>
+            {directions?.items.map(item => <ProductAction key={item.id} variant="quiet" className="justify-start text-left"
+              aria-current={direction === item.id ? 'page' : undefined} to={careerDirectionURL(path, item.id)}>
+              {item.title || t('Untitled goal draft')}
+            </ProductAction>)}
+          </nav>
+          {directions?.next && <ProductAction to={careerDirectionURL(path, null, directions.next)}>{t('Older goal drafts')}</ProductAction>}
+          {directionAfter && <ProductAction to={path}>{t('Latest goal drafts')}</ProductAction>}
+        </>}
       </aside>
       <section className="min-w-0 grid gap-4" aria-label={t('Career goal workspace')}>
         <WorkspaceWriteContext.Provider value={writeStatus}>
-          {creating || !goal
-            ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
-              path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
-            : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
+          {directions?.selected
+            ? <EarlierDirection key={direction} direction={directions.selected} client={client} t={t} scope={scope}
+              catalogue={catalogue} path={path} showDirection={showDirection} />
+            : creating || !goal
+              ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
+                path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
+              : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
               client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
               catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
         </WorkspaceWriteContext.Provider>
@@ -126,7 +147,7 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   </div>;
 }
 
-function DirectionFields({ value, onChange, t, client, scope, catalogue, ready = false, readOnly }) {
+function DirectionFields({ value, onChange, t, client, scope, catalogue, ready = false, readOnly, maxOutcome = 1500 }) {
   function chooseTrack(track) {
     onChange({
       track,
@@ -149,9 +170,63 @@ function DirectionFields({ value, onChange, t, client, scope, catalogue, ready =
       </label>
     </div>
     <label className="grid gap-1 text-sm font-medium">{t('What would useful progress look like?')}
-      <textarea className="v-field" rows={4} maxLength={1500} value={value.outcome} readOnly={readOnly} onChange={event => onChange({ outcome: event.target.value })} />
+      <textarea className="v-field" rows={4} maxLength={maxOutcome} value={value.outcome} readOnly={readOnly} onChange={event => onChange({ outcome: event.target.value })} />
     </label>
   </>;
+}
+
+function EarlierDirection(props) {
+  const { direction, t, path } = props;
+  if (direction.goalId) return <section className="v-card grid gap-3">
+    <h2 className="text-lg font-semibold">{t('Saved goal')}</h2>
+    <ProductAction to={careerURL(direction.goalId, 'direction', path)}>{t('Open saved goal')}</ProductAction>
+  </section>;
+  return <EarlierDirectionEditor {...props} />;
+}
+
+function EarlierDirectionEditor({ direction, t, client, scope, catalogue, path, showDirection }) {
+  const action = useCareerAction();
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const draft = useServerDraft({ revision: direction.revision, value: direction.data }, {
+    read: async () => {
+      const { directions: saved } = await client.goals(null, null, undefined, { direction: direction.id });
+      showDirection(saved.selected);
+      return { revision: saved.selected.revision, value: saved.selected.data };
+    },
+    write: (data, commandId, expectedRevision) => client.saveDirection(direction.id, { commandId, expectedRevision, data }),
+    validate: value => bytes(value.category) <= 100 && bytes(value.skill) <= 160,
+    followSaved: true,
+  });
+  const complete = validGoal({ ...emptyGoal, ...draft.value });
+  const ready = !draft.readOnly && !draft.unsettled && draft.phase !== 'conflict' && complete;
+  function create() {
+    if (!ready) return;
+    return action.run(String(draft.saved.revision), async commandId => {
+      const { id } = await client.createGoalFromDirection(direction.id, { commandId, expectedRevision: draft.saved.revision });
+      const { selected } = await client.goals(id, null);
+      await cache.invalidateQueries({ queryKey: scope });
+      navigate(careerURL(selected.id, 'direction', path));
+    });
+  }
+  return <section className="v-card grid gap-4" aria-labelledby="earlier-direction-title">
+    <h2 id="earlier-direction-title" className="text-lg font-semibold">{t('Earlier goal draft')}</h2>
+    <DirectionFields value={draft.value} readOnly={draft.readOnly || action.pending}
+      maxOutcome={6000} ready={!draft.readOnly && !action.pending} {...{ client, scope, catalogue, t }}
+      onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
+    {direction.original.base && <details>
+      <summary className="cursor-pointer">{t('Earlier saved direction')}</summary>
+      <p className="mt-2 font-medium break-words">{direction.original.base.title}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words">{direction.original.base.outcome}</p>
+    </details>}
+    <DraftStatus draft={draft} t={t} />
+    <div className="grid justify-items-start gap-2">
+      <ProductAction variant="primary" disabled={!ready} busy={action.pending} onClick={create}>{t('Create goal')}</ProductAction>
+      {!complete && <p className="text-sm v-muted">{t(bytes(draft.value.outcome) > 6000
+        ? 'Shorten the outcome to create this goal.' : 'Add a title, category, and skill to create this goal.')}</p>}
+      {action.notice && <p role="alert">{t(action.notice)}</p>}
+    </div>
+  </section>;
 }
 
 function NewGoal({ client, t, scope, catalogue, path, cancel }) {

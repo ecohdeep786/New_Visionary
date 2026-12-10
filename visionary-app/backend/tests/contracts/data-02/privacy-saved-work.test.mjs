@@ -149,6 +149,25 @@ test('the export worker reads bounded personal saved work using only the release
   await assert.rejects(runtime.$queryRaw`SELECT snapshot FROM portfolio_shares`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE self_reviews SET body='Replacement'`, /permission denied/i);
 
+  const earlierDirectionId = randomUUID();
+  const earlierText = { title: 'Earlier goal draft', outcome: 'Earlier notes.', savedAt: savedAt.toISOString() };
+  const earlierDirection = { id: 'new:goal', base: null, draft: earlierText };
+  const directionFields = { title: earlierText.title, outcome: 'Updated private notes.', category: '', skill: '' };
+  for (const [id, owner, workspaceId, confirmedAt, text] of [
+    [earlierDirectionId, uid, personal, savedAt, directionFields.outcome],
+    [randomUUID(), uid, personal, null, 'Unconfirmed goal draft'],
+    [randomUUID(), uid, shared, savedAt, 'Shared-workspace goal draft'],
+    [randomUUID(), outsider, personal, savedAt, 'Other owner goal draft'],
+  ]) {
+    await db.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind)
+      VALUES (${id}::uuid,${owner},${workspaceId},'teaching-direction')`;
+    await db.$executeRaw`INSERT INTO career_direction_drafts(resource_id,revision,original,fingerprint,data,confirmed_at,updated_at)
+      VALUES (${id}::uuid,2,${JSON.stringify(earlierDirection)}::jsonb,${'sha256:' + digest(JSON.stringify(earlierDirection))},
+        ${JSON.stringify({ ...directionFields, outcome: text })}::jsonb,${confirmedAt},${savedAt})`;
+  }
+  await assert.rejects(runtime.$queryRaw`SELECT fingerprint FROM career_direction_drafts`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE career_direction_drafts SET data='{}'::jsonb`, /permission denied/i);
+
   const day = new Date('2026-12-10T00:00:00Z');
   const deferral = { id: randomUUID(), uid, workspaceId: personal, day, stepKey: 'unit:light-and-shadows' };
   await db.planDeferral.createMany({ data: [
@@ -245,6 +264,12 @@ test('the export worker reads bounded personal saved work using only the release
     [teachingGoal]: 'teaching', [professionalGoal]: 'professional',
   });
   assert.deepEqual(growth.goals.find(goal => goal.id === teachingGoal).data, goalData);
+  assert.equal(growth.directions.length, 1);
+  const { confirmedAt, updatedAt: directionAt, ...direction } = growth.directions[0];
+  assert.deepEqual(direction, { id: earlierDirectionId, kind: 'teaching-direction', revision: 2,
+    original: earlierDirection, data: directionFields, convertedAt: null });
+  assert.equal(Date.parse(confirmedAt), savedAt.getTime());
+  assert.equal(Date.parse(directionAt), savedAt.getTime());
   assert.equal(growth.selfReviews.find(review => review.goalId === teachingGoal).body, reflection);
   assert.deepEqual(growth.selfReviews.map(review => review.goalId).sort(), [teachingGoal,professionalGoal].sort());
   assert.deepEqual(growth.evidence.map(({id,goalId,sourceId,sourceRevision,note}) => ({id,goalId,sourceId,sourceRevision,note})), [

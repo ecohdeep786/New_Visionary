@@ -645,6 +645,7 @@ model Resource {
   owner       Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   draft       ResourceDraft?
+  careerDirection CareerDirectionDraft?
 
   @@index([uid, workspaceId, id], map: "resources_owner_workspace")
   @@map("resources")
@@ -662,6 +663,20 @@ model ResourceDraft {
   resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
 
   @@map("resource_drafts")
+}
+
+model CareerDirectionDraft {
+  resourceId  String @id @db.Uuid @map("resource_id")
+  revision    Int @default(1)
+  original    Json
+  fingerprint String
+  data        Json
+  confirmedAt DateTime? @db.Timestamptz(3) @map("confirmed_at")
+  convertedAt DateTime? @db.Timestamptz(3) @map("converted_at")
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@map("career_direction_drafts")
 }
 
 model LocalMigration {

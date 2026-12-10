@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { classroomProfileRole } from '../classroom/classroom-contract';
+import { careerKindForProfile } from '../career/career-contract';
 import { learningId } from '../learning/learning.contract';
 import { observeContinuityRequest } from '../platform/product-request-reference';
 import { activeProjectAccount } from '../projects/project-types';
@@ -29,7 +30,8 @@ export class LocalMigrationController extends ProductRequestAuthority {
     if (!account.onboarding_complete || !(['student', 'professional', 'organization'].includes(account.identity) || classroomRole === 'teacher')) {
       throw new NotFoundException('Device transfer is unavailable for this workspace.');
     }
-    return { uid, role: account.identity, classworkEligible: classroomRole === 'learner', projectEligible: activeProjectAccount(account) };
+    return { uid, role: account.identity, classworkEligible: classroomRole === 'learner', projectEligible: activeProjectAccount(account),
+      careerEligible: careerKindForProfile(account) !== null };
   }
 
   private migrationId(value: string) {
@@ -40,8 +42,8 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Get('status')
   @Header('Cache-Control', 'no-store')
   async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
-    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'status', 60);
-    return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible, projectEligible);
+    const { uid, role, classworkEligible, projectEligible, careerEligible } = await this.actor(req, 'status', 60);
+    return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible, projectEligible, careerEligible);
   }
 
   @Get('curriculum-drafts')
@@ -143,20 +145,20 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Post('sessions')
   @Header('Cache-Control', 'no-store')
   async begin(@Req() req: Request, @Body() input: unknown) {
-    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'start', 12, true);
-    return this.migrations.begin(uid, migrationSession(input, uid, role), classworkEligible, projectEligible);
+    const { uid, role, classworkEligible, projectEligible, careerEligible } = await this.actor(req, 'start', 12, true);
+    return this.migrations.begin(uid, migrationSession(input, uid, role), classworkEligible, projectEligible, careerEligible);
   }
 
   @Post(':migrationId/batches')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async batch(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'batch', 24, true);
+    const { uid, role, classworkEligible, projectEligible, careerEligible } = await this.actor(req, 'batch', 24, true);
     const batch = migrationBatch(input);
     const email = role === 'organization' && batch.kind === 'seatRequests'
       ? (await this.service.currentVerifiedAccountEmail(uid)).verifiedEmail : undefined;
     const observation = observeContinuityRequest(req, 'migrationBatch');
-    const result = await this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email, projectEligible);
+    const result = await this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email, projectEligible, careerEligible);
     observation.replayed = result.replayed;
     return result;
   }
@@ -165,9 +167,9 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async commit(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role, classworkEligible, projectEligible } = await this.actor(req, 'commit', 12, true);
+    const { uid, role, classworkEligible, projectEligible, careerEligible } = await this.actor(req, 'commit', 12, true);
     const observation = observeContinuityRequest(req, 'migrationComplete');
     return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input), classworkEligible,
-      replayed => { observation.replayed = replayed; }, projectEligible);
+      replayed => { observation.replayed = replayed; }, projectEligible, careerEligible);
   }
 }

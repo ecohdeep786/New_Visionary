@@ -22,15 +22,21 @@ export const careerWorkspaceAuthority = (uid: Prisma.Sql, workspace: Prisma.Sql,
 
 export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
   const [schema] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    WITH access(name) AS (VALUES ('career_goals'),('career_evidence'),('self_reviews'),('portfolio_shares'),('career_commands')),
+    WITH access(name) AS (VALUES ('career_goals'),('career_evidence'),('self_reviews'),('portfolio_shares'),('career_commands'),
+      ('resources'),('career_direction_drafts')),
     writes(name,col) AS (VALUES ('career_goals','data'),('career_goals','revision'),('career_goals','updated_at'),
-      ('self_reviews','body'),('self_reviews','revision'),('self_reviews','updated_at'),('portfolio_shares','revoked_at'))
+      ('self_reviews','body'),('self_reviews','revision'),('self_reviews','updated_at'),('portfolio_shares','revoked_at'),
+      ('career_direction_drafts','data'),('career_direction_drafts','revision'),('career_direction_drafts','confirmed_at'),
+      ('career_direction_drafts','converted_at'),('career_direction_drafts','updated_at'))
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
           AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM access)
       AND has_column_privilege('career_goals','goal_kind','SELECT')
       AND has_column_privilege('career_goals','goal_kind','INSERT')
       AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('career_goals')
         AND conname='career_goals_goal_kind_check' AND convalidated)
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('resources') AND conname='resources_kind_check'
+        AND convalidated AND position('career-direction' IN pg_get_constraintdef(oid))>0
+        AND position('teaching-direction' IN pg_get_constraintdef(oid))>0)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM writes)
       AND NOT EXISTS (SELECT 1 FROM access a JOIN pg_attribute c ON c.attrelid=to_regclass(a.name)
         WHERE c.attnum>0 AND NOT c.attisdropped AND has_column_privilege(a.name,c.attname,'UPDATE')

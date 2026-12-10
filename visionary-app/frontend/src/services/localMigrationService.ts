@@ -1148,6 +1148,159 @@ export function removeConfirmedPreparationDrafts(review: DevicePreparationReview
  } catch { return false; }
 }
 
+const goalResourceFields = ['id', 'kind', 'title', 'body', 'status', 'audience', 'updatedAt', 'conceptId'];
+
+function privateGoalResource(value: unknown): value is Record<string, unknown> & { id: string; updatedAt: string } {
+ return object(value) && typeof value.id === 'string' && tabId.test(value.id) &&
+   value.kind === 'goal' && (value.status === 'draft' || value.status === 'reviewed') && value.audience === 'Personal' &&
+   legacyTimestamp(value.updatedAt) && Object.keys(value).every(key => goalResourceFields.includes(key));
+}
+
+function savedDirectionText(row: Record<string, unknown>, savedAt: string) {
+ const allowed = (value: unknown, maximum: number): value is string => typeof value === 'string' &&
+   value.length <= maximum && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(value);
+ if (!allowed(row.title, 160) || !allowed(row.body, 6000) ||
+     row.conceptId !== undefined && (!allowed(row.conceptId, 256) ||
+       documentEncoder.encode(row.conceptId).length > 256)) return null;
+ return { title: row.title, outcome: row.body, savedAt, ...(row.conceptId ? { conceptId: row.conceptId } : {}),
+   ...(row.status === 'draft' || row.status === 'reviewed' ? { status: row.status } : {}) };
+}
+
+type DirectionText = NonNullable<ReturnType<typeof savedDirectionText>>;
+type DirectionRecord = { id: string; base: DirectionText | null; draft: DirectionText };
+
+export function reviewDeviceCareerDirections(uid: string, role: 'professional' | 'teacher') {
+ const { sourceWorkspaceId, workspaceBytes, data, blocked } = approvedDeviceWorkspace(uid, role, 'careerDirections');
+ const review = { uid, role, sourceWorkspaceId, workspaceBytes, blocked, bytes: null as string | null,
+   slots: new Map<string, unknown>(), resources: [] as unknown[], rows: [] as DirectionRecord[],
+   cleanup: new Map<string, { baseId?: string; slot?: string }>() };
+ if (!workspaceBytes) return review;
+ review.bytes = localStorage.getItem(resourceEditorKey);
+ const spaces = review.bytes === null ? {} : readResourceEditor(review.bytes).spaces;
+ const slots = Object.hasOwn(spaces, sourceWorkspaceId) ? spaces[sourceWorkspaceId] : {};
+ if (!object(slots)) throw Error('Earlier goal drafts could not be read.');
+ const originals = new Map<string, Record<string, unknown> | null>();
+ if (Array.isArray(data?.resources)) {
+   for (const item of data.resources) {
+     if (object(item) && item.kind === 'goal') review.resources.push(item);
+     if (object(item) && typeof item.id === 'string') originals.set(item.id, originals.has(item.id) ? null : item);
+   }
+ }
+ const createKey = role === 'teacher' ? 'new:goal' : 'new:career-direction';
+ const related = new Map<string, number>();
+ const candidates = [];
+ for (const [slot, entry] of Object.entries(slots)) {
+   const separator = slot.lastIndexOf(':tab:');
+   const key = separator < 0 ? slot : slot.slice(0, separator);
+   const draft = object(entry) && object(entry.draft) ? entry.draft : null;
+   const recognized = key === createKey || role === 'teacher' && tabId.test(key) &&
+     (draft?.kind === 'goal' || originals.get(key)?.kind === 'goal');
+   if (!recognized) continue;
+   review.slots.set(slot, entry);
+   const baseId = key !== createKey ? key : typeof draft?.id === 'string' ? draft.id : undefined;
+   if (baseId) related.set(baseId, (related.get(baseId) ?? 0) + 1);
+   const original = baseId ? originals.get(baseId) : null;
+   const base = privateGoalResource(original) ? savedDirectionText(original, original.updatedAt) : null;
+   if (!object(entry) || !draft || !legacyTimestamp(entry.savedAt) ||
+       Object.keys(entry).some(field => !['draft', 'baseRevision', 'savedAt'].includes(field)) ||
+       separator >= 0 && !tabId.test(slot.slice(separator + 5)) ||
+       Object.keys(draft).some(field => !goalResourceFields.includes(field)) ||
+       role === 'teacher' && (draft.kind !== 'goal' || draft.audience !== 'Personal' || (draft.status !== 'draft' && draft.status !== 'reviewed')) ||
+       baseId !== draft.id || baseId && (!base || !base.title.trim())) {
+     review.blocked++;
+     continue;
+   }
+   const baseRevision = role === 'professional' ? JSON.stringify(original ?? null)
+     : original ? JSON.stringify([original.updatedAt, original.title, original.body, original.status, original.audience,
+       original.checks, original.members, original.classIds, original.objectiveSnapshot]) : undefined;
+   const text = savedDirectionText(draft, entry.savedAt);
+   if (!text || entry.baseRevision !== baseRevision || !base && !text.title.trim() && !text.outcome.trim() && !text.conceptId) {
+     review.blocked++;
+     continue;
+   }
+   const row = { id: baseId ? 'saved-goal:' + baseId : slot, base, draft: text };
+   candidates.push({ row, baseId, slot });
+ }
+ for (const value of review.resources) {
+   if (object(value) && typeof value.id === 'string' && related.has(value.id)) continue;
+   if (!privateGoalResource(value) || originals.get(value.id) !== value) {
+     review.blocked++;
+     continue;
+   }
+   const base = savedDirectionText(value, value.updatedAt);
+   if (!base?.title.trim()) {
+     review.blocked++;
+     continue;
+   }
+   candidates.push({ row: { id: 'saved-goal:' + value.id, base, draft: base }, baseId: value.id });
+ }
+ const counts = new Map<string, number>();
+ for (const { row } of candidates) counts.set(row.id, (counts.get(row.id) ?? 0) + 1);
+ for (const { row, baseId, slot } of candidates) {
+   if (baseId && (related.get(baseId) ?? 0) > 1 || counts.get(row.id) !== 1 ||
+       documentEncoder.encode(JSON.stringify(row)).length > 48000) {
+     review.blocked++;
+     continue;
+   }
+   review.rows.push(row);
+   review.cleanup.set(row.id, { baseId, slot });
+ }
+ review.rows.sort((a, b) => a.id < b.id ? -1 : 1);
+ return review;
+}
+
+export type DeviceCareerDirectionReview = ReturnType<typeof reviewDeviceCareerDirections>;
+
+export function currentDeviceCareerDirectionReview(review: DeviceCareerDirectionReview) {
+ if (deviceCopyQuarantined(review.sourceWorkspaceId, 'careerDirections')) return false;
+ try {
+   return review.workspaceBytes !== null && localStorage.getItem(workspaceKey) === review.workspaceBytes &&
+     localStorage.getItem(resourceEditorKey) === review.bytes;
+ } catch { return false; }
+}
+
+export function exportEarlierCareerDirections(review: DeviceCareerDirectionReview) {
+ if (!currentDeviceCareerDirectionReview(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, drafts: Object.fromEntries(review.slots), resources: review.resources };
+}
+
+export function removeConfirmedCareerDirections(review: DeviceCareerDirectionReview, ids: string[]) {
+ if (!review.workspaceBytes || !ids.length || new Set(ids).size !== ids.length || ids.some(id => !review.cleanup.has(id))) return false;
+ try {
+   const entries = ids.map(id => review.cleanup.get(id)!);
+   const bases = new Set(entries.flatMap(entry => entry.baseId ? [entry.baseId] : []));
+   const editorIds = entries.flatMap(entry => entry.slot ? [entry.slot] : []);
+   const actual = approvedDeviceWorkspace(review.uid, review.role, 'careerDirections');
+   if (!actual.workspaceBytes || actual.sourceWorkspaceId !== review.sourceWorkspaceId) return false;
+   // A transfer can also confirm a lesson or project in these same storage keys.
+   const workspace = readWorkspaceDb(actual.workspaceBytes);
+   const owner = workspace.data[review.sourceWorkspaceId];
+   if (bases.size) {
+     if (!Array.isArray(owner?.resources)) return false;
+     for (const id of bases) {
+       const current = owner.resources.filter(row => row.id === id);
+       const earlier = review.resources.find(row => object(row) && row.id === id);
+       if (current.length !== 1 || JSON.stringify(current[0]) !== JSON.stringify(earlier)) return false;
+     }
+     owner.resources = owner.resources.filter(row => !bases.has(row.id));
+   }
+   if (editorIds.length) {
+     const bytes = localStorage.getItem(resourceEditorKey);
+     if (bytes === null) return false;
+     const store = readResourceEditor(bytes);
+     const slots = store.spaces[review.sourceWorkspaceId];
+     if (!object(slots) || !editorIds.every(slot => Object.hasOwn(slots, slot) &&
+         JSON.stringify(slots[slot]) === JSON.stringify(review.slots.get(slot)))) return false;
+     for (const slot of editorIds) delete slots[slot];
+     if (!Object.keys(slots).length) delete store.spaces[review.sourceWorkspaceId];
+     if (Object.keys(store.spaces).length) localStorage.setItem(resourceEditorKey, JSON.stringify(store));
+     else localStorage.removeItem(resourceEditorKey);
+   }
+   if (bases.size) localStorage.setItem(workspaceKey, JSON.stringify(workspace));
+   return true;
+ } catch { return false; }
+}
+
 const seatKey = 'visionary_organization_billing_v1';
 const earlierSeatStates = ['pending', 'acknowledged', 'cancelled'] as const;
 

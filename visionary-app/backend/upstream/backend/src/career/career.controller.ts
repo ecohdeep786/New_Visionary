@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { canonicalCurriculumSelection, curriculumSelectionKey } from '../learning/curriculum-selection';
-import { careerKindForProfile, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
+import { careerDirectionCommand, careerKindForProfile, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
   mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery, trackQuery } from './career-contract';
 import { CareerService } from './career.service';
 import { PortfolioService } from './portfolio.service';
@@ -45,6 +45,22 @@ export class CareerController extends ProductRequestAuthority {
   @HttpCode(200)
   async save(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.career.save(await this.actor(req, workspace, true), goalCommand(input));
+  }
+
+  @Post('directions/:directionId')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async saveDirection(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('directionId') direction: string, @Body() input: unknown) {
+    return this.career.saveDirection(await this.actor(req, workspace, true), careerId(direction), careerDirectionCommand(input));
+  }
+
+  @Post('directions/:directionId/goal')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async createGoalFromDirection(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('directionId') direction: string, @Body() input: unknown) {
+    return this.career.createGoalFromDirection(await this.actor(req, workspace, true), careerId(direction), mentoringCommand(input));
   }
 
   @Post('goals/:goalId/mentoring')

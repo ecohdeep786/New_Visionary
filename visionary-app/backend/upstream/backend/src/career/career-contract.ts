@@ -103,6 +103,18 @@ export function goalData(input: unknown): GoalDraft {
     portfolio: value.portfolio === null ? null : projectPin(value.portfolio), recipient: text(value.recipient ?? '', 254),
     ...(value.track !== undefined && { track: value.track === null ? null : careerTrack(value.track) }) };
 }
+export function careerDirectionData(input: unknown) {
+  const value = record(input, ['title', 'outcome', 'category', 'skill', 'track']);
+  const title = text(value.title, 720);
+  const outcome = text(value.outcome, 24000);
+  if (title.length > 180 || outcome.length > 6000) throw invalid();
+  return { title, outcome, category: text(value.category, 100), skill: text(value.skill, 160),
+    ...(value.track === undefined ? {} : { track: value.track === null ? null : careerTrack(value.track) }) };
+}
+export function careerDirectionCommand(input: unknown) {
+  const value = commandRecord(input, ['expectedRevision', 'data']);
+  return { commandId: command(value), expectedRevision: revision(value.expectedRevision), data: careerDirectionData(value.data) };
+}
 export function goalCommand(input: unknown) {
   const value = commandRecord(input, ['id', 'expectedRevision', 'data']);
   return { commandId: command(value), id: careerId(value.id), expectedRevision: revision(value.expectedRevision, 0), data: goalData(value.data) };
@@ -132,8 +144,12 @@ export function revokeCommand(input: unknown) {
   return { commandId: command(value) };
 }
 export function goalQuery(input: unknown) {
-  const value = record(input, ['goal','after']);
-  return { goal: value.goal === undefined ? null : careerId(value.goal), after: value.after === undefined ? null : careerId(value.after) };
+  const value = record(input, ['goal','after','direction','directionAfter']);
+  const direction = value.direction === undefined ? null : careerId(value.direction);
+  const directionAfter = value.directionAfter === undefined ? null : careerId(value.directionAfter);
+  if ((direction || directionAfter) && (value.goal !== undefined || value.after !== undefined) || direction && directionAfter) throw invalid();
+  return { goal: value.goal === undefined ? null : careerId(value.goal), after: value.after === undefined ? null : careerId(value.after),
+    direction, directionAfter };
 }
 export function scopeQuery(input: unknown) {
   const value = record(input, ['goal','after']);

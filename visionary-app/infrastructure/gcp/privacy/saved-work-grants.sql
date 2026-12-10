@@ -32,6 +32,8 @@ GRANT SELECT (resource_id, revision, title, instructions, curriculum_link, edito
   ON product.resource_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, uid, workspace_id, goal_kind, revision, data, updated_at)
   ON product.career_goals TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (resource_id, revision, original, data, confirmed_at, converted_at, updated_at)
+  ON product.career_direction_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, goal_id, kind, source_id, source_revision, title, note, created_at)
   ON product.career_evidence TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (goal_id, revision, body, updated_at) ON product.self_reviews TO ACCOUNT_EXPORT_WORKER_ROLE;
