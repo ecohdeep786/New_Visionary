@@ -76,6 +76,7 @@ const entries = [
   ["Open Build","निर्माण खोलें","নির্মাণ খুলুন"],
   ["Use your saved history to choose what to revisit.","क्या दोहराना है, यह चुनने के लिए सहेजा इतिहास देखें।","কোন অংশ আবার দেখবেন তা বেছে নিতে সংরক্ষিত ইতিহাস দেখুন।"],
   ["You are viewing the last confirmed position. Reconnect or retry before saving.","आप आखिरी सत्यापित स्थान देख रहे हैं। सहेजने से पहले फिर जुड़ें या प्रयास करें।","আপনি শেষ নিশ্চিত অবস্থান দেখছেন। সংরক্ষণের আগে আবার সংযোগ করুন বা চেষ্টা করুন।"],
+  ["You are offline. Reconnect to save changes to this lesson.","आप ऑफ़लाइन हैं। इस पाठ में बदलाव सहेजने के लिए फिर से कनेक्ट करें।","আপনি অফলাইনে আছেন। এই পাঠের পরিবর্তন সংরক্ষণ করতে আবার সংযোগ করুন।"],
   ["This lesson changed on another device. Your selected view is still here.","यह पाठ दूसरे डिवाइस पर बदला है। आपका चुना हिस्सा अभी भी यहाँ है।","এই পাঠ অন্য ডিভাইসে বদলেছে। আপনার নির্বাচিত অংশ এখনও এখানে আছে।"],
   ["The saved check changed. You can copy your draft before loading your saved place.","सहेजी हुई जाँच बदल गई है। सहेजा स्थान खोलने से पहले आप अपना मसौदा कॉपी कर सकते हैं।","সংরক্ষিত যাচাইটি বদলেছে। সংরক্ষিত অবস্থান খোলার আগে আপনার খসড়াটি কপি করতে পারেন।"],
   ["Your unsaved answer","आपका न सहेजा गया उत्तर","আপনার অসংরক্ষিত উত্তর"],

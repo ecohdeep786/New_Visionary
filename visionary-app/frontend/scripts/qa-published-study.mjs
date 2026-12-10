@@ -185,6 +185,39 @@ try {
   assert.match(await document(second, lesson, checkPrompt), /<input[^>]+type="radio"[^>]+checked/);
   await second.screenshot({ path: join(evidence, 'check-restored-phone.png') });
   note('A new sign-in restored the checked radio from the server-rendered document after the first browser closed.');
+
+  await second.context().setOffline(true);
+  await second.locator('button:disabled', { hasText: 'Save my place' }).waitFor({ timeout: 8000 });
+  assert.equal(await check.isChecked(), true);
+  assert.equal(await check.isEnabled(), false);
+  assert.equal(await second.getByText('Saved to your account', { exact: true }).count(), 0);
+  await second.screenshot({ path: join(evidence, 'check-read-only-offline.png') });
+  const reconnectStarted = Promise.withResolvers();
+  const releaseReconnect = Promise.withResolvers();
+  await second.route('**' + api, async route => {
+    reconnectStarted.resolve();
+    await releaseReconnect.promise;
+    await route.continue();
+  }, { times: 1 });
+  const freshRead = second.waitForResponse(response => response.url() === realm.base + api && response.request().method() === 'GET');
+  try {
+    await second.context().setOffline(false);
+    await Promise.race([reconnectStarted.promise, delay(8000).then(() => { throw Error('No server read after reconnect.'); })]);
+    assert.equal(await check.isEnabled(), false);
+    assert.equal(await second.getByRole('button', { name: 'Submit answer', exact: true }).isEnabled(), false);
+  } finally {
+    releaseReconnect.resolve();
+  }
+  const reconnected = await freshRead;
+  assert.equal(reconnected.status(), 200);
+  const reconnectRequestId = reconnected.headers()['x-request-id'];
+  assert.match(reconnectRequestId, /^[a-f0-9-]{36}$/);
+  await second.locator('input[type="radio"]:checked:enabled').waitFor();
+  assert.equal(await check.isEnabled(), true);
+  report.lessonReconnect = { viewport: phone, requestId: reconnectRequestId, revision: (await reconnected.json()).resume.revision,
+    screenshot: 'check-read-only-offline.png' };
+  note('Going offline held the last confirmed choice read-only and required a fresh server response to enable editing.');
+
   const grader = await login(identity, desktop);
   await grader.goto(realm.base + lesson);
   await grader.getByRole('radio', { name: '3/4', exact: true }).waitFor();

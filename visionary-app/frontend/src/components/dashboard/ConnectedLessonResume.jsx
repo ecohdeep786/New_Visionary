@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
 import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
 import { lessonAccessLost, useLearningIntelligence, useLearningResume } from '@/hooks/useLearningResume';
@@ -182,9 +182,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const t = connectedSurfaceCopy(locale);
   const cache = useQueryClient();
   const { workspaceId } = scope;
-  const { read, client, queryKey } = useLearningResume(scope);
+  const { read, client, queryKey, offline, rechecking, refresh } = useLearningResume(scope);
   const restoring = useIsRestoring();
-  const state = connectedReadState(read);
+  const readState = connectedReadState(read);
+  const state = offline ? read.data ? 'paused-with-data' : 'paused-empty'
+    : rechecking && readState === 'ready' ? 'reconnecting' : readState;
   const [selected, setSelected] = useState(null);
   const [practiceEntry, setPracticeEntry] = useState(openPractice);
   const [choice, setChoice] = useState(null);
@@ -340,7 +342,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     };
   }, [displayedStep, doubtOpen, closed, restoring, state]);
 
-  const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
+  const retry = <ProductAction disabled={offline} busy={read.isFetching && !read.isPaused} onClick={refresh}>{t('Try again')}</ProductAction>;
   const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
   const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{t(topicRoute ? 'Back to topic' : 'Back to Learn')}</ProductAction>;
 
@@ -434,7 +436,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   async function savePosition(action) {
-    if (write.current || closed || stale || doubtOpen || tutor.dirty || positionConflict || assessmentPending) return;
+    if (write.current || closed || stale || !onlineManager.isOnline() || doubtOpen || tutor.dirty || positionConflict || assessmentPending) return;
     const wantsHint = action?.kind === 'hint';
     const guidedAction = published && ['hint', 'next', 'review'].includes(action?.kind)
       ? { topicId: published.topicId, operation: wantsHint ? 'hint' : 'next' } : undefined;
@@ -524,7 +526,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
   async function submitAnswer() {
     if (imported) return;
-    if (write.current || closed || stale || doubtOpen || tutor.dirty || positionConflict || saveState === 'retry') return;
+    if (write.current || closed || stale || !onlineManager.isOnline() || doubtOpen || tutor.dirty || positionConflict || saveState === 'retry') return;
     const command = pendingAssessment.current ?? (question && answer !== null ? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
       expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
@@ -569,8 +571,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   async function resolveConflict(keepView) {
-    const next = await read.refetch();
-    if (next.isError) return;
+    const next = await refresh();
+    if (!next?.isSuccess) return;
     editBase.current = keepView ? { expectedRevision: next.data.resume?.revision ?? 0, expectedTeachingRevision: next.data.session.revision } : null;
     if (!keepView) {
       pending.current = null;
@@ -627,11 +629,14 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       </div>
     </div>
 
-    {stale && <p className="v-notice mt-4" role="status">{t('You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
+    {stale && <p className="v-notice mt-4" role="status">{t(offline
+      ? 'You are offline. Reconnect to save changes to this lesson.'
+      : state === 'reconnecting' ? 'Checking your saved position…'
+        : 'You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
 
     {!doubtOpen && <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
       {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
-        disabled={editsLocked || tutor.dirty || tutor.locked}
+        disabled={stale || editsLocked || tutor.dirty || tutor.locked}
         className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
         {t(lessonStepLabel[item.id])}
       </ProductAction>)}
@@ -722,9 +727,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         </p>
       </div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <ProductAction disabled={read.isPaused} busy={read.isFetching && !read.isPaused}
+        <ProductAction disabled={offline || read.isPaused} busy={read.isFetching && !read.isPaused}
           onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
-        {!replacedChoice && <ProductAction disabled={read.isFetching || read.isPaused}
+        {!replacedChoice && <ProductAction disabled={offline || rechecking || read.isFetching || read.isPaused}
           onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>}
       </div>
     </div> : !doubtOpen && <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
