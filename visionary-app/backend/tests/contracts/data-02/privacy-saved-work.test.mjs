@@ -194,9 +194,11 @@ test('the export worker reads bounded personal saved work using only the release
     [randomUUID(), uid, shared, guideMemory.id, savedAt],
     [randomUUID(), outsider, personal, guideMemory.id, savedAt],
   ]) {
-    await db.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,record,confirmed_at)
+    await db.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,memory_record,confirmed_at)
       VALUES (${id}::uuid,${actor},${workspaceId},${sourceId},'memory',${savedAt},${JSON.stringify({ ...guideMemory, id: sourceId })}::jsonb,${confirmed})`;
   }
+  await db.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,confirmed_at)
+    VALUES (${randomUUID()}::uuid,${uid},${personal},'memory:ref-2123456789abcdef','memory',${savedAt},${savedAt})`;
   await assert.rejects(runtime.$queryRaw`SELECT source_id FROM earlier_mentor_records`, /permission denied/i);
 
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));

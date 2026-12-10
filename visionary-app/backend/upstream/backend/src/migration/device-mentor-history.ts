@@ -45,7 +45,8 @@ export async function updateMentorRestoreSettings(tx: Tx, owner: Owner, command:
   const restoreEnabled = clearMemory ? current?.restoreEnabled ?? false : command.action === 'allow-restore';
   const memoryClearedAt = clearMemory ? new Date() : current?.memoryClearedAt ?? null;
   const { uid, workspaceId } = owner;
-  if (clearMemory) await tx.$executeRaw`DELETE FROM earlier_mentor_memory WHERE uid=${uid} AND workspace_id=${workspaceId}`;
+  if (clearMemory) await tx.$executeRaw`UPDATE earlier_mentor_records SET memory_record=NULL
+    WHERE uid=${uid} AND workspace_id=${workspaceId} AND kind='memory' AND memory_record IS NOT NULL`;
   await tx.$executeRaw`INSERT INTO mentor_history_settings
     (uid,workspace_id,restore_enabled,revision,memory_cleared_at,last_command_id,last_fingerprint)
     VALUES (${uid},${workspaceId},${restoreEnabled},${revision},${memoryClearedAt},${command.commandId}::uuid,${fingerprint})
@@ -57,8 +58,9 @@ export async function updateMentorRestoreSettings(tx: Tx, owner: Owner, command:
 export async function verifyMentorRecords(tx: Tx, { uid, workspaceId }: Owner, entries: Entry[]) {
   if (!entries.length) return [];
   const ids = Prisma.join(entries.map(entry => Prisma.sql`${entry.id}::uuid`));
-  const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,record FROM earlier_mentor_records
-    WHERE uid=${uid} AND workspace_id=${workspaceId} AND id IN (${ids})`;
+  const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,COALESCE(record,memory_record) AS record
+    FROM earlier_mentor_records WHERE uid=${uid} AND workspace_id=${workspaceId} AND id IN (${ids})
+    AND COALESCE(record,memory_record) IS NOT NULL`;
   const records = new Map(rows.map(row => [row.id, mentorHistoryRecord(row.record)]));
   return entries.map(entry => {
     const record = records.get(entry.id);
@@ -75,8 +77,10 @@ export async function importMentorRecords(tx: Tx, owner: Owner, entries: Entry[]
     if (record.kind === 'memory' && consent.memoryClearedAt && at <= consent.memoryClearedAt) {
       throw new ConflictException('This Guide memory was cleared. Review the remaining records before transferring.');
     }
-    await tx.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,record)
-      VALUES (${entries[index].id}::uuid,${uid},${workspaceId},${record.id},${record.kind},${at},${JSON.stringify(record)}::jsonb)
+    const serialized = JSON.stringify(record);
+    await tx.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,record,memory_record)
+      VALUES (${entries[index].id}::uuid,${uid},${workspaceId},${record.id},${record.kind},${at},
+        ${record.kind === 'memory' ? null : serialized}::jsonb,${record.kind === 'memory' ? serialized : null}::jsonb)
       ON CONFLICT (id) DO NOTHING`;
   }
   await verifyMentorRecords(tx, owner, entries);
@@ -94,7 +98,7 @@ export async function confirmMentorRecords(tx: Tx, owner: Owner, entries: Entry[
 
 export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }: ReturnType<typeof mentorHistoryQuery>) {
   const { uid, workspaceId } = owner;
-  const scope = Prisma.sql`uid=${uid} AND workspace_id=${workspaceId} AND confirmed_at IS NOT NULL
+  const scope = Prisma.sql`uid=${uid} AND workspace_id=${workspaceId} AND confirmed_at IS NOT NULL AND COALESCE(record,memory_record) IS NOT NULL
     ${kind ? Prisma.sql`AND kind=${kind}` : Prisma.empty}`;
   let position = Prisma.empty;
   if (after) {
@@ -103,7 +107,7 @@ export async function earlierMentorHistory(tx: Tx, owner: Owner, { after, kind }
     if (!cursor) throw new NotFoundException('This earlier history page is unavailable.');
     position = Prisma.sql`AND (recorded_at,id)<(${cursor.at},${after}::uuid)`;
   }
-  const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,record FROM earlier_mentor_records
+  const rows = await tx.$queryRaw<{ id: string; record: unknown }[]>`SELECT id,COALESCE(record,memory_record) AS record FROM earlier_mentor_records
     WHERE ${scope} ${position} ORDER BY recorded_at DESC,id DESC LIMIT 21`;
   const records = rows.slice(0, 20).map(({ id, record }) => ({ id, detail: mentorHistoryRecord(record) }));
   return { records, after: rows.length > 20 ? records.at(-1)!.id : null, settings: await mentorRestoreSettings(tx, owner) };

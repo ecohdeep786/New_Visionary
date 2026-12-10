@@ -28,7 +28,7 @@ const workerColumns = {
   earlier_classroom_studies: ['id', 'uid', 'workspace_id', 'snapshot', 'imported_at'],
   stage_profile_drafts: ['id', 'uid', 'workspace_id', 'original', 'fields', 'revision', 'updated_at'],
   stage_transitions: ['id', 'uid', 'workspace_id', 'recorded_at', 'original'],
-  earlier_mentor_records: ['id', 'uid', 'workspace_id', 'record', 'confirmed_at'],
+  earlier_mentor_records: ['id', 'uid', 'workspace_id', 'record', 'memory_record', 'confirmed_at'],
 };
 
 const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
@@ -162,9 +162,9 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
         'id',t.id,'recordedAt',t.recorded_at,'original',t.original,'verification','unverified')
       FROM owned_workspace w JOIN stage_transitions t ON t.workspace_id=w.id WHERE t.uid=${uid}
       UNION ALL
-      SELECT 'earlierMentorHistory', h.id::text, 0, jsonb_build_object('id',h.id,'detail',h.record)
+      SELECT 'earlierMentorHistory', h.id::text, 0, jsonb_build_object('id',h.id,'detail',COALESCE(h.record,h.memory_record))
       FROM owned_workspace w JOIN earlier_mentor_records h ON h.workspace_id=w.id
-      WHERE h.uid=${uid} AND h.confirmed_at IS NOT NULL
+      WHERE h.uid=${uid} AND h.confirmed_at IS NOT NULL AND COALESCE(h.record,h.memory_record) IS NOT NULL
       ${includeClips ? Prisma.sql`UNION ALL
         SELECT 'clipTranscripts', g.id, 0, jsonb_build_object(
           'id',t.id,'conversationId',g.id,'text',t.transcript,'adapterVersion',t.adapter_version,

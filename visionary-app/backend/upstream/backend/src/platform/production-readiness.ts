@@ -247,9 +247,7 @@ export async function checkMentorHistoryAccess(tx: Prisma.TransactionClient) {
       AND NOT has_column_privilege(to_regclass('mentor_history_settings'),'workspace_id','UPDATE')
       AND (SELECT bool_and(NOT has_column_privilege(to_regclass('earlier_mentor_records'),name,'UPDATE')) FROM records)
       AND has_column_privilege(to_regclass('earlier_mentor_records'),'confirmed_at','UPDATE')
-      AND has_column_privilege(to_regclass('earlier_mentor_memory'),'uid','SELECT')
-      AND has_column_privilege(to_regclass('earlier_mentor_memory'),'workspace_id','SELECT')
-      AND has_table_privilege(to_regclass('earlier_mentor_memory'),'DELETE')
+      AND has_column_privilege(to_regclass('earlier_mentor_records'),'memory_record','UPDATE')
       AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('local_migration_items')
         AND conname='local_migration_items_kind_check' AND convalidated
         AND position('mentorRecords' IN pg_get_constraintdef(oid))>0) AS allowed`;

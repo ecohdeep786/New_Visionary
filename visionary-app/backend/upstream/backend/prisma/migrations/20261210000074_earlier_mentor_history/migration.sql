@@ -19,14 +19,18 @@ CREATE TABLE earlier_mentor_records (
   kind text NOT NULL CHECK (kind IN ('evidence','event','memory')),
   recorded_at timestamptz(3) NOT NULL,
   confirmed_at timestamptz(3),
-  record jsonb NOT NULL CHECK (jsonb_typeof(record) = 'object' AND octet_length(record::text) <= 4096
-    AND record->>'kind' IS NOT DISTINCT FROM kind AND record->>'id' IS NOT DISTINCT FROM source_id),
+  record jsonb,
+  memory_record jsonb,
+  CONSTRAINT earlier_mentor_record_kind CHECK ((kind='memory' AND record IS NULL)
+    OR (kind<>'memory' AND record IS NOT NULL AND memory_record IS NULL)),
+  CONSTRAINT earlier_mentor_record_shape CHECK (COALESCE(record,memory_record) IS NULL OR
+    (jsonb_typeof(COALESCE(record,memory_record)) = 'object' AND octet_length(COALESCE(record,memory_record)::text) <= 4096
+      AND COALESCE(record,memory_record)->>'kind' IS NOT DISTINCT FROM kind
+      AND COALESCE(record,memory_record)->>'id' IS NOT DISTINCT FROM source_id)),
   UNIQUE (uid, workspace_id, source_id)
 );
 CREATE INDEX earlier_mentor_records_owner_history_idx
   ON earlier_mentor_records(uid, workspace_id, recorded_at DESC, id DESC);
-CREATE VIEW earlier_mentor_memory AS
-  SELECT id,uid,workspace_id FROM earlier_mentor_records WHERE kind='memory';
 
 ALTER TABLE local_migration_items DROP CONSTRAINT local_migration_items_kind_check;
 ALTER TABLE local_migration_items ADD CONSTRAINT local_migration_items_kind_check CHECK (

@@ -92,7 +92,7 @@ try {
   const { f } = realm;
   assert.match(f.schema, /^data02_[a-f0-9]{32}$/);
   const schema = '"' + f.schema + '"', role = '"' + f.runtimeRole + '"';
-  await f.admin.$executeRawUnsafe('REVOKE ALL ON ' + ['mentor_history_settings','earlier_mentor_records','earlier_mentor_memory']
+  await f.admin.$executeRawUnsafe('REVOKE ALL ON ' + ['mentor_history_settings','earlier_mentor_records']
     .map(table => schema + '.' + table).join(',') + ' FROM ' + role);
   const grants = await readFile(join(root, 'infrastructure/gcp/local-migration/mentor-history-grants.sql'), 'utf8');
   for (const sql of grants.replace(/^--.*$/gm, '').split(';').filter(statement => statement.trim())) {
@@ -104,7 +104,7 @@ try {
   await f.admin.$executeRawUnsafe('GRANT UPDATE (record) ON ' + schema + '.earlier_mentor_records TO ' + role);
   await assert.rejects(f.runtime.$transaction(checkMentorHistoryAccess), /Earlier Guide history is unavailable/);
   await f.admin.$executeRawUnsafe('REVOKE UPDATE (record) ON ' + schema + '.earlier_mentor_records FROM ' + role);
-  note('The runtime can clear memory through its scoped view. Broad record edits and deletes are denied.');
+  note('The runtime can clear the memory content field. Edits to evidence and activity content and broad deletes are denied.');
 
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const learner = await account('student');
@@ -174,7 +174,10 @@ try {
   assert.deepEqual(remaining.spaces[otherSource], otherSpace);
   const stored = await history(returned);
   assert.deepEqual(stored.records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'memory']);
-  assert.equal(stored.records.find(row => row.detail.kind === 'evidence').detail.conceptId, evidence.conceptId);
+  const earlierEvidence = stored.records.find(row => row.detail.kind === 'evidence');
+  assert.equal(earlierEvidence.detail.conceptId, evidence.conceptId);
+  await assert.rejects(f.runtime.$executeRaw`UPDATE earlier_mentor_records SET memory_record='{}'::jsonb
+    WHERE id=${earlierEvidence.id}::uuid`, /constraint.*earlier_mentor_record_kind/i);
   note('A failed readback and a second sign-in stopping restoration kept the original bytes. An authorized replay confirmed one copy of each owned record.');
 
   const document = await returned.page.request.get('http://127.0.0.1:' + apiPort + pagePath);
@@ -192,7 +195,8 @@ try {
   await button(returned.page, 'Confirm clearing Guide memory').click();
   await returned.page.getByText('Guide memory cleared.', { exact: true }).waitFor();
   assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['event', 'evidence']);
-  assert.equal(await f.db.$queryRaw`SELECT EXISTS(SELECT 1 FROM earlier_mentor_records WHERE kind='memory') AS present`.then(rows => rows[0].present), false);
+  assert.equal(await f.db.$queryRaw`SELECT EXISTS(SELECT 1 FROM earlier_mentor_records WHERE memory_record IS NOT NULL) AS present`
+    .then(rows => rows[0].present), false);
   const withRetiredMemory = JSON.stringify({ ...remaining, spaces: { ...remaining.spaces, [sourceId]: { ...remaining.spaces[sourceId], memory: [memory] } } });
   await page.evaluate(({ storageKey, withRetiredMemory }) => localStorage.setItem(storageKey, withRetiredMemory), { storageKey, withRetiredMemory });
   await page.reload();

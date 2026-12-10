@@ -63,6 +63,7 @@ export default function ConnectedMentorHistory({ workspaceId, selection, locale 
     {workspaceId && !history && (query.isError || initial?.retry ? <div role="status">
       <p>{t('Earlier Guide history could not be loaded.')}</p>
       <ProductAction onClick={() => query.refetch()}>{t('Retry')}</ProductAction>
+      {after && <ProductAction to={mentorHistoryLink({ kind })}>{t('Latest records')}</ProductAction>}
     </div> : <p role="status">{t('Loading earlier Guide history…')}</p>)}
     {history && <>
       {!after && <section className="settings-group" aria-labelledby="mentor-history-settings">

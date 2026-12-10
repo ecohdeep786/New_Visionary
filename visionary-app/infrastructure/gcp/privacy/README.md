@@ -6,6 +6,8 @@ A new export produces `visionary-saved-work.json` for the current personal works
 
 Existing exports keep their recorded contents and filename. An earlier saved-work file remains downloadable until its recorded expiry. The owner can download a ready lesson export during its original window while requesting the full saved-work export.
 
+The `savedContinuity.earlierMentorHistory` section contains confirmed records restored from the owner's earlier Guide history. A newly generated archive includes evidence and activity and any restored memory that is still saved.
+
 ## Release configuration
 
 - Configure `DATA_PRIVACY_EXPORTS_ENABLED=true` and `DATA_PRIVACY_EXPORT_BUCKET=<workspace project>-privacy-exports` after the target environment has the canonical migrations through 74, its private export bucket and the scheduled worker. Apply the updated saved-work grants before starting the worker. Apply uniform access and public access prevention. The product identity needs `storage.objects.get` on the `account-exports/v1/` prefix. The worker needs `storage.objects.get` and `storage.objects.create` on the same prefix. Both use workload identity.

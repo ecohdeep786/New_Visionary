@@ -170,9 +170,9 @@ try{
   assert.match(stageTables, /product\.stage_profile_drafts/);
   assert.match(stageTables, /product\.stage_transitions/);
   const mentorRelations = psql('visionary_product_image',
-    "SELECT to_regclass('product.earlier_mentor_records'), to_regclass('product.earlier_mentor_memory');");
+    "SELECT to_regclass('product.earlier_mentor_records'), to_regclass('product.mentor_history_settings');");
   assert.match(mentorRelations, /product\.earlier_mentor_records/);
-  assert.match(mentorRelations, /product\.earlier_mentor_memory/);
+  assert.match(mentorRelations, /product\.mentor_history_settings/);
   const transferRoles = psql('visionary_product_image', "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='product.local_migrations'::regclass AND conname='local_migrations_role_check' AND convalidated;");
   assert.match(transferRoles, /'teacher'/);
   const topicReference = psql('visionary_product_image', `SELECT pg_get_constraintdef(oid)
