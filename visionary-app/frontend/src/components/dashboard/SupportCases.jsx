@@ -228,6 +228,7 @@ function SupportReply({ client, item, initial, t, locale, changed, showLatest })
   const field = useRef(null);
   const confirmation = useRef(null);
   const action = useCareerAction();
+  const [submission, setSubmission] = useState(null);
   const id = item.id;
   const isClosed = item.closedAt !== null;
   const read = useCallback(() => client.draft(id), [client, id]);
@@ -242,48 +243,68 @@ function SupportReply({ client, item, initial, t, locale, changed, showLatest })
     field.current.scrollTop = scrollTop;
   }, [draft.dirty, draft.saved]);
   const update = event => {
-    if (isClosed) return;
+    if (isClosed || submission) return;
     const node = event.currentTarget;
     const next = { text: node.value, selectionStart: node.selectionStart, selectionEnd: node.selectionEnd,
       scrollTop: Math.min(1000000, Math.max(0, Math.round(node.scrollTop))) };
     draft.setValue(current => Object.keys(next).every(key => current[key] === next[key]) ? current : next);
   };
-  const send = () => action.run('send:' + draft.saved.revision, async commandId => {
-    await client.sendReply(id, { commandId, expectedRevision: draft.saved.revision });
-    await changed();
-    showLatest?.();
-  });
+  const send = () => {
+    const pending = submission ?? { revision: draft.saved.revision, text: draft.saved.value.text };
+    setSubmission(pending);
+    return action.run('send:' + pending.revision, async commandId => {
+      try {
+        const receipt = await client.sendReply(id, { commandId, expectedRevision: pending.revision });
+        const before = receipt.sequence < 2147483647 ? receipt.sequence + 1 : null;
+        const thread = await client.thread(id, before);
+        const saved = thread.items.at(-1);
+        if (saved?.sequence !== receipt.sequence || saved.body !== pending.text || thread.draft.revision < receipt.revision) {
+          throw Object.assign(new Error('The sent reply could not be confirmed.'), { status: 503 });
+        }
+        await changed();
+        setSubmission(null);
+        showLatest?.();
+      } catch (error) {
+        if (updatesAccessLost(error)) {
+          setSubmission(null);
+          await changed();
+        }
+        throw error;
+      }
+    });
+  };
   const close = () => action.run('close:' + id, async commandId => {
     await client.close(id, commandId);
     confirmation.current?.close();
     await changed();
   });
-  if (isClosed && !draft.value.text) return null;
+  if (isClosed && !draft.value.text && !submission) return null;
   return <div className="min-w-0 grid gap-3">
     <div className="grid gap-1 text-sm font-medium">
       <label htmlFor="support-case-reply">{t(isClosed ? 'Saved reply draft' : 'Reply')}</label>
       <textarea id="support-case-reply" ref={field} className="v-field" rows={4} maxLength={6000} value={draft.value.text}
-        onChange={update} onScroll={update} onSelect={update} readOnly={isClosed || action.pending} />
+        onChange={update} onScroll={update} onSelect={update} readOnly={isClosed || Boolean(submission) || action.pending} />
     </div>
     {!isClosed && <>
       {!canSaveReply(draft.value) && <p className="v-muted text-sm" role="status">{t('Shorten your text to continue.')}</p>}
       <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave support editor?" />
-      <div className="flex flex-wrap gap-2">
-        <ProductAction variant="primary" busy={action.pending} onClick={send}
-          disabled={draft.unsettled || draft.phase === 'conflict' || draft.saved.revision < initial.revision || !draft.saved.value.text.trim()}>
-          {t('Send reply')}
-        </ProductAction>
-        <ProductAction disabled={draft.unsettled || action.pending} onClick={() => confirmation.current?.showModal()}>{t('Close case')}</ProductAction>
-      </div>
-      <dialog ref={confirmation} className="v-card v-classroom-dialog" aria-label={t('Close this case?')}>
+    </>}
+    {(!isClosed || submission) && <div className="flex flex-wrap gap-2">
+      <ProductAction variant="primary" busy={action.pending} onClick={send}
+        disabled={!submission && (draft.unsettled || draft.phase === 'conflict' || draft.saved.revision < initial.revision || !draft.saved.value.text.trim())}>
+        {t(submission && !action.pending ? 'Retry sending reply' : 'Send reply')}
+      </ProductAction>
+      {!isClosed && <ProductAction disabled={draft.unsettled || action.pending || Boolean(submission)}
+        onClick={() => confirmation.current?.showModal()}>{t('Close case')}</ProductAction>}
+    </div>}
+    {!isClosed && <dialog ref={confirmation} className="v-card v-classroom-dialog" aria-label={t('Close this case?')}>
         <h2 className="font-semibold">{t('Close this case?')}</h2>
         <p className="v-muted">{t('Your messages and saved draft will remain in the case history.')}</p>
         <div className="v-classroom-actions">
           <ProductAction autoFocus onClick={() => confirmation.current.close()}>{t('Cancel')}</ProductAction>
           <ProductAction busy={action.pending} onClick={close}>{t('Close case')}</ProductAction>
         </div>
-      </dialog>
-    </>}
+    </dialog>}
     {action.notice && <div className="v-notice v-error" role="alert">
       <p>{t(action.notice)}</p>
       <RequestReference id={action.requestId} locale={locale} />

@@ -1,5 +1,5 @@
 import {workspaceText} from '@/lib/workspaceStrings';
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from '@tanstack/react-query';
 import { Search, Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Crown, Bell, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -21,6 +21,10 @@ import { accountUpdatesClient, noticeSummaryKey, updatesAccessLost } from '@/ser
 import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
 import { organizationInboxAccess, organizationNoticeSummaryKey, organizationNotificationsClient,
   organizationNotificationMode } from '@/services/organizationNotificationsClient';
+
+const subscribeShortcut = () => () => {};
+const defaultShortcut = () => 'Ctrl K';
+const browserShortcut = () => /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : defaultShortcut();
 
 function NotificationsBell({ uid, locale, workspaceId, organization }) {
   const client = useMemo(() => {
@@ -59,7 +63,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const role = ctx?.role || user?.identity;
   const locale=workspaceData?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
   const searchPrompt=t('search_'+role);
-  const searchShortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
+  const searchShortcut = useSyncExternalStore(subscribeShortcut, browserShortcut, defaultShortcut);
   const allowed = to => role !== 'organization' || !['/dashboard/learn','/dashboard/practice','/dashboard/build','/dashboard/ask'].includes(to);
   const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
   const area = { student: 'classes', teacher: 'classes', parent: 'child', professional: 'career', organization: 'people' }[role];
