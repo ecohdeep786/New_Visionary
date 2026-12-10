@@ -105,7 +105,13 @@ export class PlanDeferralsService {
 
 export async function verifyPlanDeferralAccess(tx: Prisma.TransactionClient) {
   const [row] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH receipt(name, readable) AS (
+      VALUES ('id',true), ('uid',true), ('workspaceId',true), ('commandId',true), ('kind',true), ('status',true),
+        ('payloadDigest',true), ('revision',false), ('resultJson',false), ('attemptedAt',false), ('committedAt',false)
+    )
     SELECT to_regclass('plan_deferrals') IS NOT NULL
+      AND (SELECT bool_and(has_column_privilege('command_results',name,'INSERT')
+        AND (NOT readable OR has_column_privilege('command_results',name,'SELECT'))) FROM receipt)
       AND EXISTS (
         SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('plan_deferrals') AND contype='u'

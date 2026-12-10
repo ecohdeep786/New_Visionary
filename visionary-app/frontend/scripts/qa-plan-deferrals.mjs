@@ -203,6 +203,14 @@ try {
   await second.page.goto(base + home, { waitUntil: 'networkidle' });
   await heading(second.page, 'Review an earlier measurement').waitFor();
   await second.page.screenshot({ path: join(workDir, 'student-plan-phone.png') });
+  const opened = await classCommand(student, '/assignments/' + live.id + '/submissions', {});
+  await classCommand(student, '/submissions/' + opened.id + '/draft', {
+    expectedRevision: 1, answer: 'I measured the length twice.', step: 'respond',
+  });
+  const resumed = await request(student, homeApi);
+  assert.equal(resumed.next.kind, 'CLASSWORK');
+  assert.equal(resumed.next.submissionId, opened.id);
+  assert.equal(resumed.next.reminder, undefined);
   await first.waitForLoadState('networkidle');
   note('Settings reviewed two owned records. Readback failure kept the original bytes. Replay moved two exact records and left the foreign and unmatched copies. A previous day’s deferral left today’s reminder visible.');
   proof.passed = true;

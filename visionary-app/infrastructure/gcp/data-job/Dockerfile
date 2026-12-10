@@ -73,6 +73,7 @@ COPY backend/upstream/backend/prisma/migrations/20261210000068_teacher_preparati
 COPY backend/upstream/backend/prisma/migrations/20261210000069_teacher_preparation_transfer/ ./prisma/migrations/20261210000069_teacher_preparation_transfer/
 COPY backend/upstream/backend/prisma/migrations/20261210000070_teacher_growth/ ./prisma/migrations/20261210000070_teacher_growth/
 COPY backend/upstream/backend/prisma/migrations/20261210000071_guardian_report_views/ ./prisma/migrations/20261210000071_guardian_report_views/
+COPY backend/upstream/backend/prisma/migrations/20261210000072_plan_deferrals/ ./prisma/migrations/20261210000072_plan_deferrals/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -155,6 +156,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261210000068_teac
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000069_teacher_preparation_transfer/ ./prisma/migrations/20261210000069_teacher_preparation_transfer/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000070_teacher_growth/ ./prisma/migrations/20261210000070_teacher_growth/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000071_guardian_report_views/ ./prisma/migrations/20261210000071_guardian_report_views/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261210000072_plan_deferrals/ ./prisma/migrations/20261210000072_plan_deferrals/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]
