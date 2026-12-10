@@ -45,6 +45,14 @@ async function newestLessonRead(cache, queryKey, latest, signal) {
   return cacheIsAhead ? cached : latest;
 }
 
+function LessonSaveText({ text, labels, className = '', role }) {
+  return <span className={'grid ' + className} role={role}>
+    {[...new Set(labels)].map(label => <span key={label} aria-hidden="true" data-label={label}
+      className="invisible col-start-1 row-start-1 before:content-[attr(data-label)]" />)}
+    <span className="col-start-1 row-start-1">{text}</span>
+  </span>;
+}
+
 function SaveLessonEdits({ dirty, state, ready, save }) {
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     (dirty || state === 'saving') && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
@@ -571,6 +579,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     setSaveState('idle');
   }
 
+  const retryPractice = pending.current?.guidance || pending.current?.command.practice && pending.current.command.practice.kind !== 'draft';
+  const retryLabel = retryPractice ? 'Retry practice action' : 'Retry saving position';
+  const saveLabel = t(saveState === 'retry' ? retryLabel : 'Save my place');
+  const savingText = t('Saving…');
+  const savedText = t('Saved to your account');
+  const unconfirmedText = t('The save could not be confirmed. You can retry without creating another save.');
+  const saveText = saving ? savingText : saveState === 'retry' ? unconfirmedText
+    : dirty ? savingText : activePosition && view.id === activePosition.step ? savedText : '';
+
   return <ProductPanel ref={panel} aria-labelledby="resume-session-title">
     {!closed && <SaveLessonEdits dirty={!doubtOpen && dirty || tutor.dirty}
       state={tutor.saving || tutor.dirty ? tutor.status : saveState}
@@ -693,9 +710,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     </div> : <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
       {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
         disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
-        <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
-          ? pending.current?.guidance || pending.current?.command.practice && pending.current.command.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
-          : 'Save my place')}
+        <Bookmark size={16} aria-hidden="true" />
+        <LessonSaveText text={saveLabel} labels={[t('Save my place'), t('Retry saving position'), t('Retry practice action')]} />
       </ProductAction>}
       {!closed && !imported && (assessmentPending || question && view.id === 'check') &&
         <ProductAction variant="primary" busy={assessing}
@@ -703,10 +719,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
       {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
-      {!stale && !closed && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
-        ? t('The save could not be confirmed. You can retry without creating another save.')
-        : dirty ? t('Saving…')
-          : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
+      {!stale && !closed && <LessonSaveText className="v-muted min-w-0 basis-full" role="status"
+        text={saveText} labels={[savingText, savedText, unconfirmedText]} />}
       {stale && retry}
     </div>)}
   </ProductPanel>;

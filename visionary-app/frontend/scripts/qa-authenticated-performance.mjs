@@ -217,6 +217,64 @@ async function phoneVisit(actor) {
   }
 }
 
+async function verifyLessonSaveLayout(student) {
+  const measured = [];
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ ...phone, viewport: { width, height: 844 }, storageState: student.storageState });
+    try {
+      const page = await context.newPage();
+      const actor = { ...student, page };
+      const sessions = '/api/account/learning/sessions';
+      const lesson = await json(actor, sessions, { expected: 201, data: {
+        version: 1, workspaceId: actor.workspaceId, commandId: randomUUID(),
+        sourceVersion: 'qa-published-v1', criteriaVersion: 'qa-rubric-v1',
+        conceptId: 'parts-of-a-whole', provider: 'Curriculum provider', sourceId: 'curriculum:fractions',
+      } });
+      const lessonPath = sessions + '/' + lesson.sessionId + '/resume?workspaceId=' + actor.workspaceId;
+      await page.goto(base + '/dashboard/learn?' + new URLSearchParams({ session: lesson.sessionId }), { waitUntil: 'networkidle' });
+      const actions = page.locator('[data-lesson-anchor="lesson-actions"]');
+      const status = actions.getByRole('status');
+      const save = actions.getByRole('button', { name: 'Save my place', exact: true });
+      await save.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      const geometry = () => actions.evaluate(element => {
+        const row = element.getBoundingClientRect(), button = element.querySelector('button').getBoundingClientRect();
+        return { height: Math.round(row.height), buttonTop: Math.round(button.top - row.top),
+          buttonWidth: Math.round(button.width), buttonHeight: Math.round(button.height) };
+      });
+      const pending = Promise.withResolvers();
+      await page.route('**/resume/checkpoints', async route => {
+        await pending.promise;
+        await route.continue();
+      }, { times: 1 });
+      const before = await geometry();
+      try {
+        await save.tap();
+        await status.getByText('Saving…', { exact: true }).waitFor();
+        assert.deepEqual(await geometry(), before, 'The save must keep its layout while the request is pending.');
+      } finally {
+        pending.resolve();
+      }
+      await status.getByText('Saved to your account', { exact: true }).waitFor();
+      assert.deepEqual(await geometry(), before, 'Confirmation must keep the same layout.');
+      await page.route('**/resume/checkpoints', route => route.abort(), { times: 1 });
+      await save.tap();
+      const retry = actions.getByRole('button', { name: 'Retry saving position', exact: true });
+      await retry.waitFor();
+      assert.deepEqual(await geometry(), before, 'The retry and its recovery notice must keep the same layout.');
+      await retry.tap();
+      await status.getByText('Saved to your account', { exact: true }).waitFor();
+      assert.deepEqual(await geometry(), before);
+      const result = await json(actor, lessonPath);
+      assert.ok(result.resume?.revision > 0);
+      measured.push({ width, ...before, stableDuringSaveAndRetry: true, readBackRevision: result.resume.revision });
+    } finally {
+      await context.close();
+    }
+  }
+  return measured;
+}
+
 const workspace = actor => '/api/workspaces/' + actor.workspaceId;
 const nextPath = actor => workspace(actor) + '/continuity/next';
 function percentile(values, quantile) {
@@ -308,6 +366,7 @@ try {
       if (result[metric] > budgets[metric]) report.misses.push(role + ' ' + metric);
     }
   }
+  report.lessonSaveLayout = await verifyLessonSaveLayout(student);
   report.measured = true;
   if (process.env.VISIONARY_ENFORCE_PERF === '1') assert.deepEqual(report.misses, [], 'Signed-in performance exceeded the lab budget.');
 } catch (error) {
