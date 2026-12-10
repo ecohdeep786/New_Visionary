@@ -32,10 +32,21 @@ const jobView = (job: Job) => ({ id: job.id, snapshotId: job.snapshotId, sourceR
 export async function verifyOrganizationExportAccess(tx: Tx, worker = false) {
   const table = 'organization_report_exports';
   const [check] = await tx.$queryRaw<{ safe: boolean }[]>`
+    WITH worker_reads(relation, required) AS (VALUES
+      ('workspaces', ARRAY['id','uid','name','isPersonal']),
+      ('workspace_memberships', ARRAY['id','uid','workspaceId','role']),
+      ('institution_approvals', ARRAY['id','workspaceId','administratorUid','policy','approvedAt','expiresAt','revokedAt']),
+      ('deletion_tombstones', ARRAY['uid','resourceType','resourceId']))
     SELECT has_table_privilege(${table},'SELECT') AND NOT has_table_privilege(${table},'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
       AND (SELECT bool_and(has_column_privilege(${table},attname,'INSERT')=(attname=ANY(ARRAY[${Prisma.join(grantColumns)}]::text[]) AND NOT ${worker})
         AND has_column_privilege(${table},attname,'UPDATE')=(attname=ANY(ARRAY[${Prisma.join(workerColumns)}]::text[]) AND ${worker}))
-        FROM pg_attribute WHERE attrelid=to_regclass(${table}) AND attnum>0 AND NOT attisdropped) AS safe`;
+        FROM pg_attribute WHERE attrelid=to_regclass(${table}) AND attnum>0 AND NOT attisdropped)
+      AND (NOT ${worker} OR (
+        (SELECT bool_and(has_column_privilege(relation, name, 'SELECT'))
+          FROM worker_reads CROSS JOIN LATERAL unnest(required) AS columns(name))
+        AND has_table_privilege('organization_analytics_snapshots', 'SELECT')
+        AND (SELECT bool_and(has_column_privilege('audit_events', name, 'INSERT'))
+          FROM unnest(ARRAY['id','uid','workspaceId','operation','actorType','actorUid','resourceType','resourceId','outcome']) AS audit(name)))) AS safe`;
   if (!check?.safe) throw Error('Organization export job grants are unavailable.');
 }
 

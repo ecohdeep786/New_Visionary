@@ -4674,7 +4674,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "02ee7236eaf47d5ed48240253ee9f6c75818b3f71310453ed3145d934b45b437"
+      "sha256Lf": "68b516ce08dd49f5c0a65a2a2360e9752b306300554d5970487145360b21560c"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -5242,7 +5242,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-export.service.ts",
-      "sha256Lf": "ed6c09a19b4546562f42348bfb0aac056a2fd789b191dc4eb9da236200c4fa71"
+      "sha256Lf": "d76bca4e57e35cd7069fea92e30105f2df040d9540848509f9399f8fca535717"
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.contract.ts",
@@ -5258,7 +5258,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "3f28670c0dcaf82ef67fc0502bbc5e8e5ec9fc09d389040b1425e0246cbc5c4b"
+      "sha256Lf": "445517dbbac587eb57a9f628ea2d0532973607ab7375fc486357c773d23414fa"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
@@ -5273,8 +5273,12 @@
       "sha256Lf": "f4c85a092c055452b2b323aa00c677e460bca003e3e9b76fdee74e9c7aa1c498"
     },
     {
+      "file": "backend/upstream/backend/src/privacycore/export-worker.ts",
+      "sha256Lf": "5a7defb6e29e39faede3d9106c9167a1dfe55763392296eecdfcfa3cf4932c20"
+    },
+    {
       "file": "backend/upstream/backend/src/privacycore/main-privacy-worker.ts",
-      "sha256Lf": "0c72facca9ff776bc64a2e916f546bd8ad885169890e09cfa2d419fdd7ed4cbb"
+      "sha256Lf": "d55f8c39217f9f44ffd75d989e9dd756ebab8c05010b4929cf8e20d3b5d94d5c"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.service.ts",
@@ -5334,7 +5338,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "02ee7236eaf47d5ed48240253ee9f6c75818b3f71310453ed3145d934b45b437"
+      "sha256Lf": "68b516ce08dd49f5c0a65a2a2360e9752b306300554d5970487145360b21560c"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",

@@ -6,6 +6,7 @@ import { verifyOrganizationCurriculumAccess } from '../organization/organization
 import { verifyOrganizationAnalyticsAccess } from '../organization/organization-analytics.service';
 import { verifyOrganizationNotificationsAccess } from '../organization/organization-notifications.service';
 import { organizationExportsEnabled } from '../organization/organization-export.contract';
+import { verifyExportWorkerHealth, type ExportQueue } from '../privacycore/export-worker';
 import { verifyOrganizationExportAccess } from '../organization/organization-export.service';
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
@@ -33,13 +34,14 @@ import { verifyGuideClipAccess } from '../guide/guide-clip-store';
 type RequiredDependency = 'cloudSql' | 'firestore' | 'cloudStorage';
 type ProjectDependency = 'projectSql' | 'projectSourceSql' | 'projectRunSql' | 'projectAppRuntime' |
   'projectCopilotSql' | 'projectDeploymentSql' | 'projectFileSql';
-type Dependency = RequiredDependency | ProjectDependency;
+type OptionalDependency = ProjectDependency | 'exportWorkers';
+type Dependency = RequiredDependency | OptionalDependency;
 type Probe = (signal: AbortSignal) => Promise<void>;
 
 // Coalesce monitoring requests. Keep slow SDK calls single-flight even after
 // returning 503, so an outage cannot fill the workspace pool with probes.
 export function createReadinessCheck(
-  probes: Record<RequiredDependency, Probe> & Partial<Record<ProjectDependency, Probe>>,
+  probes: Record<RequiredDependency, Probe> & Partial<Record<OptionalDependency, Probe>>,
   report: (unavailable: Dependency[]) => void,
   { timeoutMs = 4_000, reuseMs = 5_000 } = {},
 ) {
@@ -343,6 +345,11 @@ export function productionReadiness(
   const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
   const guideTransfer = guideEnabled && transferEnabled;
   const institutionInvitations = connectedInstitutionInvitations(config);
+  const personalExports = config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true';
+  const organizationExports = organizationExportsEnabled(config);
+  const exportQueues: ExportQueue[] = [];
+  if (personalExports) exportQueues.push('account');
+  if (organizationExports) exportQueues.push('organization');
   return createReadinessCheck({
     async cloudSql() {
       const { client, identity } = workspace.connect();
@@ -366,7 +373,7 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') === 'true') await verifyOrganizationCurriculumAccess(tx);
         if (config.get('DATA_ORGANIZATION_ANALYTICS_ENABLED') === 'true') await verifyOrganizationAnalyticsAccess(tx);
         if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
-        if (organizationExportsEnabled(config)) await verifyOrganizationExportAccess(tx);
+        if (organizationExports) await verifyOrganizationExportAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx, guideEnabled);
         if (config.get('DATA_ADMISSION_ENABLED') === 'true') {
           admissionReviewers(config);
@@ -432,17 +439,19 @@ export function productionReadiness(
         if (config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true') await projects.openDownloads();
       },
     } : {}),
+    ...(exportQueues.length ? {
+      async exportWorkers() { await verifyExportWorkerHealth(accounts.getDatabase(), exportQueues); },
+    } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
       if (bucket !== project + '-file-quarantine') throw Error('Cloud Storage binding is unavailable.');
       await checkCloudStorage(bucket, signal);
-      const personalExports = config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true';
-      if (personalExports || organizationExportsEnabled(config)) {
+      if (exportQueues.length) {
         const exportsBucket = config.get<string>('DATA_PRIVACY_EXPORT_BUCKET');
         if (exportsBucket !== project + '-privacy-exports') throw Error('Private export bucket binding is unavailable.');
         if (personalExports) await checkCloudStorage(exportsBucket, signal, fetch, 'account-exports/v1/readiness');
-        if (organizationExportsEnabled(config)) await checkCloudStorage(exportsBucket, signal, fetch, 'organization-exports/v1/readiness');
+        if (organizationExports) await checkCloudStorage(exportsBucket, signal, fetch, 'organization-exports/v1/readiness');
       }
     },
   }, unavailable => console.log(JSON.stringify({

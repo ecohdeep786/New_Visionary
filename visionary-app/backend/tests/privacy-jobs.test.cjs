@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { GcsPrivacyExports, maxPrivacyExportBytes } = require('../upstream/backend/dist/src/privacycore/privacy-export.gcs.js');
 const { privacyJobView } = require('../upstream/backend/dist/src/privacycore/privacy-jobs.store.js');
+const { recordExportPoll, runExportQueues, verifyExportWorkerHealth } = require('../upstream/backend/dist/src/privacycore/export-worker.js');
 
 const id = 'a'.repeat(64);
 const bucket = 'disposable-privacy-exports';
@@ -143,6 +144,96 @@ test('an expired worker lease is fenced and concurrent account commands converge
     assert.equal(failed.state, 'failed');
     assert.equal(failed.failureReason, 'size_limit');
     assert.equal(await restarted.confirmDownload(uid, workLease.id, artifact), false);
+  } finally {
+    await db.terminate();
+    await deleteApp(app);
+  }
+});
+
+test('a slow account export leaves the organization queue free to poll and report health', { timeout: 3000 }, async () => {
+  let finishAccount, organizationObserved;
+  const accountWork = new Promise(resolve => { finishAccount = resolve; });
+  const organizationPolled = new Promise(resolve => { organizationObserved = resolve; });
+  const observed = [];
+  const batch = runExportQueues([
+    { queue: 'account', processOne: () => accountWork },
+    { queue: 'organization', processOne: async () => false },
+  ], async queue => {
+    observed.push(queue);
+    if (queue === 'organization') organizationObserved();
+  });
+  try {
+    await organizationPolled;
+    assert.deepEqual(observed, ['organization']);
+  } finally {
+    finishAccount(false);
+  }
+  assert.deepEqual(await batch, [
+    { queue: 'account', processed: 0, failed: false },
+    { queue: 'organization', processed: 0, failed: false },
+  ]);
+  assert.deepEqual(observed, ['organization', 'account']);
+});
+
+test('the worker retains its shared budget and a failed queue does not record a poll', async () => {
+  const checks = [];
+  const observed = [];
+  const outcomes = await runExportQueues(['account', 'organization'].map(queue => ({
+    queue,
+    check: async () => { checks.push(queue); },
+    processOne: async () => true,
+  })), async queue => { observed.push(queue); });
+  assert.equal(outcomes.reduce((sum, lane) => sum + lane.processed, 0), 8);
+  assert.ok(outcomes.every(lane => lane.processed > 0 && !lane.failed));
+  assert.deepEqual(checks.sort(), ['account', 'organization']);
+  assert.deepEqual(observed.sort(), ['account', 'organization']);
+
+  observed.length = 0;
+  const partial = await runExportQueues([
+    { queue: 'account', processOne: async () => { throw Error('synthetic account queue outage'); } },
+    { queue: 'organization', processOne: async () => false },
+  ], async queue => { observed.push(queue); });
+  assert.deepEqual(partial, [
+    { queue: 'account', processed: 0, failed: true },
+    { queue: 'organization', processed: 0, failed: false },
+  ]);
+  assert.deepEqual(observed, ['organization']);
+});
+
+test('release readiness requires a fresh Firestore poll from each enabled queue', { skip: !emulator }, async () => {
+  assert.match(emulator, /^127\.0\.0\.1:\d{2,5}$/);
+  assert.ok(Number(emulator.split(':')[1]) <= 65535);
+  process.env.FIRESTORE_EMULATOR_HOST = emulator;
+  const backendRequire = require('node:module').createRequire(require('node:path').resolve(__dirname, '../upstream/backend/package.json'));
+  const { initializeApp, deleteApp } = backendRequire('firebase-admin/app');
+  const { getFirestore, Timestamp } = backendRequire('firebase-admin/firestore');
+  const { randomUUID } = require('node:crypto');
+  const app = initializeApp({ projectId: 'demo-visionary-export-worker-tests' }, randomUUID());
+  const db = getFirestore(app);
+  const both = ['account', 'organization'];
+  const organization = db.collection('visionary_operational_checks').doc('export-worker-v1-organization');
+  try {
+    await assert.rejects(verifyExportWorkerHealth(db, both), /polling is unavailable/);
+    await recordExportPoll(db, 'account');
+    await verifyExportWorkerHealth(db, ['account']);
+    await assert.rejects(verifyExportWorkerHealth(db, both), /polling is unavailable/);
+
+    await recordExportPoll(db, 'organization');
+    await verifyExportWorkerHealth(db, both);
+    const recorded = await organization.get();
+    const serverNow = recorded.readTime.toMillis();
+    assert.deepEqual(Object.keys(recorded.data()).sort(), ['checkedAt', 'version']);
+
+    for (const badPoll of [
+      { version: 0, checkedAt: recorded.get('checkedAt') },
+      { version: 1, checkedAt: Timestamp.fromMillis(serverNow - 181_000) },
+      { version: 1, checkedAt: Timestamp.fromMillis(serverNow + 60_000) },
+    ]) {
+      await organization.set(badPoll);
+      await assert.rejects(verifyExportWorkerHealth(db, both), /polling is unavailable/);
+    }
+    await recordExportPoll(db, 'organization');
+    await verifyExportWorkerHealth(db, both);
   } finally {
     await db.terminate();
     await deleteApp(app);

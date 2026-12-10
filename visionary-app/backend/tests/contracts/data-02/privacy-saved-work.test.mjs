@@ -9,6 +9,8 @@ const { backend, req, stagingDatabase } = fixture;
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { readSavedWork, verifySavedWorkReader } = req('./dist/src/privacycore/privacy-work-export.js');
+const { PrivacyJobsService } = req('./dist/src/privacycore/privacy-jobs.service.js');
+const { verifyOrganizationExportAccess } = req('./dist/src/organization/organization-export.service.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-access.js');
 
@@ -24,9 +26,24 @@ test('the export worker reads bounded personal Build, Ask, preparation and Growt
   for (const statement of grant.split(';').filter(entry => entry.trim())) {
     await db.$executeRawUnsafe(statement.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   }
-  await runtime.$transaction(verifySavedWorkReader);
+  const identity = { role: runtimeRole, schema, database: new URL(environment.config.runtimeUrl).pathname.slice(1) };
+  const worker = new PrivacyJobsService(undefined, { get: () => undefined }, undefined, undefined, undefined,
+    { connect: () => ({ client: runtime, identity }) });
+  await worker.checkWorkerGrants();
+  const reportGrant = readFileSync('infrastructure/gcp/organization-report-exports/grants.sql', 'utf-8').replace(/^--.*$/gm, '');
+  for (const statement of reportGrant.split(';').filter(entry => entry.includes('REPORT_EXPORT_WORKER_ROLE'))) {
+    await db.$executeRawUnsafe(statement.replace(/\bproduct\b/g, q(schema))
+      .replace('WORKSPACE_ROLE, ', '').replaceAll('REPORT_EXPORT_WORKER_ROLE', q(runtimeRole)));
+  }
+  await runtime.$transaction(tx => verifyOrganizationExportAccess(tx, true));
+  await worker.checkWorkerGrants();
+
+  await db.$executeRawUnsafe('REVOKE SELECT (policy) ON institution_approvals FROM ' + q(runtimeRole));
+  await assert.rejects(runtime.$transaction(tx => verifyOrganizationExportAccess(tx, true)), /report|export job grants/);
+  await worker.checkWorkerGrants();
+
   await db.$executeRawUnsafe('GRANT SELECT ("storage_generation") ON build_revision_files TO ' + q(runtimeRole));
-  await assert.rejects(runtime.$transaction(verifySavedWorkReader), /export grants/);
+  await assert.rejects(worker.checkWorkerGrants(), /export grants/);
   await db.$executeRawUnsafe('REVOKE SELECT ("storage_generation") ON build_revision_files FROM ' + q(runtimeRole));
 
   const uid = 'fixture-export-owner', outsider = 'fixture-export-outsider';

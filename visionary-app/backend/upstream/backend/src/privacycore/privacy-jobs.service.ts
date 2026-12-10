@@ -1,5 +1,6 @@
 import { BadRequestException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Prisma } from '@prisma/client';
 import { GoogleAuth } from 'google-auth-library';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { LearningService } from '../learning/learning.service';
@@ -112,15 +113,21 @@ export class PrivacyJobsService {
         ))) throw Error('Export content could not be confirmed.');
   }
 
-  private savedWork(uid: string, workspaceId: string) {
+  private withSavedWorkGrants<T>(read: (tx: Prisma.TransactionClient, includeClips: boolean) => Promise<T>) {
     const { client, identity } = this.connection.connect();
     const includeClips = this.config.get('DATA_GUIDE_CLIPS_ENABLED') === 'true';
     return client.$transaction(async tx => {
+      await tx.$queryRaw`SELECT set_config('statement_timeout','4500',true), set_config('TimeZone','UTC',true)`;
       await assertWorkspaceRuntimeIdentity(tx, identity);
       await verifySavedWorkReader(tx, includeClips);
-      await tx.$queryRaw`SELECT set_config('statement_timeout','4500',true), set_config('TimeZone','UTC',true)`;
-      return readSavedWork(tx, uid, workspaceId, includeClips);
+      return read(tx, includeClips);
     }, { isolationLevel: 'RepeatableRead', maxWait: 3000, timeout: 6000 });
+  }
+
+  checkWorkerGrants() { return this.withSavedWorkGrants(async () => undefined); }
+
+  private savedWork(uid: string, workspaceId: string) {
+    return this.withSavedWorkGrants((tx, includeClips) => readSavedWork(tx, uid, workspaceId, includeClips));
   }
 
   async download(uid: string, id: string, verifySession: () => Promise<unknown>) {
