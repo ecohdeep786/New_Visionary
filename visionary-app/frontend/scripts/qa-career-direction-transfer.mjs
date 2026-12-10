@@ -151,7 +151,6 @@ async function verifyRole(owner, outsider) {
   const phone = { ...owner, page: await signIn(owner.email, { width: 390, height: 844 }) };
   const before = await request(phone, apiPath + '/goals');
   assert.deepEqual(before.directions.items, []);
-  let copied;
   let commitRequests = 0;
   const held = [];
   const originalCommit = base + transferPath + '/*/commit';
@@ -165,7 +164,7 @@ async function verifyRole(owner, outsider) {
       response = await route.fetch();
       assert.equal(response.ok(), true, await response.text());
       const receipt = await response.json();
-      copied = receipt.copiedCareerDirections?.[0]?.id;
+      assert.equal(receipt.counts.careerDirections, 1);
       await route.abort('failed');
     } catch (error) {
       held.push(error);
@@ -180,7 +179,6 @@ async function verifyRole(owner, outsider) {
   const confirmed = await request(phone, apiPath + '/goals');
   assert.equal(confirmed.directions.items.length, 1);
   const id = confirmed.directions.items[0].id;
-  assert.equal(id, copied);
   const detailPath = dashboardPath + '?direction=' + id;
   const initialRequest = await serverMarkup(phone, detailPath, source.edited.title);
   await phone.page.goto(base + detailPath);
