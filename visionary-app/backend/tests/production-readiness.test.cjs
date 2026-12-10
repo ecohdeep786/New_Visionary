@@ -4,12 +4,29 @@ const { spawnSync } = require('node:child_process');
 const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { backend, req, stagingDatabase } = require('./contracts/data-02/postgres-fixture.cjs');
-const { createReadinessCheck, checkCloudStorage, checkPublishedCurriculum } =
+const { createReadinessCheck, checkCloudStorage, checkPublishedCurriculum, productionReadiness } =
   req('./dist/src/platform/production-readiness.js');
 const { BuildAppRuntime } = req('./dist/src/projects/project-app-runtime.js');
 const { buildRunWorkerReady } = req('./dist/src/projects/project-runs.js');
 
 const healthy = async () => {};
+
+test('export readiness verifies the workload identity before opening Firestore', async () => {
+  let identityChecks = 0;
+  let databaseReads = 0;
+  const accounts = {
+    async confirmDatabaseIdentity() {
+      identityChecks++;
+      throw Error('synthetic workload credential unavailable');
+    },
+    getDatabase() { databaseReads++; throw Error('unexpected Firestore connection'); },
+  };
+  const config = { get: key => key === 'DATA_PRIVACY_EXPORTS_ENABLED' ? 'true' : undefined };
+  const workspace = { connect() { throw Error('synthetic workspace binding unavailable'); } };
+  assert.equal(await productionReadiness(config, workspace, accounts, {})(), false);
+  assert.equal(identityChecks, 2);
+  assert.equal(databaseReads, 0);
+});
 
 test('readiness is shared across concurrent requests and briefly reused', async () => {
   let reads = 0;

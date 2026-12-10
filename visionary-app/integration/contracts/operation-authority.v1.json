@@ -4674,7 +4674,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "68b516ce08dd49f5c0a65a2a2360e9752b306300554d5970487145360b21560c"
+      "sha256Lf": "516d9376862f4be9c49bf65290da207e0ecf3530e8a795f7ba3467efa885cfe7"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -5338,7 +5338,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "68b516ce08dd49f5c0a65a2a2360e9752b306300554d5970487145360b21560c"
+      "sha256Lf": "516d9376862f4be9c49bf65290da207e0ecf3530e8a795f7ba3467efa885cfe7"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",

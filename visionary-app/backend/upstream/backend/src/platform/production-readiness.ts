@@ -440,7 +440,10 @@ export function productionReadiness(
       },
     } : {}),
     ...(exportQueues.length ? {
-      async exportWorkers() { await verifyExportWorkerHealth(accounts.getDatabase(), exportQueues); },
+      async exportWorkers() {
+        await accounts.confirmDatabaseIdentity();
+        await verifyExportWorkerHealth(accounts.getDatabase(), exportQueues);
+      },
     } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);
