@@ -165,6 +165,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           const evidence = /^goals\/([a-f\d-]+)\/evidence$/.exec(route);
           if (evidence) return await career.evidence(scoped, workspace, evidence[1], query);
           if (route === 'goals') return await career.goals(scoped, workspace, query);
+          if (route === 'tracks') return await career.tracks(scoped, workspace, query);
           if (route === 'self-reviews') return await career.review(scoped, workspace, query);
           if (route === 'sources') return await career.sources(scoped, workspace, query);
           if (route === 'sources/revisions') return await career.revisions(scoped, workspace, query);

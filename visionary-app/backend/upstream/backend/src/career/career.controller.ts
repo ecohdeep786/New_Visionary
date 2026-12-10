@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { canonicalCurriculumSelection, curriculumSelectionKey } from '../learning/curriculum-selection';
 import { careerKindForProfile, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
-  mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery } from './career-contract';
+  mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery, trackQuery } from './career-contract';
 import { CareerService } from './career.service';
 import { PortfolioService } from './portfolio.service';
 
@@ -17,17 +18,27 @@ export class CareerController extends ProductRequestAuthority {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
     if (this.config.get('DATA_CAREER_ENABLED') !== 'true') throw careerUnavailable();
-    const goalKind = careerKindForProfile(await this.service.me(uid));
+    const profile = await this.service.me(uid);
+    const goalKind = careerKindForProfile(profile);
     const expectedKind = req.body?.goalKind === undefined ? 'professional' : req.body.goalKind;
     if (!goalKind || write && expectedKind !== goalKind) throw careerUnavailable();
     await this.service.rateLimit(share ? 'portfolio-write' : write ? 'career-write' : 'career-read', uid, share ? 12 : write ? 90 : 150);
-    return { uid, workspaceId: careerWorkspace(workspace), goalKind };
+    const selection = goalKind === 'professional' && this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true'
+      ? canonicalCurriculumSelection(profile) : null;
+    return { uid, workspaceId: careerWorkspace(workspace), goalKind,
+      ...(selection?.kind === 'professional' && { trackSelection: curriculumSelectionKey(selection) }) };
   }
 
   @Get('goals')
   @Header('Cache-Control', 'no-store')
   async goals(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: unknown) {
     return this.career.goals(await this.actor(req, workspace), goalQuery(query));
+  }
+
+  @Get('tracks')
+  @Header('Cache-Control', 'no-store')
+  async tracks(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: unknown) {
+    return this.career.tracks(await this.actor(req, workspace), trackQuery(query));
   }
 
   @Post('goals')

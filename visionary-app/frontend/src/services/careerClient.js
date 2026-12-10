@@ -16,6 +16,10 @@ const validId = id => {
 };
 const validProject = id => typeof id === 'string' && project.test(id);
 const validPin = value => validProject(value?.projectId) && revision(value.revision);
+const catalogueNode = value => typeof value === 'string' && /^[a-zA-Z0-9_:.~-]{1,600}$/.test(value);
+const catalogueEdition = value => typeof value === 'string' && hex.test(value);
+const trackPin = value => catalogueNode(value?.id) && catalogueEdition(value.edition) &&
+  text(value.category, 200, 1) && text(value.subcategory, 500, 1) && text(value.title, 500, 1);
 const wire = params => new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''));
 const withQuery = (path, params) => {
   const query = wire(params);
@@ -43,7 +47,8 @@ const goal = value => knownId(value?.id) && revision(value.revision) && date(val
   counter({ ...value.data, id: value.id, updatedAt: value.updatedAt }) &&
   text(value.data.outcome, 6000) && text(value.data.evidence?.note, 6000) &&
   (value.data.evidence.source === null || source(value.data.evidence.source)) &&
-  (value.data.portfolio === null || validPin(value.data.portfolio)) && text(value.data.recipient, 254);
+  (value.data.portfolio === null || validPin(value.data.portfolio)) && text(value.data.recipient, 254) &&
+  (value.data.track == null || trackPin(value.data.track));
 const evidence = value => knownId(value?.id) && ['project','lesson'].includes(value.kind) &&
   (value.kind === 'project' ? validProject(value.sourceId) && revision(Number(value.sourceRevision)) : knownId(value.sourceId)) &&
   text(value.sourceRevision, 256, 1) && text(value.title, 300, 1) && text(value.note, 6000) && date(value.createdAt);
@@ -95,8 +100,19 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
       const reply = await scoped(withQuery('/goals', { goal: id, after }), signal);
       if (typeof reply.personal !== 'boolean' || (reply.mentoring !== undefined && typeof reply.mentoring !== 'boolean') || !Array.isArray(reply.items) || reply.items.length > 20 ||
           !reply.items.every(counter) || !optionalId(reply.next) || (reply.selected !== null && !goal(reply.selected)) ||
-          (id && reply.selected?.id !== id)) throw unconfirmed();
+          (id && reply.selected?.id !== id) || (reply.trackCatalogue !== undefined && reply.trackCatalogue !== true)) throw unconfirmed();
       return reply;
+    },
+    async tracks({ edition = null, categoryId = null, subcategoryId = null } = {}, signal) {
+      const result = await scoped(withQuery('/tracks', { edition, categoryId, subcategoryId }), signal);
+      const check = subcategoryId
+        ? item => trackPin(item) && item.edition === result.edition
+        : item => catalogueNode(item?.id) && text(item.name, categoryId ? 500 : 200, 1);
+      if (result.categoryId !== categoryId || result.subcategoryId !== subcategoryId ||
+          (edition ? result.edition !== edition : result.edition !== null && !catalogueEdition(result.edition)) ||
+          !Array.isArray(result.items) || result.items.length > (subcategoryId ? 200 : categoryId ? 50 : 100) ||
+          (result.edition === null && result.items.length) || !result.items.every(check)) throw unconfirmed();
+      return result;
     },
     saveGoal: (command, signal) => save('/goals', command, command.id, signal),
     async openMentoring(goalId, command, signal) {
@@ -159,8 +175,12 @@ export async function readPortfolio(uid, id, currentAccount, transport = request
 
 export async function loadCareerPage(client, selection, signal) {
   const goals = await client.goals(selection.goal, selection.page, signal);
+  const catalogue = goals.trackCatalogue ? await client.tracks({}, signal).catch(() => {
+    signal?.throwIfAborted();
+    return null;
+  }) : undefined;
   const current = goals.selected;
-  if (!current) return { goals, step: 'direction' };
+  if (!current) return { goals, catalogue, step: 'direction' };
   const step = selection.step ?? current.data.step;
   let panel = null;
   if (step === 'evidence') {
@@ -172,5 +192,5 @@ export async function loadCareerPage(client, selection, signal) {
     const [shares, sources] = await Promise.all([client.shares(current.id, null, signal), client.sources({}, signal)]);
     panel = { shares, sources };
   }
-  return { goals, step, panel };
+  return { goals, catalogue, step, panel };
 }

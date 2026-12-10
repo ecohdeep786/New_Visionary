@@ -627,7 +627,7 @@
     "careerRead": {
       "actor": "Verified expected adult teacher or professional and bounded read budget",
       "workspace": "Personal owner for Teacher Growth. Professionals use authorized personal or company workspaces.",
-      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role",
+      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Professional tracks use the current published curriculum for the verified profile",
       "source": "Sources use owned saved lesson or Build revision coordinates",
       "consent": "Company membership does not authorize another person’s career work",
       "stores": [
@@ -1907,6 +1907,13 @@
     },
     {
       "route": "GET /api/workspaces/:workspaceId/career/sources/revisions",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/tracks",
       "profile": "careerRead",
       "controller": "CareerController",
       "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
@@ -4178,6 +4185,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -4560,7 +4568,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "b058b026e74100da61c5928da0c8f6cdcabcdea1444e6d8df6958b7f88378b82"
+      "sha256Lf": "a54b57a70295cdeee61355d6bd63873f3df75f72dfb8327de3a12d25080d0948"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -4792,7 +4800,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "a231cf6c4f11637a128d56ba22c4dfff93e6b2b4e20efbe61e6a8f2f40f4c96c"
+      "sha256Lf": "24d592b17cc07810c323c473d4314fd898d84303463cb84c7bfdb63c026c2f08"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
@@ -4803,8 +4811,12 @@
       "sha256Lf": "ed9da352826f9d0c2c1871424de00873810324041c6a205764248436eb4df43a"
     },
     {
+      "file": "backend/upstream/backend/src/career/career-tracks.ts",
+      "sha256Lf": "240c4e9e7d85631ac97fa3aa68b41cfbf75ef65abd7bcdd0364216f8db87d672"
+    },
+    {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "8218a6002b36da2a2bdf2c506d5516055ce06ac455b395ec179028735f123484"
+      "sha256Lf": "dfb5596b6ef0f315af455dd12a4563eae99453c6b6207430705f7e324666718c"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
@@ -5304,15 +5316,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "8e103dc5265d68581688bdebafa0aebb0e16bc0764f9e01f1926fe81fa376fb1"
+      "sha256Lf": "6503f577012814a46333cae4aa2bc5dfb4e61825d0c2c708b617a387a36894b8"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "66552fdd38fdd76b990075e721c88de13e253bc882b16d0e16f07b51b448bf50"
+      "sha256Lf": "675b73f85985ca914935039412c518ddf0c4774e5a632a8d40965cf404a8bdd8"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d24eac7b61ca51f6340beb13f1528fbc1ae758a0fa656498a93f69611e713f27"
+      "sha256Lf": "a3af70c52066366486396df3d5a1d39f4c5378817437210f75a33521a108ceca"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

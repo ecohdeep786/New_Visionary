@@ -238,6 +238,7 @@
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry": "existing-json",
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide": "existing-json",
     "GET /api/workspaces/:workspaceId/career/goals": "existing-json",
+    "GET /api/workspaces/:workspaceId/career/tracks": "existing-json",
     "GET /api/account/notifications": "existing-json",
     "GET /api/account/notifications/summary": "existing-json",
     "POST /api/account/notifications/position": "existing-json",

@@ -5997,6 +5997,7 @@
         "guide-voice-clips",
         "live-voice",
         "voice-and-visual-learning",
+        "professional-career-and-portfolio",
         "offline-and-two-device-learning",
         "personal-curriculum"
       ]
@@ -10536,6 +10537,7 @@
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
+        "frontend/src/components/dashboard/CareerTracks.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -10657,6 +10659,13 @@
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
+        "frontend/src/components/dashboard/CareerTracks.jsx:84:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:88:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:90:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:92:7",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -10713,17 +10722,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13713,6 +13723,7 @@
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
+        "frontend/src/components/dashboard/CareerTracks.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
@@ -13941,6 +13952,13 @@
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
+        "frontend/src/components/dashboard/CareerTracks.jsx:84:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:88:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:90:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:92:7",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -14027,17 +14045,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14091,6 +14110,7 @@
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
+        "frontend/src/components/dashboard/CareerTracks.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
@@ -14319,6 +14339,13 @@
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
+        "frontend/src/components/dashboard/CareerTracks.jsx:84:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:88:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:90:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:92:7",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -14405,17 +14432,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14469,6 +14497,7 @@
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
+        "frontend/src/components/dashboard/CareerTracks.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
@@ -14700,6 +14729,13 @@
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
+        "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
+        "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
+        "frontend/src/components/dashboard/CareerTracks.jsx:84:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:88:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:90:7",
+        "frontend/src/components/dashboard/CareerTracks.jsx:92:7",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:91:62",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:98:9",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:103:7",
@@ -14786,17 +14822,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -16047,7 +16084,7 @@
       "controller": "CareerController",
       "handler": "goals",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 27,
+      "line": 32,
       "column": 3
     },
     {
@@ -16056,7 +16093,7 @@
       "controller": "CareerController",
       "handler": "save",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 33,
+      "line": 44,
       "column": 3
     },
     {
@@ -16065,7 +16102,7 @@
       "controller": "CareerController",
       "handler": "evidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 46,
+      "line": 57,
       "column": 3
     },
     {
@@ -16074,7 +16111,7 @@
       "controller": "CareerController",
       "handler": "addEvidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 52,
+      "line": 63,
       "column": 3
     },
     {
@@ -16083,7 +16120,7 @@
       "controller": "CareerController",
       "handler": "mentoring",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 39,
+      "line": 50,
       "column": 3
     },
     {
@@ -16092,7 +16129,7 @@
       "controller": "CareerController",
       "handler": "preview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 82,
+      "line": 93,
       "column": 3
     },
     {
@@ -16101,7 +16138,7 @@
       "controller": "CareerController",
       "handler": "shares",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 91,
+      "line": 102,
       "column": 3
     },
     {
@@ -16110,7 +16147,7 @@
       "controller": "CareerController",
       "handler": "share",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 98,
+      "line": 109,
       "column": 3
     },
     {
@@ -16119,7 +16156,7 @@
       "controller": "CareerController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 104,
+      "line": 115,
       "column": 3
     },
     {
@@ -16128,7 +16165,7 @@
       "controller": "CareerController",
       "handler": "review",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 58,
+      "line": 69,
       "column": 3
     },
     {
@@ -16137,7 +16174,7 @@
       "controller": "CareerController",
       "handler": "saveReview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 64,
+      "line": 75,
       "column": 3
     },
     {
@@ -16146,7 +16183,7 @@
       "controller": "CareerController",
       "handler": "sources",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 70,
+      "line": 81,
       "column": 3
     },
     {
@@ -16155,7 +16192,16 @@
       "controller": "CareerController",
       "handler": "revisions",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 76,
+      "line": 87,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/career/tracks",
+      "controller": "CareerController",
+      "handler": "tracks",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 38,
       "column": 3
     },
     {
@@ -25177,6 +25223,253 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:9:5",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 9,
+      "column": 5,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => onChange(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "onChange"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "fbd27630b347874c81fc14d50d6426ae890f008df02bda5a99e1fe1412bebc45",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:41:5",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 41,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{openPersonal}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "0cfc6fdea9bdaee5338d74787ef9f55ebd38b63b6c7956cde349c9d6c54c46de",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:77:9",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 77,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onChange(null)}"
+        }
+      ],
+      "calls": [
+        "onChange"
+      ],
+      "disabled": null,
+      "declarationSha256": "dded95b61fb55406bcc35f0d388eee89539f902fdda2c452e4d0c5f980b37e62",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:84:7",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 84,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => cache.invalidateQueries({ queryKey: scope })}"
+        }
+      ],
+      "calls": [
+        "cache.invalidateQueries"
+      ],
+      "disabled": null,
+      "declarationSha256": "ac3e32c1b1c1a0194f5c6eec9fa47b12b1286dc255946b32469e05e7d081d916",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:88:7",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 88,
+      "column": 7,
+      "tag": "TrackSelect",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{id => { setCategory(id); setSubcategory(''); }}"
+        }
+      ],
+      "calls": [
+        "setCategory",
+        "setSubcategory"
+      ],
+      "disabled": null,
+      "declarationSha256": "0e7ec1ae20b0fdc55c0420e95e3722262281e9f8569a45db88643e4c6d63ce3d",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:90:7",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 90,
+      "column": 7,
+      "tag": "TrackSelect",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{setSubcategory}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!category || !books.data || books.isError}",
+      "declarationSha256": "731ccaa5b5ebeb03b74f961a1cb3746d16c019e2905e8a918784ad6501bdd098",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/CareerTracks.jsx:92:7",
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "line": 92,
+      "column": 7,
+      "tag": "TrackSelect",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{choose}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!subcategory || !tracks.data || tracks.isError}",
+      "declarationSha256": "bb150f0dd3038ffccfd56a31cdd22c26a196c34aa1a4f965eafec1dd8e8ce45b",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": [
+        "ROLE-07"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
       ],
       "hostedVerified": false
     },
@@ -57206,9 +57499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:78:25",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 76,
+      "line": 78,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -57231,12 +57524,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57246,9 +57540,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:113:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 103,
+      "line": 113,
       "column": 7,
       "tag": "input",
       "events": [
@@ -57271,12 +57565,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57286,9 +57581,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:115:50",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 107,
+      "line": 115,
+      "column": 50,
+      "tag": "CareerTracks",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{chooseTrack}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "c3174b9391819d88a038f2c3b73e561d4d1995b986769455107cc645a2681046",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:119:9",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 119,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57311,12 +57645,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57326,9 +57661,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:122:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 110,
+      "line": 122,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57351,12 +57686,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57366,9 +57702,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 114,
+      "line": 126,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -57391,12 +57727,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57406,9 +57743,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:149:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 137,
+      "line": 149,
       "column": 10,
       "tag": "form",
       "events": [
@@ -57429,12 +57766,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57444,22 +57782,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:151:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 139,
+      "line": 151,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
         {
           "event": "onChange",
-          "expression": "{next => setData({ ...data, ...next })}"
+          "expression": "{next => setData(current => ({ ...current, ...next }))}"
         }
       ],
       "calls": [
         "setData"
       ],
       "disabled": null,
-      "declarationSha256": "b1ce89a4868ce42881a9904513a29e0eb1d060852e59018c274a5193a21cd6e9",
+      "declarationSha256": "d1a9f16fedba168b4db704166d7830c4d7459d0675714eed1ca8a390519ae293",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57469,12 +57807,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57484,9 +57823,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:195:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 182,
+      "line": 195,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -57510,12 +57849,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57525,9 +57865,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:218:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 204,
+      "line": 218,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -57540,7 +57880,7 @@
         "draft.setValue"
       ],
       "disabled": null,
-      "declarationSha256": "952ccd490a859194f37a788fdf6a33ca04e314bc6a7897fcf3219e139efcf762",
+      "declarationSha256": "78c273bf7abe77a14bf442a4bcf066e81bad83cd28d4f60871be2f7f3fa99884",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -57550,12 +57890,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57565,9 +57906,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:245:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 230,
+      "line": 245,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -57588,12 +57929,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -57603,9 +57945,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:262:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 247,
+      "line": 262,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -57628,12 +57970,13 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -68174,6 +68517,10 @@
       "sourceSha256": "74c75b3ac094d63657d17ac7fe122c430ada3ba3993c405805b2aa74cec0bbba"
     },
     {
+      "file": "frontend/src/components/dashboard/CareerTracks.jsx",
+      "sourceSha256": "2d158840fa3ead9ac3d987497ee419c673be7d7f5413dbda52eaa349d4e3a0b3"
+    },
+    {
       "file": "frontend/src/components/dashboard/ClassroomAssessment.jsx",
       "sourceSha256": "1c27148c13b53770c48979a766609c49f3a39c150a73ba37d14696437bf3733d"
     },
@@ -69067,7 +69414,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "2d48f47fd30e4868c6620b744a2d14344cc0d1f47b85b184ef27025f7685c809"
+      "sourceSha256": "4f3d78ddbd55d7dbc296607d18624cfcfca7edb745368546e8aa3069a375a2a8"
     },
     {
       "file": "frontend/src/lib/classAssessment.js",
@@ -69391,7 +69738,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "f82a24245733d16adc295ea64ca2fcc309d61dc59137b75d119c8edab7b71d9e"
+      "sourceSha256": "a9ba8b92d1efa94e20f27b62e461b5875a020ba011987f99c9bbdee2be848ef7"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -69599,7 +69946,7 @@
     },
     {
       "file": "frontend/src/services/careerClient.js",
-      "sourceSha256": "a8dad365e9c60c71b35656d9362a5d41eed147cb35b6ad4ee22342d7729b2e3d"
+      "sourceSha256": "496cf08dfed800d54ed12f9d9601e8f1190608c3bd70ea6e98658e23546fca88"
     },
     {
       "file": "frontend/src/services/classroomAssessment.js",
@@ -69837,7 +70184,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sourceSha256": "b058b026e74100da61c5928da0c8f6cdcabcdea1444e6d8df6958b7f88378b82"
+      "sourceSha256": "a54b57a70295cdeee61355d6bd63873f3df75f72dfb8327de3a12d25080d0948"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -70053,6 +70400,19 @@
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
           "GET /api/workspaces/:workspaceId/career/sources",
           "GET /api/workspaces/:workspaceId/career/sources/revisions"
+        ]
+      },
+      "frontend/src/components/dashboard/CareerTracks.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+        "followUp": [
+          "ROLE-07"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/career/tracks",
+          "POST /api/workspaces/:workspaceId/career/goals"
         ]
       },
       "frontend/src/components/dashboard/CareerSourcePicker.jsx": {
@@ -71526,12 +71886,13 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+        "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
         ],
         "endpoints": [
+          "GET /api/workspaces/:workspaceId/career/tracks",
           "GET /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -73603,20 +73964,23 @@
           "/dashboard/career",
           "/dashboard/growth",
           "/dashboard/portfolio/:shareId",
-          "/dashboard/build"
+          "/dashboard/build",
+          "/dashboard/learn"
         ],
         "files": [
           "frontend/src/pages/dashboard/AccountCareer.jsx",
+          "frontend/src/components/dashboard/CareerTracks.jsx",
           "frontend/src/components/dashboard/CareerEvidence.jsx",
           "frontend/src/components/dashboard/CareerPortfolio.jsx",
           "frontend/src/pages/dashboard/AccountPortfolio.jsx"
         ],
-        "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+        "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
         ],
         "endpoints": [
+          "GET /api/workspaces/:workspaceId/career/tracks",
           "GET /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -73964,12 +74328,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 258,
-    "controlDeclarations": 1391,
-    "routeReachableDeclarations": 1338,
-    "controlFiles": 201,
+    "registeredEndpoints": 259,
+    "controlDeclarations": 1399,
+    "routeReachableDeclarations": 1346,
+    "controlFiles": 202,
     "states": {
-      "connected": 1255,
+      "connected": 1263,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

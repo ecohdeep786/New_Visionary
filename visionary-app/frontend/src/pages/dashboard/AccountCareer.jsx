@@ -12,6 +12,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import CareerEvidence from '@/components/dashboard/CareerEvidence';
 import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
+import CareerTracks from '@/components/dashboard/CareerTracks';
 
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
@@ -55,6 +56,7 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const [epoch, setEpoch] = useState(0);
   const visible = current.error && careerAccessLost(current.error) ? null : current.data;
   const goal = visible?.goals.selected;
+  const catalogue = visible?.catalogue;
   async function reload() {
     const result = await current.refetch();
     if (result.error) throw result.error;
@@ -88,25 +90,35 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       </aside>
       <section className="min-w-0 grid gap-4" aria-label={t('Career goal workspace')}>
         {creating || !goal
-          ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
+          ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
+            path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
           : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
             client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
-            mentoring={visible.goals.mentoring === true} />}
+            catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
       </section>
     </div>}
   </div>;
 }
 
-function DirectionFields({ value, onChange, t }) {
+function DirectionFields({ value, onChange, t, client, scope, catalogue, ready = false }) {
+  function chooseTrack(track) {
+    onChange({
+      track,
+      ...(track && (!value.category.trim() || value.category === value.track?.category) && bytes(track.category) <= 100 && { category: track.category }),
+      ...(track && (!value.skill.trim() || value.skill === value.track?.title) && bytes(track.title) <= 160 && { skill: track.title }),
+    });
+  }
   return <>
     <label className="grid gap-1 text-sm font-medium">{t('Career or skill goal')}
       <input className="v-field" required maxLength={180} value={value.title} onChange={event => onChange({ title: event.target.value })} />
     </label>
+    {(catalogue !== undefined || value.track) && <CareerTracks client={client} scope={scope} catalogue={catalogue}
+      saved={value.track} onChange={chooseTrack} ready={ready} t={t} />}
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm font-medium">{t('Professional category')}
         <input className="v-field" required maxLength={100} value={value.category} onChange={event => onChange({ category: event.target.value })} />
       </label>
-      <label className="grid gap-1 text-sm font-medium">{t('Skill track')}
+      <label className="grid gap-1 text-sm font-medium">{t(catalogue === undefined ? 'Skill track' : 'Skill to develop')}
         <input className="v-field" required maxLength={160} value={value.skill} onChange={event => onChange({ skill: event.target.value })} />
       </label>
     </div>
@@ -116,7 +128,7 @@ function DirectionFields({ value, onChange, t }) {
   </>;
 }
 
-function NewGoal({ client, t, scope, path, cancel }) {
+function NewGoal({ client, t, scope, catalogue, path, cancel }) {
   const action = useCareerAction();
   const [data, setData] = useState(emptyGoal);
   const ids = useRef(null);
@@ -136,7 +148,8 @@ function NewGoal({ client, t, scope, path, cancel }) {
   }
   return <form className="v-card grid gap-4" onSubmit={create}>
     <h2 className="text-lg font-semibold">{t('New career goal')}</h2>
-    <DirectionFields value={data} t={t} onChange={next => setData({ ...data, ...next })} />
+    <DirectionFields value={data} t={t} client={client} scope={scope} catalogue={catalogue}
+      onChange={next => setData(current => ({ ...current, ...next }))} />
     <div className="flex flex-wrap gap-2">
       <ProductAction variant="primary" type="submit" busy={action.pending} disabled={!validGoal(data)}>{t('Create goal')}</ProductAction>
       {cancel && <ProductAction to={cancel}>{t('Cancel')}</ProductAction>}
@@ -145,7 +158,7 @@ function NewGoal({ client, t, scope, path, cancel }) {
   </form>;
 }
 
-function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring }) {
+function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring, catalogue }) {
   const [record, setRecord] = useState(goal);
   const [failed, setFailed] = useState(false);
   const draftCommand = useRef(null);
@@ -182,11 +195,12 @@ function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reloa
         {failed && <ProductAction className="justify-self-start" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
       : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
-      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} showGoal={showGoal} reload={reload} mentoring={mentoring} />}
+      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t}
+        showGoal={showGoal} reload={reload} mentoring={mentoring} catalogue={catalogue} />}
   </>;
 }
 
-function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, mentoring }) {
+function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, mentoring, catalogue }) {
   const seed = { revision: record.revision, value: record.data };
   const draft = useServerDraft(seed, {
     write: (value, commandId, expectedRevision) => client.saveGoal({ id: record.id, commandId, expectedRevision, data: value }),
@@ -201,7 +215,8 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, me
   return <>
     {step === 'direction' && <section className="v-card grid gap-4">
       <h2 className="text-lg font-semibold">{t('Goal details')}</h2>
-      <DirectionFields value={draft.value} t={t} onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
+      <DirectionFields value={draft.value} t={t} client={client} scope={scope} catalogue={catalogue} ready={ready}
+        onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
       {mentoring && <MentoringAction client={client} id={record.id} revision={draft.saved.revision} ready={ready} t={t} />}
     </section>}
     {step === 'evidence' && <CareerEvidence {...props} />}

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
+import { professionalTracksFixture } from './professional-track-fixture.mjs';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -862,6 +863,73 @@ async function verifyEarlierSeatRequests(admin, outsider) {
   note('Organization transfer preserved the three earlier states, denied another account, and retained blocked copies. It recovered a lost acknowledgement and failed readback without duplicating requests or changing the pending queue. A fresh sign-in rendered the receipt and history on the server and reused the earlier pending request in a synced draft.');
 }
 
+async function verifyProfessionalTracks(professional, teacher) {
+  const { page, uid } = professional;
+  const root = '/dashboard/career?new=1';
+  const tracksPath = '/career/tracks';
+  const catalogue = query => read(professional, tracksPath + (query ? '?' + new URLSearchParams(query) : ''));
+  assert.match(await serverMarkup(page, root), /No published skill tracks are available for your curriculum/);
+  await read(teacher, tracksPath, 404);
+  await realm.importCurriculumBundle(realm.f.db, professionalTracksFixture({ status: 'candidate' }));
+  await realm.importCurriculumBundle(realm.f.db, professionalTracksFixture({ medium: 'bn' }));
+  assert.equal((await catalogue()).edition, null);
+  await realm.importCurriculumBundle(realm.f.db, professionalTracksFixture({ revision: 2 }));
+
+  const first = await catalogue();
+  assert.deepEqual(first.items.map(item => item.name), ['Software Engineering', 'User Research']);
+  const [engineering, research] = first.items;
+  const { edition } = first;
+  const subcategories = await catalogue({ edition, categoryId: engineering.id });
+  assert.deepEqual(subcategories.items.map(item => item.name), ['Software Quality', 'Software Delivery']);
+  const quality = subcategories.items[0];
+  const options = await catalogue({ edition, categoryId: engineering.id, subcategoryId: quality.id });
+  await read(professional, tracksPath + '?' + new URLSearchParams({ edition, categoryId: research.id, subcategoryId: quality.id }), 404);
+  const [track] = options.items;
+  assert.equal(track.title, 'Service Reliability');
+  assert.match(await serverMarkup(page, root), /Software Engineering/);
+  await page.goto(base + root, { waitUntil: 'networkidle' });
+  await page.getByLabel('Track category', { exact: true }).selectOption(engineering.id);
+  await page.getByLabel('Track subcategory', { exact: true }).selectOption(quality.id);
+  await page.getByLabel('Skill track', { exact: true }).selectOption(track.id);
+  await page.getByLabel('Career or skill goal', { exact: true }).fill('Measure my service availability');
+  const response = page.waitForResponse(reply => reply.url() === base + workPath(professional, '/career/goals') && reply.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Create goal', exact: true }).click();
+  const mutation = await response;
+  assert.equal(mutation.status(), 200);
+  const saved = mutation.request().postDataJSON();
+  assert.deepEqual(saved.data.track, track);
+  const goalURL = '/dashboard/career?' + new URLSearchParams({ goal: saved.id, step: 'direction' });
+  await page.waitForURL(base + goalURL);
+  const api = workPath(professional, '/career/goals');
+  const forged = { ...saved, commandId: randomUUID(), id: randomUUID(), data: { ...saved.data, track: { ...track, title: 'Altered title' } } };
+  await request(page, uid, api, forged, 404);
+  assert.equal((await request(page, uid, api, saved)).revision, 1);
+
+  const returning = await signIn(professional.email);
+  const goal = await serverMarkup(returning, goalURL);
+  assert.ok(goal.includes(track.title) && goal.includes(track.subcategory) && goal.includes('Open track in Learn'));
+  await returning.goto(base + goalURL, { waitUntil: 'networkidle' });
+  await returning.getByRole('link', { name: 'Open track in Learn', exact: true }).click();
+  const learn = '/dashboard/learn?' + new URLSearchParams({ node: track.id });
+  await returning.waitForURL(base + learn);
+  assert.match(await serverMarkup(returning, learn), /Measuring Service Availability/);
+  note('An adult professional selected a published category, subcategory and track. A fresh sign-in rendered the saved track in the initial goal HTML and opened its exact syllabus chapter in Learn. Teacher access, unmatched paths and altered track titles were denied.');
+
+  await realm.importCurriculumBundle(realm.f.db, professionalTracksFixture({ revision: 3 }));
+  await read(professional, tracksPath + '?' + new URLSearchParams({ edition, categoryId: engineering.id }), 409);
+  const stale = { ...saved, commandId: randomUUID(), id: randomUUID() };
+  assert.equal((await request(page, uid, api, stale, 409)).code, 'career_track_changed');
+  assert.equal((await request(page, uid, api, saved)).revision, 1);
+  const { track: _, ...olderClient } = saved.data;
+  await command(professional, '/career/goals', { id: saved.id, expectedRevision: 1, data: { ...olderClient, outcome: 'Review the earlier track.' } });
+  const selected = await read(professional, '/career/goals?goal=' + saved.id);
+  assert.deepEqual(selected.selected.data.track, track);
+  const retired = await serverMarkup(returning, goalURL);
+  assert.ok(retired.includes('This track is unavailable in your current curriculum.') && !retired.includes('Open track in Learn'));
+  await returning.context().close();
+  note('A catalogue replacement rejected new attachments to the earlier edition, preserved the prior command receipt, and kept the pinned reference on an older client’s subsequent goal update.');
+}
+
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
@@ -877,6 +945,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   const prepared = await request(professional.page, professional.uid, selection);
   assert.ok(prepared.preparation.requestedAt);
   note('Professional Learn used the account’s server curriculum selection and saved the preparation request while the reviewed skill catalogue was empty.');
+  await verifyProfessionalTracks(professional, teacher);
   const workspaceId = randomUUID();
   const store = realm.f.db;
   await store.workspace.create({ data: { id: workspaceId, uid: organization.uid, isPersonal: false,

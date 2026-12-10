@@ -46,6 +46,17 @@
         "GET /api/workspaces/:workspaceId/career/sources/revisions"
       ]
     },
+    "frontend/src/components/dashboard/CareerTracks.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
+      "followUp": ["ROLE-07"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "POST /api/workspaces/:workspaceId/career/goals"
+      ]
+    },
     "frontend/src/components/dashboard/CareerSourcePicker.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -1420,12 +1431,13 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
@@ -3267,20 +3279,23 @@
         "/dashboard/career",
         "/dashboard/growth",
         "/dashboard/portfolio/:shareId",
-        "/dashboard/build"
+        "/dashboard/build",
+        "/dashboard/learn"
       ],
       "files": [
         "frontend/src/pages/dashboard/AccountCareer.jsx",
+        "frontend/src/components/dashboard/CareerTracks.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/pages/dashboard/AccountPortfolio.jsx"
       ],
-      "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+      "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
       "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",

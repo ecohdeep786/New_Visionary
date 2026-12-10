@@ -8,8 +8,9 @@ import { ProductProjects } from '../projects/product-projects';
 import { ProjectError } from '../projects/project-types';
 import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
 import { careerChanged, careerEnvelope, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
-  type evidenceCommand, type goalCommand, type goalQuery, type mentoringCommand, type pinQuery, type reviewCommand } from './career-contract';
+  type evidenceCommand, type goalCommand, type goalQuery, type mentoringCommand, type pinQuery, type reviewCommand, type trackQuery } from './career-contract';
 import { careerMentoringEnabled, careerMentoringGoal } from './career-mentoring';
+import { confirmCareerTrack, readCareerTracks } from './career-tracks';
 
 type Goal = { id: string; revision: number; data: GoalDraft; updatedAt: Date };
 type Evidence = { id: string; kind: string; sourceId: string; sourceRevision: string; title: string; note: string; createdAt: Date };
@@ -49,11 +50,17 @@ export class CareerService {
         ORDER BY updated_at DESC,id DESC LIMIT 21`;
       const selected = goal ? await ownedGoal(tx, actor, goal) : rows[0];
       return { ...careerEnvelope(actor), personal: workspace.personal, mentoring: careerMentoringEnabled(this.config),
+        ...(actor.trackSelection && { trackCatalogue: true }),
         selected: selected ? careerGoalView(selected) : null,
         items: rows.slice(0, 20).map(row => ({ id: row.id, title: row.data.title, category: row.data.category,
           skill: row.data.skill, step: row.data.step, updatedAt: row.updatedAt.toISOString() })),
         next: rows.length > 20 ? rows[19].id : null };
     });
+  }
+
+  tracks(actor: CareerActor, query: ReturnType<typeof trackQuery>) {
+    if (!actor.trackSelection) throw careerUnavailable();
+    return this.db.scoped(actor, tx => readCareerTracks(tx, actor, query));
   }
 
   latest(actor: CareerActor) {
@@ -78,6 +85,7 @@ export class CareerService {
     return this.db.command(actor, 'save_goal', input, async tx => {
       const revision = expectedRevision + 1;
       if (expectedRevision === 0) {
+        if (data.track) await confirmCareerTrack(tx, actor, data.track);
         const created = await tx.$executeRaw`
           INSERT INTO career_goals(id,uid,workspace_id,goal_kind,revision,data)
           VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},${actor.goalKind ?? 'professional'},1,${JSON.stringify(data)}::jsonb)
@@ -86,7 +94,10 @@ export class CareerService {
       } else {
         const goal = await ownedGoal(tx, actor, id);
         if (goal.revision !== expectedRevision) throw careerChanged();
-        await tx.$executeRaw`UPDATE career_goals SET data=${JSON.stringify(data)}::jsonb,revision=${revision},
+        const previousTrack = goalData(goal.data).track;
+        if (data.track && JSON.stringify(data.track) !== JSON.stringify(previousTrack)) await confirmCareerTrack(tx, actor, data.track);
+        const confirmed = data.track === undefined && previousTrack !== undefined ? { ...data, track: previousTrack } : data;
+        await tx.$executeRaw`UPDATE career_goals SET data=${JSON.stringify(confirmed)}::jsonb,revision=${revision},
           updated_at=clock_timestamp() WHERE id=${id}::uuid`;
       }
       return { id, revision };

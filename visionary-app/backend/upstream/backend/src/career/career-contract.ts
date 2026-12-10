@@ -3,7 +3,7 @@ import { learningId } from '../learning/learning.contract';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
 
 export type CareerGoalKind = 'professional' | 'teaching';
-export type CareerActor = { uid: string; workspaceId: string; goalKind?: CareerGoalKind };
+export type CareerActor = { uid: string; workspaceId: string; goalKind?: CareerGoalKind; trackSelection?: string };
 export function careerKindForProfile(profile: { age_band?: string; identity?: string; onboarding_complete?: boolean }): CareerGoalKind | null {
   if (profile.age_band !== 'adult' || profile.onboarding_complete !== true) return null;
   if (profile.identity === 'professional') return 'professional';
@@ -20,12 +20,14 @@ const fileDigest = /^[a-f0-9]{64}$/;
 const steps = ['direction', 'evidence', 'review', 'portfolio'] as const;
 export type CareerStep = typeof steps[number];
 export type ProjectPin = { projectId: string; revision: number };
+export type CareerTrackPin = { id: string; edition: string; category: string; subcategory: string; title: string };
 export type EvidenceSource = { kind: 'project'; id: string; revision: number } | { kind: 'lesson'; id: string };
 export type GoalDraft = {
   title: string; outcome: string; category: string; skill: string; step: CareerStep;
   evidence: { source: EvidenceSource | null; note: string };
   portfolio: ProjectPin | null;
   recipient: string;
+  track?: CareerTrackPin | null;
 };
 
 function record(input: unknown, keys: string[]) {
@@ -70,14 +72,36 @@ function evidenceSource(input: unknown): EvidenceSource {
   if (value.kind === 'lesson' && value.revision === undefined) return { kind: 'lesson', id: careerId(value.id) };
   throw invalid();
 }
+function curriculumNode(input: unknown) {
+  if (typeof input !== 'string' || !/^[a-zA-Z0-9_:.~-]{1,600}$/.test(input)) throw invalid();
+  return input;
+}
+function catalogueEdition(input: unknown) {
+  if (typeof input !== 'string' || !fileDigest.test(input)) throw invalid();
+  return input;
+}
+function careerTrack(input: unknown): CareerTrackPin {
+  const value = record(input, ['id', 'edition', 'category', 'subcategory', 'title']);
+  return { id: curriculumNode(value.id), edition: catalogueEdition(value.edition),
+    category: text(value.category, 800, true), subcategory: text(value.subcategory, 2000, true), title: text(value.title, 2000, true) };
+}
+export function trackQuery(input: unknown) {
+  const value = record(input, ['edition', 'categoryId', 'subcategoryId']);
+  const edition = value.edition === undefined ? null : catalogueEdition(value.edition);
+  const categoryId = value.categoryId === undefined ? null : curriculumNode(value.categoryId);
+  const subcategoryId = value.subcategoryId === undefined ? null : curriculumNode(value.subcategoryId);
+  if (Boolean(categoryId) !== Boolean(edition) || subcategoryId && !categoryId) throw invalid();
+  return { edition, categoryId, subcategoryId };
+}
 export function goalData(input: unknown): GoalDraft {
-  const value = record(input, ['title','outcome','category','skill','step','evidence','portfolio','recipient']);
+  const value = record(input, ['title','outcome','category','skill','step','evidence','portfolio','recipient','track']);
   const evidence = record(value.evidence, ['source','note']);
   if (!steps.includes(value.step as CareerStep)) throw invalid();
   return { title: text(value.title, 180, true).trim(), outcome: text(value.outcome, 6000),
     category: text(value.category, 100, true).trim(), skill: text(value.skill, 160, true).trim(), step: value.step as CareerStep,
     evidence: { source: evidence.source === null ? null : evidenceSource(evidence.source), note: text(evidence.note, 6000) },
-    portfolio: value.portfolio === null ? null : projectPin(value.portfolio), recipient: text(value.recipient ?? '', 254) };
+    portfolio: value.portfolio === null ? null : projectPin(value.portfolio), recipient: text(value.recipient ?? '', 254),
+    ...(value.track !== undefined && { track: value.track === null ? null : careerTrack(value.track) }) };
 }
 export function goalCommand(input: unknown) {
   const value = commandRecord(input, ['id', 'expectedRevision', 'data']);
