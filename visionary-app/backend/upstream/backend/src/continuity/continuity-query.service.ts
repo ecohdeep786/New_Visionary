@@ -135,7 +135,8 @@ export class ContinuityQueryService {
       return deferred?.has(stepKey) ? [] : [{ ...item, reminder: { day, stepKey } }];
     });
     const due = personalLessons?.due ?? null;
-    const dueKey = due ? 'review:' + due.session.concept.conceptId : '';
+    const conceptId = deferred ? due?.session.concept?.conceptId : undefined;
+    const dueKey = conceptId ? 'review:' + conceptId : '';
     const review = deferred?.has(dueKey) ? null : lessonAction(due, 'PRACTICE', personalWorkspace);
     const practice = review && personalPlan && planStepKey.test(dueKey)
       ? { ...review, reminder: { day, stepKey: dueKey } } : review;

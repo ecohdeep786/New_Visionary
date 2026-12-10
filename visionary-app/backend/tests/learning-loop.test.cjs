@@ -696,4 +696,15 @@ test('saved adaptive order preserves grading, hint visibility and the due review
   const action = (await continuity.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false })).next;
   assert.equal(action.kind, 'PRACTICE');
   assert.equal(action.route, '/dashboard/learn?session=' + sessionId + '&step=practice');
+
+  const savedDeferrals = new Set();
+  const enabled = new ContinuityQueryService({ currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active: null, due: { ...due, session: { ...due.session, concept: { conceptId: 'topic:rational' } } } }) },
+    undefined, { get: name => name === 'DATA_PLAN_DEFERRALS_ENABLED' ? 'true' : undefined },
+    undefined, undefined, undefined, undefined, undefined, undefined, { read: async () => savedDeferrals });
+  const home = () => enabled.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false });
+  const reminder = (await home()).next.reminder;
+  assert.equal(reminder.stepKey, 'review:topic:rational');
+  savedDeferrals.add(reminder.stepKey);
+  assert.equal((await home()).next.kind, 'FIRST_STEP');
 });
