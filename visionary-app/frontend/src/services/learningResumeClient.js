@@ -87,8 +87,14 @@ function confirmedPractice(practice, retained, authoredExample, publishedTotal, 
   return { round, total, selection, passed, question, explanation, ...(guidance && { guidance }), ...(evidence && { evidence }) };
 }
 
+function validEarlierQuestion(question) {
+  return boundedText(question?.id, 180) && boundedText(question?.prompt, 512) &&
+    Array.isArray(question?.options) && question.options.length >= 2 && question.options.length <= 8 &&
+    question.options.every(option => boundedText(option, 240));
+}
+
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
-  const { session, resume, effectiveStep, question, lastAssessment, imported } = value || {};
+  const { session, resume, effectiveStep, question, lastAssessment, imported, attachment } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
       session.sessionId !== sessionId || !['active', 'cancelled', 'completed'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
@@ -116,10 +122,17 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
         imported.earlierAttempts.length > 100 || !imported.earlierAttempts.every(attempt =>
           ['check', 'practice'].includes(attempt?.kind) && Number.isFinite(Date.parse(attempt.at)) &&
           (attempt.locale === undefined || ['en', 'hi', 'bn'].includes(attempt.locale)) &&
-          boundedText(attempt.question?.id, 180) && boundedText(attempt.question?.prompt, 512) &&
-          Array.isArray(attempt.question?.options) && attempt.question.options.length >= 2 && attempt.question.options.length <= 8 &&
-          attempt.question.options.every(option => boundedText(option, 240)) &&
-          integer(attempt.selection, 0, attempt.question.options.length - 1)))) throw unconfirmed();
+          validEarlierQuestion(attempt.question) && integer(attempt.selection, 0, attempt.question.options.length - 1)))) throw unconfirmed();
+  if (imported?.originalSessionId !== undefined && (session.status !== 'completed' ||
+      typeof imported.originalSessionId !== 'string' || !sessionReference.test(imported.originalSessionId) ||
+      imported.originalSessionId === sessionId)) throw unconfirmed();
+  if (attachment !== undefined && (!attachment || imported || !resume || !/^sha256:[a-f0-9]{64}$/.test(attachment.fingerprint) ||
+      !boundedText(attachment.title, 160) || session.title !== attachment.title || !['en', 'hi', 'bn'].includes(attachment.locale) ||
+      !Number.isFinite(Date.parse(attachment.savedAt)) ||
+      attachment.explanation !== undefined && !boundedText(attachment.explanation, 1800))) throw unconfirmed();
+  const practiceDraft = attachment?.practiceDraft;
+  if (practiceDraft !== undefined && (!practiceDraft || !validEarlierQuestion(practiceDraft.question) ||
+      practiceDraft.selection !== undefined && !integer(practiceDraft.selection, 0, practiceDraft.question.options.length - 1))) throw unconfirmed();
   if (question !== undefined && (!question || !imported && (session.status !== 'active' || session.phase !== 'check') ||
       !boundedText(question.checkId, 256) || !boundedText(question.prompt, 512) ||
       !Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8 ||
@@ -136,14 +149,15 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   if (representation !== undefined && !validRepresentation(representation) ||
       representationOpen !== undefined && typeof representationOpen !== 'boolean') throw unconfirmed();
   if (authoredExample !== undefined && !['fractions', 'cube'].includes(authoredExample) ||
-      !authoredExample && !imported && (representation !== undefined || representationOpen !== undefined) ||
+      !authoredExample && !imported && !attachment && (representation !== undefined || representationOpen !== undefined) ||
       authoredExample === 'cube' && representation?.point !== undefined ||
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
   if (readingAnchor !== undefined && !validReadingAnchor(readingAnchor) ||
       disclosure !== undefined && disclosure !== null &&
-      !(disclosure === 'source-reading' && publishedLesson || disclosure === 'saved-model' && imported && representation)) throw unconfirmed();
+      !(disclosure === 'source-reading' && publishedLesson ||
+        disclosure === 'saved-model' && (imported || attachment) && representation)) throw unconfirmed();
   const tutor = confirmedTutor(value.tutor, publishedLesson, session);
   const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session, value.practiceEvidence);
   const review = value.practiceReview;
@@ -169,7 +183,12 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
     ...(imported ? { imported: { fingerprint: imported.fingerprint, title: imported.title, stage: imported.stage,
       locale: imported.locale, practiceRound: imported.practiceRound, savedAt: imported.savedAt,
       explanation: imported.explanation, source: imported.source && { provider: imported.source.provider,
-        sourceId: imported.source.sourceId, version: imported.source.version } } } : {}),
+        sourceId: imported.source.sourceId, version: imported.source.version },
+      ...(imported.originalSessionId && { originalSessionId: imported.originalSessionId }),
+      ...(imported.earlierAttempts && { earlierAttempts: imported.earlierAttempts }) } } : {}),
+    ...(attachment ? { attachment: { fingerprint: attachment.fingerprint, title: attachment.title,
+      locale: attachment.locale, savedAt: attachment.savedAt, ...(attachment.explanation && { explanation: attachment.explanation }),
+      ...(practiceDraft && { practiceDraft }) } } : {}),
     ...(practice ? { practice: { ...practice, ...(review && { review }) } } : {}),
     ...(publishedLesson ? { publishedLesson } : {}),
     ...(tutor ? { tutor } : {}),

@@ -65,9 +65,14 @@ function reviewLesson(value: unknown) {
      new Date(updatedAt).toISOString() !== updatedAt || !boundedInteger(practiceRound, 0, 99) ||
      explanation !== undefined && !boundedText(explanation, 1800)) return null;
  const historical = stage === 'completed';
- // Classroom links and existing durable sessions require their owning records.
- if (value.pending || value.classId || Object.keys(value).some(key => key.startsWith('durable'))) return null;
- if (!historical && (value.answer || value.checkPassed || value.practicePassed || value.response || value.artifactId ||
+ // A pending teaching command belongs to the earlier feature. It cannot be replayed from a transfer.
+ if (value.pending || value.classId || value.durableStart || value.durablePresent || value.durableAssess || value.durableCancel) return null;
+ const durableId = value.durableSessionId;
+ if (durableId !== undefined && (typeof durableId !== 'string' || !tabId.test(durableId) ||
+     !boundedInteger(value.durableRevision, 0, Number.MAX_SAFE_INTEGER - 1))) return null;
+ const connected = typeof durableId === 'string' ? { sessionId: durableId, teachingRevision: value.durableRevision as number } : undefined;
+ if (!connected && Object.keys(value).some(key => key.startsWith('durable'))) return null;
+ if (!historical && !connected && (value.answer || value.checkPassed || value.practicePassed || value.response || value.artifactId ||
      value.conversationId || value.attempts !== undefined && (!Array.isArray(value.attempts) || value.attempts.length > 0))) return null;
  const earlierAttempts = historical ? reviewEarlierLessonAttempts(value.attempts) : [];
  if (!earlierAttempts) return null;
@@ -90,11 +95,14 @@ function reviewLesson(value: unknown) {
  if (context !== undefined && (!object(provenance) || !boundedText(provenance.provider, 160) || !boundedText(provenance.sourceId, 256) ||
      !boundedText(provenance.version, 160))) return null;
  const source = object(provenance) ? { provider: provenance.provider as string, sourceId: provenance.sourceId as string, version: provenance.version as string } : undefined;
+ if (connected && (!source || !historical && (value.durableCancelled === true ||
+     stage === 'check' && savedQuestion?.id !== value.durableCheckId))) return null;
  const record = { id, conceptId, title, stage, locale, updatedAt, practiceRound,
    ...(explanation === undefined ? {} : { explanation }), ...(source ? { source } : {}),
    ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
-   ...(representation ? { representation } : {}), ...(earlierAttempts.length ? { earlierAttempts } : {}) };
- return historical && documentEncoder.encode(JSON.stringify([record])).length > 16_000 ? null : record;
+   ...(representation ? { representation } : {}), ...(earlierAttempts.length ? { earlierAttempts } : {}),
+   ...(connected ? { connected } : {}) };
+ return (historical || connected) && documentEncoder.encode(JSON.stringify([record])).length > 16_000 ? null : record;
 }
 
 function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher' | 'organization', kind: DeviceCopyKind, email?: string) {
@@ -509,7 +517,7 @@ export function removeConfirmedDevicePlanDeferrals(review: DevicePlanDeferralRev
 export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
  const { sourceWorkspaceId, workspaceBytes, blocked: ownerBlocked } = approvedDeviceWorkspace(uid, role, 'learningUnits');
  const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewLesson>>[],
-   blocked: ownerBlocked, earlierCompleted: 0, workspaceBytes: null, learningBytes: null };
+   blocked: ownerBlocked, backupCount: 0, workspaceBytes: null, learningBytes: null };
  if (!workspaceBytes) return empty;
  const learningBytes = localStorage.getItem(learningKey);
  if (!learningBytes) return empty;
@@ -518,20 +526,20 @@ export function reviewDeviceLessons(uid: string, role: 'student' | 'professional
  const space = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : undefined;
  if (space === undefined) return empty;
  if (!object(space) || !Array.isArray(space.units)) throw new Error('Device lessons could not be read.');
- const backups = space.earlierCompletedLessons ?? [];
- if (!Array.isArray(backups)) throw new Error('Device lessons could not be read.');
- const seen = new Map<string, number>();
+ const completed = space.earlierCompletedLessons ?? [];
+ const connected = space.earlierConnectedLessons ?? [];
+ if (!Array.isArray(completed) || !Array.isArray(connected)) throw new Error('Device lessons could not be read.');
+ const ids = new Map<string, number>();
+ const linked = new Map<string, number>();
  for (const row of space.units) {
-   if (object(row) && typeof row.id === 'string') seen.set(row.id, (seen.get(row.id) || 0) + 1);
+   if (!object(row)) continue;
+   if (typeof row.id === 'string') ids.set(row.id, (ids.get(row.id) || 0) + 1);
+   if (typeof row.durableSessionId === 'string') linked.set(row.durableSessionId, (linked.get(row.durableSessionId) || 0) + 1);
  }
- const rows = [];
- let blocked = 0;
- for (const raw of space.units) {
-   const row = reviewLesson(raw);
-   if (row && seen.get(row.id) === 1) rows.push(row);
-   else blocked++;
- }
- return { sourceWorkspaceId, rows, blocked, earlierCompleted: backups.length, workspaceBytes, learningBytes };
+ const rows = space.units.map(reviewLesson).filter(row => row && ids.get(row.id) === 1 &&
+   (!row.connected || linked.get(row.connected.sessionId) === 1)) as NonNullable<ReturnType<typeof reviewLesson>>[];
+ return { sourceWorkspaceId, rows, blocked: space.units.length - rows.length, backupCount: completed.length + connected.length,
+   workspaceBytes, learningBytes };
 }
 
 export type DeviceLessonReview = ReturnType<typeof reviewDeviceLessons>;
@@ -549,7 +557,8 @@ export function currentDeviceLessonReview(review: DeviceLessonReview) {
 export function exportEarlierDeviceLessons(review: DeviceLessonReview) {
  if (!review.learningBytes || !currentDeviceLessonReview(review)) throw Error('Review this device again before downloading.');
  const space = JSON.parse(review.learningBytes).spaces[review.sourceWorkspaceId];
- return { version: 1, lessons: space.units, earlierCompletedLessons: space.earlierCompletedLessons ?? [] };
+ return { version: 1, lessons: space.units, earlierCompletedLessons: space.earlierCompletedLessons ?? [],
+   earlierConnectedLessons: space.earlierConnectedLessons ?? [] };
 }
 
 /** Only the reviewed rows with a confirmed receipt are eligible for cleanup.
@@ -564,6 +573,9 @@ export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transfe
    const historical = new Set(review.rows.filter(row => row.stage === 'completed' && confirmed.has(row.id)).map(row => row.id));
    const backups = space.units.filter((row: { id?: string } | null) => historical.has(row?.id || ''));
    if (backups.length) space.earlierCompletedLessons = [...(space.earlierCompletedLessons ?? []), ...backups];
+   const attached = new Set(review.rows.filter(row => row.connected && row.stage !== 'completed' && confirmed.has(row.id)).map(row => row.id));
+   const earlier = space.units.filter((row: { id?: string } | null) => attached.has(row?.id || ''));
+   if (earlier.length) space.earlierConnectedLessons = [...(space.earlierConnectedLessons ?? []), ...earlier];
    space.units = space.units.filter((row: { id?: string } | null) => !confirmed.has(row?.id || ''));
    if (!space.units.length && Object.keys(space).length === 1) delete saved.spaces[review.sourceWorkspaceId];
    if (Object.keys(saved.spaces).length) localStorage.setItem(learningKey, JSON.stringify(saved));

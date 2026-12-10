@@ -143,9 +143,13 @@ function migrationLessonQuestion(input: unknown) {
 
 export function migrationUnit(input: unknown) {
   const value = fields(input, ['id', 'conceptId', 'title', 'stage', 'locale', 'updatedAt', 'practiceRound'],
-    ['explanation', 'source', 'question', 'selection', 'representation', 'earlierAttempts']);
+    ['explanation', 'source', 'question', 'selection', 'representation', 'earlierAttempts', 'connected']);
   const stage = enumValue(value.stage, stages);
   const source = value.source === undefined ? undefined : fields(value.source, ['provider', 'sourceId', 'version']);
+  const link = value.connected === undefined ? undefined : fields(value.connected, ['sessionId', 'teachingRevision']);
+  if (link && !source) throw invalid();
+  const connected = link && { sessionId: id(link.sessionId, learningId),
+    teachingRevision: integer(link.teachingRevision, 0, Number.MAX_SAFE_INTEGER - 1) };
   const savedQuestion = value.question === undefined ? undefined : migrationLessonQuestion(value.question);
   if (value.selection !== undefined && !savedQuestion) throw invalid();
   const selection = savedQuestion && value.selection !== undefined ? integer(value.selection, 0, savedQuestion.options.length - 1) : undefined;
@@ -165,8 +169,8 @@ export function migrationUnit(input: unknown) {
     ...(value.explanation === undefined ? {} : { explanation: text(value.explanation, 1800) }),
     ...(source === undefined ? {} : { source: { provider: text(source.provider, 160), sourceId: text(source.sourceId, 256), version: text(source.version, 160) } }),
     ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
-    ...(representation ? { representation } : {}), ...(earlierAttempts && { earlierAttempts }) };
-  if (stage === 'completed' && Buffer.byteLength(JSON.stringify([unit]), 'utf8') > 16_000) throw invalid();
+    ...(representation ? { representation } : {}), ...(earlierAttempts && { earlierAttempts }), ...(connected && { connected }) };
+  if ((stage === 'completed' || connected) && Buffer.byteLength(JSON.stringify([unit]), 'utf8') > 16_000) throw invalid();
   return unit;
 }
 
@@ -403,7 +407,8 @@ export function migrationBatch(input: unknown) {
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();
   const units = learningUnits.map(migrationUnit);
-  if (new Set(units.map(unit => unit.id)).size !== units.length) throw invalid();
+  const linked = units.flatMap(unit => unit.connected ? [unit.connected.sessionId] : []);
+  if (new Set(units.map(unit => unit.id)).size !== units.length || new Set(linked).size !== linked.length) throw invalid();
   return { ...batch, kind: 'learningUnits' as const, units };
 }
 

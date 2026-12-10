@@ -186,10 +186,49 @@ type TransferPlan = NonNullable<Awaited<ReturnType<typeof prepareDeviceTransfer>
 type Transport = (path: string, options: { accountId: string; method?: 'POST'; body?: unknown; signal?: AbortSignal;
  beforeSend: () => void }) => Promise<unknown>;
 type ReadLesson = (id: string, signal?: AbortSignal) => Promise<{
- session?: { status: string };
- imported?: { fingerprint: string; title: string; stage?: string };
+ session?: { id: string; status: string; phase: string; revision: number; concept: string; provider: string;
+   sourceId: string; sourceVersion: string; criteriaVersion: string };
+ question?: { checkId: string; prompt: string; options: string[] };
+ imported?: { fingerprint: string; title: string; stage?: string; originalSessionId?: string };
+ attachment?: { fingerprint: string; title: string };
  resume?: { revision: number } | null;
 }>;
+
+type DeviceLesson = DeviceLessonReview['rows'][number];
+
+async function matchesLinkedLesson(lesson: DeviceLesson, read: ReadLesson, signal: AbortSignal) {
+ const { connected, source } = lesson;
+ if (!connected || !source) return false;
+ try {
+   const saved = await read(connected.sessionId, signal);
+   const { session, question } = saved;
+   if (!session || saved.imported || session.id !== connected.sessionId || session.concept !== lesson.conceptId ||
+       session.provider !== source.provider || session.sourceId !== source.sourceId || session.sourceVersion !== source.version ||
+       session.criteriaVersion !== source.version || session.revision < connected.teachingRevision) return false;
+   if (lesson.stage === 'completed') return true;
+   if (saved.attachment?.fingerprint === await digest(lesson) && saved.resume) return true;
+   if (saved.resume || session.status !== 'active' || session.revision !== connected.teachingRevision) return false;
+   if (lesson.stage === 'explain') return session.phase === 'explain' && lesson.selection === undefined;
+   if (lesson.stage === 'practice' || lesson.stage === 'build') return session.phase === 'check_passed' &&
+     (lesson.stage === 'practice' || lesson.selection === undefined);
+   return session.phase === 'check' && question?.checkId === lesson.question?.id && question?.prompt === lesson.question?.prompt &&
+     Boolean(question && lesson.question && JSON.stringify(question.options) === JSON.stringify(lesson.question.options));
+ } catch (error) {
+   if (error && typeof error === 'object' && 'status' in error && [403, 404, 409].includes(Number(error.status))) return false;
+   throw error;
+ }
+}
+
+export async function reconcileDeviceLessons(source: DeviceLessonReview, read: ReadLesson, signal: AbortSignal): Promise<DeviceLessonReview> {
+ const rows: DeviceLesson[] = [];
+ for (let start = 0; start < source.rows.length; start += 5) {
+   const checked = await Promise.all(source.rows.slice(start, start + 5).map(async lesson =>
+     !lesson.connected || await matchesLinkedLesson(lesson, read, signal) ? lesson : null));
+   signal.throwIfAborted();
+   for (const lesson of checked) if (lesson) rows.push(lesson);
+ }
+ return { ...source, rows, blocked: source.blocked + source.rows.length - rows.length };
+}
 type ProjectDocument = { title: string; body: string; milestones: boolean[]; status: string };
 type ProjectVersion = { revisionNo: number; payload: (ProjectDocument & { deviceTextOnly?: never; deviceSavedAt?: string }) |
   { body: string; deviceTextOnly: true; deviceSavedAt: string } };
@@ -640,10 +679,15 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
      };
      if (batch.kind === 'learningUnits') {
        await Promise.all(batch.rows.map(async lesson => {
-         const restored = await readers.lesson(targetId(lesson.id, uuid), signal);
+         const id = targetId(lesson.id, uuid);
+         const restored = await readers.lesson(id, signal);
          guard();
-         if (restored.imported?.fingerprint !== plan.fingerprints.get(lesson.id) || restored.imported?.title !== lesson.title ||
-             lesson.stage === 'completed' && (restored.session?.status !== 'completed' || restored.imported?.stage !== 'completed') ||
+         const attached = lesson.connected && lesson.stage !== 'completed';
+         const proof = attached ? restored.attachment : restored.imported;
+         if (proof?.fingerprint !== plan.fingerprints.get(lesson.id) || proof?.title !== lesson.title ||
+             attached && (id !== lesson.connected?.sessionId || restored.session?.id !== id) ||
+             lesson.stage === 'completed' && (restored.session?.status !== 'completed' ||
+               restored.imported?.stage !== 'completed' || restored.imported.originalSessionId !== lesson.connected?.sessionId) ||
              !restored.resume || restored.resume.revision < 1) throw unconfirmed();
        }));
      } else if (batch.kind === 'guideConversations') {

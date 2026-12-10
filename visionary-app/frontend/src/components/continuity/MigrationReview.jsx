@@ -4,7 +4,8 @@ import { createAuthTransport } from '@/api/firebase/authTransport';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
-import { curriculumDraftLink, earlierClassroomStudyLink, localMigrationClient, mentorHistoryLink, prepareDeviceTransfer } from '@/services/localMigrationClient';
+import { curriculumDraftLink, earlierClassroomStudyLink, localMigrationClient, mentorHistoryLink, prepareDeviceTransfer,
+  reconcileDeviceLessons } from '@/services/localMigrationClient';
 import { currentDeviceClassworkReview, currentDeviceClassworkStudyReview, currentDeviceGuideReview, currentDeviceLessonReview, currentDeviceProjectReview,
   currentDevicePlanDeferralReview, currentDevicePreparationReview, currentDeviceSeatReview, currentDeviceStageReview, currentDeviceTeacherReview, exportEarlierDeviceClasswork, exportEarlierDeviceClassworkStudies,
   currentDeviceMentorReview, exportEarlierMentorHistory, removeConfirmedMentorRecords, reviewDeviceMentorHistory,
@@ -85,7 +86,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
     try {
       const latest = await client.status(controller.signal);
       if (controller.signal.aborted || currentAccount() !== accountId) return;
-      const source = role === 'teacher' || role === 'organization' ? null : reviewDeviceLessons(accountId, role);
+      const deviceLessons = role === 'teacher' || role === 'organization' ? null : reviewDeviceLessons(accountId, role);
+      const source = deviceLessons && await reconcileDeviceLessons(deviceLessons, (sessionId, signal) =>
+        learningResumeClient({ accountId, workspaceId, sessionId }, currentAccount).read(signal), controller.signal);
       const earlierProjects = latest.projectDrafts ? reviewDeviceProjects(accountId, role, latest.savedProjects) : undefined;
       const projectSource = earlierProjects && latest.savedProjects
         ? await client.reconcileProjects(earlierProjects, controller.signal) : earlierProjects;
@@ -368,7 +371,8 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
 
   const plan = review?.plan;
   const completedLessons = plan?.lessons.some(lesson => lesson.stage === 'completed');
-  const hasLessonBackup = review?.source?.learningBytes && (completedLessons || review.source.blocked || review.source.earlierCompleted);
+  const hasLessonBackup = review?.source?.learningBytes && (completedLessons || review.source.blocked ||
+    review.source.backupCount || plan?.lessons.some(lesson => lesson.connected));
   const projectCopies = plan?.projects ?? [];
   const hasProjectBackup = Boolean(review?.projectSource &&
     (review.projectSource.artifacts.length || Object.keys(review.projectSource.editors).length));

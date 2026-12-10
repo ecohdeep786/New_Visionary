@@ -239,11 +239,13 @@ async function recoverCompletedLesson({ uid, workspaceId, sourceWorkspaceId, for
   const existingCounts = await learning.captureGuardianCounts(uid, workspaceId, period, new Date());
   const question = { id: 'fraction-equivalence', prompt: 'Which model shows one half of the whole?',
     options: ['One quarter', 'Two equal quarters', 'Three equal quarters'], answerIndex: 1, explanation: 'Earlier answer key' };
+  const pastPrompt = 'Which earlier model splits the whole into quarters?';
   const archived = { id: randomUUID(), conceptId: 'mathematics:fraction-models', title: 'Completed fraction models',
     locale: 'en', stage: 'completed', updatedAt: '2026-11-23T08:30:00.000Z', practiceRound: 2,
     difficulty: 2, checkPassed: true, practicePassed: true, artifactId: 'private-build-on-device',
     explanation: 'Both shapes use the same size whole.', question, answer: { index: 1, correct: true, id: 'earlier-choice' },
-    attempts: [{ id: 'earlier-choice', question, kind: 'practice', at: '2026-11-22T08:15:00.000Z', selectedIndex: 1, correct: true, locale: 'en' }] };
+    attempts: [{ id: 'earlier-choice', question: { ...question, id: 'earlier-model', prompt: pastPrompt },
+      kind: 'practice', at: '2026-11-22T08:15:00.000Z', selectedIndex: 1, correct: true, locale: 'en' }] };
   const linked = { ...archived, id: randomUUID(), title: 'Earlier lesson with a durable session', durableSessionId: randomUUID() };
   const foreign = { ...archived, id: randomUUID(), title: 'Another learner’s earlier lesson' };
   await first.goto(realm.base + '/dashboard/settings');
@@ -328,15 +330,142 @@ async function recoverCompletedLesson({ uid, workspaceId, sourceWorkspaceId, for
   assert.equal(lessonDoc.status(), 200);
   assert.match(lessonDoc.headers()['cache-control'], /no-store/);
   const lessonHtml = (await lessonDoc.text()).split('id="visionary-server-state"')[0];
-  for (const content of [imported.title, archived.explanation, question.prompt, question.options[1]]) assert.ok(lessonHtml.includes(content));
+  for (const content of [imported.title, archived.explanation, pastPrompt, question.prompt, question.options[1]]) assert.ok(lessonHtml.includes(content));
   await second.goto(realm.base + historyPath);
   await second.getByRole('link', { name: archived.title, exact: true }).click();
   await second.getByRole('heading', { name: archived.title }).waitFor();
+  await second.getByText(pastPrompt, { exact: true }).waitFor();
   assert.equal(await second.getByRole('button', { name: 'Save my place', exact: true }).count(), 0);
   await capture(second, 'earlier-completed-lesson.png');
   result.completedLesson = { status: session.status, earlierAttempts: imported.earlierAttempts.length,
     initialHistory: true, archiveRequestId: lessonDoc.headers()['x-request-id'] };
   record('A completed device lesson restored separately from active work and guardian counts. A lost receipt kept the source. Retry archived the reviewed record once and left an owned backup.');
+}
+
+async function recoverConnectedLesson({ uid, workspaceId, sourceWorkspaceId, stranger, isolated }) {
+  const { LearningService } = backendFixture.req('./dist/src/learning/learning.service.js');
+  const learning = realm.app.get(LearningService);
+  const oldSource = { provider: 'Reviewed classroom resources', sourceId: 'number-systems:fractions', version: '2026-09' };
+  const conceptId = 'mathematics:equivalent-fractions';
+  const question = { id: 'equivalent-parts', prompt: 'Which pair exactly fills half of the model?',
+    options: ['One quarter', 'Two matching quarters', 'Three matching quarters'], answerIndex: 1 };
+  const representation = { mode: 'model', size: 4, rotation: 105, point: 2 };
+  const pins = { workspaceId, sourceVersion: oldSource.version, criteriaVersion: oldSource.version };
+  async function earlierSession(personId = uid, space = workspaceId) {
+    const scope = { ...pins, workspaceId: space };
+    const started = await learning.start(personId, { version: 1, commandId: randomUUID(), ...scope,
+      conceptId, provider: oldSource.provider, sourceId: oldSource.sourceId, maxFailedChecks: 3 });
+    return learning.present(personId, started.sessionId, { version: 1, commandId: randomUUID(), ...scope, expectedRevision: 0,
+      strategy: 'analogy', validation: 'passed', checkId: question.id, prompt: question.prompt, options: question.options, answerIndex: 1 });
+  }
+  const lessonPath = id => '/dashboard/learn?' + new URLSearchParams({ session: id });
+  const sessionPath = id => '/api/account/learning/sessions/' + id;
+  const [active, completed, foreign, changed, newer] = await Promise.all([
+    earlierSession(), earlierSession(), earlierSession(stranger.personId, stranger.workspaceId), earlierSession(), earlierSession(),
+  ]);
+  const row = (session, title) => ({ id: randomUUID(), conceptId, title, stage: 'check', locale: 'en', practiceRound: 0,
+    durableSessionId: session.sessionId, durableRevision: session.revision, durableCheckId: question.id,
+    updatedAt: '2026-09-28T08:42:00.000Z', sourceContext: { provenance: oldSource }, question,
+    answerDraft: { index: 1, round: 0, questionVersion: JSON.stringify(question) },
+    representation, explanation: 'Earlier notes on dividing the same whole into equal parts.', difficulty: 2, checkPassed: false });
+  const draft = row(active, 'Earlier connected equivalence check');
+  const archive = { ...row(completed, 'Earlier completed equivalence lesson'), stage: 'completed',
+    checkPassed: true, attempts: [{ id: 'old-practice', at: '2026-09-28T08:40:00.000Z', kind: 'practice',
+      selectedIndex: 1, correct: true, question }] };
+  const rejected = [row(foreign, 'Device copy with another owner'), {
+    ...row(changed, 'Device copy with another source version'), sourceContext: { provenance: { ...oldSource, version: '2026-07' } },
+  }, row(newer, 'Device copy superseded by a newer save')];
+  const checkpoint = (id, expectedRevision, selection) => api(second, sessionPath(id) + '/resume/checkpoints', uid, {
+    version: 1, commandId: randomUUID(), ...pins, expectedRevision, expectedTeachingRevision: active.revision, step: 'check',
+    position: { anchor: 'lesson-view', offset: 0 }, answerDraft: { checkId: question.id, selection },
+  });
+  assert.equal((await checkpoint(newer.sessionId, 0, 0)).status, 200);
+  await first.goto(realm.base + '/dashboard/settings');
+  const localBefore = await first.evaluate(({ key, wid, rows }) => {
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.spaces[wid].units.push(...rows);
+    const bytes = JSON.stringify(saved);
+    localStorage.setItem(key, bytes);
+    return bytes;
+  }, { key: snapshotKey, wid: sourceWorkspaceId, rows: [draft, archive, ...rejected] });
+  const panel = first.getByRole('region', { name: transferHeading });
+  const review = async () => {
+    await panel.getByRole('button', { name: reviewAction }).click();
+    const list = panel.getByRole('list', { name: 'Earlier lessons' });
+    for (const lesson of [draft, archive]) await list.getByText(lesson.title, { exact: true }).waitFor();
+    assert.equal(await list.getByRole('listitem').count(), 2);
+    for (const lesson of rejected) assert.equal(await list.getByText(lesson.title, { exact: true }).count(), 0);
+  };
+  await review();
+  let lostBatch;
+  await first.route('**' + migrationPrefix + '/*/batches', async route => {
+    const response = await route.fetch();
+    lostBatch = { status: response.status(), body: await response.json(), sent: route.request().postDataJSON() };
+    await route.abort('failed');
+  }, { times: 1 });
+  await panel.getByRole('button', { name: 'Move reviewed records' }).click();
+  await panel.getByRole('alert').filter({ hasText: /interrupted/ }).waitFor();
+  assert.equal(lostBatch?.status, 200, JSON.stringify(lostBatch?.body?.message));
+  assert.equal(lostBatch.body.mapping[draft.id], active.sessionId);
+  const archiveId = lostBatch.body.mapping[archive.id];
+  assert.notEqual(archiveId, completed.sessionId);
+  assert.ok(!/answerIndex|checkPassed|correct|durableRevision/.test(JSON.stringify(lostBatch.sent)));
+  assert.equal(await first.evaluate(key => localStorage.getItem(key), snapshotKey), localBefore);
+  const original = await api(second, sessionPath(active.sessionId) + '/resume' + scope(workspaceId), uid);
+  assert.equal(original.status, 200);
+  assert.equal(original.body.session.phase, 'check');
+  assert.equal(original.body.session.revision, active.revision);
+  assert.equal(original.body.session.checkPassed, false);
+  assert.equal(original.body.lastAssessment, undefined);
+  assert.deepEqual(original.body.resume.answerDraft, { checkId: question.id, selection: 1 });
+  assert.deepEqual(original.body.resume.representation, representation);
+  assert.equal(original.body.resume.revision, 1);
+  assert.equal((await api(isolated, sessionPath(active.sessionId) + '/resume' + scope(stranger.workspaceId), stranger.personId)).status, 404);
+  const server = 'http://127.0.0.1:' + realm.apiPort;
+  const document = await second.request.get(server + lessonPath(active.sessionId), { headers: { Accept: 'text/html' } });
+  assert.equal(document.status(), 200);
+  assert.match(document.headers()['cache-control'], /no-store/);
+  const html = (await document.text()).split('id="visionary-server-state"')[0];
+  for (const value of [draft.title, question.prompt, question.options[1], 'Restored lesson draft']) assert.ok(html.includes(value), value);
+  await second.goto(realm.base + lessonPath(active.sessionId));
+  await second.getByRole('heading', { name: draft.title }).waitFor();
+  const radios = second.getByRole('radio', { name: question.options[1], exact: true });
+  assert.equal(await radios.isChecked(), true);
+  await capture(second, 'restored-connected-lesson.png');
+  const later = await checkpoint(active.sessionId, 1, 2);
+  assert.equal(later.status, 200, JSON.stringify(later.body.message));
+  assert.equal(later.body.resume.revision, 2);
+  await first.reload();
+  await review();
+  const replayed = first.waitForResponse(response => response.url().endsWith('/batches') && response.request().method() === 'POST');
+  await panel.getByRole('button', { name: 'Move reviewed records' }).click();
+  assert.equal((await (await replayed).json()).replayed, true);
+  await panel.getByText('Moved 2 lessons to your account.', { exact: true }).waitFor();
+  const restored = (await api(second, sessionPath(active.sessionId) + '/resume' + scope(workspaceId), uid)).body;
+  assert.equal(restored.resume.revision, 2);
+  assert.equal(restored.resume.answerDraft.selection, 2);
+  const earlier = (await api(second, sessionPath(archiveId) + '/resume' + scope(workspaceId), uid)).body;
+  assert.equal(earlier.session.status, 'completed');
+  assert.equal(earlier.imported.originalSessionId, completed.sessionId);
+  const untouched = (await api(second, sessionPath(completed.sessionId) + '/resume' + scope(workspaceId), uid)).body;
+  assert.equal(untouched.session.status, 'active');
+  assert.equal(untouched.resume, null);
+  const bytes = await first.evaluate(key => JSON.parse(localStorage.getItem(key)), snapshotKey);
+  const saved = bytes.spaces[sourceWorkspaceId];
+  assert.deepEqual(saved.earlierConnectedLessons, [draft]);
+  assert.ok(saved.earlierCompletedLessons.some(lesson => lesson.id === archive.id));
+  assert.ok(rejected.every(lesson => saved.units.some(retained => retained.id === lesson.id)));
+  assert.ok(!saved.units.some(lesson => lesson.id === draft.id || lesson.id === archive.id));
+  const exported = await learning.personalExport(uid, workspaceId, 1024 * 1024);
+  assert.equal(exported.filter(item => item.session.sessionId === active.sessionId).length, 1);
+  assert.equal(exported.find(item => item.session.sessionId === active.sessionId).attachedLesson.selection, 1);
+  assert.equal(exported.find(item => item.session.sessionId === archiveId).importedLesson.connected.sessionId, completed.sessionId);
+  await second.goto(realm.base + lessonPath(archiveId));
+  await second.getByRole('link', { name: 'Open linked lesson', exact: true }).click();
+  await second.waitForURL(url => url.searchParams.get('session') === completed.sessionId);
+  result.connectedLesson = { originalSessionKept: true, earlierArchive: true, restoredRevision: 1, newerRevision: 2,
+    retainedCopies: rejected.length, initialDocument: true, requestId: document.headers()['x-request-id'] };
+  record('An earlier connected check restored its original server session after an interrupted batch. Retry kept a newer answer, and completed history kept its verified link.');
 }
 
 try {
@@ -547,6 +676,7 @@ try {
 
   await recoverSavedBuild({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated });
   await recoverCompletedLesson({ uid, workspaceId, sourceWorkspaceId, foreignWorkspaceId, stranger, isolated });
+  await recoverConnectedLesson({ uid, workspaceId, sourceWorkspaceId, stranger, isolated });
 
   await realm.f.db.workspaceMembership.update({ where: { uid_workspaceId: { uid, workspaceId } }, data: { role: 'MEMBER' } });
   assert.equal((await api(first, statusPath, uid)).status, 404);

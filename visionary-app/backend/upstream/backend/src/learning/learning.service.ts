@@ -151,14 +151,16 @@ export class LearningService {
     const authoredExample = authoredExampleOf(data.authoredExample);
     const pin = this.publishedPin(data);
     const imported = data.importedLesson ? this.importedSnapshot(data).unit : null;
+    const attached = data.attachedDeviceLesson ? this.attachedSnapshot(data).unit : null;
     const historical = imported?.stage === 'completed';
+    const title = pin?.title ?? imported?.title ?? attached?.title;
     if (data.status === 'completed' && !historical) throw new ServiceUnavailableException('Your completed lesson could not be confirmed.');
     return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: historical ? 'completed' : data.status,
       concept: { conceptId: data.concept.conceptId, provider: data.concept.provider, sourceId: data.concept.sourceId,
         sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion },
       ...(authoredExample && this.fixtureMode ? { authoredExample } : {}),
-      ...(imported && { title: imported.title }),
-      ...(pin && { title: pin.title, publishedTopic: pin }),
+      ...(title && { title }),
+      ...(pin && { publishedTopic: pin }),
       ...(this.archivedExample(data) ? { archivedExample: true } : {}),
       phase: loop.phase, revision: loop.revision, failedChecks: loop.failedChecks, maxFailedChecks: loop.maxFailedChecks,
       previousStrategy: loop.previousStrategy, checkPassed: loop.phase === 'check_passed', reviewSuggested: loop.phase === 'review_suggested',
@@ -331,8 +333,20 @@ export class LearningService {
   }
 
   private importedSnapshot(data: any) {
+    return this.deviceLessonSnapshot(data.importedLesson);
+  }
+
+  private attachedSnapshot(data: any) {
+    const copy = this.deviceLessonSnapshot(data.attachedDeviceLesson);
+    if (copy.unit.connected?.sessionId !== data.sessionId || copy.unit.stage === 'completed') {
+      throw new ServiceUnavailableException('Your attached lesson could not be confirmed.');
+    }
+    return copy;
+  }
+
+  private deviceLessonSnapshot(snapshot: unknown) {
     try {
-      const { fingerprint, unit } = data.importedLesson;
+      const { fingerprint, unit } = snapshot as { fingerprint?: string; unit?: unknown };
       const record = migrationUnit(unit);
       if (fingerprint !== migrationDigest(record)) throw Error();
       return { fingerprint: fingerprint as string, unit: record };
@@ -341,17 +355,71 @@ export class LearningService {
     }
   }
 
+  private confirmDeviceLessonOrigin(uid: string, workspaceId: string, unit: LegacyLearningUnit, data: any, position: unknown) {
+    const link = unit.connected!;
+    const lesson = this.resumeView(data, uid, workspaceId, link.sessionId, position);
+    const { concept, revision } = lesson.session;
+    const source = unit.source!;
+    if (lesson.imported || concept.conceptId !== unit.conceptId || concept.provider !== source.provider ||
+        concept.sourceId !== source.sourceId || concept.sourceVersion !== source.version || concept.criteriaVersion !== source.version ||
+        link.teachingRevision > revision) {
+      throw new ConflictException('The earlier lesson does not match this saved source. The device copy was kept.');
+    }
+    return lesson;
+  }
+
+  private attachedDevicePosition(lesson: ReturnType<LearningService['resumeView']>, unit: LegacyLearningUnit, updatedAt: string): SavedLearningPosition {
+    const { session, question } = lesson;
+    const step = unit.stage as SavedLearningPosition['step'];
+    const compatible = step === resumeStepFor(session.phase) || session.phase === 'check_passed' && step === 'build';
+    if (lesson.resume || session.status !== 'active' || unit.connected!.teachingRevision !== session.revision || !compatible) {
+      throw new ConflictException('The saved place changed. The earlier device copy was kept.');
+    }
+    const expected = unit.question;
+    if (step === 'check' ? !question || !expected || expected.id !== question.checkId || expected.prompt !== question.prompt ||
+        JSON.stringify(expected.options) !== JSON.stringify(question.options)
+      : unit.selection !== undefined && step !== 'practice') {
+      throw new ConflictException('The saved question changed. The earlier choice was kept on its device.');
+    }
+    return { version: 1, revision: 1, teachingRevision: session.revision, step, updatedAt,
+      position: { anchor: 'lesson-view', offset: 0 },
+      ...(unit.representation && { representation: unit.representation }),
+      ...(step === 'check' && expected && unit.selection !== undefined && { answerDraft: { checkId: expected.id, selection: unit.selection } }) };
+  }
+
   async importDeviceLessons(uid: string, workspaceId: string, entries: { id: string; unit: LegacyLearningUnit }[]) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
       const refs = entries.map(entry => sessions.doc(entry.id));
+      const originals = entries.flatMap(({ unit }) => {
+        if (!unit.connected) return [];
+        const ref = sessions.doc(unit.connected.sessionId);
+        return [ref, ref.collection('resume').doc('current')];
+      });
+      const reads = [...new Map([...refs, ...originals].map(ref => [ref.path, ref])).values()];
       await db.runTransaction(async tx => {
-        const snapshots = await tx.getAll(...refs);
+        const snapshots = new Map((await tx.getAll(...reads)).map(row => [row.ref.path, row]));
         for (const [index, { id, unit }] of entries.entries()) {
-          const existing = snapshots[index].data();
+          const snapshot = snapshots.get(refs[index].path)!;
+          const existing = snapshot.data();
           const fingerprint = migrationDigest(unit);
           const historical = unit.stage === 'completed';
+          if (unit.connected) {
+            const ref = sessions.doc(unit.connected.sessionId);
+            const resumeRef = ref.collection('resume').doc('current');
+            const original = this.confirmDeviceLessonOrigin(uid, workspaceId, unit,
+              snapshots.get(ref.path)?.data(), snapshots.get(resumeRef.path)?.data());
+            if (!historical) {
+              if (id !== ref.id) throw changed();
+              if (original.attachment?.fingerprint === fingerprint && original.resume) continue;
+              const at = snapshot.readTime.toDate().toISOString();
+              const position = this.attachedDevicePosition(original, unit, at);
+              tx.create(resumeRef, position);
+              tx.update(ref, { updatedAt: at, attachedDeviceLesson: { fingerprint, unit } });
+              continue;
+            }
+          }
           if (existing) {
             if (existing.uid !== uid || existing.workspaceId !== workspaceId || existing.sessionId !== id ||
                 !existing.importedLesson || this.importedSnapshot(existing).fingerprint !== fingerprint) {
@@ -361,7 +429,7 @@ export class LearningService {
             continue;
           }
           const pins = { uid, workspaceId, conceptId: 'device-transfer:' + id, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed' };
-          const at = historical ? unit.updatedAt : snapshots[index].readTime.toDate().toISOString();
+          const at = historical ? unit.updatedAt : snapshot.readTime.toDate().toISOString();
           const loop = startTeachingLoop(pins, id, 3);
           const step = unit.stage === 'completed' ? 'review' : unit.stage;
           const resume: SavedLearningPosition = {
@@ -395,7 +463,7 @@ export class LearningService {
       for (const [index, entry] of entries.entries()) {
         const data = snapshots[index * 2].data(), position = snapshots[index * 2 + 1].data();
         const restored = this.resumeView(data, uid, workspaceId, entry.id, position);
-        if (!restored.resume || restored.imported?.fingerprint !== entry.fingerprint) {
+        if (!restored.resume || (restored.imported ?? restored.attachment)?.fingerprint !== entry.fingerprint) {
           throw new ServiceUnavailableException('Your imported lesson could not be read back.');
         }
       }
@@ -432,6 +500,7 @@ export class LearningService {
     const saved = stored as SavedLearningPosition | undefined;
     const check = data.check;
     const imported = data.importedLesson ? this.importedSnapshot(data) : null;
+    const attachment = data.attachedDeviceLesson ? this.attachedSnapshot(data) : null;
     const question = session.status === 'active' && session.phase === 'check' && referenceText(check?.checkId, 256) &&
       referenceText(check.prompt, 512) && Array.isArray(check.options) && check.options.length === check.optionCount &&
       check.options.length >= 2 && check.options.length <= 8 && check.options.every(option => referenceText(option, 256))
@@ -464,7 +533,14 @@ export class LearningService {
         locale: imported.unit.locale, practiceRound: imported.unit.practiceRound, savedAt: imported.unit.updatedAt,
         ...(imported.unit.explanation ? { explanation: imported.unit.explanation } : {}),
         ...(imported.unit.source ? { source: imported.unit.source } : {}),
-        ...(imported.unit.earlierAttempts ? { earlierAttempts: imported.unit.earlierAttempts } : {}) } } : {}),
+        ...(imported.unit.earlierAttempts ? { earlierAttempts: imported.unit.earlierAttempts } : {}),
+        ...(imported.unit.connected ? { originalSessionId: imported.unit.connected.sessionId } : {}) } } : {}),
+      ...(attachment ? { attachment: { fingerprint: attachment.fingerprint, title: attachment.unit.title,
+        locale: attachment.unit.locale, savedAt: attachment.unit.updatedAt,
+        ...(attachment.unit.explanation && { explanation: attachment.unit.explanation }),
+        ...(attachment.unit.stage === 'practice' && attachment.unit.question &&
+          { practiceDraft: { question: attachment.unit.question, ...(attachment.unit.selection !== undefined &&
+            { selection: attachment.unit.selection }) } }) } } : {}),
       ...(session.status === 'active' && practice ? { practice } : {}),
       ...(reviewDueAt && { practiceReview: { dueAt: reviewDueAt, due: Date.parse(reviewDueAt) <= Date.now() } }),
       ...(evidence && { practiceEvidence: evidence }) };
@@ -507,6 +583,7 @@ export class LearningService {
               ...(data.reviewedPractice && { practiceResults: data.practiceResults }),
               ...(reviews && { practiceReviews: reviews.docs.map(review => ({ id: review.id, ...review.data() })) }),
               ...(data.importedLesson && { importedLesson: this.importedSnapshot(data).unit }),
+              ...(data.attachedDeviceLesson && { attachedLesson: this.attachedSnapshot(data).unit }),
             };
             bytes += Buffer.byteLength(JSON.stringify(item), 'utf8') + (result.length ? 1 : 0);
             if (bytes > byteLimit) return null;
@@ -851,7 +928,7 @@ export class LearningService {
         this.scope(data, command);
         const { authoredExample } = current.session;
         const view = command.representation;
-        if ((!authoredExample && !current.imported && (view || command.position.representationOpen !== undefined)) ||
+        if ((!authoredExample && !current.imported && !current.attachment && (view || command.position.representationOpen !== undefined)) ||
             (current.imported && command.practice) ||
             (authoredExample === 'cube' && view?.point !== undefined) ||
             (authoredExample === 'fractions' && view &&
@@ -880,7 +957,8 @@ export class LearningService {
         const representation = command.representation ?? current.resume?.representation;
         const representationOpen = command.position.representationOpen ?? current.resume?.position.representationOpen;
         const disclosure = command.position.disclosure === undefined ? current.resume?.position.disclosure : command.position.disclosure;
-        if (disclosure === 'source-reading' && !material || disclosure === 'saved-model' && (!current.imported || !representation)) {
+        if (disclosure === 'source-reading' && !material ||
+            disclosure === 'saved-model' && (!(current.imported || current.attachment) || !representation)) {
           throw new BadRequestException('That reading panel is unavailable in this lesson.');
         }
         const bank = practiceBank(authoredExample, current.session.phase, material?.study);

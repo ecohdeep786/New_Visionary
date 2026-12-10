@@ -207,7 +207,12 @@ function CompletedDeviceLesson({ data, locale }) {
         </li>}
       </ul>
     </section>}
-    <ProductAction className="mt-4" to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>
+    <div className="mt-4 flex flex-wrap gap-2">
+      <ProductAction to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>
+      {imported.originalSessionId && <ProductAction to={`/dashboard/learn?session=${imported.originalSessionId}`}>
+        {t('Open linked lesson')}
+      </ProductAction>}
+    </div>
   </ProductPanel>;
 }
 
@@ -404,7 +409,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
   if (data.session.status === 'completed') return <CompletedDeviceLesson data={data} locale={locale} />;
 
-  const { session, question, lastAssessment, imported } = data;
+  const { session, question, lastAssessment, imported, attachment } = data;
+  const earlier = imported ?? attachment;
+  const earlierPractice = attachment?.practiceDraft;
   const stale = state !== 'ready';
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
@@ -643,10 +650,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     <div data-lesson-anchor="lesson-heading" className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
-        {imported && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, 'Imported lesson draft')}</p>}
+        {earlier && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, imported ? 'Imported lesson draft' : 'Restored lesson draft')}</p>}
         {published && <p className="v-muted mb-1 break-words text-sm" lang={published.locale}>{published.trail.join(' › ')}</p>}
-        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={published?.locale ?? imported?.locale}>
-          {published?.title ?? imported?.title ?? example?.title ?? conceptLabel(session.concept)}
+        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={published?.locale ?? earlier?.locale}>
+          {published?.title ?? earlier?.title ?? example?.title ?? conceptLabel(session.concept)}
         </h2>
         {!(published?.study && practice?.question === null) && <p className="v-muted mt-2" role="status">{imported && !closed
           ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
@@ -698,9 +705,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         runtime={practiceRuntime} notice={hintFailure === practice.round}
         sourceLocale={published?.locale}
         disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
-        : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
+        : view.id === 'practice' && earlierPractice ? <div className="mt-3" lang={attachment.locale}>
+          <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Earlier practice draft')}</p>
+          <p className="mt-2 break-words">{earlierPractice.question.prompt}</p>
+          {earlierPractice.selection !== undefined && <p className="v-muted mt-1 break-words">
+            {earlierPractice.question.options[earlierPractice.selection]}
+          </p>}
+        </div> : view.id === 'explain' && earlier?.explanation ? <div className="mt-3">
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
-          <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
+          <p className="mt-2 whitespace-pre-wrap break-words" lang={earlier.locale}>{earlier.explanation}</p>
         </div> : view.id === 'explain' && published ? <div className="mt-3 space-y-4">
           <div data-lesson-anchor="lesson-tutor">
             <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />
@@ -719,7 +732,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
                 : view.description)}</p>}
       {lastAssessment?.feedback && ['explain', 'practice', 'review'].includes(view.id) &&
         <p className="v-muted mt-3 break-words" lang={published.locale}>{lastAssessment.feedback}</p>}
-      {imported && data.resume?.representation && <details data-lesson-anchor="lesson-model" open={disclosure === 'saved-model'}
+      {earlier && data.resume?.representation && <details data-lesson-anchor="lesson-model" open={disclosure === 'saved-model'}
           onToggle={event => toggleReadingPanel(event, 'saved-model')} className="mt-4">
         <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">

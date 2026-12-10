@@ -476,9 +476,13 @@ export class LocalMigrationService {
     if (classroom) this.requireClasswork(classworkEligible);
     if (kind === 'reviewDrafts' || kind === 'preparationDrafts') this.requireTeachingDrafts(role);
     const owner = { uid, workspaceId: targetWorkspaceId };
-    const entries = records.map(record => ({ sourceId: record.id,
-      id: kind === 'reviewDrafts' ? record.id : migrationObjectId(uid, sourceWorkspaceId, record.id, kind),
-      fingerprint: migrationDigest(record) }));
+    const entries = records.map((record, index) => {
+      const lesson = request.kind === 'learningUnits' ? request.units[index] : undefined;
+      const attachedId = lesson?.stage !== 'completed' ? lesson?.connected?.sessionId : undefined;
+      return { sourceId: record.id,
+        id: attachedId ?? (kind === 'reviewDrafts' ? record.id : migrationObjectId(uid, sourceWorkspaceId, record.id, kind)),
+        fingerprint: migrationDigest(record) };
+    });
     if (kind === 'projectDrafts' && (!projectEligible || !this.projects.available())) throw new NotFoundException('Project draft transfer is unavailable.');
     if (kind === 'guideConversations' && !this.guideAvailable) throw new NotFoundException('Conversation transfer is unavailable.');
     const admission = await this.transaction(uid, async tx => {
