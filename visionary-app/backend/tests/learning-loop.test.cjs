@@ -700,7 +700,8 @@ test('saved adaptive order preserves grading, hint visibility and the due review
   const savedDeferrals = new Set();
   const enabled = new ContinuityQueryService({ currentScope: async () => 'personal' },
     { latestResume: async () => ({ active: null, due: { ...due, session: { ...due.session, concept: { conceptId: 'topic:rational' } } } }) },
-    undefined, { get: name => name === 'DATA_PLAN_DEFERRALS_ENABLED' ? 'true' : undefined },
+    { progress: async () => ({ progress: null }) },
+    { get: name => ['DATA_PLAN_DEFERRALS_ENABLED', 'DATA_PERSONAL_CURRICULUM_ENABLED'].includes(name) ? 'true' : undefined },
     undefined, undefined, undefined, undefined, undefined, undefined, { read: async () => savedDeferrals });
   const home = () => enabled.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false });
   const reminder = (await home()).next.reminder;
