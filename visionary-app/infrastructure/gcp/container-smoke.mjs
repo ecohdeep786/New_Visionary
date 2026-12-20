@@ -39,7 +39,11 @@ try {
     a.equal(login.status,200);
     const loginHtml=await login.text();
     a.match(loginHtml,/<h1[^>]*>Sign in to Visionary</);
-    a.ok(loginHtml.includes('/fonts/GoogleSansFlex-Regular.woff2'));
+    const fontPath='/fonts/GoogleSansFlex-Regular.woff2';
+    a.ok(loginHtml.includes(fontPath));
+    const font=await fetcher(production.origin+fontPath);
+    a.equal(font.status,200);
+    a.equal(Buffer.from(await font.arrayBuffer()).toString('ascii',0,4),'wOF2');
     const scriptPath=loginHtml.match(/<script type="module" crossorigin src="(\\/assets\\/[\\w.-]+\\.js)"/)?.[1];
     a.ok(scriptPath);
     const asset=await fetcher(production.origin+scriptPath,{headers:{'Accept-Encoding':'br'}});

@@ -145,7 +145,9 @@ test('the hosted Prisma history upgrades every role and retains existing curricu
     title: 'Fixture lesson', currentStep: 'check', revision: 3 } });
   const draft = await db.activityDraft.create({ data: { activityId, uid, workspaceId, kind: 'answer',
     content: { answer: 'My saved answer' }, contentDigest: 'd'.repeat(64), revision: 3 } });
-  const settings = await db.accountPreference.create({ data: { uid, lastWorkspaceId: workspaceId, revision: 7 } });
+  // Seed only the columns present at this historical staging revision.
+  const [settings] = await db.$queryRaw`INSERT INTO account_preferences (uid, "lastWorkspaceId", revision)
+    VALUES (${uid}, ${workspaceId}, 7) RETURNING "lastWorkspaceId", revision`;
   const publishedSource = await db.curriculumSource.create({ data: source('retained-source') });
   const receipts = () => db.$queryRaw`SELECT migration_name AS name, checksum, id, finished_at
     FROM "_prisma_migrations" ORDER BY migration_name`;
@@ -168,6 +170,9 @@ test('the hosted Prisma history upgrades every role and retains existing curricu
   assert.deepEqual({ lastWorkspaceId: actual.lastWorkspaceId, revision: actual.revision }, {
     lastWorkspaceId: settings.lastWorkspaceId, revision: settings.revision,
   });
+  assert.equal(actual.theme, 'system');
+  assert.equal(actual.reducedMotion, false);
+  assert.equal(actual.largerText, false);
   assert.equal(await db.workspaceMembership.count({ where: { uid, workspaceId, role: 'OWNER' } }), 1);
 
   for (const table of ['classrooms', 'guardian_links', 'career_goals', 'organization_cohorts', 'organization_notification_reads']) {
