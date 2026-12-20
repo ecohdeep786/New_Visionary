@@ -18,6 +18,8 @@ run([cli, 'validate'], backend);
 run([cli, 'generate'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.workspace.json'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.data.json'], backend);
+// SQL contracts import production readiness and the runtime services on clean checkouts.
+run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.product.json'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.invitations.json'], backend);
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-content/content.test.mjs')]);
 run([join(root, 'scripts/ingestion-check.mjs')]);

@@ -1312,6 +1312,22 @@
           "afterSha256": "38440e4fbb5c700c5a011c145fdd3ede81e6593fab4fb8a3f1bbadada980e89f"
         }
       ]
+    },
+    {
+      "id": "2026-12-20-domain-schema-replay",
+      "date": "2026-12-20",
+      "decision": "Match the Prisma domain model to the canonical PostgreSQL migrations through version 91. Keep the migration history and stored data intact.",
+      "reason": "Model retained tables and preference columns, include published studies in the domain check and preserve the original foreign key actions, names and generated mentoring revision.",
+      "diff": "integration/upstream-patches/2026-12-20-domain-schema-replay.patch",
+      "diffSha256": "efb275b04742af5b4898fefbb916f6dc691e9b4390ac1daec4ef6aaa44a54f0a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "38440e4fbb5c700c5a011c145fdd3ede81e6593fab4fb8a3f1bbadada980e89f",
+          "afterSha256": "6f3375cbd0c73a0cd0db787e947429d9d4865bdcc26376f2376efcb12259802d"
+        }
+      ]
     }
   ]
 }
