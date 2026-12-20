@@ -119,7 +119,8 @@ test("KAN-210 shell law: the connected production composition keeps the full she
   assert.doesNotMatch(unavailable, /remain on this device/, "the connected panel never claims device-local records");
   assert.match(connected, /<DashboardTopbar userName=\{userName\}/, "the connected shell keeps the topbar");
   assert.match(connected, /<DashboardSidebar expanded=\{sidebarExpanded\}/, "the connected shell keeps the rail");
-  assert.match(connected, /workspace-bottom-nav fixed/, "the connected shell keeps the phone bar");
+  assert.match(connected, /workspace-bottom-nav z-30 flex shrink-0/, "the connected phone bar reserves its own space");
+  assert.doesNotMatch(connected, /workspace-bottom-nav fixed/, "the dock cannot cover scrollable content");
   assert.match(connected, /presentNavigation\(role, tier/, "connected navigation presents the server profile's tier");
 });
 

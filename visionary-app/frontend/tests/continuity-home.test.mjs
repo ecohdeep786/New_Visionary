@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { continuityClient } from '../src/services/continuityClient.js';
+import { continuityClient, homeReviewLinks } from '../src/services/continuityClient.js';
 
 const accountId = 'case-account';
 const workspaceId = 'case-workspace';
@@ -15,6 +15,16 @@ const review = { ...work, kind: 'CLASSROOM_REVIEW', step: 'review',
   route: visit + new URLSearchParams({ tab: 'review', assignment: assignmentId, submission: activityId, step: 'review' }) };
 const next = (identity, action, extra = {}) => continuityClient({ accountId, workspaceId, identity },
   () => accountId, async () => ({ version: 1, uid: accountId, workspaceId, stale: false, next: action, secondary: [], ...extra })).next();
+
+test('Teacher Home groups repeated submissions into the matching review queue while keeping other links direct', () => {
+  const another = { ...review, assignmentId: activityId, route: '/other' };
+  const result = homeReviewLinks([review, another, { ...review, route: '/second' }, work]);
+  assert.equal(result.length, 2);
+  assert.equal(result[0].route, visit + 'tab=review&filterAssignment=' + assignmentId);
+  assert.equal(result[0].grouped, true);
+  assert.equal(result[1].route, '/other');
+  assert.equal(homeReviewLinks([review])[0].route, review.route);
+});
 
 test('Home restores the saved learner step and requires an eligible classroom route', async () => {
   const home = await next('student', { ...work, targetWorkspaceId: 'previous-workspace' });
@@ -62,6 +72,7 @@ test('Home preserves the workspace on a private continuation and rejects a forei
     const action = { ...record, title: 'Saved activity', activityId, updatedAt, targetWorkspaceId };
     const restored = await next(identity, action);
     assert.equal(restored.targetWorkspaceId, targetWorkspaceId);
+    assert.equal(restored.activityId, activityId, record.kind + ' retains its verified activity identity');
     assert.equal(restored.route, record.route);
     await assert.rejects(next(identity, { ...action, targetWorkspaceId: workspaceId }), { status: 503 });
     await assert.rejects(next(identity, { ...action, route: record.route + '&unexpected=1' }), { status: 503 });

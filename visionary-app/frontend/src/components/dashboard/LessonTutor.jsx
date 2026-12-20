@@ -10,8 +10,8 @@ function TutorSteps({ track, run, tutor, disabled, t }) {
   const change = patch => tutor.change({ kind: 'position', track, cursor: { ...edited, ...patch } });
   const move = step => change({ step, camera: null, hotspot: null });
   return <div className="space-y-3">
-    <p className="v-muted text-sm">{t('Step {number} of {total}', { number: edited.step + 1, total: sequence.steps.length })}</p>
-    <h4 className="break-words font-medium" lang={sequence.locale}>{title}</h4>
+    <p className="v-muted text-sm tabular-nums">{t('Step {number} of {total}', { number: edited.step + 1, total: sequence.steps.length })}</p>
+    <h3 className="break-words font-medium" lang={sequence.locale}>{title}</h3>
     <p className="whitespace-pre-wrap break-words leading-relaxed" lang={sequence.locale}>{text}</p>
     {scene && <div className="space-y-3">
       <div role="group" aria-label={t('Choose a representation')} className="flex flex-wrap gap-2">
@@ -24,10 +24,10 @@ function TutorSteps({ track, run, tutor, disabled, t }) {
     </div>}
     {sequence.steps.length > 1 && <div className="flex flex-wrap gap-2">
       <ProductAction variant="quiet" disabled={disabled || edited.step === 0} onClick={() => move(edited.step - 1)}>
-        <ArrowLeft size={16} aria-hidden="true" />{t('Previous step')}
+        <ArrowLeft size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('Previous step')}
       </ProductAction>
       <ProductAction disabled={disabled || edited.step + 1 === sequence.steps.length} onClick={() => move(edited.step + 1)}>
-        {t('Next step')}<ArrowRight size={16} aria-hidden="true" />
+        {t('Next step')}<ArrowRight size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
       </ProductAction>
     </div>}
   </div>;
@@ -38,7 +38,7 @@ export function TutorSaveNotice({ tutor, disabled, t }) {
     <p>{t(tutor.status === 'conflict' ? 'The tutor view changed on another device.' : 'The tutor save could not be confirmed.')}</p>
     <div className="mt-2 flex flex-wrap gap-2">
       {tutor.status === 'retry' && <ProductAction disabled={disabled} onClick={() => tutor.save()}>
-        <RotateCcw size={15} aria-hidden="true" />{t('Retry save')}
+        <RotateCcw size={15} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('Retry save')}
       </ProductAction>}
       <ProductAction disabled={disabled} onClick={tutor.reload}>{t('Load saved tutor view')}</ProductAction>
     </div>
@@ -61,26 +61,26 @@ export function LiveLessonTutor({ tutor, disabled, t }) {
     onClick={() => tutor.save({ kind: 'start' })}>
     {t(run?.status === 'failed' ? 'Retry live explanation' : 'Start live explanation')}
   </ProductAction>;
-  return tutor.runtime ? <p className="v-muted" role="status">{t('Live explanations are unavailable until the teaching runtime is connected.')}</p> : null;
+  return tutor.runtime ? <p className="v-study-fallback" role="status">{t('Live explanations are not available right now.')}</p> : null;
 }
 
 export function LessonDoubt({ tutor, disabled, heading, t }) {
   const { question, run } = tutor.state.doubt;
   const answer = tutor.action?.kind === 'draft' ? tutor.action.question : question;
   const running = tutorPending(run);
-  return <section aria-labelledby="lesson-doubt-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
+  return <section aria-labelledby="lesson-doubt-title" className="v-lesson-reading-pane mt-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 id="lesson-doubt-title" ref={heading} tabIndex={-1} className="text-lg font-medium">{t('Ask a doubt')}</h3>
+        <h2 id="lesson-doubt-title" ref={heading} tabIndex={-1} className="v-study-stage-title">{t('Ask a doubt')}</h2>
         <p className="v-muted mt-1">{t('Your lesson is paused at your saved place.')}</p>
       </div>
       <ProductAction disabled={disabled || tutor.locked || tutor.dirty} onClick={() => tutor.save({ kind: 'return' })}>
-        <ArrowLeft size={16} aria-hidden="true" />{t('Return to lesson')}
+        <ArrowLeft size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('Return to lesson')}
       </ProductAction>
     </div>
     <label htmlFor="lesson-doubt-question" className="mt-4 block font-medium">{t('Your question')}</label>
     <textarea id="lesson-doubt-question" rows={3} maxLength={2000} value={answer}
-      className="mt-2 w-full rounded-xl border border-[var(--v-line)] bg-[var(--v-surface)] px-3 py-2"
+      className="mt-2 w-full min-w-0 resize-y rounded-xl border border-[var(--v-line)] bg-[var(--v-surface)] px-3 py-2 leading-relaxed"
       readOnly={disabled || tutor.locked || running}
       aria-invalid={tutor.overLimit || undefined}
       aria-describedby={tutor.overLimit ? 'lesson-doubt-length' : undefined}

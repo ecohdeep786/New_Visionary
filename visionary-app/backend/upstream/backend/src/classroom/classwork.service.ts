@@ -7,7 +7,7 @@ import { classroomConflict, classroomRevisionConflict, classroomUnavailable, sto
   type releaseReview, type WrittenResponsePosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
-import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, scopedAssignment,
+import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, currentWorkMark, scopedAssignment,
   scopedSubmission, type SubmissionRow } from './classroom-scope';
 
 type DraftRow = { revision: number; answer: string; step: ClassroomStep;
@@ -137,8 +137,9 @@ export class ClassworkService {
       if (beforeVersion !== null && (actor.role !== 'learner' || beforeVersion > submission.assignment_version)) throw classroomUnavailable();
       const current = await assignmentById(tx, submission.assignment_id);
       const assignment = await versionWithCurriculum(tx, submission.assignment_id, submission.assignment_version);
-      const [learner] = await tx.$queryRaw<{ learner_name: string }[]>`SELECT learner_name FROM classroom_enrollments
-        WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${submission.learner_uid} AND revoked_at IS NULL`;
+      const [learner] = await tx.$queryRaw<{ learner_name: string; learner_photo: string }[]>`
+        SELECT learner_name,learner_photo FROM classroom_enrollments
+        WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${submission.learner_uid} AND status='active' AND revoked_at IS NULL`;
       if (!learner) throw classroomUnavailable();
       const history = await tx.$queryRaw<HistoryRow[]>`
         SELECT r.revision_no,r.assignment_version,r.answer,r.responses,r.submitted_at,v.decision,v.feedback,v.points,v.released_at,
@@ -158,8 +159,11 @@ export class ClassworkService {
       return {
         ...classEnvelope(actor), classroom: classView(actor, classroom), assignment,
         currentAssignmentVersion: current.current_version,
+        ...await currentWorkMark(tx, actor, submission.assignment_id),
+        ...(actor.role === 'teacher' && { commentBankAvailable: true }),
         submission: { submissionId: id, state: submission.state, revision: submission.current_revision },
         learnerName: actor.role === 'teacher' ? learner.learner_name : null,
+        learnerPhoto: actor.role === 'teacher' ? learner.learner_photo : null,
         draft: draft ? { revision: draft.revision, answer: draft.answer, step: draft.step,
           editorPosition: responsePosition ? null : position, updatedAt: draft.updated_at.toISOString(),
           ...(responses && { responses }), ...(responsePosition && { responsePosition }) } : null,
@@ -258,7 +262,7 @@ export class ClassworkService {
           VALUES (${id}::uuid,${revision},${submission.assignment_id}::uuid,${submission.assignment_version},
             ${version.checks.length > 0 ? '' : draft.answer},${JSON.stringify(responses)}::jsonb)`;
         await tx.$executeRaw`UPDATE submissions SET current_revision=${revision},state='submitted' WHERE id=${id}::uuid`;
-        if (this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') {
+        if (classroom.submission_alerts && this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') {
           await recordClassroomNotification(tx, { uid: classroom.teacher_uid, workspaceId: classroom.workspace_id },
             id, revision, 'classwork_submitted');
         }

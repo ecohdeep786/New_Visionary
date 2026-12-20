@@ -1,0 +1,458 @@
+/* The book and the contents share the workspace width, even in split windows. */
+#main .personal-curriculum {
+  container: curriculum / inline-size;
+  --outline-seam: color-mix(in srgb, var(--v-text) 12%, transparent);
+  --outline-tint: color-mix(in srgb, var(--v-text) 5%, transparent);
+  & .pc-layout { gap: 1.375rem; min-width: 0; }
+  & .pc-layout > *, & .pc-pane, & .pc-header, & .pc-chapter-list, & .pc-chapter-nav { min-width: 0; }
+  & .pc-trail { margin: 0 0 1rem; font-size: .9375rem; }
+  & .pc-trail .pc-crumb:last-child { display: none; }
+  & .pc-header:not(.pc-header-root) {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(4.75rem, 24%) minmax(0,1fr);
+    gap: clamp(1rem,3cqi,1.5rem);
+    margin: 0;
+  }
+  & .pc-header:not(.pc-header-root) .course-plate {
+    width: 100%;
+    aspect-ratio: .84;
+    align-self: center;
+  }
+  & .pc-header > div:not(.outline-search) { display: grid; align-content: start; gap: .5rem; min-width: 0; }
+  & .pc-header :is(h1,h2,p), & .pc-continue-copy p, & .contents-toolbar h2 { margin: 0; }
+  & .pc-header h1 {
+    font-size: clamp(1.625rem,4.25cqi,2.375rem) !important;
+    line-height: 1.13 !important;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  & .pc-header .pc-context, & .pc-continue .pc-context {
+    color: var(--v-muted);
+    font-size: .9375rem;
+    line-height: 1.45;
+    font-weight: 400;
+  }
+  & .pc-header :is(h1,h2):is(:lang(hi),:lang(bn)) { letter-spacing: normal; line-height: 1.36 !important; }
+  & .pc-header.pc-header-root, & .contents-toolbar {
+    display: flex;
+    gap: .75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-width: 0;
+    margin: 0;
+  }
+  & .pc-header.pc-header-root { margin-block: .25rem .25rem; }
+  & .pc-layout .pc-pane > .pc-level:not(:first-child) { margin-top: 1.625rem; }
+  & .pc-layout[data-kind=root] .pc-pane > .pc-level { margin-top: 0; }
+  & .pc-layout .pc-pane > .pc-header-root { margin-top: 0; }
+  & .pc-continue:has(.course-plate) {
+    display: grid;
+    grid-template-columns: clamp(5.5rem,15cqi,10.5rem) minmax(0,1fr) auto;
+    align-items: center;
+    gap: clamp(1rem,3cqi,1.75rem);
+    padding: clamp(1rem,2.5cqi,1.75rem) !important;
+    background: var(--outline-tint) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 1.375rem;
+    margin: 0 0 .375rem;
+  }
+  & .pc-continue .course-plate { align-self: center; aspect-ratio: 1.3; }
+  & .pc-continue .pc-continue-copy { display: grid; gap: .5rem; min-width: 0; }
+  & .pc-continue .pc-continue-title { font-size: clamp(1.25rem,2.8cqi,1.75rem) !important; line-height: 1.2; }
+  & .pc-continue .pc-eyebrow { color: var(--v-muted); font-size: .875rem; }
+  & .pc-continue .v-product-action { min-height: 2.875rem; }
+  & .pc-header.pc-header-root > .outline-search, & .outline-search {
+    display: flex;
+    flex: 0 1 14rem;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding-inline: .875rem .25rem;
+    color: var(--v-muted);
+    background: var(--outline-tint);
+    border-radius: .875rem;
+  }
+  & .outline-search:focus-within {
+    outline: 2px solid var(--v-action);
+    outline-offset: 2px;
+  }
+  & .outline-search input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    color: var(--v-text);
+    font: inherit;
+    font-size: 1rem;
+  }
+  & .outline-search input::placeholder { color: var(--v-muted); opacity: 1; }
+  & .outline-search input::-webkit-search-cancel-button { appearance: none; }
+  & .outline-search :is(button,svg) { flex: none; }
+  & .outline-search button {
+    display: grid; place-items: center; background: transparent; color: var(--v-muted);
+    min-width: 2.75rem; min-height: 2.75rem; border: 0; padding: 0; border-radius: 50%;
+  }
+  & .outline-empty { margin: 0; padding: 1.5rem 0; text-align: center; color: var(--v-muted); }
+  & .pc-pane > .course-document, & .pc-source .course-book-link, & .reader-turn > a {
+    display: inline-flex;
+    align-items: center;
+    gap: .4375rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+    font-size: .9375rem;
+    color: var(--v-action-on-soft);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  & .course-document { margin-block-start: 1rem; }
+  & .pc-source { margin-top: .75rem; padding: 0; border-top: 1px solid var(--outline-seam); }
+  & .pc-source summary { min-height: 2.75rem; padding-block: .8125rem; color: var(--v-muted); font-size: .9375rem; }
+  & .pc-source:not([open]) { margin-bottom: 0; }
+  & .pc-source .course-book-link svg { flex-shrink: 0; }
+  & .pc-source dl { padding: 0; }
+  & .pc-layout > :is(.pc-chapter-nav,.pc-chapter-list) {
+    margin: 0; padding: 0; border: 0; min-width: 0; align-content: start;
+  }
+  & .pc-layout .pc-index-list {
+    display: grid;
+    gap: .875rem;
+    align-content: start;
+    min-width: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  & .pc-index-list .pc-index-citation { margin: 0; font-size: .875rem; color: var(--v-muted); }
+  & .contents-toolbar h2 { font-size: clamp(1.375rem,2.45cqi,1.625rem) !important; letter-spacing: -.025em; }
+  & .pc-layout .pc-rows[data-chapters] {
+    display: grid; margin: 0; padding: 0; gap: 0; border: none; overflow: visible; background: none;
+  }
+  & .pc-layout .pc-rows[data-chapters] li { min-width: 0; border: 0; position: relative; background: none; }
+  & .pc-layout .pc-rows[data-chapters] li + li::before {
+    display: block;
+    position: absolute;
+    inset: 0 .75rem auto 4.625rem;
+    height: 1px;
+    content: '';
+    background: var(--outline-seam);
+    pointer-events: none;
+  }
+  & .pc-layout .pc-rows[data-chapters] li > a {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    min-height: 5rem;
+    padding: 1rem .75rem;
+    border: 0;
+    border-radius: .875rem;
+    color: var(--v-text);
+    text-decoration: none;
+    background: transparent;
+    text-align: start;
+  }
+  & .pc-layout .pc-rows li > a .pc-item-copy { display: grid; gap: .25rem; }
+  & .pc-layout .pc-rows li > a .pc-item-copy strong {
+    font-size: 1.0625rem !important; font-weight: 500; line-height: 1.35 !important;
+    letter-spacing: -.012em; text-wrap: pretty;
+  }
+  & .pc-layout .pc-rows li > a .pc-row-chevron { width: 1.25rem; height: auto; color: var(--v-muted); background: none; }
+  & .pc-layout .pc-rows li > a .pc-bookmark {
+    margin: 0; color: var(--v-action-on-soft); font-size: .875rem; line-height: 1.4; display: flex; align-items: center; gap: .375rem;
+  }
+  & .pc-layout .pc-rows li > a:is([data-saved],[aria-current=page]) {
+    padding-inline: .75rem;
+    color: var(--v-action-on-soft);
+    background: color-mix(in srgb, var(--v-action) 9%, transparent);
+  }
+  & .pc-layout .pc-rows li > a[aria-current=page] strong { font-weight: 650; }
+  & .pc-layout .pc-rows li:has(> a:is([data-saved],[aria-current=page]))::before,
+  & .pc-layout .pc-rows li:has(> a:is([data-saved],[aria-current=page])) + li::before { display: none; }
+  & .pc-layout .pc-rows li > a:active { background: var(--outline-tint); }
+  & .chapter-plate {
+    display: grid; place-items: center; width: 2.875rem; height: 2.875rem; border-radius: .8125rem;
+    color: light-dark(var(--ink),color-mix(in srgb,var(--paper) 34%,white));
+    background: transparent;
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  & .chapter-plate svg { width: 1.875rem; height: 1.875rem; }
+  & .reader-turn { display: flex; justify-content: space-between; gap: .75rem; }
+  & .reader-turn a { max-width: 50%; }
+  & .reader-turn a[data-direction=next] { margin-inline-start: auto; text-align: end; }
+  & .reader-turn svg { flex-shrink: 0; }
+  & .pc-layout .pc-start {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 1.25rem; align-items: start;
+    margin-block-start: 1.75rem; padding: clamp(1.125rem,2.5cqi,1.75rem) !important;
+    background: var(--outline-tint);
+  }
+  & .pc-layout .pc-start-action { width: 100%; max-width: none; justify-items: stretch; }
+  & .pc-layout .pc-start-copy { gap: .5rem .9375rem; align-content: start; }
+  & .pc-layout .pc-start-copy p { font-size: .9375rem; line-height: 1.45; }
+  & .pc-layout .pc-place-status { text-align: center; justify-self: center; }
+  & .pc-layout .pc-start .v-product-action { min-height: 2.875rem; }
+}
+
+@container curriculum (min-width: 40rem) {
+  #main .personal-curriculum {
+    & .pc-layout:is([data-kind=outline],[data-kind=chapter]):has(> .pc-chapter-list,> .pc-chapter-nav) {
+      grid-template-columns: minmax(0, 34fr) minmax(0, 60fr);
+      align-items: start;
+      gap: clamp(2.5rem,6cqi,5rem);
+    }
+    & .pc-layout[data-kind=chapter]:has(> .pc-chapter-nav) {
+      grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr);
+    }
+    & .pc-layout > .pc-chapter-nav { display: block; }
+    & .pc-header:not(.pc-header-root) {
+      grid-template-columns: minmax(0,1fr);
+      gap: 1.5rem;
+    }
+    & .pc-header:not(.pc-header-root) .course-plate {
+      width: min(84%, 16rem);
+      margin: .625rem auto 1.25rem;
+      aspect-ratio: .86;
+    }
+    & .pc-layout[data-kind=outline] > .pc-pane:not(:has(.pc-level,details[open])) {
+      position: sticky; inset-block-start: 1.5rem;
+    }
+    & .pc-layout[data-kind=chapter] .pc-header h1 { font-size: clamp(1.75rem,3.45cqi,2.25rem) !important; }
+    & .pc-layout:not([data-kind=outline],[data-kind=chapter]) .pc-header:not(.pc-header-root) {
+      grid-template-columns: minmax(5.5rem,17%) minmax(0,1fr);
+    }
+    & .pc-layout[data-kind=chapter] .pc-chapter-nav .pc-index-list .pc-rows {
+      overflow: auto; padding-inline: .375rem .875rem; scrollbar-width:thin;
+      scroll-padding-block: .75rem;
+      max-height: max(20rem,calc(100dvh - 23rem));
+    }
+  }
+}
+@container curriculum (40rem <= width < 52rem) {
+  #main .personal-curriculum .pc-layout[data-kind=chapter]:has(> .pc-chapter-nav) {
+    grid-template-columns:minmax(0,1fr);
+    gap:var(--v-section-gap);
+    & .pc-study-tools { margin-top:var(--v-space-6); }
+    & .pc-example .demo-drawing { max-height:14rem; }
+    & .pc-chapter-nav .pc-index-list .pc-rows { max-height:none; overflow:visible; padding:0; }
+  }
+}
+@container curriculum (width < 40rem) {
+  #main .personal-curriculum {
+    & .pc-trail { margin-bottom: .625rem; }
+    & .pc-layout:is([data-kind=outline],[data-kind=chapter]) { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+    & .pc-pane > .course-document { margin-block-start: .75rem; }
+    & .pc-layout[data-kind=outline] .pc-pane { display: contents; }
+    & .pc-layout[data-kind=outline] .pc-chapter-list { grid-row: 2; }
+    & .pc-layout[data-kind=outline] .course-document { margin: 0; }
+    & .pc-layout[data-kind=outline] .pc-source { margin-top: -1rem; }
+    & .pc-header:not(.pc-header-root) .course-plate { max-width: 8rem; }
+    & .pc-layout .pc-rows[data-chapters] li > a { gap: .75rem; padding: .875rem .5rem; min-height: 4.5rem; }
+    & .pc-layout .pc-rows[data-chapters] li + li::before { inset-inline-start: 4rem; }
+    & .chapter-plate { width: 2.75rem; height: 2.75rem; }
+    & .pc-layout .pc-start { margin-top: 1.5rem; }
+    & .pc-layout .pc-start + .pc-source { margin-top: 1.5rem; }
+  }
+}
+@container curriculum (max-width: 36rem) {
+  #main .personal-curriculum {
+    & .pc-header.pc-header-root > .outline-search { flex: 1 1 100%; }
+    & .pc-header.pc-header-root { margin-bottom: 0; gap: 1rem; }
+    & .pc-continue:has(.course-plate) { grid-template-columns: 4.375rem minmax(0,1fr); padding: 1rem !important; gap: 1.125rem .875rem; }
+    & .pc-continue .course-plate { aspect-ratio: .9; }
+    & .pc-continue .pc-eyebrow, & .pc-continue .pc-context { font-size: .875rem; }
+    & .pc-continue .pc-continue-copy { gap: .375rem; }
+    & .pc-continue .v-product-action { grid-column: 1/-1; width: 100%; }
+    & .contents-toolbar { flex-wrap: nowrap; }
+    & .contents-toolbar .outline-search { flex: 0 1 12.5rem; }
+    & .outline-search input::placeholder { font-size: .9375rem; }
+    & .pc-layout .pc-index-list { gap: .5rem; }
+  }
+}
+@container curriculum (width < 20rem) {
+  #main .personal-curriculum {
+    & .contents-toolbar { display: grid; grid-template-columns: minmax(0,1fr); }
+    & .pc-header:not(.pc-header-root) { grid-template-columns: minmax(0,1fr); }
+    & .pc-header:not(.pc-header-root) .course-plate { width: min(100%,5rem); }
+    & .pc-continue:has(.course-plate) { grid-template-columns: minmax(0,1fr); }
+    & .pc-continue .course-plate { max-width: 5rem; aspect-ratio: 1; }
+  }
+}
+@media (hover:hover) {
+  #main .personal-curriculum .pc-layout .pc-rows li > a:hover { background: var(--outline-tint); color: var(--v-action-on-soft); }
+  #main .personal-curriculum :is(.course-document,.course-book-link,.reader-turn a):hover { text-decoration: underline; }
+}
+@media (forced-colors: active) {
+  #main .personal-curriculum :is(.outline-search,.chapter-plate,.pc-continue) { border: 1px solid CanvasText; }
+  #main .personal-curriculum .pc-layout .pc-rows li > a[aria-current] { outline: 2px solid Highlight; }
+}
+
+@layer product-typography {
+  #main .personal-curriculum .pc-layout .pc-header h1#pc-title {
+    font-size: clamp(1.625rem,3.6cqi,2.25rem) !important;
+    line-height: 1.16 !important;
+  }
+  #main .personal-curriculum .pc-layout .pc-header h1#pc-title:is(:lang(hi),:lang(bn)) { line-height: 1.38 !important; }
+}
+#main .personal-curriculum .chapter-plate svg.chapter-book { width: 1.5rem; height: 1.5rem; }
+#main .personal-curriculum .pc-header .pc-context { text-wrap: pretty; }
+@container curriculum (max-width: 25rem) {
+  #main .personal-curriculum {
+    & .pc-layout[data-kind=chapter] .pc-start { padding-inline: .9375rem !important; }
+    & .pc-start-action .v-product-action { padding-inline: .875rem; gap: .375rem; }
+    & .pc-layout .pc-header:not(.pc-header-root) { grid-template-columns: 27% minmax(0,1fr); gap: 1.25rem; }
+    & .pc-layout .pc-start-copy { grid-template-columns: minmax(0,1fr); }
+    & .pc-layout .pc-start-copy :is(h3,p) { grid-column: 1; }
+    & .pc-layout .pc-start-copy .pc-source-symbol { display: none; }
+    & .pc-continue .pc-context { text-wrap: pretty; }
+  }
+}
+@container curriculum (width < 16rem) {
+  #main .personal-curriculum .pc-layout .pc-header:not(.pc-header-root) { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Let the book's saved destination travel with the title, including when the
+   chapter list is filtered. The full label remains the link description. */
+#main .personal-curriculum {
+  & .pc-resume-book {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    margin-top: .875rem;
+    & > span { flex: 1 1 9rem; color: var(--v-muted); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+    & .v-product-action { min-height: 2.875rem; padding-inline: 1.5rem; }
+  }
+  & .pc-layout .pc-index-list { gap: 1.25rem; }
+  & .pc-layout :is(.pc-chapter-list,.pc-chapter-nav) .contents-toolbar { margin: 0; }
+  & .pc-layout .pc-rows[data-chapters] li > a:is([aria-current=page],[data-saved]) {
+    background: color-mix(in srgb,var(--v-action) 7%,transparent);
+  }
+  & .pc-header:not(.pc-header-root) .pc-context { line-height: 1.55; }
+  & .pc-layout[data-kind=chapter] .pc-start {
+    margin-top: 1.625rem;
+    padding: 1.375rem 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--outline-seam) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  & .pc-layout[data-kind=chapter] .pc-start-copy { grid-template-columns: minmax(0,1fr); gap: var(--v-copy-gap); }
+  & .pc-layout[data-kind=chapter] .pc-start-copy :is(p,h3) { grid-column: 1; }
+  & .pc-layout[data-kind=chapter] .pc-source-symbol { display: none; }
+}
+@container curriculum (width < 40rem) {
+  #main .personal-curriculum {
+    & .pc-header:not(.pc-header-root) { padding-block: .625rem 1rem; }
+    & .pc-layout .pc-resume-book > span {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    & .pc-resume-book { margin-top: .375rem; }
+    & .pc-layout .pc-rows[data-chapters] li > a:is([aria-current=page],[data-saved]) { padding-inline: .5rem; }
+  }
+}
+@container curriculum (min-width: 40rem) {
+  #main .personal-curriculum {
+    & .pc-layout:is([data-kind=outline],[data-kind=chapter]) .pc-header:not(.pc-header-root) { gap: 1.75rem; }
+    & .pc-layout[data-kind=chapter] .pc-header:not(.pc-header-root) {
+      grid-template-columns: clamp(4rem, 9cqi, 6.5rem) minmax(0, 1fr);
+      gap: var(--v-group-gap);
+      & .course-plate { width: 100%; margin: 0; }
+    }
+  }
+}
+
+/* Actions belong to the selected material. Keep source facts separate. */
+#main .personal-curriculum .pc-study-tools {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:var(--v-group-gap) 2rem;
+  margin-top:var(--v-section-gap);
+  & .pc-in-place { display:inline-flex; align-items:center; gap:.5rem; color:var(--v-muted); line-height:1.45; }
+  & .v-product-action { min-height:44px; white-space:normal; max-width:100%; }
+  & .v-product-action-quiet { padding-inline:0; justify-content:flex-start; }
+  & svg { flex:none; }
+}
+#main .personal-curriculum .pc-layout[data-kind=chapter]:has(.pc-study-tools) {
+  & .pc-start {
+    margin-block-start:var(--v-section-gap);
+    padding-block-start:clamp(1.75rem,4cqi,2.75rem) !important;
+    gap:var(--v-group-gap);
+  }
+  & .pc-start-action { gap:var(--v-copy-gap); justify-items:start; }
+  & .pc-place-status { margin:0; text-align:start; line-height:1.5; }
+  & .pc-start-copy p { text-wrap:pretty; }
+  & .pc-start-action .v-product-action-quiet { width:fit-content; padding-inline:0; justify-content:flex-start; }
+}
+@container curriculum (width < 40rem) {
+  #main .personal-curriculum .pc-layout[data-kind=chapter] .pc-pane .pc-header:not(.pc-header-root) {
+    grid-template-columns: clamp(3.75rem, 19cqi, 5rem) minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+}
+@container curriculum (width < 29rem) {
+  #main .personal-curriculum .pc-study-tools { gap:.5rem 1rem; justify-content:space-between; }
+  #main .personal-curriculum .pc-study-tools .pc-example { margin-bottom:.625rem; }
+  #main .personal-curriculum .pc-study-tools .primary { width:100%; }
+}
+
+#main .personal-curriculum .pc-study-tools .pc-example {
+  display:grid; flex-basis:100%; grid-template-columns:minmax(0,1fr); gap:var(--v-group-gap);
+  min-width:0; color:var(--v-text); text-decoration:none; border-radius:1rem;
+  & .example-print { aspect-ratio:auto; padding:clamp(1rem, 3cqi, 1.75rem) .625rem; overflow:hidden; border-radius:1.375rem; }
+  & .demo-drawing { display:block; width:100%; height:auto; max-height:18rem; }
+  & .pc-example-label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; }
+  & strong { flex:1 1 6rem; font-size:clamp(1.1875rem,2.5cqi,1.45rem); font-weight:600; letter-spacing:-.02em; line-height:1.35; text-wrap:pretty; }
+  & .pc-play { display:inline-flex; align-items:center; gap:.5rem; min-height:46px; padding:.625rem 1.25rem; border-radius:99rem; font-size:1rem; background:light-dark(#0068d6,#0a65cc); color:white; }
+  &:is(:hover,:focus-visible) .pc-play { background:#0056b0; }
+  &:focus-visible { outline:3px solid var(--v-action); outline-offset:5px; }
+}
+
+#main .personal-curriculum .pc-study-tools .pc-notes .pc-note-page {
+  display:grid; gap:.875rem; align-content:center;
+  min-height:9rem; padding:1.375rem 1.5rem; border-radius:1.25rem;
+  background:light-dark(#f6f6f8,#242429); color:var(--v-text);
+  & svg { color:var(--v-action); }
+  & span { max-width:32ch; font-size:1.125rem; line-height:1.4; letter-spacing:-.012em; text-wrap:pretty; }
+}
+
+@media (max-height:32rem) and (min-width:40rem) {
+  #main .personal-curriculum:has(.pc-layout[data-kind=chapter]) {
+    row-gap:.375rem;
+    & .pc-trail { margin-block:0; }
+    & .pc-pane { row-gap:.5rem; }
+  }
+  #main .personal-curriculum .pc-layout[data-kind=chapter] {
+    & .pc-pane .pc-header:not(.pc-header-root) { display:grid; grid-template-columns:4rem minmax(0,1fr); gap:1rem; align-items:center; }
+    & .pc-pane .pc-header:not(.pc-header-root) .course-plate { width:4rem; }
+    & .pc-header .pc-eyebrow { display:none; }
+    & .pc-pane .pc-header h1#pc-title { font-size:1.375rem !important; }
+    & .pc-study-tools { margin-top:.25rem; }
+    & .pc-study-tools .pc-example { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center; gap:1.5rem; }
+    & .pc-study-tools .pc-example .example-print { padding:.625rem .375rem; }
+    & .pc-example .demo-drawing { height:auto; max-height:9rem; }
+    & .pc-example .pc-example-label { align-items:flex-start; flex-direction:column; }
+    & .pc-study-tools .pc-example .pc-example-label strong { flex:0 1 auto; font-size:1rem; }
+    & .pc-example .pc-note-page { min-height:0; padding:1rem; }
+    & .pc-example.pc-notes { grid-template-columns:minmax(0,1fr); }
+  }
+}

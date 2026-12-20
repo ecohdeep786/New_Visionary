@@ -169,7 +169,9 @@ function ProductSetup({ decision, verifiedAge }) {
       ...(data.identity === 'student' ? [['Learning focus', {school:'School',higher_ed:'Higher education',competitive:'Exam preparation',professional:'Independent learning'}[data.education_stage]], ['Board', data.board], ['Class', data.grade_level], ['State', data.state], ['Course', data.degree_program], ['Exam', data.target_exam], ['Subjects', data.subjects?.join(', ')]] : []),
       ...(data.identity === 'teacher' ? [['Teaching context', {school:'School',higher_ed:'Higher education',university:'University',coaching:'Coaching',independent:'Independent teaching'}[data.teacher_category]], ['Subjects', data.teacher_subjects?.join(', ')]] : []),
       ...(data.identity === 'organization' ? [['Organization', data.org_name], ['Organization type', data.org_type]] : []), ['Goal or interest', data.career_goal]].filter(([, value]) => value);
-    return <OnboardingLayout title="Ready to start with Visionary?" subtitle="Review the details for your personal workspace." step={total} totalSteps={total} stepLabels={labels} illustration="shield" accountEmail={accountEmail}
+    return <OnboardingLayout title={data.identity === 'teacher' ? 'Review your teaching profile' : 'Ready to start with Visionary?'}
+      subtitle={data.identity === 'teacher' ? 'You can create your first class from Home.' : 'Review the details for your personal workspace.'}
+      step={total} totalSteps={total} stepLabels={labels} accountEmail={accountEmail}
       onBack={() => move(steps.at(-1).id)} onContinue={finish} canContinue={readyToFinish} {...accountActions} continueLabel="Start using Visionary">
       {alerts}
       <div className="mb-5 flex flex-wrap gap-4">{!verifiedAge && <button type="button" onClick={() => move('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button>}<button type="button" onClick={() => move('about')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>

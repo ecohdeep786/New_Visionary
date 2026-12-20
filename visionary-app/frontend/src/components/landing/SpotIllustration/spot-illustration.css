@@ -1,0 +1,110 @@
+/* Visionary spot illustrations: original content metaphors on neutral paper.
+ * Reference basis: Apple HIG Color and Accessibility — related appearance
+ * variants, legible silhouettes, and essential meaning beyond color. */
+.v-spot-illustration {
+  --spot-canvas: #f5f5f7;
+  --spot-paper-highlight: #fff;
+  --spot-paper: #fff;
+  --spot-soft: #ececf0;
+  --spot-deep: #1c1c1e;
+  --spot-deep-strong: #000;
+  --spot-ink: #1d1d1f;
+  --spot-metal: #aeaeb2;
+  --spot-metal-dark: #6e6e73;
+  --spot-metal-light: #d2d2d7;
+  --spot-violet: #6253a6;
+  --spot-violet-light: #a99cdd;
+  --spot-plum: #a14b80;
+  --spot-plum-light: #d58ab7;
+  --spot-ochre: #8a602b;
+  --spot-ochre-light: #d5aa6b;
+  --spot-green: #2f6f4f;
+  --spot-green-light: #78bd91;
+  --spot-teal: #25766d;
+  --spot-teal-light: #78c5b9;
+  --spot-amber: #a77836;
+  --spot-sky: #8c86b9;
+  --spot-trousers: #4a4a52;
+  --spot-trousers-light: #727279;
+  --spot-shadow: #1d1d1f;
+}
+.visionary-workspace[data-dark="true"] .v-spot-illustration {
+  --spot-canvas: #1c1c1e;
+  --spot-paper-highlight: #38383a;
+  --spot-paper: #242426;
+  --spot-soft: #38383a;
+  --spot-ink: #f5f5f7;
+  --spot-metal: #8e8e93;
+  --spot-metal-dark: #aeaeb2;
+  --spot-metal-light: #48484d;
+  --spot-violet: #a99cdd;
+  --spot-violet-light: #c5bceb;
+  --spot-plum: #d58ab7;
+  --spot-plum-light: #e5a8ca;
+  --spot-ochre: #d5aa6b;
+  --spot-ochre-light: #e6c28e;
+  --spot-green: #78bd91;
+  --spot-green-light: #a1d8b2;
+  --spot-teal: #78c5b9;
+  --spot-teal-light: #a0ded4;
+  --spot-amber: #d5aa6b;
+  --spot-sky: #b9b3df;
+  --spot-trousers: #8e8e93;
+  --spot-trousers-light: #aeaeb2;
+  --spot-shadow: #000;
+}
+@media (prefers-contrast: more) {
+  .v-spot-ground-shadow {display: none}
+  .v-spot-illustration {--spot-metal-light: var(--spot-metal-dark)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-spot-illustration {animation: none !important; transition: none !important}
+}
+@media (forced-colors: active) {
+  .v-spot-illustration {
+    --spot-canvas: Canvas;
+    --spot-paper-highlight: Canvas;
+    --spot-paper: Canvas;
+    --spot-soft: Canvas;
+    --spot-deep: Canvas;
+    --spot-deep-strong: Canvas;
+    --spot-ink: CanvasText;
+    --spot-metal: CanvasText;
+    --spot-metal-dark: CanvasText;
+    --spot-metal-light: CanvasText;
+    --spot-violet: CanvasText;
+    --spot-violet-light: CanvasText;
+    --spot-plum: CanvasText;
+    --spot-plum-light: CanvasText;
+    --spot-ochre: CanvasText;
+    --spot-ochre-light: CanvasText;
+    --spot-green: CanvasText;
+    --spot-green-light: CanvasText;
+    --spot-teal: CanvasText;
+    --spot-teal-light: CanvasText;
+    --spot-amber: CanvasText;
+    --spot-sky: CanvasText;
+    --spot-trousers: CanvasText;
+    --spot-trousers-light: CanvasText;
+  }
+  .v-spot-ground-shadow {display: none}
+}
+@media print {
+  .v-spot-illustration {
+    --spot-canvas: #fff;
+    --spot-paper-highlight: #fff;
+    --spot-paper: #fff;
+    --spot-soft: #f0f0f2;
+    --spot-ink: #1d1d1f;
+    --spot-violet: #554794;
+    --spot-violet-light: #8a7abb;
+    --spot-teal: #1f665f;
+    --spot-teal-light: #69a69d;
+    --spot-ochre: #76501f;
+    --spot-ochre-light: #a57c48;
+    --spot-shadow: transparent;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .v-spot-ground-shadow {display: none}
+}

@@ -112,15 +112,21 @@ test('Career directions migrate the existing Prisma history and preserve earlier
     JOIN resource_drafts d ON d.resource_id=r.id WHERE r.id=${resourceId}::uuid`;
   const before = await snapshot();
   assert.equal(before.length, 1);
-  assert.deepEqual((await verifyPrismaLedger(db, migrations)).pending, [migration]);
+  const pending = names.filter(name => name >= migration);
+  assert.equal(pending[0], migration);
+  assert.deepEqual((await verifyPrismaLedger(db, migrations)).pending, pending);
 
   const migrationDir = join(directory, 'prisma/migrations', migration);
   cpSync(join(migrations, migration), migrationDir, { recursive: true });
   deploy(directory, url);
   assert.deepEqual(await snapshot(), before);
-  assert.deepEqual((await verifyPrismaLedger(db, migrations, true)).pending, []);
+  assert.deepEqual((await verifyPrismaLedger(db, migrations)).pending, pending.slice(1));
   const [row] = await db.$queryRaw`SELECT to_regclass('career_direction_drafts') IS NOT NULL AS installed`;
   assert.equal(row.installed, true);
+  copyMigrations(directory, name => name > migration);
+  deploy(directory, url);
+  assert.deepEqual((await verifyPrismaLedger(db, migrations, true)).pending, []);
+  assert.deepEqual(await snapshot(), before);
   deploy(directory, url);
   assert.deepEqual(await snapshot(), before);
 }));

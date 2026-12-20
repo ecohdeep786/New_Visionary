@@ -1,4 +1,4 @@
-import { classroomCopy } from './classroomCopy';
+import { classroomCopy } from './classroomCopy.js';
 
 const messages = {
   'Career': ['करियर', 'কর্মজীবন'],
@@ -97,6 +97,22 @@ const messages = {
 };
 
 const teachingMessages = {
+  'Start with an example': ['Start with an example', 'उदाहरण से शुरू करें', 'উদাহরণ দিয়ে শুরু করুন'],
+  'Hear from more students': ['Hear from more students', 'और विद्यार्थियों को बोलने दें', 'আরও শিক্ষার্থীর মতামত শুনুন'],
+  'Discussion': ['Discussion', 'चर्चा', 'আলোচনা'],
+  'Wait time': ['Wait time', 'प्रतीक्षा का समय', 'অপেক্ষার সময়'],
+  'After a question, I will pause for five seconds and track how many different students respond.': [
+    'After a question, I will pause for five seconds and track how many different students respond.',
+    'प्रश्न के बाद पाँच सेकंड रुककर देखूँगा कि कितने अलग विद्यार्थी उत्तर देते हैं।',
+    'প্রশ্ন করার পর পাঁচ সেকেন্ড অপেক্ষা করে দেখব কতজন আলাদা শিক্ষার্থী উত্তর দিচ্ছে।'],
+  'Make feedback useful': ['Make feedback useful', 'उपयोगी सुझाव दें', 'কার্যকর পরামর্শ দিন'],
+  'Assessment': ['Assessment', 'आकलन', 'মূল্যায়ন'],
+  'Revision': ['Revision', 'संशोधन', 'সংশোধন'],
+  'I will compare two drafts to see which suggestions students used in their revisions.': [
+    'I will compare two drafts to see which suggestions students used in their revisions.',
+    'दो मसौदों की तुलना करके देखूँगा कि विद्यार्थियों ने कौन से सुझाव अपनाए हैं।',
+    'দুটি খসড়া তুলনা করে দেখব শিক্ষার্থীরা কোন পরামর্শ কাজে লাগিয়েছে।'],
+  'What would useful progress look like?': ['How will you know students are learning?', 'आप कैसे जानेंगे कि विद्यार्थी सीख रहे हैं?', 'শিক্ষার্থীরা শিখছে তা কীভাবে বুঝবেন?'],
   'Professional growth': ['Teacher Growth', 'शिक्षक विकास', 'শিক্ষক উন্নয়ন'],
   'Personal goals and projects stay private when you join or leave a company.': ['Your teaching goals and reflections are private to your personal workspace.', 'आपके शिक्षण लक्ष्य और चिंतन आपके निजी कार्यक्षेत्र में रहते हैं।', 'আপনার শিক্ষাদানের লক্ষ্য ও ভাবনা ব্যক্তিগত কর্মক্ষেত্রে থাকে।'],
   'Open your personal workspace to view your teaching goals.': ['Open your personal workspace to view your teaching goals.', 'अपने शिक्षण लक्ष्य देखने के लिए निजी कार्यक्षेत्र खोलें।', 'শিক্ষাদানের লক্ষ্য দেখতে ব্যক্তিগত কর্মক্ষেত্র খুলুন।'],
@@ -106,6 +122,7 @@ const teachingMessages = {
   'Career goal workspace': ['Teaching goal workspace', 'शिक्षण लक्ष्य का कार्यक्षेत्र', 'শিক্ষাদানের লক্ষ্যের কর্মক্ষেত্র'],
   'New career goal': ['New teaching goal', 'नया शिक्षण लक्ष्य', 'নতুন শিক্ষাদানের লক্ষ্য'],
   'Career or skill goal': ['Teaching goal', 'शिक्षण लक्ष्य', 'শিক্ষাদানের লক্ষ্য'],
+  'Skill track': ['Skill to improve', 'किस कौशल में सुधार करना है?', 'যে দক্ষতায় উন্নতি করতে চান'],
   'Professional category': ['Teaching area', 'शिक्षण का क्षेत्र', 'শিক্ষাদানের ক্ষেত্র'],
   'Career steps': ['Goal steps', 'लक्ष्य के चरण', 'লক্ষ্যের ধাপ'],
   'Continue career goal': ['Continue teaching goal', 'शिक्षण लक्ष्य पर लौटें', 'শিক্ষাদানের লক্ষ্যে ফিরুন'],

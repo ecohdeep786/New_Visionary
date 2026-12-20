@@ -15,7 +15,7 @@
  *       data-workspace-opening) whose h1 announces the DESTINATION the
  *       route finally renders (same string the route's settled h1 uses),
  *       with the localized note and an aria-hidden skeleton.
- *    2. The skeleton is token-driven and non-oversized; its pulse runs ONLY
+ *    2. The skeleton is token-driven and non-oversized; its reveal runs ONLY
  *       under prefers-reduced-motion: no-preference, with the workspace-wide
  *       reduce law in workspace-design.css as the backstop.
  *    3. The localized titles are real copy-table entries (en/hi/bn), not
@@ -104,15 +104,16 @@ test("FAP-73: the localized titles are real en/hi/bn copy-table entries", () => 
   assert.match(pj, /'Build something of your own'/, "projectCopy carries the build title");
 });
 
-test("FAP-73: the skeleton pulse respects the motion law", () => {
+test("FAP-73: the skeleton reveal respects the motion law", () => {
   const css = read("src/components/dashboard/workspace-design.css");
-  const pulse = css.match(/@media\(prefers-reduced-motion:no-preference\) \{\s*\.v-opening [^{]+\{animation: v-opening-pulse/);
-  assert.ok(pulse, "the pulse animation is gated behind prefers-reduced-motion: no-preference");
-  assert.match(css, /@keyframes v-opening-pulse/, "the pulse keyframes are defined once");
+  const reveal = css.match(/@media\(prefers-reduced-motion:no-preference\) \{\s*\.v-opening [^{]+\{animation: v-opening-reveal/);
+  assert.ok(reveal, "the reveal animation is gated behind prefers-reduced-motion: no-preference");
+  assert.match(css, /@keyframes v-opening-reveal/, "the reveal keyframes are defined once");
+  assert.match(css, /animation: v-opening-reveal var\(--motion-duration-base\) var\(--ease-out-apple\)\s*\}/, "one D1 reveal, without a loop");
   const art = css.match(/\.v-opening \.v-opening-art \{([^}]*)\}/);
   assert.ok(art, "the skeleton art is styled");
   assert.match(art[1], /var\(--v-soft\)/, "the skeleton uses the semantic tokens (dark mode follows the system)");
-  assert.ok(!/height:\s*(?:2[6-9]\d|[3-9]\d\d)px/.test(css.slice(css.indexOf(".v-opening"), css.indexOf("@keyframes v-opening-pulse"))), "the skeleton stays non-oversized");
+  assert.ok(!/height:\s*(?:2[6-9]\d|[3-9]\d\d)px/.test(css.slice(css.indexOf(".v-opening"), css.indexOf("@keyframes v-opening-reveal"))), "the skeleton stays non-oversized");
   const reduce = css.match(/@media\(prefers-reduced-motion:reduce\) \{\s*\.visionary-workspace \*/);
   assert.ok(reduce, "the workspace-wide reduce law remains as the backstop");
 });

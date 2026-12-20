@@ -8,8 +8,7 @@
 
 .v-classroom h2,
 .v-classroom h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
+  letter-spacing: -.01em;
 }
 
 .v-classroom-card label,
@@ -38,8 +37,8 @@
 }
 
 .v-classroom-actions a[aria-current="page"] {
-  color: var(--v-accent);
-  font-weight: 600;
+  color: var(--v-action);
+  font-weight: 500;
 }
 
 .v-classroom-card > button,
@@ -61,22 +60,15 @@
   margin-top: 0.25rem;
 }
 
-.v-classroom-state {
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--v-line);
-  border-radius: 999px;
-  font-size: 0.875rem;
-}
-
 .v-classroom-criterion {
   border: 1px solid var(--v-line);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   padding: 0.75rem;
 }
 
 .v-classroom-criterion legend {
   padding-inline: 0.375rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .v-classroom-score-results {
@@ -115,13 +107,32 @@
 
 .v-classroom-history h4,
 .v-classroom-feedback h5 {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .v-classroom-feedback {
+  display: grid;
+  gap: 0.375rem;
   margin-top: 0.75rem;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 3px solid var(--v-line);
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--v-line);
+  border-radius: 16px;
+  background: var(--v-soft);
+}
+
+.v-classroom-feedback h5,
+.v-classroom-feedback p {
+  margin: 0;
+}
+
+.v-classroom-feedback h5 {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.v-classroom-feedback-score {
+  font-weight: 600;
 }
 
 .v-classroom-table {
@@ -137,9 +148,32 @@
 
 .v-classroom-table th,
 .v-classroom-table td {
-  padding: 0.625rem 0.75rem;
+  padding: 12px 16px;
   text-align: start;
-  border-bottom: 1px solid var(--v-line);
+  border-bottom: 1px solid var(--v-border);
+}
+
+.v-classroom-table thead th {
+  padding-block: 14px;
+}
+
+/* Row rhythm: one name line + secondary line, not three. */
+.v-classroom-table tbody :is(td, th) {
+  vertical-align: middle;
+}
+
+.v-classroom-table .v-classroom-person-cell {
+  display: inline-flex;
+}
+
+@media (max-width: 720px) {
+  .v-classroom-table thead th {
+    padding-block: 10px;
+  }
+
+  .v-classroom-table :is(th, td) {
+    padding: 10px 12px;
+  }
 }
 
 .v-classroom-table thead th,
@@ -168,13 +202,22 @@
   padding: 0.5rem 0;
 }
 
-.v-classroom-dialog {
+.v-card.v-classroom-dialog {
   margin: auto;
-  width: min(25rem, calc(100% - 2rem));
+  width: min(28rem, calc(100% - 2rem));
+  padding: var(--v-space-5);
+  border-radius: 24px;
+}
+@media (max-width: 640px) {
+  .v-card.v-classroom-dialog { border-radius: 20px; }
 }
 
 .v-classroom-dialog p {
   margin-block: 0.75rem;
+}
+
+.v-classroom-dialog .v-classroom-actions {
+  justify-content: flex-end;
 }
 
 .v-classroom-dialog::backdrop {
@@ -201,13 +244,22 @@
   inset-inline-end: 0;
   z-index: 4;
   inline-size: min(20rem, calc(100vw - 2rem));
+  max-inline-size: calc(100vw - 2.5rem);
   max-block-size: 16rem;
   overflow: auto;
   padding: 0.75rem;
   background: var(--v-surface);
   border: 1px solid var(--v-line);
-  border-radius: 0.75rem;
-  box-shadow: 0 0.75rem 1.25rem rgb(0 0 0 / 12%);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
+}
+
+/* Near the viewport edge the trigger sits on the left, so the panel opens
+   rightward instead of extending past the screen. */
+@media (max-width: 640px) {
+  .v-classroom-switch nav {
+    inset-inline: 0 auto;
+  }
 }
 
 .v-classroom-review-layout {
@@ -221,24 +273,12 @@
   min-width: 0;
 }
 
-.v-classroom-queue-link {
-  display: grid;
-  gap: 0.25rem;
-  border-inline-start: 3px solid transparent;
-  padding: 0.5rem;
-  overflow-wrap: anywhere;
-}
-
-.v-classroom-queue-link:is(:hover, :focus-visible, [aria-current="page"]) {
-  border-inline-start-color: var(--v-accent);
-}
-
 .v-classroom-material {
   display: grid;
   gap: 0.375rem;
   padding: 0.875rem;
   border: 1px solid var(--v-line);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -256,14 +296,1227 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+/* Teacher curriculum library reads as one quiet catalogue list. */
+.v-library-page .v-library-catalog {min-width: 0}
+.visionary-workspace .v-library-page .v-curriculum-releases {margin-top: var(--v-space-4); gap: 0}
+.visionary-workspace .v-library-page .v-curriculum-releases > li {
+  list-style: none;
+  padding: 0;
+  border-block-start: 1px solid var(--workspace-seam);
+}
+.visionary-workspace .v-library-page .v-curriculum-releases > li:first-child {border-block-start: 1px solid var(--workspace-seam)}
+.visionary-workspace .v-curriculum-releases .v-product-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  width: 100%;
+  max-inline-size: none;
+  min-height: 68px;
+  margin-inline: 0;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-text);
+  text-align: start;
+  justify-content: initial;
+  white-space: normal;
+}
+.visionary-workspace .v-curriculum-releases .v-product-action:hover:not(:disabled) {
+  background: transparent;
+  color: var(--v-action);
+}
+.visionary-workspace .v-curriculum-releases .v-product-action > svg {color: var(--v-muted); transition: color var(--motion-duration-fast) var(--ease-out-apple)}
+.visionary-workspace .v-curriculum-releases .v-product-action:is(:hover,:focus-visible) > svg {color: var(--v-action)}
+.visionary-workspace .v-curriculum-release-copy {display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere}
+.visionary-workspace .v-curriculum-release-title {font-size: 1rem; font-weight: 500; line-height: 1.4}
+.visionary-workspace .v-curriculum-release-meta {font-size: var(--v-type-label); line-height: 1.45}
+@media (prefers-reduced-motion: reduce) {
+  .visionary-workspace .v-curriculum-releases .v-product-action > svg {transition: none}
+}
 
-@media (min-width: 1100px) {
-  .v-classroom-submission-layout:has(> section + section) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+/* Collections, authoring and review share the product spacing scale. */
+.v-preparation-workspace, .v-preparation-detail, .v-assignment-layout,
+.v-assignment-content, .v-assignment-settings {
+  display: grid;
+  align-content: start;
+  gap: var(--v-space-5);
+  min-width: 0;
+}
+.v-preparation-detail > a {justify-self: start}
+.v-preparation-list [aria-current="page"] {border-inline-start: 3px solid var(--v-action); padding-inline-start: var(--v-space-3)}
+.v-assignment-settings {
+  padding: var(--v-space-4);
+  border-radius: var(--v-radius-control);
+  background: var(--v-soft);
+}
+.v-classroom-table {max-width: 100%; min-width: 0; scrollbar-width: thin}
+.v-classroom-table :is(th,td) {overflow-wrap: anywhere; vertical-align: top}
+.v-gradebook .v-classroom-table :is(th,td):last-child {text-align: end; font-variant-numeric: tabular-nums}
+.v-classroom-history p, .v-classroom-prose {max-inline-size: 72ch; line-height: 1.6}
+.v-classroom-actions .v-product-action {max-inline-size: 100%; white-space: normal}
+@media (min-width: 1000px) {
+  .v-preparation-workspace[data-selected] {grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.2fr); align-items: start}
+  .v-classroom-review-layout:has(> div) {grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.6fr)}
+  .v-assignment-layout {grid-template-columns: minmax(0, 1.8fr) minmax(16rem, 1fr); align-items: start}
+}
+@media (max-width: 999px) {
+  .v-preparation-workspace[data-selected] > .v-preparation-list,
+  .v-classroom-review-layout[data-selected] > section:first-child {display: none}
+}
+@media (min-width: 1200px) {
+  .v-classroom-submission-layout:has(> section + section) {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start}
+  .v-classroom-review-layout .v-classroom-submission-layout {grid-template-columns: minmax(0, 1fr)}
+}
+@media (forced-colors: active) {
+  .v-classroom-tabs a[aria-current="page"], .v-classroom-queue-link[aria-current="page"] {border-color: Highlight}
+}
+
+/* Classroom surfaces — Apple-measured hierarchy on the living --v-* contract.
+   Existing page/card owners stay untouched; these hooks only refine them. */
+.v-classroom-head {
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+
+.v-classroom-entry {
+  display: grid;
+  gap: 20px 40px;
+  align-items: center;
+}
+
+.v-classroom-entry-head {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+
+/* The product type layer pins h2 to 500 with !important; the span carries the
+   card's task-heading weight without weakening the global role scale. */
+.v-classroom-entry-head h2 .v-classroom-entry-title {
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+
+.v-classroom-entry-head .v-muted {
+  max-inline-size: 34ch;
+}
+
+.v-classroom-entry-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 16px;
+}
+
+.v-classroom-entry-fields > label {
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+.v-classroom-entry-fields .v-classroom-fields {
+  flex: 1 1 100%;
+}
+
+.v-classroom-entry-fields .v-product-action {
+  flex: 0 0 auto;
+}
+
+@media (min-width: 900px) {
+  .v-classroom-entry {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr);
   }
 
-  .v-classroom-review-layout:has(> div) {
-    grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  .v-classroom-entry-head {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .v-classroom-entry-fields,
+  .v-classroom-entry > .v-notice {
+    grid-column: 2;
   }
 }
+
+.v-classroom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v-classroom-class-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 104px;
+  padding: 20px;
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-panel);
+  background: var(--v-surface);
+  color: var(--v-text);
+  text-decoration: none;
+  transition: border-color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-class-card:hover {
+  border-color: var(--v-action-border);
+  background: var(--v-soft);
+}
+
+.v-classroom-class-card:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+
+.v-classroom-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 12px;
+  background: var(--v-raised);
+  color: var(--v-action);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.v-classroom-emblem-lg {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 16px;
+  font-size: 1.25rem;
+}
+
+.v-classroom-class-copy {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.v-classroom-class-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.014em;
+  overflow-wrap: anywhere;
+}
+
+.v-classroom-class-subject,
+.v-classroom-class-meta {
+  color: var(--v-muted);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.v-classroom-class-meta {
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.v-classroom-class-chevron {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline-start: auto;
+  color: var(--v-muted);
+}
+
+.v-classroom-class-card:hover .v-classroom-class-chevron {
+  color: var(--v-action);
+}
+
+/* A request that is still waiting on the teacher is visible but not a door:
+   the card carries the class identity and a single, calm status capsule. */
+.v-classroom-class-card.is-pending {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--v-soft);
+  border-color: color-mix(in srgb, var(--v-action) 16%, var(--v-border));
+  cursor: default;
+}
+
+.v-classroom-class-card.is-pending:hover {
+  background: var(--v-soft);
+  border-color: color-mix(in srgb, var(--v-action) 16%, var(--v-border));
+}
+
+.v-classroom-pending-meta {
+  color: var(--v-muted);
+  font-size: var(--v-type-meta);
+  line-height: 1.4;
+}
+
+.v-classroom-pending-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.v-classroom-pending-teacher > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-classroom-pending-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-block-size: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v-action) 10%, var(--v-surface));
+  color: var(--v-action-on-soft, var(--v-action));
+  font-size: var(--v-type-meta);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.v-classroom-pending-state svg {flex: none}
+
+.v-classroom-approved {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  margin-block-start: 2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--v-success-soft);
+  color: var(--v-success);
+  font-size: var(--v-type-meta);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.v-classroom-approved svg {flex: none}
+
+.v-class-pending {
+  display: grid;
+  gap: var(--v-space-3);
+}
+
+.v-class-pending-head {
+  display: flex;
+  align-items: center;
+  gap: var(--v-space-2);
+}
+
+.v-class-pending-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+
+.v-class-pending-note {
+  margin: 0;
+  color: var(--v-muted);
+  font-size: var(--v-type-meta);
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .v-classroom-class-card.is-pending {grid-template-columns: auto minmax(0, 1fr)}
+  .v-classroom-pending-state {grid-column: 2; justify-self: start; margin-inline-start: 0}
+}
+
+.v-classroom-utility {
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.v-classroom-utility .v-product-action {
+  color: var(--v-muted);
+  font-size: .8125rem;
+}
+
+.v-classroom-utility .v-product-action:hover {
+  color: var(--v-text);
+}
+
+.v-classroom-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding-block: var(--v-space-2) 0;
+}
+
+.v-classroom-hero-copy {
+  flex: 1 1 auto;
+}
+
+.v-classroom-hero .v-title {
+  text-wrap: balance;
+}
+
+.v-classroom-work-head {
+  display: grid;
+  gap: 6px;
+  padding-block: var(--v-space-1) var(--v-space-2);
+}
+
+.v-classroom-eyebrow {
+  justify-self: start;
+  color: var(--v-action);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+  letter-spacing: .01em;
+  text-decoration: none;
+}
+
+.v-classroom-eyebrow:hover {
+  color: var(--v-action-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.v-classroom-work-head .v-title {
+  text-wrap: balance;
+}
+
+.v-classroom-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.v-classroom-hero-copy {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.v-classroom-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Chips are compact information containers, not actions: M3's unselected
+   chip shape (rounded rectangle) keeps them distinct from the capsule button
+   grammar. An interactive chip keeps the same 32dp visual height but extends
+   its hit area to the 44dp product minimum. */
+.v-classroom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--v-border);
+  border-radius: 8px;
+  background: var(--v-surface);
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.v-classroom-chip-person {
+  gap: 7px;
+  padding-inline-start: 4px;
+  color: var(--v-text);
+}
+
+.v-classroom-chip-person .v-classroom-avatar {
+  inline-size: 22px;
+  block-size: 22px;
+  font-size: .5625rem;
+}
+
+.v-classroom-chip-action {
+  position: relative;
+  border-color: var(--v-action-border);
+  color: var(--v-action);
+  text-decoration: none;
+  transition: border-color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple),
+    color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-chip-action::after {
+  content: '';
+  position: absolute;
+  inset-block: -6px;
+  inset-inline: -2px;
+}
+
+.v-classroom-chip-action:hover {
+  border-color: var(--v-action);
+  background: var(--v-soft);
+  color: var(--v-action-hover);
+}
+
+.v-classroom-chip-action:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+
+.v-classroom-teacher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--v-border);
+  border-radius: 14px;
+  background: var(--v-surface);
+}
+
+.v-classroom-teacher-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 55% 55%) 16%, var(--v-raised));
+  color: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 60% 45%) 70%, var(--v-text));
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+
+.v-classroom-teacher-copy {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.v-classroom-teacher-name {
+  color: var(--v-text);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.v-classroom-teacher-role {
+  color: var(--v-muted);
+  font-size: .75rem;
+  line-height: 1.3;
+}
+
+.v-classroom-teacher-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding-inline-start: 10px;
+  color: var(--v-muted);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.v-classroom-device-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: #0071e3;
+  color: #fff;
+}
+
+/* M3 primary tabs: a 48dp row over a 1dp divider, with a 3dp fully rounded
+   active indicator inset from the label edges. The row scrolls instead of
+   wrapping so the tab order never reflows into a second line. */
+.v-classroom-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  border-block-end: 1px solid var(--v-border);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.v-classroom-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.v-classroom-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  color: var(--v-muted);
+  font-size: var(--v-type-control);
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.v-classroom-tab::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-end: 0;
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transform: scaleX(.4);
+  transition: background-color var(--v-motion) var(--ease-out-apple),
+    transform var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-tab:hover {
+  background: color-mix(in srgb, var(--v-action) 8%, transparent);
+  color: var(--v-text);
+}
+
+.v-classroom-tab[aria-current="page"],
+.v-classroom-tabs .v-classroom-tab[aria-current="page"] {
+  color: var(--v-action);
+}
+
+.v-classroom-tab[aria-current="page"]::after {
+  background: var(--v-action);
+  transform: scaleX(1);
+}
+
+.v-classroom-tab:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.v-classroom-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.v-classroom-count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--v-raised);
+  color: var(--v-muted);
+  font-size: var(--v-type-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.v-classroom-panel .v-classroom-list > li:first-child {
+  border-block-start: 0;
+}
+
+.v-classroom-panel .v-classroom-list > li {
+  padding-block: 12px;
+}
+
+.v-classroom-assignment {
+  margin-inline: -12px;
+  padding-block: 12px !important;
+  padding-inline: 12px !important;
+  border-radius: 12px;
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-assignment:hover {
+  background: var(--v-canvas);
+}
+
+.v-classroom-assignment-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  inline-size: 100%;
+  min-height: 44px;
+  color: var(--v-text);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-assignment-title > svg {
+  flex: none;
+  color: var(--v-muted);
+  transition: color var(--v-motion) var(--ease-out-apple),
+    transform var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-assignment:hover .v-classroom-assignment-title > svg {
+  color: var(--v-action);
+  transform: translateX(2px);
+}
+
+.v-classroom-empty {
+  display: grid;
+  gap: 4px;
+  padding-block: var(--v-space-4);
+}
+
+.v-classroom-empty p {
+  margin: 0;
+}
+
+.v-classroom-assignment-title:hover {
+  color: var(--v-action-hover);
+}
+
+.v-classroom-assignment-meta {
+  gap: 6px 10px;
+  margin-block-start: 8px;
+}
+
+/* Status is a compact M3-style label chip: a 24dp rounded rectangle, a 12px
+   medium label, and a 5dp state dot. The dot and the text share one semantic
+   color so the meaning survives without relying on the background alone. */
+.v-classroom-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--v-soft);
+  color: var(--v-muted);
+  font-size: var(--v-type-meta);
+  font-weight: 500;
+  line-height: 1.34;
+  white-space: nowrap;
+}
+
+.v-classroom-state::before {
+  content: '';
+  flex: none;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.v-classroom-state.is-published,
+.v-classroom-state.is-graded {
+  background: var(--v-success-soft);
+  color: var(--v-success);
+}
+
+.v-classroom-state.is-draft,
+.v-classroom-state.is-returned {
+  background: var(--v-warning-soft);
+  color: var(--v-warning);
+}
+
+.v-classroom-state.is-submitted {
+  background: color-mix(in srgb, var(--v-action) 10%, transparent);
+  color: var(--v-action-on-soft);
+}
+
+.v-classroom-compose-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.v-classroom-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* The class roster repeats the invitation sheet's portrait: a large tinted
+   circle with the learner's device pinned to its lower-right edge. */
+.v-classroom-roster-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.v-classroom-roster-title h2 {
+  margin: 0;
+}
+
+.v-classroom-roster-list {
+  display: grid;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--v-border);
+}
+
+.v-classroom-roster-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding-block: 16px;
+}
+
+.v-classroom-roster-person + .v-classroom-roster-person {
+  border-block-start: 1px solid var(--v-border);
+}
+
+.v-classroom-roster-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 55% 55%) 16%, var(--v-raised));
+  color: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 60% 45%) 70%, var(--v-text));
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+
+.v-classroom-roster-device {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--v-action);
+  color: var(--v-on-action);
+  box-shadow: 0 0 0 2px var(--v-surface);
+}
+
+.v-classroom-roster-copy {
+  gap: 3px;
+}
+
+.v-classroom-roster-actions {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 40rem) {
+  .v-classroom-roster-actions {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    padding-inline-start: 82px;
+  }
+}
+
+.v-classroom-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--v-raised);
+  color: var(--v-action);
+  font-size: .8125rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+
+.v-classroom-person-copy {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.v-classroom-person-name {
+  margin: 0;
+  color: var(--v-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.v-classroom-person-role {
+  margin: 0;
+  color: var(--v-muted);
+  font-size: var(--v-type-secondary);
+}
+
+.v-classroom-person .v-classroom-actions {
+  margin-inline-start: auto;
+}
+
+.v-classroom-person-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.v-classroom-avatar-sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: .75rem;
+}
+
+.v-classroom-avatar-xs {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  font-size: .5625rem;
+}
+
+.v-metric-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 12px;
+  background: var(--v-soft);
+  color: var(--v-action-on-soft);
+}
+
+.v-insight-row-main {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+
+.v-insight-class-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.v-insight-class-link svg {
+  color: var(--v-muted);
+}
+
+.v-classroom-compose-row > label {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+
+.v-classroom-compose-row .v-product-action {
+  flex: 0 0 auto;
+}
+
+.v-classroom-switch summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 14px 10px 16px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-text);
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+  transition: border-color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-switch summary svg {
+  flex: none;
+  color: var(--v-muted);
+  transition: transform var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-switch[open] summary {
+  border-color: var(--v-action-border);
+  background: var(--v-soft);
+}
+
+.v-classroom-switch[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.v-classroom-switch summary::-webkit-details-marker {
+  display: none;
+}
+
+.v-classroom-switch summary:hover {
+  border-color: var(--v-action-border);
+  background: var(--v-soft);
+}
+
+.v-classroom-back {
+  justify-self: start;
+  color: var(--v-muted);
+  font-size: .875rem;
+  transition: color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-back:hover {
+  color: var(--v-text);
+}
+
+.v-classroom-work h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  letter-spacing: -.012em;
+}
+
+.v-classroom-work .v-classroom-meta {
+  margin-block: 2px;
+}
+
+.v-classroom-work .v-classroom-meta .v-muted {
+  font-size: .8125rem;
+}
+
+.v-classroom-work .v-classroom-prose {
+  max-inline-size: 72ch;
+}
+
+/* M3 segmented button: one 44dp pill container, equal segments, and a tonal
+   selected segment instead of a shadowed tab. */
+.v-classroom-steps {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0;
+  max-inline-size: 100%;
+  padding: 3px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  background: var(--v-surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.v-classroom-steps::-webkit-scrollbar {
+  display: none;
+}
+
+.v-classroom-step {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-muted);
+  font-size: var(--v-type-control);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-step:hover:not(:disabled) {
+  background: var(--v-soft);
+  color: var(--v-text);
+}
+
+.v-classroom-step.is-active {
+  background: color-mix(in srgb, var(--v-action) 12%, transparent);
+  color: var(--v-action-on-soft);
+  font-weight: 500;
+}
+
+.v-classroom-step:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+
+/* Filter zones are a soft inset panel inside the section card: M3's filter
+   bar, not a second card. */
+.v-classroom-filter-bar {
+  display: grid;
+  gap: var(--v-space-3);
+  padding: var(--v-space-4);
+  border-radius: var(--v-radius-control);
+  background: var(--v-soft);
+}
+
+.v-classroom-filter-bar > label {
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+}
+
+.v-classroom-filter-bar .v-classroom-actions {
+  gap: var(--v-space-2);
+}
+
+.v-classroom-queue-items {
+  display: grid;
+  gap: 4px;
+}
+
+.v-classroom-queue-items > li {
+  border-block-start: 0;
+  padding: 0;
+}
+
+/* The queue is a list of selectable rows, so each row is a quiet 12dp tile
+   with the same internal rhythm as a list item: title, who, then status. */
+.v-classroom-queue-link {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+
+.v-classroom-queue-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  background: var(--v-soft);
+}
+
+.v-classroom-queue-link strong {
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.v-classroom-queue-link > span {
+  font-size: var(--v-type-secondary);
+  line-height: 1.5;
+}
+
+.v-classroom-queue-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.v-classroom-queue-copy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.v-classroom-queue-main > .v-classroom-state {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 480px) {
+  .v-classroom-queue-main {
+    flex-wrap: wrap;
+  }
+
+  .v-classroom-queue-main > .v-classroom-state {
+    margin-inline-start: 0;
+  }
+}
+
+.v-classroom-history:first-of-type {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.v-classroom-feedback {
+  margin-block-start: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--v-border);
+  border-radius: 16px;
+  background: var(--v-soft);
+}
+
+.v-classroom-feedback > :first-child {
+  margin-block-start: 0;
+}
+
+.v-classroom-feedback > :last-child {
+  margin-block-end: 0;
+}
+
+@media (max-width: 640px) {
+  .v-classroom-emblem-lg {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .v-classroom-hero-main {
+    align-items: flex-start;
+  }
+
+  .v-classroom-entry-fields > label,
+  .v-classroom-compose-row > label {
+    flex-basis: 100%;
+  }
+}
+
+/* The class collection and the join/create task share a row when space permits. */
+.v-class-directory {display:grid; align-items:start; gap:var(--v-space-5)}
+.v-class-directory-list {min-width:0}
+.v-class-directory-list:empty {display:none}
+.v-class-directory .v-classroom-entry {align-content:start; max-width:42rem; grid-template-columns:minmax(0,1fr)}
+.v-class-directory .v-classroom-entry-head {grid-column:1; grid-row:auto}
+.v-class-directory .v-classroom-entry-fields {grid-column:1}
+@container (min-width:54rem) {
+  .v-class-directory[data-populated="true"] {grid-template-columns:minmax(0,1.6fr) minmax(16rem,1fr)}
+}
+.v-class-directory .v-classroom-entry-fields,
+.v-class-directory .v-classroom-entry-fields .v-classroom-fields {display:grid;grid-template-columns:minmax(0,1fr)}
+.v-classroom-utility {justify-content:space-between}
+.v-classroom-utility .v-action-link {display:inline-flex;align-items:center;gap:var(--v-space-2);min-height:48px}
+.v-classroom-utility .v-action-link > span {font-size:.9375rem;font-weight:500}
+.v-classroom-hero-copy {gap:var(--v-space-1)}
+.v-preparation-row {display:grid;gap:var(--v-space-1);padding:var(--v-space-3);color:var(--v-text);border-radius:var(--v-radius-control);overflow-wrap:anywhere}
+.v-preparation-row[aria-current="page"],.v-preparation-row:hover {background:var(--v-surface)}
+.v-review-index {padding-block:var(--v-space-4);border-block:1px solid var(--v-border);min-width:0}
+.v-review-index .v-classroom-filter-bar {display:flex;flex-wrap:wrap;align-items:end;gap:var(--v-space-3)}
+.v-review-index .v-classroom-filter-bar > label {flex:1 1 12rem;max-width:32rem;min-width:0}
+.v-review-index .v-classroom-filter-bar .v-classroom-actions {align-self:end}
+.v-classroom .v-classroom-compose {background:var(--v-soft);max-width:52rem}
+.v-classroom-dialog[open] {max-height:calc(100dvh - 2rem);overflow:auto;overscroll-behavior:contain}
+
+.v-student-class-directory {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--v-space-4);
+}
+.v-student-class-directory > .v-button,
+.v-classroom-empty-directory > .v-button,
+.v-class-selection-status > .v-button {justify-self: start}
+.v-classroom-empty-directory, .v-class-selection-status {
+  display: grid;
+  max-inline-size: 36rem;
+  gap: var(--v-space-2);
+}
+.v-classroom-empty-directory > .v-button {margin-block-start: var(--v-space-2)}
+.v-student-class-directory .v-classroom-class-card {
+  min-block-size: 5rem;
+  height: 100%;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.v-classroom-class-card[aria-current="true"] {
+  border-color: var(--v-action);
+  background: var(--v-soft);
+}
+.v-selected-class-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v-space-2);
+  margin-block-start: var(--v-space-1);
+  color: var(--v-action-on-soft, var(--v-action));
+}
+.v-selected-class-label svg {flex: none}
+.v-classroom-class-subject {overflow-wrap: anywhere}

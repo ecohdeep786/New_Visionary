@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardTopbar from "./DashboardTopbar";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
+import { studyDestination } from '@/lib/curriculumLinks';
 import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
 import { organizationSectionKind } from '@/services/organizationPolicy';
 import { memberCohortsEnabled } from '@/services/memberCohortsClient';
@@ -13,17 +14,31 @@ import { ThemeColorProvider } from "@/hooks/useThemeColor";
 import { useWorkspaceAppearance } from '@/hooks/useWorkspaceAppearance';
 import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
-import { presentNavigation } from '@/lib/navigationPresentation';
+import { navigationPathMatches, presentNavigation } from '@/lib/navigationPresentation';
+import { useWorkspaceScroll } from '@/hooks/useWorkspaceScroll';
 import { workspaceText } from '@/lib/workspaceStrings';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import ProductState from '@/components/ui/ProductState';
 import RequestReference from '@/components/ui/RequestReference';
 import { feedbackSurface } from '@/services/feedbackClient';
-import { CloudOff, Ellipsis, X } from "lucide-react";
+import { CloudOff, Ellipsis, HelpCircle, LogOut, UserCircle, X } from "lucide-react";
+import ProfileAvatar from '@/components/ProfileAvatar';
 import './workspace.css';
 import './workspace-design.css';
 import '@/styles/workspace-premium.css';
+import '@/styles/student-experience.css';
+import '@/styles/workspace-navigation.css';
+import '@/styles/teaching.css';
+import '@/styles/learning-collection.css';
+import '@/styles/workspace-journeys.css';
+import '@/styles/classroom-workspace.css';
+import '@/styles/account-workflows.css';
+import '@/styles/illustrated-states.css';
+import '@/styles/reading-and-work.css';
 
 /**
  * FHE-05 — the production composition root. The optimized build hosts the
@@ -42,8 +57,18 @@ const MobileNavigationSidebar = memo(DashboardSidebar);
 
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const globalSignOut = user?.auth_features?.global_sign_out === true;
+  const copy = shellCopy(locale);
+  const userName = user?.full_name || user?.email?.split('@')[0] || 'Learner';
   const [open, setOpen] = useState(false);
-  const [mobileLimit, setMobileLimit] = useState(4);
+  /* Phase 0 shell: five primary destinations stay in the phone tab bar when
+     the available width allows it (Learn > Ask > Practice > Build stays visible);
+     narrower layouts displace the tail into More. */
+  const [mobileLimit, setMobileLimit] = useState(5);
   const navigation = useRef(null);
   const dialog = useRef(null);
   const trigger = useRef(null);
@@ -53,7 +78,9 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   useEffect(() => {
     const adapt = () => {
       const textSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setMobileLimit(Math.max(2, Math.min(4, Math.floor(window.innerWidth / Math.max(64, textSize * 3.75)) - 1)));
+      const availableWidth = window.innerWidth - 32; // Insets and padding around the phone bar.
+      const itemWidth = Math.max(60, textSize * (locale === 'en' ? 3.75 : 4.25));
+      setMobileLimit(Math.max(2, Math.min(5, Math.floor(availableWidth / itemWidth) - 1)));
     };
     adapt();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(adapt);
@@ -62,7 +89,7 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
     fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', adapt);
     return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
-  }, [activeId]);
+  }, [activeId, locale]);
   useEffect(() => { dialog.current?.close(); }, [location.key]);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
@@ -72,7 +99,7 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   }, []);
 
   const presented = useMemo(() => presentNavigation(role, tier, navigationFor(role, locale),
-    secondaryNavigation(role, locale), location.pathname, mobileLimit), [role, tier, locale, location.pathname, mobileLimit]);
+    secondaryNavigation(role, locale).filter(item => item.key !== 'notifications'), location.pathname, mobileLimit), [role, tier, locale, location.pathname, mobileLimit]);
   function restoreFocus() {
     if (dialog.current?.open) return;
     setOpen(false);
@@ -96,34 +123,60 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
     if (event.clientX < bounds.left || event.clientX >= bounds.right ||
         event.clientY < bounds.top || event.clientY >= bounds.bottom) panel.close();
   }
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutFailed(false);
+    try {
+      await logout({ allDevices: globalSignOut });
+      dialog.current?.close();
+      navigate('/login', { replace: true });
+    } catch { setSignOutFailed(true); setSigningOut(false); }
+  }
   const closeLabel = locale === 'hi' ? 'बंद करें' : locale === 'bn' ? 'বন্ধ করুন' : 'Close';
   return <>
     <dialog ref={dialog} id="mobile-workspace-navigation" role="dialog" lang={locale}
       aria-labelledby="mobile-workspace-navigation-title" aria-describedby="mobile-workspace-navigation-description"
       aria-modal={open || undefined} data-state={open ? 'open' : 'closed'} onClose={restoreFocus} onClick={closeFromBackdrop}
-      className="workspace-navigation-sheet fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-2rem))] max-w-none border-r border-[var(--v-border)] bg-[var(--v-surface)] p-0 pt-14 text-[var(--v-text)] shadow-lg backdrop:bg-black/80 open:animate-in open:slide-in-from-left open:duration-500">
+      className="workspace-navigation-sheet fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-2rem))] max-w-none border-r border-[var(--v-border)] bg-[var(--v-surface)] p-0 text-[var(--v-text)] shadow-lg backdrop:bg-black/40">
       <button type="button" autoFocus onClick={() => dialog.current.close()}
-        className="absolute right-4 top-4 grid min-h-12 min-w-12 place-items-center rounded-sm opacity-70 hover:opacity-100">
-        <X aria-hidden="true" className="h-4 w-4" />
+        className="absolute grid h-12 w-12 place-items-center rounded-full">
+        <X aria-hidden="true" className="shrink-0" size={20} strokeWidth={1.75} />
         <span className="sr-only" lang={['hi','bn'].includes(locale) ? locale : 'en'}>{closeLabel}</span>
       </button>
       <h2 id="mobile-workspace-navigation-title" className="sr-only">{t("workspaceNavigation")}</h2>
       <p id="mobile-workspace-navigation-description" className="sr-only">{t("navigationDescription")}</p>
       <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
+      <div className="workspace-mobile-account" lang={locale}>
+        <div className="workspace-mobile-identity">
+          <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
+          <div className="workspace-mobile-identity-copy">
+            <strong>{userName}</strong>
+            <span>{user?.email || user?.phone_number}</span>
+          </div>
+        </div>
+        {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
+        <div className="workspace-mobile-account-actions">
+          <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
+          <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
+          <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
+        </div>
+      </div>
     </dialog>
     <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
-      className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-[var(--v-surface)] md:hidden">
+      className="workspace-bottom-nav z-30 flex shrink-0 items-stretch border-t md:hidden">
       {presented.mobile.map(item => {
         const Icon = item.icon;
-        return <NavLink key={item.key} to={item.to} className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs">
-          <span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20} /></span><span>{item.label}</span>
-        </NavLink>;
+        return <Link key={item.key} to={studyDestination(item, location)} aria-current={navigationPathMatches(item.to, location.pathname) ? 'page' : undefined}
+          className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs">
+          <span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20} className="shrink-0" strokeWidth={1.75} /></span><span>{item.label}</span>
+        </Link>;
       })}
       <button ref={trigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation"
         aria-expanded={open} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined}
         className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"
         onClick={openNavigation}>
-        <span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20} /></span><span>{t("more")}</span>
+        <span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20} className="shrink-0" strokeWidth={1.75} /></span><span>{t("more")}</span>
       </button>
     </nav>
   </>;
@@ -143,7 +196,23 @@ function ConnectedWorkspaceShell() {
   const role = user?.identity;
   const location = useLocation();
   const roomKey = matchPath('/dashboard/workspaces', location.pathname) ? 'workspaces:' + user?.id : active?.id;
+  // A new visit starts at the heading. Back returns to the same item in the
+  // previous list, even when the class data has to load again.
+  const directory = /^\/dashboard\/(home|classes|class\/[^/]+|learn|learners|prepare|insights|library|notifications|connections|progress|growth|settings|personalization|profile|privacy|subscription|practice|support|help|workspaces)$/.test(location.pathname) ||
+    (location.pathname === '/dashboard/build' && !location.search);
+  useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  /* Expanding the collapsed rail moves focus to the first destination that was
+     hidden inside "More", so keyboard focus never drops to the document body. */
+  const expandSidebar = useCallback(() => {
+    setSidebarExpanded(true);
+    requestAnimationFrame(() => {
+      const target = document.querySelector('#dashboard-navigation .workspace-nav-section .workspace-nav-link')
+        || document.querySelector('#dashboard-navigation .workspace-nav-link');
+      target?.focus({ preventScroll: true });
+    });
+  }, []);
+  const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
   const previousRoute = useRef('');
@@ -152,6 +221,26 @@ function ConnectedWorkspaceShell() {
     document.documentElement.lang = locale;
     return () => { document.documentElement.lang = previous; };
   }, [locale]);
+  /* Phase 0 shell: the browser tab names the current destination (WCAG 2.4.2)
+     in the interface language instead of keeping one static title on every page. */
+  useEffect(() => {
+    const base = 'Visionary — Learn, Ask, Build';
+    if (!active?.id || !role) return undefined;
+    const section = location.pathname.split('/')[2] || 'home';
+    const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
+    const labelFor = key => nav.find(item => item.key === key)?.label;
+    const extra = { profile: t('profile'), settings: t('settings'), support: t('support'), career: 'Career', connections: 'Connections', explore: t('library') };
+    let label;
+    if (section === 'class') label = labelFor('classes');
+    else if (section === 'learn' && location.pathname.startsWith('/dashboard/learn/sources')) label = t('library');
+    else if (section === 'explore') label = t('library');
+    else if (section === 'build') label = labelFor('build');
+    else if (section === 'portfolio') label = nav.some(item => item.key === 'progress') ? labelFor('progress') : 'Portfolio';
+    else if (section === 'workspaces') label = 'Workspaces';
+    else label = labelFor(section) || extra[section];
+    document.title = label ? `${label} — Visionary` : base;
+    return () => { document.title = base; };
+  }, [location.pathname, locale, role, active?.id]);
   useEffect(() => {
     const update = () => { setOffline(!navigator.onLine); setConnectionChanged(true); };
     setOffline(!navigator.onLine);
@@ -178,18 +267,28 @@ function ConnectedWorkspaceShell() {
     const frame = requestAnimationFrame(() => { if (!document.querySelector('[role="dialog"][data-state="open"]')) document.getElementById('main')?.focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, active?.id, roomKey]);
+  async function retryRefresh() {
+    if (refreshing || offline) return;
+    setRefreshing(true);
+    try { await connected.refresh(); } finally { setRefreshing(false); }
+  }
   const tier = connected.presentation?.tier || 'higher';
   function shellFor(mainNode) {
     return <ThemeColorProvider accent={preferences.accent}>
       <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
         {...appearance} data-accent={preferences.accent ?? undefined} data-density={density || undefined}
-        data-motion={preferences.reducedMotion ? 'reduced' : undefined} data-text-size={preferences.largerText ? 'large' : undefined}
+        data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
+        {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
+          <span role="status">{shell.stale}</span>
+          <RequestReference id={connected.requestId} locale={locale} />
+          <ProductAction busy={refreshing} onClick={retryRefresh}>{shell.retryRefresh}</ProductAction>
+        </div>}
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={() => setSidebarExpanded(true)} /></div>
+          <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={expandSidebar} /></div>
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">{mainNode}</main>
         </div>
         <MobileWorkspaceNavigation activeId={active?.id} locale={locale} role={role} tier={tier} />
@@ -198,14 +297,14 @@ function ConnectedWorkspaceShell() {
   }
   const recoveryCopy = privacyCopy(locale);
   function unavailable(message, onRetry) {
-    return shellFor(<div className="workspace-surface min-h-full overflow-hidden flex items-center justify-center p-6 sm:p-10" lang={locale}>
-      <section className="w-full max-w-md rounded-[var(--v-radius-panel)] border border-[var(--v-border)] bg-[var(--v-surface)] p-8 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{background:'var(--v-soft)'}}><CloudOff size={24} aria-hidden="true" style={{color:'var(--v-action)'}}/></div>
-        <h1 className="mt-5 text-xl font-medium">{recoveryCopy('Workspace unavailable')}</h1>
-        <p className="mt-2 text-sm leading-6 text-[var(--v-muted)]" role="alert" lang="en">{message}</p>
-        <RequestReference id={connected.requestId} locale={locale} />
-        {onRetry && <div className="mt-6 flex justify-center"><button className="v-button primary" onClick={onRetry}>{recoveryCopy('Retry workspace')}</button></div>}
-      </section>
+    return shellFor(<div className="workspace-surface min-h-full flex items-center justify-center p-4" lang={locale}>
+      <ProductPanel variant="plain" className="w-full max-w-md">
+        <ProductState icon={CloudOff} headingLevel={1} title={recoveryCopy('Workspace unavailable')}
+          actions={onRetry && <ProductAction variant="primary" disabled={offline} onClick={onRetry}>{recoveryCopy('Retry workspace')}</ProductAction>}>
+          <p className="v-muted" role="alert">{shell[connected.errorKey] || message}</p>
+          <RequestReference id={connected.requestId} locale={locale} />
+        </ProductState>
+      </ProductPanel>
     </div>);
   }
   if (status === 'loading') {
@@ -217,7 +316,7 @@ function ConnectedWorkspaceShell() {
     return unavailable(error, connected.retry);
   }
   if (!['student', 'teacher', 'parent', 'professional', 'organization'].includes(role)) {
-    return unavailable('Your account role could not be confirmed.', connected.retry);
+    return unavailable(shell.roleUnknown, connected.retry);
   }
   const organizationInsights = role === 'organization' && location.pathname === '/dashboard/insights' &&
     user.account_features?.organization_analytics === true;

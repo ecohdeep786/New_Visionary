@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:worktree": "node scripts/worktree-dev.mjs",
+    "dev:student": "vite --host 127.0.0.1 --port 5197 --strictPort",
+    "dev:teacher": "vite --host 127.0.0.1 --port 5198 --strictPort",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir build/server",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",

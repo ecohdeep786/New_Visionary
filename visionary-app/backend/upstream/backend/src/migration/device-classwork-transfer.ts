@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ClassroomActor, WrittenQuestion, WrittenResponse } from '../classroom/classroom-contract';
 import { requireCurriculum } from '../classroom/classroom-curriculum';
 import { lockClassroomScopes, type ClassroomScope, type ClassroomTx } from '../classroom/classroom-database';
-import { assignmentVersion, classHostAuthority, enrollmentAuthority, scopedAssignment, scopedSubmission } from '../classroom/classroom-scope';
+import { assignmentVersion, classHostAuthority, releasedForEnrollment, enrollmentAuthority, scopedAssignment, scopedSubmission } from '../classroom/classroom-scope';
 import { orderedResponses, storeWrittenDraft } from '../classroom/classwork.service';
 import { migrationDigest, type LegacyClassworkDraft } from './local-migration.contract';
 
@@ -13,7 +13,7 @@ type WrittenSource = Pick<AssignmentMatch, 'id' | 'classId' | 'title'> & {
   teacherUid: string; instructions: string; maxPoints: number; checks: WrittenQuestion[];
 };
 const changed = () => new ConflictException('This assignment or its saved draft changed. Your device response was kept.');
-const learner = (owner: ClassroomScope): ClassroomActor => ({ ...owner, role: 'learner', name: 'Learner' });
+const learner = (owner: ClassroomScope): ClassroomActor => ({ ...owner, role: 'learner', name: 'Learner', photo: '' });
 const pristine = Prisma.sql`d.revision=1 AND d.answer='' AND d.step='understand' AND d.editor_position IS NULL
   AND (w.responses IS NULL OR w.responses='[]'::jsonb)`;
 
@@ -47,7 +47,7 @@ export async function previewDeviceClasswork(tx: ClassroomTx, owner: ClassroomSc
     LEFT JOIN classwork_response_drafts w ON w.submission_id=s.id AND w.assignment_version=s.assignment_version
     JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=COALESCE(s.assignment_version,a.current_version)
     WHERE a.id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))}) AND a.current_version>0
-      AND (${classHostAuthority}) AND (${enrollmentAuthority})
+      AND (${classHostAuthority}) AND (${enrollmentAuthority}) AND (${releasedForEnrollment})
       AND (s.id IS NULL OR (s.learner_workspace_id=e.learner_workspace_id AND s.state='draft' AND s.current_revision=0))
     ORDER BY a.id`;
   return rows.flatMap(row => {
@@ -81,7 +81,7 @@ export async function verifyDeviceClassworkBatch(tx: ClassroomTx, owner: Classro
   if (!items.length && !additionalHosts.length) return;
   const hosts = items.length ? await tx.$queryRaw<ClassroomScope[]>`
     SELECT DISTINCT c.teacher_uid AS uid, c.workspace_id AS "workspaceId" FROM submissions s
-    JOIN classrooms c ON c.id=s.classroom_id
+    JOIN classrooms c ON c.id=s.classroom_id AND NOT c.archived
     WHERE s.id IN (${Prisma.join(items.map(item => Prisma.sql`${item.id}::uuid`))})
       AND s.learner_uid=${owner.uid} AND s.learner_workspace_id=${owner.workspaceId}` : [];
   // Match the Classroom lock order even when the transfer spans several teachers.

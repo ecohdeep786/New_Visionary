@@ -19,7 +19,7 @@
   font-size: clamp(2.15rem, 3.7vw, 3.4rem);
   line-height: 1.1;
   letter-spacing: -.05em;
-  font-weight: 600;
+  font-weight: 500;
 }
 .membership-header p { margin: .6rem 0 0; color: var(--v-muted); line-height: 1.5; }
 .membership-refresh, .membership-actions button {
@@ -67,7 +67,7 @@
   background: var(--v-surface);
 }
 .membership-record { min-width: 0; display: grid; gap: .2rem; }
-.membership-record strong { font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.3; font-weight: 600; }
+.membership-record strong { font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.3; font-weight: 500; }
 .membership-record > span, .membership-current { font-size: .875rem; line-height: 1.45; }
 .membership-record > span { color: var(--v-muted); }
 .membership-current { display: inline-flex; gap: .25rem; align-items: center; }

@@ -22,6 +22,19 @@ export const completeRubric = (rubric, maxPoints) => !rubric.length ||
   (rubric.every(criterion => criterion.label.trim()) && unique(rubric, criterion => criterion.label.trim().toLowerCase()) &&
     rubricTotal(rubric) === maxPoints);
 
+export function rubricRows(value, maxPoints) {
+  const lines = value.trimEnd().split(/\r?\n/).filter(line => line.trim());
+  if (!lines.length || lines.length > 12) return null;
+  const criteria = [];
+  for (const line of lines) {
+    const [label, points, description = '', extra] = line.split('\t').map(cell => cell.trim());
+    if (extra !== undefined || !label || label.length > 120 || !/^[1-9]\d{0,4}$/.test(points ?? '') ||
+        description.length > 200 || /[\p{Cc}\p{Cs}]/u.test(label + description)) return null;
+    criteria.push({ label, maxPoints: Number(points), description });
+  }
+  return bounds(maxPoints, 1, 10000) && completeRubric(criteria, maxPoints) ? criteria : null;
+}
+
 export function confirmedRubric(rubric, maxPoints, draft = false) {
   return boundedRows(rubric) && rubric.every(row => criterionId(row?.id) && text(row.label, 120) &&
     text(row.description, 800) && bytes(row.description) <= 800 && bounds(row.maxPoints, 1, 10000)) &&

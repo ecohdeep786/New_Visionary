@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
 import { firebaseConfigFromEnvironment, firebaseEmulatorFromEnvironment } from '@/api/firebase/config';
 
+// Phone sign-in needs a secure browser origin for reCAPTCHA. HTTPS always
+// qualifies, and browsers treat loopback hosts (including the role hosts
+// student.localhost and teacher.localhost used by the local product) as secure.
+function securePhoneOrigin() {
+  const { protocol, hostname } = window.location;
+  const loopback = hostname === 'localhost' || hostname.endsWith('.localhost')
+    || hostname === '127.0.0.1' || hostname === '[::1]';
+  return protocol === 'https:' || (protocol === 'http:' && loopback);
+}
+
 export default function useSignInMethods() {
   const [phone, setPhone] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    let supported = window.location.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    let supported = securePhoneOrigin();
     if (!supported) {
       try { supported = !!firebaseEmulatorFromEnvironment(import.meta.env, firebaseConfigFromEnvironment(import.meta.env)); }
       catch { supported = false; }

@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import WorkRing from '@/components/ui/WorkRing';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { onlineManager } from '@tanstack/react-query';
+import { ArrowLeft, ChevronDown, Eye, FileCode, FileText, Info, ListChecks, Paperclip, PenLine, Play, Rocket, Sparkles, History } from 'lucide-react';
 import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
-import ProjectCriteria from './ProjectCriteria';
+import RequestReference from '@/components/ui/RequestReference';
 import ProjectSourceEditor from './ProjectSourceEditor';
 import ProjectCopilotPanel from './ProjectCopilotPanel';
 import ProjectDelivery from './ProjectDelivery';
-import { projectCopy } from '@/lib/projectCopy';
+import { dateLocale } from '@/lib/datetime';
+import { projectCopy, projectStatusLabel } from '@/lib/projectCopy';
+import { projectCopilotCopy } from '@/lib/projectCopilotCopy';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useProjectPosition } from '@/hooks/useProjectPosition';
@@ -14,6 +19,14 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { sameProjectView } from '@/services/projectPositionClient';
 import { sourceRevisionParameter } from '@/services/projectSourceClient';
 import ProductAction from '@/components/ui/ProductAction';
+import '@/styles/build-workspace.css';
+import './project-library.css';
+
+import { exampleCopy, suggestedProjectBrief } from '@/lib/chapterExamples';
+
+const subscribeOnline = listener => onlineManager.subscribe(listener);
+const isOnline = () => onlineManager.isOnline();
+const onlineOnServer = () => true;
 
 const milestones = [
   'Define the idea and success criteria',
@@ -59,7 +72,7 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   return (
     <>
       <p className="mt-3 text-sm">
-        {t('Project status')} · {t(draft.status)}
+        {t('Project status')} · {projectStatusLabel(draft.status, t)}
       </p>
       {files?.length > 0 && (
         <div className="mt-3">
@@ -85,10 +98,14 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   );
 }
 
-export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial, sourceRevision = null, onSourceRevision,
+export default function PrivateProjectEditor({ client, id, activityId, locale, projectIdea, onBack, initial, sourceRevision = null, onSourceRevision,
   runId = null, onRun, reviewId = null, onReview, copilotRun = null, onCopilotRun }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
+  const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [requestId, setRequestId] = useState(null);
   const [record, setRecord] = useState(initial?.record ?? null),
     [draft, setDraft] = useState(() => initial?.record ? editorState(initial.record, initial.position?.draft).draft : null);
   const [fileIds, setFileIds] = useState(() => initial?.record ? editorState(initial.record, initial.position?.draft).fileIds : []);
@@ -156,8 +173,11 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
           setMessage('');
         }
       })
-      .catch(() => {
-        if (active) setMessage('This project could not be opened.');
+      .catch(error => {
+        if (active) {
+          setRequestId(error?.requestId);
+          setMessage([401, 403, 404].includes(error?.status) ? 'Project access is unavailable.' : 'This project could not be opened.');
+        }
       });
     return () => {
       active = false;
@@ -201,10 +221,11 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     return () => window.removeEventListener('beforeunload', before);
   }, [unsaved]);
   async function commit(action) {
-    if (lock.current || client.position && ['saving', 'retry', 'conflict'].includes(positionState)) return;
+    if (!online || lock.current || client.position && ['saving', 'retry', 'conflict'].includes(positionState)) return;
     lock.current = true;
     setBusy(true);
     setMessage('');
+    setRequestId(null);
     setPending(action);
     try {
       const receipt = await client[action.kind](id, action.command);
@@ -224,8 +245,10 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       setNewer(null);
       setPending(null);
       setReplaceOlderDraft(true);
+      setRequestId(null);
       setMessage('Project saved.');
     } catch (e) {
+      setRequestId(e.requestId);
       if (e.status === 412) {
         try {
           setNewer(await client.current(id));
@@ -266,12 +289,16 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    setLoadingVersions(true);
     try {
       const page = await client.history(id, after);
+      setMessage(current => current === 'Project history could not be opened.' ? '' : current);
       setHistory((old) => ({ items: after ? [...old.items, ...page.items] : page.items, next: page.next }));
-    } catch {
+    } catch (error) {
+      setRequestId(error?.requestId);
       setMessage('Project history could not be opened.');
     } finally {
+      setLoadingVersions(false);
       lock.current = false;
       setBusy(false);
     }
@@ -370,7 +397,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   }
 
   useEffect(() => {
-    if (!client.position || (!draftNeedsSave && !viewNeedsSave) || position?.open === false || busy || pending || newer ||
+    if (!online || !client.position || (!draftNeedsSave && !viewNeedsSave) || position?.open === false || busy || pending || newer ||
         !['ready', 'saved'].includes(positionState)) return;
     const flush = () => saveCurrentPosition(Boolean(draftNeedsSave), editedView ?? visibleView());
     const timer = window.setTimeout(flush, 450);
@@ -395,10 +422,36 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     setReload(value => value + 1);
     reloadPosition();
   }
+  const brief = suggestedProjectBrief(projectIdea, record, draft, locale);
   const blocked = busy || copilotApplying || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
-  const saveBlocked = blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
+  const saveBlocked = !online || blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
     Boolean(client.sources && (!sourceState || sourceState.blocksVersion || sourceState.headRevision !== record?.project.currentRevision));
   const sourceText = projectSourceCopy(locale);
+  const copilotText = projectCopilotCopy(locale);
+  const hasAgent = Boolean(client.sources && record && (client.copilot || copilotRun));
+  const allBuildTools = Boolean(client.sources && client.runs && client.deployments && client.copilot);
+  const completed = draft?.milestones.filter(Boolean).length ?? 0;
+  const stageLinks = record ? [
+    { id: 'project-stage-canvas', label: t('Canvas'), Icon: FileText },
+    ...(client.sources ? [{ id: 'project-stage-sources', label: t('Sources'), Icon: FileCode }] : []),
+    ...(client.runs ? [{ id: 'project-runs-panel', label: t('Runs'), Icon: Play }] : []),
+    ...(client.deployments ? [{ id: 'project-releases-panel', label: t('Releases'), Icon: Rocket }] : []),
+    ...(hasAgent ? [{ id: 'build-agent-panel', label: t('Agent'), Icon: Sparkles }] : []),
+    ...(client.filesEnabled ? [{ id: 'project-files-title', label: t('Project files'), Icon: Paperclip }] : []),
+    { id: 'project-milestones', label: t('Milestones'), Icon: ListChecks },
+    ...(record.project.currentRevision ? [{ id: 'project-versions', label: t('Versions'), Icon: History }] : []),
+  ] : [];
+  function jumpToTool(event, id) {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    // A native hash change bypasses the router's pending draft guard.
+    event.preventDefault();
+    if (!panel.hasAttribute('tabindex')) panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start' });
+  }
+
   async function reviewProjectForSources() {
     if (lock.current) return;
     lock.current = true;
@@ -420,12 +473,16 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     }
   }
   return (
-    <div className="v-page" lang={locale}>
+    <div className="v-page v-project-editor-page" lang={locale}
+      data-sources={Boolean(client.sources) || undefined}
+      data-agent={hasAgent || undefined}
+      data-runs={Boolean(client.runs) || undefined}
+      data-releases={Boolean(client.deployments) || undefined}>
       {blocker.state === 'blocked' && (
         <dialog
           ref={leaveDialog}
           aria-labelledby="project-leave-title"
-          className="v-card m-auto max-w-sm backdrop:bg-black/30"
+          className="v-card v-project-leave m-auto max-w-sm backdrop:bg-black/30"
           onCancel={(event) => {
             event.preventDefault();
             blocker.reset();
@@ -444,34 +501,86 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
           </div>
         </dialog>
       )}
-      <h1 className="v-title">{t('Your project')}</h1>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <button className="v-button" onClick={onBack}>
-          {t('Back to projects')}
-        </button>
-        {record && (
-          <button
-            className="v-button primary"
-            disabled={saveBlocked && !pending || busy || (!dirty && !pending) || !draft?.title.trim()}
-            onClick={() =>
-              commit(
-                pending ?? {
-                  kind: 'save',
-                  command: {
-                    commandId: crypto.randomUUID(),
-                    baseRevision: record.project.currentRevision,
-                    draft,
-                    ...(client.revisionFilesEnabled && { fileIds }),
-                    ...(sourceState?.pin && { sourceDraft: sourceState.pin }),
+      <header className="v-project-editor-header">
+        <div className="v-project-toolbar v-project-topbar">
+          <ProductAction variant="quiet" className="v-project-back" onClick={onBack}>
+            <ArrowLeft size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+            {t('Back to projects')}
+          </ProductAction>
+          {record && (
+            <ProductAction variant="primary" className="v-project-save" busy={busy && Boolean(pending)}
+              disabled={!online || (saveBlocked && !pending) || busy || (!dirty && !pending) || !draft?.title.trim()}
+              onClick={() =>
+                commit(
+                  pending ?? {
+                    kind: 'save',
+                    command: {
+                      commandId: crypto.randomUUID(),
+                      baseRevision: record.project.currentRevision,
+                      draft,
+                      ...(client.revisionFilesEnabled && { fileIds }),
+                      ...(sourceState?.pin && { sourceDraft: sourceState.pin }),
+                    },
                   },
-                },
-              )
-            }
-          >
-            {t(pending ? 'Retry' : 'Save')}
-          </button>
-        )}
+                )
+              }
+            >
+              {t(pending ? busy ? 'Saving…' : 'Retry' : 'Save')}
+            </ProductAction>
+          )}
+        </div>
+        {record && draft ? (
+          <h1 className="v-title" aria-label={draft.title.trim() || t('Untitled project')}>
+            <textarea
+              rows={1}
+              ref={titleInput}
+              className="v-project-name"
+              aria-label={t('Project title')}
+              placeholder={t('Untitled project')}
+              maxLength={180}
+              value={draft.title}
+              disabled={blocked}
+              onSelect={e => rememberText('title', e.currentTarget)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (!preview) bodyInput.current?.focus();
+                }
+              }}
+              onChange={e => setDraft({ ...draft, title: e.target.value.replace(/[\r\n]/g, ' ') })}
+            />
+          </h1>
+        ) : <h1 className="v-title">{record?.project.title || t('Your project')}</h1>}
+        {draft && !draft.title.trim() && <p className="v-muted" role="status">{t('Name your project to save it.')}</p>}
+        {record && <div className="v-project-meta">
+          <span>{sourceText('Revision {number}', { number: record.project.currentRevision })}</span>
+          {online && client.position && position?.open !== false && (
+            <>
+              {['unavailable', 'conflict'].includes(positionState) ? <>
+                <ProductAction variant="quiet" onClick={() => loadSavedPosition(false)}>{copy('Load saved place')}</ProductAction>
+                {positionState === 'conflict' && <ProductAction variant="quiet" onClick={() => loadSavedPosition(true)}>{t('Keep my edits')}</ProductAction>}
+                <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
+                  ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
+              </> : <>
+                <ProductAction variant="quiet" busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
+                  onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
+                {(draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
+                  {positionState === 'retry' ? copy('Your project position could not be checked.')
+                    : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
+                </p>}
+              </>}
+            </>
+          )}
+        </div>}
       </header>
+      {record && stageLinks.length > 1 && <nav className="v-project-stage-bar" aria-label={t('Project tools')}>
+        {stageLinks.map(({ id: target, label, Icon }) => <a key={target} className="v-project-stage-link" href={'#' + target}
+          onClick={event => jumpToTool(event, target)}>
+          <Icon size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+        </a>)}
+      </nav>}
+      {!online && <p role="status" className="v-muted">{t(record ? 'Reconnect to save your changes. Keep this page open.' : 'Reconnect to open or create a project.')}</p>}
       {record?.project.learningOrigin && <p className="v-muted flex flex-wrap items-center gap-x-2 text-sm">
         {t('From lesson')}
         <ProductAction variant="quiet" className="min-w-0 break-words"
@@ -480,33 +589,23 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
         </ProductAction>
       </p>}
       {record && !client.position && <p className="v-notice" role="status">{t('Automatic draft saving is unavailable. Choose Save to keep a project version.')}</p>}
-      {record && client.position && position?.open !== false && (
-        <div className="flex flex-wrap items-center gap-3">
-          {['unavailable', 'conflict'].includes(positionState) ? <>
-            <ProductAction onClick={() => loadSavedPosition(false)}>{copy('Load saved place')}</ProductAction>
-            {positionState === 'conflict' && <ProductAction onClick={() => loadSavedPosition(true)}>{t('Keep my edits')}</ProductAction>}
-            <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
-              ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
-          </> : <>
-            <ProductAction busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
-              onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
-            {(draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
-              {positionState === 'retry' ? copy('Your project position could not be checked.')
-                : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
-            </p>}
-          </>}
-        </div>
-      )}
-      {message && (
+      {record && !allBuildTools && <p className="v-build-tools-note" role="status">
+        <Info size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+        {t(!hasAgent ? 'AI assistance is unavailable in this workspace.' : 'Some Build tools are not enabled in this workspace yet.')}
+      </p>}
+      {message && !(message === 'Project saved.' && (dirty || sourceState?.unsaved)) && (
         <p role="status" className="v-notice [overflow-wrap:anywhere]">
           {message === 'The source draft changed. Check the latest files before saving.' ? sourceText(message) : t(message, { name: unavailableFile?.name ?? '' })}
         </p>
       )}
+      {message && message !== 'Project saved.' && requestId && <RequestReference id={requestId} locale={locale} />}
       {!record &&
         (message ? (
-          <button className="v-button" onClick={() => setReload((n) => n + 1)}>
-            {t('Retry')}
-          </button>
+          <ProductAction className="justify-self-start" disabled={!online} onClick={() => {
+            setMessage('');
+            setRequestId(null);
+            setReload(n => n + 1);
+          }}>{t('Retry')}</ProductAction>
         ) : (
           <p role="status">{t('Opening project…')}</p>
         ))}
@@ -547,184 +646,224 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       )}
       {draft && (
         <>
-          <label className="text-sm" ref={editorAnchor}>
-            {t('Project title')}
-            <input
-              ref={titleInput}
-              className="v-field mt-2"
-              maxLength={180}
-              value={draft.title}
-              disabled={blocked}
-              onSelect={e => rememberText('title', e.currentTarget)}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            />
-          </label>
-          {client.sources && record && <div className="build-studio">
-            <ProjectCopilotPanel client={client.copilot} accountId={ctx?.personId} workspaceId={ctx?.workspaceId} projectId={id}
-              seed={initial?.copilot} selected={copilotRun} onSelect={onCopilotRun} sourceState={sourceState} blocked={blocked}
-              onPending={setCopilotUnsettled} onApplying={setCopilotApplying} onSourceChange={refreshSourceAfterCopilot} locale={locale} />
-            <ProjectSourceEditor key={sourceRevision ?? 'draft'} id={id} client={client.sources}
-              head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
-              refresh={reloadSources} locked={copilotApplying || busy || Boolean(pending) || Boolean(newer)} onState={setSourceState}
-              onLatest={reviewProjectForSources} onDraft={() => onSourceRevision(null)} locale={locale} />
-            {client.runs && <div className="build-studio-delivery">
-              <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId ?? savedRun?.runId}
+          <div className="v-build-workspace" ref={editorAnchor} data-agent={hasAgent || undefined}>
+            {hasAgent && <section id="build-agent-panel" className="v-build-agent" aria-label={copilotText('Build Copilot')}>
+              <ProjectCopilotPanel client={client.copilot} accountId={ctx?.personId} workspaceId={ctx?.workspaceId} projectId={id}
+                seed={initial?.copilot} selected={copilotRun} onSelect={onCopilotRun} sourceState={sourceState} blocked={blocked}
+                onPending={setCopilotUnsettled} onApplying={setCopilotApplying} onSourceChange={refreshSourceAfterCopilot} locale={locale} />
+            </section>}
+            <div className="v-build-flow">
+              <section id="project-stage-canvas" className="v-project-document-editor" aria-labelledby={workingDocumentId + '-title'} data-preview={preview || undefined}>
+                <div className="v-project-toolbar v-project-canvas-toolbar">
+                  <div className="v-project-canvas-heading">
+                    <span className="v-project-doc-mark" aria-hidden="true"><FileText size={18} strokeWidth={1.75} /></span>
+                    <div className="v-project-doc-title">
+                      <h2 id={workingDocumentId + '-title'} aria-label={t('Your working document')}>{t('Canvas')}</h2>
+                    </div>
+                  </div>
+                  <ProductAction variant="quiet" className="v-project-preview-toggle" aria-controls={workingDocumentId + '-preview'}
+                    aria-expanded={preview} onClick={() => setPreview(value => !value)}>
+                    {preview
+                      ? <PenLine aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
+                      : <Eye aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />}
+                    {preview ? <><span className="project-preview-close">{t('Hide preview')}</span><span className="project-preview-edit">{t('Edit document')}</span></> : t('Preview')}
+                  </ProductAction>
+                </div>
+                {brief && !preview && <aside className="project-idea" aria-label={exampleCopy(locale)('Project idea')}>
+                  <p>{brief}</p>
+                  <ProductAction variant="quiet" disabled={blocked} onClick={() => {
+                    setDraft(previous => previous?.body === '' ? { ...previous, body: brief + '\n\n' } : previous);
+                    requestAnimationFrame(() => {
+                      const field = bodyInput.current;
+                      field?.focus();
+                      if (field) field.setSelectionRange(field.value.length, field.value.length);
+                    });
+                  }}>{exampleCopy(locale)('Add to document')}</ProductAction>
+                </aside>}
+                <div className="v-project-studio">
+                  <div className="v-project-doc-pane">
+                    <textarea
+                      id={workingDocumentId}
+                      ref={bodyInput}
+                      aria-label={t('Your working document')}
+                      rows={9}
+                      className="v-field"
+                      value={draft.body}
+                      disabled={blocked}
+                      onSelect={e => rememberText('body', e.currentTarget)}
+                      onScroll={e => rememberText('body', e.currentTarget)}
+                      onChange={(e) => {
+                        if (new TextEncoder().encode(e.target.value).length <= 16384)
+                          setDraft({ ...draft, body: e.target.value });
+                        else setMessage('This document has reached its size limit.');
+                      }}
+                    />
+                  </div>
+                  <aside className="v-project-canvas" aria-label={t('Preview')} hidden={!preview}>
+                    <header className="v-project-canvas-bar">
+                      <span className="v-project-canvas-glyph" aria-hidden="true"><FileText size={16} strokeWidth={1.75} className="shrink-0" /></span>
+                      <p className="v-project-canvas-title">{t('Preview')}</p>
+                      <span className="v-project-canvas-meta">{projectStatusLabel(draft.status, t)}</span>
+                    </header>
+                    <article className="v-project-preview" id={workingDocumentId + '-preview'}>
+                      <h3>{draft.title.trim() || t('Untitled project')}</h3>
+                      <p>{draft.body || t('Your document preview appears here as you write.')}</p>
+                    </article>
+                  </aside>
+                </div>
+              </section>
+              {client.sources && record && <div id="project-stage-sources" className="v-build-stage">
+                <ProjectSourceEditor key={sourceRevision ?? 'draft'} id={id} client={client.sources}
+                  head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
+                  refresh={reloadSources} locked={copilotApplying || busy || Boolean(pending) || Boolean(newer)} onState={setSourceState}
+                  onLatest={reviewProjectForSources} onDraft={() => onSourceRevision(null)} locale={locale} />
+              </div>}
+              {client.runs && <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId ?? savedRun?.runId}
                 head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={openRun}
-                runAnchor={runAnchor} runPosition={savedRun} onRunPosition={rememberRun} reviewId={reviewId} onReview={onReview}/>
-            </div>}
-          </div>}
-          <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
-            <section className="v-project-document-editor">
-              <label className="text-sm" htmlFor={workingDocumentId}>{t('Your working document')}</label>
-              <textarea
-                id={workingDocumentId}
-                ref={bodyInput}
-                className="v-field mt-2 min-h-[360px] leading-7"
-                value={draft.body}
-                disabled={blocked}
-                onSelect={e => rememberText('body', e.currentTarget)}
-                onScroll={e => rememberText('body', e.currentTarget)}
-                onChange={(e) => {
-                  if (new TextEncoder().encode(e.target.value).length <= 16384)
-                    setDraft({ ...draft, body: e.target.value });
-                  else setMessage('This document has reached its size limit.');
+                runAnchor={runAnchor} runPosition={savedRun} onRunPosition={rememberRun} reviewId={reviewId} onReview={onReview}/>}
+            </div>
+          </div>
+          <div className="v-project-details">
+            {client.filesEnabled && (
+              <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale}
+                selection={client.revisionFilesEnabled ? fileIds : undefined}
+                unavailableId={unavailableFile?.uploadId}
+                savedFiles={record.head?.files}
+                selectionDisabled={blocked}
+                onSelect={(fileId, include) => {
+                  if (include && fileIds.length >= 100) {
+                    setMessage('A version can include up to 100 files.');
+                    return;
+                  }
+                  if (!include && fileId === unavailableFile?.uploadId) setMessage('');
+                  setFileIds(ids => include ? [...new Set([...ids, fileId])].sort() : ids.filter(selected => selected !== fileId));
                 }}
               />
-            </section>
-            <section className="v-card v-project-preview">
-              <h2 className="mb-5 text-lg font-medium">{t('Artifact preview')}</h2>
-              <h3 className="break-words">{draft.title}</h3>
-              <p className="whitespace-pre-wrap break-words">{draft.body}</p>
-            </section>
-          </div>
-          {client.filesEnabled && (
-            <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale}
-              selection={client.revisionFilesEnabled ? fileIds : undefined}
-              unavailableId={unavailableFile?.uploadId}
-              savedFiles={record.head?.files}
-              selectionDisabled={blocked}
-              onSelect={(fileId, include) => {
-                if (include && fileIds.length >= 100) {
-                  setMessage('A version can include up to 100 files.');
-                  return;
-                }
-                if (!include && fileId === unavailableFile?.uploadId) setMessage('');
-                setFileIds(ids => include ? [...new Set([...ids, fileId])].sort() : ids.filter(selected => selected !== fileId));
-              }}
-            />
-          )}
-          <ProjectCriteria locale={locale} />
-          <section className="v-card">
-            <h2 className="mb-4 text-lg font-medium">{t('Milestones')}</h2>
-            {milestones.map((label, i) => (
-              <label key={label} className="my-4 flex items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={draft.milestones[i]}
+            )}
+            <section id="project-milestones" className="v-project-milestones">
+              <div className="v-project-section-head">
+                <h2>{t('Milestones')}</h2>
+                <span className="v-project-milestone-count">
+                  <WorkRing value={completed} total={milestones.length} />
+                  {completed}/{milestones.length}
+                </span>
+              </div>
+              <p className="v-muted">{t('These steps are for your own review. Completion isn’t verified.')}</p>
+              {milestones.map((label, i) => (
+                <label key={label} className="v-project-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.milestones[i]}
+                    disabled={blocked}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        milestones: draft.milestones.map((v, j) => (j === i ? e.target.checked : v)),
+                      })
+                    }
+                  />
+                  {t(label)}
+                </label>
+              ))}
+              <label className="v-project-status">
+                {t('Project status')}
+                <select
+                  className="v-field mt-2"
+                  value={draft.status}
                   disabled={blocked}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      milestones: draft.milestones.map((v, j) => (j === i ? e.target.checked : v)),
-                    })
-                  }
-                />
-                {t(label)}
+                  onChange={(e) => setDraft({ ...draft, status: e.target.value })}
+                >
+                  {['draft', 'in-progress', 'completed'].map((s) => (
+                    <option key={s} value={s}>
+                      {projectStatusLabel(s, t)}
+                    </option>
+                  ))}
+                </select>
               </label>
-            ))}
-            <label className="mt-5 block max-w-sm text-sm">
-              {t('Project status')}
-              <select
-                className="v-field mt-2"
-                value={draft.status}
-                disabled={blocked}
-                onChange={(e) => setDraft({ ...draft, status: e.target.value })}
-              >
-                {['draft', 'in-progress', 'completed'].map((s) => (
-                  <option key={s} value={s}>
-                    {t(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </section>
-          {record.project.currentRevision > 0 && (
-            <section className="v-card" ref={historyAnchor}>
-              <button
-                className="v-button"
-                disabled={busy}
-                aria-expanded={!!history}
-                onClick={() => {
-                  runReading.current = null;
-                  panelByUser.current = true;
-                  if (history) setHistory(null);
-                  else void versions();
-                }}
-              >
-                {t('Version history')}
-              </button>
-              {history && (
-                <ul>
-                  {history.items.map((r) => {
-                    const earlierTime = r.manifest.restoredFrom === null && Number.isFinite(Date.parse(r.payload.deviceSavedAt));
-                    const savedAt = earlierTime ? r.payload.deviceSavedAt : r.savedAt;
-                    return (
-                    <li className="my-4" key={r.revisionNo}>
-                      <details>
-                        <summary>
-                          {r.payload.deviceTextOnly
-                            ? t('Earlier saved text')
-                            : t('Revision {number}', { number: r.revisionNo })} ·{' '}
-                          {new Intl.DateTimeFormat(locale, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone: 'UTC',
-                          }).format(new Date(savedAt))}
-                        </summary>
-                        {!r.payload.deviceTextOnly && <h3 className="break-words">{r.payload.title}</h3>}
-                        <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
-                        {r.payload.deviceTextOnly
-                          ? <ProductAction className="mt-3" disabled={blocked || dirty} onClick={() => {
-                            setDraft(current => ({ ...current, body: r.payload.body }));
-                            editorAnchor.current?.scrollIntoView({ block: 'start' });
-                          }}>{t('Use this text in the draft')}</ProductAction>
-                          : <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />}
-                        {client.sources && r.manifest.sourceFilesDigest && <ProductAction className="mt-3"
-                          disabled={sourceState?.unsaved} onClick={() => onSourceRevision(r.revisionNo)}>
-                          {sourceText('View source files')}
-                        </ProductAction>}
-                        {!r.payload.deviceTextOnly && r.revisionNo !== record.project.currentRevision && (
-                          <button
-                            className="v-button"
-                            disabled={blocked || dirty}
-                            onClick={() => {
-                              if (window.confirm(t('Restore this version as a new revision?')))
-                                commit({
-                                  kind: 'restore',
-                                  command: {
-                                    commandId: crypto.randomUUID(),
-                                    baseRevision: record.project.currentRevision,
-                                    fromRevision: r.revisionNo,
-                                  },
-                                });
-                            }}
-                          >
-                            {t('Restore this version')}
-                          </button>
-                        )}
-                      </details>
-                    </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {history?.next && (
-                <button className="v-button" disabled={busy} onClick={() => versions(history.next)}>
-                  {t('Show more')}
-                </button>
-              )}
             </section>
-          )}
+            {record.project.currentRevision > 0 && (
+              <section id="project-versions" className="v-project-versions" ref={historyAnchor}>
+                <h2>
+                  <ProductAction variant="quiet"
+                    busy={loadingVersions} disabled={busy || (!online && !history)}
+                    aria-expanded={!!history}
+                    onClick={() => {
+                      runReading.current = null;
+                      panelByUser.current = true;
+                      if (history) setHistory(null);
+                      else void versions();
+                    }}
+                  >
+                    {t('Version history')}
+                    <ChevronDown aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0" />
+                  </ProductAction>
+                </h2>
+                {loadingVersions && <p className="v-muted" role="status">{t('Checking versions…')}</p>}
+                {history && (
+                  <ul>
+                    {history.items.map((r) => {
+                      const earlierTime = r.manifest.restoredFrom === null && Number.isFinite(Date.parse(r.payload.deviceSavedAt));
+                      const savedAt = earlierTime ? r.payload.deviceSavedAt : r.savedAt;
+                      return (
+                      <li className="my-4" key={r.revisionNo}>
+                        <details>
+                          <summary><span>
+                            {r.payload.deviceTextOnly
+                              ? t('Earlier saved text')
+                              : t('Revision {number}', { number: r.revisionNo })}</span>
+                            <time dateTime={savedAt}>
+                            {new Intl.DateTimeFormat(dateLocale(locale), {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                              timeZone: 'Asia/Kolkata',
+                            }).format(new Date(savedAt))} IST</time>
+                          </summary>
+                          {!r.payload.deviceTextOnly && <h3 className="break-words">{r.payload.title}</h3>}
+                          <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
+                          {r.payload.deviceTextOnly
+                            ? <ProductAction className="mt-3" disabled={blocked || dirty} onClick={() => {
+                              setPreview(false);
+                              setDraft(current => ({ ...current, body: r.payload.body }));
+                              editorAnchor.current?.scrollIntoView({ block: 'start' });
+                            }}>{t('Use this text in the draft')}</ProductAction>
+                            : <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />}
+                          {client.sources && r.manifest.sourceFilesDigest && <ProductAction className="mt-3"
+                            disabled={sourceState?.unsaved} onClick={() => onSourceRevision(r.revisionNo)}>
+                            {sourceText('View source files')}
+                          </ProductAction>}
+                          {!r.payload.deviceTextOnly && r.revisionNo !== record.project.currentRevision && (
+                            <button
+                              className="v-button"
+                              disabled={!online || blocked || dirty}
+                              onClick={() => {
+                                if (window.confirm(t('Restore this version as a new revision?')))
+                                  commit({
+                                    kind: 'restore',
+                                    command: {
+                                      commandId: crypto.randomUUID(),
+                                      baseRevision: record.project.currentRevision,
+                                      fromRevision: r.revisionNo,
+                                    },
+                                  });
+                              }}
+                            >
+                              {t('Restore this version')}
+                            </button>
+                          )}
+                        </details>
+                      </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {history?.next && (
+                  <button className="v-button" disabled={!online || busy} onClick={() => versions(history.next)}>
+                    {t('Show more')}
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
         </>
       )}
     </div>

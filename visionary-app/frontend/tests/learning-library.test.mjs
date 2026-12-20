@@ -5,6 +5,12 @@ import { createLearningClosure, listSavedLearning } from '../src/services/connec
 
 import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
 
+test('lesson identity follows the interface language independently of the published title', () => {
+  assert.equal(connectedSurfaceCopy('en')('Lesson'), 'Lesson');
+  assert.equal(connectedSurfaceCopy('hi')('Lesson'), 'पाठ');
+  assert.equal(connectedSurfaceCopy('bn')('Lesson'), 'পাঠ');
+});
+
 test('the saved-session refresh action follows the Student interface language', () => {
   assert.equal(connectedSurfaceCopy('hi')('Refresh sessions'),'सत्रों की सूची फिर देखें');
   assert.equal(connectedSurfaceCopy('bn')('Refresh sessions'),'সেশনের তালিকা আবার দেখুন');

@@ -63,7 +63,7 @@ const EXPLORE_CATEGORIES = [
 
 /* ═══════════════════════ MODELS ═══════════════════════ */
 
-const HERO_WORDS = ["Leading.", "to scale.", "to last."];
+const HERO_WORDS = ["Plan.", "Coordinate.", "Review."];
 const HERO_WORD_MS = 2800;
 
 const STRUGGLE_LINES = ["Every","organization","wonders","about"];
@@ -179,8 +179,8 @@ const JOURNEY_MODALS = {
 const OrgHeroSection = React.memo(() => (
   <PersonaHero
     words={HERO_WORDS}
-    srSentence="Leading, to scale, to last."
-    sub="Give teams a shared view of learning across people, projects, and time."
+    srSentence="Plan. Coordinate. Review."
+    sub="See what your teams are learning and how their projects are progressing."
     img={orgHero}
     alt="A leader reviewing team progress on a tablet"
     ctaTo="/contact"

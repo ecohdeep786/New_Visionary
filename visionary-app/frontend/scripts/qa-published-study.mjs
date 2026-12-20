@@ -170,7 +170,51 @@ try {
   if (checkVoice) {
     first = await verifyStudyVoice({ realm, first, login, identity, desktop, phone, me, lesson, api, read, document, note, evidence });
   }
-  await first.getByRole('button', { name: 'Check', exact: true }).click();
+  if (!checkTutor && !checkVoice) {
+    await first.setViewportSize(phone);
+    await first.getByText('Voice is unavailable right now.', { exact: true }).waitFor();
+    await first.getByRole('button', { name: 'Ask a doubt', exact: true }).click();
+    const field = first.getByRole('textbox', { name: 'Your question' });
+    await field.waitFor();
+    const question = 'How can I tell if two fractions are equal?';
+    const persisted = first.waitForResponse(response => response.request().method() === 'POST' &&
+      new URL(response.url()).pathname.endsWith('/doubt') && response.ok());
+    await field.fill(question);
+    await persisted;
+    assert.equal((await read(first, api, me)).body.tutor.doubt.question, question);
+    await first.reload();
+    await field.waitFor();
+    assert.equal(await field.inputValue(), question);
+    assert.equal(await first.getByRole('button', { name: 'Send to tutor' }).count(), 0);
+    await first.screenshot({ path: join(evidence, 'lesson-question-saved-phone.png') });
+    await first.getByRole('button', { name: 'Return to lesson' }).click();
+    const steps = first.getByRole('combobox', { name: 'Lesson steps' });
+    await steps.waitFor();
+    assert.equal(await steps.inputValue(), 'explain');
+    // In enlarged text, an absolutely positioned hidden label must stay in
+    // the reader. Document scroll would move the workspace header offscreen.
+    const source = first.getByRole('link', { name: /Read official source.*Opens in a new tab/i });
+    await source.waitFor();
+    const overflow = await source.evaluate(link => {
+      const root = document.documentElement;
+      const previous = root.style.fontSize;
+      try {
+        root.style.fontSize = '200%';
+        link.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return { extra: root.scrollHeight - root.clientHeight, scroll: window.scrollY };
+      } finally {
+        root.style.fontSize = previous;
+      }
+    });
+    assert.deepEqual(overflow, { extra: 0, scroll: 0 }, 'Source hints must not move the page outside the lesson reader.');
+    await steps.selectOption({ label: 'Check' });
+    await first.getByRole('group', { name: checkPrompt }).waitFor();
+    assert.equal(await steps.inputValue(), 'check');
+    await first.setViewportSize(desktop);
+    note('The saved question survived reload without a model request. The compact picker returned to the lesson and opened Check.');
+  } else {
+    await first.getByRole('button', { name: 'Check', exact: true }).click();
+  }
   await first.getByRole('group', { name: checkPrompt }).waitFor();
   await first.getByRole('radio', { name: '3/4', exact: true }).check();
   await first.getByText('Saved to your account', { exact: true }).waitFor();
@@ -238,6 +282,9 @@ try {
   assert.equal(refreshedResponse.status(), 200);
   const graded = await refreshedResponse.json();
   assert.equal(graded.lastAssessment.passed, true);
+  await grader.getByText('Check passed', { exact: true }).waitFor();
+  assert.equal(await grader.getByText('That choice did not pass the check.', { exact: true }).count(), 0);
+  note('The assessment status agrees with the successful server grade.');
   const requestId = refreshedResponse.headers()['x-request-id'];
   assert.match(requestId, /^[a-f0-9-]{36}$/);
   await second.clock.resume();
@@ -273,6 +320,11 @@ try {
     await second.goto(realm.base + '/dashboard/practice');
     const queueItem = second.getByRole('region', { name: 'Practice due' }).getByRole('link', { name: new RegExp(title) });
     await queueItem.waitFor();
+    assert.equal(await queueItem.getAttribute('href'), lesson + '&step=practice');
+    const practice = second.locator('.v-practice-panel, .v-practice-tracks');
+    assert.equal(await practice.getByRole('link', { name: new RegExp(title) }).count(), 1);
+    assert.equal(await practice.getByRole('heading', { name: 'No practice due' }).count(), 0);
+    await second.screenshot({ path: join(evidence, 'practice-due-phone.png') });
     assert.match(await queueItem.innerText(), /Mathematics.*Question 1 of 1/s);
     assert.match(await document(second, '/dashboard/practice', title), /Question 1 of 1/);
     await queueItem.click();
@@ -298,6 +350,14 @@ try {
     const queue = await read(third, '/api/account/learning/practice?' + scope, me);
     assert.equal(queue.status, 200);
     assert.ok(!queue.body.items.some(item => item.sessionId === sessionId));
+    await third.goto(realm.base + '/dashboard/practice');
+    await third.getByRole('heading', { name: 'No practice due' }).waitFor();
+    const finished = third.getByRole('region', { name: 'Practice tracks' }).getByRole('link', { name: new RegExp(title) });
+    await finished.waitFor();
+    assert.match(await finished.innerText(), /Completed.*Next review on/s);
+    assert.equal(await finished.getAttribute('href'), lesson + '&step=practice');
+    await third.screenshot({ path: join(evidence, 'practice-scheduled-desktop.png') });
+    note('The completed track kept its lesson and next review date without a duplicate due row.');
     note('The topic entered the server practice queue, reopened the saved choice after sign-in, and left the queue after confirmed completion.');
   }
 

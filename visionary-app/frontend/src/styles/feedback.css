@@ -1,17 +1,119 @@
-.v-feedback{padding:1rem clamp(1rem,3vw,2rem);border-top:1px solid #d2d2d7;color:#1d1d1f}
-.v-feedback-trigger{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .75rem;border-radius:999px;color:#6e6e73;font-size:.875rem}
-.v-feedback-trigger:hover{background:#f5f5f7;color:#1d1d1f}
-.v-feedback-trigger:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
-.v-feedback-panel{max-width:32rem;padding:.5rem 0 1rem}
-.v-feedback-panel fieldset{min-width:0;border:0;padding:0;margin:0}
-.v-feedback-panel legend{font-size:1rem;font-weight:500;margin-bottom:1rem}
-.v-feedback-ratings{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
-.v-feedback-rating{display:flex;align-items:center;gap:.5rem;min-height:44px;border:1px solid #d2d2d7;border-radius:999px;padding:.5rem .875rem;font-size:.875rem;cursor:pointer}
-.v-feedback-rating:has(input:checked){border-color:#0066cc;background:rgba(0,102,204,0.10);color:#0066cc}
-.v-feedback-rating input{accent-color:#0066cc}
-.v-feedback-panel label[for]{display:block;font-size:.875rem;margin-bottom:.5rem}
-.v-feedback-panel textarea{display:block;width:100%;resize:vertical;border:1px solid #d2d2d7;border-radius:12px;padding:.75rem;background:#fff;color:#1d1d1f}
-.v-feedback-panel textarea:focus{outline:2px solid #0066cc;outline-offset:1px}
-.v-feedback-panel .v-muted{font-size:.8125rem;line-height:1.5;margin:.75rem 0 1rem}
-.v-feedback-panel fieldset:disabled{opacity:.7}
-.v-feedback-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+/* Phase 0 shell — feedback sheet form. The quiet footer trigger and its
+   alignment live in the shared shell owner (workspace-design.css); this sheet
+   owns only the form inside the shared dialog surface. */
+.v-feedback-dialog {
+  background: var(--hig-surface, var(--v-surface, #fff));
+  color: var(--hig-text, var(--v-text, #1d1d1f));
+  gap: 18px;
+}
+.v-feedback-head { gap: 6px; text-align: start; }
+.v-feedback-dialog .v-feedback-title {
+  padding-inline-end: 44px;
+  text-align: start;
+  text-wrap: balance;
+}
+.v-feedback-form { display: grid; gap: 16px; }
+.v-feedback-form fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.v-feedback-ratings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.v-feedback-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1px solid var(--v-border, #d2d2d7);
+  border-radius: var(--hig-control-radius, 12px);
+  background: var(--hig-surface, #fff);
+  color: var(--hig-text, #1d1d1f);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--hig-motion-fast, 180ms) var(--ease-out-apple), border-color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.v-feedback-rating:hover { background: var(--hig-row-hover, var(--v-soft, #f5f5f7)); }
+.v-feedback-rating[data-checked] {
+  border-color: var(--hig-link, var(--v-action, #0066cc));
+  background: var(--hig-tint, var(--v-soft, #f5f5f7));
+  color: var(--hig-link, var(--v-action, #0066cc));
+}
+.v-feedback-rating:has(.v-feedback-radio:focus-visible) {
+  outline: 2px solid var(--hig-focus, var(--v-action));
+  outline-offset: 2px;
+}
+.v-feedback-radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--hig-link, var(--v-action, #0071e3));
+}
+.v-feedback-rating-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.v-feedback-note-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--hig-text, var(--v-text, #1d1d1f));
+}
+.v-feedback-note {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--v-outline, #86868b);
+  border-radius: var(--hig-control-radius, 12px);
+  background: var(--hig-surface, #fff);
+  color: var(--hig-text, #1d1d1f);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.v-feedback-note:focus-visible {
+  outline: 2px solid var(--hig-focus, var(--v-action));
+  outline-offset: 2px;
+}
+.v-feedback-privacy {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--hig-secondary, var(--v-muted, #6e6e73));
+}
+.v-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.v-feedback-form fieldset:disabled { opacity: 0.72; }
+.v-feedback-done { display: grid; gap: 14px; justify-items: start; }
+.v-feedback-done-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--hig-tint, var(--v-soft));
+  color: var(--hig-link, var(--v-action));
+}
+.v-feedback-done p {
+  margin: 0;
+  color: var(--hig-text, var(--v-text));
+}
+.v-feedback-done .v-product-action { min-width: 88px; }
+@media (forced-colors: active) {
+  .v-feedback-rating, .v-feedback-note { border: 1px solid ButtonBorder; }
+  .v-feedback-rating[data-checked] { border: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-feedback-rating { transition: none; }
+}

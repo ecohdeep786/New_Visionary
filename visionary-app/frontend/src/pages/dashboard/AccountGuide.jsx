@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
-import GuideMark from '@/components/dashboard/GuideMark';
+import { ArrowRight, ChevronLeft } from 'lucide-react';
+import RequestReference from '@/components/ui/RequestReference';
 import GuideConversations from '@/components/dashboard/GuideConversations';
+import GuideMark from '@/components/dashboard/GuideMark';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { guideCopy } from '@/lib/guideCopy';
 import { classroomCopy } from '@/lib/classroomCopy';
@@ -9,12 +10,16 @@ import { roomCopy } from '@/lib/roomCopy';
 import { useAuth } from '@/lib/AuthContext';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
-import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { studyArt } from '@/lib/studyArt';
+import { exampleCopy, exampleFor } from '@/lib/chapterExamples';
+import { exampleParams, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
+import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import ProductAction from '@/components/ui/ProductAction';
+import StudyArt from '@/components/ui/StudyArt';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { classroomLink } from '@/services/classroomClient';
 import { careerURL } from '@/services/careerClient';
@@ -27,11 +32,17 @@ export default function AccountGuide() {
   const messages = roomCopy(locale);
   const [params] = useSearchParams();
   const { account } = useAuth();
-  const personal = active?.isPersonal && active.role === 'OWNER';
+  const owner = active?.isPersonal && active.role === 'OWNER';
   // Lesson context comes from the same server-owned reads as Learn. An explicit
   // ?learning= request never falls back to a different saved or latest session.
   const t = connectedSurfaceCopy(locale);
   const curriculumCopy = personalCurriculumCopy(locale);
+  const nodeId = requestedCurriculum(params);
+  const explicitNode = nodeId !== null;
+  const example = explicitNode ? exampleParams(params) : {};
+  const outline = useCurriculumOutline(owner && nodeId ? account.id : null, workspaceId, nodeId);
+  // A direct chapter link reads only that node, never an unrelated saved place.
+  const personal = owner && !explicitNode;
   const sessions = useConnectedLearningOverview(personal);
   const place = useCurriculumProgress(account.id, workspaceId, personal);
   const requestedLearning = params.get('learning');
@@ -39,32 +50,44 @@ export default function AccountGuide() {
   const requestedAccessLost = requestedLearning &&
     (lessonAccessLost(requestedRead.error) || requestedRead.error?.code === 'curriculum_source_changed');
   const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
-  const latest = sessions.latest;
-  const saved = place.data?.progress || null;
-  const contextReads = !personal ? [] : requestedLearning ? [requestedRead] : [place, sessions];
+  const latest = lessonAccessLost(sessions.error) ? null : sessions.latest;
+  const selectedNode = owner && explicitNode && outline.isSuccess ? resolvedCurriculum(outline.data, nodeId) : null;
+  const model = example.explore && selectedNode?.kind === 'chapter' &&
+    exampleFor(selectedNode.title, studyArt({ subject: selectedNode.trail[0].title }));
+  const saved = explicitNode ? selectedNode : lessonAccessLost(place.error) ? null : place.data?.progress ?? null;
+  const contextReads = !owner ? [] : explicitNode ? nodeId ? [outline] : [] : requestedLearning ? [requestedRead] : [place, sessions];
   const checking = contextReads.some(query => connectedReadState(query) === 'pending');
+  const missingNode = explicitNode && (!nodeId || (outline.isSuccess && !selectedNode));
+  const denied = missingNode || contextReads.some(query => lessonAccessLost(query.error));
   const contextOffline = contextReads.some(query => query.isPaused);
-  const contextFailed = !requestedAccessLost && contextReads.some(query => query.isError || query.isPaused);
+  const contextFailed = !requestedAccessLost && !denied && contextReads.some(query => query.isError || query.isPaused);
   const unavailable = contextOffline
     ? { title: t('Learning state could not be checked.'), detail: t('Reconnect to check your saved learning.'), to: '', label: '' }
     : { title: t('Learning state could not be checked.'), detail: t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.'), to: '', label: '' };
-  const lessonContext = !personal
+  const lessonContext = !owner
     ? { title: t('Open your personal workspace'), detail: t('Your lessons and practice are saved in your personal workspace.'), to: '/dashboard/workspaces', label: t('Workspaces') }
+    : denied && explicitNode
+    ? { title: curriculumCopy('Curriculum selection unavailable'), detail: '', to: '/dashboard/learn', label: curriculumCopy('Back to subjects') }
+    : denied
+    ? { title: t('This learning session is unavailable'), detail: '', to: '/dashboard/learn', label: t('Back to Learn') }
     : checking
     ? { title: t('Checking your saved sessions…'), detail: '', to: '', label: '' }
     : requestedLearning
       ? requested
         ? { title: requestedRead.data?.publishedLesson?.title ?? requestedRead.data?.imported?.title ?? conceptLabel(requested.concept),
-          detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
+          detail: t(phaseKey(requested.phase, requested.status)), lang: requestedRead.data?.publishedLesson?.locale,
           to: `/dashboard/learn?session=${encodeURIComponent(requested.id)}`, label: t('Open lesson') }
         : requestedAccessLost
           ? { title: t('This learning session is unavailable'), detail: t('Open Learn to start another lesson or browse your curriculum.'), to: '/dashboard/learn', label: t('Back to Learn') }
           : unavailable
+      : explicitNode && !selectedNode ? unavailable
       : saved
-        ? { title: saved.title, detail: `${saved.trail.map(item => item.title).join(' › ')} · ${t('Ask about this lesson')}`,
-          to: `/dashboard/learn?node=${encodeURIComponent(saved.nodeId)}`, label: curriculumCopy('Continue') }
+        ? { title: saved.title, detail: saved.trail.filter(item => item.nodeId !== saved.nodeId && item.title !== saved.title).map(item => item.title).join(' › '), lang: saved.locale,
+          to: '/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId, ...example }),
+          label: example.explore ? exampleCopy(locale)('Back to example')
+            : explicitNode ? curriculumCopy(saved.kind === 'chapter' ? 'Back to chapter' : 'Back to topic') : curriculumCopy('Continue') }
         : latest
-          ? { title: latest.title ?? conceptLabel(latest.concept), detail: `${t(phaseKey(latest.phase, latest.status))} · ${t('Ask about this lesson')}`,
+          ? { title: latest.title ?? conceptLabel(latest.concept), detail: t(phaseKey(latest.phase, latest.status)),
             to: `/dashboard/learn?session=${encodeURIComponent(latest.id)}`, label: t('Open lesson') }
           : contextFailed
             ? unavailable
@@ -76,36 +99,39 @@ export default function AccountGuide() {
   const contextWarning = contextOffline
     ? (requestedLearning ? requested : saved || latest) ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
     : t('Some saved learning could not be checked. Retry before relying on this context.');
-  const contextCandidate = !personal || checking || contextFailed ? null
+  const contextCandidate = !owner || denied || checking || contextFailed ? null
     : requestedLearning ? requested ? { kind: 'lesson', id: requested.id } : null
+    : explicitNode && !selectedNode ? null
     : saved ? { kind: 'curriculum', id: saved.nodeId }
     : latest ? { kind: 'lesson', id: latest.id } : null;
-  function renderContext(attached) {
+  function renderContext(attached, starting, contextChoice, included) {
     if (attached === null) return null;
     if (attached?.kind === 'career') {
       const teaching = role === 'teacher';
       const career = careerCopy(locale, teaching);
-      return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title">
+      return <ProductPanel variant="soft" className="guide-context-card guide-work-context" aria-labelledby="guide-context-title">
+        <StudyArt activity="growth" />
         <p className="v-section-label">{career('Career goal')}</p>
-        <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">
+        <h2 id="guide-context-title" className="v-ask-topic">
           {attached.state === 'ready' ? attached.title : career('The saved goal direction changed.')}
         </h2>
         <div className="mt-4">
-          <ProductAction to={careerURL(attached.id, null, teaching ? '/dashboard/growth' : '/dashboard/career')}>{career('Back to saved goal')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
+          <ProductAction to={careerURL(attached.id, null, teaching ? '/dashboard/growth' : '/dashboard/career')}>{career('Back to saved goal')}<ArrowRight size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" /></ProductAction>
         </div>
       </ProductPanel>;
     }
     if (attached?.kind === 'classwork') {
       const to = classroomLink(attached.classId, { assignment: attached.assignmentId, submission: attached.id,
         step: 'study', studyVersion: attached.assignmentVersion });
-      return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title">
+      return <ProductPanel variant="soft" className="guide-context-card guide-work-context" aria-labelledby="guide-context-title">
+        <StudyArt title={attached.title} activity="library" featured />
         <p className="v-section-label">{classCopy('Assignment context')}</p>
-        <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">{attached.title}</h2>
+        <h2 id="guide-context-title" className="v-ask-topic">{attached.title}</h2>
         <p className="v-muted mt-2">{classCopy('Published version {number}', { number: attached.assignmentVersion })}</p>
         {attached.curriculum && <p className="v-muted mt-2">{attached.curriculum.status === 'ready'
           ? attached.curriculum.title : classCopy('Pinned curriculum unavailable')}</p>}
         <div className="mt-4 flex flex-wrap gap-3">
-          <ProductAction to={to}>{classCopy('Back to private study')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
+          <ProductAction to={to}>{classCopy('Back to private study')}<ArrowRight size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" /></ProductAction>
         </div>
       </ProductPanel>;
     }
@@ -115,22 +141,52 @@ export default function AccountGuide() {
       }), label: t('Open lesson') }
       : attached?.state === 'unavailable' ? { title: t('This learning session is unavailable'), to: '/dashboard/learn', label: t('Back to Learn') }
       : lessonContext;
+    const checkingContext = attached === undefined && checking;
     const showWarning = attached === undefined && contextFailed;
-    return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title" aria-busy={attached === undefined && checking}>
-      <p className="v-section-label">{t('Lesson context')}</p>
-      {attached === undefined && checking && <p className="sr-only" role="status">{t('Checking your saved sessions…')}</p>}
-      <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">{view.title}</h2>
-      {view.detail && <p className="v-muted mt-2">{view.detail}</p>}
-      {(view.to || showWarning) && <div className="mt-4 flex flex-wrap gap-3">
-        {view.to && <ProductAction to={view.to}>{view.label}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>}
-        {showWarning && <ProductAction variant={view.to ? 'secondary' : 'primary'} busy={retrying} onClick={retryContext}>{t('Try again')}</ProductAction>}
+    const empty = starting && !attached && !contextCandidate && !checkingContext && !showWarning &&
+      !denied && !requestedLearning && !explicitNode && !sessions.more;
+    const failure = contextReads.find(query => query.error)?.error;
+    if (contextChoice && !showWarning && !checkingContext) {
+      return <div className="ask-source" data-included={included}>
+        {view.to && <ProductAction variant="quiet" to={view.to}>
+          <ChevronLeft size={17} aria-hidden="true"/>{view.label}
+        </ProductAction>}
+        <label className="ask-source-toggle">
+          <StudyArt subject={selectedNode?.subject} title={view.title} activity="library" featured />
+          <span id="guide-context-title" lang={view.lang}>{view.title}</span>
+          {contextChoice}
+        </label>
+      </div>;
+    }
+    return <ProductPanel variant="soft" className="guide-context-card" data-linked={attached?.state === 'ready' || undefined}
+      data-empty={empty || undefined} aria-labelledby="guide-context-title" aria-busy={checkingContext}>
+      <span className="guide-context-mark" aria-hidden="true">
+        {empty ? <GuideMark size={48} /> : <StudyArt subject={attached ? undefined : selectedNode?.subject} title={view.title} activity="library" featured />}
+      </span>
+      {!empty && <p className="v-section-label">{selectedNode && !attached
+        ? curriculumCopy(selectedNode.kind === 'chapter' ? 'Ask about this chapter' : 'Ask about this topic')
+        : t(starting && contextCandidate ? 'Ask about this lesson' : 'Lesson context')}</p>}
+      <h2 id="guide-context-title" className="v-ask-topic" lang={!empty ? view.lang : undefined}>{empty ? copy('What would you like help with?') : view.title}</h2>
+      {checkingContext && <p className="sr-only" role="status">{t('Checking your saved sessions…')}</p>}
+      {view.detail && !empty && (!showWarning || view.to) &&
+        <p className="v-muted v-ask-detail" lang={saved && !requestedLearning && !attached ? view.lang : undefined}>{view.detail}</p>}
+      {showWarning && <div className="v-ask-warning" role={contextOffline ? 'status' : 'alert'}>
+        <p>{contextWarning}</p>
+        <RequestReference id={failure?.requestId} locale={locale} />
       </div>}
-      {showWarning && <p className="v-muted mt-3" role={contextOffline ? 'status' : 'alert'}>{contextWarning}</p>}
+      {!empty && (view.to || showWarning) && <div className="v-ask-actions guide-welcome-actions">
+        {showWarning && <ProductAction variant="primary" busy={retrying} onClick={retryContext}>{t('Try again')}</ProductAction>}
+        {view.to && <ProductAction variant={starting || showWarning || attached ? 'quiet' : 'secondary'} to={view.to}>
+          {view.label}<ArrowRight size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+        </ProductAction>}
+      </div>}
     </ProductPanel>;
   }
-  return <div lang={locale} className="guide-shell guide-premium guide-fresh guide-account"><section className="guide-conversation" aria-label={copy('Guide conversation')}>
-    <header><h1 className="flex items-center gap-2 text-lg font-semibold"><GuideMark size={26} />Visionary Guide</h1></header>
+  return <section lang={locale} className="v-page v-ask" aria-label={copy('Guide conversation')}>
     <GuideConversations key={JSON.stringify([account.id, workspaceId])} uid={account.id} workspaceId={workspaceId}
+      contextBlocked={owner && (checking || contextFailed || denied || requestedLearning && !requested)}
+      attachmentLabel={selectedNode?.kind === 'chapter' ? curriculumCopy('Use this chapter') : undefined}
+      example={model && contextCandidate ? { model, setting: Number(example.setting), language: example.teach } : null}
       locale={locale} contextCandidate={contextCandidate} renderContext={renderContext} unavailableCopy={messages.guide} />
-  </section></div>;
+  </section>;
 }

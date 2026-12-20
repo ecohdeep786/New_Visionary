@@ -29,7 +29,8 @@ test('Ask transfer, history and receipt work under the scoped runtime grants', a
   for (const table of ['workspaces', 'workspace_memberships', 'deletion_tombstones']) {
     await db.$executeRawUnsafe('GRANT SELECT ON ' + quote(table) + ' TO ' + quote(runtimeRole));
   }
-  for (const file of ['guide/grants.sql', 'guide/device-transfer-grants.sql', 'local-migration/grants.sql']) await grant(file);
+  for (const file of ['guide/grants.sql', 'guide/device-transfer-grants.sql', 'local-migration/grants.sql',
+    'local-migration/mentor-history-grants.sql']) await grant(file);
 
   const owner = { uid: 'guide-transfer-owner', workspaceId: randomUUID() };
   const outsider = { uid: 'guide-transfer-outsider', workspaceId: randomUUID() };

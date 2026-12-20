@@ -5,8 +5,10 @@ import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
 import EmailVerification from "@/components/auth/EmailVerification";
 import PhoneAuth from "@/components/auth/PhoneAuth";
-import { BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
+import { AccountAddress, BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
 import { authDestination, authLink } from "@/lib/authReturnTo";
+import { CircleAlert } from "lucide-react";
+import ClassBooks from "@/components/ui/ClassBooks";
 import { authErrorMessage, isCredentialError } from "@/lib/authErrors";
 import { useAuth } from "@/lib/AuthContext";
 import useIdentityEntry from "@/hooks/useIdentityEntry";
@@ -21,7 +23,7 @@ export default function Login() {
   const { user, isAuthenticated, isLoadingAuth, signInViaEmailPassword, authError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
+  const { view, email, openStep, setEmail, entryKey, isCurrent, role } = useIdentityEntry();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [badCredentials, setBadCredentials] = useState(false);
@@ -73,12 +75,19 @@ export default function Login() {
     }
   }
 
-  const subtitle = view === "methods" ? "Choose how you sign in to your account." : view === "email" ? "Use the email address for your Visionary account." : null;
-  return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods"}
-    accountInfo={["password", "verification"].includes(view) ? email : null}
-    footer={view === "methods" && <>New to Visionary? <Link to={authLink("/register", location)}>Create an account</Link></>}>
+  const entrySymbol = role === "teacher" || role === "student" ? role : undefined;
+  const methods = view === "methods" || (view === "phone" && !phoneEnabled);
+  const account = view === "password" ?
+    <AccountAddress email={email} disabled={busy} onChange={() => go("email")} /> : view === "verification" ? email : null;
+  const subtitle = methods ? (role === "teacher" ? "Use the account you teach with." :
+    role === "student" ? "Pick up where you left off in your classes." : null) :
+    view === "email" ? "Use the email address for your Visionary account." : null;
+  return <AuthLayout title={titles[methods ? "methods" : view]} supportingText={subtitle} step={view} agreement={methods}
+    artwork={methods && !entrySymbol && <ClassBooks />}
+    symbol={methods ? entrySymbol : view === "verification" ? "mail" : undefined} accountInfo={account}
+    footer={methods && <>New to Visionary? <Link to={authLink("/register", location)}>Create an account</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Sign in"} />
-    {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack">
+    {methods && <div className="identity-stack">
       <AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
       {authError && <p role="alert" className="identity-error">{authError.message}</p>}
       <Link className="identity-link" to={authLink("/forgot-user-id", location)}>Forgot your sign-in email?</Link>
@@ -88,18 +97,28 @@ export default function Login() {
         <InputField label="Email address" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required autoFocus />
         <button type="submit" className={primaryBtnClass + " identity-primary"}>Continue</button>
       </form>
-      <BackButton onClick={() => go("methods")} label="Other sign-in methods" />
+      <div className="identity-actions">
+        <Link className="identity-link" to={authLink("/forgot-user-id", location)}>Forgot your sign-in email?</Link>
+        <BackButton onClick={() => go("methods")} label="Other sign-in methods" />
+      </div>
     </div>}
     {view === "password" && <div className="identity-stack">
       <form className="identity-form" onSubmit={signIn}>
         <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
         <GooglePasswordField label="Password" autoComplete="current-password" inputRef={passwordInput} autoFocus required
-          value={password} onChange={event => setPassword(event.target.value)} disabled={busy} invalid={badCredentials} describedBy={error ? "login-error" : undefined} />
-        {error && <p id="login-error" role="alert" className="identity-error">{error}</p>}
+          value={password} onChange={event => {
+            setPassword(event.target.value);
+            if (badCredentials) {
+              setBadCredentials(false);
+              setError("");
+            }
+          }} disabled={busy} invalid={badCredentials} describedBy={error ? "login-error" : undefined}>
+          {error && <p id="login-error" role="alert" className="identity-error"><CircleAlert aria-hidden="true" size={17} />{error}</p>}
+        </GooglePasswordField>
         <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <div className="identity-actions"><Link className="identity-link" to={authLink("/forgot-password", location)} state={{ email }}>Forgot password?</Link>
-        <button type="button" disabled={busy} className="identity-link" onClick={() => go("email")}>Change email address</button></div>
+        <button type="button" disabled={busy} className="identity-link" onClick={() => go("methods")}>Other sign-in methods</button></div>
     </div>}
     {view === "verification" && <EmailVerification email={email} onRestart={() => go("email")} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
     {view === "phone" && phoneEnabled && <PhoneAuth onBack={() => go("methods")} />}

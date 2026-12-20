@@ -20,12 +20,17 @@ test('the full role navigation remains for other stages and roles',()=>{
   }
 });
 test('More identifies a secondary destination without highlighting an unknown route',()=>{
+  // Phase 0 shell: the default phone bar holds all five primary destinations,
+  // so Build is visible for higher tiers and only the foundational tier displaces it.
+  const higher=presentNavigation('student','higher',primary,secondary);
+  assert.deepEqual(higher.mobile.map(item=>item.key),['home','learn','ask','practice','build']);
+  assert.equal(presentNavigation('student','higher',primary,secondary,'/dashboard/build').mobileMoreActive,false);
   for(const tier of ['higher','foundational']){
-    assert.equal(presentNavigation('student',tier,primary,secondary,'/dashboard/build').mobileMoreActive,true);
     assert.equal(presentNavigation('student',tier,primary,secondary,'/dashboard/privacy').mobileMoreActive,true);
     assert.equal(presentNavigation('student',tier,primary,secondary,'/dashboard/home').mobileMoreActive,false);
     assert.equal(presentNavigation('student',tier,primary,secondary,'/dashboard/unknown').mobileMoreActive,false);
   }
+  assert.equal(presentNavigation('student','foundational',primary,secondary,'/dashboard/build').mobileMoreActive,true);
 });
 test('stale CSS or lazy import failures need a document reload; ordinary failures keep normal recovery',()=>{
   for(const message of ['Unable to preload CSS for /assets/old.css','Failed to fetch dynamically imported module: /assets/old.js','Importing a module script failed.','Loading chunk 19 failed.'])assert.equal(needsAssetReload(Error(message)),true);
@@ -42,6 +47,16 @@ test('large text navigation keeps every destination reachable and marks More for
 test('nested destinations keep the active parent or More without matching similar route names',()=>{
   assert.equal(navigationPathMatches('/dashboard/learn','/dashboard/learn/topic'),true);
   assert.equal(navigationPathMatches('/dashboard/learn','/dashboard/learners'),false);
+  assert.equal(navigationPathMatches('/dashboard/classes', '/dashboard/class/physics'), true);
+  assert.equal(navigationPathMatches('/dashboard/classes', '/dashboard/classroom'), false);
+});
+
+test('a class highlights its directory or More according to the visible role links', () => {
+  const home = { key: 'home', to: '/dashboard/home' };
+  const classes = { key: 'classes', to: '/dashboard/classes' };
+  const path = '/dashboard/class/physics';
+  assert.equal(presentNavigation('teacher', 'higher', [home, classes], [], path).mobileMoreActive, false);
+  assert.equal(presentNavigation('student', 'higher', [home], [classes], path).mobileMoreActive, true);
   assert.equal(presentNavigation('student','higher',primary,secondary,'/dashboard/learn/topic').mobileMoreActive,false);
   assert.equal(presentNavigation('student','higher',primary,secondary,'/dashboard/progress/detail').railMoreActive,true);
   assert.equal(presentNavigation('student','higher',primary,secondary,'/dashboard/progress/detail').mobileMoreActive,true);

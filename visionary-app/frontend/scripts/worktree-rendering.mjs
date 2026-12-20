@@ -1,15 +1,200 @@
 import { readFile, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { request } from 'node:https';
+import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
 
+// Only the two loopback product servers use the private staging revision.
+// Cloud Run verifies the developer's invoker identity separately from the
+// ordinary Firebase account, CSRF token, device and membership checks.
+const staging = 'visionary-product-dev-174851';
+const revision = 'https://worktree-v81---visionary-staging-x37rmldtdq-el.a.run.app';
+const publicOrigin = 'https://visionary-staging-911732943361.asia-south1.run.app';
+export const productPorts = new Map([[5197, 'student.localhost:5197'], [5198, 'teacher.localhost:5198']]);
+
+function invalidSettings() {
+  throw Object.assign(Error('Use the Visionary development Firebase configuration. Remove conflicting Firebase or emulator variables and retry.'), { name: 'WorktreeConfigError' });
+}
+
+export function publicWebSettings(config, settings) {
+  if (config.projectId !== staging || config.authDomain !== staging + '.firebaseapp.com'
+    || !config.appId || !config.apiKey || settings.VITE_FIREBASE_AUTH_EMULATOR_URL
+    || settings.VITE_FIREBASE_EMULATOR_TEST_ENABLED === 'true') invalidSettings();
+  const environment = {
+    VITE_FIREBASE_PROJECT_ID: config.projectId, VITE_FIREBASE_AUTH_DOMAIN: config.authDomain,
+    VITE_FIREBASE_APP_ID: config.appId, VITE_FIREBASE_API_KEY: config.apiKey,
+    VITE_FIREBASE_STORAGE_BUCKET: config.storageBucket || '',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: config.messagingSenderId || '',
+  };
+  if (Object.entries(environment).some(([name, value]) => settings[name] && settings[name] !== value)) invalidSettings();
+  return environment;
+}
+
+export function developmentGoogleSignIn(providers, domains) {
+  const enabled = providers?.some(entry => entry.enabled === true && entry.name?.endsWith('/defaultSupportedIdpConfigs/google.com'));
+  return Boolean(enabled && [...productPorts.values()].every(host => domains?.includes(host.split(':')[0])));
+}
+
+export async function stagingEnvironment(settings) {
+  const windows = process.platform === 'win32';
+  const { stdout } = await exec(windows ? process.env.ComSpec : 'gcloud',
+    windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-access-token --quiet'] : ['auth', 'print-access-token', '--quiet'],
+    { timeout: 15000, windowsHide: true, maxBuffer: 32768 });
+  async function readFirebase(url) {
+    const response = await fetch(url, {
+      redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: 'Bearer ' + stdout.trim(), 'x-goog-user-project': staging },
+    });
+    if (!response.ok) throw Error('Firebase unavailable');
+    return response.json();
+  }
+  const webApps = 'https://firebase.googleapis.com/v1beta1/projects/' + staging + '/webApps';
+  const identity = 'https://identitytoolkit.googleapis.com/admin/v2/projects/' + staging;
+  const [{ apps }, providers, auth] = await Promise.all([
+    readFirebase(webApps),
+    readFirebase(identity + '/defaultSupportedIdpConfigs').catch(() => null),
+    readFirebase(identity + '/config').catch(() => null),
+  ]);
+  const eligible = apps?.filter(app => app.projectId === staging && app.state === 'ACTIVE' && app.displayName === 'Visionary Web Development');
+  if (eligible?.length !== 1) invalidSettings();
+  const appId = eligible[0].appId;
+  const config = await readFirebase(webApps + '/' + encodeURIComponent(appId) + '/config');
+  if (config.appId !== appId) invalidSettings();
+  const environment = publicWebSettings(config, settings);
+  // Project settings and OAuth secrets stay on the server. Missing permission
+  // to inspect providers must never offer an unconfirmed Google sign-in.
+  environment.VITE_FIREBASE_GOOGLE_ENABLED = String(developmentGoogleSignIn(
+    providers?.defaultSupportedIdpConfigs, auth?.authorizedDomains,
+  ));
+  const response = await fetch(revision + '/api/ready', {
+    redirect: 'error', headers: { 'X-Serverless-Authorization': await invoker() }, signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw Error('Cloud Run unavailable');
+  if ((await response.json()).status !== 'ready') throw Error('Cloud Run is not ready');
+  return environment;
+}
+
+export function productHost(config, firebase) {
+  const host = productPorts.get(config.port);
+  if (!host) {
+    if (firebase.VITE_FIREBASE_PROJECT_ID === staging) throw Error('Use the student or teacher port for Visionary staging.');
+    return null;
+  }
+  if (firebase.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') && firebase.VITE_FIREBASE_EMULATOR_TEST_ENABLED === 'true'
+      && /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(firebase.VITE_FIREBASE_AUTH_EMULATOR_URL || '')) return null;
+  if (config.host !== '127.0.0.1' || !config.strictPort || firebase.VITE_FIREBASE_PROJECT_ID !== staging
+      || firebase.VITE_FIREBASE_AUTH_DOMAIN !== staging + '.firebaseapp.com' || firebase.VITE_FIREBASE_AUTH_EMULATOR_URL) {
+    throw Error('Use dev:student or dev:teacher with the Visionary development Firebase configuration.');
+  }
+  return host;
+}
+
+const exec = promisify(execFile);
+let invocation;
+async function invoker() {
+  if (!invocation || invocation.until <= Date.now()) {
+    const windows = process.platform === 'win32';
+    // No request input is used for the CLI, destination, or identity.
+    const token = exec(windows ? process.env.ComSpec : 'gcloud',
+      windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-identity-token --quiet'] : ['auth', 'print-identity-token', '--quiet'],
+      { timeout: 15000, windowsHide: true, maxBuffer: 32768 }).then(({ stdout }) => {
+      const jwt = stdout.trim();
+      if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jwt)) throw Error('Cloud login required');
+      const { exp } = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
+      if (!Number.isFinite(exp) || exp * 1000 <= Date.now()) throw Error('Cloud login expired');
+      if (invocation?.token === token) invocation.until = Math.min(Date.now() + 300000, exp * 1000 - 30000);
+      return 'Bearer ' + jwt;
+    });
+    invocation = { token, until: Date.now() + 20000 };
+  }
+  return invocation.token;
+}
+
+export function productHeaders(req, host) {
+  const { headers, method, url } = req;
+  const localOrigin = 'http://' + host;
+  const navigation = method === 'GET' && headers['sec-fetch-mode'] === 'navigate'
+    && headers['sec-fetch-dest'] === 'document' && !url.startsWith('/api');
+  if (req.socket.remoteAddress !== '127.0.0.1' || headers.host !== host
+      || (headers.origin != null && headers.origin !== localOrigin)
+      || (!['GET', 'HEAD'].includes(method) && headers.origin !== localOrigin)
+      || (!navigation && headers['sec-fetch-site'] && !['same-origin', 'none'].includes(headers['sec-fetch-site']))
+      || !url.startsWith('/') || url.startsWith('//') || url.includes('\\')) return null;
+  const result = {};
+  for (const key of ['accept', 'content-type', 'content-length', 'x-csrf-token', 'x-visionary-account', 'range', 'user-agent']) {
+    if (typeof headers[key] === 'string') result[key] = headers[key];
+  }
+  if (headers.origin) result.origin = publicOrigin;
+  const cookie = headers.cookie?.split(/;\s*/).filter(value => /^__Host-visionary-(?:session|device|csrf)=/.test(value)).join('; ');
+  if (cookie) result.cookie = cookie;
+  return result;
+}
+
+function unreachable(res) {
+  if (res.headersSent) return res.destroy();
+  res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  res.end(JSON.stringify({ message: 'The development cloud service is unavailable. Try again.' }));
+}
+
+function productCloud(host) {
+  return async (req, res, next) => {
+    const headers = productHeaders(req, host);
+    if (!headers) { res.writeHead(403); return res.end(); }
+    if (!/^\/api(?:\/|\?|$)/.test(req.url)) return next();
+    try {
+      const target = new URL(req.url, revision);
+      if (target.origin !== revision || !target.pathname.startsWith('/api/') || !['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+        res.writeHead(400); return res.end();
+      }
+      headers['x-serverless-authorization'] = await invoker();
+      if (res.destroyed) return;
+      const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
+        // No redirects, forwarding headers or invocation credentials leave the bridge.
+        const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
+        for (const name of ['content-type', 'content-disposition', 'content-length', 'content-range', 'accept-ranges', 'retry-after', 'x-request-id']) {
+          if (response.headers[name]) output[name] = response.headers[name];
+        }
+        if (response.headers['set-cookie']) output['set-cookie'] = response.headers['set-cookie'].filter(value =>
+          /^__Host-visionary-(?:csrf|session|device)=/.test(value) && /;\s*Secure(?:;|$)/i.test(value));
+        if (response.statusCode >= 300 && response.statusCode < 400) { response.resume(); return unreachable(res); }
+        res.writeHead(response.statusCode, output);
+        response.on('error', () => res.destroy());
+        response.pipe(res);
+      });
+      upstream.on('timeout', () => upstream.destroy());
+      upstream.on('error', () => unreachable(res));
+      res.on('close', () => upstream.destroy());
+      req.pipe(upstream);
+    } catch { unreachable(res); }
+  };
+}
+
 // This middleware runs only in the Vite worktree server. Production calls the
 // same renderer with Nest's verified controllers in the product process.
-export function worktreeRendering(developmentApi, previewApi) {
+export function worktreeRendering(developmentApi, previewApi, firebase) {
   function install(server, compiled) {
-    const api = new URL(compiled ? previewApi : developmentApi);
+    const config = compiled ? server.config.preview : server.config.server;
+    const host = productHost(config, firebase);
+    if (!host && productPorts.has(config.port)) {
+      // Disposable tests on a reserved port can use only their literal loopback URL.
+      server.middlewares.use((req, res, next) => {
+        if (!['127.0.0.1:' + config.port, 'localhost:' + config.port].includes(req.headers.host)) {
+          res.writeHead(403);
+          return res.end();
+        }
+        next();
+      });
+    }
+    if (host) {
+      // Never let an unhandled API request fall through to the local QA proxy.
+      config.proxy = undefined;
+      server.middlewares.use(productCloud(host));
+    }
+    const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;
     const clientDir = resolve(root, server.config.build.outDir);
     const rendererFile = resolve(root, process.env.VISIONARY_WORKTREE_RENDERER || 'build/server/entry-server.cjs');
@@ -33,9 +218,10 @@ export function worktreeRendering(developmentApi, previewApi) {
           ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
           : await server.ssrLoadModule('/src/entry-server.jsx');
         async function read(path, options = {}) {
-          if (!req.headers.cookie) throw Object.assign(Error('Signed out'), { status: 401 });
+          const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
+          if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
           const response = await fetch(new URL('/api' + path, api), { redirect: 'error', signal: AbortSignal.timeout(6000),
-            headers: { Cookie: req.headers.cookie, ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
+            headers: { Cookie: cookie, ...(host && { 'X-Serverless-Authorization': await invoker() }), ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
           if (!response.ok) throw Object.assign(Error('Account read failed'), {
             status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
           });

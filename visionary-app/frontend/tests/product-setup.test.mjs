@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { productSetupSteps, setupStepReady, setupPayload } from '../src/lib/productSetup.js';
+
+test('open school choices require a class offered by the selected programme', () => {
+  const context = { id: 'context' };
+  const school = { education_stage: 'school' };
+  assert.equal(setupStepReady(context, { ...school, board: 'NIOS', grade_level: 'Class 10' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'NIOS', grade_level: 'Class 11' }), false);
+  assert.equal(setupStepReady(context, { ...school, board: 'Assam State Open School', grade_level: 'Class 12' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'Assam State Open School', grade_level: 'Class 10' }), false);
+  assert.equal(setupStepReady(context, { ...school, board: 'BOSSE', grade_level: 'Class 10' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'BOSSE', grade_level: 'Class 11' }), false);
+});
 import { changeOnboardingField } from '../src/lib/onboardingDraft.js';
 
 test('entry stays short for every role and school needs its source context', () => {

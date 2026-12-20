@@ -135,6 +135,22 @@ test('failed server logout remains recoverable and does not report success', asy
   const auth = fixture(async path => { if (path === '/logout') throw new Error('Storage unavailable'); return complete; });
   await auth.me(); await assert.rejects(auth.logout(), /Storage unavailable/); assert.deepEqual(auth.currentProfile(), complete);
 });
+test('a stale verification screen cannot resend or finish for a different address', async () => {
+  let sent = 0;
+  const auth = createServerAuth({ request: async () => first, identity: {
+    register: async () => user, sendVerification: async () => { sent++; }, reloadUser: async value => value,
+  } });
+  assert.equal(auth.hasPendingVerification('new@example.test'), false);
+  await auth.register({ email: 'New@example.test', password: 'fixture-only' });
+  assert.equal(auth.hasPendingVerification(' new@example.test '), true);
+  assert.equal(auth.hasPendingVerification('old@example.test'), false);
+  await assert.rejects(auth.resendVerification('old@example.test'), { code: 'auth/no-pending-verification' });
+  await assert.rejects(auth.verifyEmail('old@example.test'), { code: 'auth/no-pending-verification' });
+  assert.equal(sent, 1);
+  assert.deepEqual(await auth.verifyEmail('new@example.test'), first);
+  assert.equal(auth.hasPendingVerification('new@example.test'), false);
+});
+
 test('verification delivery failure can recover the newly created identity without a second signup', async () => {
   let registrations = 0;
   const auth = createServerAuth({ request: async () => first, identity: {

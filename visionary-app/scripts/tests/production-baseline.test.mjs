@@ -31,7 +31,7 @@ test('dev refreshes production history, blocks stale code without changing draft
     fs.writeFileSync(stub, 'console.log("FRONTEND_STARTED:" + process.argv.slice(2).join(" "));');
     const run = action => spawnSync(process.execPath, [entry, action], { cwd: product, encoding: 'utf8', windowsHide: true, env: { ...process.env, npm_execpath: stub } });
     const initial = run('dev');
-    assert.equal(initial.status, 0, initial.stderr); assert.match(initial.stdout, /Production baseline verified/); assert.match(initial.stdout, /FRONTEND_STARTED:run dev/);
+    assert.equal(initial.status, 0, initial.stderr); assert.match(initial.stdout, /Production baseline verified/); assert.match(initial.stdout, /FRONTEND_STARTED:run dev:worktree/);
     const oldHead = git(checkout, ['rev-parse', 'HEAD']);
     const draft = path.join(checkout, 'draft.txt'); fs.writeFileSync(draft, 'Keep this unfinished feature');
     fs.writeFileSync(path.join(writer, 'baseline.txt'), 'new production');

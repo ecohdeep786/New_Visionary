@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:273, infrastructure:8, proposed:12, future:15, productGroups:51 });
+  assert.deepEqual(verifyMapping(mapping), { registered:285, infrastructure:8, proposed:12, future:15, productGroups:51 });
   assert.equal(mapping.registeredUpgrades[0].route, 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId');
   assert.equal(mapping.registeredUpgrades[0].profile, 'liveVoice');
   assert.equal(route('POST /api/auth/admission/command').profile, 'studentAdmission');
@@ -24,6 +24,18 @@ test('committed source inventory is complete and reproducible', () => {
   assert.equal(route('POST /api/workspaces/:workspaceId/career/directions/:directionId').profile, 'careerDirectionWrite');
   assert.equal(route('POST /api/workspaces/:workspaceId/career/directions/:directionId/goal').profile, 'careerDirectionWrite');
   assert.equal(route('POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring').profile, 'careerMentoring');
+  assert.equal(route('GET /api/workspaces/:workspaceId/classes/:classId/join-requests').profile, 'classroomRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/join-requests').profile, 'classroomWrite');
+  assert.equal(route('GET /api/workspaces/:workspaceId/classes/:classId/announcements').profile, 'classroomRead');
+  assert.equal(route('GET /api/workspaces/:workspaceId/classroom/comments').profile, 'classroomRead');
+  assert.equal(route('GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding').profile, 'classroomRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/announcements').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classroom/comments').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/announcements/:postId').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/code').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/cover').profile, 'classroomWrite');
+  assert.equal(route('POST /api/workspaces/:workspaceId/classes/:classId/manage').profile, 'classroomWrite');
   assert.equal(route('GET /api/workspaces/:workspaceId/classroom/insights').profile, 'classroomTeachingRead');
   assert.equal(route('GET /api/workspaces/:workspaceId/learners').profile, 'classroomTeachingRead');
   assert.equal(route('GET /api/workspaces/:workspaceId/classes/:classId/review-queue').profile, 'classroomTeachingRead');

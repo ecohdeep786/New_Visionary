@@ -1232,6 +1232,86 @@
           "afterSha256": "749e74805ab489938059aff6e76cc95469dd22a6b8c2768619a975c3465d2f7a"
         }
       ]
+    },
+    {
+      "id": "2026-12-12-backend-es2022-target",
+      "date": "2026-12-12",
+      "decision": "Visionary master blueprint, backend toolchain.",
+      "reason": "Compile the pinned backend with the ES2022 library it already assumes (Object.hasOwn, structuredClone, Array.at) and that tsconfig.product.json already selects, so the base Nest build and typecheck succeed from a clean checkout.",
+      "diff": "integration/upstream-patches/2026-12-12-backend-es2022-target.patch",
+      "diffSha256": "d0afd2a7a6ea3cfd9c2c6e842827e3fdc5680e5b565ffe5bcb52b012e6385669",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/tsconfig.json",
+          "beforeSha256": "d2873891e0f9bb53fa15f01276e98af4bd9b4089a3270b580fe8862ac672efd0",
+          "afterSha256": "fa7bd7b2860eef58d699d10d9f8051f05d3ba86c8ca8fc616b7e67ced63b3e07"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-classroom-join-requests-and-photos",
+      "date": "2026-12-18",
+      "decision": "Record the live worktree schema for the existing classroom join-request and profile-photo migrations 20261214000080 and 20261215000081.",
+      "reason": "Keep the imported schema traceable for eight-digit join codes, pending or active enrolment, device and display fields, the class status index and profile photos. No migration or schema change is performed by this record.",
+      "diff": "integration/upstream-patches/2026-12-18-classroom-join-requests-and-photos.patch",
+      "diffSha256": "ace6508e2d6544d6094ecf7310141a864ff26152d5ef09a672d620a7e3a45ef6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "749e74805ab489938059aff6e76cc95469dd22a6b8c2768619a975c3465d2f7a",
+          "afterSha256": "0fd45b787633cae74b913aec577eead50ef92b76f57c3a45007623b024643662"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-teacher-classroom-design",
+      "date": "2026-12-19",
+      "decision": "Teacher-first Classroom flow implementation in docs/visionary/design/TEACHER_EXPERIENCE_2026-12-19.md.",
+      "reason": "Track migrations 20261219000082 through 20261219000086 for teacher-selected covers, class code state and the workspace owner's private comment bank.",
+      "diff": "integration/upstream-patches/2026-12-19-teacher-classroom-design.patch",
+      "diffSha256": "41c81c6dcc880f6490604281807011b912f79157c179df4f3bcbf51018d8ba48",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0fd45b787633cae74b913aec577eead50ef92b76f57c3a45007623b024643662",
+          "afterSha256": "289bd3606ee35f02da11a228ee29794db86a07f0bfa6f582605c0ed75f685736"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-teacher-announcements",
+      "date": "2026-12-19",
+      "decision": "Teacher Classroom communication flows in docs/visionary/design/TEACHER_EXPERIENCE_2026-12-19.md.",
+      "reason": "Record migration 20261219000087 for class announcements, publication times, teacher replies and feed order.",
+      "diff": "integration/upstream-patches/2026-12-19-teacher-announcements.patch",
+      "diffSha256": "e70da8c1251a0692af792391b65ea0f5537b025bc8b004ed9f2868a42986469e",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "289bd3606ee35f02da11a228ee29794db86a07f0bfa6f582605c0ed75f685736",
+          "afterSha256": "b00a8fc4a4365da507389a880decceffa0dfbf2221338e2272c01daf56491243"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-teacher-delivery",
+      "date": "2026-12-20",
+      "decision": "Teacher assignment and class management in docs/visionary/design/TEACHER_DELIVERY_2026-12-20.md.",
+      "reason": "Record migrations 20261220000088 through 20261220000091 for published attachments, distribution, outstanding work, class order, submission alerts and reversible archiving.",
+      "diff": "integration/upstream-patches/2026-12-20-teacher-delivery.patch",
+      "diffSha256": "3338dc4b446c1f5ff5440a686e76fa02dab394610fdecfe2abd9d55632f86b48",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "b00a8fc4a4365da507389a880decceffa0dfbf2221338e2272c01daf56491243",
+          "afterSha256": "38440e4fbb5c700c5a011c145fdd3ede81e6593fab4fb8a3f1bbadada980e89f"
+        }
+      ]
     }
   ]
 }

@@ -48,6 +48,7 @@ test('index.css keeps the recorded deterministic cascade', () => {
     './styles/premium.css',
     './styles/apple-typography.css',
     './styles/public-icons.css',
+    './styles/workspace-typography.css',
   ], 'import order is load order — a reorder changes the cascade and needs an explicit review');
 });
 

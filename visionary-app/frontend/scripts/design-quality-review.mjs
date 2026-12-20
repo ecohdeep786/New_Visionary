@@ -39,7 +39,17 @@ page.on('pageerror', error => errors.push(String(error)));
  * translucent badges/washes are measured over what is actually painted.
  * Inactive controls are exempt from contrast, matching WCAG. */
 const renderedAudit = () => {
- const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(s => parseFloat(s)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+ const parse = value => {
+  const rgb = /^rgba?\(([^)]+)\)$/.exec(value);
+  if (rgb) {
+   const [r, g, b, a = 1] = rgb[1].split(',').map(Number);
+   return { r, g, b, a };
+  }
+  const srgb = /^color\(srgb ([^/\)]+)(?:\s*\/\s*([\d.]+))?\)$/.exec(value);
+  if (!srgb) return null;
+  const [r, g, b] = srgb[1].trim().split(/\s+/).map(channel => Number(channel) * 255);
+  return { r, g, b, a: Number(srgb[2] ?? 1) };
+ };
  const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: fg.a + bg.a * (1 - fg.a) });
  const lum = c => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
  const ratioOf = (a, b) => { const l1 = lum(a), l2 = lum(b); const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1]; return (hi + 0.05) / (lo + 0.05); };
@@ -69,7 +79,7 @@ const renderedAudit = () => {
   const key = `${cs.color}|${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}|${fs}|${fw}`;
   if (!seen.has(key)) seen.set(key, { color: cs.color, bg: `rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`, fs, fw, large, required: large ? 3 : 4.5, ratio: Math.round(ratioOf(fg, bg) * 100) / 100, sample: (el.textContent || '').trim().slice(0, 40) });
  }
- const controls = [...document.querySelectorAll('#main button:not(:disabled),#main a.v-button,#main a.primary,#main [role="button"]:not([aria-disabled="true"])')]
+ const controls = [...document.querySelectorAll('#main button:not(:disabled),#main a.v-button,#main a.primary,#main [role="button"]:not([aria-disabled="true"]),#main .v-teaching-links a,#main .v-subject-card,#main .pc-subjects a,#main .v-class-agenda .v-home-row')]
   .filter(el => el.offsetParent !== null)
   .map(el => { const r = el.getBoundingClientRect(); return { text: (el.textContent || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
   .filter(c => c.w > 0);
@@ -80,25 +90,34 @@ const renderedAudit = () => {
  };
 };
 
-const keyRoutes = [
- ['home', '/dashboard/home', 'Welcome back'],
+const studentRoutes = [
+ ['home', '/dashboard/home', 'Home'],
  ['learn', '/dashboard/learn', 'Learn'],
- ['practice', '/dashboard/practice', 'Your next practice'],
- ['ask', '/dashboard/ask', 'Visionary Guide'],
+ ['practice', '/dashboard/practice', 'Practice'],
+ ['ask', '/dashboard/ask', 'Ask'],
  ['plans', '/dashboard/subscription', 'Plans & payments'],
  ['privacy', '/dashboard/privacy', 'Privacy & consent'],
- ['settings', '/dashboard/settings', 'Settings'],
+ ['settings', '/dashboard/settings', 'Personalization'],
+];
+const teacherRoutes = [
+ ['home', '/dashboard/home', 'Home'],
+ ['prepare', '/dashboard/prepare', 'Prepare a lesson'],
+ ['library', '/dashboard/library', 'Published curriculum'],
+ ['learners', '/dashboard/learners', 'Students'],
+ ['insights', '/dashboard/insights', 'Teaching insights'],
+ ['growth', '/dashboard/growth', 'Teacher Growth'],
+ ['ask', '/dashboard/ask', 'Ask'],
 ];
 const otherRoutes = [
- ['build', '/dashboard/build', 'Build something of your own'],
+ ['build', '/dashboard/build', 'Build'],
  ['profile', '/dashboard/profile', 'Your profile'],
  ['workspaces', '/dashboard/workspaces', 'Workspaces'],
  ['connections', '/dashboard/connections', 'Connections'],
  ['notifications', '/dashboard/notifications', 'Notifications'],
- ['personalization', '/dashboard/personalization', 'Make Guide work for you'],
- ['support', '/dashboard/support', 'Help with your workspace'],
- ['progress', '/dashboard/progress', 'Your learning evidence'],
- ['classes', '/dashboard/classes', 'Your classes'],
+ ['personalization', '/dashboard/personalization', 'Personalization'],
+ ['support', '/dashboard/support', 'Support'],
+ ['progress', '/dashboard/progress', 'Progress'],
+ ['classes', '/dashboard/classes', ['Classes', 'Your classes']],
 ];
 
 async function openRoute(route) {
@@ -132,6 +151,9 @@ try {
  const live = await liveIdentity(page);
  assert.ok(live?.personId, 'the live QA identity is readable from server records');
  assert.ok(live?.workspaceId, 'the live QA account has a confirmed personal workspace');
+ assert.ok(['teacher', 'student'].includes(live.role), 'use an onboarded Teacher or Student QA account');
+ const teacher = live.role === 'teacher';
+ const keyRoutes = teacher ? teacherRoutes : studentRoutes;
 
  for (const [name, route, heading] of keyRoutes) {
   await openRoute(route);
@@ -139,27 +161,29 @@ try {
   assert.ok(h1.includes(heading), `${name} heading is ${heading}, got ${h1}`);
   /* The workspace endpoint is protected by a per-account rate limit. Keep one
    * document load per surface and let CSS media/viewport changes do the rest. */
-  for (const scheme of ['light', 'dark']) for (const width of [320, 390, 768, 1440]) {
+  for (const scheme of ['light', 'dark']) for (const width of [320, 390, 768, 1024, 1440]) {
    await page.emulateMedia({ colorScheme: scheme });
    await page.setViewportSize({ width, height: 900 });
    await page.waitForTimeout(120);
    const geometry = await page.evaluate(() => ({
+    dark: document.querySelector('.visionary-workspace').dataset.dark === 'true',
     document: document.documentElement.scrollWidth > innerWidth,
     main: document.querySelector('#main').scrollWidth > document.querySelector('#main').clientWidth + 1,
     font: getComputedStyle(document.querySelector('.workspace-shell')).fontFamily,
    }));
+   assert.equal(geometry.dark, scheme === 'dark', `${name}/${scheme}: use System appearance on the QA account`);
    assert.equal(geometry.document || geometry.main, false, `${name}/${scheme}/${width} overflow`);
-   assert.equal(geometry.font.split(',')[0].replaceAll('"', '').trim(), 'Google Sans', `${name}/${scheme}/${width} product font`);
+   assert.equal(geometry.font.split(',')[0].replaceAll('"', '').trim(), 'Google Sans Flex', `${name}/${scheme}/${width} product font`);
    const audit = await page.evaluate(renderedAudit);
    const low = audit.textSamples.filter(s => s.ratio < s.required);
    assert.deepEqual(low, [], `${name}/${scheme}/${width} informative text below WCAG contrast: ${JSON.stringify(low)}`);
    assert.deepEqual(audit.smallControls, [], `${name}/${scheme}/${width} enabled sub-44px controls: ${JSON.stringify(audit.smallControls)}`);
    audits.push({ name, scheme, width, worst: audit.textSamples.slice(0, 4), textSamples: audit.textSamples.length, controls44: audit.controls, smallControls: audit.smallControls });
    samples.push({ name, scheme, width, ...geometry, contrastSamples: audit.textSamples.length, contrastWorst: audit.textSamples[0]?.ratio ?? null, controls44: audit.controls });
-   if (name === 'ask' && scheme === 'light' && width === 390) {
+   if (!teacher && name === 'ask' && scheme === 'light' && width === 390) {
     /* Apple HIG /layout: the lesson context uses the full phone content column. */
     const context = await page.evaluate(() => {
-     const content = document.querySelector('.guide-entry-content'), card = document.querySelector('#guide-context-title')?.closest('.v-card');
+     const content = document.querySelector('.guide-account-thread'), card = document.querySelector('#guide-context-title')?.closest('.v-card');
      if (!content || !card) return null;
      const bounds = card.getBoundingClientRect(), parent = content.getBoundingClientRect();
      return { cardWidth: bounds.width, contentWidth: parent.width, cardRight: bounds.right, viewport: innerWidth };
@@ -178,14 +202,15 @@ try {
  for (const [name, route, heading] of otherRoutes) {
   await openRoute(route);
   const h1 = (await page.locator('#main h1').first().innerText()).trim();
-  assert.ok(h1.includes(heading), `${name} heading is ${heading}, got ${h1}`);
+  const headingMatches = Array.isArray(heading) ? heading.some(value => h1.includes(value)) : h1.includes(heading);
+  assert.ok(headingMatches, `${name} heading is ${heading}, got ${h1}`);
   const geometry = await page.evaluate(() => ({
    document: document.documentElement.scrollWidth > innerWidth,
    main: document.querySelector('#main').scrollWidth > document.querySelector('#main').clientWidth + 1,
    font: getComputedStyle(document.querySelector('.workspace-shell')).fontFamily,
   }));
   assert.equal(geometry.document || geometry.main, false, `${name}/390 overflow`);
-  assert.equal(geometry.font.split(',')[0].replaceAll('"', '').trim(), 'Google Sans', `${name}/390 product font`);
+  assert.equal(geometry.font.split(',')[0].replaceAll('"', '').trim(), 'Google Sans Flex', `${name}/390 product font`);
   const audit = await page.evaluate(renderedAudit);
   const low = audit.textSamples.filter(s => s.ratio < s.required);
   assert.deepEqual(low, [], `${name}/390 informative text below WCAG contrast: ${JSON.stringify(low)}`);
@@ -194,16 +219,22 @@ try {
   await page.screenshot({ path: `${evidence}/${name}-light-390.png` });
  }
 
- /* Open a subject in the personal curriculum by keyboard. */
- await openRoute('/dashboard/learn');
- const subject = page.locator('.pc-subjects a').first();
- await subject.focus();
- await subject.press('Enter');
- await page.locator('.personal-curriculum[data-view="node"]').waitFor();
- assert.equal(await page.locator('#pc-title').evaluate(node => node === document.activeElement), true);
- await page.screenshot({ path: `${evidence}/learn-subject-390.png` });
- await page.goBack();
- await page.locator('.personal-curriculum').waitFor();
+ /* Follow a role-specific next action using the keyboard. */
+ await openRoute(teacher ? '/dashboard/home' : '/dashboard/learn');
+ const destination = teacher
+  ? page.getByRole('link', { name: 'Open lesson drafts', exact: true })
+  : page.locator('.pc-subjects a').first();
+ await page.keyboard.press('Tab');
+ await destination.focus();
+ assert.equal(await destination.evaluate(node => node.matches(':focus-visible')), true, 'keyboard focus is visible');
+ await destination.press('Enter');
+ if (teacher) {
+  await page.getByRole('heading', { name: 'Private lesson drafts', exact: true }).waitFor();
+ } else {
+  await page.locator('.personal-curriculum[data-view="node"]').waitFor();
+  assert.equal(await page.locator('#pc-title').evaluate(node => node === document.activeElement), true);
+ }
+ await page.screenshot({ path: `${evidence}/${teacher ? 'prepare-drafts' : 'learn-subject'}-390.png` });
 
  /* Phone navigation dialog, Escape and focus recovery. */
  await openRoute('/dashboard/home');
@@ -225,8 +256,9 @@ try {
  await page.getByRole('listbox').waitFor({ state: 'detached' });
  await page.keyboard.press('Control+k');
  await page.getByRole('dialog').waitFor();
- await page.getByRole('searchbox').fill('Learn');
- await page.getByRole('dialog').getByRole('button', { name: /Learn/ }).first().waitFor();
+ const searchTerm = teacher ? 'Prepare' : 'Learn';
+ await page.getByRole('searchbox').fill(searchTerm);
+ await page.getByRole('dialog').getByRole('button', { name: new RegExp(searchTerm) }).first().waitFor();
  await page.keyboard.press('Escape');
  await page.getByRole('dialog').waitFor({ state: 'detached' });
  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
@@ -255,19 +287,24 @@ try {
  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
  await page.waitForFunction(() => document.querySelectorAll('.workspace-bottom-nav > *').length === 3);
  const large = await page.evaluate(() => {
-  const bar = document.querySelector('.workspace-topbar'), guide = document.querySelector('.workspace-presence-anchor'), account = bar.lastElementChild;
-  const g = guide.getBoundingClientRect(), b = bar.getBoundingClientRect(), a = account.getBoundingClientRect();
+  const bar = document.querySelector('.workspace-topbar'), join = bar.querySelector('.workspace-invite-trigger'), account = bar.querySelector('.workspace-account-trigger');
+  const j = join.getBoundingClientRect(), b = bar.getBoundingClientRect(), a = account.getBoundingClientRect();
   const navigation = document.querySelector('.workspace-bottom-nav'), nav = navigation.getBoundingClientRect();
   const navigationItems = [...navigation.children].map(node => {
    const item = node.getBoundingClientRect(), label = node.lastElementChild.getBoundingClientRect();
    return { text: node.textContent.trim(), inside: item.left >= nav.left - 1 && item.right <= nav.right + 1,
     labelInside: label.left >= item.left - 1 && label.right <= item.right + 1, width: item.width, height: item.height };
   });
-  return { overflow: document.documentElement.scrollWidth > innerWidth || document.getElementById('main').scrollWidth > document.getElementById('main').clientWidth + 1, guideInside: g.top >= b.top && g.bottom <= b.bottom, guideBeforeAccount: g.right <= a.left + 1, navigationItems };
+  return { overflow: document.documentElement.scrollWidth > innerWidth || document.getElementById('main').scrollWidth > document.getElementById('main').clientWidth + 1,
+   joinInside: j.top >= b.top && j.bottom <= b.bottom, joinBeforeAccount: j.right <= a.left + 1,
+   settingsHidden: !bar.querySelector('.workspace-settings-action')?.offsetParent,
+   duplicateGuideHidden: !document.querySelector('.workspace-presence-anchor')?.offsetParent, navigationItems };
  });
  assert.equal(large.overflow, false, '200% text does not overflow');
- assert.equal(large.guideInside, true, '200% text keeps Guide inside the topbar');
- assert.equal(large.guideBeforeAccount, true, '200% text keeps Guide before the account control');
+ assert.equal(large.joinInside, true, '200% text keeps Join inside the topbar');
+ assert.equal(large.joinBeforeAccount, true, '200% text keeps Join before the account control');
+ assert.equal(large.settingsHidden, true, '200% compact layout keeps Settings in the account menu');
+ assert.equal(large.duplicateGuideHidden, true, '200% compact layout keeps the duplicate Guide mark removed');
  assert.equal(large.navigationItems.every(item => item.inside && item.labelInside && Math.min(item.width, item.height) >= 44), true, '200% text keeps navigation targets and labels separate and readable');
  samples.push({ name: 'home-large-text', width: 390, largeText: large });
  await page.screenshot({ path: `${evidence}/home-large-text-390.png` });
@@ -275,7 +312,7 @@ try {
 
  assert.deepEqual(errors, [], `page errors: ${JSON.stringify(errors)}`);
  await fs.writeFile(`${evidence}/review-results.json`, JSON.stringify({ live: { role: live.role, workspace: live.workspaceName }, referenceBasis, samples, audits, errors }, null, 2));
- console.log(`PASS ${samples.length} connected-route samples, ${keyRoutes.length} key surfaces at eight theme/viewport combinations with alpha-blended WCAG contrast, product typography and 44px enabled-control assertions, all remaining routes at 390, Learn example/library focus path, phone/desktop navigation dialogs, and 200% text. No page errors.`);
+ console.log(`PASS ${samples.length} ${live.role} samples, ${keyRoutes.length} key surfaces at ten theme/viewport combinations, rendered text contrast, product typography and 44px controls, keyboard navigation, dialogs and 200% text. No page errors.`);
 } catch (error) {
  console.error(error);
  await page.screenshot({ path: `${evidence}/failure.png` }).catch(() => {});

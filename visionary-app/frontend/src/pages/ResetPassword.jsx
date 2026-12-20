@@ -61,7 +61,13 @@ function PasswordReset({ code, destination }) {
     finally { lock.current = false; setBusy(false); }
   }
   const login = emailActionLink("/login", destination);
-  return <AuthLayout title={titles[state]} accountInfo={state === "ready" ? email : null}>
+  const symbol = state === "success" ? "done" : ["invalid", "unavailable"].includes(state) ? "retry" : undefined;
+  function editPassword(setValue, value) {
+    setValue(value);
+    setError("");
+    setInvalidField("");
+  }
+  return <AuthLayout symbol={symbol} title={titles[state]} accountInfo={state === "ready" ? email : null}>
     <div className="identity-stack">
       {state === "checking" && <p role="status" className="identity-note flex items-center gap-2"><Spinner /> Checking the link from your email…</p>}
       {state === "invalid" && <><p className="identity-note">This link is missing, expired or already used. Request a new email to reset your password.</p>
@@ -70,16 +76,16 @@ function PasswordReset({ code, destination }) {
         <button type="button" className={primaryBtnClass + " identity-primary"} onClick={() => setAttempt(value => value + 1)}>Try again</button></>}
       {state === "ready" && <form onSubmit={submit} className="identity-form">
         <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
-        <GooglePasswordField inputRef={firstPassword} label="New password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)}
+        <GooglePasswordField inputRef={firstPassword} label="New password" autoComplete="new-password" value={password} onChange={event => editPassword(setPassword, event.target.value)}
           disabled={busy} invalid={invalidField === "password"} describedBy={invalidField === "password" ? "reset-requirements reset-error" : "reset-requirements"} required autoFocus>
           <ul id="reset-requirements" className="identity-hint">{requirements.map(item => <li key={item}>{item}</li>)}</ul>
         </GooglePasswordField>
-        <InputField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)}
+        <InputField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" value={confirm} onChange={event => editPassword(setConfirm, event.target.value)}
           inputRef={confirmation} invalid={invalidField === "confirm"} describedBy={invalidField === "confirm" ? "reset-error" : undefined} disabled={busy} required />
         {error && <p role="alert" id="reset-error" className="identity-error">{error}</p>}
         <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Updating password…" : "Reset password"}</button>
       </form>}
-      {state === "success" && <><p role="status" className="identity-note">Sign in with your new password. Your profile and saved learning history stay with your account.</p>
+      {state === "success" && <><p role="status" className="identity-note">Sign in with your new password. Your classes and saved work stay with your account.</p>
         <Link to={login} state={{ email }} className={primaryBtnClass + " identity-primary"}>Sign in</Link></>}
       {state === "sign-out" && <><p role="status">Your password has been updated. Finish signing out of this browser before you continue.</p>
         {error && <p role="alert" className="identity-error">{error}</p>}

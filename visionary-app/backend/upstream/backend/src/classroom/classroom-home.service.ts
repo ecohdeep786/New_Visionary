@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ClassroomActor, ClassroomStep } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { latestPreparation } from './classroom-preparation.service';
-import { classHostAuthority, enrollmentAuthority } from './classroom-scope';
+import { classHostAuthority, enrollmentAuthority, releasedForEnrollment } from './classroom-scope';
 
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
 type ClassroomHomeStep = ClassroomStep | 'prepare' | 'study';
@@ -37,26 +37,29 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
       CASE WHEN st.updated_at>d.updated_at THEN 'study' ELSE d.step END AS step,
       GREATEST(st.updated_at,d.updated_at) AS "updatedAt",to_char(v.due_date,'YYYY-MM-DD') AS "dueDate"
     FROM classroom_enrollments e
-    JOIN classrooms c ON c.id=e.classroom_id
+    JOIN classrooms c ON c.id=e.classroom_id AND NOT c.archived
     JOIN submissions s ON s.classroom_id=e.classroom_id AND s.learner_uid=e.learner_uid
       AND s.learner_workspace_id=e.learner_workspace_id
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
     JOIN classwork_drafts d ON d.submission_id=s.id
     LEFT JOIN classwork_studies st ON st.submission_id=s.id AND st.assignment_version=s.assignment_version
-    WHERE e.learner_uid=${uid} AND e.revoked_at IS NULL AND s.state IN ('draft','returned')
+    WHERE e.learner_uid=${uid} AND e.status='active' AND e.revoked_at IS NULL AND s.state IN ('draft','returned')
       AND e.learner_workspace_id IN (${viewerWorkspaces(uid)})
       AND (${classHostAuthority}) AND (${enrollmentAuthority})
+      AND NOT EXISTS (SELECT 1 FROM classroom_work_marks m WHERE m.enrollment_id=e.id AND m.assignment_id=s.assignment_id
+        AND m.status='excused' AND s.current_revision=0)
     ORDER BY (e.learner_workspace_id=${workspaceId}) DESC,"updatedAt" DESC,s.id DESC LIMIT 1`;
   const assignments = await tx.$queryRaw<WorkRow[]>`
     SELECT c.id AS "classId",a.id AS "assignmentId",NULL::uuid AS "submissionId",e.learner_workspace_id AS "workspaceId",
       v.title,c.name AS "classroomName",'CLASSROOM_ASSIGNMENT' AS kind,'understand' AS step,v.published_at AS "updatedAt",
       to_char(v.due_date,'YYYY-MM-DD') AS "dueDate",coalesce(v.due_date BETWEEN ${today} AND ${today}+7,false) AS "dueSoon"
     FROM classroom_enrollments e
-    JOIN classrooms c ON c.id=e.classroom_id
+    JOIN classrooms c ON c.id=e.classroom_id AND NOT c.archived
     JOIN assignments a ON a.classroom_id=c.id
     JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
-    WHERE e.learner_uid=${uid} AND e.learner_workspace_id=${workspaceId} AND e.revoked_at IS NULL
-      AND (${classHostAuthority})
+    WHERE e.learner_uid=${uid} AND e.learner_workspace_id=${workspaceId} AND e.status='active' AND e.revoked_at IS NULL
+      AND (${classHostAuthority}) AND (${releasedForEnrollment})
+      AND NOT EXISTS (SELECT 1 FROM classroom_work_marks m WHERE m.enrollment_id=e.id AND m.assignment_id=a.id AND m.status='excused')
       AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.learner_uid=e.learner_uid)
     ORDER BY "dueSoon" DESC,CASE WHEN v.due_date BETWEEN ${today} AND ${today}+7 THEN v.due_date END,
       v.published_at DESC,a.id DESC LIMIT 4`;
@@ -68,7 +71,7 @@ async function teacherHome(tx: ClassroomTx, actor: ClassroomActor) {
   const { uid, workspaceId } = actor;
   const [recent] = await tx.$queryRaw<WorkRow[]>`
     WITH owned_classes AS (
-      SELECT c.id,c.name,c.workspace_id FROM classrooms c WHERE c.teacher_uid=${uid}
+      SELECT c.id,c.name,c.workspace_id FROM classrooms c WHERE NOT c.archived AND c.teacher_uid=${uid}
         AND c.workspace_id IN (${viewerWorkspaces(uid)}) AND (${classHostAuthority})
     ), edits AS (
       SELECT c.id AS "classId",a.id AS "assignmentId",NULL::uuid AS "submissionId",c.workspace_id AS "workspaceId",
@@ -80,7 +83,7 @@ async function teacherHome(tx: ClassroomTx, actor: ClassroomActor) {
       SELECT c.id,s.assignment_id,s.id,c.workspace_id,v.title,c.name,'CLASSROOM_REVIEW','review',d.updated_at
       FROM owned_classes c JOIN submissions s ON s.classroom_id=c.id AND s.state='submitted'
       JOIN classroom_enrollments e ON e.classroom_id=c.id AND e.learner_uid=s.learner_uid
-        AND e.learner_workspace_id=s.learner_workspace_id AND e.revoked_at IS NULL
+        AND e.learner_workspace_id=s.learner_workspace_id AND e.status='active' AND e.revoked_at IS NULL
       JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
       JOIN submission_review_drafts d ON d.submission_id=s.id AND d.submission_revision=s.current_revision
       WHERE (${enrollmentAuthority})
@@ -92,13 +95,13 @@ async function teacherHome(tx: ClassroomTx, actor: ClassroomActor) {
       count(*) OVER ()::int AS "pendingReviews"
     FROM classrooms c JOIN submissions s ON s.classroom_id=c.id AND s.state='submitted'
     JOIN classroom_enrollments e ON e.classroom_id=c.id AND e.learner_uid=s.learner_uid
-      AND e.learner_workspace_id=s.learner_workspace_id AND e.revoked_at IS NULL
+      AND e.learner_workspace_id=s.learner_workspace_id AND e.status='active' AND e.revoked_at IS NULL
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
     JOIN submission_revisions r ON r.submission_id=s.id AND r.revision_no=s.current_revision
-    WHERE c.teacher_uid=${uid} AND c.workspace_id=${workspaceId} AND (${enrollmentAuthority})
+    WHERE NOT c.archived AND c.teacher_uid=${uid} AND c.workspace_id=${workspaceId} AND (${enrollmentAuthority})
     ORDER BY r.submitted_at ASC,s.id ASC LIMIT 5`;
   const [counts] = await tx.$queryRaw<{ activeClasses: number }[]>`
-    SELECT count(*)::int AS "activeClasses" FROM classrooms WHERE teacher_uid=${uid} AND workspace_id=${workspaceId}`;
+    SELECT count(*)::int AS "activeClasses" FROM classrooms WHERE NOT archived AND teacher_uid=${uid} AND workspace_id=${workspaceId}`;
   const preparation = await latestPreparation(tx, actor);
   const openPreparation = preparation && (!recent || recent.workspaceId !== workspaceId || preparation.updatedAt > recent.updatedAt);
   const next = openPreparation ? { kind: 'TEACHING_PREPARATION' as const, activityId: preparation.id, title: preparation.title,

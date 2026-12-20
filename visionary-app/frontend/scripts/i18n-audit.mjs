@@ -5,11 +5,8 @@
  * remnant. Proper nouns / numerics / short tokens are excluded. Public
  * (landing) pages are English by design (PRODUCT_SURFACE_AUDIT).
  *
- * FHE-19 (2026-11-18): the hi/bn passes are real now. The audit drives the
- * app's own language control — the Interface-language listbox on the
- * Personalization surface (preview) — completing the recorded FAP-67
- * follow-up. The connected production surfaces carry the same translations
- * through connectedSurfaceCopy (verified separately in the L2 realm walk).
+ * FHE-19 uses the connected Settings language control. Wait for the server
+ * readback before auditing each language and restore the initial selection.
  *
  * Env: I18N_URL (default http://127.0.0.1:5179), I18N_EVIDENCE_DIR,
  * QA_EMAIL / QA_PASSWORD (the realm account; must be onboarded). */
@@ -33,7 +30,7 @@ const SURFACES = [
   ['/dashboard/learn', 'Learn'],
   ['/dashboard/ask', 'Ask'],
   ['/dashboard/progress', 'Progress'],
-  ['/dashboard/settings', 'Personalization'],
+  ['/dashboard/settings', 'Settings'],
   ['/dashboard/privacy', 'Privacy & consent'],
   ['/dashboard/notifications', 'Notifications'],
   ['/dashboard/subscription', 'Plans & payments (billing)'],
@@ -42,10 +39,6 @@ const SURFACES = [
   ['/dashboard/people', 'People (organization)'],
 ];
 
-/* The Interface-language listbox trigger carries one of these labels depending
-   on the locale the UI is currently in; the options carry native labels that
-   never translate. */
-const INTERFACE_TRIGGER_LABELS = ['Interface language', 'इंटरफ़ेस', 'ইন্টারফেস'];
 const OPTION_LABELS = { en: 'English', hi: 'हिन्दी', bn: 'বাংলা' };
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
@@ -81,27 +74,35 @@ const collectLeafText = (expected) => {
   return { chrome, content };
 };
 
-/* Drive the app's own Interface-language listbox on the Personalization
-   surface. Returns the language attribute the shell reports afterwards. */
-async function setInterfaceLocale(page, locale) {
-  await page.goto(base + '/dashboard/personalization', { waitUntil: 'load', timeout: 90000 });
-  const trigger = page.getByRole('button', { name: new RegExp(INTERFACE_TRIGGER_LABELS.join('|')) }).first();
-  try {
-    await trigger.waitFor({ state: 'visible', timeout: 45000 });
-  } catch (failure) {
-    const state = await page.evaluate(() => ({
-      url: location.pathname, h1: document.querySelector('h1')?.textContent?.trim()?.slice(0, 60) ?? null,
-      alert: document.querySelector('[role=alert]')?.textContent?.slice(0, 80) ?? null,
-      mainButtons: [...document.querySelectorAll('main button')].map(b => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 20)).slice(0, 8),
-    })).catch(() => 'page unreachable');
-    console.log('SWITCHER STALL:', JSON.stringify(state));
-    throw failure;
+async function visit(page, route, reload = false) {
+  if (reload) await page.goto(base + route, {waitUntil:'domcontentloaded', timeout:90000});
+  else {
+    // Exercise client navigation in the mounted shell, like the font audit.
+    await page.evaluate(path => {
+      history.pushState({...history.state,idx:(history.state?.idx||0)+1},'',path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, route);
+    await page.waitForFunction(area=>document.querySelector('.workspace-shell')?.dataset.area===area,route.split('/')[2]);
   }
-  await trigger.click();
-  await page.waitForTimeout(400);
-  await page.getByRole('option', { name: new RegExp('^' + OPTION_LABELS[locale]) }).first().click();
-  await page.waitForTimeout(1200);
-  return page.evaluate(() => document.querySelector('[lang][data-role],[lang].v-page,[lang]')?.getAttribute('lang') || 'unknown');
+  const retry = page.locator('main [role=alert]');
+  await page.locator('main h1').first().waitFor();
+  await page.locator('#main [data-workspace-opening]').waitFor({state:'detached'});
+  if (await retry.isVisible() && !await page.locator('.workspace-switcher').count()) throw Error('Workspace unavailable for '+route);
+  await page.locator('.workspace-switcher').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+}
+async function setInterfaceLocale(page, locale) {
+  await visit(page, '/dashboard/settings', true);
+  const control = page.locator('#settings-interface-language');
+  await control.waitFor();
+  const current = await control.inputValue();
+  if (locale && current !== locale) {
+    const write = page.waitForResponse(r=>r.url().endsWith('/account/preferences') && r.request().method()==='PATCH');
+    await control.selectOption({label:OPTION_LABELS[locale]});
+    assert.ok((await write).ok(), 'settings change accepted');
+    await page.waitForFunction(code=>document.querySelector('.workspace-shell')?.lang===code && !document.querySelector('#settings-interface-language')?.disabled,locale);
+  }
+  return current;
 }
 
 /* Decided-English strings, with the recorded decisions. These are intentional
@@ -153,14 +154,23 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 900 
 const page = await context.newPage();
 await loginViaUi(page, base);
 
-for (const [route, label] of SURFACES) {
-  const perLocale = {};
-  for (const locale of ['en', 'hi', 'bn']) {
-    await setInterfaceLocale(page, locale);
-    await page.goto(base + route, { waitUntil: 'load', timeout: 90000 });
-    await page.waitForTimeout(1200);
-    perLocale[locale] = await page.evaluate(collectLeafText, locale);
+const original = await setInterfaceLocale(page);
+const captures = new Map(SURFACES.map(([route])=>[route,{}]));
+try {
+  for (const locale of ['en','hi','bn']) {
+    await setInterfaceLocale(page,locale);
+    for (const [route] of SURFACES) {
+      await visit(page,route,route==='/dashboard/home');
+      await page.waitForFunction(code=>document.querySelector('.workspace-shell')?.lang===code,locale);
+      await page.waitForTimeout(1200);
+      assert.equal(await page.locator('main h1').count(),1, route+' has a single heading');
+      captures.get(route)[locale]=await page.evaluate(collectLeafText,locale);
+      console.log('Captured', locale, route);
+    }
   }
+} finally { await setInterfaceLocale(page,original); }
+for (const [route, label] of SURFACES) {
+  const perLocale=captures.get(route);
   const findings = { hi: [], bn: [] };
   const decided = { hi: 0, bn: 0 };
   for (const locale of ['hi', 'bn']) {

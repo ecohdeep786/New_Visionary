@@ -1,0 +1,45 @@
+// Navigation carries an identifier only. Ask must resolve it against the
+// currently authorized outline, even when a saved lesson is also available.
+const validId = /^[A-Za-z0-9_:.~-]{1,600}$/;
+export function curriculumAskLink(id) {
+  return '/dashboard/ask?' + new URLSearchParams({ curriculum: id });
+}
+
+export function studyDestination(item, { pathname, search }) {
+  if (item.key !== 'ask' || pathname !== '/dashboard/learn') return item.to;
+  const params = new URLSearchParams(search);
+  const session = params.get('session');
+  if (session && validId.test(session)) return '/dashboard/ask?' + new URLSearchParams({ learning: session });
+  const node = params.get('node');
+  return node && validId.test(node) && /:(chapter|topic|concept):/.test(node)
+    ? '/dashboard/ask?' + new URLSearchParams({ curriculum: node, ...exampleParams(params) }) : item.to;
+}
+
+export function requestedCurriculum(params) {
+  if (!params.has('curriculum') || params.has('conversation') || params.has('learning')) return null;
+  const id = params.get('curriculum');
+  return params.getAll('curriculum').length === 1 && id && id !== 'root' && validId.test(id) ? id : '';
+}
+
+export function resolvedCurriculum(data, id) {
+  if (!id || data?.status !== 'ready' || data.node?.id !== id ||
+    !['chapter', 'topic', 'concept'].includes(data.node.kind)) return null;
+  return { nodeId: id, title: data.node.title, kind: data.node.kind, locale: data.source.medium,
+    subject: data.trail[0]?.id, trail: data.trail.filter(item => item.kind !== 'book') };
+}
+
+// A link can restore the control and question step. No answers, scores,
+// assignment data, or user-supplied text are put in URLs.
+export function exampleParams(params) {
+  if (params.get('explore') !== '1') return {};
+  const setting = params.get('setting');
+  return { explore: '1', ...(/^[0-3]$/.test(setting ?? '') && { setting }),
+    ...(['en', 'hi', 'bn'].includes(params.get('teach')) && { teach: params.get('teach') }),
+    ...(params.get('check') === '1' && { check: '1' }) };
+}
+
+export function examplePath(section, id, options = {}) {
+  const param = section === 'learn' ? 'node' : 'curriculum';
+  const state = exampleParams(new URLSearchParams({ ...options, explore: '1' }));
+  return '/dashboard/' + section + '?' + new URLSearchParams({ [param]: id, ...state });
+}

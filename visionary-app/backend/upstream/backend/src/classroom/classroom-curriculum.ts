@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { classroomConflict, classroomUnavailable, type classroomCurriculumQuery, type ClassroomActor, type CurriculumReference } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
-import { assignmentVersion, classEnvelope, classRole, scopedClassroom } from './classroom-scope';
+import { assignmentVersion, classEnvelope, classRole, scopedClassroom, visibleAssignment } from './classroom-scope';
 
 type ReleaseRow = {
   releaseId: string; kind: string; academicYear: string; revision: number; medium: string;
@@ -147,6 +147,7 @@ export class ClassroomCurriculumService {
         JOIN assignment_versions v ON v.assignment_id=a.id
           AND v.version_no=${learner ? Prisma.sql`coalesce(s.assignment_version,a.current_version)` : Prisma.sql`a.current_version`}
         WHERE a.classroom_id=${classId}::uuid AND v.curriculum_link IS NOT NULL
+          ${learner ? Prisma.sql`AND ${visibleAssignment(actor)}` : Prisma.empty}
           ${after ? Prisma.sql`AND a.id>${after}::uuid` : Prisma.empty}
         ORDER BY a.id LIMIT ${firstPage + 1}`;
       const materials = new Map<string, ReturnType<typeof assignedCurriculum>>();

@@ -13,13 +13,13 @@ const roles = [
     slug: 'student', label: 'Students', story: 'to a project',
     questionRole: 'For every student, at every stage',
     question: /Why doesn’t this make sense yet\?/, example: /equivalent fractions/,
-    destination: 'Learning,', detail: /Build from what you know/,
+    destination: 'Learn.', detail: /Build from what you know/,
   },
   {
     slug: 'teacher', label: 'Teachers', story: 'to a lesson',
     questionRole: 'For every teacher, in every classroom',
     question: /Did it land with everyone\?/, example: /draw two ways/,
-    destination: 'Teaching.', detail: /teach it another way/,
+    destination: 'Plan.', detail: /teach it another way/,
   },
   {
     slug: 'parent', label: 'Parents', story: 'to a conversation',

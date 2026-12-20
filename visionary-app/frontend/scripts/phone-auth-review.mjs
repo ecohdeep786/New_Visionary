@@ -54,7 +54,7 @@ try {
   await see('Make Visionary work for you'); await click('Skip for now'); await see('Ready to start with Visionary?'); await click('Start using Visionary');
   await page.waitForFunction(() => location.pathname === '/dashboard/home');
   await page.goto(origin + '/dashboard/home', { waitUntil: 'networkidle0' }); await page.waitForSelector('.visionary-workspace');
-  await see('Welcome to Visionary'); await click('Continue'); await see('Find your next step'); await click('Continue'); await see('You’re in control'); await click('Start exploring');
+  await see('Welcome to Visionary'); await click('Continue');
   await page.waitForFunction(() => !document.getElementById('getting-started-title'));
   await page.reload({ waitUntil: 'networkidle0' }); await page.waitForSelector('.visionary-workspace');
   assert.equal((await me()).profile.id, first.id);

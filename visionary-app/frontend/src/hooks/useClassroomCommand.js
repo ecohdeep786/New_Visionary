@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 
 export function useClassroomCommand() {
@@ -8,12 +9,13 @@ export function useClassroomCommand() {
   const lock = useRef(false);
   const mounted = useRef(true);
   const writeStatus = useContext(WorkspaceWriteContext);
+  const restoring = useIsRestoring();
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
   async function run(key, perform) {
-    if (lock.current || !workspaceWriteAllowed(writeStatus)) return;
+    if (lock.current || restoring || !workspaceWriteAllowed(writeStatus)) return;
     lock.current = true;
     setBusy(true);
     setNotice('');
@@ -31,5 +33,5 @@ export function useClassroomCommand() {
       if (mounted.current) setBusy(false);
     }
   }
-  return { busy, readOnly: !workspaceWriteAllowed(writeStatus), notice, run };
+  return { busy, readOnly: restoring || !workspaceWriteAllowed(writeStatus), notice, run, clearNotice: () => setNotice('') };
 }

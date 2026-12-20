@@ -158,10 +158,9 @@ try {
   if (await dialog.isVisible().catch(() => false)) {
     /* Capture the welcome dialog at mobile width (dialog behavior evidence). */
     await shoot(page, 'responsive-dialog-mobile', { surface: 'workspace', route: page.url().replace(base, ''), note: 'D-066 welcome dialog at 390x844' });
-    for (let i = 0; i < 3; i += 1) {
-      await dialog.getByRole('button', { name: i === 2 ? 'Start exploring' : 'Continue', exact: true }).last().click();
-      await page.waitForTimeout(600);
-    }
+    await dialog.getByRole('button', { name: 'Continue', exact: true }).last().click();
+
+    await page.waitForTimeout(600);
   }
   const bottomNav = await page.evaluate(() => {
     const nav = document.querySelector('.workspace-bottom-nav');

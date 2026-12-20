@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const profile = readFileSync(join(root, 'src/components/dashboard/ConnectedProfile.jsx'), 'utf8');
+const photo = readFileSync(join(root, 'src/components/dashboard/ProfilePhotoEditor.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/styles/workspace-premium.css'), 'utf8');
 
 test('Profile uses the connected account grammar without hiding saved details', () => {
@@ -13,7 +14,7 @@ test('Profile uses the connected account grammar without hiding saved details', 
   assert.match(profile, /settings-group/);
   assert.match(profile, /profile-plan-link/);
   assert.doesNotMatch(profile, /WorkspaceDetails|workspacePresentationCopy/);
-  assert.match(profile, /settings-account-email/);
+  assert.match(photo, /settings-account-email/);
 });
 
 test('Profile keeps server writes, conflicts and recovery intact', () => {

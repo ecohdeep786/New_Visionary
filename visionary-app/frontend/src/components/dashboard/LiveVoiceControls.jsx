@@ -7,7 +7,7 @@ import GuideClipComposer from './GuideClipComposer';
 const voiceCopy = {
   'Live voice': ['लाइव आवाज़', 'লাইভ ভয়েস'],
   'Checking live voice…': ['लाइव आवाज़ जाँची जा रही है…', 'লাইভ ভয়েস যাচাই হচ্ছে…'],
-  'Live voice runtime connecting later': ['लाइव आवाज़ सेवा बाद में जुड़ेगी', 'লাইভ ভয়েস পরিষেবা পরে যুক্ত হবে'],
+  'Voice is unavailable right now.': ['अभी आवाज़ की सुविधा उपलब्ध नहीं है।', 'এই মুহূর্তে ভয়েস পরিষেবা পাওয়া যাচ্ছে না।'],
   'Live voice could not connect': ['लाइव आवाज़ कनेक्ट नहीं हो सकी', 'লাইভ ভয়েস সংযুক্ত করা যায়নি'],
   'Microphone permission needed': ['माइक्रोफ़ोन की अनुमति चाहिए', 'মাইক্রোফোনের অনুমতি প্রয়োজন'],
   'Microphone unavailable': ['माइक्रोफ़ोन उपलब्ध नहीं है', 'মাইক্রোফোন পাওয়া যাচ্ছে না'],
@@ -45,7 +45,7 @@ function status(voice) {
   if (failure === 'permission' || permission === 'denied') return 'Microphone permission needed';
   if (failure === 'microphone') return 'Microphone unavailable';
   if (failure === 'connection' || runtime === 'degraded') return 'Live voice could not connect';
-  if (runtime === 'awaiting_model_runtime') return 'Live voice runtime connecting later';
+  if (runtime === 'awaiting_model_runtime') return 'Voice is unavailable right now.';
   if (!voice.loaded) return 'Checking live voice…';
   if (phase === 'connecting') return 'Connecting live voice…';
   if (phase === 'requesting_permission') return 'Waiting for your microphone…';
@@ -68,7 +68,7 @@ export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale,
   const Icon = active ? Mic : MicOff;
   const pending = voice.saving || voice.phase === 'connecting';
   return <section className="v-product-notice my-3 flex flex-wrap items-start gap-3" aria-label={t('Live voice')}>
-    <Icon size={18} aria-hidden="true" className="mt-1 shrink-0" />
+    <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="mt-1 shrink-0" />
     <div className="min-w-0 flex-1">
       <p className="font-medium" role="status">{t(status(voice))}</p>
       {ready && voice.mode === 'text' && <p className="v-muted mt-1 text-sm">

@@ -9,7 +9,7 @@ import { migrationDigest, type LegacyTeacherReview } from './local-migration.con
 type ReviewMatch = Omit<LegacyTeacherReview, 'feedback' | 'points'> & { title: string; maxPoints: number; usesRubric: boolean };
 type ReviewItem = { objectId: string; sourceId: string; fingerprint: string };
 const changed = () => new ConflictException('The submission or its saved review changed. Your device draft was kept.');
-const teacher = (owner: ClassroomScope): ClassroomActor => ({ ...owner, role: 'teacher', name: 'Teacher' });
+const teacher = (owner: ClassroomScope): ClassroomActor => ({ ...owner, role: 'teacher', name: 'Teacher', photo: '' });
 
 function reviewFingerprint({ id, classId, assignmentId, assignmentVersion, submissionRevision }: Omit<LegacyTeacherReview, 'feedback' | 'points'>,
   feedback: string, points: number | null) {
@@ -64,7 +64,7 @@ export async function verifyDeviceReviewBatch(tx: ClassroomTx, owner: ClassroomS
   if (!items.length) return;
   const learners = await tx.$queryRaw<ClassroomScope[]>`
     SELECT DISTINCT s.learner_uid AS uid, s.learner_workspace_id AS "workspaceId" FROM submissions s
-    JOIN classrooms c ON c.id=s.classroom_id WHERE c.teacher_uid=${owner.uid} AND c.workspace_id=${owner.workspaceId}
+    JOIN classrooms c ON c.id=s.classroom_id AND NOT c.archived WHERE c.teacher_uid=${owner.uid} AND c.workspace_id=${owner.workspaceId}
       AND s.id IN (${Prisma.join(items.map(item => Prisma.sql`${item.objectId}::uuid`))})`;
   await lockClassroomScopes(tx, [owner, ...learners]);
   for (const item of items) await verifyDeviceReview(tx, owner, item);

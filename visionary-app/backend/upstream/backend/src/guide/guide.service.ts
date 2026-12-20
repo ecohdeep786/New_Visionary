@@ -168,7 +168,7 @@ export class GuideService {
     if (row.contextKind !== 'classwork') return { row, classwork: null, career: null };
     if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) throw unavailable();
     // Admission requires a learner profile. Subsequent access is tied to the owner and active enrollment.
-    if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '' }, row.contextId, true);
+    if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '', photo: '' }, row.contextId, true);
     const classwork = await classworkGuideContext(tx, actor, row.contextId, row.sourceRevision);
     if (!classwork) throw unavailable();
     return { row, classwork, career: null };

@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { CircleUserRound } from 'lucide-react';
+import RecoveryScreen from '@/components/ui/RecoveryScreen';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -29,11 +31,13 @@ export default function ProtectedRoute({ fallback = <DefaultFallback /> }) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     }
-    return <div data-font-surface="product" className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
-      <p role="alert">{authError.message || 'Your account could not be loaded.'}</p>
-      <RequestReference id={authError.requestId} locale="en" />
-      <button onClick={checkUserAuth} className="text-[#0066cc]">Retry loading account</button>
-    </div>;
+    return (
+      <RecoveryScreen surface="product" icon={CircleUserRound} title="We couldn’t open your account"
+        action="Retry loading account" onRetry={checkUserAuth}>
+        <p role="alert">{authError.message || 'Check your connection and try again.'}</p>
+        <RequestReference id={authError.requestId} locale="en" />
+      </RecoveryScreen>
+    );
   }
 
   if (!isAuthenticated) {

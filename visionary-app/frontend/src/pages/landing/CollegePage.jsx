@@ -62,7 +62,7 @@ const EXPLORE_CATEGORIES = [
 
 /* ═══════════════════════ MODELS ═══════════════════════ */
 
-const HERO_WORDS = ["Building.", "to apply.", "to grow."];
+const HERO_WORDS = ["Practise.", "Apply.", "Grow."];
 const HERO_WORD_MS = 2800;
 
 const STRUGGLE_LINES = ["Every", "professional", "wonders", "about"];
@@ -210,8 +210,8 @@ const JOURNEY_MODALS = {
 const ProHeroSection = React.memo(() => (
   <PersonaHero
     words={HERO_WORDS}
-    srSentence="Building, to apply, to grow."
-    sub="Turn a question, project, or new skill into work you can use."
+    srSentence="Practise. Apply. Grow."
+    sub="Practise a skill on a project you can use at work."
     img={proHero}
     alt="A professional writing notes beside a laptop"
     ctaLabel="Create a free account"

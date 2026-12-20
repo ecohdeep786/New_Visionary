@@ -1,31 +1,38 @@
 # Visionary — Apple-Premium Product Design and Engineering Prompt
 
-**Status:** Research handoff complete for design-team review as of December 17, 2026: full-text records cover all 64 Apple HIG Components, 10 Getting started, 18 Foundations, and 25 Patterns destinations; Apple Schoolwork for Students and the complete 72-chapter teacher guide; the full macOS Apple Classroom guide; the Google Classroom core lifecycle; design-only Google Skills guidance; Apple/Google family guidance; Material Design; and Apple/Google organization, deployment, educator-learning, privacy/security, and accessibility references. Every section preserves its explicit native, signed-in, advanced-feature, legal, and external-course boundaries. This phase is research and prompt development only; product implementation waits for the design-team handoff. This is not a product-completion or release certificate.
-**Audience:** Senior product designers, frontend engineers, QA engineers, and product reviewers.
-**Primary outcome:** A calm, trustworthy, premium product that people understand immediately after authentication and choose to return to daily.
-**First product gate:** Student Home. Do not move to the next section until its rendered design and interaction evidence pass the gates in this document.
+**Status:** Implementation & Verification Phase Active (Research Handoff Complete as of December 17, 2026). Full-text research records in Sections 6 and 8–8G cover all 64 Apple HIG Components, 10 Getting started, 18 Foundations, and 25 Patterns destinations; Apple Schoolwork for Students and the complete 72-chapter teacher guide; the full macOS Apple Classroom guide; the Google Classroom core lifecycle; design-only Google Skills guidance; Apple/Google family guidance; Material Design; and Apple/Google organization, deployment, educator-learning, privacy/security, and accessibility references. Every section preserves its explicit native, signed-in, advanced-feature, legal, and external-course boundaries. This document is the single authoritative engineering specification for end-to-end Apple-premium product implementation and verification; it is not itself a completion or release certificate.
+**Audience:** Senior product design engineers, frontend engineers, QA engineers, and product reviewers.
+**Primary outcome:** One calm, trustworthy, unmistakable product—across all five roles and shared surfaces—that people understand within seconds of signing in, use effortlessly without instruction, and return to daily.
+**First product gate:** Shared Authenticated Shell + Student Home. Do not move to the next section until its rendered design, interaction, and service-backed evidence pass the gates in this document.
 
 ---
 
 ## 1. Direct instruction to the engineer
 
-You are working as a senior product design engineer responsible for both visual craft and working product behavior. Your task is not to add an Apple-themed skin. Study the official Apple guidance named in this document, understand the reason behind each rule, and apply that reasoning to Visionary’s own learning product, content, permissions, and design tokens.
+You are working as the **Senior Apple Product Engineer** responsible for both architectural craft and real working product behavior across Visionary end-to-end. Your job is not to apply an Apple-themed skin, add decorative polish, or copy Apple pixels. Study the official research recorded in this document, understand the human and structural reasoning behind every rule, and engineer that reasoning into Visionary’s own learning product, workflows, components, tokens, permissions, and states.
 
-**Current phase boundary — December 16, 2026:** Complete the official product/design research and record its Visionary implications in this document. Do not change product implementation during this phase. The design team will review this research and begin the subsequent implementation pass; every implementation claim still requires the rendered and service-backed evidence defined below.
+**Current phase — Implementation & End-to-End Product Polish:** The research handoff (Sections 6 and 8–8G) is complete. You are now authorized and expected to inspect, design, refactor, implement, verify, and refine the real product code section by section until every surface passes the gates in this document. Do not alter the historical research records in Sections 8–8G; treat them as your design-engineering baseline and focus your execution on the product code, owner stylesheets, tests, and section closeout receipts.
 
-For every Apple guidance page:
+### What makes Apple design different — your non-negotiable engineering compass
 
-1. Open the official page from the authoritative Apple HIG index.
-2. Read the complete rendered guidance, including best practices, platform considerations, accessibility requirements, resources, and change log.
-3. Confirm that the captured text is complete. A null capture, an 8,000-character truncation, a missing main region, or a page ending in the middle of a sentence is not a completed read.
-4. Inspect the page’s visual examples where they clarify spacing, hierarchy, state, icon treatment, or behavior.
-5. Record the rules Apple actually documents separately from your own observations and Visionary-specific decisions.
-6. Add the page’s concrete implications to this prompt before moving to the next page.
-7. When implementing, identify the exact component, selector, spacing decision, icon decision, content decision, interaction, or accessibility behavior that changed because of the guidance.
-8. Render the result and compare it with the previous implementation at the same viewport, theme, account, and data state.
-9. Do not claim that a principle was applied merely because its URL appears in a reference list.
+Before touching any component, layout, or token, internalize the five differences that separate Apple-level product engineering from ordinary feature-driven software:
 
-Do not read or use old `Student_Teacher_Design…`, `STUDENT_TEACHER_DESIGN…`, or similarly named legacy Student/Teacher design-progress documents as direction. Use the founder’s product brief, the current product code and service contracts, the official references, and this prompt.
+1. **Design around human behavior, not around features.** Understand how users think, feel, and interact in that exact moment before designing or preserving anything. Optimize for the human need, never for an inventory of capabilities.
+2. **Make every element intentional, purposeful, and visually balanced.** Typography, iconography, spacing, color, illustration, motion, containers, and metadata must each serve clarity, hierarchy, or trust. Anything that merely fills space or decorates is a defect to remove.
+3. **Never make users think about how to use the product.** Make every interaction intuitive, natural, and effortless—with immediate focal hierarchy, plain verb-led labels, zero guesswork, and zero friction between intent and action.
+4. **Maintain exceptional consistency, simplicity, and attention to detail across every screen, interaction, device, and user journey.** Build familiarity, confidence, trust, and emotional connection by keeping every surface, role, theme, viewport, locale, and edge state (loading, empty, offline, denied, error, recovery) at the same obsessive level of craft.
+5. **Remove everything unnecessary, refine everything that remains, and continuously question every design decision until the experience feels inevitable, not merely designed.** Great product engineering is disciplined subtraction followed by relentless refinement of icons, spacing, alignment, copy, and state feedback. Never preserve a control, card, or badge merely because it already exists.
+
+### How to work from the research into code
+
+1. Before changing a product surface, review the relevant entries in Sections 8–8G alongside Sections 9–20 and Section 25.
+2. Separate documented rules (**Apple documented** / **Google documented**) from visual observations and **Visionary decisions**. Do not invent Apple rules or copy native iOS/macOS APIs that do not belong on the web.
+3. Identify the exact component, primitive, stylesheet rule, spacing decision, icon decision, copy decision, interaction, state transition, or accessibility behavior being changed and why it serves human behavior better.
+4. Implement in the single owner component or owner stylesheet—never by piling on a new CSS override layer.
+5. Render the real authenticated product before and after at identical viewports, themes, accounts, and data states, and compare honestly.
+6. Verify with focused tests, QA browser scripts, accessibility/localization/responsive checks, and full lint/typecheck/build gates before moving on.
+
+**Supersession rule for legacy design docs:** Do not read or use old `Student_Teacher_Design…`, `STUDENT_TEACHER_DESIGN…`, or older 2026-12-11/12-12 handoff/spec drafts (`INTERNAL_PRODUCT_DESIGN_SPEC.md`, `APPLE_RESEARCH_AND_DECISIONS.md`, etc.) where they conflict with this prompt (for example, earlier drafts that suggested ubiquitous card shadows, hover zoom transforms, or pulsing badges). Use the founder’s product brief, the current product code and service contracts, the official references in Sections 8–8G, and **this document as the single source of truth**.
 
 ---
 
@@ -104,7 +111,7 @@ A page does not pass because it is minimal. It passes when the right content is 
 - Do not use Apple hardware replicas in Visionary icons or illustrations.
 - Use Visionary’s existing icon library and semantic tokens; create original subject artwork only when it communicates real learning identity.
 - Do not treat Liquid Glass, blur, gradients, large radii, or shadows as synonyms for premium design.
-- Do not add another broad CSS override layer. Consolidate geometry in the existing owner stylesheet and preserve established tokens.
+- Do not add another broad CSS override layer. Consolidate shared layout, card, control, and typography geometry in the established owner files (`frontend/src/styles/tokens.css`, `frontend/src/styles/product-primitives.css`, `frontend/src/components/dashboard/workspace-design.css`, `frontend/src/styles/workspace-premium.css`, and shared UI primitives under `frontend/src/components/ui/`), and do not create separate per-role CSS forks.
 - Do not remove a capability when removing its duplicate presentation. Verify that the real destination remains reachable.
 - Do not preserve a visible search field or duplicate Guide/Ask mark merely for visual symmetry. Search can remain keyboard-only where an established interaction contract requires it.
 - Do not stop at source inspection. Rendered comparison is required.
@@ -253,18 +260,29 @@ Platform-specific components that Visionary does not implement still require a f
 
 ## 7. Section-by-section execution law
 
-Complete each product section in this order:
+Complete the product end-to-end in this exact gate sequence:
 
-1. **Research:** Read the relevant Apple component and foundation pages, Apple Schoolwork/Classroom guidance where relevant, and the corresponding Google/Material reference.
-2. **Current-state audit:** Capture the actual authenticated page with real service data at desktop and mobile widths. Inventory existing behavior, routes, permissions, and uncommitted work.
-3. **Composition:** For a major hierarchy change, evaluate two materially different compositions. Choose one based on task clarity, copy volume, content identity, responsive order, accessibility, and implementation fit.
-4. **Implementation:** Change the real components and owner styles. Preserve service behavior, product typography, semantic tokens, and existing target sizes.
-5. **Rendered refinement:** Compare before/after at identical widths and states. Refine repeatedly until the real-user premium test and the section’s functional gate pass.
-6. **Regression evidence:** Run focused browser and source tests, accessibility checks, responsive checks, localization checks, and relevant service-backed journeys.
-7. **Closeout receipt:** Record research, decisions, removals/merges, exact captures, test results, blocked states, and a separate design review. Do not hide limitations.
-8. **Only then begin the next section** with the same loop.
+- **Gate 0 — Shared Foundation & Authenticated Shell** (Section 9 tokens/primitives + Section 10 Top bar, Sidebar/Bottom navigation/More, Workspace & permission context).
+- **Gate 1 — Student Surfaces** (12.1 Student Home → 12.2 Learn → 12.3 Lesson/session → 12.4 Ask → 12.5 Practice → 12.6 Build → 12.7 Classes → 12.8 Connections → 12.9 Progress).
+- **Gate 2 — Teacher Surfaces** (13.1 Teacher Home → 13.2 Prepare & drafts → 13.3 Classes, assignments, review, gradebook → 13.4 Learners & Insights → 13.5 Ask, Teacher Growth, Library, Build).
+- **Gate 3 — Parent/Family Surfaces** (14.1 Parent Home → 14.2 Children & Connections → 14.3 Reports → 14.4 Parent Ask).
+- **Gate 4 — Professional Surfaces** (15.1 Professional Home → 15.2 Career → 15.3 Professional Learn, Ask, Practice, Build, Classes, Connections, Progress).
+- **Gate 5 — Organization Surfaces** (16.1 Organization Home → 16.2 People & invitations → 16.3 Cohorts → 16.4 Curriculum & Library → 16.5 Analytics/Insights → 16.6 Audit → 16.7 Seats & billing).
+- **Gate 6 — Shared, Public, Identity & Account Surfaces** (17.1 Public & identity entry → 17.2 Workspaces → 17.3 Profile & Settings → 17.4 Notifications → 17.5 Personalization → 17.6 Privacy & consent → 17.7 Plans & usage → 17.8 Support, Accessibility, Policy & Terms).
+- **Gate 7 — Cross-Product Consistency & End-to-End Integration Pass** (verify all five roles, shared shell, edge states, responsive widths, localization, and full check/build suite together as one inevitable product).
 
-Do not batch-reskin the entire product and call the result finished. Craft and verify one section at a time while keeping shared tokens consistent.
+For **every** section inside each gate, execute this loop in order:
+
+1. **Research check:** Review the relevant entries in Sections 8–8G, Sections 9–20, and Section 25 for this surface. Where a visual nuance in an earlier Apple capture requires revalidation (per Section 8’s capture-correction note), re-inspect the live official reference before locking composition.
+2. **Current-state audit & subtraction pass:** Capture the actual authenticated page with real service data at desktop and mobile widths. Inventory existing behavior, routes, permissions, and uncommitted work. Apply Section 25’s removal test first: identify everything that duplicates destinations, mimics an inventory of features, or adds decorative noise without serving human behavior.
+3. **Composition:** Evaluate two materially different compositions anchored on the user’s primary question and natural behavior. Choose one based on task clarity, copy volume, content identity, responsive order, accessibility, and implementation fit.
+4. **Implementation:** Change the real owner components, shared UI primitives, and owner stylesheets. Preserve service contracts, exact routes, product typography, semantic tokens, and target sizes.
+5. **Rendered refinement:** Compare before/after captures at identical widths, themes, accounts, and states. Refine typography, spacing, optical icon alignment, states, and motion until the real-user premium test (Section 3), the universal page contract (Section 11), and Section 25 pass without compromise.
+6. **Regression evidence:** Run focused tests, relevant `qa:*` browser scripts, accessibility/localization/responsive checks, and service-backed state checks after your final edit.
+7. **Closeout receipt:** Write or update the section’s closeout receipt under `docs/visionary/design/` recording research basis, composition decision, removals/merges, comparable captures, test results, blocked states, and a separate rendered review. Do not hide limitations.
+8. **Only then advance to the next section** with the same loop.
+
+Do not batch-reskin the entire product and call the result finished. Craft and verify one section at a time while keeping shared tokens and shell behavior consistent across every surface.
 
 ---
 
@@ -1793,21 +1811,6 @@ Official index: <https://developer.apple.com/design/human-interface-guidelines/p
 - **Complete-read evidence:** Read in full in the in-app browser on December 15, 2026 after a 60-second load wait, through system players and aspect-ratio modes, every best practice, metadata/input/audio behavior, the complete TV app integration and loading/exit guidance, tvOS overlays, every visionOS comfort/inline/RealityKit/thumbnail consideration, watchOS clips/posters and its full encoding table, Resources, all developer-documentation links, all three video links, and both change-log entries ending June 21, 2023. The live main region contains 14,211 rendered characters and ends with the complete visionOS row. Corrected saved desktop/mobile captures remain pending.
 - **Apple documented:** Prefer the familiar system player and expected controls. Native defaults use aspect-fill for 2:1–2.40:1 wide video and fit-to-screen for standard 4:3/16:9/up-to-2:1 and ultrawide above 2.40:1; always preserve original aspect ratio and avoid embedded letterbox/pillarbox padding. Keep metadata from obscuring playback, support Space and input-appropriate interactions, limit transport/content actions to useful succinct tasks, and prevent mixed audio across modes. TV app integration requires immediate expected content, no splash/resume prompt, correct viewer profile, previous end time, minimal loading, and relevant exit context. tvOS limits overlays and provides dismissible interactive overlays after a documented minimum pause delay. visionOS prioritizes user-chosen, comfortable nonimmersive playback, no automatic immersion, unobscured controls, 160px scrub thumbnails, 2D inline playback, and appropriate RealityKit use. watchOS favors clips up to 30 seconds, relevant non-control-like posters, and its native encoding/resolution table.
 - **Visual observation:** **Corrected rendered-capture inspection pending.** The live read includes aspect-ratio/padding comparisons, TV/visionOS/watchOS guidance, and three videos. No Apple player chrome, device aspect rule, thumbnail dimension, encoding table, RealityKit behavior, or poster artwork is copied into Visionary.
-- **Visionary decision:** Use the browser’s familiar media behavior and accessible native controls wherever possible; custom controls require a genuine learning need and equivalent keyboard/touch semantics. Preserve source aspect ratio without embedding bars or stretching/cropping essential instructional content. Start only with user intent, provide captions/transcripts/audio-language choices where assets support them, prevent mixed audio, and resume the correct user’s exact saved position without an unnecessary prompt or profile switch. Load enough to begin and continue buffering in the background with honest errors. Interactive checks must pause cleanly, be dismissible, and restore playback. Immersive/3D video is never automatic and native TV/Watch encoding values are not web requirements.
-- **Pages/components affected:** Lesson video/audio and interactive checks; media fullscreen/PiP; Practice and language learning; Build media previews; playback history/continuation; profile/workspace privacy; downloads/stream recovery; any future native TV/visionOS/Watch target.
-- **Accessibility and state requirements:** Provide captions, transcripts, audio descriptions where needed, keyboard/touch play-pause/seek/volume/fullscreen, visible focus, screen-reader names, and independent audio control. Respect reduced motion and explicit playback choice. Buffering, offline, unsupported codec, denied, ended, failed, resumed, and recovered states need truthful feedback without losing position. Shared-account/workspace changes must reauthorize media and private history; essential instruction cannot exist only in video.
-- **Implementation or review checklist:** Exercise original aspect ratios and embedded-padding sources, inline/fullscreen/PiP, keyboard Space and all controls, captions/transcripts/audio language, metadata/overlays, mixed-audio prevention, loading/stream errors, exact resume and exit context, viewer/profile isolation, and interactive-check dismissal/recovery. Test reduced motion and 200% layouts. Keep AVKit/RealityKit, TV app behavior, native aspect thresholds, thumbnail/encoding values, and Apple artwork out of web completion claims unless separately implemented.
-- **Evidence that the application was rendered and tested:** **Research text complete; corrected saved visual capture and product video audit pending.** No lesson playback, caption, PiP, resume, interactive-overlay, or native media capability is marked verified by this read.
-
-#### 8A.P20 Printing
-
-- **Official URL:** <https://developer.apple.com/design/human-interface-guidelines/printing>
-- **Complete-read evidence:** Read in full in the in-app browser on December 15, 2026 after a 60-second load wait, through discoverability and availability, relevant system print options, tvOS/watchOS limitations, all macOS custom categories/page setup/interdependencies/advanced disclosure/preview/settings guidance, Resources, and both developer-documentation links. The live main region contains 3,161 rendered characters and ends with `NSDocument — AppKit`; this page has no videos or change log. Corrected saved desktop/mobile captures remain pending.
-- **Apple documented:** Put Print in familiar locations, offer it only when printable content and printing are available, and present supported page-range/copies/duplex options through the system. macOS custom print categories serve app-specific needs, page setup holds rarely changed document settings without duplicating system options, interdependent choices must be clear, advanced options stay disclosed, previews show effects, and modified settings can persist with the document. tvOS/watchOS are unsupported.
-- **Visual observation:** **Corrected rendered-capture inspection pending.** The live read contains one printer sketch and text-led native print guidance without a media gallery. No macOS print panel, Keynote options, native dialog, or Apple artwork is copied into Visionary.
-- **Visionary decision:** Offer Print/Export only for genuine printable lessons, reports, assignments, invoices, projects, or policy content. Use browser printing and a purpose-built print stylesheet with readable typography, source/context, page breaks, and no navigation/control clutter; do not claim to detect a printer or completed physical print. Expose only meaningful supported options and preserve document settings where appropriate. Advanced options remain progressive and previews reflect actual content. Never include private records outside the authorized document scope.
-- **Pages/components affected:** Lesson/curriculum handouts; teacher assignments/review; progress and organization reports; invoices/plans; Build exports; support/policy documents; any future native print integration.
-- **Accessibility and state requirements:** Printed output preserves heading/table/list semantics, meaningful text alternatives, readable contrast, localized dates/numbers, source URLs where useful, and no clipped/overlapping content. Empty, unavailable, unauthorized, loading, offline, and failed states cannot produce misleading blank or partial documents presented as complete. Browser print preview/cancel remains user-controlled and keyboard accessible.
 - **Implementation or review checklist:** Verify print action availability, authorized content scope, readable print CSS, page breaks, tables/charts/images, headers/source context, long translations, light/dark-independent legibility, empty/error handling, and actual browser print preview where supported. Keep native printer detection, macOS print categories/page setup APIs, tvOS/watchOS claims, and Apple artwork out of web evidence unless separately implemented.
 - **Evidence that the application was rendered and tested:** **Research text complete; corrected saved visual capture and product print/export audit pending.** No printable Visionary document or physical-print workflow is marked verified by this read.
 
@@ -3269,7 +3272,7 @@ Every main chapter in the official Schoolwork User Guide for Teachers was read i
 
 ## 9. Visionary’s global design system
 
-All numeric values in this section are **Visionary decisions**, not claimed Apple requirements. Use the existing semantic tokens where they already express these roles. Change a token globally only after auditing all of its consumers.
+All numeric values in this section are **Visionary decisions**, not claimed Apple requirements. Ground changes in the established owner files (`frontend/src/styles/tokens.css`, `frontend/src/styles/product-primitives.css`, `frontend/src/components/dashboard/workspace-design.css`, `frontend/src/styles/workspace-premium.css`, and shared UI primitives `ProductAction`, `ProductPanel`, `ProductState`, and `RequestReference`). Change a global token only after auditing all of its consumers.
 
 ### 9.1 Typography and content hierarchy
 
@@ -3284,7 +3287,9 @@ All numeric values in this section are **Visionary decisions**, not claimed Appl
   - Labels: 13–14px.
   - Metadata: 12–13px only when contrast remains sufficient and the information is genuinely secondary.
 - Use weight, size, spacing, and color in that order to create hierarchy. Do not make every title bold or every secondary label blue.
-- Use balanced wrapping only for short focal headings. Do not balance long paragraphs or lock row heights that would clip translations.
+- Apply negative tracking selectively and only to larger Latin display/page/section headings (for example `-0.022em` on `.v-title`, `-0.012em` on `h2`); keep body copy, labels, and all Devanagari/Bengali text at `normal` (`0`) letter spacing.
+- Use `font-variant-numeric: tabular-nums` on numbers, dates, timestamps, counts, and step/progress indices so rows align cleanly down columns without jitter.
+- Use balanced wrapping (`text-wrap: balance`) only for short focal headings. Do not balance long paragraphs or lock row heights that would clip translations.
 - Preserve the complete verified title in an accessible heading or source disclosure. A shortened presentation is permitted only at a genuine punctuation/concept boundary and must not invent a summary.
 - Never truncate essential assignment, lesson, privacy, error, permission, or recovery content without an accessible way to reveal it.
 - Keep body measures readable; use approximately 40–60 characters for longer English body copy where the layout permits, with wider allowances for structured content rather than paragraphs.
@@ -3299,6 +3304,9 @@ Apply Apple’s Icons and SF Symbols reasoning without copying Apple assets:
 - Keep the existing Lucide/Visionary icon family consistent in perspective, detail, stroke width, and optical weight.
 - Visionary defaults to review: 20px navigation icons, 18–20px row/action icons, 24px larger state icons, and approximately 1.75 stroke width. Adjust optically rather than introducing unrelated icon sets.
 - Match icon emphasis to adjacent text. A quiet metadata row must not contain a louder icon than the primary action.
+- Lock every icon with `flex: none` (`shrink-0`) so long localized strings never compress or distort SVG proportions.
+- Align icons optically to adjacent copy: center single-line row icons vertically with their row, align leading icons cleanly with the first-line cap/center height on wrapping multi-line rows, and keep trailing `ArrowRight`/`ChevronRight` cues aligned on one consistent vertical axis across every row in a section.
+- Keep icon-to-label gaps consistent (`8px` / `var(--v-space-2)` inside buttons/chips; `12–16px` inside rows and list items) and keep the metaphor consistent across all five roles (never use two different Lucide metaphors for the same destination).
 - Use outline icons for ordinary navigation and rows. Use filled treatment only for a deliberate selected/state system, not a mixture of arbitrary filled and outline assets.
 - Provide a 44×44 CSS-pixel hit region for standalone icon buttons and a specific accessible name. The visible SVG can remain 18–24px.
 - Decorative icons inside an already labelled link or artwork must use `aria-hidden="true"`. Standalone custom meaningful icons need an accessible text alternative.
@@ -3310,10 +3318,11 @@ Apply Apple’s Icons and SF Symbols reasoning without copying Apple assets:
 
 - Use color consistently: the same hue must not represent an action in one place and unrelated decorative text in another.
 - Blue is the action accent, not a decorative background wash. Reserve prominent blue for the primary action, selected navigation, links, and meaningful focus/status treatment.
-- Use neutral canvas, surface, raised, soft, selection, border, text, and muted tokens by semantic role.
+- Use neutral canvas, surface, raised, soft, selection, border, text, and muted tokens by semantic role (`--v-canvas`, `--v-surface`, `--v-soft`, `--v-selection`, `--v-raised`, `--v-border`, `--v-text`, `--v-muted`, `--v-action`, `--v-action-hover`, `--v-action-on-soft`, `--v-on-action`, `--v-error`, `--v-success`, `--v-warning`).
 - Subject colors may support recognition when paired with a visible subject name and symbol. They must never be the only way to identify a subject or state.
 - Keep success, warning, error, permission, offline, and information colors semantic and paired with text/icon/state language.
-- Verify light, dark, increased-contrast, and forced-colors variants. Do not darken text by applying opacity that also weakens icons or borders indiscriminately.
+- Keep focus indicators crisp on keyboard navigation (`:focus-visible` only—never sticky on mouse click) and ensure overflow containers never clip focus rings.
+- Verify light (`#f5f5f7` canvas / `#fff` surface / `#0071e3` action) and dark (`#000` canvas / `#1c1c1e` surface / `#2997ff` action / `#aeaeb2` muted), increased-contrast, and forced-colors variants. Do not darken text by applying opacity that also weakens icons or borders indiscriminately, and never leave harsh light-mode border glare on dark surfaces.
 - Measure contrast rather than judging by eye: 4.5:1 for ordinary small text and 3:1 for qualifying large text and essential graphical controls.
 - Do not place low-contrast violet, teal, ochre, or blue symbols on similarly colored dark surfaces. Decorative artwork must not reduce the legibility of adjacent content.
 
@@ -3322,8 +3331,9 @@ Apply Apple’s Icons and SF Symbols reasoning without copying Apple assets:
 - Use the established 4px spacing base and the existing spacing tokens. A consistent Visionary rhythm is 4, 8, 12, 16, 20, 24, 32, 40, 48, and 64px.
 - Compact page margins should generally remain within 16–20px; medium layouts around 24–28px; large layouts around 32–40px, subject to the existing shell and safe areas.
 - Use 24–32px internal padding for focal desktop surfaces and 20–24px on compact screens. Small rows and controls need less; do not give every container hero-scale padding.
-- Use section gaps around 32–44px and related-item gaps around 8–16px. Group through alignment and whitespace before adding a border.
-- Use radii by role: roughly 12–16px for controls/rows, 18–24px for ordinary cards, and up to 28px for a focal surface. Do not make every element a pill or give nested containers competing radii.
+- Use section gaps around 32–44px and related-item gaps around 8–16px. Apply Gestalt proximity rigorously: group related elements through tight internal rhythm and generous outer whitespace before reaching for a border.
+- Use concentric corner radii by role and containment: roughly `12px` (`--v-radius-control`) for inputs/inner controls, `16–20px` (`--v-radius-panel`) for standard cards, up to `28px` for focal hero surfaces, and `999px` pills only where deliberately unified (such as primary/pill buttons and compact status pills). Where a rounded element sits inside a padded container, maintain concentric geometry (`outer radius >= inner radius + padding`) rather than mixing sharp and overly rounded corners.
+- Keep every CSS Grid and Flex text container safe with `min-width: 0` and controlled wrapping (`overflow-wrap: anywhere` where long identifiers appear) so nothing clips, overlaps, or leaks horizontally at 320px or 200% zoom.
 - Keep one leading alignment for row icons, titles, metadata, and trailing affordances. Repeat the same sequence from row to row.
 - Use optical alignment for asymmetric icons and artwork. Document intentional optical exceptions rather than adding random one-off margins.
 - Grow rows vertically for long titles, enlarged text, and translations. Never force a fixed row height that clips essential content.
@@ -3350,11 +3360,23 @@ Apply Apple’s Icons and SF Symbols reasoning without copying Apple assets:
 
 ### 9.7 Motion and feedback
 
-- Preserve the existing motion tokens and easing contract. Motion should explain state, spatial relationship, or feedback.
+- Enforce Visionary’s **D1 Motion Law** in `frontend/src/styles/tokens.css`: `--ease-out-apple` (`cubic-bezier(0.16, 1, 0.3, 1)`) is the sole transition/entrance curve across the product surface (zero bounce or elastic overshoot curves; `linear` permitted only on self-running indicators), using the five-step duration scale (`180ms` fast, `280ms` base, `420ms` slow, `650ms` statement, `900ms` cinematic). Never put `!important` on an animation declaration outside a `prefers-reduced-motion: reduce` block.
+- Motion must explain state change, spatial relationship, or tactile confirmation—never entertain.
 - Do not animate every section on every return to Home. Daily-use calm takes precedence over first-visit spectacle.
-- Use immediate pressed, focus, selected, busy, success, and error states. Never leave a custom button without feedback.
+- Use immediate pressed (`scale(0.98)` only where crisp tactile button response helps), hover (`background-color` / `border-color` in 180ms), focus-visible, selected, `aria-busy` disabled locking, success, and error states. Never leave a custom interactive element without immediate feedback or allow duplicate async submissions.
 - Honor `prefers-reduced-motion: reduce`; remove nonessential transforms and make the final state immediately visible.
-- Do not use infinite decorative motion, autoplaying illustration, bounce, or scroll-jacking in the learning workspace.
+- Do not use infinite decorative motion (including pulsing badges), autoplaying illustration, bounce, or scroll-jacking in the learning workspace.
+
+### 9.8 Micro-craft & pixel-level audit before passing any surface
+
+Before moving past any section, inspect every rendered component down to the element level across all of these micro-craft checks:
+
+- **Typography & copy:** Check exact scale jump between H1, focal title, H2, row title, and metadata; check `tabular-nums` on counts/dates; check sentence case and verb-led action labels; verify no orphan wrapping, no clipped titles, and clean Devanagari/Bengali line-height.
+- **Icons & optical balance:** Check uniform Lucide `1.75` stroke weight, `shrink-0` on every SVG, consistent single-line vs. multi-line vertical alignment, trailing chevron alignment on one vertical axis, and `44×44` hit areas on standalone icon controls.
+- **Spacing, radii & alignment:** Check shared left edges across header, hero, section headings, and row text; verify `4px` spacing rhythm (tight inside groups, generous between sections); verify concentric radii and absence of redundant nested borders.
+- **Color, surfaces & dark mode:** Check that blue is reserved strictly for action/selection/focus, verify quiet neutral separation (`--v-canvas` vs `--v-surface`), confirm crisp `:focus-visible` outlines, and inspect dark mode with the same rigor as light mode.
+- **Motion & tactile feedback:** Check hover, active press, keyboard focus, disclosure expand/collapse, and pending/busy locking (`180ms`/`280ms` `--ease-out-apple`) plus instant visibility under reduced motion.
+- **Subtraction test:** Point at every visible element (topbar icon, subtitle, counter, pill, divider, border, card, row, disclosure) and confirm removing it would make the user's real task harder—if removing it makes the screen clearer, delete it.
 
 ---
 
@@ -3367,7 +3389,7 @@ Apply these requirements before assessing individual pages:
 - Preserve the Visionary Home brand link, workspace switcher, role-appropriate Join action, notifications when authorized, and account access.
 - Remove the prominent visible search-bar presentation. Keep keyboard-only search only where the existing command contract requires it, with full keyboard results, Escape, focus restoration, and screen-reader result announcements.
 - Remove the duplicate Guide/Ask mark after Join. Ask remains in primary navigation.
-- Do not add a second notifications, account, workspace, or role action that duplicates the same destination.
+- Audit every other topbar icon and role link (such as topbar Settings links when Settings already exists in Account menu and secondary sidebar, or topbar role shortcuts that repeat primary sidebar destinations): do not add or keep a second notifications, account, settings, workspace, or role action that duplicates the same destination unless a proven user-moment need cannot be met without it.
 - At 320px and 200% text, keep Join and account inside the bar with no horizontal overflow. Collapse secondary labels before reducing target size.
 - Use consistent 44px standalone targets, optically centered icons, and meaningful unread labels rather than color-only badges.
 
@@ -3547,8 +3569,6 @@ Home visual gate:
 - Keep saved learning and source history recoverable with exact routes and clear stale/offline labeling.
 
 ---
-
-## 13–24. Additional product and verification requirements
 
 ## 13. Teacher product surfaces
 
@@ -3946,7 +3966,7 @@ For each section, and especially Home:
 1. Capture the before state with the same real account and data that will be used after implementation.
 2. Capture first viewport, full page, and meaningful scrolled positions.
 3. Inspect component-level crops for icon alignment, spacing, row geometry, focus, artwork, and text wrapping.
-4. Ask the real-user premium questions in section 3 and the universal page contract in section 11.
+4. Ask the real-user premium questions in section 3, run the element-level micro-craft audit in section 9.8, verify every item of the universal page contract in section 11, and test every visible control against section 25.
 5. Identify concrete changes; implement them in the owner component/stylesheet.
 6. Capture the same states again and compare like for like.
 7. Repeat until no unresolved issue remains or a genuine blocker is documented.
@@ -3993,9 +4013,10 @@ If the repository’s current scripts or worktree layout require absolute paths,
 
 ### Browser and design checks
 
-Run the relevant existing scripts for the changed surface:
+Run the relevant existing scripts **from `visionary-app/frontend`** (or their `frontend:qa:*` wrappers in `visionary-app/package.json` where provided) for the changed surface:
 
 ```bash
+# Core shell, type, design, motion, tap-target, zoom, and localization checks (from visionary-app/frontend):
 npm run qa:navigation
 npm run qa:fonts
 npm run qa:design
@@ -4004,6 +4025,15 @@ npm run qa:taps
 npm run qa:reduced-motion
 npm run qa:zoom
 npm run qa:i18n
+
+# Additional surface-specific scripts available in visionary-app/frontend when applicable:
+npm run qa:settings
+npm run qa:continuity
+npm run qa:route-sweep
+npm run qa:journeys
+npm run qa:role-e2e
+npm run qa:curriculum
+node scripts/student-home-premium-review.mjs
 ```
 
 Add focused rendering/browser assertions only for real layout or interaction risks. For Student Home, include:
@@ -4085,9 +4115,9 @@ Create a new receipt under `docs/visionary/design/` for each completed section. 
 - Next section authorized by this gate:
 ```
 
-### Research-only handoff gate — December 17, 2026
+### Completed research prerequisite — December 17, 2026
 
-The design team may begin implementation only after the applicable research records are complete and their unresolved source/platform limitations are visible:
+All research records required before implementation are complete in Sections 6 and 8–8G, with explicit source, platform, and scope boundaries preserved:
 
 - [x] All 64 Apple HIG component pages and 53 additional Apple destinations have complete-read records and application notes.
 - [x] Apple Schoolwork for Students and all 22 macOS Apple Classroom guide pages have complete-read records.
@@ -4104,15 +4134,39 @@ The design team may begin implementation only after the applicable research reco
 
 - [x] All 64 Apple HIG component pages have complete-read records and application notes in this prompt.
 - [x] All 53 additional Getting started, Foundations, and Patterns destinations have complete-read records and application notes in this prompt.
-- [ ] Relevant Apple foundations and Google comparisons have been applied with evidence.
-- [ ] Student Home passes its rendered gate before another section begins.
-- [ ] Every subsequent role and product section has completed the same research → composition → implementation → comparison → refinement loop.
+- [ ] Relevant Apple foundations, Schoolwork/Classroom, and Google/Material comparisons have been applied with rendered and service-backed evidence.
+- [ ] Gate 0 (Shared Foundation & Authenticated Shell) and Gate 1.1 (Student Home) pass their rendered, accessibility, localization, and service-state gates before later sections advance.
+- [ ] Every subsequent role and product section (Gates 1–6: Student, Teacher, Parent/family, Professional, Organization, and Shared/Public/Account) has completed the Section 7 research → subtraction/audit → composition → implementation → comparison → refinement → closeout loop.
 - [ ] All five declared roles have been reviewed through their own real browser journeys with service-backed evidence.
 - [ ] Shared account, permission, empty, offline, error, and recovery surfaces receive the same craft as populated Home.
-- [ ] No required route, state, localization, accessibility mode, or build check is hidden or falsely reported as passing.
+- [ ] Gate 7 (Cross-Product Consistency & End-to-End Integration Pass) confirms one cohesive visual, behavioral, and interaction language across every screen, width (320–1440), theme (light/dark), and locale (English/Hindi/Bengali), with zero hidden or failing checks.
 - [ ] The final closeout includes a separate rendered review and does not claim an objective Apple-parity score.
 - [ ] Existing release governance remains intact; visual completion is not represented as production release approval.
 
 ### Begin execution
 
-Start with Student Home. Keep the authenticated page open for founder inspection, preserve current uncommitted work and service behavior, and do not move to the next section until Home’s real rendered experience and evidence satisfy this prompt.
+Start with **Gate 0 (Shared Authenticated Shell & Design System Audit)** and **Gate 1.1 (Student Home)**. Inspect existing uncommitted changes and any current artifacts under `frontend/artifacts/` (such as `student-home-premium-*`) so you preserve working service behavior and avoid discarding valid progress. Do not move past Student Home until its rendered experience, subtraction/clarity polish, accessibility, localization, and service-backed evidence satisfy this prompt—then proceed sequentially through every remaining Student, Teacher, Parent, Professional, Organization, and Shared surface until the entire product passes Gate 7 as one cohesive, inevitable experience.
+
+---
+
+## 25. Standing Apple-premium design judgment — apply on every screen
+
+These are permanent working rules, not a one-time visual theme. Apply them to every product decision, review, and refinement:
+
+1. **Design around human behavior, not around features.** Understand how users think, feel, and interact in that moment before designing anything. Optimize for how naturally and effortlessly they can act, never for how many features the product can expose.
+2. **Make every element intentional, purposeful, and visually balanced.** Typography, iconography, spacing, color, illustration, motion, controls, and metadata must each improve clarity, hierarchy, balance, or trust. If an element has no deliberate purpose, remove it rather than decorating the screen or making the user interpret it.
+3. **Never make users think about how to use the product.** Make every interaction intuitive, natural, and effortless. Labels must describe real value and destinations in the user’s language; do not hide essential meaning behind vague controls, unfamiliar gestures, or discovery work.
+4. **Maintain exceptional consistency, simplicity, and attention to detail across every screen, interaction, device, and user journey.** Build familiarity, confidence, trust, and emotional connection by keeping hierarchy, interaction, navigation, states, feedback, and visual precision coherent across every screen, role, breakpoint, theme, and locale—including error, empty, offline, privacy, and recovery states.
+5. **Remove everything unnecessary, refine everything that remains, and continuously question every design decision until the experience feels inevitable, not merely designed.** Never defend an existing control, box, or shortcut out of habit; keep subtracting noise and polishing every remaining pixel and state transition until nothing feels arbitrary.
+
+Before keeping or adding any element, ask:
+
+- What user need or behavior does this serve?
+- Does its value justify the attention, effort, and screen space it requires?
+- Is its label immediately understandable to the person using it?
+- Can the same task be completed more directly without it?
+- Does it duplicate another destination, explanation, or action without adding useful context?
+- Does it preserve trust, accessibility, and real service state in every theme, viewport, locale, and role?
+- If this element disappeared, would the user’s task become harder—or simply clearer?
+
+A shortcut belongs when it materially reduces effort for a real task without creating ambiguity or crowding. A disclosure belongs only when the hidden information has meaningful value at the moment of choice. No control is preserved merely because it already exists.

@@ -212,8 +212,8 @@ test('getSyllabus maps topics with their released concept ids into the reviewed 
 });
 
 test('the frontend repository accepts the reviewed graph and preserves the source language for a Bengali reader', async t => {
-  const { configureMock, seedDemo } = await import('../../../../frontend/src/services/workspaceService.ts');
-  const { configureContentRepository, getContentRepository } = await import('../../../../frontend/src/services/contentRepository.ts');
+  const { configureMock, seedDemo } = await import('../../../../frontend/legacy/services/workspaceService.ts');
+  const { configureContentRepository, getContentRepository } = await import('../../../../frontend/legacy/services/contentRepository.ts');
   const memory = new Map();
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
     getItem: key => memory.get(key) ?? null,

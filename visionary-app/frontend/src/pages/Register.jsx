@@ -6,7 +6,8 @@ import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
 import EmailVerification from "@/components/auth/EmailVerification";
 import PhoneAuth from "@/components/auth/PhoneAuth";
-import { BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
+import ClassBooks from "@/components/ui/ClassBooks";
+import { AccountAddress, BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
 import { authDestination, authLink } from "@/lib/authReturnTo";
 import { authErrorMessage } from "@/lib/authErrors";
 import { useAuth } from "@/lib/AuthContext";
@@ -22,7 +23,7 @@ export default function Register() {
   const { user, isAuthenticated, isLoadingAuth, authError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
+  const { view, email, openStep, setEmail, entryKey, isCurrent, role } = useIdentityEntry();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -90,12 +91,26 @@ export default function Register() {
     }
   }
 
-  const subtitle = view === "methods" ? "Choose how you’ll sign in to save your profile and learning history." : view === "email" ? "We’ll send a verification link to this address." : null;
-  return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods" || view === "password"}
-    accountInfo={["password", "verification"].includes(view) ? email : null}
-    footer={view === "methods" && <>Already have an account? <Link to={authLink("/login", location)}>Sign in</Link></>}>
+  const entrySymbol = role === "teacher" || role === "student" ? role : undefined;
+  const methods = view === "methods" || (view === "phone" && !phoneEnabled);
+  const subtitle = methods ? (role === "teacher" ? "Set up your classes and share work with students." :
+    role === "student" ? "Join your classes and save your progress." : "Choose how you’ll sign in to Visionary.") :
+    view === "email" ? "We’ll send a verification link to this address." : null;
+  const account = view === "password" ? <AccountAddress email={email} disabled={busy} onChange={() => go("email")} /> :
+    view === "verification" ? email : null;
+
+  function editPassword(setValue, value) {
+    setValue(value);
+    if (!duplicate) { setError(""); setInvalidField(""); }
+  }
+
+  return <AuthLayout title={titles[methods ? "methods" : view]} supportingText={subtitle} step={view} agreement={methods || view === "password"}
+    artwork={methods && !entrySymbol && <ClassBooks />}
+    symbol={methods ? entrySymbol : view === "verification" ? "mail" : undefined}
+    accountInfo={account}
+    footer={methods && <>Already have an account? <Link to={authLink("/login", location)}>Sign in</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Create an account"} />
-    {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack"><AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
+    {methods && <div className="identity-stack"><AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
       {authError && <p role="alert" className="identity-error">{authError.message}</p>}</div>}
     {view === "email" && <div className="identity-stack">
       <form className="identity-form" onSubmit={event => { event.preventDefault(); go("password"); }}>
@@ -108,19 +123,19 @@ export default function Register() {
       <form className="identity-form" onSubmit={register}>
         <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
         <GooglePasswordField label="New password" autoComplete="new-password" autoFocus required value={password}
-          inputRef={firstPassword} disabled={busy} onChange={event => setPassword(event.target.value)} invalid={invalidField === "password"}
+          inputRef={firstPassword} disabled={busy} onChange={event => editPassword(setPassword, event.target.value)} invalid={invalidField === "password"}
           describedBy={invalidField === "password" ? "password-requirements registration-error" : "password-requirements"}>
           <ul className="identity-hint" id="password-requirements">{requirements.map(item => <li key={item}>{item}</li>)}</ul>
         </GooglePasswordField>
         <InputField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" value={confirm}
-          inputRef={confirmation} disabled={busy} onChange={event => setConfirm(event.target.value)} invalid={invalidField === "confirm"}
+          inputRef={confirmation} disabled={busy} onChange={event => editPassword(setConfirm, event.target.value)} invalid={invalidField === "confirm"}
           describedBy={invalidField === "confirm" ? "registration-error" : undefined} required />
         {error && <p id="registration-error" role="alert" className="identity-error">{error}</p>}
         {duplicate && <div className="identity-actions"><Link className="identity-link" to={authLink("/login", location)} state={{ email }}>Sign in instead</Link>
           <Link className="identity-link" to={authLink("/forgot-password", location)} state={{ email }}>Reset password</Link></div>}
         <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Creating account…" : "Create account"}</button>
       </form>
-      <BackButton disabled={busy} onClick={() => go("email")} label="Change email address" />
+      <BackButton disabled={busy} onClick={() => go("methods")} label="Other sign-in methods" />
     </div>}
     {view === "verification" && <EmailVerification email={email} initialMessage={deliveryMessage} initialCooldown={deliveryMessage ? 0 : 60} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
     {view === "phone" && phoneEnabled && <PhoneAuth onBack={() => go("methods")} />}

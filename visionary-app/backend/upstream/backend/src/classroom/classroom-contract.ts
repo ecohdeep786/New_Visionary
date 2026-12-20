@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 
-export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher' | 'learner'; name: string };
+export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher' | 'learner'; name: string; photo: string };
+export type ClassroomDevice = 'laptop' | 'tablet' | 'phone' | 'desktop';
+export const classroomDevices: readonly ClassroomDevice[] = ['laptop', 'tablet', 'phone', 'desktop'];
 export type ClassroomStep = 'understand' | 'respond' | 'review' | 'revise';
 export type PracticeQuestion = { id: string; prompt: string; options: string[]; answerIndex: number | null; explanation: string };
 export type WrittenQuestion = { id: string; prompt: string };
@@ -38,7 +40,10 @@ export function classroomWorkspace(value: unknown) {
 }
 
 type ClassroomProfile = { onboarding_complete?: boolean; age_band?: string; identity?: string; full_name?: string;
-  admission?: { status: string; classification: string | null } };
+  photo_url?: string; admission?: { status: string; classification: string | null } };
+
+const classroomPhoto = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const classroomPhotoLimit = 16000;
 
 export function classroomProfileRole(profile: ClassroomProfile): ClassroomActor['role'] | null {
   if (profile.onboarding_complete !== true) return null;
@@ -55,7 +60,9 @@ export function classroomActor(uid: string, workspace: string, profile: Classroo
   if (!role) return null;
   const name = typeof profile.full_name === 'string'
     ? Array.from(profile.full_name.replace(/[\x00-\x1f\x7f\p{Surrogate}]/gu, '').trim()).slice(0, 100).join('') : '';
-  return { uid, workspaceId: classroomWorkspace(workspace), role, name: name || 'Learner' };
+  const photo = typeof profile.photo_url === 'string' && profile.photo_url.length <= classroomPhotoLimit &&
+    classroomPhoto.test(profile.photo_url) ? profile.photo_url : '';
+  return { uid, workspaceId: classroomWorkspace(workspace), role, name: name || 'Learner', photo };
 }
 
 export function classroomPage(query: Record<string, unknown>) {
@@ -266,8 +273,43 @@ export function learnerDirectoryQuery(query: Record<string, unknown>) {
     after: query.after === undefined ? null : classroomId(query.after) };
 }
 
+function postText(value: unknown, max: number) {
+  const message = text(value, max * 4, true, true).trim();
+  if (message.length > max) throw invalid();
+  return message;
+}
+
+export function newAnnouncement(value: unknown) {
+  const { row, commandId } = command(value, ['message', 'publishAt']);
+  const publishAt = row.publishAt;
+  if (publishAt !== null && (typeof publishAt !== 'string' || !Number.isFinite(Date.parse(publishAt)) ||
+      new Date(publishAt).toISOString() !== publishAt)) throw invalid();
+  return { commandId, message: postText(row.message, 1500), publishAt: typeof publishAt === 'string' ? publishAt : null };
+}
+
+export function changeAnnouncement(value: unknown) {
+  const { row, commandId } = command(value, ['action', 'expectedRevision', 'replyId', 'message']);
+  const action = row.action;
+  if (action !== 'remove' && action !== 'move' && action !== 'undoMove' &&
+      action !== 'reply' && action !== 'editReply' && action !== 'removeReply') throw invalid();
+  const existing = action === 'editReply' || action === 'removeReply';
+  const writing = action === 'reply' || action === 'editReply';
+  if ((!existing && row.replyId !== null) || (!writing && row.message !== null)) throw invalid();
+  return { commandId, action, expectedRevision: integer(row.expectedRevision, 1),
+    replyId: existing ? classroomId(row.replyId) : null, message: writing ? postText(row.message, 500) : null };
+}
+
+export function teacherComments(value: unknown) {
+  const { row, commandId } = command(value, ['comments', 'expectedRevision']);
+  if (!Array.isArray(row.comments) || row.comments.length > 24) throw invalid();
+  const comments = row.comments.map(item => text(item, 240, false, true));
+  if (new Set(comments).size !== comments.length) throw invalid();
+  return { commandId, comments, expectedRevision: integer(row.expectedRevision, 0) };
+}
+
 export function reviewQueueQuery(query: Record<string, unknown>) {
-  if (Object.keys(query).some(key => !['learner', 'filterAssignment', 'after'].includes(key))) throw invalid();
+  if (Object.keys(query).some(key => !['learner', 'filterAssignment', 'after', 'reviewed'].includes(key)) ||
+      (query.reviewed !== undefined && query.reviewed !== '1')) throw invalid();
   let after: { submissionId: string; revision: number } | null = null;
   if (query.after !== undefined) {
     if (typeof query.after !== 'string') throw invalid();
@@ -275,9 +317,16 @@ export function reviewQueueQuery(query: Record<string, unknown>) {
     if (extra !== undefined || !/^[1-9]\d{0,9}$/.test(revision ?? '')) throw invalid();
     after = { submissionId: classroomId(id), revision: integer(Number(revision), 1) };
   }
-  return { learnerId: query.learner === undefined ? null : classroomId(query.learner),
+  return { reviewed: query.reviewed === '1', learnerId: query.learner === undefined ? null : classroomId(query.learner),
     assignmentId: query.filterAssignment === undefined ? null : classroomId(query.filterAssignment),
     after };
+}
+
+export function workMark(value: unknown) {
+  const { commandId, row } = command(value, ['enrollmentId', 'expectedRevision', 'status']);
+  if (row.status !== 'missing' && row.status !== 'excused' && row.status !== null) throw invalid();
+  return { commandId, enrollmentId: classroomId(row.enrollmentId), expectedRevision: integer(row.expectedRevision, 0),
+    status: row.status as 'missing' | 'excused' | null };
 }
 
 export function gradebookPreference(value: unknown) {
@@ -286,15 +335,79 @@ export function gradebookPreference(value: unknown) {
     status: gradebookStatus(row.status), assignmentId: row.assignmentId === null ? null : classroomId(row.assignmentId) };
 }
 
+function classCode(value: unknown) {
+  if (typeof value !== 'string' || !/^\d{8}$/.test(value.trim())) throw invalid();
+  return value.trim();
+}
+
+function classroomDevice(value: unknown): ClassroomDevice {
+  if (value === undefined) return 'laptop';
+  if (typeof value !== 'string' || !classroomDevices.includes(value as ClassroomDevice)) throw invalid();
+  return value as ClassroomDevice;
+}
+
+export function manageClassroom(value: unknown) {
+  const { commandId, row } = command(value, ['action', 'expectedRevision', ...optionalFields(value, ['name', 'subject'])]);
+  const { action } = row;
+  const expectedRevision = integer(row.expectedRevision, 0);
+  if (action === 'edit' || action === 'copy') {
+    return { commandId, expectedRevision, action, name: text(row.name, 100, false, true), subject: text(row.subject, 100, false) } as const;
+  }
+  if ('name' in row || 'subject' in row || (action !== 'mute' && action !== 'unmute' && action !== 'first' && action !== 'last' && action !== 'archive' && action !== 'restore')) throw invalid();
+  return { commandId, expectedRevision, action } as const;
+}
+
 export function createClassroom(value: unknown) {
-  const { row, commandId } = command(value, ['name', 'subject']);
-  return { commandId, name: text(row.name, 100, false, true), subject: text(row.subject, 100, false) };
+  const optional = optionalFields(value, ['device']);
+  const { row, commandId } = command(value, ['name', 'subject', ...optional]);
+  return { commandId, name: text(row.name, 100, false, true), subject: text(row.subject, 100, false),
+    device: classroomDevice(row.device) };
+}
+
+// Only small JPEG crops. Canvas encoders may include an ICC color profile.
+function coverPhoto(value: unknown) {
+  if (value === undefined || value === '') return '';
+  if (typeof value !== 'string' || value.length > 16000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) throw invalid();
+  const bytes = Buffer.from(value.slice('data:image/jpeg;base64,'.length), 'base64');
+  if (bytes.length < 20 || bytes.readUInt16BE(0) !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) throw invalid();
+  let frame = false;
+  for (let offset = 2; offset + 4 <= bytes.length;) {
+    const marker = bytes.readUInt16BE(offset);
+    const size = bytes.readUInt16BE(offset + 2);
+    if (size < 2 || offset + size + 2 > bytes.length) throw invalid();
+    if (marker === 0xffda && frame) return value;
+    if (marker === 0xffc0 || marker === 0xffc2) {
+      if (frame || size < 8) throw invalid();
+      const height = bytes.readUInt16BE(offset + 5);
+      const width = bytes.readUInt16BE(offset + 7);
+      if (!width || !height || width > 250 || height > 315 || width * 126 !== height * 100) throw invalid();
+      frame = true;
+    } else if (marker === 0xffe2) {
+      if (size > 4096 || bytes.toString('ascii', offset + 4, offset + 16) !== 'ICC_PROFILE\0') throw invalid();
+    } else if (![0xffe0, 0xffdb, 0xffc4, 0xffdd, 0xffee].includes(marker)) throw invalid();
+    offset += size + 2;
+  }
+  throw invalid();
+}
+
+export function classroomCover(value: unknown) {
+  const { row, commandId } = command(value, ['design', 'tint', 'expectedRevision', ...optionalFields(value, ['photo'])]);
+  const { design, tint } = row;
+  if (typeof design !== 'string' || !['auto', 'book', 'physics', 'mathematics', 'biology', 'language', 'chemistry', 'history'].includes(design) ||
+      typeof tint !== 'string' || !['auto', 'blue', 'purple', 'green', 'orange'].includes(tint)) throw invalid();
+  return { commandId, design, tint, photo: coverPhoto(row.photo), expectedRevision: integer(row.expectedRevision, 0) };
+}
+
+export function classroomCodeChange(value: unknown) {
+  const { row, commandId } = command(value, ['action', 'expectedRevision']);
+  if (row.action !== 'reset' && row.action !== 'disable' && row.action !== 'enable') throw invalid();
+  return { commandId, action: row.action, expectedRevision: integer(row.expectedRevision, 0) };
 }
 
 export function joinClassroom(value: unknown) {
-  const { row, commandId } = command(value, ['code']);
-  const code = typeof row.code === 'string' ? row.code.trim().toLowerCase() : row.code;
-  return { commandId, code: classroomId(code) };
+  const optional = optionalFields(value, ['device']);
+  const { row, commandId } = command(value, ['code', ...optional]);
+  return { commandId, code: classCode(row.code), device: classroomDevice(row.device) };
 }
 
 export function classroomReceipt(value: unknown) {
@@ -302,8 +415,51 @@ export function classroomReceipt(value: unknown) {
   return { commandId };
 }
 
+export type AssignmentMaterial = { kind: 'link' | 'note'; title: string; content: string };
+
+// Never fetch third-party content. A link is opened explicitly by the recipient.
+// Imported documents are stored and rendered as plain text, never as HTML.
+export function assignmentMaterials(value: unknown): AssignmentMaterial[] {
+  if (!Array.isArray(value) || value.length > 6) throw invalid();
+  const rows = value.map((item): AssignmentMaterial => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        Object.keys(item).sort().join(',') !== 'content,kind,title') throw invalid();
+    const title = text(item.title, 100, false, true);
+    if (item.kind === 'note') return { kind: 'note', title, content: text(item.content, 12000, true, true) };
+    if (item.kind !== 'link') throw invalid();
+    const content = text(item.content, 2048, false, true);
+    let url: URL;
+    try { url = new URL(content); } catch { throw invalid(); }
+    if (url.protocol !== 'https:' || url.username || url.password || url.href !== content ||
+        !url.hostname.includes('.') || /[\s\\]/u.test(content)) throw invalid();
+    return { kind: 'link', title, content };
+  });
+  if (Buffer.byteLength(JSON.stringify(rows)) > 24000 || new Set(rows.map(row => row.content)).size !== rows.length) throw invalid();
+  return rows;
+}
+
+export type AssignmentPlan = {
+  recipients: string[]; topic: string; dueTime: string | null; releaseAt: string | null;
+};
+
+export function assignmentPlan(value: unknown): AssignmentPlan {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).sort().join(',') !== 'dueTime,recipients,releaseAt,topic') throw invalid();
+  const { recipients, topic, dueTime, releaseAt } = value as Record<string, unknown>;
+  if (!Array.isArray(recipients) || recipients.length > 200 || new Set(recipients).size !== recipients.length) throw invalid();
+  const time = dueTime === null ? null : text(dueTime, 90, false, true);
+  if (time !== null) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d [a-zA-Z_0-9+./-]+$/.test(time)) throw invalid();
+    try { new Intl.DateTimeFormat('en', { timeZone: time.slice(6) }); } catch { throw invalid(); }
+  }
+  const release = releaseAt === null ? null : text(releaseAt, 24, false, true);
+  if (release !== null && (!/^[1-9]\d{3}-/.test(release) || !Number.isFinite(Date.parse(release)) ||
+      new Date(release).toISOString() !== release)) throw invalid();
+  return { recipients: recipients.map(classroomId).sort(), topic: text(topic, 80, false), dueTime: time, releaseAt: release };
+}
+
 export function assignmentDraft(value: unknown, create = false) {
-  const optional = optionalFields(value, ['practice', 'curriculum', 'dueDate', 'rubric', 'checks']);
+  const optional = optionalFields(value, ['practice', 'curriculum', 'dueDate', 'rubric', 'checks', 'materials', 'plan']);
   const fields = ['title', 'instructions', 'maxPoints', ...optional];
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   return {
@@ -311,6 +467,8 @@ export function assignmentDraft(value: unknown, create = false) {
     maxPoints: integer(row.maxPoints, 1, 10000), expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
     ...(optional.includes('practice') && { practice: practiceQuestions(row.practice) }),
     ...(optional.includes('curriculum') && { curriculum: curriculumReference(row.curriculum) }),
+    ...(optional.includes('plan') && { plan: assignmentPlan(row.plan) }),
+    ...(optional.includes('materials') && { materials: assignmentMaterials(row.materials) }),
     ...(optional.includes('dueDate') && { dueDate: calendarDate(row.dueDate) }),
     ...(optional.includes('rubric') && { rubric: assignmentRubric(row.rubric) }),
     ...(optional.includes('checks') && { checks: writtenQuestions(row.checks) }),

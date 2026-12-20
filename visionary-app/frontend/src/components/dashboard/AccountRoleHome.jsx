@@ -1,23 +1,26 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import StudyArt from '@/components/ui/StudyArt';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { homeCopy } from '@/lib/homeCopy';
+import { onboardingLearningContext, learningSetupContextParts } from '@/lib/onboardingLearningContext';
 import { cohortCopy } from '@/lib/cohortCopy';
 import { memberCohortLink, memberCohortsEnabled } from '@/services/memberCohortsClient';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
-import { roomCopy } from '@/lib/roomCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
+import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { workspaceText } from '@/lib/workspaceStrings';
 import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
-import ConnectedStudentHome from './ConnectedStudentHome';
-import PersonalLearningWorkspace from './PersonalLearningWorkspace';
+import ConnectedTeacherHome from './ConnectedTeacherHome';
 import StagePresentationSummary from './StagePresentationSummary';
+import StudentHome from '@/components/student/StudentHome';
 import ProductAction from '@/components/ui/ProductAction';
 import ContinueCard from '@/components/continuity/ContinueCard';
+import './role-home.css';
 
 const priorities = {
   student: {
@@ -31,40 +34,54 @@ const priorities = {
     reason: 'Start with the idea you want your learners to understand.', source: 'Your selected teacher role',
   },
   parent: {
-    title: 'Connect before viewing progress', detail: 'Request permission to see a child’s learning summary. Family billing does not grant access.',
-    action: ['Connect with a child', 'child'], alternative: ['Review sharing boundaries', 'privacy'],
+    title: 'Your child’s progress', detail: 'Request permission to see a child’s learning summary. Family billing does not grant access.',
+    action: ['Connect with a child', 'child'], alternative: ['Sharing settings', 'privacy'],
     reason: 'Read-only progress shared with you. Private questions, conversations, notes, and drafts remain private.',
   },
   professional: {
-    title: 'Give your next skill a clear purpose', detail: 'Choose a work problem or career goal to guide your learning.',
+    title: 'What skill would you like to learn?', detail: 'Choose a work problem or career goal to guide your learning.',
     action: ['Set a skill goal', 'career'], alternative: ['Explore learning', 'learn'],
-    reason: 'Your professional workspace starts with the outcome you want.', source: 'Your selected professional role',
+    source: 'Your selected professional role',
   },
   organization: {
-    title: 'Bring your people together', detail: 'Start with invitations, then organize connected people into cohorts.',
+    title: 'Invite your team', detail: 'Once people join, you can group them into cohorts.',
     action: ['Manage people', 'people'], alternative: ['Review cohorts', 'cohorts'],
-    reason: 'Only connected work belongs here',
   },
 };
 
 const overviews = {
-  teacher: {
-    title: 'Teaching workspace', scope: 'Class evidence and your own learning stay separate. Private learner doubts are not included.',
-    links: [['Open classes','classes'], ['Open lesson drafts','prepare'], ['Your own growth','growth']],
-  },
   professional: {
-    title: 'Your next capability', scope: 'Your target guides the same learning, practice, and building loop. An employer does not gain access to this personal evidence.',
+    scope: 'Setting a goal helps you choose what to learn and build. It doesn’t share your personal work with your employer.',
     links: [['Set a career target','career'], ['Build your portfolio','build']],
   },
 };
 
+function TeacherTools({ locale, preparationLinked }) {
+  const t = roleMentorCopy(locale);
+  const items = [
+    ...preparationLinked ? [] : [{ path: 'prepare', label: t('Lesson drafts') }],
+    { path: 'library', label: t('Teaching library') },
+    { path: 'insights', label: primaryWorkspaceCopy(locale)('Teaching insights') },
+    { path: 'ask', label: t('Ask Guide') },
+    { path: 'growth', label: t('Teaching goals') },
+  ];
+  return <nav className="v-teaching-tools" aria-labelledby="teacher-tools-title">
+    <h2 id="teacher-tools-title" className="v-home-plan-title">{t('Teaching tools')}</h2>
+    <div className="v-teaching-links">
+      {items.map(({ path, label }) => <Link key={path} to={'/dashboard/' + path}>
+        <StudyArt activity={path} />
+        <span>{label}</span>
+      </Link>)}
+    </div>
+  </nav>;
+}
+
 function RoleOverview({ role, locale }) {
   const t = roleMentorCopy(locale);
   const overview = overviews[role];
-  return <details className="v-details v-role-overview"><summary>{workspacePresentationCopy(locale)(role)}</summary>
-    <div className="v-details-body"><h2 className="text-lg font-medium">{t(overview.title)}</h2>
-      <p className="v-muted mt-2">{t(overview.scope)}</p>
-      <p className="v-muted mt-3">{roomCopy(locale).unavailable}</p>
+  return <details className="v-role-overview"><summary>{workspacePresentationCopy(locale)(role)}</summary>
+    <div className="v-details-body">
+      <p className="v-muted">{homeCopy(locale)(overview.scope)}</p>
       <div className="v-home-actions">{overview.links.map(([label, path]) =>
         <ProductAction key={path} to={'/dashboard/' + path}>{t(label)}</ProductAction>)}</div>
     </div>
@@ -85,39 +102,35 @@ export default function AccountRoleHome() {
   const action = ([label, area]) => ({ label: copy(label), path: '/dashboard/' + area });
   const priority = {
     title: copy(choice.title), detail: copy(choice.detail), action: action(choice.action), alternative: action(choice.alternative),
-    reason: copy(choice.reason), source: choice.source ? copy(choice.source) : workspaceText(locale, 'role_' + role),
+    reason: choice.reason && copy(choice.reason), source: choice.source ? copy(choice.source) : workspaceText(locale, 'role_' + role),
   };
-  const roleName = workspaceText(locale, 'role_' + role);
-  const workspaceName = active.isPersonal ? (role === 'organization' ? account.org_name || active.name : roleName) : active.name;
-  const name = account.full_name?.trim().split(/\s+/)[0] || account.email?.split('@')[0] || active.name;
-  const learningRole = role === 'student' || role === 'professional';
   const personalStudent = role === 'student' && active.isPersonal && active.role === 'OWNER';
+  const setupContext = personalStudent ? learningSetupContextParts(onboardingLearningContext(account)) : [];
+  if (role === 'student') {
+    return <StudentHome account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
+  }
   return <div className={'v-page v-home stage-' + presentation.tier} lang={locale}>
     <header className="v-home-header">
-      <div><p className="v-home-eyebrow">{workspaceName}</p><h1 className="v-title">{copy('Welcome back, {name}.', { name })}</h1>
-        <div className="v-home-context"><p className="v-home-boundary">{copy(role === 'organization' ? 'Only connected work belongs here' : 'Sharing is always scoped')}</p>
-          {learningRole && <StagePresentationSummary presentation={presentation} locale={locale} />}
-        </div>
+      <h1 className="v-title">{workspaceText(locale, 'home')}</h1>
+      <div className="v-home-header-tools">
+        <GettingStarted />
       </div>
-      <div className="v-home-header-tools"><GettingStarted /></div>
     </header>
     {memberCohortsEnabled(account, active) && <ProductAction to={memberCohortLink()}>
       {cohortCopy(locale)('Open your cohorts')}
     </ProductAction>}
-    <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} />
-    {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} recommendation={recommendation} />}
-    {role === 'student' && !personalStudent && <PersonalLearningWorkspace locale={locale} />}
-    {personalStudent && <details className="v-home-module v-home-memory">
-      <summary>{copy('Things I remember about you')}</summary>
-      <p className="v-muted">{roomCopy(locale).memory}</p>
-      <div className="v-home-actions mt-4"><ProductAction to="/dashboard/learn">{copy('Open learning outline')}</ProductAction>
-        <ProductAction to="/dashboard/privacy">{copy('Review sharing boundaries')}</ProductAction></div>
-    </details>}
-    {overviews[role] && (role !== 'teacher' || !recommendation.isPending && !recommendation.data?.teaching) &&
-      <RoleOverview role={role} locale={locale} />}
-    {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
-      <GuideMark size={32} /><div><h2 id="home-guide">Visionary Guide</h2></div>
-      <ProductAction to="/dashboard/ask">{connectedSurfaceCopy(locale)('Open Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
-    </section>}
+    {role === 'teacher' ? <ConnectedTeacherHome scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
+      <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />
+    </div>}
+    {role === 'professional' && <div className="v-home-secondary-context">
+      <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
+      <RoleOverview role={role} locale={locale} />
+    </div>}
+    {role === 'teacher' && <TeacherTools locale={locale} preparationLinked={!recommendation.isError && !recommendation.isPaused && recommendation.data?.route === '/dashboard/prepare'} />}
+    {role !== 'organization' && role !== 'student' && role !== 'teacher' && <Link to="/dashboard/ask" className="v-home-ask-link">
+      <GuideMark size={28} />
+      <span>{guideContinuityCopy(locale)('Ask a question')}</span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </Link>}
   </div>;
 }

@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { onlineManager } from '@tanstack/react-query';
+import { ChevronRight, Search } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, learnerDirectoryParams, learnerDirectorySelection } from '@/services/classroomClient';
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
+import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
+import ProductState from '@/components/ui/ProductState';
+import StudyArt from '@/components/ui/StudyArt';
+import RequestReference from '@/components/ui/RequestReference';
 import ProductAction from '@/components/ui/ProductAction';
+import { AvatarFace } from '@/components/ProfileAvatar';
 import '@/styles/classroom.css';
 
 const path = '/dashboard/learners';
@@ -14,6 +22,43 @@ const linkTo = selection => {
   const params = new URLSearchParams(learnerDirectoryParams(selection));
   return path + (params.size ? '?' + params : '');
 };
+
+function ClassEnrollments({ rows, t, date }) {
+  const { classId, className } = rows[0];
+  const label = 'roster-' + classId;
+  return <section className="v-enrollments" aria-labelledby={label}>
+    <h2 id={label}>
+      <Link to={classroomLink(classId, { tab: 'roster' })}>
+        <StudyArt title={className} featured activity="library" />
+        <bdi>{className}</bdi>
+        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+      </Link>
+    </h2>
+    <table role="table" aria-labelledby={label}>
+      <thead role="rowgroup"><tr role="row">
+        <th role="columnheader" scope="col">{t('Student')}</th>
+        <th role="columnheader" scope="col">{t('Joined')}</th>
+        <th role="columnheader" scope="col"><span className="sr-only">{t('Classwork')}</span></th>
+      </tr></thead>
+      <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.enrollmentId}>
+        <th role="rowheader" scope="row" id={'learner-' + row.enrollmentId}>
+          <span className="v-class-person">
+            <span className="v-classroom-avatar v-classroom-avatar-sm" aria-hidden="true">
+              <AvatarFace name={row.name} photo={row.photo} />
+            </span>
+            <bdi>{row.name}</bdi>
+          </span>
+        </th>
+        <td role="cell"><span aria-hidden="true">{t('Joined')}{' '}</span>
+          <time dateTime={row.joinedAt}>{date.format(new Date(row.joinedAt))}</time>
+        </td>
+        <td role="cell"><ProductAction className="v-enrollment-action" variant="quiet" aria-describedby={'learner-' + row.enrollmentId + ' ' + label}
+          to={classroomLink(row.classId, { tab: 'review', learner: row.enrollmentId })}>
+          {t('Review submissions')}</ProductAction></td>
+      </tr>)}</tbody>
+    </table>
+  </section>;
+}
 
 export default function AccountLearners() {
   const { ctx } = useWorkspace();
@@ -38,20 +83,48 @@ function LearnerDirectory({ scope }) {
   const [state, setState] = useState({ key, ...seed });
   const [retry, setRetry] = useState(0);
 
+  const [online, setOnline] = useState(true);
+  function refresh() {
+    initial.current = null;
+    setState({ key });
+    setRetry(count => count + 1);
+  }
+
   useEffect(() => {
-    if (!teacher || initial.current === key && retry === 0) return;
+    const update = connected => {
+      if (!connected) {
+        initial.current = null;
+        setState({});
+      }
+      setOnline(connected);
+    };
+    const check = () => {
+      initial.current = null;
+      setRetry(count => count + 1);
+    };
+    const unsubscribe = onlineManager.subscribe(update);
+    update(onlineManager.isOnline());
+    window.addEventListener('focus', check);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', check);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!teacher || !online || initial.current === key && retry === 0) return;
     initial.current = null;
     const controller = new AbortController();
     client.learners({ classId, query, after }, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ key, data });
     }, error => {
-      if (!controller.signal.aborted) setState({ key, unavailable: unavailable(error), retry: !unavailable(error) });
+      if (!controller.signal.aborted) setState({ key, requestId: error?.requestId, unavailable: unavailable(error), retry: !unavailable(error) });
     });
     return () => controller.abort();
-  }, [after, classId, client, key, query, retry, teacher]);
+  }, [after, classId, client, key, online, query, retry, teacher]);
 
   const view = teacher && state.key === key ? state : null;
-  const result = view?.data;
+  const result = online && view?.data;
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   function find(event) {
     event.preventDefault();
@@ -59,46 +132,51 @@ function LearnerDirectory({ scope }) {
     setParams(learnerDirectoryParams({ classId, query: String(form.get('q') ?? '').trim(), after: null }));
   }
 
-  return <div className="v-page v-classroom" lang={locale}>
-    <header className="v-classroom-card">
-      <h1 className="v-title">{t('Learners')}</h1>
-      {teacher && <div className="v-classroom-actions">
-        <ProductAction to="/dashboard/classes">{t('Your classes')}</ProductAction>
-        {classId && <ProductAction to={linkTo({ ...selection, classId: null, after: null })}>{t('Learners in all classes')}</ProductAction>}
-      </div>}
-    </header>
-    {teacher && <section className="v-card v-classroom-card">
-      {result?.className && <h2>{result.className}</h2>}
-      <form className="v-classroom-fields" action={path} method="get" onSubmit={find}>
+  const groups = new Map();
+  for (const row of result?.items ?? []) {
+    if (!groups.has(row.classId)) groups.set(row.classId, []);
+    groups.get(row.classId).push(row);
+  }
+  const hasFilter = Boolean(query);
+  const showFilter = hasFilter || groups.size > 0;
+  return <div className="v-page v-class-main learner-index" lang={locale}>
+    <header className="v-class-context">
+      <h1 className="v-title">{t('Students')}</h1>
+      {teacher && (classId
+        ? <ProductAction variant="quiet" to={linkTo({ ...selection, classId: null, after: null })}>{t('Students in all classes')}</ProductAction>
+        : <ProductAction variant="quiet" to="/dashboard/classes">{t('Your classes')}</ProductAction>)}
+      {teacher && showFilter && <form className="learner-find" role="search" action={path} method="get" onSubmit={find}>
         {classId && <input type="hidden" name="class" value={classId} />}
-        <label>{t('Find a learner')}<input key={query} className="v-field" name="q" type="search" maxLength={100} defaultValue={query} /></label>
-        <ProductAction type="submit">{t('Search learners')}</ProductAction>
-      </form>
-      {result?.items.length > 0 && <div className="v-classroom-table" role="region" tabIndex={0} aria-label={t('Class enrollments')}>
-        <table>
-          <thead><tr>
-            <th scope="col">{t('Learner')}</th><th scope="col">{t('Class')}</th>
-            <th scope="col">{t('Joined')}</th><th scope="col">{t('Classwork')}</th>
-          </tr></thead>
-          <tbody>{result.items.map(row => <tr key={row.enrollmentId}>
-            <th scope="row">{row.name}</th>
-            <td><Link className="v-action-link" to={classroomLink(row.classId, { tab: 'roster' })}>{row.className}</Link></td>
-            <td><time dateTime={row.joinedAt}>{date.format(new Date(row.joinedAt))}</time></td>
-            <td><ProductAction to={classroomLink(row.classId, { tab: 'review', learner: row.enrollmentId })}>
-              {t('Review submissions')}</ProductAction></td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      {result?.items.length === 0 && <p className="v-muted">
-        {t(query ? 'No learners match this search.' : 'No learners have joined.')}</p>}
-      {(after || result?.nextAfter) && <div className="v-classroom-actions">
-        {after && <ProductAction to={linkTo({ ...selection, after: null })}>{t('First page')}</ProductAction>}
-        {result?.nextAfter && <ProductAction to={linkTo({ ...selection, after: result.nextAfter })}>{t('Next page')}</ProductAction>}
-      </div>}
-      {!result && <p role="status">{t(view?.unavailable ? 'This learner directory is unavailable.'
-        : view?.retry ? 'Learners could not be loaded.' : 'Opening learner directory…')}</p>}
-      {view?.retry && <ProductAction onClick={() => { setState({ key }); setRetry(count => count + 1); }}>{t('Retry')}</ProductAction>}
-    </section>}
-    {!teacher && <p role="status">{t('This learner directory is unavailable.')}</p>}
+        <div className="learner-search">
+          <input key={query} name="q" type="search" aria-label={t('Find a student')} placeholder={t('Find a student')}
+            autoComplete="off" maxLength={100} defaultValue={query} />
+          <ProductAction type="submit" variant="quiet" aria-label={t('Search students')} title={t('Search students')}>
+            <Search size={20} aria-hidden="true" />
+          </ProductAction>
+        </div>
+        {hasFilter && <ProductAction variant="quiet" to={linkTo({ classId, query: '', after: null })}>{t('Clear filter')}</ProductAction>}
+      </form>}
+    </header>
+    {!teacher || view?.unavailable ? <div className="v-class-read-state">
+      <p role="alert">{t('This student directory is unavailable.')}</p>
+      <RequestReference id={view?.requestId} locale={locale} />
+    </div> : !online ? <p role="status" className="v-muted">{t('Reconnect to see your students.')}</p>
+      : view?.retry ? <div className="v-class-read-state">
+        <p role="alert">{t('Students could not be loaded.')}</p>
+        <RequestReference id={view.requestId} locale={locale} />
+        <ProductAction onClick={refresh}>{t('Retry')}</ProductAction>
+      </div> : !result && <p role="status" className="v-muted">{t('Opening student directory…')}</p>}
+    {result && (groups.size > 0
+      ? [...groups].map(([id, rows]) => <ClassEnrollments key={id} rows={rows} t={t} date={date} />)
+      : hasFilter || after ? <ProductState className="v-class-intro"
+        title={t(hasFilter ? 'No students match this search.' : 'No more students.')} description={result.className} />
+      : <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
+        actions={result.className ? <ProductAction to={classroomLink(classId, { tab: 'roster' })}>
+          <bdi>{result.className}</bdi>
+        </ProductAction> : <WorkspaceInvite scope={scope} directory />} />)}
+    {teacher && (after || result?.nextAfter) && <nav className="v-class-index-heading" aria-label={t('Student pages')}>
+      {after && <ProductAction to={linkTo({ ...selection, after: null })}>{t('First page')}</ProductAction>}
+      {result?.nextAfter && <ProductAction to={linkTo({ ...selection, after: result.nextAfter })}>{t('Next page')}</ProductAction>}
+    </nav>}
   </div>;
 }

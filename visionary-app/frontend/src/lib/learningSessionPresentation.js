@@ -6,10 +6,24 @@
  *  presentation only; it never affects authority, progress or assessment. */
 export function conceptLabel(concept) {
   if (typeof concept !== 'string' || !concept.trim()) return 'Learning unit';
+  if (concept === 'sample:fractions') return 'Fractions';
+  if (concept === 'sample:cube') return 'Cube volume';
   const parts = concept.split(':').filter(Boolean);
   const candidate = parts.length > 1 ? parts[parts.length - 2] : parts[0];
   if (!candidate || /^[0-9a-f-]{16,}$/i.test(candidate) || /^\d+$/.test(candidate)) return 'Learning unit';
   return candidate.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).slice(0, 80) || 'Learning unit';
+}
+
+/** Use a complete leading concept when the verified source supplies one.
+ *  Never invent a summary or cut an unpunctuated title to fit the layout. */
+export function lessonDisplayTitle(title) {
+  if (typeof title !== 'string') return title;
+  const complete = title.trim();
+  if (complete.length <= 72) return complete;
+  const boundary = /^(.*?)(?:\s*[:：;；]\s+|\s+[–—]\s+|\s*[.।]\s+)(.+)$/u.exec(complete);
+  if (!boundary) return complete;
+  const leading = boundary[1].trim();
+  return leading.length >= 12 && boundary[2].trim() ? leading : complete;
 }
 
 export function phaseKey(phase, status) {

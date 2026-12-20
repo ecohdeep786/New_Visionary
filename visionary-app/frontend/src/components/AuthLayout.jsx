@@ -1,9 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { BookOpen, Check, FilePenLine, KeyRound, Mail, MailSearch, RotateCcw } from "lucide-react";
 import VisionaryLogo from "@/components/VisionaryLogo";
 import "./auth/identity.css";
 
-export default function AuthLayout({ title, supportingText, accountInfo, footer, children, step = title, agreement = false }) {
+const symbols = { student: BookOpen, teacher: FilePenLine, mail: Mail, find: MailSearch, key: KeyRound, done: Check, retry: RotateCcw };
+
+export default function AuthLayout({ title, supportingText, accountInfo, footer, children, step = title, agreement = false, artwork = null, symbol = undefined }) {
+  const SymbolIcon = symbols[symbol];
   const heading = useRef(null);
   const previousStep = useRef(step);
 
@@ -35,6 +39,10 @@ export default function AuthLayout({ title, supportingText, accountInfo, footer,
       <main id="main" tabIndex={-1} className="identity-main" aria-labelledby="identity-title">
         <div className="identity-column">
           <header className="identity-intro">
+            {artwork}
+            {SymbolIcon && <span className="identity-symbol" data-symbol={symbol} aria-hidden="true">
+              <SymbolIcon size={36} strokeWidth={symbol === "done" ? 2.7 : 1.7} />
+            </span>}
             <h1 id="identity-title" ref={heading} tabIndex={-1}>{title}</h1>
             {supportingText && <p>{supportingText}</p>}
             {accountInfo && <p className="identity-address">{accountInfo}</p>}

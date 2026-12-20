@@ -2,93 +2,922 @@
  * /layout — importance, alignment, progressive disclosure and adaptive text;
  * /accessibility — 200% text, 44px controls, reduced motion and non-color cues;
  * /writing — plain labels and useful empty states. Principles only; no Apple assets
- * or interaction code copied. Visionary product typography and semantic tokens remain. */
+ * or interaction code copied. Visionary product typography and semantic tokens remain.
+ * This sheet is the single owner of the Learn page: curriculum, study entry,
+ * official-reference panel and all of their states. */
 .personal-curriculum { max-width: 72rem; min-width: 0; color: var(--v-text); }
-.pc-trail { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--v-muted); font-size: .875rem; }
-.pc-trail a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; gap: 7px; color: var(--v-action); text-decoration: none; }
+
+/* Breadcrumb. The root is a back control; long titles truncate visually while
+   keeping their full accessible name, and phones keep only parent + place. */
+.pc-trail { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--v-muted); font-size: .875rem; }
+.pc-trail a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; gap: 5px; color: var(--v-action-on-soft); text-decoration: none; border-radius: 8px; }
 .pc-trail a:hover { text-decoration: underline; text-underline-offset: .18em; }
-.pc-crumb { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
-.pc-crumb > span:last-child { overflow-wrap: anywhere; }
-.pc-header { margin: 20px 0 24px; min-width: 0; }
-.pc-eyebrow { margin: 0 0 8px; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
-.pc-header h2 { max-width: 58rem; margin: 0; overflow-wrap: anywhere; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
-.pc-header-root h2 { font-size: 1.75rem; line-height: 1.25; }
-.pc-header h2:focus-visible, .pc-state h2:focus-visible { outline: 2px solid var(--v-action); outline-offset: 6px; border-radius: 4px; }
-.pc-context { margin: 10px 0 0; overflow-wrap: anywhere; color: var(--v-muted); font-size: .9375rem; line-height: 1.6; }
-.pc-release-note { margin: 0 0 24px; padding: 12px 16px; border-inline-start: 3px solid var(--v-action); background: var(--v-surface); color: var(--v-text); line-height: 1.55; }
-/* The saved place and the textbook action share the panel language of the subject
-   cards; importance comes from position and type size, never from colour alone. */
-.pc-continue { margin: 0 0 28px; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); }
-.pc-continue h3 { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.pc-continue h3 a { display: inline-flex; min-height: 44px; align-items: center; color: var(--v-action-on-soft); text-decoration: none; }
-.pc-continue .pc-eyebrow { margin-bottom: 6px; }
-.pc-start { max-width: 46rem; margin: 0 0 24px; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); }
-.pc-start h3 { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
-.pc-start p { margin: 8px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
-.pc-start .v-button { margin-top: 16px; }
-.pc-start .v-button svg { flex: none; }
-.pc-place-status { color: var(--v-muted); font-size: .875rem; }
+.pc-trail-root { flex: none; }
+.pc-crumb { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.pc-crumb > a, .pc-crumb > [aria-current="page"] {
+  display: block;
+  max-width: 30ch;
+  overflow: hidden;
+  padding-block: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .875rem;
+  line-height: 1.55;
+}
+.pc-crumb > [aria-current="page"] { color: var(--v-muted); }
+.pc-crumb > span[aria-hidden="true"] { color: var(--v-border); font-size: 1rem; }
+/* Below the widest layout the trail keeps the root, the immediate parent and
+   the current place; phones keep the back path only and let the H1 name the page. */
+@media (max-width: 1199px) {
+  .pc-crumb:not(:last-child):not(:nth-last-child(2)) { display: none; }
+}
+@media (max-width: 900px) {
+  .pc-crumb > a, .pc-crumb > [aria-current="page"] { max-width: 18ch; }
+  .pc-trail { gap: 4px; }
+}
+@media (max-width: 480px) {
+  .pc-crumb:last-child { display: none; }
+  .pc-crumb > a { max-width: 14ch; }
+}
+
+/* Headline. The node title is the page title; the kind is orientation, the
+   supporting line carries source, scale and section without repeating them. */
+.pc-header { margin: var(--v-space-3) 0 var(--v-space-5); min-width: 0; }
+.pc-header h1 { max-width: 58rem; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.pc-header-root { margin: 0 0 var(--v-space-4); }
+.pc-header-root h2 { margin: 0; }
+.pc-eyebrow { margin: 0 0 5px; color: var(--v-muted); font-size: .8125rem; font-weight: 500; line-height: 1.5; }
+.pc-context { margin: 7px 0 0; overflow-wrap: anywhere; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
+.pc-header-root .pc-context { margin-top: 3px; }
+.pc-header :is(h1, h2):focus-visible, .pc-state :is(h1, h2):focus-visible { outline: 2px solid var(--v-action); outline-offset: 6px; border-radius: 4px; }
+
+/* Continue. One decision, one destination; the whole card carries the saved
+   context and a single primary action instead of styling the title as a link. */
+.pc-continue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-4);
+  margin: 0 0 var(--v-space-6);
+  padding: var(--v-space-5);
+  border: 1px solid var(--workspace-seam, var(--v-border));
+  border-radius: var(--v-radius-panel);
+  background: var(--workspace-tint, var(--v-soft));
+}
+.pc-continue-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--v-border);
+  border-radius: 14px;
+  background: var(--v-surface);
+  color: var(--v-action-on-soft);
+}
+.pc-continue-copy { min-width: 0; }
+.pc-continue .pc-eyebrow { margin: 0 0 2px; color: var(--v-action-on-soft); }
+.pc-continue .pc-continue-title { margin: 0; overflow-wrap: anywhere; font-size: var(--v-type-item); font-weight: 500; line-height: 1.3; letter-spacing: -.006em; }
+.pc-continue .pc-context { margin-top: 2px; }
+.pc-continue > .v-button { flex: none; }
+@media (max-width: 700px) {
+  .pc-continue { grid-template-columns: auto minmax(0, 1fr); padding: var(--v-space-4); }
+  .pc-continue > .v-button { grid-column: 1 / -1; width: 100%; }
+  .pc-continue .pc-context {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* Subject library. A cover, the subject, its verified scale, one destination.
+   Feature cards use the 20px panel radius; compact rows below stay 12px. */
+.pc-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--v-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-subjects li { min-width: 0; }
+.pc-subjects li a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  min-height: 132px;
+  padding: var(--v-space-4) var(--v-space-4) var(--v-space-4) 18px;
+  border: 1px solid var(--workspace-seam, var(--v-border));
+  border-radius: var(--v-radius-panel);
+  background: var(--v-surface);
+  color: var(--v-text);
+  text-decoration: none;
+  transition: background-color var(--v-motion) var(--ease-out-apple), border-color var(--v-motion) var(--ease-out-apple);
+}
+.pc-subjects .v-subject-cover { width: 48px; height: 60px; border-radius: 3px 8px 8px 3px; }
+.pc-subjects .v-subject-cover svg { width: 24px; height: 24px; margin: 0; color: inherit; }
+.pc-subjects .pc-item-copy { gap: 4px; }
+.pc-subjects li a:hover { background: var(--workspace-tint, var(--v-soft)); border-color: var(--v-action-border); }
+.pc-subjects li a:hover .pc-row-chevron { background: var(--v-surface); color: var(--v-action-on-soft); }
+
+/* Navigation rows. Titles lead; the derived outline reference is a quiet
+   tabular marker, and the chevron gets its own hit-area cue. */
+.pc-level { min-width: 0; margin-block-start: var(--v-space-2); }
+.pc-level > h2, .pc-prerequisites > h2 { margin: 0 0 var(--v-space-3); }
+.pc-rows { max-width: 56rem; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--workspace-seam, var(--v-border)); }
+.pc-rows li { min-width: 0; border-bottom: 1px solid var(--workspace-seam, var(--v-border)); }
+.pc-rows li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  min-height: 68px;
+  padding: 13px 8px;
+  border-radius: var(--v-radius-control);
+  color: var(--v-text);
+  text-decoration: none;
+}
+.pc-rows li a[data-outline-ref="true"] { grid-template-columns: auto minmax(0, 1fr) auto; }
+.pc-rows li a:hover { background: var(--v-canvas); }
+.pc-rows li a:hover .pc-row-chevron { background: var(--v-surface); color: var(--v-action-on-soft); }
+.pc-row-ref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 28px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  background: var(--v-canvas);
+  color: var(--v-muted);
+  font-size: .75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.pc-row-chevron { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 999px; background: var(--v-canvas); color: var(--v-muted); }
+.pc-row-chevron svg { margin: 0; }
+.pc-item-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.pc-item-copy strong { overflow-wrap: anywhere; }
+.pc-meta { display: block; overflow-wrap: anywhere; color: var(--v-muted); font-size: .8125rem; line-height: 1.45; }
+.pc-item-copy .pc-topic-progress {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border: 1px solid var(--v-border);
+  border-radius: 8px;
+  background: var(--v-soft);
+  color: var(--v-text);
+  font-size: .75rem;
+}
+
+/* Official reference. Deliberately secondary to topics and study: it reads
+   the verified document and saves a place, but does not lead the page. */
+.pc-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-5);
+  margin: var(--v-space-5) 0 0;
+  padding: var(--v-space-5);
+  border: 1px solid var(--workspace-seam, var(--v-border));
+  border-radius: var(--v-radius-panel);
+  background: var(--v-soft);
+}
+.pc-start h3 { margin: 0; overflow-wrap: anywhere; }
+.pc-start p { margin: 5px 0 0; max-width: 62ch; overflow-wrap: anywhere; color: var(--v-muted); font-size: .9375rem; line-height: 1.55; }
+.pc-start-action { display: flex; max-width: 22rem; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pc-start-action > .v-button { flex: none; }
+.pc-place-status { margin: 0; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; text-align: end; }
 .pc-place-status.v-error { color: var(--v-text); }
-.pc-place-recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 24px; padding: 12px 0; border-top: 1px solid var(--v-border); border-bottom: 1px solid var(--v-border); }
+@media (max-width: 767px) {
+  .pc-start { grid-template-columns: minmax(0, 1fr); gap: var(--v-space-4); padding: var(--v-space-4); }
+  .pc-start-action { max-width: none; align-items: stretch; }
+  .pc-start-action > .v-button { width: 100%; }
+  .pc-place-status { text-align: start; }
+}
+
+/* Study session. The dominant learning action on a topic page: a tinted
+   panel with one clear entry or resume action. */
+.v-study-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-4);
+  margin: 0 0 var(--v-space-5);
+  padding: var(--v-space-5);
+  border: 1px solid var(--workspace-seam, var(--v-border));
+  border-radius: var(--v-radius-panel);
+  background: var(--workspace-tint, var(--v-soft));
+}
+.v-study-entry-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--v-border);
+  border-radius: 14px;
+  background: var(--v-surface);
+  color: var(--v-action-on-soft);
+}
+.v-study-entry-copy { min-width: 0; }
+.v-study-entry-copy h2 { margin: 0; }
+.v-study-entry-copy .v-muted { max-width: 68ch; margin: 4px 0 0; font-size: .9375rem; line-height: 1.55; }
+.v-study-entry-copy [role="status"], .v-study-entry-copy [role="alert"] { margin-top: 6px; font-size: .8125rem; line-height: 1.5; }
+.v-study-entry-position { margin: 6px 0 0; color: var(--v-text); font-size: .8125rem; font-weight: 500; line-height: 1.5; }
+.v-study-entry-action { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+@media (max-width: 767px) {
+  .v-study-entry { grid-template-columns: auto minmax(0, 1fr); padding: var(--v-space-4); }
+  .v-study-entry-mark { width: 44px; height: 44px; }
+  .v-study-entry-action { grid-column: 1 / -1; align-items: stretch; }
+  .v-study-entry-action .v-button { width: 100%; }
+}
+
+/* Release, place and source states stay quiet and non-blocking. */
+.pc-release-note { margin: 0 0 var(--v-space-4); padding: 12px 16px; border-inline-start: 3px solid var(--v-action); border-radius: 0 var(--v-radius-control) var(--v-radius-control) 0; background: var(--v-canvas); color: var(--v-text); line-height: 1.55; }
+.pc-place-recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 var(--v-space-4); padding: 12px 0; border-block: 1px solid var(--v-border); }
 .pc-place-recovery p { flex: 1 1 30rem; margin: 0; color: var(--v-muted); line-height: 1.6; }
 .pc-place-recovery .v-button { flex: none; }
-@media (hover: hover) {
-  .pc-continue h3 a:hover { text-decoration: underline; text-underline-offset: .18em; }
-}
-.pc-source { margin: 0 0 28px; border-top: 1px solid var(--v-border); border-bottom: 1px solid var(--v-border); }
-.pc-source summary { display: flex; min-height: 48px; align-items: center; gap: 10px; cursor: pointer; font-size: .875rem; font-weight: 500; }
+.pc-status { display: flex; min-height: 32px; align-items: center; margin: 8px 0 12px; color: var(--v-muted); line-height: 1.55; }
+
+/* Verified source disclosure. Keeping it below the task preserves the task's
+   priority while the citation remains available on every scope. */
+.pc-source { margin: var(--v-space-5) 0 0; border-top: 1px solid var(--workspace-seam, var(--v-border)); }
+.pc-source summary { display: flex; min-height: 52px; align-items: center; gap: 10px; cursor: pointer; color: var(--v-text); font-size: .9375rem; font-weight: 500; }
 .pc-source summary::before { content: '›'; flex: none; font-size: 1.25rem; line-height: 1; transition: transform 180ms var(--ease-out-apple); }
 .pc-source[open] summary::before { transform: rotate(90deg); }
-.pc-source dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0; padding: 4px 0 20px; }
+.pc-source dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0; padding: 0 0 20px; }
 .pc-source dl div { min-width: 0; }
 .pc-source dt { color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
 .pc-source dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.55; }
-.pc-source dd a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--v-action); }
+.pc-source dd a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--v-action-on-soft); }
 .pc-source-note { max-width: 65ch; margin: 0; padding: 0 0 20px; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
-.pc-level { min-width: 0; }
-.pc-level > h3, .pc-prerequisites > h3 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
-.pc-subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
-.pc-subjects, .pc-rows { margin: 0; padding: 0; list-style: none; }
-.pc-subjects li, .pc-rows li { min-width: 0; }
-.pc-subjects li a { display: flex; min-height: 112px; align-items: flex-start; gap: 14px; padding: 20px; border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); color: var(--v-text); text-decoration: none; }
-.pc-rows { border-top: 1px solid var(--v-border); }
-.pc-rows li a { display: flex; min-height: 64px; align-items: center; gap: 14px; padding: 12px 6px; border-bottom: 1px solid var(--v-border); color: var(--v-text); text-decoration: none; }
-@media (hover: hover) {
-  .pc-subjects li a:hover, .pc-rows li a:hover { background: var(--v-canvas); }
-}
-.pc-subjects li a:focus-visible, .pc-rows li a:focus-visible, .pc-trail a:focus-visible, .pc-source dd a:focus-visible, .pc-source summary:focus-visible { outline: 2px solid var(--v-action); outline-offset: 3px; border-radius: 4px; }
-.pc-item-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
-.pc-item-copy strong { overflow-wrap: anywhere; font-size: 1rem; font-weight: 500; line-height: 1.5; }
-.pc-item-copy small { overflow-wrap: anywhere; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
-.pc-item-copy .pc-topic-progress { align-self: flex-start; max-width: 100%; padding: 2px 8px; border: 1px solid var(--v-border); border-radius: 8px; background: var(--v-soft); color: var(--v-text); }
-.pc-chapter-pages { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.pc-rows:focus-visible { outline: 2px solid var(--v-action); outline-offset: 3px; }
-.pc-subjects svg, .pc-rows > li > a > svg:last-child { flex: none; margin-top: 3px; color: var(--v-muted); }
-.pc-state { max-width: 44rem; margin-top: 24px; padding: clamp(22px, 4vw, 36px); border: 1px solid var(--v-border); border-radius: 20px; background: var(--v-surface); color: var(--v-text); }
-.pc-state > svg { margin-bottom: 18px; color: var(--v-muted); }
-.pc-state h2 { margin: 0 0 12px; font-size: 1.625rem; font-weight: 600; line-height: 1.25; }
-.pc-state p { margin: 10px 0 0; line-height: 1.6; }
-.pc-state .v-button { margin-top: 20px; }
+@media (max-width: 640px) { .pc-source dl { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+/* Empty note and prerequisites. */
+.pc-note { max-width: 46rem; margin-top: var(--v-space-3); padding: var(--v-space-4) var(--v-space-5); border: 1px solid var(--v-border); border-radius: var(--v-radius-control); background: var(--v-canvas); color: var(--v-text); }
+.pc-note h3 { margin: 0 0 4px; font-size: 1rem; line-height: 1.35; }
+.pc-note p { margin: 0; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
+.pc-prerequisites { margin-top: var(--v-space-6); }
+
+/* Error and preparation panels. */
+.pc-state { max-width: 44rem; margin-top: var(--v-space-4); padding: var(--v-space-5); border: 1px solid var(--v-border); border-radius: var(--v-radius-panel); background: var(--v-surface); color: var(--v-text); }
+.pc-state > svg { margin-bottom: 14px; color: var(--v-muted); }
+.pc-state h2 { margin: 0 0 10px; }
+.pc-state p { margin: 8px 0 0; line-height: 1.6; }
+.pc-state .v-button { margin-top: 18px; }
 .pc-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .pc-saved { color: var(--v-text); }
-.pc-note { max-width: 46rem; padding: 22px; border: 1px solid var(--v-border); border-radius: 16px; background: var(--v-canvas); color: var(--v-text); }
-.pc-note h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
-.pc-note p, .pc-status { color: var(--v-muted); line-height: 1.55; }
-.pc-note p { margin: 0; }
-.pc-status { display: flex; min-height: 48px; align-items: center; margin: 16px 0; }
-.pc-prerequisites { margin-top: 32px; }
-@media (max-width: 640px) {
-  .pc-source dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .pc-header { margin-top: 12px; }
-  .pc-subjects li a { min-height: 96px; padding: 17px; }
-  .pc-header h2 { font-size: 1.875rem; line-height: 1.2; }
+@media (max-width: 640px) { .pc-state { padding: var(--v-space-4); } }
+
+/* Learning options is utility chrome, not a third content column. */
+.v-learn-page .v-learning-options { margin-top: var(--v-space-2); border-top: 1px solid var(--workspace-seam); }
+.v-learn-page .v-learning-options > summary { min-height: 56px; color: var(--v-text); font-size: .9375rem; font-weight: 500; }
+
+.pc-subjects li a:focus-visible, .pc-rows li a:focus-visible, .pc-trail a:focus-visible,
+.pc-source dd a:focus-visible, .pc-source summary:focus-visible { outline: 2px solid var(--v-action); outline-offset: 3px; border-radius: 8px; }
+@media (hover: hover) {
+  .pc-continue :is(a, button):hover { text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .personal-curriculum *, .personal-curriculum *::before, .personal-curriculum *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  .personal-curriculum *, .personal-curriculum *::before, .personal-curriculum *::after,
+  .v-study-entry * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 @media (forced-colors: active) {
-  .pc-subjects li a, .pc-state, .pc-note, .pc-continue, .pc-start { border: 1px solid ButtonBorder; }
-  .pc-source, .pc-rows, .pc-rows li a, .pc-place-recovery { border-color: ButtonBorder; }
+  .pc-subjects li a, .pc-state, .pc-note, .pc-continue, .pc-start, .v-study-entry, .pc-row-chevron, .pc-row-ref, .pc-continue-mark, .v-study-entry-mark { border: 1px solid ButtonBorder; }
+  .pc-source, .pc-rows, .pc-rows li, .pc-place-recovery { border-color: ButtonBorder; }
   .pc-release-note { border: 1px solid Highlight; border-inline-start-width: 3px; }
-  .personal-curriculum :is(a, summary, button, h2):focus-visible { outline: 3px solid Highlight; }
+  .personal-curriculum :is(a, summary, button, h1, h2):focus-visible { outline: 3px solid Highlight; }
 }
+
+/* ── Lesson workspace ─────────────────────────────────────────────────
+   The lesson owns the page: return context and verified title, one
+   five-step rail, the reading stage, then a quiet save footer. The rail
+   keeps one row by scrolling on phones; the reading stage is the only
+   large tonal block so the content, not the chrome, leads. */
+.visionary-workspace .v-study-workspace {
+  display: flex;
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+  flex-direction: column;
+  align-self: center;
+}
+.visionary-workspace .v-study-workspace.v-study-state-panel { padding: clamp(24px, 4vw, 40px); }
+.v-study-head { display: flex; width: 100%; min-width: 0; flex-direction: column; align-items: flex-start; }
+.v-study-topline { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.visionary-workspace .v-study-back { min-height: 44px; margin-inline-start: -10px; padding-inline: 10px; }
+.v-study-doubt { flex: none; }
+.v-study-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--v-muted); font-size: .8125rem; font-weight: 500; line-height: 1.5; }
+.v-study-phase {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 1px 9px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  background: var(--v-canvas);
+  color: var(--v-text);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.v-study-phase[data-phase="check_passed"], .v-study-phase[data-phase="review_suggested"] { border-color: transparent; background: var(--v-soft); color: var(--v-action-on-soft); }
+.v-study-phase[data-phase="closed"] { color: var(--v-muted); }
+.visionary-workspace .v-study-title {
+  max-width: 52rem;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: clamp(1.5rem, 1.15rem + 1.1vw, 2rem) !important;
+  line-height: 1.18 !important;
+  font-weight: 500 !important;
+  letter-spacing: -.02em !important;
+}
+/* Long textbook titles read as headline + deck: the concept leads, the
+   descriptive remainder follows at secondary scale inside the same h1. */
+.v-study-title-main { display: block; }
+.v-study-title-deck {
+  display: block;
+  max-width: 60ch;
+  margin-top: 7px;
+  color: var(--v-muted);
+  font-size: clamp(.875rem, .8rem + .35vw, 1.0625rem) !important;
+  font-weight: 500;
+  line-height: 1.5 !important;
+  letter-spacing: normal !important;
+  text-wrap: pretty;
+}
+.v-study-trail { display: flex; max-width: 65ch; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin: 10px 0 0; padding: 0; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; list-style: none; }
+.v-study-trail li { display: inline-flex; min-width: 0; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.v-study-trail li + li::before { content: '›'; flex: none; color: var(--v-border); font-size: 1rem; line-height: 1; }
+.v-study-status { max-width: 66ch; margin: 8px 0 0; color: var(--v-muted); font-size: .875rem; line-height: 1.55; }
+
+/* Steps: one destination rail, numbered for sequence without claiming
+   completion the server has not reported. */
+.v-study-steps {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: repeat(5, minmax(7.5rem, 1fr));
+  gap: 6px;
+  margin-top: 18px;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--v-border);
+  border-radius: 16px;
+  background: var(--v-canvas);
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.v-study-steps::-webkit-scrollbar { display: none; }
+.visionary-workspace .v-study-steps .v-button[aria-controls="lesson-view"] {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--v-muted);
+  text-align: start;
+  white-space: normal;
+  scroll-snap-align: start;
+}
+.v-study-step-label { font-size: .8125rem; font-weight: 500; line-height: 1.35; }
+.visionary-workspace .v-study-steps .v-button:not(:disabled):hover { border-color: var(--v-border); background: var(--v-surface); color: var(--v-text); }
+.visionary-workspace .v-study-steps .v-button[aria-pressed="true"] { border-color: var(--v-border); background: var(--v-surface); color: var(--v-text); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+.visionary-workspace .v-study-steps .v-button:focus-visible { outline: 2px solid var(--v-action); outline-offset: -2px; }
+.v-study-step-index {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--v-raised);
+  color: var(--v-muted);
+  font-size: .6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.v-study-steps .v-button[aria-pressed="true"] .v-study-step-index { background: var(--v-action); color: var(--v-on-action); }
+
+/* Voice stays a supporting tool: one quiet line when unavailable, with
+   its real permission message and retry action intact. */
+.v-study-voice { width: 100%; margin-top: 6px; }
+.v-study-voice .v-product-notice {
+  display: flex;
+  max-width: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.v-study-voice .v-product-notice > svg { width: 16px; height: 16px; margin-top: 0; color: var(--v-muted); }
+.v-study-voice .v-product-notice > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.v-study-voice .v-product-notice > div > p { margin: 0; }
+.v-study-voice .v-product-notice > div > p:first-child { color: var(--v-muted); font-weight: 500; }
+.v-study-voice .v-product-notice > div > .v-muted { flex-basis: 100%; margin: 0; font-size: .8125rem; }
+.v-study-voice .v-product-notice > div > div { width: 100%; margin: 0 !important; }
+.v-study-voice .v-product-notice > div > .v-button { margin-top: 0 !important; }
+.visionary-workspace .v-study-voice .v-button { min-height: 44px; padding: 6px 12px; font-size: .8125rem !important; }
+
+/* Reading stage. The step title is a section heading; the content keeps a
+   readable measure and the verified source is a card, not a second page. */
+.visionary-workspace .v-lesson-reading-pane {
+  margin-top: 20px;
+  padding: clamp(18px, 2.6vw, 28px);
+  border: 1px solid var(--workspace-seam, var(--v-border));
+  border-radius: var(--v-radius-panel);
+  background: var(--v-canvas);
+  color: var(--v-text);
+}
+.v-study-stage-head { display: grid; gap: 3px; }
+.v-study-stage-eyebrow { margin: 0; color: var(--v-muted); font-size: .75rem; font-weight: 500; line-height: 1.5; }
+.visionary-workspace .v-study-stage-title { margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.v-study-stage-title:focus-visible { outline: 2px solid var(--v-action); outline-offset: 6px; border-radius: 4px; }
+.v-lesson-reading-pane > :is(p, fieldset, div) { max-width: 70ch; }
+.v-lesson-reading-pane fieldset > legend { margin-bottom: 4px; color: var(--v-text); font-size: 1.0625rem; line-height: 1.5; }
+.v-study-fallback { max-width: 62ch; color: var(--v-muted); font-size: .9375rem; line-height: 1.6; }
+.v-study-feedback {
+  max-width: 66ch;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: var(--v-surface);
+  color: var(--v-text);
+  font-size: .9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Source and reading. The disclosure keeps the reading position visible
+   while the citation remains one tap away. */
+.v-study-source-disclosure { margin-top: 16px; padding: 0 14px; border: 1px solid var(--v-border); border-radius: 16px; }
+.v-study-disclosure {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--v-text);
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+}
+.v-study-disclosure::-webkit-details-marker { display: none; }
+.v-study-disclosure::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-inline-end: 4px;
+  border-right: 1.75px solid var(--v-muted);
+  border-bottom: 1.75px solid var(--v-muted);
+  transform: rotate(45deg);
+  transition: transform var(--v-motion) var(--ease-out-apple);
+}
+details[open] > .v-study-disclosure::after { transform: rotate(-135deg); }
+.v-study-disclosure:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; border-radius: 8px; }
+.v-study-source-disclosure > .v-study-source { margin: 0; padding: 2px 0 16px; }
+.v-study-source { display: grid; max-width: 70ch; gap: 18px; margin-top: 16px; }
+.v-study-source .v-reading { max-width: 68ch; }
+.v-study-source-card { padding: 16px 18px; border: 1px solid var(--v-border); border-radius: 16px; background: var(--v-surface); }
+.v-study-source-title { margin: 0; overflow-wrap: anywhere; }
+.v-study-source-name { margin: 4px 0 0; font-size: .9375rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.v-study-source-section, .v-study-source-meta { margin: 4px 0 0; color: var(--v-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.v-study-source-section { font-size: .8125rem; }
+.v-study-source-meta { font-size: .75rem; }
+.v-study-source-card > .v-button { margin-top: 14px; }
+.v-study-concepts { min-width: 0; }
+.v-study-concepts ul { color: var(--v-text); font-size: .9375rem; line-height: 1.6; }
+
+/* Links and save footer. Saving is a utility, not the lesson's primary
+   task; the check's Submit answer keeps the filled emphasis. */
+.v-study-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.v-study-links .v-button { flex: none; }
+.v-study-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 22px; }
+.v-study-actions > .v-button { flex: none; }
+.v-study-save-status { display: grid; flex: 1 1 100%; min-width: 0; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
+.v-study-action-alert { flex-basis: 100%; margin: 0; color: var(--v-error); }
+
+.visionary-workspace .v-study-state-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.375rem, 1.1rem + .8vw, 1.75rem) !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+  letter-spacing: -.015em !important;
+}
+.visionary-workspace .v-study-state-panel .v-product-state-copy > h1 {
+  font-size: clamp(1.375rem, 1.1rem + .8vw, 1.75rem) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.015em !important;
+}
+.visionary-workspace .v-study-state-panel > .v-study-eyebrow { margin: 0 0 14px; }
+.v-study-completed .v-study-title { margin-top: 2px; }
+.v-study-completed .v-study-trail { display: block; margin-top: 6px; }
+.v-study-completed .v-reading { max-width: 68ch; }
+
+@media (max-width: 40rem) {
+  .v-study-trail li:not(:last-child) { display: none; }
+  .v-study-trail li:last-child::before { display: none; }
+}
+@media (max-width: 30rem) {
+  .v-study-links, .v-study-actions { flex-direction: column; align-items: stretch; }
+  .v-study-links .v-button, .v-study-actions > .v-button, .v-study-source-card > .v-button { width: 100%; }
+  .v-study-source-card { padding: 14px; }
+  .v-study-step-index { width: 18px; height: 18px; }
+}
+@media (forced-colors: active) {
+  .v-study-steps, .v-study-phase, .v-study-source-card, .v-study-source-disclosure, .v-study-feedback, .v-lesson-reading-pane { border: 1px solid ButtonBorder; }
+  .v-study-steps .v-button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+
+/* Student Learn ? HIG-pure curriculum surface. */
+.visionary-workspace[data-role="student"] .workspace-surface .personal-curriculum {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-pane {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header :is(h1, h2)[tabindex="-1"]:focus,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header :is(h1, h2)[tabindex="-1"]:focus-visible {
+  outline: none !important;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header:has(.v-subject-glyph) {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header-root {
+  margin: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-header-root h2 {
+  margin: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-eyebrow {
+  margin: 0 0 4px;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.3846;
+  font-weight: 500;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-context {
+  margin: 4px 0 0;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-trail-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 6px 4px 0;
+  color: var(--hig-link);
+  font-weight: 500;
+  text-decoration: none;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 24px 26px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-card-radius);
+  background: var(--hig-surface);
+  box-shadow: var(--hig-card-shadow);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hig-link) 10%, var(--hig-surface));
+  color: var(--hig-link);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue-mark svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue .pc-eyebrow {
+  margin: 0 0 5px;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.3846;
+  font-weight: 500;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue .pc-continue-title {
+  margin: 0;
+  color: var(--hig-text);
+  font-size: 1.5rem;
+  line-height: 1.2083;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue .pc-context {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  margin-top: 4px;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-continue > .v-button {flex: none;}
+@media (max-width: 700px) {
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-continue {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px 14px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-continue > .v-button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-continue .pc-continue-title {font-size: 1.375rem;}
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-layout[data-kind="outline"],
+.visionary-workspace[data-role="student"] .workspace-surface .pc-layout[data-kind="chapter"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-level {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-level > h2,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-prerequisites > h2 {
+  margin: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list li {border: 0; background: transparent;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list li a.v-grouped-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--hig-text);
+  box-shadow: none;
+  transition: background-color 180ms var(--ease-out-apple);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list li a.v-grouped-row:hover {background: var(--hig-row-hover);}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list li a.v-grouped-row:active {background: var(--hig-row-pressed);}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list li a.v-grouped-row:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-subjects.v-grouped-list .v-grouped-row-chevron {color: var(--hig-chevron);}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-list-radius);
+  background: var(--hig-surface);
+  box-shadow: var(--hig-list-shadow);
+  overflow: hidden;
+}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) > li {
+  position: relative;
+  min-width: 0;
+  border: 0;
+}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) > li + li::before {
+  position: absolute;
+  z-index: 1;
+  content: "";
+  inset-block-start: 0;
+  inset-inline: 16px 0;
+  border-block-start: 1px solid var(--hig-hairline);
+  pointer-events: none;
+}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: 0;
+  color: var(--hig-text);
+  text-decoration: none;
+  transition: background-color 180ms var(--ease-out-apple);
+}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) li > a:hover {
+  background: var(--hig-row-hover);
+}
+.visionary-workspace[data-role="student"] .workspace-surface :is(.pc-rows, .pc-index-list) li > a:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-item-copy {
+  gap: 2px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-item-copy strong {
+  color: var(--hig-text);
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -.008em;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-meta {
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-rows .pc-row-chevron,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-index-list .pc-row-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--hig-chevron);
+  background: transparent;
+  width: auto;
+  height: auto;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-rows .pc-row-chevron svg,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-index-list .pc-row-chevron svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-row-ref {
+  background: var(--hig-row-hover);
+  color: var(--hig-secondary);
+  font-size: .75rem;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-start {
+  margin: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-list-radius);
+  background: var(--hig-surface);
+  box-shadow: var(--hig-list-shadow);
+  gap: 18px;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-start-action {
+  max-width: 30rem;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-start h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-start-action {
+    max-width: none;
+    align-items: stretch;
+  }
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-start-action > .v-button {width: 100%;}
+  .visionary-workspace[data-role="student"] .workspace-surface .pc-start .pc-place-status {text-align: start;}
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-start p {
+  margin: 4px 0 0;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-state {
+  display: grid;
+  justify-items: start;
+  max-width: none;
+  margin: 0;
+  padding: 24px 26px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-card-radius);
+  background: var(--hig-surface);
+  box-shadow: var(--hig-card-shadow);
+  color: var(--hig-text);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-state > p {
+  max-width: 62ch;
+  margin: 6px 0 0;
+  color: var(--hig-secondary);
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-state > svg {
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 9px;
+  margin: 0 0 12px;
+  border-radius: 11px;
+  background: var(--hig-row-hover);
+  color: var(--hig-secondary);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-state h2 {margin: 0 0 4px;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-state .v-button {margin-top: 16px;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-status {
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: 14px;
+  background: var(--hig-surface);
+  color: var(--hig-secondary);
+  font-size: .9375rem;
+  line-height: 1.45;
+  box-shadow: var(--hig-list-shadow);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-note {
+  max-width: none;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-list-radius);
+  background: var(--hig-surface);
+  box-shadow: var(--hig-list-shadow);
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-note h3 {margin: 0 0 4px; font-size: 1rem; font-weight: 600;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-note p {margin: 0; color: var(--hig-secondary); font-size: .8125rem; line-height: 1.45;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-place-recovery {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--v-error-border);
+  border-radius: 14px;
+  background: var(--v-error-soft);
+  color: var(--hig-text);
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-place-recovery p {margin: 0;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-path {font-size: .8125rem; color: var(--hig-secondary);}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-chapter-list,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-prerequisites {display: grid; gap: 10px; min-width: 0;}
+.visionary-workspace[data-role="student"] .workspace-surface .pc-chapter-list > h2,
+.visionary-workspace[data-role="student"] .workspace-surface .pc-prerequisites > h2 {margin: 0;}
+.visionary-workspace[data-role="student"] .workspace-surface .v-learning-options {margin-top: 4px;}
+.visionary-workspace[data-role="student"] .workspace-surface .v-learning-options .v-button {margin-top: 12px;}

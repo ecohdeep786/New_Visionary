@@ -102,10 +102,14 @@ async function identityReady(page) {
   throw Error('The server-owned personal workspace did not become ready.');
 }
 async function dismissIntroduction(page) {
-  const skip = page.getByRole('button', { name: 'Skip introduction' });
-  for (let attempt = 0; attempt < 16; attempt++) {
-    if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(800); return; }
-    await page.waitForTimeout(500);
+  const close = page.getByRole('button', { name: 'Close introduction', exact: true });
+  const visible = await close.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, error => {
+    if (error.name !== 'TimeoutError') throw error;
+    return false;
+  });
+  if (visible) {
+    await close.click();
+    await close.waitFor({ state: 'detached', timeout: 15000 });
   }
 }
 async function openLearn(page, route = '/dashboard/learn') {
@@ -181,18 +185,22 @@ async function runExistingReview(script, env) {
 }
 
 try {
+  // The embedded design and settings reviews exercise the same non-ML
+  // project, classroom and account controllers as the connected product.
+  Object.assign(process.env, { DATA_WORKSPACE_SETTINGS_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true',
+    DATA_NOTIFICATIONS_ENABLED: 'true', DATA_SUPPORT_CASES_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir: evidence, config: {
     base, apiPort,
     authHost: process.env.CURRICULUM_AUTH_HOST || curriculumRealmDefaults.authHost,
     firestoreHost: process.env.CURRICULUM_FIRESTORE_HOST || curriculumRealmDefaults.firestoreHost,
     hubPort: Number(process.env.CURRICULUM_HUB_PORT || curriculumRealmDefaults.hubPort),
     projectId: process.env.CURRICULUM_PROJECT_ID || curriculumRealmDefaults.projectId,
-    isolatedFrontendBuild: true,
+    isolatedFrontendBuild: true, syntheticProjects: true, syntheticConsents: true,
   }, databaseUrl: process.env.DATA_TEST_DATABASE_URL, note: step });
   ({ app, f } = realm);
   const { admin, bundles, importCurriculumBundle } = realm;
   for (const account of accounts) await admin.createUser({ email: account.email, password, emailVerified: true, displayName: account.name });
-  await step('realm ready', { schema: f.schema, apiPort, migrations: 35, releases: 4 });
+  await step('realm ready', { schema: f.schema, apiPort, releases: await f.db.curriculumRelease.count({ where: { isCurrent: true, status: 'published' } }) });
 
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
@@ -226,14 +234,21 @@ try {
   const failedHero = page.locator('.v-student-hero');
   await failedHero.getByRole('heading', { name: 'Learning state could not be checked.', exact: true }).waitFor();
   assert.equal(await page.getByText('No saved learning yet', { exact: false }).count(), 0);
-  assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['—', '—', '—', '—']);
+  const recent = page.getByRole('region', { name: 'Recent learning', exact: true });
+  await recent.getByRole('alert').getByText(/Saved learning could not be loaded/).waitFor();
+  const sections = page.locator('.v-home-student-sections');
+  assert.notEqual(await sections.getAttribute('data-history'), 'empty');
+  assert.equal(await recent.locator('li, .v-home-practice-row').count(), 0);
   for (const pattern of failedHomeReads) await page.unroute(pattern);
   await failedHero.getByRole('button', { name: 'Try again', exact: true }).click();
   await failedHero.getByRole('heading', { name: 'Start learning', exact: true }).waitFor();
-  await page.locator('.v-student-stats').getByRole('button', { name: 'Try again', exact: true }).click();
-  await page.getByText('No saved learning yet', { exact: false }).waitFor();
-  await page.locator('.v-student-stat').filter({ hasText: 'Practice due' }).locator('strong').getByText('0', { exact: true }).waitFor();
-  assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['0', '0', '0', '0']);
+  const historyRead = page.waitForResponse(response => response.url().includes('/learning/history?') && response.ok());
+  const practiceRead = page.waitForResponse(response => response.url().includes('/learning/practice?') && response.ok());
+  await recent.getByRole('button', { name: 'Try again', exact: true }).click();
+  await Promise.all([historyRead, practiceRead]);
+  await page.locator('.v-home-student-sections[data-history="empty"]').waitFor();
+  await recent.waitFor({state:'detached'});
+  assert.equal(await page.locator('.v-home-practice-row').count(), 0);
   await step('Home failed reads never become empty records and retry reveals a genuine empty account');
 
   const startedSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
@@ -245,7 +260,8 @@ try {
   const historyOptions = page.locator('details.v-learning-options');
   if (await historyOptions.getAttribute('open') === null) await historyOptions.locator(':scope > summary').click();
   const history = page.locator('.v-saved-learning');
-  await history.getByText('sample:fractions', { exact: true }).waitFor();
+  await history.getByText('Fractions', { exact: true }).waitFor();
+  assert.equal(await history.getByText('sample:fractions', { exact: true }).count(), 0);
   let close = history.getByRole('button', { name: 'Close session', exact: true });
   await close.focus(); await close.press('Enter');
   let confirm = history.getByRole('button', { name: 'Confirm close', exact: true });
@@ -265,20 +281,17 @@ try {
   await context.setOffline(true);
   await history.getByRole('button', { name: 'Refresh sessions', exact: true }).click();
   await history.getByText('Could not refresh. The sessions below are from the last successful check.', { exact: true }).waitFor();
-  await history.getByText('sample:fractions', { exact: true }).waitFor();
+  await history.getByText('Fractions', { exact: true }).waitFor();
+  assert.equal(await history.getByText('sample:fractions', { exact: true }).count(), 0);
   assert.equal(await history.getByText('There are no saved learning sessions for this account yet.', { exact: true }).count(), 0);
   await context.setOffline(false);
   await history.getByRole('button', { name: 'Refresh sessions', exact: true }).click();
   await history.getByText('Could not refresh. The sessions below are from the last successful check.', { exact: true }).waitFor({ state: 'detached' });
   await step('offline history keeps last-confirmed rows visible instead of loading or empty states');
 
-  let delayed = true;
-  await page.route('**/api/account/learning/curriculum?**', async route => { if (delayed) { delayed = false; await delay(600); } await route.continue(); });
+  // Direct loads can contain an SSR outline before the first browser read.
   await page.route('**/api/account/learning/curriculum/progress?*', route => route.abort('internetdisconnected'));
-  const firstLoad = page.goto(`${base}/dashboard/learn`, { waitUntil: 'domcontentloaded' });
-  await page.getByText('Checking your curriculum…', { exact: true }).waitFor();
-  await firstLoad; await page.locator('.personal-curriculum').waitFor({ timeout: 45_000 });
-  await step('loading state precedes server-owned curriculum content');
+  await openLearn(page);
   const pc = page.locator('.personal-curriculum');
   const placeRecovery = pc.locator('.pc-place-recovery');
   await placeRecovery.waitFor();
@@ -290,8 +303,11 @@ try {
   await step('curriculum remains usable during saved-place failure and restores continuity on retry');
   assert.equal(await pc.locator('.pc-subjects > li').count(), 3);
   assert.match(await pc.locator('.pc-subjects > li').first().innerText(), /Science/);
-  assert.match(await pc.innerText(), /Curriculum release 2026-27 · English/);
-  assert.match(await pc.innerText(), /1 book · 12 chapters/); assert.doesNotMatch(await pc.innerText(), /1 books/);
+  assert.equal(await pc.locator('.pc-header-root .pc-context').innerText(), 'CBSE · Class 9 · 3 subjects · 2026-27 · English');
+  const preferredSubject = pc.locator('.pc-subjects li').first();
+  assert.match(await preferredSubject.innerText(), /Science[\s\S]*From your interests · 12 chapters/);
+  assert.doesNotMatch(await preferredSubject.innerText(), /CBSE|1 books?/);
+  assert.equal(await preferredSubject.locator('.v-subject-cover[data-subject="science"]').count(), 1);
   const scienceSubject = new URL(await pc.locator('.pc-subjects a').filter({ hasText: /^Science/ }).getAttribute('href'), base).searchParams.get('node');
   assert.equal(await pc.locator('.pc-continue').count(), 0, 'no place is offered before one is saved');
   await step('CBSE personalized subjects and interest priority');
@@ -299,18 +315,66 @@ try {
   await context.setOffline(true);
   await keyboardActivate(pc.locator('.pc-subjects a').filter({ hasText: /^Science/ }));
   await page.getByText('Reconnect to check your curriculum.', { exact: true }).waitFor();
-  await context.setOffline(false);
+  // Hold the first uncached subject response during reconnection. The
+  // pending state belongs to the new subject, never the stale overview.
+  const outlineRead = url => url.pathname === '/api/account/learning/curriculum/node';
+  const gate = Promise.withResolvers();
+  await page.route(outlineRead, async route => { await gate.promise; await route.continue(); });
+  try {
+    await context.setOffline(false);
+    await page.getByText('Checking your curriculum…', { exact: true }).waitFor({ timeout: 12000 });
+    assert.equal(await pc.locator('.pc-subjects').count(), 0);
+  } finally { gate.resolve(); }
   await pc.getByRole('heading', { name: 'Science', exact: true }).waitFor({ timeout: 45_000 });
+  await page.unroute(outlineRead);
+  await step('loading state precedes server-owned curriculum content');
   await step('offline navigation pauses and reconnects without stale content');
 
+  const preview = pc.locator('.pc-chapter-list .pc-rows a');
+  await preview.first().waitFor();
+  assert.equal(await preview.count(), 12, 'every chapter in the single book is directly accessible');
+  const cellInSubject = preview.filter({ has: page.getByText('Cell', { exact: true }) });
+  const directCell = await cellInSubject.getAttribute('href');
+  await keyboardActivate(cellInSubject);
+  await pc.getByRole('heading', { name: 'Cell', exact: true }).waitFor();
+  assert.equal(page.url(), new URL(directCell, base).href);
+  await page.goBack();
+  await cellInSubject.waitFor();
+  await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, directCell);
+  await step('single-book subject opens a chapter directly and Back restores the same row');
+
+  // Hold the currently selected subject open while its dependent read changes.
+  // Exercise an edition race without altering any published server data.
+  const bookPath = await pc.locator('.pc-level .pc-rows a').first().getAttribute('href');
+  const bookId = new URL(bookPath, base).searchParams.get('node');
+  const bookRead = url => outlineRead(url) && url.searchParams.get('id') === bookId;
+  await page.route(bookRead, async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.release.manifestDigest = body.release.manifestDigest === '1'.repeat(64) ? '2'.repeat(64) : '1'.repeat(64);
+    await route.fulfill({ response, json: body });
+  });
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await pc.getByText('The outline changed. Refresh to see the current chapters.', { exact: true }).waitFor();
+    assert.equal(await preview.count(), 0, 'a cross-edition index cannot be displayed');
+    assert.equal(await pc.locator('.pc-level .pc-rows a').first().getAttribute('href'), bookPath);
+  } finally { await page.unroute(bookRead); }
+  await keyboardActivate(pc.locator('.pc-chapter-list').getByRole('button', { name: 'Try again' }));
+  await cellInSubject.waitFor();
+  assert.equal(await cellInSubject.getAttribute('href'), directCell);
+  await step('a controlled edition mismatch hides the index and retry restores the exact chapter');
   await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: 'Science-Textbook' }));
   await pc.getByRole('heading', { name: 'Science-Textbook for class IX-NCERT Publication', exact: true }).waitFor();
   assert.doesNotMatch(await pc.innerText(), /Curriculum updated to release/);
-  await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: /^Cell/ }));
+  const cellInBook = pc.locator('.pc-level .pc-rows a').filter({ has: page.getByText('Cell', { exact: true }) });
+  assert.equal(await cellInBook.getAttribute('href'), directCell, 'subject and book routes agree');
+  await keyboardActivate(cellInBook);
   await pc.getByRole('heading', { name: 'Cell', exact: true }).waitFor();
-  assert.match(await pc.innerText(), /Derived outline reference: 1\.1/);
-  assert.match(await pc.innerText(), /Discovery of Cell[\s\S]{0,80}0 concepts/); assert.doesNotMatch(await pc.innerText(), /0 topics/);
-  await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: /^Discovery of Cell/ }));
+  await pc.locator('.pc-row-ref').filter({ hasText: /^1\.1$/ }).first().waitFor();
+  await pc.getByText('Discovery of Cell', { exact: true }).waitFor();
+  assert.doesNotMatch(await pc.innerText(), /\b0 (topics|concepts)\b/);
+  await keyboardActivate(pc.locator('.pc-rows a').filter({ has: page.getByText('Discovery of Cell', { exact: true }) }));
   await pc.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
   await pc.getByRole('heading', { name: 'Concepts are being curated' }).waitFor();
   assert.equal(await pc.locator('.pc-trail .pc-crumb').count(), 4);
@@ -341,7 +405,7 @@ try {
   await context.route(url => url.origin !== base, route => route.request().isNavigationRequest() ? route.abort() : route.continue());
   // The link names what it opens; it never promises a textbook for a syllabus.
   const official = pc.getByRole('link', { name: /Read in the official syllabus/ });
-  assert.equal((await pc.locator('.pc-start h3').innerText()).trim(), 'Start with the official syllabus');
+  assert.equal((await pc.locator('.pc-start h3').innerText()).trim(), 'Official syllabus');
   assert.equal(await official.getAttribute('target'), '_blank'); assert.equal(await official.getAttribute('rel'), 'noopener noreferrer');
   assert.match(await official.getAttribute('href'), /^https:\/\//);
   async function openOfficial() {
@@ -387,22 +451,32 @@ try {
   await openLearn(page);
   const continueCard = pc.locator('.pc-continue');
   await continueCard.waitFor();
-  assert.match(await continueCard.innerText(), /Continue where you left off[\s\S]*Cell[\s\S]*Science › Science-Textbook for class IX-NCERT Publication › Cell/);
-  assert.ok((await continueCard.getByRole('link', { name: 'Cell', exact: true }).getAttribute('href')).includes(encodeURIComponent(chapterId)));
+  assert.match(await continueCard.innerText(), /Continue where you left off[\s\S]*Cell[\s\S]*Science › Science-Textbook for class IX-NCERT Publication · Opened on/);
+  assert.ok((await continueCard.getByRole('link', { name: 'Continue', exact: true }).getAttribute('href')).includes(encodeURIComponent(chapterId)));
   await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
   // The first Home visit shows the product introduction once the account has
   // loaded; dismiss it as a user would before reading the page underneath.
   await dismissIntroduction(page);
   const hero = page.locator('.v-student-hero');
   await hero.getByRole('heading', { name: 'Cell', exact: true }).waitFor();
-  assert.match(await hero.innerText(), /Continue where you left off/);
+  // The subject is the source disclosure. The primary action still carries
+  // the validated server node. Do not offer that node again in Recent.
+  const source = hero.locator('.v-home-source summary');
+  assert.equal((await source.innerText()).trim(), 'Science');
+  await source.press('Enter');
+  assert.ok((await hero.locator('.v-home-source-title').innerText()).includes(place.body.progress.trail.map(item => item.title).join(' › ')));
+  await source.press('Enter');
+  assert.equal(await hero.locator('.v-home-source-title').isVisible(), false);
+  await page.locator('.v-home-recent [role="status"]').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.v-home-recent-list a').evaluateAll((links, node) =>
+    links.filter(link => new URL(link.href).searchParams.get('node') === node).length, chapterId), 0);
   const resume = hero.getByRole('link', { name: /^Continue/ });
   assert.ok((await resume.getAttribute('href')).includes(encodeURIComponent(chapterId)));
   await resume.click();
   await pc.getByRole('heading', { name: 'Cell', exact: true }).waitFor();
   await step('the saved place returns on Learn and Home and resumes the chapter');
 
-  await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: /^Discovery of Cell/ }));
+  await keyboardActivate(pc.locator('.pc-rows a').filter({ has: page.getByText('Discovery of Cell', { exact: true }) }));
   await pc.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
   await official.focus();
   { const [popup] = await Promise.all([context.waitForEvent('page'), official.press('Enter')]); await popup.close(); }
@@ -410,6 +484,13 @@ try {
   assert.notEqual(nodeId(), chapterId);
   assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress.nodeId, nodeId());
   await step('a newer topic replaces the place without inventing progress');
+
+  // This single account exercises several journeys back to back. Keep the
+  // second group inside the controller's 90 reads per account per minute.
+  const minute = Math.floor(Date.now() / 60000);
+  const reads = apiLog.filter(entry => entry.path.startsWith('/api/account/learning/curriculum')
+    && Math.floor(Date.parse(entry.at) / 60000) === minute);
+  if (reads.length >= 32) await page.waitForTimeout((minute + 1) * 60000 - Date.now() + 250);
 
   const latestSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
     version: 1, commandId: randomUUID(), workspaceId: cbseIdentity.workspaceId, conceptId: 'different:newer',
@@ -421,15 +502,25 @@ try {
   for (const pattern of failedGuideReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/ask`, { waitUntil: 'domcontentloaded' });
   const failedContext = page.locator('.guide-context-card');
-  await failedContext.getByRole('heading', { name: 'Learning state could not be checked.', exact: true }).waitFor();
+  // The verified place may have arrived in the original HTML. A failed
+  // refresh must mark it as stale and keep the exact confirmed title.
+  const contextWarning = failedContext.getByRole('alert').filter({ hasText: 'Some saved learning could not be checked.' });
+  await contextWarning.waitFor();
+  const previousTitle = await failedContext.getByRole('heading').innerText();
+  assert.ok(['Learning state could not be checked.', 'Discovery of Cell'].includes(previousTitle), 'unavailable or previously confirmed topic only');
   assert.equal(await page.getByText('Your lesson context appears here after you start learning.', { exact: true }).count(), 0);
   for (const pattern of failedGuideReads) await page.unroute(pattern);
+  const verifiedPlace = page.waitForResponse(r => new URL(r.url()).pathname === '/api/account/learning/curriculum/progress' && r.ok());
   await failedContext.getByRole('button', { name: 'Try again', exact: true }).click();
+  assert.equal((await (await verifiedPlace).json()).progress.nodeId, askNodeId);
+  await contextWarning.waitFor({state:'detached'});
   await failedContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
   await step('Guide failed context reads stay honest and restore the real lesson on retry');
   const guideContext = page.locator('.guide-context-card');
   await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor({ timeout: 45_000 });
-  assert.match(await guideContext.innerText(), /Science › Science-Textbook for class IX-NCERT Publication › Cell › Discovery of Cell/);
+  // The title is the final node. Its breadcrumb only needs the parent path.
+  assert.equal(await guideContext.locator('.v-ask-detail').innerText(), 'Science › Science-Textbook for class IX-NCERT Publication › Cell');
+  assert.equal((await guideContext.innerText()).split('Discovery of Cell').length, 2);
   await page.getByRole('status').filter({ hasText: 'Guide conversations are unavailable.' }).waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Message Visionary Guide', exact: true }).count(), 0);
   const guideContinue = guideContext.getByRole('link', { name: 'Continue', exact: true });
@@ -450,20 +541,28 @@ try {
   await step('Ask shares the real saved context, explains unavailability first and returns to the same topic');
 
   await page.goto(`${base}/dashboard/ask?learning=${encodeURIComponent(startedSession.body.sessionId)}`, { waitUntil: 'domcontentloaded' });
-  await guideContext.getByRole('heading', { name: 'Sample', exact: true }).waitFor();
+  await guideContext.getByRole('heading', { name: 'Fractions', exact: true }).waitFor();
   assert.equal(await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).count(), 0);
   assert.equal(await guideContext.getByRole('heading', { name: 'Different', exact: true }).count(), 0);
   const requestedLesson = guideContext.getByRole('link', { name: 'Open lesson', exact: true });
   assert.ok((await requestedLesson.getAttribute('href')).includes(encodeURIComponent(startedSession.body.sessionId)));
   await requestedLesson.click();
   await page.locator('#resume-session-title').waitFor();
-  assert.equal(await page.locator('#resume-session-title').innerText(), 'Sample');
+  assert.equal(await page.locator('#resume-session-title').innerText(), 'Fractions');
   await step('Guide resolves the exact older requested session instead of substituting the saved place or newer session');
 
   await page.goto(`${base}/dashboard/practice`, { waitUntil: 'domcontentloaded' });
   const practicePanel = page.locator('.v-practice-panel');
   await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
-  assert.match(await practicePanel.innerText(), /Finish a lesson check to unlock practice\./);
+  await practicePanel.getByText('Lessons appear here when it’s time to review them.', { exact: true }).waitFor();
+  assert.equal(await practicePanel.getByRole('heading').count(), 1);
+  assert.equal(await practicePanel.getByRole('link').count(), 1);
+  assert.equal(await practicePanel.getByRole('link', { name: 'Continue learning' }).getAttribute('href'), '/dashboard/learn');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await geometry(page, 'practice-empty-large-text');
+  assert.equal(await practicePanel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   assert.equal(await page.getByRole('button', { name: 'Practice fractions', exact: true }).count(), 0);
   for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
@@ -471,12 +570,18 @@ try {
     await geometry(page, `practice-empty-${scheme}-${width}`);
     await screenshot(page, `practice-empty-${scheme}-${width}`);
   }
-  await practicePanel.getByRole('link', { name: 'Start learning', exact: true }).click();
+  await practicePanel.getByRole('link', { name: 'Continue learning', exact: true }).click();
   await pc.waitFor({ timeout: 45_000 });
-  await step('Practice presents an honest empty state and Start learning returns to the curriculum');
+  await step('Practice presents a confirmed empty state and Continue learning returns to the curriculum');
 
+  // Start with a fresh cache. The previous visit established a real empty queue.
+  await openLearn(page);
+  await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await page.locator('#dashboard-navigation a[href="/dashboard/practice"]').click();
+  // A trusted first tap after hydration must not try to extend the account while offline.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.getByRole('button', { name: 'Retry loading account' }).count(), 0);
   await practicePanel.getByRole('heading', { name: 'Practice availability could not be checked.', exact: true }).waitFor();
   assert.equal(await practicePanel.getByRole('heading', { name: 'Checking your saved sessions…', exact: true }).count(), 0);
   assert.equal(await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).count(), 0);
@@ -537,7 +642,9 @@ try {
   // TanStack Query re-reads on the document's visibility change, not on a window focus event.
   await page.evaluate(() => { window.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
   await pc.getByText(/Curriculum updated to release 2026-27 · Revision 3/).waitFor({ timeout: 45_000 });
-  assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress, null, 'a retired node leaves no saved place');
+  const retired = await api(page, progressRoute, cbseIdentity);
+  assert.equal(retired.status, 200);
+  assert.equal(retired.body.progress, null, 'a retired node leaves no saved place');
   await pc.locator('.pc-continue').waitFor({ state: 'detached', timeout: 45_000 });
   await step('current-release change is announced without browser-local curriculum data');
 
@@ -573,15 +680,15 @@ try {
   await openLearn(page);
   assert.equal(await pc.locator('.pc-subjects > li').count(), 1);
   assert.match(await pc.innerText(), /Mathematics/); assert.doesNotMatch(await pc.innerText(), /Science-Textbook/);
-  assert.match(await pc.innerText(), /Curriculum release 2027 examination · English/);
+  assert.match(await pc.innerText(), /CISCE · Class 9 · 1 subject · 2027 examination · English/);
   // CISCE Class 9: Mathematics (51) is the single book; Pure Arithmetic is its first chapter.
   await keyboardActivate(pc.locator('.pc-subjects a').filter({ hasText: /^Mathematics/ }));
   await pc.getByRole('heading', { name: 'Mathematics', exact: true }).waitFor();
   await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: 'Mathematics (51)' }));
   await pc.getByRole('heading', { name: 'Mathematics (51) · Class IX · ICSE Year 2027', exact: true }).waitFor();
-  await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: /^Pure Arithmetic/ }));
+  await keyboardActivate(pc.locator('.pc-rows a').filter({ has: page.getByText('Pure Arithmetic', { exact: true }) }));
   await pc.getByRole('heading', { name: 'Pure Arithmetic', exact: true }).waitFor();
-  await keyboardActivate(pc.locator('.pc-rows a').filter({ hasText: /^Rational and Irrational Numbers/ }));
+  await keyboardActivate(pc.locator('.pc-rows a').filter({ has: page.getByText('Rational and Irrational Numbers', { exact: true }) }));
   await pc.getByRole('heading', { name: 'Rational and Irrational Numbers', exact: true }).waitFor();
   await pc.getByRole('heading', { name: 'Concepts are being curated' }).waitFor();
   assert.equal(await pc.locator('.pc-trail .pc-crumb').count(), 4);

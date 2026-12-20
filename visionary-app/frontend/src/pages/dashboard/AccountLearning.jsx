@@ -8,7 +8,6 @@ import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
-import ConnectedPracticeTracks from '@/components/dashboard/ConnectedPracticeTracks';
 import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume';
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
@@ -48,7 +47,7 @@ export default function AccountLearning({ practice = false }) {
   const student = role === 'student';
   const personal = active?.isPersonal && active.role === 'OWNER';
   const personalCurriculum = personal && (student || role === 'professional');
-  const title = copy(practice ? 'Your next practice' : 'Learn');
+  const title = copy(practice ? 'Practice' : 'Learn');
   const icon = practice ? Target : BookOpen;
   if ((student || practice || resumeSession || history) && !personal) {
     return <div className="v-page" lang={locale}>
@@ -58,14 +57,15 @@ export default function AccountLearning({ practice = false }) {
   }
 
   let content;
-  if (practice) content = <><ConnectedPracticeQueue locale={locale} /><ConnectedPracticeTracks locale={locale} /></>;
+  if (practice) content = <ConnectedPracticeQueue locale={locale} />;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
   } else if (history) content = <ConnectedLearningHistory accountId={account.id} embedded />;
   else if (personalCurriculum) content = <>
-    {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
-      accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
-    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />
+    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale}>
+      {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
+        accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
+    </PersonalCurriculum>
     {role === 'professional' && <ProductAction to="/dashboard/learn/sources">{t('Open learning library')}</ProductAction>}
   </>;
   else content = <ProductPanel aria-labelledby="learning-library-title">
@@ -74,11 +74,12 @@ export default function AccountLearning({ practice = false }) {
       actions={<ProductAction to="/dashboard/learn/sources">{t('Open learning library')}</ProductAction>} />
   </ProductPanel>;
 
-  return <div className="v-page v-learn-page" lang={locale}>
-    <WorkspaceIntro title={title} description={!practice && student && !resumeSession && !history ? copy('Your curriculum, subject by subject.') : undefined} icon={icon} />
+  return <div className={'v-page v-learn-page' + (practice ? ' v-practice-page' : '')} lang={locale}>
+    {!resumeSession && !(personalCurriculum && selectedTopic && !practice && !resumeSession && !history) && <WorkspaceIntro title={title} icon={practice ? undefined : icon} />}
     {content}
-    {personal && !history && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
-      {!practice && hasEarlierCurriculum && <ProductAction to={curriculumDraftLink()}>
+    {practice && <ConnectedLearningHistory accountId={account.id} embedded disclosureTitle={t('Recent learning')} />}
+    {personal && !practice && !history && !resumeSession && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
+      {hasEarlierCurriculum && <ProductAction to={curriculumDraftLink()}>
         {deviceTransferCopy(locale, 'Earlier curriculum drafts')}
       </ProductAction>}
       <ConnectedLearningHistory accountId={account.id} embedded />

@@ -1,0 +1,17 @@
+.v-grade-actions { gap:.625rem; flex-wrap:wrap; }
+@media (max-width: 35rem) {
+  .visionary-workspace .v-material-sheet .v-group-confirm:has(> :nth-child(3)) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem;
+  }
+  .v-group-confirm > :nth-child(3) { grid-column:1 / -1; }
+}
+.visionary-workspace .v-group-list { padding:0; margin:0; max-height:44dvh; list-style:none; overflow:auto; border-radius:1rem; background:var(--v-soft); }
+.visionary-workspace .v-group-list li { padding:.75rem 1rem; margin:0; overflow-wrap:anywhere; }
+.v-group-list li + li { border-top:1px solid var(--v-border); }
+.visionary-workspace .v-group-list .v-mark-row { display:flex; align-items:center; flex-wrap:wrap; gap:.625rem; justify-content:space-between; }
+.v-mark-row > bdi { flex:1 1 7rem; min-width:0; }
+.v-mark-row select.v-field { width:auto; max-width:100%; background-color:var(--v-surface); }
+.v-group-list li p { white-space:pre-wrap; margin-top:.5rem; }
+.v-materials .v-grade-check { display:flex; flex-direction:row; align-items:center; gap:.625rem; min-height:44px; cursor:pointer; }
+.v-grade-check input { width:1.25rem; height:1.25rem; flex:none; accent-color:var(--v-action); }
+.v-work-mark { color:var(--v-text); border-radius:.8rem; background:var(--v-soft); padding:.875rem 1rem; font-weight:500; }

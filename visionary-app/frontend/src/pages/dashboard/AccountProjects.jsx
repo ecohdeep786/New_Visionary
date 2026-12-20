@@ -4,18 +4,13 @@ import { privateProjects } from '@/services/privateProjects';
 import { copilotAddress } from '@/services/projectCopilotClient';
 import PrivateProjectList from '@/components/dashboard/PrivateProjectList';
 import PrivateProjectEditor from '@/components/dashboard/PrivateProjectEditor';
-import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
-import ProjectCriteria from '@/components/dashboard/ProjectCriteria';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductState from '@/components/ui/ProductState';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import { Shapes, Plus } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { projectCopy } from '@/lib/projectCopy';
 import { roomCopy } from '@/lib/roomCopy';
-import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
-import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
-import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
-import SpotIllustration from '@/components/landing/SpotIllustration';
 import RequestReference from '@/components/ui/RequestReference';
 
 export default function AccountProjects() {
@@ -37,6 +32,9 @@ function ProjectAccess({scope, personal}) {
   const [available,setAvailable]=useState(initial?.failed ? 'error' : initial?.features?.private_projects ?? null);
   const [requestId, setRequestId] = useState(initial?.requestId);
   const [params,setParams]=useSearchParams();
+  // Retain filters when returning from a project, scoped to the current account and workspace.
+  const [idea, setIdea] = useState(null);
+  const [filters, setFilters] = useState({ query: '', status: 'all' });
   const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current,undefined,initialFeatures),[personId,workspaceId,initialFeatures]);
   useEffect(()=>{
     active.current=true;let current=true;
@@ -48,10 +46,17 @@ function ProjectAccess({scope, personal}) {
     });
     return ()=>{current=false;active.current=false;};
   },[client,attempt]);
-  if(available===null) return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Loading projects…')}</p></div>;
-  if(available==='error') return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Projects could not be loaded.')}</p>
-    <RequestReference id={requestId} locale={locale} />
-    <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
+  const t = projectCopy(locale);
+  if (available === null || available === 'error') return <div className="v-page v-build-page" lang={locale}>
+    <h1 className="v-title">{t('My projects')}</h1>
+    {available === null ? <p className="v-muted" role="status">{t('Loading projects…')}</p> :
+      <div role="alert">
+        <ProductState title={t('Projects could not be loaded.')}
+          actions={<ProductAction onClick={() => { setAvailable(null); setAttempt(n => n + 1); }}>{t('Retry')}</ProductAction>}>
+          <RequestReference id={requestId} locale={locale} />
+        </ProductState>
+      </div>}
+  </div>;
   if(!available) return <ProjectPreview locale={locale}/>;
   const id=params.get('project') ?? params.get('artifact');
   const lessonSessionId = params.get('learning');
@@ -89,12 +94,16 @@ function ProjectAccess({scope, personal}) {
     else next.delete('copilot');
     return next;
   }, { replace: true });
-  return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
+  return id ? <PrivateProjectEditor projectIdea={personal && !activityId && idea?.id === id ? idea : null} key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
     initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
     runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview} copilotRun={copilot} onCopilotRun={openCopilot}/> :
-    <PrivateProjectList key={JSON.stringify([lessonSessionId])} client={client} initialPage={seed?.page} locale={locale}
+    <PrivateProjectList key={JSON.stringify([lessonSessionId, params.get('curriculum')])} client={client} initialPage={filters.query || filters.status !== 'all' ? null : seed?.page}
+      filters={filters} onFilters={setFilters} locale={locale}
       accountId={personId} workspaceId={workspaceId} lessonSessionId={lessonSessionId} personal={personal}
-      open={id=>setParams({artifact:id})}/>;
+      open={(projectId, model, language) => {
+        setIdea(model ? { id: projectId, model, language } : null);
+        setParams({ artifact: projectId });
+      }}/>;
 }
 
 function ProjectPreview({locale}) {
@@ -102,42 +111,24 @@ function ProjectPreview({locale}) {
   const messages = roomCopy(locale);
   const [params] = useSearchParams();
   const [editor, setEditor] = useState(false);
-  if (params.has('artifact') || params.has('project')) return <UnavailableRecord area="project" />;
-  if (editor) return <div className="v-page" lang={locale}>
+  if (params.has('artifact') || params.has('project')) return <div className="v-page v-build-page" lang={locale}>
+    <ProductState title={t('Project unavailable')} headingLevel={1} description={messages.unavailable}
+      actions={<ProductAction to="/dashboard/build">{t('Back to projects')}</ProductAction>} />
+  </div>;
+  if (editor) return <div className="v-page v-build-page" lang={locale}>
+    <ProductAction className="justify-self-start" variant="quiet" onClick={() => setEditor(false)}>{t('Back to projects')}</ProductAction>
     <h1 className="v-title">{t('Your project')}</h1>
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <button className="v-button" onClick={() => setEditor(false)}>{t('Back to projects')}</button>
-      <button className="v-button primary" disabled>{t('Save')}</button></header>
-    <p className="v-notice">{messages.projects}{" "}<Link className="v-action-link" to="/dashboard/learn">{messages.learning}</Link></p>
-    <label className="text-sm">{t('Project title')}<input disabled className="v-field mt-2" /></label>
-    <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
-      <section className="v-project-document-editor"><label className="text-sm">{t('Your working document')}<textarea disabled className="v-field mt-2 min-h-[360px] leading-7" /></label></section>
-      <section className="v-card v-project-preview"><h2 className="mb-5 text-lg font-medium">{t('Artifact preview')}</h2><p className="v-muted">{t('Untitled project')}</p></section>
-    </div>
-    <ProjectCriteria locale={locale} />
-    <section className="v-card"><h2 className="mb-4 text-lg font-medium">{t('Milestones')}</h2>
-      {['Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations'].map(label =>
-        <label className="my-4 flex items-center gap-3 text-sm" key={label}><input type="checkbox" disabled />{t(label)}</label>)}
-      <label className="mt-5 block max-w-sm text-sm">{t('Project status')}<select className="v-field mt-2" disabled><option>{t('Draft')}</option></select></label></section>
+    <p className="v-muted" id="project-availability">{messages.projects}</p>
+    <label>{t('Project title')}<input disabled aria-describedby="project-availability" className="v-field mt-2" /></label>
+    <label>{t('Your working document')}<textarea disabled aria-describedby="project-availability" rows={8} className="v-field mt-2" /></label>
+    <ProductAction className="justify-self-start" to="/dashboard/learn">{messages.learning}</ProductAction>
   </div>;
   return <div className="v-page v-build-page" lang={locale}>
-    <WorkspaceIntro eyebrow={t('Create and reflect')} title={t('Build something of your own')}
-      description={t('Bring your ideas, evidence, and experiments together.')} icon={Shapes}>
-      <button type="button" className="v-button primary" disabled aria-describedby="project-availability"><Plus size={16} />{t('New project')}</button>
-    </WorkspaceIntro>
-    <WorkspaceDetails title={workspacePresentationCopy(locale)('projects')}>
-      <Link className="v-action-link" to="/dashboard/learn">{messages.learning}</Link>
-    </WorkspaceDetails>
-    <div className="v-filter-bar">
-      <label className="min-w-0 flex-1"><span className="sr-only">{t('Search projects')}</span><input className="v-field" placeholder={t('Search projects')} disabled /></label>
-      <select aria-label={t('Project status')} className="v-field !w-auto" disabled>{['all', 'draft', 'in-progress', 'completed'].map(value => <option key={value}>{t(value)}</option>)}</select>
-    </div>
-    <section className="v-card"><h2 className="mb-3 text-lg font-medium">{t('My projects')}</h2>
-      <div className="v-workspace-empty"><SpotIllustration subject="build" className="v-empty-illustration v-empty-illustration-square" />
-        <p id="project-availability" className="v-muted mt-2">{messages.projects}</p>
-        <button type="button" className="v-button" onClick={() => setEditor(true)}>{messages.viewEditor}</button>
-        <Link className="v-action-link" to="/dashboard/learn">{messages.learning}</Link>
-      </div>
-    </section>
+    <h1 className="v-title">{t('Build something of your own')}</h1>
+    <ProductState className="v-project-start" title={t('My projects')} description={messages.projects}
+      actions={<>
+        <ProductAction to="/dashboard/learn">{messages.learning}</ProductAction>
+        <ProductAction variant="quiet" onClick={() => setEditor(true)}>{messages.viewEditor}</ProductAction>
+      </>} />
   </div>;
 }

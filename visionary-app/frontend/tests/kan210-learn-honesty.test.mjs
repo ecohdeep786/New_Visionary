@@ -14,8 +14,9 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const trilingualRow = (enKey) => new RegExp(esc(`'${enKey}'`) + ",'[\\u0900-\\u097F][^']*','[\\u0980-\\u09FF][^']*'");
 
 test("the student Learn page names the surface instead of claiming an outline", () => {
-  assert.match(learning, /copy\(practice \? 'Your next practice' : 'Learn'\)/);
+  assert.match(learning, /copy\(practice \? 'Practice' : 'Learn'\)/);
   assert.match(learningCopy, trilingualRow("Learn"), "the Learn heading ships in en/hi/bn");
+  assert.match(learningCopy, trilingualRow("Practice"), "the Practice heading ships in en/hi/bn");
 });
 
 test("the example card states plainly what it is and is not", () => {

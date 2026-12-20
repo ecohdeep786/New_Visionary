@@ -225,82 +225,32 @@ S.teach = { vb: "0 0 800 450", el: (
   </>
 ) };
 
-/* TEAMWORK — three people around a round table with a laptop */
+/* TEAMWORK — three original faceless figures around one shared document */
 S.teamwork = { vb: "0 0 800 450", el: (
   <>
-    <g id="background">
-      {cardGradient("g-teamwork-card", 800, 450, 24)}
-    </g>
-    <g id="shadows">
-      <ellipse cx="400" cy="396" rx="250" ry="13" fill="#000000" opacity="0.09" />
-    </g>
-    <g id="furniture">
-      <defs>
-        <radialGradient id="g-tw-table" cx="50%" cy="40%" r="70%">
-          <stop offset="0%" stopColor={C.white} /><stop offset="100%" stopColor={C.greyLight} />
-        </radialGradient>
-        <linearGradient id="g-tw-leg" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.metalLight}/><stop offset="100%" stopColor={C.metalDark}/></linearGradient>
-        <radialGradient id="g-tw-base" cx="50%" cy="50%" r="60%"><stop offset="0%" stopColor={C.metalLight}/><stop offset="100%" stopColor={C.metalDark}/></radialGradient>
-      </defs>
-      <ellipse cx="400" cy="292" rx="190" ry="26" fill="url(#g-tw-table)" stroke={C.metalLight} strokeWidth="1.3" />
-      <rect x="392" y="300" width="16" height="90" fill="url(#g-tw-leg)" />
-      <ellipse cx="400" cy="392" rx="60" ry="9" fill="url(#g-tw-base)" />
+    <g id="background">{cardGradient("g-teamwork-card", 800, 450, 40)}</g>
+    <g id="shadows">{shadow(400, 390, 250, 14)}</g>
+    <g id="character">
+      <path d="M100 374c8-108 42-158 102-158s94 50 102 158Z" fill={C.blue} />
+      <path d="M496 374c8-108 42-158 102-158s94 50 102 158Z" fill={C.teal} />
+      <path d="M292 374c8-112 44-162 108-162s100 50 108 162Z" fill={C.orange} />
+      {headShaded(202, 166, 48, SKIN_DEFAULT)}
+      {headShaded(598, 166, 48, SKIN_DEEP)}
+      {headShaded(400, 132, 50, SKIN_DEEPER)}
+      {hairCapShaded(202, 166, 48, C.hair)}
+      {hairCapShaded(598, 166, 48, C.hairDark)}
+      {hairCapShaded(400, 132, 50, C.hairDark)}
+      {ear(164, 172, 9, C.skinShade)}
+      {ear(636, 172, 9, C.skinShade)}
+      {ear(362, 138, 9, C.skinShade)}
     </g>
     <g id="props">
-      <defs>
-        <radialGradient id="g-tw-screen" cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stopColor={C.metalLight} /><stop offset="100%" stopColor={C.metalDark} />
-        </radialGradient>
-        <linearGradient id="g-tw-tape" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.amber}/><stop offset="100%" stopColor={C.orange}/></linearGradient>
-        <linearGradient id="g-tw-note1" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.magentaLight}/><stop offset="100%" stopColor={C.magenta}/></linearGradient>
-      </defs>
-      <rect x="330" y="252" width="90" height="7" rx="3.5" fill={C.metalDark} />
-      <rect x="344" y="204" width="64" height="48" rx="5" fill="url(#g-tw-screen)" stroke={C.metalDark} strokeWidth="1.4" />
-      {dot(376, 234, 4.5, C.white)}
-      <rect x="452" y="240" width="52" height="10" rx="3" fill="url(#g-tw-tape)" />
-      <rect x="458" y="230" width="44" height="10" rx="3" fill="url(#g-tw-note1)" />
-    </g>
-    <g id="character">
-      <defs>
-        <linearGradient id="g-tw-pants" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.trousersLight}/><stop offset="100%" stopColor={C.trousers}/></linearGradient>
-        <linearGradient id="g-tw-shirt1" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.blueLight}/><stop offset="100%" stopColor={C.blue}/></linearGradient>
-        <linearGradient id="g-tw-shirt2" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.magentaLight}/><stop offset="100%" stopColor={C.magenta}/></linearGradient>
-        <linearGradient id="g-tw-shirt3" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.orangeLight}/><stop offset="100%" stopColor={C.orange}/></linearGradient>
-      </defs>
-      {/* left — seated on stool */}
-      <path d="M228 296L224 296" fill="none" stroke="url(#g-tw-pants)" strokeWidth="15" strokeLinecap="round" />
-      <path d="M226 296L238 296" fill="none" stroke="url(#g-tw-pants)" strokeWidth="15" strokeLinecap="round" />
-      <path d="M240 296L236 380" fill="none" stroke="url(#g-tw-pants)" strokeWidth="13" strokeLinecap="round" />
-      <path d="M228 296L206 340 208 380" fill="none" stroke="url(#g-tw-pants)" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-      {shoes(196, 226, 382)}
-      <path d="M212 300C204 268 208 244 224 232L254 232C266 246 266 274 256 300Z" fill="url(#g-tw-shirt1)" />
-      <path d="M250 246C270 252 290 254 318 252" fill="none" stroke={C.blue} strokeWidth="12" strokeLinecap="round" />
-      {dot(322, 252, 6.5, C.skinMid)}
-      {headShaded(236, 202, 27, SKIN_DEFAULT)}
-      {ear(224, 204, 5, C.skinShade)}
-      {hairCapShaded(236, 202, 27, C.hair)}
-      {/* right — seated on stool */}
-      <path d="M574 296L562 296" fill="none" stroke="url(#g-tw-pants)" strokeWidth="15" strokeLinecap="round" />
-      <path d="M574 296L586 296" fill="none" stroke="url(#g-tw-pants)" strokeWidth="15" strokeLinecap="round" />
-      <path d="M572 296L576 380" fill="none" stroke="url(#g-tw-pants)" strokeWidth="13" strokeLinecap="round" />
-      <path d="M586 296L606 340 604 380" fill="none" stroke="url(#g-tw-pants)" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-      {shoes(594, 564, 382)}
-      <path d="M546 300C538 268 542 244 558 232L588 232C600 246 600 274 590 300Z" fill="url(#g-tw-shirt2)" />
-      <path d="M552 246C532 252 512 254 486 252" fill="none" stroke={C.magenta} strokeWidth="12" strokeLinecap="round" />
-      {dot(482, 252, 6.5, C.skin)}
-      {headShaded(574, 202, 27, SKIN_DEEP)}
-      {ear(586, 204, 5, C.skinShade)}
-      {hairCapShaded(574, 202, 27, C.hairDark)}
-      {glasses(560, 576, 202, 6)}
-      {/* standing behind the table */}
-      <path d="M394 318L390 384" fill="none" stroke="url(#g-tw-pants)" strokeWidth="14" strokeLinecap="round" />
-      <path d="M414 318L420 384" fill="none" stroke="url(#g-tw-pants)" strokeWidth="14" strokeLinecap="round" />
-      {shoes(378, 408, 386)}
-      <path d="M386 322C378 292 380 268 392 256L420 256C432 270 432 296 424 322Z" fill="url(#g-tw-shirt3)" />
-      <rect x="400" y="244" width="12" height="16" fill={C.skinMid} />
-      {headShaded(406, 220, 26, SKIN_DEEPER)}
-      {hairCapShaded(406, 220, 26, C.hairDark)}
-      {ear(394, 222, 4.6, C.skinShade)}
+      <rect x="275" y="224" width="250" height="150" rx="28" fill={C.metalLight} opacity="0.65" />
+      <rect x="275" y="212" width="250" height="150" rx="28" fill={C.white} stroke={C.metalLight} strokeWidth="2" />
+      <path d="M305 212h150" fill="none" stroke={C.cardDark} strokeWidth="3" strokeLinecap="round" />
+      <path d="M315 254h76M315 284h170M315 314h108" fill="none" stroke={C.metalDark} strokeWidth="8" strokeLinecap="round" />
+      <path d="M315 254h76" stroke={C.blue} strokeWidth="8" strokeLinecap="round" />
+      <path d="M315 314h108" stroke={C.teal} strokeWidth="8" strokeLinecap="round" />
     </g>
   </>
 ) };

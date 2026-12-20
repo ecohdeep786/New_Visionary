@@ -1,25 +1,48 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
-  type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
+  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
-  lockClassroom, scopedAssignment, scopedClassroom, type ClassroomRow } from './classroom-scope';
+  lockClassroom, scopedAssignment, scopedClassroom, visibleAssignment, learnerWorkMark, currentWorkMark, type ClassroomRow } from './classroom-scope';
 
 const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
 const pageSize = 20;
+
+/* Eight digits are easy to read aloud and still leave enough space for a
+   unique class code. Retry inside the same write transaction if a code is
+   already taken. */
+async function freshClassCode(tx: ClassroomTx) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const code = String(randomInt(0, 100_000_000)).padStart(8, '0');
+    const [taken] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM classrooms WHERE join_code=${code}`;
+    if (!taken) return code;
+  }
+  throw new Error('A class code could not be allocated.');
+}
+
+async function checkDistribution(tx: ClassroomTx, classId: string, plan: AssignmentPlan, dueDate: string | null) {
+  if (plan.dueTime && !dueDate) throw classroomConflict('due_date_required', 'Choose a date before adding a time.');
+  if (!plan.recipients.length) return;
+  const [row] = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM classroom_enrollments e
+    WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+      AND e.id IN (${Prisma.join(plan.recipients.map(id => Prisma.sql`${id}::uuid`))})`;
+  if (row.total !== plan.recipients.length) throw classroomConflict('roster_changed', 'Check the class list and choose students again.');
+}
 
 type AssignmentContent = Omit<ReturnType<typeof assignmentDraft>, 'commandId' | 'expectedRevision'>;
 
 export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, input: AssignmentContent) {
   await requireCurriculum(tx, input.curriculum ?? null, true);
   const id = randomUUID();
-  await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric,checks)
+  const plan = input.plan ?? { recipients: [], topic: '', dueTime: null, releaseAt: null };
+  await checkDistribution(tx, classId, plan, input.dueDate ?? null);
+  await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric,checks,materials,plan)
     VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
       ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb,
-      ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb,${JSON.stringify(input.checks ?? [])}::jsonb)`;
+      ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb,${JSON.stringify(input.checks ?? [])}::jsonb,${JSON.stringify(input.materials ?? [])}::jsonb,${JSON.stringify(plan)}::jsonb)`;
   return { id, revision: 1 };
 }
 
@@ -27,16 +50,47 @@ export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, in
 export class ClassroomService {
   constructor(private readonly db: ClassroomDatabase) {}
 
-  list(actor: ClassroomActor, after: string | null) {
+  list(actor: ClassroomActor, after: string | null, archived = false) {
+    if (archived) classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await lockClassroomScopes(tx, [actor]);
+      if (actor.role === 'teacher') await tx.$executeRaw`UPDATE classrooms SET teacher_name=${actor.name}, teacher_photo=${actor.photo}
+        WHERE teacher_uid=${actor.uid} AND workspace_id=${actor.workspaceId}
+          AND (teacher_name IS DISTINCT FROM ${actor.name} OR teacher_photo IS DISTINCT FROM ${actor.photo})`;
+      else await tx.$executeRaw`UPDATE classroom_enrollments SET learner_name=${actor.name}, learner_photo=${actor.photo}
+        WHERE learner_uid=${actor.uid} AND learner_workspace_id=${actor.workspaceId}
+          AND (learner_name IS DISTINCT FROM ${actor.name} OR learner_photo IS DISTINCT FROM ${actor.photo})`;
       const scope = actor.role === 'teacher'
         ? Prisma.sql`c.teacher_uid=${actor.uid} AND c.workspace_id=${actor.workspaceId}`
         : Prisma.sql`EXISTS (SELECT 1 FROM classroom_enrollments e WHERE e.classroom_id=c.id AND e.learner_uid=${actor.uid}
-            AND e.learner_workspace_id=${actor.workspaceId} AND e.revoked_at IS NULL) AND (${classHostAuthority})`;
-      const rows = await tx.$queryRaw<ClassroomRow[]>`SELECT c.* FROM classrooms c WHERE (${scope})
-        AND c.id>${cursor(after)}::uuid ORDER BY c.id LIMIT ${pageSize + 1}`;
+            AND e.learner_workspace_id=${actor.workspaceId} AND e.status='active' AND e.revoked_at IS NULL) AND (${classHostAuthority})`;
+      const teacher = actor.role === 'teacher';
+      const [anchor] = teacher && after ? await tx.$queryRaw<{ sort_rank: bigint }[]>`
+        SELECT c.sort_rank FROM classrooms c WHERE (${scope}) AND c.archived=${archived} AND c.id=${after}::uuid` : [];
+      if (teacher && after && !anchor) throw classroomUnavailable();
+      const page = teacher
+        ? Prisma.sql`${anchor ? Prisma.sql`AND (c.sort_rank,c.id)>(${anchor.sort_rank},${after}::uuid)` : Prisma.empty}
+             ORDER BY c.sort_rank,c.id`
+        : Prisma.sql`AND c.id>${cursor(after)}::uuid ORDER BY c.id`;
+      const rows = await tx.$queryRaw<ClassroomRow[]>`SELECT c.* FROM classrooms c
+        WHERE (${scope}) AND c.archived=${archived} ${page} LIMIT ${pageSize + 1}`;
+      /* A learner sees the classes they belong to plus any request that is
+         waiting on the teacher. Pending requests stay separate from the active
+         list so the client never treats an unapproved class as enterable. */
+      const pending: (ClassroomRow & { requested_at: Date })[] = actor.role === 'learner'
+        ? await tx.$queryRaw<(ClassroomRow & { requested_at: Date })[]>`
+            SELECT c.id,c.workspace_id,c.teacher_uid,c.name,c.subject,c.join_code,c.teacher_name,c.teacher_device,c.teacher_photo,c.created_at,
+              e.joined_at AS requested_at
+            FROM classrooms c
+            JOIN classroom_enrollments e ON e.classroom_id=c.id
+            WHERE e.learner_uid=${actor.uid} AND e.learner_workspace_id=${actor.workspaceId}
+              AND NOT c.archived AND e.status='pending' AND e.revoked_at IS NULL AND (${classHostAuthority})
+            ORDER BY e.joined_at DESC,e.id LIMIT ${pageSize}`
+        : [];
       return { ...classEnvelope(actor), items: rows.slice(0, pageSize).map(row => classView(actor, row)),
+        ...(teacher && { classManagement: true, archived }),
+        ...(actor.role === 'learner' && { pending: pending.map(row => ({ ...classView(actor, row),
+          state: 'pending', requestedAt: row.requested_at.toISOString() })) }),
         nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
     });
   }
@@ -47,9 +101,87 @@ export class ClassroomService {
       await lockClassroomScopes(tx, [actor]);
       return classroomCommand(tx, actor, 'create_class', null, input, async () => {
         const id = randomUUID();
-        await tx.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
-          VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${randomUUID()}::uuid)`;
+        await tx.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code,teacher_name,teacher_device,teacher_photo)
+          VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${await freshClassCode(tx)},
+            ${actor.name},${input.device},${actor.photo})`;
         return { id };
+      });
+    });
+  }
+
+  manage(actor: ClassroomActor, classId: string, input: ReturnType<typeof manageClassroom>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const source = await scopedClassroom(tx, actor, classId, true, [], true);
+      return classroomCommand(tx, actor, 'manage_class', classId, input, async () => {
+        if (source.management_revision !== input.expectedRevision || source.archived !== (input.action === 'restore')) {
+          throw classroomRevisionConflict();
+        }
+        if (input.action === 'copy') {
+          const id = randomUUID();
+          await tx.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code,teacher_name,
+              teacher_device,teacher_photo,cover_design,cover_tint,cover_photo)
+            VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${await freshClassCode(tx)},
+              ${actor.name},${source.teacher_device},${actor.photo},${source.cover_design},${source.cover_tint},${source.cover_photo})`;
+          // Copy each current draft once, with a fresh identity and no release, due date, audience or student data.
+          await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,
+              curriculum_link,rubric,checks,materials,plan)
+            SELECT gen_random_uuid(),${id}::uuid,title,instructions,max_points,practice_questions,curriculum_link,
+              rubric,checks,materials,jsonb_build_object('recipients','[]'::jsonb,'topic',coalesce(plan->>'topic',''),
+                'releaseAt',null,'dueTime',null)
+            FROM assignments WHERE classroom_id=${classId}::uuid`;
+          return { id };
+        }
+        const revision = input.expectedRevision + 1;
+        if (input.action === 'edit') {
+          await tx.$executeRaw`UPDATE classrooms SET name=${input.name},subject=${input.subject},management_revision=${revision}
+            WHERE id=${classId}::uuid`;
+        } else if (input.action === 'mute' || input.action === 'unmute') {
+          await tx.$executeRaw`UPDATE classrooms SET submission_alerts=${input.action === 'unmute'},management_revision=${revision}
+            WHERE id=${classId}::uuid`;
+        } else if (input.action === 'first' || input.action === 'last') {
+          const rank = input.action === 'first' ? Prisma.sql`min(sort_rank)-1` : Prisma.sql`max(sort_rank)+1`;
+          await tx.$executeRaw`UPDATE classrooms SET management_revision=${revision},
+            sort_rank=(SELECT ${rank} FROM classrooms WHERE teacher_uid=${actor.uid} AND workspace_id=${actor.workspaceId}
+              AND NOT archived) WHERE id=${classId}::uuid`;
+        } else {
+          await tx.$executeRaw`UPDATE classrooms SET archived=${input.action === 'archive'},management_revision=${revision}
+            WHERE id=${classId}::uuid`;
+        }
+        return { id: classId, revision };
+      });
+    });
+  }
+
+  updateCover(actor: ClassroomActor, classId: string, input: ReturnType<typeof classroomCover>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const classroom = await scopedClassroom(tx, actor, classId, true);
+      return classroomCommand(tx, actor, 'update_class_cover', classId, input, async () => {
+        if (classroom.cover_revision !== input.expectedRevision) throw classroomRevisionConflict();
+        const revision = input.expectedRevision + 1;
+        await tx.$executeRaw`UPDATE classrooms SET cover_design=${input.design},cover_tint=${input.tint},
+          cover_revision=${revision},cover_photo=${input.photo}
+          WHERE id=${classId}::uuid`;
+        return { id: classId, revision };
+      });
+    });
+  }
+
+  changeCode(actor: ClassroomActor, classId: string, input: ReturnType<typeof classroomCodeChange>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const classroom = await scopedClassroom(tx, actor, classId, true);
+      return classroomCommand(tx, actor, 'change_class_code', classId, input, async () => {
+        if (classroom.code_revision !== input.expectedRevision ||
+            (input.action === 'enable') === classroom.code_enabled) throw classroomRevisionConflict();
+        const revision = input.expectedRevision + 1;
+        // Reserve the previous number while off. Reopening always generates a different number.
+        const enabled = input.action !== 'disable';
+        const next = enabled ? await freshClassCode(tx) : classroom.join_code;
+        await tx.$executeRaw`UPDATE classrooms SET join_code=${next},code_enabled=${enabled},
+          code_revision=${revision} WHERE id=${classId}::uuid`;
+        return { id: classId, revision };
       });
     });
   }
@@ -57,15 +189,21 @@ export class ClassroomService {
   join(actor: ClassroomActor, input: ReturnType<typeof joinClassroom>) {
     classRole(actor, 'learner');
     return this.db.transaction(async tx => {
-      const [candidate] = await tx.$queryRaw<ClassroomRow[]>`SELECT * FROM classrooms WHERE join_code=${input.code}::uuid`;
+      const [candidate] = await tx.$queryRaw<ClassroomRow[]>`SELECT * FROM classrooms WHERE join_code=${input.code}`;
       const classroom = await lockClassroom(tx, actor, candidate, true);
-      const [prior] = await tx.$queryRaw<{ learner_workspace_id: string; revoked_at: Date | null }[]>`
-        SELECT learner_workspace_id,revoked_at FROM classroom_enrollments WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${actor.uid}`;
+      // A teacher can replace the code while the learner waits for the class lock.
+      if (!classroom.code_enabled || classroom.join_code !== input.code) throw classroomUnavailable();
+      const [prior] = await tx.$queryRaw<{ learner_workspace_id: string; revoked_at: Date | null; status: string }[]>`
+        SELECT learner_workspace_id,revoked_at,status FROM classroom_enrollments
+        WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${actor.uid}`;
       if (prior && (prior.revoked_at || prior.learner_workspace_id !== actor.workspaceId)) throw classroomUnavailable();
       return classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
-        if (!prior) await tx.$executeRaw`INSERT INTO classroom_enrollments(id,classroom_id,learner_uid,learner_workspace_id,learner_name)
-          VALUES (${randomUUID()}::uuid,${classroom.id}::uuid,${actor.uid},${actor.workspaceId},${actor.name})`;
-        return { id: classroom.id };
+        if (!prior) {
+          await tx.$executeRaw`INSERT INTO classroom_enrollments(id,classroom_id,learner_uid,learner_workspace_id,learner_name,learner_photo,status,device)
+            VALUES (${randomUUID()}::uuid,${classroom.id}::uuid,${actor.uid},${actor.workspaceId},${actor.name},${actor.photo},'pending',${input.device})`;
+          return { id: classroom.id, state: 'pending', className: classroom.name };
+        }
+        return { id: classroom.id, state: prior.status === 'active' ? 'joined' : 'pending', className: classroom.name };
       });
     });
   }
@@ -74,25 +212,35 @@ export class ClassroomService {
     return this.db.transaction(async tx => {
       const classroom = await scopedClassroom(tx, actor, classId, false);
       const teacher = actor.role === 'teacher';
+      if (teacher && (classroom.teacher_name !== actor.name || classroom.teacher_photo !== actor.photo)) {
+        await tx.$executeRaw`UPDATE classrooms SET teacher_name=${actor.name}, teacher_photo=${actor.photo}
+          WHERE id=${classId}::uuid AND teacher_uid=${actor.uid} AND workspace_id=${actor.workspaceId}`;
+        classroom.teacher_name = actor.name; classroom.teacher_photo = actor.photo;
+      }
       const [roster] = teacher ? await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::integer AS count FROM classroom_enrollments e
-        WHERE e.classroom_id=${classId}::uuid AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
+        WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
       const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
-        submission_id: string | null; state: string | null; due_date: string | null }[]>`
+        submission_id: string | null; state: string | null; due_date: string | null; topic: string; due_time: string | null; release_at: string | null; mark: string | null }[]>`
         SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
           v.draft_revision AS published_draft,s.id AS submission_id,s.state,
+          CASE WHEN v.version_no IS NULL THEN a.plan->>'topic' ELSE v.details->>'topic' END AS topic,
+          CASE WHEN v.version_no IS NULL THEN a.plan->>'dueTime' ELSE v.details->>'dueTime' END AS due_time,
+          a.plan->>'releaseAt' AS release_at,
+          ${teacher ? Prisma.sql`NULL::text` : learnerWorkMark(actor)} AS mark,
           to_char(CASE WHEN v.version_no IS NULL THEN a.due_date ELSE v.due_date END,'YYYY-MM-DD') AS due_date
         FROM assignments a
         LEFT JOIN submissions s ON s.assignment_id=a.id AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${actor.workspaceId}
         LEFT JOIN assignment_versions v ON v.assignment_id=a.id
           AND v.version_no=${teacher ? Prisma.sql`a.current_version` : Prisma.sql`coalesce(s.assignment_version,a.current_version)`}
         WHERE a.classroom_id=${classId}::uuid AND a.id>${cursor(after)}::uuid
-          ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL`} ORDER BY a.id LIMIT ${pageSize + 1}`;
+          ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL AND ${visibleAssignment(actor)}`} ORDER BY a.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
-        ...(roster && { learnerCount: roster.count }),
+        announcementsAvailable: true, ...(roster && { learnerCount: roster.count }),
         assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
-          version: row.current_version || null, dueDate: row.due_date, ...(teacher ? { draftChanged: row.draft_revision !== row.published_draft }
-            : { submissionId: row.submission_id, state: row.state }) })),
+          version: row.current_version || null, dueDate: row.due_date, topic: row.topic, dueTime: row.due_time,
+          ...(teacher ? { releaseAt: row.release_at, draftChanged: row.draft_revision !== row.published_draft }
+            : { submissionId: row.submission_id, state: row.state, ...(row.mark && { workMark: row.mark }) }) })),
         nextAfter: assignments.length > pageSize ? assignments[pageSize - 1].id : null };
     });
   }
@@ -101,13 +249,40 @@ export class ClassroomService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, false);
-      const rows = await tx.$queryRaw<{ id: string; learner_name: string; joined_at: Date }[]>`
-        SELECT e.id,e.learner_name,e.joined_at FROM classroom_enrollments e
-        WHERE e.classroom_id=${classId}::uuid AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+      const rows = await tx.$queryRaw<{ id: string; learner_name: string; learner_photo: string; device: string; joined_at: Date }[]>`
+        SELECT e.id,e.learner_name,e.learner_photo,e.device,e.joined_at FROM classroom_enrollments e
+        WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
           AND e.id>${cursor(after)}::uuid ORDER BY e.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classId, items: rows.slice(0, pageSize).map(row => ({
-        enrollmentId: row.id, name: row.learner_name, joinedAt: row.joined_at.toISOString() })),
+        enrollmentId: row.id, name: row.learner_name, photo: row.learner_photo, device: row.device, joinedAt: row.joined_at.toISOString() })),
       nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
+    });
+  }
+
+  joinRequests(actor: ClassroomActor, classId: string, after: string | null) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await scopedClassroom(tx, actor, classId, false);
+      const rows = await tx.$queryRaw<{ id: string; learner_name: string; learner_photo: string; device: string; joined_at: Date }[]>`
+        SELECT e.id,e.learner_name,e.learner_photo,e.device,e.joined_at FROM classroom_enrollments e
+        WHERE e.classroom_id=${classId}::uuid AND e.status='pending' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+          AND e.id>${cursor(after)}::uuid ORDER BY e.id LIMIT ${pageSize + 1}`;
+      return { ...classEnvelope(actor), classId, items: rows.slice(0, pageSize).map(row => ({
+        enrollmentId: row.id, name: row.learner_name, photo: row.learner_photo, device: row.device, requestedAt: row.joined_at.toISOString() })),
+      nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
+    });
+  }
+
+  approveJoinRequests(actor: ClassroomActor, classId: string, input: { commandId: string }) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await scopedClassroom(tx, actor, classId, true);
+      return classroomCommand(tx, actor, 'approve_join_requests', classId, input, async () => {
+        const approved = await tx.$queryRaw<{ id: string }[]>`UPDATE classroom_enrollments
+          SET status='active',joined_at=clock_timestamp()
+          WHERE classroom_id=${classId}::uuid AND status='pending' AND revoked_at IS NULL RETURNING id`;
+        return { id: classId, state: 'joined', approved: approved.length };
+      });
     });
   }
 
@@ -135,9 +310,10 @@ export class ClassroomService {
       const version = started?.assignment_version ?? assignment.current_version;
       const published = version ? await versionWithCurriculum(tx, id, version) : null;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
+        ...await currentWorkMark(tx, actor, id),
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
           maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
-          dueDate: assignment.due_date, rubric: assignment.rubric,
+          dueDate: assignment.due_date, rubric: assignment.rubric, materials: assignment.materials, plan: assignment.plan,
           ...(assignment.checks.length > 0 && { checks: assignment.checks }),
           curriculum: await assignedCurriculum(tx, assignment.curriculum_link) } }) };
     });
@@ -159,6 +335,13 @@ export class ClassroomService {
         if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
         const curriculum = input.curriculum === undefined ? assignment.curriculum_link : input.curriculum;
         const dueDate = input.dueDate === undefined ? assignment.due_date : input.dueDate;
+        const plan = input.plan ?? { ...assignment.plan, dueTime: dueDate ? assignment.plan.dueTime : null };
+        if (assignment.current_version && (plan.releaseAt !== assignment.plan.releaseAt ||
+            plan.recipients.join(',') !== assignment.plan.recipients.join(','))) {
+          throw classroomConflict('distribution_locked', 'The audience and release date are fixed after publication.');
+        }
+        if (!assignment.current_version) await checkDistribution(tx, assignment.classroom_id, plan, dueDate);
+        if (plan.dueTime && !dueDate) throw classroomConflict('due_date_required', 'Choose a date before adding a time.');
         if (!sameCurriculumReference(curriculum, assignment.curriculum_link)) await requireCurriculum(tx, curriculum, true);
         const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
           UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
@@ -166,6 +349,7 @@ export class ClassroomService {
             curriculum_link=${curriculum ? JSON.stringify(curriculum) : null}::jsonb,
             due_date=${dueDate}::date,rubric=${JSON.stringify(input.rubric ?? assignment.rubric)}::jsonb,
             checks=${JSON.stringify(input.checks ?? assignment.checks)}::jsonb,
+            materials=${JSON.stringify(input.materials ?? assignment.materials)}::jsonb,plan=${JSON.stringify(plan)}::jsonb,
             draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
         return { id, revision: saved.draft_revision };
       });
@@ -192,12 +376,28 @@ export class ClassroomService {
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
         await requireCurriculum(tx, assignment.curriculum_link, false);
+        const { topic, dueTime, releaseAt } = assignment.plan;
+        if (!assignment.current_version) {
+          await checkDistribution(tx, assignment.classroom_id, assignment.plan, assignment.due_date);
+          if (releaseAt && Date.parse(releaseAt) <= Date.now()) {
+            throw classroomConflict('release_time_passed', 'Choose a future time or clear the schedule to publish now.');
+          }
+        }
+        if (releaseAt && dueTime && assignment.due_date && Date.parse(releaseAt) > Date.now()) {
+          const parts = new Intl.DateTimeFormat('en-GB', { timeZone: dueTime.slice(6),
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+            .formatToParts(new Date(releaseAt));
+          const date = Object.fromEntries(parts.map(item => [item.type, item.value]));
+          if (assignment.due_date + 'T' + dueTime.slice(0, 5) <= date.year + '-' + date.month + '-' + date.day + 'T' + date.hour + ':' + date.minute)
+            throw classroomConflict('deadline_before_release', 'Choose a deadline after the release time.');
+        }
         const version = assignment.current_version + 1;
         await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions,
-          curriculum_link,due_date,rubric,checks)
+          curriculum_link,due_date,rubric,checks,materials,details)
           VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points},
             ${JSON.stringify(assignment.practice_questions)}::jsonb,${assignment.curriculum_link ? JSON.stringify(assignment.curriculum_link) : null}::jsonb,
-            ${assignment.due_date}::date,${JSON.stringify(assignment.rubric)}::jsonb,${JSON.stringify(assignment.checks)}::jsonb)`;
+            ${assignment.due_date}::date,${JSON.stringify(assignment.rubric)}::jsonb,${JSON.stringify(assignment.checks)}::jsonb,${JSON.stringify(assignment.materials)}::jsonb,
+            ${JSON.stringify({ topic, dueTime })}::jsonb)`;
         await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
         return { id, assignmentVersion: version };
       });

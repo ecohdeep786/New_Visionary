@@ -1,0 +1,168 @@
+/* Visionary lesson artwork: original, contextual vector scenes. Color stays
+ * inside the lesson canvas; action blue remains reserved for product actions. */
+.v-learning-artwork {
+  --art-accent: #6253a6;
+  --art-canvas: color-mix(in srgb, var(--art-accent) 7%, var(--v-surface));
+  --art-paper-color: color-mix(in srgb, var(--art-accent) 3%, var(--v-surface));
+  --art-ink-color: color-mix(in srgb, var(--art-accent) 14%, var(--v-text));
+  --art-depth-color: color-mix(in srgb, var(--art-accent) 9%, var(--v-surface));
+  --art-line-color: color-mix(in srgb, var(--art-accent) 31%, transparent);
+  --art-soft-color: color-mix(in srgb, var(--art-accent) 13%, var(--v-surface));
+  --art-on-accent-color: #fff;
+  --art-highlight-color: color-mix(in srgb, #fff 68%, transparent);
+  --art-shadow-color: color-mix(in srgb, var(--v-text) 12%, transparent);
+  --field-warm: #8a602b;
+  --field-cool: #25766d;
+  color: var(--art-ink-color);
+  background: var(--art-canvas);
+}
+.v-learning-artwork[data-color="teal"] {--art-accent: #25766d}
+.v-learning-artwork[data-color="ochre"] {--art-accent: #8a602b}
+.v-learning-artwork[data-color="neutral"] {--art-accent: #66636e}
+.visionary-workspace[data-dark="true"] .v-learning-artwork {
+  --art-accent: #a99cdd;
+  --art-canvas: color-mix(in srgb, var(--art-accent) 9%, var(--v-surface));
+  --art-paper-color: color-mix(in srgb, var(--art-accent) 6%, var(--v-surface));
+  --art-depth-color: color-mix(in srgb, var(--art-accent) 12%, var(--v-surface));
+  --art-on-accent-color: #241d39;
+  --art-highlight-color: color-mix(in srgb, #fff 32%, transparent);
+  --art-shadow-color: color-mix(in srgb, #000 32%, transparent);
+  --field-warm: #d5aa6b;
+  --field-cool: #78c5b9;
+}
+.visionary-workspace[data-dark="true"] .v-learning-artwork[data-color="teal"] {
+  --art-accent: #78c5b9;
+  --art-on-accent-color: #102b27;
+}
+.visionary-workspace[data-dark="true"] .v-learning-artwork[data-color="ochre"] {
+  --art-accent: #d5aa6b;
+  --art-on-accent-color: #31220f;
+}
+.visionary-workspace[data-dark="true"] .v-learning-artwork[data-color="neutral"] {
+  --art-accent: #b8b3c0;
+  --art-on-accent-color: #26232a;
+}
+.v-home-lesson-art.v-learning-artwork {padding: 0; background: var(--art-canvas)}
+.v-learning-artwork > .v-learning-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-family: inherit;
+}
+.v-art-canvas {fill: var(--art-canvas)}
+.v-art-paper {fill: var(--art-paper-color)}
+.v-art-depth {fill: var(--art-depth-color)}
+.v-art-accent {fill: var(--art-accent)}
+.v-art-ink {fill: var(--art-ink-color)}
+.v-art-on-accent {fill: var(--art-on-accent-color)}
+.v-art-edge {fill: none; stroke: var(--art-line-color); stroke-width: 1.25}
+.v-art-highlight {fill: var(--art-highlight-color)}
+.v-art-paper-highlight,
+.v-art-accent-highlight {
+  fill: none;
+  stroke: var(--art-highlight-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.v-art-accent-highlight {opacity: .55}
+.v-art-branches {fill: none; stroke: var(--art-accent); stroke-width: 3.25; stroke-linecap: round; opacity: .76}
+.v-art-number-root {filter: drop-shadow(0 7px 10px var(--art-shadow-color))}
+.v-art-number-root text {font-size: 34px; font-weight: 560; letter-spacing: -.04em}
+.v-art-number-node {filter: drop-shadow(0 5px 7px var(--art-shadow-color))}
+.v-art-number-node text {font-size: 26px; font-weight: 560}
+.v-art-paper-group {filter: drop-shadow(0 7px 10px var(--art-shadow-color))}
+.v-art-geometry-fill {fill: var(--art-soft-color)}
+.v-art-geometry {fill: none; stroke: var(--art-accent); stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round}
+.v-art-angle {fill: none; stroke: var(--art-accent); stroke-width: 2.5; stroke-linecap: round}
+.v-art-points {fill: var(--art-accent)}
+.v-art-labels {fill: var(--art-ink-color); font-size: 21px; font-weight: 500; font-style: italic}
+.v-art-bonds {fill: none; stroke: var(--art-accent); stroke-width: 14; stroke-linecap: round; opacity: .78}
+.v-art-molecule {filter: drop-shadow(0 7px 10px var(--art-shadow-color))}
+.v-art-molecule-label {font-size: 38px; font-weight: 560}
+.v-art-hydrogen {font-size: 25px; font-weight: 560}
+.v-art-terrain-back {fill: var(--art-soft-color)}
+.v-art-terrain-front {fill: var(--art-depth-color)}
+.v-art-contour {fill: none; stroke: var(--art-accent); stroke-width: 1.75; stroke-linecap: round; opacity: .64}
+.v-art-route {fill: none; stroke: var(--art-accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 7}
+.v-art-map-points {fill: var(--art-accent); stroke: var(--art-paper-color); stroke-width: 3}
+.v-art-map-centers {fill: var(--art-on-accent-color)}
+.v-art-journey-points {fill: var(--art-accent); stroke: var(--art-canvas); stroke-width: 4}
+.v-art-book {filter: drop-shadow(0 7px 10px var(--art-shadow-color))}
+.v-art-book-lines {fill: none; stroke: var(--art-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .72}
+@media (prefers-contrast: more) {
+  .v-learning-artwork[data-color] {
+    --art-line-color: color-mix(in srgb, var(--art-accent) 68%, var(--v-text));
+    --art-depth-color: var(--art-canvas);
+    --art-soft-color: color-mix(in srgb, var(--art-accent) 24%, var(--v-surface));
+    --art-shadow-color: transparent;
+  }
+  .v-learning-artwork .v-art-edge {stroke-width: 1.75}
+  .v-learning-artwork .v-art-branches,
+  .v-learning-artwork .v-art-bonds,
+  .v-learning-artwork .v-art-contour,
+  .v-learning-artwork .v-art-book-lines {opacity: 1}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-learning-artwork,
+  .v-learning-artwork * {animation: none !important; transition: none !important}
+}
+@media (forced-colors: active) {
+  .v-learning-artwork[data-color] {
+    --art-accent: CanvasText !important;
+    --art-canvas: Canvas !important;
+    --art-paper-color: Canvas !important;
+    --art-ink-color: CanvasText !important;
+    --art-depth-color: Canvas !important;
+    --art-line-color: CanvasText !important;
+    --art-soft-color: Canvas !important;
+    --art-on-accent-color: Canvas !important;
+    --art-highlight-color: transparent !important;
+    --art-shadow-color: transparent !important;
+    --field-warm: CanvasText !important;
+    --field-cool: CanvasText !important;
+    border: 1px solid CanvasText;
+  }
+  .v-art-number-root,
+  .v-art-number-node,
+  .v-art-paper-group,
+  .v-art-molecule,
+  .v-art-book {filter: none}
+  .v-art-geometry-fill {fill: Canvas; stroke: CanvasText; stroke-width: 1}
+  .v-art-terrain-back,
+  .v-art-terrain-front {fill: Canvas; stroke: CanvasText; stroke-width: 1}
+  .v-art-branches,
+  .v-art-bonds,
+  .v-art-contour,
+  .v-art-book-lines {opacity: 1}
+}
+@media print {
+  .v-learning-artwork[data-color] {
+    --art-accent: #554794 !important;
+    --art-canvas: color-mix(in srgb, var(--art-accent) 5%, #fff) !important;
+    --art-paper-color: #fff !important;
+    --art-ink-color: #1d1d1f !important;
+    --art-depth-color: #ececf1 !important;
+    --art-line-color: color-mix(in srgb, var(--art-accent) 48%, #1d1d1f) !important;
+    --art-soft-color: color-mix(in srgb, var(--art-accent) 12%, #fff) !important;
+    --art-on-accent-color: #fff !important;
+    --art-highlight-color: transparent !important;
+    --art-shadow-color: transparent !important;
+    --field-warm: #76501f !important;
+    --field-cool: #1f665f !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .v-learning-artwork[data-color="teal"] {--art-accent: #1f665f !important}
+  .v-learning-artwork[data-color="ochre"] {--art-accent: #76501f !important}
+  .v-learning-artwork[data-color="neutral"] {--art-accent: #55515c !important}
+  .v-art-number-root,
+  .v-art-number-node,
+  .v-art-paper-group,
+  .v-art-molecule,
+  .v-art-book {filter: none}
+}

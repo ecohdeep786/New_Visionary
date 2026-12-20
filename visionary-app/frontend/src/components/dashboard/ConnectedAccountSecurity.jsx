@@ -61,7 +61,7 @@ export default function ConnectedAccountSecurity({ embedded = false }) {
       <ul className={embedded ? 'settings-session-list' : 'mt-3 divide-y'}>
         {query.data.items.map(item => <li className={embedded ? 'settings-session-row' : 'py-3'} key={item.id}>
           <p className="settings-session-name">{item.current ? t('This browser') : t('Another browser')} · {status(item.status)}</p>
-          {item.lastSeenAt && <p className="mt-1 text-sm v-muted">{t('Last active')} <time dateTime={item.lastSeenAt}>{new Date(item.lastSeenAt).toLocaleString(locale === 'en' ? undefined : locale)}</time></p>}
+          {item.lastSeenAt && <p className="mt-1 text-sm v-muted">{t('Last active')} <time dateTime={item.lastSeenAt}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.lastSeenAt))}</time></p>}
         </li>)}
       </ul>
     </>}

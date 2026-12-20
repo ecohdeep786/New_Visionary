@@ -21,7 +21,7 @@ import { organizationInboxAccess, organizationNoticeKey, organizationNoticeSelec
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { invitationCursor, organizationInvitations, organizationInvitationsKey } from './services/organizationInvitations';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
-import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
+import { accountUpdatesClient, inboxKey, inboxSelection, noticeSummaryKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
@@ -219,20 +219,14 @@ async function learningPage(url, account, workspace, read, preference) {
         inbox.then(({ unread, through }) => ({ version: 1, uid, workspaceId, unread, through })));
     } else addQuery(organizationNoticeSummaryKey(uid, workspaceId), client.summary());
   }
-  if (account.account_features?.notifications || account.account_features?.support_cases) {
+  if (account.account_features?.notifications && !organizationNotifications) {
     const client = accountUpdatesClient(uid, currentAccount, read);
-    if (account.account_features.notifications && !organizationNotifications) {
-      const selection = inboxSelection(searchParams);
-      if (pathname === '/dashboard/notifications') {
-        const inbox = client.inbox(selection);
-        addQuery(inboxKey(uid, selection), inbox);
-        addQuery(noticeSummaryKey(uid), inbox.then(({ unread, through }) => ({ version: 1, uid, unread, through })));
-      } else addQuery(noticeSummaryKey(uid), client.summary());
-    }
-    if (account.account_features.support_cases && pathname === '/dashboard/support' && searchParams.get('topics') !== '1') {
-      const selection = casesSelection(searchParams);
-      addQuery(supportKey(uid, workspaceId, selection), loadSupportPage(client, workspaceId, selection));
-    }
+    const selection = inboxSelection(searchParams);
+    if (pathname === '/dashboard/notifications') {
+      const inbox = client.inbox(selection);
+      addQuery(inboxKey(uid, selection), inbox);
+      addQuery(noticeSummaryKey(uid), inbox.then(({ unread, through }) => ({ version: 1, uid, unread, through })));
+    } else addQuery(noticeSummaryKey(uid), client.summary());
   }
   const teachingGrowth = pathname === '/dashboard/growth' && account.identity === 'teacher' && workspace.isPersonal && workspace.role === 'OWNER';
   if (teachingGrowth || account.identity === 'professional' && ['/dashboard/career', '/dashboard/growth'].includes(pathname)) {

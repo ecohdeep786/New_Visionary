@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
-import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
 import { lessonAccessLost, useLearningIntelligence, useLearningResume } from '@/hooks/useLearningResume';
 import { useLessonTutor } from '@/hooks/useLessonTutor';
 import { useAuth } from '@/lib/AuthContext';
@@ -11,7 +11,7 @@ import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { dateLocale } from '@/lib/datetime';
-import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
+import { conceptLabel, lessonStepLabel, phaseDescription, phaseKey } from '@/lib/learningSessionPresentation';
 import { sample } from '@/lib/authoredExamples';
 import { measureLessonPosition, restoreLessonPosition, sameReadingAnchor } from '@/lib/lessonReadingPosition';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
@@ -23,6 +23,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 import RequestReference from '@/components/ui/RequestReference';
+import './personal-curriculum.css';
 
 const lessonViews = [
   { id: 'explain', description: 'Explore the curriculum while live lesson content is being prepared.', to: '/dashboard/learn', action: 'Browse curriculum' },
@@ -87,7 +88,7 @@ function PracticeHints({ guidance, disabled, runtime, notice, onReveal, sourceLo
   const canReveal = steps.length > 0 || runtime === 'ready';
   if (!steps.length && !more) return null;
   return <section data-lesson-anchor="lesson-hints" aria-labelledby="practice-hint-title" className="rounded-2xl border border-[var(--v-border)] p-4">
-    <h4 id="practice-hint-title" className="font-medium">{t('Guided hints')}</h4>
+    <h3 id="practice-hint-title" className="font-medium">{t('Guided hints')}</h3>
     {steps.length > 0 && <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm" lang={sourceLocale} aria-live="polite">
       {steps.map(step => <li key={step} className="break-words">{step}</li>)}
     </ol>}
@@ -108,7 +109,7 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, r
   const summary = evidence?.length > 0 && <p className="v-muted text-sm">
     {t('{correct} of {answered} answers correct', { correct: evidence.filter(row => row.passed).length, answered: evidence.length })}
   </p>;
-  if (!question) return <div className="mt-3 space-y-2">
+  if (!question) return <div className="v-practice-question">
     <p role="status">{t(sourceLocale ? 'Practice complete.' : 'Example practice complete.')}</p>{summary}
     {review?.due ? <ProductAction variant="primary" disabled={disabled} onClick={() => onAction({ kind: 'review', round })}>
       {t('Start review')}
@@ -118,12 +119,12 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, r
   </div>;
   const checked = typeof passed === 'boolean';
   const prompt = sourceLocale ? question.prompt : question.prompt[locale] ?? question.prompt.en;
-  return <div className="mt-3 space-y-3">
+  return <div className="v-practice-question">
     <p className="v-muted text-sm">{t('Question {number} of {total}', { number: round + 1, total })}</p>
     {summary}
     <fieldset data-lesson-anchor="lesson-question" className="min-w-0" disabled={disabled || checked}>
       <legend className="break-words font-medium" lang={sourceLocale}>{prompt}</legend>
-      {question.options.map((option, index) => <label key={option} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+      {question.options.map((option, index) => <label key={option} className="v-study-choice">
         <input type="radio" name="lesson-practice-choice" checked={selection === index} onChange={() => onSelect(index)} />
         <span className="min-w-0 break-words" lang={sourceLocale}>{option}</span>
       </label>)}
@@ -131,12 +132,14 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, r
     {sourceLocale && (!checked || guidance?.steps.length > 0) && <PracticeHints guidance={guidance} sourceLocale={sourceLocale}
       disabled={disabled} runtime={runtime} notice={notice} t={t} onReveal={() => onAction({ kind: 'hint', round })} />}
     {checked ? <>
-      <p role="status">{t(passed ? 'Correct. Your answer is saved.' : 'That answer was incorrect. Your answer is saved.')}</p>
-      <p className="v-muted break-words" lang={sourceLocale}>{sourceLocale ? explanation : explanation[locale] ?? explanation.en}</p>
+      <div className="v-practice-answer">
+        <p className="font-medium" role="status">{t(passed ? 'Correct. Your answer is saved.' : 'That answer was incorrect. Your answer is saved.')}</p>
+        <p className="v-muted break-words" lang={sourceLocale}>{sourceLocale ? explanation : explanation[locale] ?? explanation.en}</p>
+      </div>
       <ProductAction variant="primary" disabled={disabled} onClick={() => onAction({ kind: 'next', round })}>
         {t(round + 1 === total ? 'Finish practice' : 'Next question')}
       </ProductAction>
-    </> : <div className="flex flex-wrap gap-2">
+    </> : <div className="v-practice-check">
       <ProductAction variant="primary" disabled={disabled || selection === null}
         onClick={() => onAction({ kind: 'submit', round, selection })}>{t('Check practice answer')}</ProductAction>
       {selection !== null && <ProductAction variant="quiet" disabled={disabled} onClick={() => onSelect(null)}>{t('Clear selection')}</ProductAction>}
@@ -144,26 +147,35 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, r
   </div>;
 }
 
+function splitLessonTitle(title) {
+  if (!title || title.length < 64) return [title];
+  const colon = title.indexOf(': ');
+  if (colon < 8 || title.length - colon < 36) return [title];
+  return [title.slice(0, colon + 1), title.slice(colon + 2)];
+}
+
 function PublishedStudySource({ lesson, locale, t }) {
   const { source, concepts, study } = lesson;
   const verifiedOn = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(source.verifiedOn + 'T00:00:00Z'));
-  return <div className="mt-3 space-y-4">
-    {study && <div className="space-y-3 leading-relaxed" lang={lesson.locale}>
+  return <div className="v-study-source">
+    {study && <div className="v-reading space-y-3" lang={lesson.locale}>
       {study.explanation.map((paragraph, index) => <p key={index} className="break-words"
         data-lesson-anchor={index < 64 ? 'source-paragraph-' + index : undefined}>{paragraph}</p>)}
     </div>}
-    <div data-lesson-anchor="source-reference">
-      <p className="font-medium">{t('Published source')}</p>
-      <p className="v-muted mt-1 break-words" lang={lesson.locale}>{source.provider} · {source.version}</p>
-      {study && <p className="v-muted break-words" lang={lesson.locale}>{study.sourceSection}</p>}
-      <p className="v-muted">{t('Source verified on {date}', { date: verifiedOn })}</p>
-      <ProductAction className="mt-3" variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer">
-        {t('Read official source')}<span className="sr-only"> {t('Opens in a new tab')}</span><ArrowRight size={16} aria-hidden="true" />
+    <div className="v-lesson-citation" data-lesson-anchor="source-reference">
+      <div className="v-lesson-provider">
+        <h3 className="v-study-source-title">{t('Published source')}</h3>
+        <p className="v-study-source-name" lang={lesson.locale}>{source.provider} · {source.version}</p>
+        {study && <p className="v-study-source-section" lang={lesson.locale}>{study.sourceSection}</p>}
+        <p className="v-study-source-meta">{t('Source verified on {date}', { date: verifiedOn })}</p>
+      </div>
+      <ProductAction variant={study ? 'secondary' : 'primary'} href={source.officialUrl} target="_blank" rel="noopener noreferrer">
+        {t('Read official source')}<span className="sr-only"> {t('Opens in a new tab')}</span><ArrowUpRight size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
       </ProductAction>
     </div>
-    {concepts.length > 0 && <div data-lesson-anchor="source-concepts">
-      <h4 className="font-medium">{t('Published concepts')}</h4>
+    {concepts.length > 0 && <div className="v-study-concepts" data-lesson-anchor="source-concepts">
+      <h3 className="v-study-source-title">{t('Published concepts')}</h3>
       <ul className="mt-2 list-disc space-y-1 pl-5" lang={lesson.locale}>
         {concepts.map((title, index) => <li className="break-words" key={index}>{title}</li>)}
       </ul>
@@ -179,15 +191,16 @@ export default function ConnectedLessonResume({ locale, sessionId, openPractice 
     scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
 }
 
-function EarlierLessonAnswers({ earlier, locale, question, selection }) {
+function EarlierLessonAnswers({ earlier, locale, question, selection, headingLevel = 3 }) {
   const attempts = earlier.earlierAttempts ?? [];
   const lastChoice = question && selection !== undefined && !attempts.some(attempt =>
     attempt.question.id === question.checkId && attempt.question.prompt === question.prompt && attempt.selection === selection);
   if (!attempts.length && !lastChoice) return null;
+  const Heading = `h${headingLevel}`;
   const t = (key) => deviceTransferCopy(locale, key);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   return <section className="mt-5" aria-labelledby="earlier-lesson-answers">
-    <h3 id="earlier-lesson-answers" className="font-medium">{t('Earlier answers')}</h3>
+    <Heading id="earlier-lesson-answers" className="font-medium">{t('Earlier answers')}</Heading>
     <p className="mt-1 v-muted">{t('These choices are saved as private history.')}</p>
     <ul className="mt-2 divide-y">
       {attempts.map((attempt, index) => <li key={index} className="py-3 break-words" lang={attempt.locale ?? earlier.locale}>
@@ -213,14 +226,14 @@ function CompletedDeviceLesson({ data, locale, fresh }) {
   const { imported, classroom, question, resume } = data;
   const t = (key) => deviceTransferCopy(locale, key);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  return <ProductPanel aria-labelledby="completed-lesson-title">
-    <p className="text-sm v-muted">{t('Earlier completed lesson')}</p>
-    <h2 id="completed-lesson-title" className="mt-1 break-words text-2xl font-medium" lang={imported.locale}>{imported.title}</h2>
+  return <ProductPanel className="v-study-workspace v-study-completed" aria-labelledby="completed-lesson-title">
+    <p className="v-study-eyebrow">{t('Earlier completed lesson')}</p>
+    <h1 id="completed-lesson-title" className="v-study-title" lang={imported.locale}>{imported.title}</h1>
     <time className="mt-2 block v-muted" dateTime={imported.savedAt}>{date.format(new Date(imported.savedAt))}</time>
-    {imported.source && <p className="mt-2 break-words v-muted">{t('Earlier source')} · {imported.source.provider}</p>}
-    {imported.explanation && <p className="mt-4 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>}
-    <EarlierLessonAnswers earlier={imported} locale={locale} question={question} selection={resume?.answerDraft?.selection} />
-    <div className="mt-4 flex flex-wrap gap-2">
+    {imported.source && <p className="v-study-trail">{t('Earlier source')} · {imported.source.provider}</p>}
+    {imported.explanation && <p className="v-reading mt-4 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>}
+    <EarlierLessonAnswers earlier={imported} locale={locale} question={question} selection={resume?.answerDraft?.selection} headingLevel={2} />
+    <div className="v-study-links">
       <ProductAction to="/dashboard/learn?view=history">{t('Saved learning')}</ProductAction>
       {imported.originalSessionId && <ProductAction to={`/dashboard/learn?session=${imported.originalSessionId}`}>
         {t('Open linked lesson')}
@@ -261,6 +274,17 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const recordReading = useRef(null);
   const repositioning = useRef(false);
   const resultHeading = useRef(null);
+  const resultScrollTop = useRef(null);
+  const focusResult = useCallback(() => {
+    const heading = resultHeading.current;
+    const main = heading?.closest('main');
+    if (!main) return;
+    // Announcing the result can bring it into view. That movement is not a
+    // reading edit and must not supersede a second device's answer revision.
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    resultScrollTop.current = main.scrollTop;
+  }, []);
   const doubtHeading = useRef(null);
   const wasPaused = useRef(false);
   const autoTutor = useRef(false);
@@ -269,13 +293,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const conflict = useRef(null);
 
   useEffect(() => () => write.current?.abort(), []);
-  useEffect(() => { if (assessmentState === 'confirmed') resultHeading.current?.focus(); }, [assessmentState]);
+  useEffect(() => { if (assessmentState === 'confirmed') focusResult(); }, [assessmentState, focusResult]);
   useEffect(() => {
     if (saveState === 'saved' && focusPractice.current) {
       focusPractice.current = false;
-      resultHeading.current?.focus();
+      focusResult();
     }
-  }, [saveState]);
+  }, [saveState, focusResult]);
   const data = read.data;
   const closed = data?.session.status === 'cancelled' || data?.session.status === 'completed';
   const availability = useLearningIntelligence(scope.accountId, Boolean(data?.publishedLesson && !closed));
@@ -362,8 +386,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     const onScroll = () => {
       if (repositioning.current) return;
       clearTimeout(timer);
+      if (resultScrollTop.current === main.scrollTop) {
+        lastReading.current = measureLessonPosition(region, stage);
+        return;
+      }
+      resultScrollTop.current = null;
       timer = window.setTimeout(() => {
-        if (repositioning.current) return;
+        if (repositioning.current || resultScrollTop.current === main.scrollTop) return;
         const position = measureLessonPosition(region, stage);
         lastReading.current = position;
         recordReading.current?.(position);
@@ -394,29 +423,37 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     };
   }, [displayedStep, doubtOpen, closed, restoring, state]);
 
-  const retry = <ProductAction disabled={offline} busy={read.isFetching && !read.isPaused} onClick={refresh}>{t('Try again')}</ProductAction>;
+  const retry = <ProductAction variant="primary" disabled={offline} busy={read.isFetching && !read.isPaused} onClick={refresh}>{t('Try again')}</ProductAction>;
   const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
-  const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{t(topicRoute ? 'Back to topic' : 'Back to Learn')}</ProductAction>;
+  const backLabel = t(topicRoute ? 'Back to topic' : 'Back to Learn');
+  const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{backLabel}</ProductAction>;
+  const backQuiet = <ProductAction variant="quiet" className="v-study-back" to={topicRoute || '/dashboard/learn'}>
+    <ArrowLeft size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{backLabel}
+  </ProductAction>;
 
-  if (read.error?.code === 'curriculum_source_changed' || saveState === 'edition' || tutor.status === 'edition') return <ProductPanel aria-labelledby="resume-edition-title">
-    <ProductState icon={BookOpen} titleId="resume-edition-title" title={t('This lesson uses an earlier edition')}
+  if (read.error?.code === 'curriculum_source_changed' || saveState === 'edition' || tutor.status === 'edition') return <ProductPanel
+      className="v-study-workspace v-study-state-panel" aria-labelledby="resume-edition-title">
+    <ProductState icon={BookOpen} headingLevel={1} titleId="resume-edition-title" title={t('This lesson uses an earlier edition')}
       description={t('Your saved position is retained. Open the current published topic to continue.')} live="alert" actions={back} />
   </ProductPanel>;
 
-  if (lessonAccessLost(read.error) || saveState === 'unavailable' || tutor.status === 'unavailable') return <ProductPanel aria-labelledby="resume-missing-title">
-    <ProductState icon={BookOpen} titleId="resume-missing-title" title={t('This learning session is unavailable')}
-      description={t('Open Learn to start another lesson or browse your curriculum.')} actions={back} />
+  if (lessonAccessLost(read.error) || saveState === 'unavailable' || tutor.status === 'unavailable') return <ProductPanel
+      className="v-study-workspace v-study-state-panel" aria-labelledby="resume-missing-title">
+    <ProductState icon={BookOpen} headingLevel={1} titleId="resume-missing-title" title={t('Can’t open this lesson')}
+      description={t('Choose another lesson in Learn.')} actions={back} />
   </ProductPanel>;
 
-  if (state === 'pending') return <ProductPanel role="status" aria-busy="true">
+  if (state === 'pending') return <ProductPanel className="v-study-workspace v-study-state-panel" role="status" aria-busy="true"
+      aria-labelledby="resume-loading-title">
+    <h1 id="resume-loading-title" className="v-study-state-title">{t('Lesson')}</h1>
     <p className="v-muted">{t('Checking your saved position…')}</p>
   </ProductPanel>;
 
-  if (!data) return <ProductPanel aria-labelledby="resume-error-title">
-    <ProductState icon={state === 'paused-empty' ? CloudOff : RotateCcw} titleId="resume-error-title"
-      title={t('Learning state could not be checked.')} live={state === 'paused-empty' ? 'status' : 'alert'}
-      description={t(state === 'paused-empty' ? 'Reconnect to check your saved learning.' : 'Saved learning could not be loaded. Check your connection and retry.')}
-      actions={<>{retry}{back}</>}>
+  if (!data) return <ProductPanel className="v-study-workspace v-study-state-panel" aria-labelledby="resume-error-title">
+    <ProductState icon={state === 'paused-empty' ? CloudOff : RotateCcw} headingLevel={1} titleId="resume-error-title"
+      title={t(state === 'paused-empty' ? 'You’re offline' : 'Lesson didn’t load')} live={state === 'paused-empty' ? 'status' : 'alert'}
+      description={t(state === 'paused-empty' ? 'Reconnect to open your saved study.' : 'Check your connection and try again.')}
+      actions={<>{retry}{backQuiet}</>}>
       <RequestReference id={read.error?.requestId} locale={locale} />
     </ProductState>
   </ProductPanel>;
@@ -433,7 +470,18 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const editsLocked = restoring || saving || assessmentPending || tutor.saving || positionConflict || !closed && saveState === 'retry';
   const savedAnswer = activePosition?.answerDraft?.selection ?? null;
   const answer = editedChoice ? choice.selection : savedAnswer;
-  const view = lessonViews.find(item => item.id === displayedStep);
+  // A source-only topic has a reading and workspace links, but no assessment.
+  // Always retain a saved or selected step, including during a revision change.
+  const views = lessonViews.filter(item => {
+    if (item.id === displayedStep || item.id === data.effectiveStep) return true;
+    if (item.id === 'check') return Boolean(question || published?.study || example || lastAssessment);
+    if (item.id === 'review') return Boolean(!published || published.study || lastAssessment);
+    return true;
+  });
+  const stepNumber = views.findIndex(item => item.id === displayedStep) + 1;
+  const view = views[stepNumber - 1];
+  const stepLabel = t('Step {number} of {total}', { number: stepNumber, total: views.length });
+  const stepsLocked = stale || editsLocked || tutor.dirty || tutor.locked;
   const questionVisible = question && (view.id === 'check' || imported && view.id === 'practice');
   const practiceStep = view.id === 'practice' ? practice : undefined;
   const checkStatus = session.phase === 'explain' ? 'Preparing your check…' : phaseDescription(session.phase, session.status);
@@ -655,60 +703,77 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const unconfirmedText = t('The save could not be confirmed. You can retry without creating another save.');
   const saveText = saving ? savingText : saveState === 'retry' ? unconfirmedText
     : dirty ? savingText : activePosition && view.id === activePosition.step ? savedText : '';
+  const sessionTitle = published?.title ?? earlier?.title ?? example?.title ?? conceptLabel(session.concept);
+  const [titleMain, titleDeck] = splitLessonTitle(sessionTitle);
 
-  return <ProductPanel ref={panel} aria-labelledby="resume-session-title">
+  return <ProductPanel ref={panel} variant="plain" className="v-study-workspace v-study-lesson" aria-labelledby="resume-session-title">
     {(!closed || replacedChoice) && <SaveLessonEdits dirty={Boolean(replacedChoice) || !doubtOpen && dirty || tutor.dirty}
       state={positionConflict ? 'conflict' : tutor.saving || tutor.dirty ? tutor.status : saveState}
       ready={!closed && !restoring && !stale && !assessmentPending && !tutor.overLimit}
       save={() => tutor.dirty ? tutor.save() : savePosition()} />}
-    <div data-lesson-anchor="lesson-heading" className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
-        {earlier && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, imported ? 'Imported lesson draft' : 'Restored lesson draft')}</p>}
-        {published && <p className="v-muted mb-1 break-words text-sm" lang={published.locale}>{published.trail.join(' › ')}</p>}
-        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={published?.locale ?? earlier?.locale}>
-          {published?.title ?? earlier?.title ?? example?.title ?? conceptLabel(session.concept)}
-        </h2>
-        {!(published?.study && practice?.question === null) && <p className="v-muted mt-2" role="status">{imported && !closed
-          ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
-          : t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
-          ? phaseDescription(session.phase, session.status)
-          : lastAssessment ? 'That choice did not pass the check.'
-            : 'Choose the part of this lesson you want to return to.')}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {published && !closed && !doubtOpen && <ProductAction variant="secondary"
+    <header data-lesson-anchor="lesson-heading" className="v-study-head">
+      <div className="v-study-topline">
+        {backQuiet}
+        {published && !closed && !doubtOpen && <ProductAction className="v-study-doubt"
           disabled={stale || editsLocked || dirty || tutor.dirty || tutor.locked} onClick={openDoubt}>
           {t('Ask a doubt')}
         </ProductAction>}
-        {back}
       </div>
-    </div>
+      <p className="v-study-eyebrow">
+        <span>{example ? learningCatalogueCopy(locale)('Visionary example')
+          : earlier ? deviceTransferCopy(locale, imported ? 'Imported lesson draft' : 'Restored lesson draft')
+            : t('Lesson')}</span>
+        {published && <span className="v-study-phase" data-phase={closed ? 'closed' : session.phase}>
+          {t(phaseKey(session.phase, session.status))}
+        </span>}
+      </p>
+      <h1 id="resume-session-title" className="v-study-title" lang={published?.locale ?? earlier?.locale}>
+        <span className="v-study-title-main">{titleMain}</span>
+        {titleDeck && <span className="v-study-title-deck">{titleDeck}</span>}
+      </h1>
+      {published && published.trail.length > 0 && <ol className="v-study-trail" aria-label={t('Lesson context')}>
+        {published.trail.map((part, index) => <li key={index} lang={published.locale}>{part}</li>)}
+      </ol>}
+      {(imported && !closed || closed || session.phase === 'review_suggested' || lastAssessment?.passed === false || !published && session.phase === 'check_passed') &&
+        <p className="v-study-status" role="status">{imported && !closed
+          ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
+          : t(lastAssessment?.passed === false ? 'That choice did not pass the check.' : phaseDescription(session.phase, session.status))}</p>}
+    </header>
 
     {stale && <p className="v-notice mt-4" role="status">{t(offline
       ? 'You are offline. Reconnect to save changes to this lesson.'
       : state === 'reconnecting' ? 'Checking your saved position…'
         : 'You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
 
-    {!doubtOpen && <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
-      {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
-        disabled={stale || editsLocked || tutor.dirty || tutor.locked}
-        className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
-        {t(lessonStepLabel[item.id])}
+    {!doubtOpen && <div className="v-study-steps" role="group" aria-label={t('Lesson view')}>
+      {views.map((item, index) => <ProductAction key={item.id} variant="quiet"
+        aria-pressed={item.id === view.id} aria-controls="lesson-view"
+        disabled={stepsLocked} onClick={() => select(item.id)}>
+        <span className="v-study-step-index" aria-hidden="true">{index + 1}</span>
+        <span className="v-study-step-label">{t(lessonStepLabel[item.id])}</span>
       </ProductAction>)}
     </div>}
-    {published && !closed && <LiveVoiceControls uid={scope.accountId} workspaceId={workspaceId}
-      sessionId={'lesson-' + session.id} locale={locale} enabled={!stale && !restoring}
-      onTurn={() => { void read.refetch(); }} />}
     {doubtOpen && <LessonDoubt tutor={tutor} heading={doubtHeading} disabled={stale || restoring} t={t} />}
-    {!doubtOpen && <section ref={anchor} data-lesson-anchor="lesson-view" aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
-      <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
+    {!doubtOpen && <section id="lesson-view" ref={anchor} data-lesson-anchor="lesson-view" aria-labelledby="resume-view-title" className="v-lesson-reading-pane">
+      <div className="v-lesson-stage">
+        <h2 id="resume-view-title" aria-labelledby="lesson-stage-name" aria-describedby="lesson-step-position" data-type="section" ref={resultHeading} tabIndex={-1} className="v-study-stage-title">
+          <span id="lesson-step-position" className="v-lesson-counter">{stepLabel}</span>
+          <span id="lesson-stage-name" className="v-lesson-stage-name">{t(lessonStepLabel[view.id])}</span>
+        </h2>
+        <div className="v-lesson-picker">
+          <select aria-label={t('Lesson steps')} aria-controls="lesson-view" value={view.id}
+            disabled={stepsLocked} onChange={event => select(event.target.value)}>
+            {views.map(item => <option key={item.id} value={item.id}>{t(lessonStepLabel[item.id])}</option>)}
+          </select>
+          <ChevronDown className="shrink-0" size={16} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+      </div>
       {imported?.stage === 'practice' && view.id === 'practice' && <p className="v-muted mt-2">
         {deviceTransferCopy(locale, 'Practice round {round}', { round: imported.practiceRound + 1 })}
       </p>}
       {questionVisible ? <fieldset data-lesson-anchor="lesson-question" className="mt-3 min-w-0" disabled={closed || stale || editsLocked}>
         <legend className="font-medium break-words" lang={published?.locale}>{question.prompt}</legend>
-        {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+        {question.options.map((option, index) => <label key={index} className="v-study-choice">
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
           <span className="min-w-0 break-words" lang={published?.locale}>{option}</span>
         </label>)}
@@ -727,28 +792,28 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           </p>}
         </div> : view.id === 'explain' && earlier?.explanation ? <div className="mt-3">
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
-          <p className="mt-2 whitespace-pre-wrap break-words" lang={earlier.locale}>{earlier.explanation}</p>
+          <p className="v-reading mt-2 whitespace-pre-wrap break-words" lang={earlier.locale}>{earlier.explanation}</p>
         </div> : view.id === 'explain' && published ? <div className="mt-3 space-y-4">
+          {tutor.state?.explanation?.status !== 'ready' && <PublishedStudySource lesson={published} locale={locale} t={t} />}
           <div data-lesson-anchor="lesson-tutor">
             <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />
           </div>
-          {tutor.state?.explanation?.status === 'ready'
-            ? <details data-lesson-anchor="lesson-source" open={disclosure === 'source-reading'}
-                onToggle={event => toggleReadingPanel(event, 'source-reading')} className="rounded-xl border border-[var(--v-line)] px-3 py-2">
-              <summary className="v-inline-disclosure min-h-11 content-center">{t('Source and reading')}</summary>
-              <PublishedStudySource lesson={published} locale={locale} t={t} />
-            </details>
-            : <PublishedStudySource lesson={published} locale={locale} t={t} />}
+          {tutor.state?.explanation?.status === 'ready' && <details data-lesson-anchor="lesson-source" open={disclosure === 'source-reading'}
+            onToggle={event => toggleReadingPanel(event, 'source-reading')} className="v-study-source-disclosure">
+            <summary className="v-study-disclosure">{t('Source and reading')}</summary>
+            <PublishedStudySource lesson={published} locale={locale} t={t} />
+          </details>}
         </div>
-          : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation
+          : view.id === 'build' && published && !closed ? null
+          : <p className={view.id === 'explain' ? 'v-reading mt-3' : 'v-study-fallback mt-3'}>{view.id === 'explain' && example ? example.explanation
             : t(published?.study && !closed && view.id === 'check' ? checkStatus
               : published?.study && !closed && view.id === 'practice' ? 'Finish the lesson check to open these practice questions.'
                 : view.description)}</p>}
-      {lastAssessment?.feedback && ['explain', 'practice', 'review'].includes(view.id) &&
-        <p className="v-muted mt-3 break-words" lang={published.locale}>{lastAssessment.feedback}</p>}
+      {lastAssessment?.feedback && ['explain', 'review'].includes(view.id) &&
+        <p className="v-study-feedback" lang={published?.locale}>{lastAssessment.feedback}</p>}
       {earlier && data.resume?.representation && <details data-lesson-anchor="lesson-model" open={disclosure === 'saved-model'}
           onToggle={event => toggleReadingPanel(event, 'saved-model')} className="mt-4">
-        <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
+        <summary className="v-study-disclosure">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
           <dt className="v-muted">{deviceTransferCopy(locale, 'Mode')}</dt><dd>{deviceTransferCopy(locale, representation.mode === 'model' ? 'Model' : 'Text')}</dd>
           <dt className="v-muted">{deviceTransferCopy(locale, 'Size')}</dt><dd>{representation.size}</dd>
@@ -759,7 +824,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       {example && !closed && <div data-lesson-anchor="lesson-model" className="mt-4">
         <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
           onClick={() => { beginEdit(); setOpenEdit(!representationOpen); }}>
-          {t('Concept representation')}<ChevronDown size={16} aria-hidden="true" className={representationOpen ? 'rotate-180' : ''} />
+          {t('Concept representation')}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className={representationOpen ? 'shrink-0 rotate-180' : 'shrink-0'} />
         </ProductAction>
         <div id="resume-representation" className="mt-3" hidden={!representationOpen}>
           {representationOpen && <LearningRepresentation accountSave descriptors={example.representations} contentLocale={example.locale}
@@ -768,19 +833,28 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         </div>
       </div>}
       {earlier?.earlierAttempts && <EarlierLessonAnswers earlier={earlier} locale={locale} />}
-      <div data-lesson-anchor="lesson-links" className="mt-3 flex flex-wrap gap-2">
+      <div data-lesson-anchor="lesson-links" className="v-study-links">
+        {view.id === 'explain' && !closed && !imported && (question || published?.study && session.phase === 'explain') &&
+          <ProductAction variant="primary" disabled={stepsLocked} onClick={() => {
+            select('check');
+            focusResult();
+          }}>{t('Go to check')}<ArrowRight size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /></ProductAction>}
         {!stale && data.classroom && <EarlierLessonClassroom classroom={data.classroom} locale={locale} />}
         {published && view.id === 'build' && !closed
-          ? <ProductAction variant="quiet" to={'/dashboard/build?' + new URLSearchParams({ learning: session.id })}>
-            {t('Apply this topic in a project')}<ArrowRight size={16} aria-hidden="true" />
+          ? <ProductAction variant="primary" to={'/dashboard/build?' + new URLSearchParams({ learning: session.id })}>
+            {t('Apply this topic in a project')}<ArrowRight size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </ProductAction>
-          : view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
-        <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
+          : view.to && !(published && view.id === 'explain') && !practiceStep?.question && <ProductAction to={view.to}>{t(view.action)}<ArrowRight size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /></ProductAction>}
+        {!(published && !closed) && <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>}
       </div>
       <TutorSaveNotice tutor={tutor} disabled={stale || restoring} t={t} />
     </section>}
 
-    {positionConflict && (!doubtOpen || replacedChoice) ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
+    {published && !closed && !doubtOpen && <div className="v-study-voice"><LiveVoiceControls uid={scope.accountId} workspaceId={workspaceId}
+      sessionId={'lesson-' + session.id} locale={locale} enabled={!stale && !restoring}
+      onTurn={() => { void read.refetch(); }} /></div>}
+
+    {positionConflict && !rechecking && (!doubtOpen || replacedChoice) ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
       <p role="alert">{t(replacedChoice ? 'The saved check changed. You can copy your draft before loading your saved place.'
         : 'This lesson changed on another device. Your selected view is still here.')}</p>
       {replacedChoice && <div role="group" aria-labelledby="lesson-unsaved-answer" className="mt-3 space-y-1 text-sm">
@@ -796,10 +870,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         {!replacedChoice && <ProductAction disabled={offline || rechecking || read.isFetching || read.isPaused}
           onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>}
       </div>
-    </div> : !doubtOpen && <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
-      {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
+    </div> : !doubtOpen && <footer data-lesson-anchor="lesson-actions" className="v-study-actions">
+      {!closed && <ProductAction variant={saveState === 'retry' || imported ? 'primary' : 'quiet'}
         disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
-        <Bookmark size={16} aria-hidden="true" />
+        <Bookmark size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <LessonSaveText text={saveLabel} labels={[t('Save my place'), t('Retry saving position'), t('Retry practice action')]} />
       </ProductAction>}
       {!closed && !imported && (assessmentPending || question && view.id === 'check') &&
@@ -807,10 +881,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           disabled={restoring || stale || saving || tutor.dirty || tutor.locked || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
-      {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
-      {!stale && !closed && <LessonSaveText className="v-muted min-w-0 basis-full" role="status"
+      {!closed && assessmentState === 'retry' && <p className="v-muted v-study-action-alert" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
+      {!stale && !closed && <LessonSaveText className="v-study-save-status" role="status"
         text={saveText} labels={[savingText, savedText, unconfirmedText]} />}
       {stale && retry}
-    </div>}
+    </footer>}
   </ProductPanel>;
 }

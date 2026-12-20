@@ -10,7 +10,7 @@
 .v-deployment-review h3 {
   margin: 0;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .v-deployment-actions {
@@ -50,7 +50,7 @@
 }
 
 .v-deployment-metadata dt {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .v-deployment-metadata dd {

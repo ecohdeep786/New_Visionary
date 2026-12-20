@@ -1,3 +1,4 @@
+import { FileCheck2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -13,7 +14,7 @@ export default function ApprovedPrivacyPolicy({ accountId }) {
   });
   const policy = query.isSuccess ? query.data : null;
   return <section className="max-w-2xl rounded-2xl border bg-white p-6" lang="en" aria-labelledby="approved-policy-title">
-    <h2 id="approved-policy-title" className="text-lg font-medium">Approved data policy</h2>
+    <h2 id="approved-policy-title" className="text-lg font-medium"><FileCheck2 aria-hidden="true" />Approved data policy</h2>
     {query.isPending && <p role="status" className="v-muted mt-3">Checking the approved policy for your account…</p>}
     {query.isError && <><p role="alert" className="v-notice v-error mt-3">The approved policy is unavailable. Your records are preserved. Retry when your account connection is ready.</p><button type="button" className="mt-3 min-h-11 rounded-xl border px-4" disabled={restoring || query.isFetching} onClick={() => query.refetch()}>Retry policy</button></>}
     {policy && <>

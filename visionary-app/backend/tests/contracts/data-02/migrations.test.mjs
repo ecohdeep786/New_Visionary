@@ -322,3 +322,30 @@ test('NOINHERIT delegated role cannot bypass runtime control-table or DDL checks
     await f.admin.$executeRawUnsafe('DROP ROLE "'+delegated+'"');
   }
 }));
+
+test('teacher delivery preserves existing classes and drafts and admits only the recorded migration statements',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend);
+  const before=registry.filter(m=>m.version<=78);
+  await new MigrationRunner(f.store(),before).applyAll();
+  const {uid}=await f.db.person.create({data:{uid:'retained_classroom_teacher'}});
+  const workspace=await f.db.workspace.create({data:{uid,name:'Retained classes',slug:uid}});
+  const classroom=randomUUID(), assignment=randomUUID();
+  await f.db.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
+    VALUES (${classroom}::uuid,${workspace.id},${uid},'Class 12','Physics',${randomUUID()}::uuid)`;
+  await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points)
+    VALUES (${assignment}::uuid,${classroom}::uuid,'Current','Check the circuit.',10)`;
+
+  const next=registry.find(m=>m.version===79);
+  const changed=registerMigration({...next,statements:[...next.statements,'ALTER TABLE classrooms ADD COLUMN unexpected TEXT']});
+  await assert.rejects(new MigrationRunner(f.store(),[...before,changed]).applyAll(),/NON_EMPTY_STAGING_DENIED/);
+  const runner=new MigrationRunner(f.store(),registry);
+  assert.equal((await runner.applyAll()).applied,registry.length-before.length);
+  const [row]=await f.db.$queryRaw`SELECT c.name,c.join_code,c.cover_design,c.archived,c.code_enabled,
+    a.title,a.instructions,a.materials,a.plan FROM classrooms c JOIN assignments a ON a.classroom_id=c.id
+    WHERE c.id=${classroom}::uuid AND a.id=${assignment}::uuid`;
+  assert.match(row.join_code,/^[0-9]{8}$/);
+  assert.deepEqual(row,{name:'Class 12',join_code:row.join_code,cover_design:'auto',archived:false,code_enabled:true,
+    title:'Current',instructions:'Check the circuit.',materials:[],plan:{recipients:[],topic:'',dueTime:null,releaseAt:null}});
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
+}));

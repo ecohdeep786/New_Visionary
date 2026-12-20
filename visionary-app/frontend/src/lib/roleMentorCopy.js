@@ -23,6 +23,10 @@ const entries=[
  ['{count} learners','{count} शिक्षार्थी','{count} জন শিক্ষার্থী'],
  // TeacherPanel
  ['Teaching workspace','शिक्षण कार्यक्षेत्र','শিক্ষাদানের কর্মক্ষেত্র'],
+ ['Teaching tools','शिक्षण साधन','শিক্ষাদানের সরঞ্জাম'],
+ ['Lesson drafts','पाठ के ड्राफ़्ट','পাঠের খসড়া'],
+ ['Teaching goals','शिक्षण लक्ष्य','শিক্ষাদানের লক্ষ্য'],
+ ['Ask Guide','Guide से पूछें','Guide-কে জিজ্ঞাসা করুন'],
  ['Your own growth','आपकी अपनी प्रगति','আপনার নিজের অগ্রগতি'],
  ['Class evidence and your own learning stay separate. Private learner doubts are not included.','कक्षा का साक्ष्य और आपकी अपनी सीख अलग रहते हैं। शिक्षार्थी के निजी संदेह शामिल नहीं होते।','শ্রেণির প্রমাণ ও আপনার নিজের শেখা আলাদা থাকে। শিক্ষার্থীর ব্যক্তিগত সন্দেহ অন্তর্ভুক্ত নয়।'],
  ['Assigned class','निर्धारित कक्षा','নির্ধারিত শ্রেণি'],

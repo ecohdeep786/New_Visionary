@@ -1,21 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { classroomUnavailable, type ClassroomActor, type learnerDirectoryQuery, type reviewQueueQuery } from './classroom-contract';
+import { classroomRevisionConflict, classroomUnavailable, type ClassroomActor, type learnerDirectoryQuery, type reviewQueueQuery,
+  type teacherComments } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
-import { classEnvelope, classRole, enrollmentAuthority, scopedClassroom } from './classroom-scope';
+import { announcements, postAnnouncement, updateAnnouncement } from './classroom-announcements';
+import type { changeAnnouncement, newAnnouncement } from './classroom-contract';
+import { classEnvelope, classRole, classroomCommand, enrollmentAuthority, scopedClassroom } from './classroom-scope';
 
 const pageSize = 20;
 
 type TeachingTotals = { classes: number; learners: number; assignments: number; pendingReviews: number };
 type TeachingClass = Omit<TeachingTotals, 'classes'> & { classId: string; name: string; subject: string };
 
-type LearnerRow = { enrollmentId: string; name: string; classId: string; className: string; joinedAt: Date };
+type LearnerRow = { enrollmentId: string; name: string; photo: string; classId: string; className: string; joinedAt: Date };
 type QueueRow = {
-  submissionId: string; assignmentId: string; enrollmentId: string; learnerName: string;
-  title: string; revision: number; submittedAt: Date; hasDraft: boolean;
+  submissionId: string; assignmentId: string; enrollmentId: string; learnerName: string; learnerPhoto: string;
+  title: string; revision: number; submittedAt: Date; hasDraft: boolean; state: 'submitted' | 'returned' | 'graded';
 };
 
-const activeEnrollment = Prisma.sql`e.revoked_at IS NULL AND (${enrollmentAuthority})`;
+const activeEnrollment = Prisma.sql`e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})`;
 
 @Injectable()
 export class ClassroomTeachingService {
@@ -25,7 +28,7 @@ export class ClassroomTeachingService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await lockClassroomScopes(tx, [actor]);
-      const owned = Prisma.sql`c.workspace_id=${actor.workspaceId} AND c.teacher_uid=${actor.uid}`;
+      const owned = Prisma.sql`NOT c.archived AND c.workspace_id=${actor.workspaceId} AND c.teacher_uid=${actor.uid}`;
       const [boundary] = after ? await tx.$queryRaw<{ createdAt: string }[]>`
         SELECT c.created_at::text AS "createdAt" FROM classrooms c WHERE ${owned} AND c.id=${after}::uuid` : [];
       if (after && !boundary) throw classroomUnavailable();
@@ -72,14 +75,14 @@ export class ClassroomTeachingService {
       const pattern = '%' + input.query.replace(/[\\%_]/g, token => '\\' + token) + '%';
       const scope = Prisma.sql`
         FROM classrooms c JOIN classroom_enrollments e ON e.classroom_id=c.id
-        WHERE c.workspace_id=${actor.workspaceId} AND c.teacher_uid=${actor.uid} AND (${activeEnrollment})
+        WHERE NOT c.archived AND c.workspace_id=${actor.workspaceId} AND c.teacher_uid=${actor.uid} AND (${activeEnrollment})
           ${classroom ? Prisma.sql`AND c.id=${classroom.id}::uuid` : Prisma.empty}
           ${input.query ? Prisma.sql`AND e.learner_name ILIKE ${pattern}` : Prisma.empty}`;
       const [cursor] = input.after ? await tx.$queryRaw<{ name: string }[]>`
         SELECT lower(e.learner_name) AS name ${scope} AND e.id=${input.after}::uuid` : [];
       if (input.after && !cursor) throw classroomUnavailable();
       const rows = await tx.$queryRaw<LearnerRow[]>`
-        SELECT e.id AS "enrollmentId",e.learner_name AS name,c.id AS "classId",c.name AS "className",e.joined_at AS "joinedAt"
+        SELECT e.id AS "enrollmentId",e.learner_name AS name,e.learner_photo AS photo,c.id AS "classId",c.name AS "className",e.joined_at AS "joinedAt"
         ${scope}
         ${cursor ? Prisma.sql`AND (lower(e.learner_name),e.id)>(${cursor.name},${input.after}::uuid)` : Prisma.empty}
         ORDER BY lower(e.learner_name),e.id LIMIT ${pageSize + 1}`;
@@ -89,12 +92,52 @@ export class ClassroomTeachingService {
     });
   }
 
+  announcements(actor: ClassroomActor, classId: string, after: string | null) {
+    return this.db.transaction(tx => announcements(tx, actor, classId, after));
+  }
+
+  post(actor: ClassroomActor, classId: string, input: ReturnType<typeof newAnnouncement>) {
+    return this.db.transaction(tx => postAnnouncement(tx, actor, classId, input));
+  }
+
+  changePost(actor: ClassroomActor, classId: string, id: string, input: ReturnType<typeof changeAnnouncement>) {
+    return this.db.transaction(tx => updateAnnouncement(tx, actor, classId, id, input));
+  }
+
+  comments(actor: ClassroomActor) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      const [bank] = await tx.$queryRaw<{ comments: string[]; revision: number }[]>`
+        SELECT comments,revision FROM teacher_comment_banks
+        WHERE workspace_id=${actor.workspaceId} AND uid=${actor.uid}`;
+      return { ...classEnvelope(actor), ...(bank ?? { comments: [], revision: 0 }) };
+    });
+  }
+
+  saveComments(actor: ClassroomActor, input: ReturnType<typeof teacherComments>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      return classroomCommand(tx, actor, 'save_comments', null, input, async () => {
+        const [saved] = await tx.$queryRaw<{ revision: number }[]>`
+          SELECT revision FROM teacher_comment_banks WHERE workspace_id=${actor.workspaceId} AND uid=${actor.uid} FOR UPDATE`;
+        if ((saved?.revision ?? 0) !== input.expectedRevision) throw classroomRevisionConflict();
+        const revision = input.expectedRevision + 1;
+        await tx.$executeRaw`INSERT INTO teacher_comment_banks(workspace_id,uid,comments,revision)
+          VALUES (${actor.workspaceId},${actor.uid},${JSON.stringify(input.comments)}::jsonb,${revision})
+          ON CONFLICT (workspace_id,uid) DO UPDATE SET comments=excluded.comments,revision=excluded.revision`;
+        return { id: input.commandId, revision };
+      });
+    });
+  }
+
   reviewQueue(actor: ClassroomActor, classId: string, input: ReturnType<typeof reviewQueueQuery>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, false);
-      const [learner] = input.learnerId ? await tx.$queryRaw<{ enrollmentId: string; name: string }[]>`
-        SELECT e.id AS "enrollmentId",e.learner_name AS name FROM classroom_enrollments e
+      const [learner] = input.learnerId ? await tx.$queryRaw<{ enrollmentId: string; name: string; photo: string }[]>`
+        SELECT e.id AS "enrollmentId",e.learner_name AS name,e.learner_photo AS photo FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.id=${input.learnerId}::uuid AND (${activeEnrollment})` : [];
       const [assignment] = input.assignmentId ? await tx.$queryRaw<{ assignmentId: string; title: string }[]>`
         SELECT a.id AS "assignmentId",v.title FROM assignments a
@@ -114,16 +157,17 @@ export class ClassroomTeachingService {
       if (input.after && !cursor) throw classroomUnavailable();
       const rows = await tx.$queryRaw<QueueRow[]>`
         SELECT s.id AS "submissionId",s.assignment_id AS "assignmentId",e.id AS "enrollmentId",e.learner_name AS "learnerName",
-          v.title,s.current_revision AS revision,r.submitted_at AS "submittedAt",(d.revision IS NOT NULL) AS "hasDraft"
+          e.learner_photo AS "learnerPhoto",
+          s.state,v.title,s.current_revision AS revision,r.submitted_at AS "submittedAt",(d.revision IS NOT NULL) AS "hasDraft"
         FROM submissions s ${enrollment}
         JOIN submission_revisions r ON r.submission_id=s.id AND r.revision_no=s.current_revision
         JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=r.assignment_version
         LEFT JOIN submission_review_drafts d ON d.submission_id=s.id AND d.submission_revision=s.current_revision
-        WHERE ${scope} AND s.state='submitted'
+        WHERE ${scope} AND ${input.reviewed ? Prisma.sql`s.state IN ('returned','graded')` : Prisma.sql`s.state='submitted'`}
         ${cursor ? Prisma.sql`AND (r.submitted_at,s.id)>(${cursor.submittedAt}::timestamptz,${input.after!.submissionId}::uuid)` : Prisma.empty}
         ORDER BY r.submitted_at,s.id LIMIT ${pageSize + 1}`;
       const last = rows[pageSize - 1];
-      return { ...classEnvelope(actor), classId, learner: learner ?? null, assignment: assignment ?? null,
+      return { ...classEnvelope(actor), classId, reviewed: input.reviewed, learner: learner ?? null, assignment: assignment ?? null,
         items: rows.slice(0, pageSize).map(row => ({ ...row, submittedAt: row.submittedAt.toISOString() })),
         nextAfter: rows.length > pageSize ? last.submissionId + '.' + last.revision : null };
     });

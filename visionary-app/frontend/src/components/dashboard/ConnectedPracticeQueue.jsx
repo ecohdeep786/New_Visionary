@@ -1,5 +1,14 @@
+import { useAuth } from '@/lib/AuthContext';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { exampleCopy, exampleFor, exampleContent } from '@/lib/chapterExamples';
+import { examplePath } from '@/lib/curriculumLinks';
+import { studyArt } from '@/lib/studyArt';
+import CourseArtwork from '@/components/ui/CourseArtwork';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Info, RotateCcw } from 'lucide-react';
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
+import { ChevronRight } from 'lucide-react';
+import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
@@ -9,77 +18,113 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 import RequestReference from '@/components/ui/RequestReference';
+import ConnectedPracticeTracks from './ConnectedPracticeTracks';
+
+function DueLesson({ item, t, format }) {
+  const step = item.practice || item.phase === 'check_passed' ? 'practice' : 'review';
+  return <li>
+    <Link className="v-practice-row" to={`/dashboard/learn?session=${encodeURIComponent(item.id)}&step=${step}`}>
+      <SubjectGlyph glyph="practice" />
+      <div>
+        <p className="font-medium">{item.title ?? t(conceptLabel(item.concept))}</p>
+        {item.practice ? <p className="v-muted">
+          {item.practice.subject} · {item.practice.reviewDueAt ? t('Needs review')
+            : t('Question {number} of {total}', { number: item.practice.round + 1, total: item.practice.total })}
+        </p> : <p className="v-muted">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{format.format(new Date(item.updatedAt))}</time></p>}
+      </div>
+      <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+    </Link>
+  </li>;
+}
+
+function LastChapterCheck({ locale }) {
+  const { account } = useAuth();
+  const { ctx, active } = useWorkspace();
+  const enabled = ctx.role === 'student' && active?.isPersonal && active.role === 'OWNER';
+  const place = useCurriculumProgress(account.id, ctx.workspaceId, enabled);
+  const saved = enabled && place.isSuccess && !place.isPaused && place.data.progress;
+  if (saved?.kind !== 'chapter') return null;
+  const model = exampleFor(saved.title, studyArt({ subject: saved.trail[0].title }));
+  if (!model) return null;
+  const t = exampleCopy(locale);
+  return <section className="practice-example" aria-labelledby="last-chapter-example">
+    <CourseArtwork title={saved.title} subject={saved.trail[0].id}/>
+    <div>
+      <p className="v-muted">{t('Your last chapter')}</p>
+      <h2 id="last-chapter-example">{exampleContent(model, locale).name}</h2>
+      <Link className="v-action-link" to={examplePath('learn', saved.nodeId, { check: '1' })}>
+        {t('Try a question')}<ChevronRight size={17} aria-hidden="true" />
+      </Link>
+    </div>
+  </section>;
+}
 
 export default function ConnectedPracticeQueue({ locale }) {
   const t = connectedSurfaceCopy(locale);
   const sessions = usePracticeQueue();
   const state = connectedReadState(sessions);
-  const due = sessions.due;
-  const formatter = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
-  const showQueue = ['ready', 'paused-with-data', 'error-with-data'].includes(state);
-  const stale = state !== 'ready';
   const current = sessions.currentPractice;
   const currentUnavailable = sessions.currentPracticeUnavailable;
-  const showEmpty = !stale && !current && !currentUnavailable && !sessions.hasNextPage;
+  const due = sessions.due.filter(item => item.id !== current?.id);
+  const format = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
+  const showQueue = ['ready', 'paused-with-data', 'error-with-data'].includes(state);
+  const stale = state !== 'ready';
+  const expired = sessions.error?.status === 401;
+  const denied = [403, 404, 409].includes(sessions.error?.status);
+  const failure = expired ? 'Your session has ended. Sign in and try again.'
+    : denied ? 'Check that you’re in the right personal workspace.'
+      : 'Saved learning could not be loaded. Check your connection and retry.';
+  // A page of archived sessions can still have a cursor pointing to due work.
+  const empty = !stale && !current && !currentUnavailable && !due.length && !sessions.hasNextPage;
+  const retry = <ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction>;
+  const titleId = 'practice-queue-title';
+  const queued = new Set(due.map(item => item.id));
+  if (current) queued.add(current.id);
+  const focusTitle = current || !due.length ? titleId : 'practice-due-title';
 
-  return <ProductPanel className="v-practice-panel" aria-labelledby="practice-queue-title" aria-busy={state === 'pending'}>
-    <p className="v-section-label">{t('Practice')}</p>
-    {state === 'pending' && <ProductState
-      title={t('Practice')}
-      titleId="practice-queue-title"
-      description={t('Checking your saved sessions…')}
-      live="status"
-    />}
-    {state === 'paused-empty' && <ProductState
-      title={t('Practice availability could not be checked.')}
-      titleId="practice-queue-title"
-      description={t('Reconnect to check your saved learning.')}
-      live="status"
-      actions={<ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction>}
-    />}
-    {state === 'error-empty' && <ProductState
-      title={t('Practice')}
-      titleId="practice-queue-title"
-      description={t('Saved learning could not be loaded. Check your connection and retry.')}
-      live="alert"
-      actions={<ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction>}>
-      <RequestReference id={sessions.error?.requestId} locale={locale} />
-    </ProductState>}
-    {showQueue && <ProductState
-      icon={due.length ? undefined : RotateCcw}
-      title={due.length ? t('Practice due') : showEmpty ? t('No practice due') : t('Practice')}
-      titleId="practice-queue-title"
-      description={due.length ? t('Lessons ready for practice appear here.') : showEmpty ? t('Finish a lesson check to unlock practice.') : undefined}
-      actions={due.length === 0 && showEmpty ? <ProductAction variant="primary" to="/dashboard/learn">{t('Start learning')}<ArrowRight size={16} aria-hidden="true" /></ProductAction> : undefined}
-    >
-      {current && <div className="mt-4 rounded-2xl bg-[var(--v-soft)] p-4">
-        <p className="font-medium">{t(current.example === 'cube' ? 'Cube volume' : 'Fractions')}</p>
-        <p className="v-muted mt-1 text-sm">{t('Question {number} of {total}', { number: current.round + 1, total: current.total })}</p>
-        <ProductAction className="mt-3" variant="primary" to={`/dashboard/learn?session=${encodeURIComponent(current.id)}&step=practice`}>
-          {t('Resume practice')}<ArrowRight size={16} aria-hidden="true" />
-        </ProductAction>
+  return <>
+    <ProductPanel className="v-practice-panel" variant="plain" aria-labelledby={focusTitle} aria-busy={state === 'pending'}>
+      {state === 'pending' && <ProductState title={t('Your lessons')} titleId={titleId}
+        description={t('Checking your saved sessions…')} live="status" />}
+      {state === 'paused-empty' && <ProductState
+        title={t('Practice availability could not be checked.')} titleId={titleId}
+        description={t('Reconnect to check your saved learning.')} live="status" actions={retry} />}
+      {state === 'error-empty' && <ProductState
+        title={t('Practice availability could not be checked.')} titleId={titleId}
+        description={t(failure)} live="alert"
+        actions={expired ? <ProductAction to="/login?returnTo=%2Fdashboard%2Fpractice">{t('Sign in')}</ProductAction> : retry}>
+        <RequestReference id={sessions.error?.requestId} locale={locale} />
+      </ProductState>}
+      {empty && <ProductState className="v-practice-empty" artwork={<EmptyArtwork kind="practice" />} title={t('No practice due')} titleId={titleId}
+        description={t('Lessons appear here when it’s time to review them.')}
+        actions={<ProductAction variant="primary" to="/dashboard/learn">{t('Continue learning')}</ProductAction>} />}
+      {empty && <LastChapterCheck locale={locale}/>}
+      {showQueue && (stale || currentUnavailable) && <ProductState
+        title={t(currentUnavailable ? 'Your unfinished practice could not be checked.' : 'Practice availability could not be checked.')}
+        titleId={!due.length && !current ? titleId : undefined}
+        description={t(stale && (due.length || current) ? 'Could not refresh. The sessions below are from the last successful check.'
+          : 'Reconnect to check your saved learning.')}
+        live={state === 'paused-with-data' ? 'status' : 'alert'} actions={retry}>
+        <RequestReference id={sessions.error?.requestId} locale={locale} />
+      </ProductState>}
+      {current && <ProductState className="v-practice-current" titleId={titleId}
+        title={t(current.example === 'cube' ? 'Cube volume' : 'Fractions')}
+        description={t('Question {number} of {total}', { number: current.round + 1, total: current.total })}
+        actions={<ProductAction variant="primary" to={`/dashboard/learn?session=${encodeURIComponent(current.id)}&step=practice`}>
+          {t('Resume practice')}
+        </ProductAction>} />}
+      {(due.length > 0 || (!stale && sessions.hasNextPage)) && <div className="v-practice-due">
+        {due.length > 0 ? <>
+          <h2 id="practice-due-title">{t('Practice due')}</h2>
+          {due.some(item => !item.practice) && <p className="v-muted" role="status">{t(due.some(item => item.practice)
+            ? 'Some lessons are only available for review.'
+            : 'Practice questions are unavailable for these lessons.')}</p>}
+          <ul className="v-practice-list">{due.map(item => <DueLesson key={item.id} item={item} t={t} format={format} />)}</ul>
+        </> : <h2 id={current || currentUnavailable ? undefined : titleId}>{t('Check earlier lessons')}</h2>}
+        {sessions.hasNextPage && !stale && <ProductAction busy={sessions.isFetchingNextPage} disabled={sessions.isFetching}
+          onClick={() => sessions.fetchNextPage()}>{t('Show more')}</ProductAction>}
       </div>}
-      {due.length > 0 && <div className="mt-4">{due.map(item => <Link className="v-list-row" key={item.id} to={`/dashboard/learn?session=${encodeURIComponent(item.id)}&step=${item.practice || item.phase === 'check_passed' ? 'practice' : 'review'}`}>
-        <div className="min-w-0">
-          <p className="break-words font-medium">{item.title ?? conceptLabel(item.concept)}</p>
-          {item.practice ? <p className="v-muted mt-1 break-words text-sm">
-            {item.practice.subject} · {item.practice.reviewDueAt ? t('Needs review')
-              : t('Question {number} of {total}', { number: item.practice.round + 1, total: item.practice.total })}
-          </p> : <p className="v-muted mt-1 text-sm">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>}
-        </div>
-        <span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>
-      </Link>)}</div>}
-      {sessions.hasNextPage && !stale && <div className="mt-4">
-        <ProductAction busy={sessions.isFetchingNextPage} disabled={sessions.isFetching} onClick={() => sessions.fetchNextPage()}>{t('Show more')}</ProductAction>
-      </div>}
-    </ProductState>}
-    {showQueue && currentUnavailable && <p className="v-product-notice mt-5" role="alert">{t('Your unfinished practice could not be checked.')}</p>}
-    {showQueue && stale && <p className="v-product-notice mt-5" role={state === 'paused-with-data' ? 'status' : 'alert'}>{t(state === 'paused-with-data' ? 'Could not refresh. The sessions below are from the last successful check.' : 'Some saved learning could not be checked. Retry before relying on this context.')}</p>}
-    {showQueue && due.some(item => !item.practice) && <p className="v-product-notice mt-5" role="status">
-      <Info size={18} aria-hidden="true" /><span>{t(due.some(item => item.practice)
-        ? 'Some lessons are available for review while practice questions are being prepared.'
-        : 'Practice questions are unavailable for these lessons.')}</span>
-    </p>}
-    {showQueue && (stale || currentUnavailable) && <div className="mt-4"><ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction></div>}
-  </ProductPanel>;
+    </ProductPanel>
+    {showQueue && <ConnectedPracticeTracks locale={locale} emptyFallback="none" queued={queued} />}
+  </>;
 }

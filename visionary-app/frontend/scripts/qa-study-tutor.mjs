@@ -107,7 +107,7 @@ export async function verifyStudyTutor({ realm, first, login, identity, phone, m
   const returnToLesson = page => page.getByRole('button', { name: 'Return to lesson' });
   const field = page => page.getByRole('textbox', { name: 'Your question' });
   const contract = studyTutorContract(realm);
-  await first.getByText('Live explanations are unavailable until the teaching runtime is connected.', { exact: true }).waitFor();
+  await first.getByText('Live explanations are not available right now.', { exact: true }).waitFor();
   await openDoubt(first).click();
   await field(first).fill(question);
   await waitFor(() => read(first, api, me), body => body.tutor?.doubt.question === question);

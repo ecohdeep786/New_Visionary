@@ -1,0 +1,734 @@
+/* Shared subjects and actions. A color always travels with its symbol and name. */
+.study-art {
+  --subject-color: #1664c1;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: .875rem;
+  color: white;
+  background: var(--subject-color);
+  flex: none;
+}
+.study-art svg { width: 54%; height: auto; color: inherit; }
+.study-art:is([data-art="mathematics"],[data-art="psychology"],[data-art="ask"]) { --subject-color: #7046c7; }
+.study-art:is([data-art="biology"],[data-art="insights"],[data-art="geography"]) { --subject-color: #087e60; }
+.study-art:is([data-art="accountancy"],[data-art="prepare"],[data-art="history"]) { --subject-color: #b95116; }
+.study-art:is([data-art="home"],[data-art="practice"],[data-art="sociology"]) { --subject-color: #ac3861; }
+.study-art:is([data-art="literature"],[data-art="language"],[data-art="arts"]) { --subject-color: #b53943; }
+.study-art:is([data-art="business"],[data-art="growth"],[data-art="library"]) { --subject-color: #146f83; }
+.study-art:is([data-art="computer"],[data-art="civics"],[data-art="build"]) { --subject-color: #4056bf; }
+.study-art:is([data-art="chemistry"],[data-art="economics"]) { --subject-color: #17699b; }
+
+/* Keep the sidebar subordinate to the work. Selected, hover and focus still
+   use the account accent. On tablets the existing rail keeps its labels. */
+.visionary-workspace.workspace-shell:is([data-role="student"], [data-role="teacher"]) {
+  --collection-gap: clamp(1.875rem, 3vw, 2.75rem);
+  --collection-radius: clamp(.875rem, 1.3vw, 1.125rem);
+  --collection-surface: color-mix(in srgb, var(--v-soft) 78%, var(--v-surface));
+}
+.visionary-workspace:is([data-role="student"], [data-role="teacher"]) #dashboard-navigation {
+  background: var(--collection-surface) !important;
+  border-color: transparent !important;
+}
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #dashboard-navigation {
+  & .workspace-nav-section-label {
+    text-transform: none !important;
+    letter-spacing: normal;
+    font-size: .8125rem;
+    font-weight: 600;
+    margin-block-end: .375rem;
+  }
+  & .workspace-nav-icon { color: var(--v-action); }
+  & .workspace-nav-icon svg { color: inherit; }
+  & .workspace-nav-link[aria-current="page"] {
+    background: color-mix(in srgb, var(--v-action) 11%, var(--v-surface)) !important;
+  }
+  & .workspace-nav-link:is([data-destination="learn"],[data-destination="library"],[data-destination="growth"]):not([aria-current]) .workspace-nav-icon { color: #168355; }
+  & .workspace-nav-link:is([data-destination="ask"],[data-destination="build"],[data-destination="learners"]):not([aria-current]) .workspace-nav-icon { color: #8354cd; }
+  & .workspace-nav-link:is([data-destination="practice"],[data-destination="prepare"]):not([aria-current]) .workspace-nav-icon { color: #c65c09; }
+  & .workspace-nav-account .workspace-nav-icon { color: var(--v-muted); }
+  & .workspace-nav-group { gap: 1px; }
+  &[data-expanded="true"] .workspace-nav-link { min-height: 44px !important; }
+  &[data-expanded="true"] .workspace-sidebar-brand { margin-block: 0 .875rem; }
+  & .workspace-nav-section { margin-top: 1.25rem; }
+}
+.visionary-workspace:is([data-role="teacher"],[data-role="student"]) #main .workspace-feedback-footer {
+  background: transparent;
+  border: 0;
+}
+.visionary-workspace[data-role="student"]:is([data-area="learn"],[data-area="progress"],[data-area="practice"],[data-area="classes"],[data-area="class"],[data-area="build"]) :is(#main,.workspace-surface) {
+  background: var(--v-surface) !important;
+}
+.visionary-workspace:is([data-role="teacher"],[data-role="student"]) #main :is(.v-page.v-home,.v-page.sp-home) {
+  width: 100%;
+  max-width: 78rem !important;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 2.4vw, 2.5rem) clamp(1.125rem, 4vw, 3.5rem) 3.5rem !important;
+  gap: var(--collection-gap) !important;
+  align-content: start;
+  container-type: inline-size;
+}
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #main :is(.sp-home-header,.v-home-header) { min-height: 0; }
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #main :is(.sp-home-header,.v-home-header) h1 {
+  font-size: clamp(1.875rem, 3.5cqi, 2.25rem) !important;
+  font-weight: 670 !important;
+  letter-spacing: -.035em;
+}
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #main :is(.sp-home,.v-home) :is(.sp-section-title,.v-home-plan-title,.v-home-collection > h2,.v-class-hub-heading h2) {
+  font-size: clamp(1.25rem, 2.25cqi, 1.5rem) !important;
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+
+/* Resume the actual record. A compact icon identifies the kind of work. */
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: .5rem clamp(1rem, 2.7cqi, 2rem);
+  padding: clamp(1.25rem, 3.3cqi, 2.25rem) !important;
+  min-height: 0;
+  border: 0 !important;
+  border-radius: 1.375rem !important;
+  background: var(--collection-surface) !important;
+  box-shadow: none !important;
+  overflow-wrap: anywhere;
+}
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start) > .study-art {
+  width: clamp(4.75rem, 10cqi, 6.25rem);
+  border-radius: 22%;
+}
+#main :is(.v-home-task,.sp-start):has(> .study-art) { grid-template-columns: auto minmax(0,1fr); }
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art)
+  :is(.v-home-priority-copy,.sp-continue-body,.pc-continue-copy,.sp-start-body) {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: start;
+  gap: .5rem clamp(.875rem, 2cqi, 1.75rem);
+}
+#main :is(.v-home-task,.sp-start):has(> .study-art) :is(.v-home-priority-copy,.sp-start-body) {
+  grid-template-columns: minmax(0,1fr) auto;
+  & > * { grid-column: 1; }
+  & > :is(.v-home-actions,.v-product-action) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art)
+  :is(.v-home-priority-label,.sp-kicker,.pc-eyebrow,.sp-continue-context,.sp-start-text,.v-muted,.pc-context,h2,.pc-continue-title) {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) :is(.sp-kicker,.pc-eyebrow,.v-home-priority-label) {
+  font-weight: 550;
+  color: var(--v-muted) !important;
+}
+#main :is(.v-home-task,.sp-continue):has(> .study-art) :is(.sp-kicker,.v-home-priority-label:not(summary)) > svg { display: none; }
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) .v-product-action-primary {
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  justify-content: center;
+  padding-inline: 1.25rem !important;
+  border-radius: 2rem !important;
+}
+#main :is(.v-home-task,.sp-continue):has(> .study-art) :is(.v-home-actions,.sp-continue-actions) {
+  display: flex;
+  flex-flow: column;
+  align-items: stretch;
+  gap: .5rem;
+  margin: 0;
+  min-width: 0;
+}
+#main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) .v-product-action-primary svg { display: none; }
+@container (max-width: 42rem) {
+  #main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) {
+    grid-template-columns: auto minmax(0,1fr);
+    padding: clamp(1rem,4cqi,1.5rem) !important;
+    column-gap: 1rem;
+    row-gap: .5rem;
+  }
+  #main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start) > .study-art { width: clamp(3.25rem,15cqi,4.5rem); }
+  #main :is(.v-home-task,.sp-start):has(> .study-art) > .study-art { grid-row: 1 / span 3; }
+  #main :is(.v-home-task,.sp-start):has(> .study-art) :is(.v-home-priority-copy,.sp-start-body) {
+    display: contents;
+    & > * { grid-column: 2; }
+    & > :is(.v-home-actions,.v-product-action) { grid-column: 1 / -1; grid-row: auto; }
+  }
+  #main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art)
+    :is(.v-home-actions,.sp-continue-actions,.v-product-action-primary) {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-self: stretch;
+    align-self: stretch;
+    margin-top: .5rem;
+  }
+  #main :is(.v-home-task,.sp-continue):has(> .study-art) :is(.v-home-actions,.sp-continue-actions) > .v-product-action { margin-top: 0; }
+}
+
+/* Keep each heading, context line and control group visually distinct. */
+#main :is(.sp-home,.personal-curriculum) :is(.sp-section-heading,.pc-header:not(:has(.course-plate,.outline-search,.study-art))) {
+  display: grid;
+  gap: .625rem;
+  align-content: start;
+}
+#main :is(.sp-home,.personal-curriculum) :is(.sp-section-caption,.pc-header .pc-context) {
+  margin: 0;
+  color: var(--v-muted) !important;
+  line-height: 1.45 !important;
+}
+#main .sp-subjects .sp-section-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-flow: row wrap;
+  gap: .375rem .875rem;
+  margin: 0;
+}
+#main .sp-subjects .sp-section-heading { flex: 1 1 10rem; }
+#main .sp-subjects .sp-section-heading h2 { margin: 0; }
+#main .sp-subjects .sp-section-link { width: auto; min-height: 44px; padding: 0; }
+#main .sp-home .sp-subjects, #main .pc-subjects { gap: 1.25rem; }
+/* Give the grade, board and year the whole second line on narrow screens. */
+@container (max-width: 36rem) {
+  #main .sp-home .sp-subjects .sp-section-head {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) fit-content(48%);
+    gap: .625rem .5rem;
+    align-items: center;
+  }
+  #main .sp-home .sp-subjects .sp-section-heading { display: contents; }
+  #main .sp-subjects .sp-section-caption { grid-column: 1 / -1; grid-row: 2; }
+  #main .sp-subjects .sp-section-link {
+    grid-column: 2;
+    grid-row: 1;
+    white-space: normal;
+    text-align: end;
+    justify-self: end;
+    /* Keep the full 44px touch target centered on the heading baseline. */
+    margin-block: -.5625rem;
+  }
+  #main .sp-subjects .sp-section-link svg { flex: none; }
+}
+#main .sp-home .sp-section-head:not(.sp-subjects .sp-section-head) { margin-bottom: .375rem; }
+#main :is(.sp-subject-grid,.pc-subject-grid,.sp-skeleton-grid) {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(.875rem,2cqi,1.5rem);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+#main :is(.sp-subject-grid,.pc-subject-grid) > li { border: 0; min-width: 0; }
+#main :is(.sp-subject-card,.pc-subject-card) {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(9rem,16.5cqi,11.5rem);
+  height: 100%;
+  align-items: start;
+  align-content: start;
+  justify-items: stretch;
+  grid-template: auto / minmax(0,1fr);
+  gap: 0;
+  padding: clamp(1rem,2cqi,1.375rem) clamp(1rem,2cqi,1.375rem) 4rem !important;
+  border-radius: var(--collection-radius);
+  background: transparent !important;
+  border: none !important;
+  text-decoration: none;
+  box-shadow: none;
+  transform: none;
+  color: white;
+  overflow-wrap: anywhere;
+}
+#main :is(.sp-subject-card,.pc-subject-card) > .study-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: inherit;
+  place-items: end;
+  padding: 1rem;
+}
+#main :is(.sp-subject-card,.pc-subject-card) .study-art svg {
+  width: clamp(2.25rem,4.6cqi,3.375rem);
+  color: white;
+}
+#main :is(.sp-subject-copy,.pc-subject-copy) {
+  grid-area: 1 / 1;
+  text-align: start;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: .375rem;
+}
+#main :is(.pc-subject-card > svg,.sp-subject-chevron) { display: none; }
+#main .pc-header:has(> .study-art) {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: 1.25rem;
+}
+#main .pc-header > .study-art { width: clamp(4rem,11cqi,6rem); }
+#main .personal-curriculum { container-type: inline-size; }
+#main :is(.sp-row.sp-class-row,.sp-recent-card,.v-preparation-row,.v-progress-reading > a):has(> .study-art) {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+}
+@container (max-width: 42rem) {
+  #main :is(.sp-subject-grid,.pc-subject-grid,.sp-skeleton-grid) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #main :is(.sp-subject-card,.pc-subject-card) { padding: .875rem clamp(.75rem,4cqi,1rem) 3.25rem !important; min-height: 8.25rem; }
+  #main :is(.sp-subject-card,.pc-subject-card) > .study-art { padding: .75rem; }
+}
+@container (max-width: 17rem) {
+  #main :is(.sp-subject-grid,.pc-subject-grid,.sp-skeleton-grid) { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Class membership and assignments are peers. All row links remain separate. */
+.teaching-day {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--collection-gap);
+  align-items: start;
+}
+.teaching-day:empty { display: none; }
+.teaching-day > section { width: 100%; min-width: 0; }
+#main .teaching-day .v-home-collection { display: grid; gap: .75rem; padding: 0; }
+#main .teaching-day :is(.v-class-hub-heading,.v-home-collection > h2) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+#main .teaching-day .v-class-hub-heading { flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; }
+#main .teaching-classes, #main .teaching-day .v-class-work-list { margin: 0; }
+#main .teaching-day:is(:has(> section + section),[data-loading-assignments]) .teaching-classes { grid-template-columns: minmax(0,1fr); }
+#main .teaching-classes > li, #main .teaching-day .v-class-work-list > li {
+  background: var(--collection-surface);
+  border: 0;
+  border-radius: var(--collection-radius);
+  padding: 1rem 1.25rem;
+}
+#main .teaching-class { grid-template-columns: auto minmax(0,1fr) auto; padding: 0; }
+#main .teaching-class .study-art { width: clamp(3rem, 6cqi, 4rem); }
+#main .teaching-class-links {
+  margin: .625rem 0 0;
+  padding: 0;
+  gap: .625rem;
+  display: flex;
+}
+#main .teaching-class-links a {
+  flex: 1 1 auto;
+  justify-content: center;
+  background: var(--v-surface);
+  color: var(--v-action);
+  padding-inline: .875rem;
+  min-height: 44px;
+  border-radius: 2rem;
+}
+#main .teaching-day .v-class-work-list { display: grid; gap: .75rem; }
+#main .teaching-day .v-class-work-list a {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  min-height: 4.5rem;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 1rem;
+}
+#main .teaching-day .v-class-work-copy { display: grid; gap: .375rem; }
+.teaching-date-mark {
+  display: grid;
+  align-content: center;
+  min-width: 3.75rem;
+  padding: .5rem;
+  background: var(--v-surface);
+  text-align: center;
+  border-radius: .875rem;
+  line-height: 1.15;
+  box-shadow: 0 1px 3px #19203012;
+}
+.teaching-date-mark span { color: var(--v-action); font-weight: 600; font-size: .8125rem; }
+.teaching-date-mark b { font-size: 1.75rem; font-weight: 500; letter-spacing: -.035em; }
+#main .teaching-day .v-class-work-list time { grid-column: auto; color: var(--v-action); }
+#main .teaching-day .v-class-work-list a:hover { background: transparent; }
+#main .teaching-day .teaching-classes { row-gap: 1rem; }
+#main .teaching-class-actions { gap: 0 .875rem; }
+#main .teaching-class-actions a:first-child, #main .teaching-calendar > button { min-width: 44px; justify-content: center; }
+#main .v-teaching-tools { display: grid; gap: 1.25rem; }
+#main .v-teaching-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap: 1rem;
+  margin: 0;
+}
+#main .v-teaching-links a {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  gap: .875rem;
+  padding: 1.125rem;
+  background: var(--collection-surface);
+  border-radius: var(--collection-radius);
+  min-height: 7.25rem;
+  font-weight: 550;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: none;
+}
+#main .v-teaching-links .study-art {
+  width: 2rem;
+  background: none;
+  color: var(--subject-color);
+  border-radius: 0;
+}
+#main .v-teaching-links .study-art svg { width: 100%; color: var(--subject-color) !important; }
+.dark #main .v-teaching-links .study-art svg { color: color-mix(in srgb,var(--subject-color) 56%,white) !important; }
+#main .teaching-welcome > .study-art {
+  width: clamp(4rem,9cqi,5rem);
+  border-radius: 22%;
+  margin-bottom: .75rem;
+}
+#main .teaching-welcome:has(> .study-art) { gap: .625rem; }
+#main .teaching-welcome:has(> .study-art) p { margin: 0; line-height: 1.5; }
+@container (min-width: 56rem) {
+  .teaching-day { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .teaching-day:not([data-loading-assignments]) > :only-child { grid-column: 1 / -1; }
+  #main .teaching-day .v-class-work-list > li:only-child { display: grid; min-height: calc(clamp(3rem,6cqi,4rem) + 5.375rem); }
+}
+@container (max-width: 68rem) {
+  #main .teaching-day .teaching-class-actions { column-gap: .375rem; }
+  #main .teaching-day .teaching-class-actions > a:first-child span,
+  #main .teaching-day .teaching-calendar > button > span { display: none; }
+}
+@container (max-width: 52rem) {
+  #main .v-teaching-links { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container (max-width: 36rem) {
+  #main .v-teaching-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+  #main .teaching-classes > li, #main .teaching-day .v-class-work-list > li { padding: .875rem; }
+  #main .teaching-day .teaching-class-actions { gap: 0; }
+  #main .teaching-day .v-home-collection { gap: .375rem; }
+}
+@media (hover: hover) {
+  #main :is(.sp-subject-card,.pc-subject-card):hover .study-art { background: color-mix(in srgb, var(--subject-color) 90%,black); }
+  #main .v-teaching-links a:hover { background: color-mix(in srgb,var(--v-action) 8%,var(--collection-surface)); }
+}
+@media (forced-colors: active) {
+  #main :is(.sp-subject-card,.pc-subject-card) { border: 1px solid LinkText !important; }
+  #main :is(.sp-continue,.v-home-task,.pc-continue,.sp-start):has(> .study-art) { border: 1px solid CanvasText !important; }
+}
+
+/* The product typography layer owns headings across role-specific themes. */
+@layer product-typography {
+  #main :is(.v-home-task,.sp-continue,.pc-continue,.sp-start):has(> .study-art) :is(#home-next-step,#pc-continue-title) {
+    font-size: clamp(1.25rem,3cqi,1.875rem) !important;
+    font-weight: 640 !important;
+    line-height: 1.22 !important;
+    letter-spacing: -.024em !important;
+    text-wrap: balance;
+  }
+  #main :is(.sp-subject-card,.pc-subject-card) :is(.sp-subject-name,.pc-subject-copy strong) {
+    font-size: clamp(1rem,2.1cqi,1.25rem) !important;
+    line-height: 1.25 !important;
+    font-weight: 630 !important;
+    color: var(--v-text) !important;
+  }
+  #main :is(.sp-subject-card,.pc-subject-card) :is(.sp-subject-meta,.pc-subject-copy small) {
+    color: var(--v-muted) !important;
+    font-size: .90625rem !important;
+    line-height: 1.4 !important;
+    font-weight: 420 !important;
+  }
+  #main .teaching-day .v-class-work-list time { font-size: .875rem !important; }
+  #main .sp-home .sp-subjects .sp-section-caption { font-size: .9375rem !important; }
+  #main .sp-home .sp-continue-body .sp-continue-context { font-size: .9375rem !important; }
+  #main .sp-home .sp-section-link { font-size: .9375rem !important; }
+  :where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #dashboard-navigation .workspace-nav-section-label { text-transform: none !important; letter-spacing: normal !important; }
+  :where(.visionary-workspace:is([data-role="teacher"],[data-role="student"])) #main :is(.sp-home,.v-home) :is(.sp-section-title,.v-home-plan-title,.v-home-collection > h2,.v-class-hub-heading h2) {
+    font-size: clamp(1.25rem, 2.2cqi, 1.5rem) !important;
+    letter-spacing: -.022em !important;
+  }
+  #main :is(#home-next-step,#pc-continue-title,.sp-subject-name,.pc-subject-copy strong):is(:lang(hi),:lang(bn)) {
+    line-height: 1.4 !important;
+    letter-spacing: normal !important;
+  }
+}
+
+/* Keep class artwork with the same membership as directory views reflow. */
+#main .v-class-memberships :is(.v-class-index,.v-class-directory-list) > .v-class-tasks:has(.study-art,.v-class-link > .class-banner) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,17rem),1fr));
+  gap: 1.75rem 1.375rem;
+  padding: 0;
+  margin-top: 1.25rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#main .v-class-memberships :is(.v-class-index,.v-class-directory-list) .v-class-tasks > li:has(.study-art,.v-class-link > .class-banner) {
+  align-self: start;
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+}
+#main .v-class-memberships .v-class-task:has(> .study-art) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .875rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+#main .v-class-memberships .v-class-task > .study-art {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 2.25;
+  border-radius: var(--collection-radius);
+}
+#main .v-class-memberships .v-class-task:has(.study-art) .v-class-task-copy { grid-column: 1; }
+#main .v-class-overview .v-class-summary:has(> .study-art) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: .375rem 1.25rem;
+}
+#main .v-class-overview .v-class-summary > .study-art {
+  grid-row: 1 / span 2;
+  width: clamp(4rem, 10cqi, 6rem);
+  border-radius: var(--collection-radius);
+}
+#main .v-insight-list .study-art { width: clamp(3rem, 8cqi, 4.5rem); }
+#main .v-curriculum-releases .v-product-action:has(.study-art,.edition-cover) {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+#main .v-curriculum-releases .study-art[data-art="library"] { width: 3.25rem; aspect-ratio: 1; }
+#main .v-preparation-list .v-lesson-create { align-items: center; }
+#main .v-preparation-list .v-lesson-create .study-art { width: 3.625rem; aspect-ratio: 1; }
+#main .v-preparation-list .v-lesson-create button { align-self: center; margin-top: 1.5rem; }
+#main .v-lesson-index .v-preparation-row .study-art { width: 3.625rem; }
+#main :is(.v-practice-empty,.v-project-start) > .study-art { width: 4rem; aspect-ratio: 1; border-radius: 1.5rem; }
+#main .guide-context-mark:has(.study-art) { width: 3.5rem; height: 3.5rem; background: transparent; }
+#main .guide-context-mark > .study-art { width: 100%; height: 100%; }
+#main .v-project-card:has(.study-art) {
+  padding: 0;
+  display: flex;
+  gap: .625rem;
+  flex-direction: column;
+  align-items: stretch;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+#main .v-project-card-head:has(.study-art) { position: relative; }
+#main .v-project-card-head .study-art { width: 100%; aspect-ratio: 2.25; border-radius: var(--collection-radius); }
+#main .v-project-card-head:has(.study-art) .v-document-status {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  max-width: calc(100% - 1.5rem);
+  background: var(--v-surface);
+  color: var(--v-text);
+}
+#main .v-project-card:has(.study-art) .v-project-card-foot { margin: auto 0 0; align-self: stretch; }
+@media (max-width: 47.99rem) {
+  #main .v-preparation-list .v-lesson-create .study-art { display: none; }
+  #main .v-preparation-list .v-lesson-create button { align-self: stretch; margin-top: 0; }
+  #main .v-class-overview .v-class-summary:has(.study-art) { column-gap: .875rem; }
+  #main .v-class-overview .v-class-summary > .v-class-context { grid-column: 1 / -1; }
+  #main .v-class-overview .v-class-summary:has(.v-class-context) > .study-art { grid-row: 1; }
+}
+
+
+#main .v-enrollments h2 a:has(.study-art) {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .875rem;
+  align-items: center;
+  max-width: 100%;
+}
+#main .v-insight-list .v-class-task-info > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  margin-top: .25rem;
+}
+#main .v-insight-list .v-class-task-info svg { color: var(--v-action); flex-shrink: 0; }
+
+/* Keep the board, grade and edition in the accessible label. The spine
+   repeats the grade only when it can be read directly from that record. */
+#main .v-library-page .v-editions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem),1fr));
+  column-gap: clamp(1.5rem,4vw,3.5rem);
+}
+#main .v-library-page .v-editions > li { border-top: 0; }
+#main .v-editions .v-product-action { padding-block: 1.125rem; height: 100%; }
+#main .v-editions .v-curriculum-release-copy { gap: .375rem; }
+.edition-cover {
+  --jacket: #00736e;
+  display: grid;
+  place-items: center;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  width: 3.375rem;
+  aspect-ratio: 4 / 5;
+  color: white;
+  padding-inline-start: .25rem;
+  border-radius: .25rem .5rem .5rem .25rem;
+  background:
+    linear-gradient(90deg,#0002, #fff4 5%,#0003 10%,#fff2 13%,transparent 16%),
+    linear-gradient(140deg,#ffffff1c,transparent 55%,#0002), var(--jacket);
+  box-shadow: inset 0 -.125rem 0 #0002, 0 .125rem .25rem #1224541f;
+}
+.edition-cover[data-grade="9"] { --jacket: #ad4931; }
+.edition-cover[data-grade="10"] { --jacket: #275dad; }
+.edition-cover[data-grade="11"] { --jacket: #7345ad; }
+.edition-cover[data-grade="12"] { --jacket: #00725f; }
+
+
+/* The existing section links and native form controls keep their saved state. */
+#main .settings-page:has(.settings-symbol) {
+  container: preferences / inline-size;
+  width: 100%;
+  max-width: 62rem;
+  margin-inline: auto;
+  gap: 1.5rem !important;
+}
+#main .settings-index:has(.settings-symbol) {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .5rem;
+  padding: 0;
+  border: none;
+}
+#main .settings-index a:has(.settings-symbol) {
+  gap: .75rem;
+  padding: .625rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: .875rem;
+  border: 0;
+  color: var(--v-text) !important;
+  background: var(--collection-surface);
+}
+#main .settings-index a:has(.settings-symbol):is(:hover,[aria-current]) {
+  background: color-mix(in srgb, var(--v-action) 12%,var(--v-surface));
+  color: var(--v-action) !important;
+}
+.settings-symbol {
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  aspect-ratio: 1;
+  background: #0871db;
+  color: white;
+  border-radius: .55rem;
+  flex: none;
+}
+.settings-symbol[data-section="workspace"] { background: #00886b; }
+.settings-symbol[data-section="appearance"] { background: #783dd3; }
+.settings-symbol[data-section="legacy"] { background: #526477; }
+.settings-symbol[data-section="security"] { background: #c04432; }
+#main .settings-page:has(.settings-symbol) .settings-groups {
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+#main .settings-page:has(.settings-symbol) .settings-groups > .settings-group {
+  padding: 1.5rem 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--workspace-seam) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  row-gap: .625rem;
+}
+@container preferences (max-width: 45rem) {
+  #main .settings-index:has(.settings-symbol) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container preferences (max-width: 26rem) {
+  #main .settings-index a:has(.settings-symbol) { padding: .625rem; flex-direction: column; align-items: start; gap: .5rem; }
+}
+@media (forced-colors: active) {
+  #main .settings-index a[aria-current]:has(.settings-symbol) { outline: 2px solid Highlight; }
+}
+
+
+/* Empty states say what is available before offering a real next step. */
+#main :is(.v-progress-first,.v-connection-state .v-product-state) > .study-art {
+  width: 4rem;
+  aspect-ratio: 1;
+  border-radius: 1.25rem;
+}
+#main .v-progress-first:has(.study-art) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+#main .v-progress-first:has(.study-art) .v-product-state-copy { flex: 1 1 17rem; min-width: 0; }
+.visionary-workspace[data-area="growth"] #main header:has(> .study-art) {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  column-gap: 1.25rem;
+}
+.visionary-workspace[data-area="growth"] #main header > .study-art {
+  width: 4rem;
+  grid-row: 1 / span 2;
+  aspect-ratio: 1;
+  border-radius: 1.25rem;
+}
+#main .privacy-center :is(.v-trust-actions,section[aria-labelledby="consents-heading"],section[aria-labelledby="approved-policy-title"]) {
+  max-width: 48rem;
+  width: 100%;
+  margin-top: 0;
+}
+#main .privacy-center :is(.v-trust-actions > .v-card,section[aria-labelledby="consents-heading"],section[aria-labelledby="approved-policy-title"]) {
+  padding: clamp(1.125rem,3vw,1.75rem);
+  background: var(--collection-surface,var(--v-soft));
+  color: var(--v-text);
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: none;
+}
+#main .privacy-center h2:has(> svg) {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+#main .privacy-center h2 > svg {
+  width: 2.375rem;
+  height: 2.375rem;
+  flex: none;
+  padding: .5rem;
+  color: white;
+  background: #1773cd;
+  border-radius: .75rem;
+}
+#main .privacy-center #consents-heading > svg { background: #047967; }
+#main .privacy-center #approved-policy-title > svg { background: #7051b9; }
+@media (max-width: 36rem) {
+  .visionary-workspace[data-area="growth"] #main header > .study-art { grid-row: 1; }
+  .visionary-workspace[data-area="growth"] #main header:has(> .study-art) p { grid-column: 1 / -1; }
+}
+#main :is(.v-class-memberships,.v-project-card-head) .study-art svg { width: 3rem; }

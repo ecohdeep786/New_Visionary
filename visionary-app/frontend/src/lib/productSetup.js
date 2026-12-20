@@ -1,7 +1,18 @@
 export const setupRoles = { student: 'Learner', professional: 'Professional', teacher: 'Teacher', parent: 'Parent or guardian', organization: 'Organization' };
+const openSchoolCertificateLevels = [
+  { id: 'Class 10', label: 'Secondary (Class 10)' },
+  { id: 'Class 12', label: 'Senior Secondary (Class 12)' },
+];
+export const openSchoolLevels = new Map([
+  ['NIOS', openSchoolCertificateLevels],
+  ['Assam State Open School', [{ id: 'Class 12', label: 'Higher Secondary (Class 12)' }]],
+  ['BOSSE', openSchoolCertificateLevels],
+]);
 export function productSetupSteps(data) {
   const about = { id: 'about', title: 'A little about you', subtitle: 'Your name personalizes Visionary. Your age range helps us apply the right account protections.', illustration: 'handshake' };
   const preferences = { id: 'preferences', title: 'Make Visionary work for you', subtitle: 'Start with the essentials. You can add more details as you use Visionary.', illustration: { professional: 'briefcase', teacher: 'teacher', parent: 'parent', organization: 'team' }[data.identity] || 'compass' };
+  if (data.identity === 'teacher') return [about, { ...preferences, title: 'Your teaching preferences',
+    subtitle: 'Choose where you teach and the language you prefer for learning materials.' }];
   if (data.identity !== 'student') return [about, { ...preferences, optional: ['professional', 'parent'].includes(data.identity) }];
   return [about,
     { id: 'focus', title: 'What are you learning?', subtitle: 'Choose the starting point that fits you. Learning language and content availability are separate.', illustration: 'learn' },
@@ -13,7 +24,11 @@ export function setupStepReady(step, data, verifiedAge) {
     (data.age_band === 'minor' && verifiedAge === 'minor' && data.identity === 'student'));
   if (step.id === 'focus') return ['school', 'higher_ed', 'competitive', 'professional'].includes(data.education_stage);
   if (step.id === 'context') {
-    if (data.education_stage === 'school') return text('board') && text('grade_level') && (data.board !== 'State' || text('state'));
+    if (data.education_stage === 'school') {
+      const openSchool = openSchoolLevels.get(data.board);
+      return text('board') && text('grade_level') && (data.board !== 'State' || text('state'))
+        && (!openSchool || openSchool.some(level => level.id === data.grade_level));
+    }
     if (data.education_stage === 'competitive') return text('target_exam');
     return true;
   }

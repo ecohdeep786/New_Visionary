@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { FirebaseAdminService } from '../firebase/firebase-admin.service';
-import { onboardingProfile, publicProfile } from './profile';
+import { accountPhoto, accountPhotoLimit, accountPhotoPattern, onboardingProfile, publicProfile } from './profile';
 import { displayNameChanged, displayNameCommand, displayNameDraftView, type DisplayNameDraft } from './display-name-draft';
 import { draftProjection, onboardingChanged, onboardingDraftCommand, onboardingFinishRevision, StoredOnboardingDraft } from './onboarding-draft';
 import { freeBillingAccount } from '../../billing/billing-account';
@@ -465,8 +465,12 @@ export class FirebaseProductService implements OnModuleDestroy {
     });
   }
   async updateProfile(uid: string, input: any, expectedSessionVersion?: number) {
-    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['full_name', 'preferences', 'expectedProfileName', 'expectedThemeColor'].includes(k))) throw new BadRequestException('Only display name and account accent may be edited here.');
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['full_name', 'preferences', 'photo_url', 'expectedProfileName', 'expectedThemeColor'].includes(k))) throw new BadRequestException('Only the display name, profile photo and account accent may be edited here.');
     if (input.full_name !== undefined && (typeof input.full_name !== 'string' || !input.full_name.trim() || input.full_name.trim().length > 80)) throw new BadRequestException('Enter a name of 1 to 80 characters.');
+    if (input.photo_url !== undefined && input.photo_url !== '' && (typeof input.photo_url !== 'string' ||
+      input.photo_url.length > accountPhotoLimit || !accountPhotoPattern.test(input.photo_url))) {
+      throw new BadRequestException('Choose a smaller JPG, PNG or WebP photo.');
+    }
     const theme = input.preferences?.theme_color;
     if (input.preferences !== undefined && (!input.preferences || Object.keys(input.preferences).some(k => k !== 'theme_color') || !['blue', 'green', 'amber', 'red', 'purple', 'teal'].includes(theme))) throw new BadRequestException('Choose a supported account accent.');
     return this.database(async () => {
@@ -480,6 +484,7 @@ export class FirebaseProductService implements OnModuleDestroy {
         const updated: Record<string, any> = { ...current, version: (current.version || 0) + 1 };
         if (input.full_name !== undefined) Object.assign(updated, displayNameFields(current, input.full_name));
         if (theme) updated.preferences = { ...current.preferences, theme_color: theme };
+        if (input.photo_url !== undefined) updated.photo_url = accountPhoto(input.photo_url);
         tx.set(ref, updated); return this.profile(uid, updated);
       });
     });

@@ -12,17 +12,17 @@ const values = draft => ({ question: draft.question, mode: draft.mode, position:
   editorPosition: classroomEditorPosition(draft.editorPosition) });
 const askLink = ({ id, archived }) => '/dashboard/ask?' + new URLSearchParams({ conversation: id, ...(archived && { archived: '1' }) });
 
-export default function ClassroomStudyPanel({ study, submission, client, t }) {
+export default function ClassroomStudyPanel({ student, study, submission, client, t }) {
   const [checked, setChecked] = useState(null);
   const current = checked && checked.draft.revision > study.draft.revision ? checked : study;
   const path = { assignment: current.assignmentId, submission: current.submissionId };
   return <section className="v-classroom-card" aria-label={t('Private study')}>
-    <div className="v-classroom-actions">
+    {!student && <div className="v-classroom-actions">
       <ProductAction to={classroomLink(current.classId, { ...path, step: submission.draft?.step })}>{t('Back to classwork')}</ProductAction>
-    </div>
-    <header className="v-card v-classroom-card">
+    </div>}
+    <header className={student ? 'v-class-brief' : 'v-card v-classroom-card'}>
       <h2>{t('Private study')}</h2>
-      <p>{current.title} · {t('Published version {number}', { number: current.assignmentVersion })}</p>
+      <p className={student ? 'v-muted' : undefined}>{!student && <>{current.title} · </>}{t('Published version {number}', { number: current.assignmentVersion })}</p>
       {current.savedVersions.length > 1 && <nav className="v-classroom-actions" aria-label={t('Saved study versions')}>
         {current.savedVersions.map(version => <Link key={version}
           to={classroomLink(current.classId, { ...path, step: 'study', ...(version !== current.activeVersion && { studyVersion: version }) })}

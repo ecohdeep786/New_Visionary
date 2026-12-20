@@ -1,0 +1,505 @@
+import { useState, useSyncExternalStore } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { onlineManager } from '@tanstack/react-query';
+import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, History, MessageCircle, RotateCcw, SquareTerminal } from 'lucide-react';
+import LessonArtwork from '@/components/dashboard/LessonArtwork';
+import SubjectGlyph from '@/components/ui/SubjectGlyph';
+import StudyArt from '@/components/ui/StudyArt';
+import ClassBanner from '@/components/ui/ClassBanner';
+import SubjectCover from '@/components/ui/SubjectCover';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductState from '@/components/ui/ProductState';
+import RequestReference from '@/components/ui/RequestReference';
+import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
+import { useClassroomHome } from '@/hooks/useClassroomHome';
+import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
+import { usePracticeQueue } from '@/hooks/usePracticeQueue';
+import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
+import { useCareerAction } from '@/hooks/useCareerAction';
+import { classroomCopy } from '@/lib/classroomCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
+import { homeCopy } from '@/lib/homeCopy';
+import { projectCopy } from '@/lib/projectCopy';
+import { projectSourceCopy } from '@/lib/projectSourceCopy';
+import { workspaceText } from '@/lib/workspaceStrings';
+import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
+import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
+import { lessonDisplayTitle, lessonStepLabel } from '@/lib/learningSessionPresentation';
+import { learningArtworkProfile } from '@/lib/learningArtwork';
+import { dateLocale } from '@/lib/datetime';
+import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
+import { classroomHomeKinds } from '@/services/continuityClient';
+import { classroomLink } from '@/services/classroomClient';
+
+const subscribeOnline = callback => onlineManager.subscribe(callback);
+const isOnline = () => onlineManager.isOnline();
+const onlineOnServer = () => true;
+const activeClasswork = item => item.state !== 'submitted' && item.state !== 'graded';
+const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
+const DAY = 86400000;
+
+const classroomLabel = action => ({
+  CLASSWORK: action.step === 'study' ? 'Continue private study' : 'Continue classwork',
+  CLASSROOM_PREPARATION: 'Continue preparation',
+  TEACHING_PREPARATION: 'Continue preparation',
+  CLASSROOM_REVIEW: action.queued ? 'Review submission' : 'Continue review',
+  CLASSROOM_ASSIGNMENT: 'View assignment',
+}[action.kind]);
+
+/* Saved recency is presentation only; the timestamp always comes from the
+   server record. */
+function savedRecency(locale, t, updatedAt) {
+  if (!updatedAt) return '';
+  const then = new Date(updatedAt);
+  if (Number.isNaN(then.getTime())) return '';
+  const day = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((day(new Date()) - day(then)) / DAY);
+  if (days <= 0) return t('Saved today');
+  if (days === 1) return t('Saved yesterday');
+  return t('Saved {date}', { date: new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }).format(then) });
+}
+
+function daysUntil(dueDate) {
+  if (!dueDate) return 99;
+  const [y, m, d] = String(dueDate).split('-').map(Number);
+  if (!y || !m || !d) return 99;
+  const now = new Date();
+  const start = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((Date.UTC(y, m - 1, d) - start) / DAY);
+}
+
+function practiceSummaryFor(practice, t) {
+  const count = practice.due.length;
+  return practice.hasNextPage
+    ? t('At least {count} lessons are ready for review.', { count })
+    : t(count === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count });
+}
+
+function HomeState({ tone = 'info', message, referenceId, locale, actions }) {
+  const Icon = tone === 'offline' ? CloudOff : tone === 'error' ? CircleAlert : BookOpen;
+  return <div className="sp-state" data-tone={tone} role={tone === 'error' ? 'alert' : 'status'}>
+    <span className="sp-state-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.75} /></span>
+    <div className="sp-state-copy">
+      <p>{message}</p>
+      <RequestReference id={referenceId} locale={locale} />
+      {actions && <div className="sp-state-actions">{actions}</div>}
+    </div>
+  </div>;
+}
+
+export default function StudentHome({ account, active, locale, recommendation, setupContext = [] }) {
+  const navigate = useNavigate();
+  const { workspaces, selectWorkspace } = useConnectedWorkspace();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
+  const [unconfirmedReminder, setUnconfirmedReminder] = useState(null);
+  const [reminderSaved, setReminderSaved] = useState(false);
+  const deferral = useCareerAction();
+  const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
+  const t = connectedSurfaceCopy(locale);
+  const home = homeCopy(locale);
+  const classes = classroomCopy(locale);
+  const curriculum = personalCurriculumCopy(locale);
+  const guide = guideContinuityCopy(locale);
+  const project = projectCopy(locale);
+  const projectSource = projectSourceCopy(locale);
+  const primary = primaryWorkspaceCopy(locale);
+  const classScope = { personId: account.id, workspaceId: active.id, role: 'student', locale, detailLimit: 4 };
+  const classroom = useClassroomHome(classScope);
+  const practice = usePracticeQueue();
+  const subjectsQuery = useCurriculumOutline(account.id, active.id);
+  const place = useCurriculumProgress(account.id, active.id, true, { includeRecent: true });
+
+  const today = new Date();
+  const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todayLabel = new Intl.DateTimeFormat(dateLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(today);
+
+  /* ── Continuation object ─────────────────────────────────────────────── */
+  const checking = recommendation.isPending && !recommendation.isPaused;
+  const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
+  const firstStep = action?.kind === 'FIRST_STEP';
+  const due = action?.kind === 'PRACTICE';
+  const lesson = action?.kind === 'LEARN' || due;
+  const reading = action?.kind === 'CURRICULUM';
+  const studentProject = action?.kind === 'BUILD';
+  const ask = action?.kind === 'ASK';
+  const isClassroom = classroomHomeKinds.includes(action?.kind);
+  const subject = reading && action.subtitle ? action.subtitle.split(' › ')[0] : '';
+  const rawTitle = action?.title || '';
+  // Break only at a complete equation, never inside a verified title.
+  const concept = lesson ? rawTitle.replace(/\s+[a-z]?x(?:²|\^2)\s*[-+]\s*.+?=\s*0(?:\s*\(.+\))?$/iu, '').trim() : rawTitle;
+  const displayTitle = (lesson || reading) ? lessonDisplayTitle(concept || rawTitle) : rawTitle;
+  const targetWorkspace = action?.targetWorkspaceId;
+  const targetName = targetWorkspace && workspaces.find(row => row.id === targetWorkspace)?.name;
+  const detail = firstStep ? null
+    : reading ? null
+      : due ? t('Your lesson is ready for review.')
+        : lesson ? t(lessonStepLabel[action.step])
+          : studentProject ? (action.step === 'run' ? projectSource('Run logs') : project(action.step === 'history' ? 'Version history' : 'Your working document'))
+            : action?.subtitle || null;
+  const kicker = !action || firstStep ? ''
+    : isClassroom ? (action.dueSoon ? classes('Assignment due soon')
+      : action.queued ? classes('Awaiting review') : classes(classroomLabel(action)))
+      : studentProject ? t('Project')
+        : due ? t('Practice due') : t('Continue where you left off');
+  const ActivityIcon = studentProject ? (action.step === 'history' ? History : action.step === 'run' ? SquareTerminal : FilePenLine)
+    : ask ? MessageCircle : isClassroom ? ClipboardList : BookOpen;
+  const meta = action && !firstStep ? savedRecency(locale, t, action.updatedAt) : '';
+  const context = action && !firstStep
+    ? [reading ? action.subtitle : detail, targetName ? t('Workspace: {name}', { name: targetName }) : null, meta].filter(Boolean).join(' · ')
+    : '';
+  const tone = !action || firstStep ? 'neutral'
+    : learningArtworkProfile([rawTitle, subject, detail].filter(Boolean).join(' ')).color;
+  const primaryLabel = firstStep ? t('Choose a subject') : due ? t('Review lesson')
+    : lesson ? t('Continue learning') : studentProject ? t('Continue project')
+      : ask ? guide('Continue draft') : reading ? t('Continue reading')
+        : isClassroom ? classes(classroomLabel(action)) : t('Continue');
+  const planReminders = action && !firstStep ? (action.secondary || []).filter(item => item.reminder) : [];
+
+  function defer(reminder) {
+    if (!isOnline() || deferral.pending) return;
+    setReminderSaved(false);
+    setUnconfirmedReminder(reminder);
+    void deferral.run(reminder.day + ':' + reminder.stepKey, async commandId => {
+      try {
+        await recommendation.deferReminder(reminder, commandId);
+        setReminderSaved(true);
+        setUnconfirmedReminder(null);
+      } catch (error) {
+        if ([400, 401, 403, 404, 409].includes(error?.status)) {
+          setUnconfirmedReminder(null);
+          void recommendation.refetch();
+        }
+        throw error;
+      }
+    });
+  }
+  const deferralDisabled = !online || Boolean(unconfirmedReminder);
+  async function openInWorkspace() {
+    const from = window.location.href;
+    setSwitching(true);
+    setSwitchError(false);
+    try {
+      if (await selectWorkspace(targetWorkspace) && window.location.href === from) navigate(action.route);
+      else if (window.location.href === from) setSwitchError(true);
+    } finally {
+      setSwitching(false);
+    }
+  }
+
+  /* ── Due next (real due work only) ───────────────────────────────────── */
+  const local = !action?.targetWorkspaceId || action.targetWorkspaceId === active.id;
+  const heroAssignmentId = local && classroomHomeKinds.includes(action?.kind) ? action?.activityId : null;
+  const classDenied = [400, 401, 403, 404, 409].includes(classroom.classes.error?.status);
+  const classRows = classDenied ? [] : classroom.rows;
+  const activityClass = heroAssignmentId && classRows.find(row => action.route.startsWith(classroomLink(row.classId)));
+  const tasks = [];
+  for (const row of classRows) {
+    for (const item of row.assignments ?? []) {
+      if (!activeClasswork(item) || item.assignmentId === heroAssignmentId) continue;
+      tasks.push({ ...item, row });
+    }
+  }
+  tasks.sort(byDueDate);
+  const practiceDue = practice.due.length;
+  const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
+    && !(local && action?.kind === 'PRACTICE');
+  const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
+  const partialDue = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
+    || classroom.rows.some(row => row.detail?.nextAfter);
+  const showDue = Boolean(tasks.length || showPractice || practiceUnavailable || partialDue);
+  const dueShown = tasks.slice(0, 2);
+  const practiceSummary = practiceSummaryFor(practice, t);
+
+  /* ── Your subjects ───────────────────────────────────────────────────── */
+  const subjectData = subjectsQuery.data;
+  const subjectDenied = [401, 403, 404, 409].includes(subjectsQuery.error?.status);
+  const subjectStale = Boolean(subjectData) && (subjectsQuery.isError || subjectsQuery.isPaused) && !subjectDenied;
+  const subjectTotal = subjectData?.status === 'ready' ? subjectData.subjects.length : 0;
+  const subjectList = subjectData?.status === 'ready'
+    ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred)).slice(0, 4)
+    : [];
+  const selection = subjectData?.selection;
+  const classMatch = /^(?:class-|Class\s+)(\d+)$/i.exec(selection?.classLevel || '');
+  const grade = classMatch ? curriculum('Class {number}', { number: classMatch[1] }) : selection?.exam;
+  const board = selection?.board || (selection?.exam !== grade ? selection?.exam : '');
+  const subjectContext = [...new Set([grade, board, subjectData?.release?.academicYear].filter(Boolean))].join(' · ');
+
+  /* ── Your classes (confirmed memberships only) ───────────────────────── */
+  const classFailed = classDenied || (classroom.classes.isError && !classroom.classes.data);
+  const classPaused = classroom.classes.isPaused && !classroom.classes.data;
+  const checkingClasses = classroom.classes.isPending && !classPaused;
+  const pendingClasses = classroom.classes.isSuccess ? classroom.classes.data.pending ?? [] : [];
+  const showInvite = classroom.classes.isSuccess && !classRows.length && !pendingClasses.length && !classroom.paused;
+  const showClasses = checkingClasses || classRows.length > 0 || classFailed || classPaused || pendingClasses.length > 0 || showInvite;
+
+  /* ── Recent quiet strip (real saved place only) ──────────────────────── */
+  const recentSaved = place.data?.progress || (place.data?.previous || [])[0] || null;
+
+  /* ── Render ──────────────────────────────────────────────────────────── */
+  function renderContinue() {
+    if (checking) return <section className="sp-continue is-loading" aria-labelledby="home-next-step" aria-busy="true">
+      <span className="sp-continue-art is-skeleton" aria-hidden="true" />
+      <div className="sp-continue-body">
+        <h2 id="home-next-step" className="sr-only">{curriculum('Checking where you left off…')}</h2>
+        <span className="sp-lines" aria-hidden="true"><span /><span /><span /><span /></span>
+      </div>
+    </section>;
+    if (!action) return <section className="sp-continue sp-continue-error" data-state="error" aria-labelledby="home-next-step">
+      <ProductState icon={RotateCcw} titleId="home-next-step"
+        title={t('Learning state could not be checked.')}
+        description={recommendation.isPaused ? classes('Reconnect to check your saved activity.') : t('Try again to check your saved activity.')}
+        live="alert" actions={<>
+          <ProductAction variant="primary" disabled={!online} busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction>
+          <Link className="v-action-link" to="/dashboard/learn">{t('Browse curriculum')}</Link>
+        </>} />
+    </section>;
+    if (firstStep) return <section className="sp-start" aria-labelledby="home-next-step">
+      <StudyArt activity="library" featured />
+      <div className="sp-start-body">
+        {setupContext?.length > 0 && <p className="sp-start-context">
+          {(Array.isArray(setupContext) ? setupContext : [setupContext]).map(part => <span key={part}>{part}</span>)}
+        </p>}
+        <h2 id="home-next-step" className="sp-start-title">{t('Your curriculum')}</h2>
+        <p className="sp-start-text">{t('Explore books and chapters for your class.')}</p>
+        <ProductAction variant="primary" to={action.route}>
+          <span>{t('Choose a subject')}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+        </ProductAction>
+      </div>
+    </section>;
+    return <section className="sp-continue" data-color={tone} aria-labelledby="home-next-step">
+      {isClassroom ? <SubjectCover subject={activityClass?.subject} title={activityClass?.name || rawTitle} cover={activityClass?.cover} landscape />
+        : <StudyArt title={rawTitle} subject={subject} featured
+          activity={studentProject ? 'build' : ask ? 'ask' : due ? 'practice' : 'library'}>
+          <div className="sp-continue-art">
+            {reading ? <LessonArtwork title={rawTitle} subject={subject} /> : <LessonArtwork title={rawTitle} />}
+          </div>
+        </StudyArt>}
+      <div className="sp-continue-body">
+        <p className="sp-kicker sp-eyebrow"><ActivityIcon size={16} strokeWidth={1.75} aria-hidden="true" /><span>{kicker}</span></p>
+        <h2 id="home-next-step" className="sp-continue-title" aria-label={displayTitle !== rawTitle ? rawTitle : undefined}>{displayTitle}</h2>
+        {context && <p className="sp-continue-context">{context}</p>}
+        {action.dueDate && <div className="sp-continue-due"><AssignmentDueDate dueDate={action.dueDate} locale={locale} t={classes} /></div>}
+        {switchError && <p role="alert" className="sp-continue-context">{classes('Your saved workspace could not be opened.')}</p>}
+      </div>
+        <div className="sp-continue-actions">
+          <ProductAction variant="primary" to={targetWorkspace ? undefined : action.route}
+            onClick={targetWorkspace ? openInWorkspace : undefined} busy={switching}>
+            <span>{primaryLabel}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+          </ProductAction>
+          {action.reminder && <ProductAction variant="quiet" disabled={deferralDisabled}
+            onClick={() => defer(action.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>}
+        </div>
+    </section>;
+  }
+
+  return <div className="v-page sp-home" lang={locale}>
+    <header className="sp-home-header">
+      <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
+      <time className="sp-date" dateTime={todayValue} suppressHydrationWarning>{todayLabel}</time>
+    </header>
+
+    {renderContinue()}
+
+    {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
+    {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
+      <span className="sp-state-icon" aria-hidden="true"><CircleAlert size={20} strokeWidth={1.75} /></span>
+      <div className="sp-state-copy">
+        <p>{deferral.notice}</p>
+        <RequestReference id={deferral.requestId} locale={locale} />
+        {unconfirmedReminder && <div className="sp-state-actions">
+          <ProductAction variant="quiet" disabled={!online} busy={deferral.pending} onClick={() => defer(unconfirmedReminder)}>{t('Try again')}</ProductAction>
+        </div>}
+      </div>
+    </div>}
+
+    {planReminders.length > 0 && <section className="sp-section sp-plan" aria-labelledby="sp-plan-title">
+      <div className="sp-section-head"><h2 id="sp-plan-title" className="sp-section-title">{home('Today’s plan')}</h2></div>
+      <ul className="sp-group">
+        {planReminders.map(item => <li key={item.route} className="sp-row">
+          <span className="sp-row-glyph" aria-hidden="true"><BookOpen size={20} strokeWidth={1.75} /></span>
+          <div className="sp-row-main">
+            <p className="sp-row-title">{item.title}</p>
+            <p className="sp-row-meta">{item.subtitle}</p>
+          </div>
+          <ProductAction variant="quiet" disabled={deferralDisabled}
+            aria-label={currentPlanDeferralLabel(locale) + ' · ' + item.title}
+            onClick={() => defer(item.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>
+        </li>)}
+      </ul>
+    </section>}
+
+    {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
+      <div className="sp-section-head">
+        <h2 id="student-due-title" className="sp-section-title">{classes('Due next')}</h2>
+        {(tasks.length > 0 || partialDue) && <Link className="sp-section-link" to="/dashboard/classes">
+          {classes('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </Link>}
+      </div>
+      {(dueShown.length > 0 || showPractice) && <ul className="sp-group">
+        {dueShown.map(item => {
+          const status = item.state === 'draft' ? classes('Draft saved') : item.state === 'returned' ? classes('Returned for revision') : null;
+          const metaText = [item.row.subject, item.row.name, status].filter(Boolean).join(' · ');
+          const urgent = daysUntil(item.dueDate) <= 1;
+          return <li key={item.assignmentId}>
+            <Link className="sp-row" to={classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId })}>
+              <span className="sp-row-glyph"><SubjectGlyph subject={item.row.subject || item.row.name} /></span>
+              <span className="sp-row-main">
+                <span className="sp-row-title">{item.title}</span>
+                {metaText && <span className="sp-row-meta">{metaText}</span>}
+              </span>
+              {item.dueDate && <span className={'sp-row-due' + (urgent ? ' is-urgent' : '')}>
+                <AssignmentDueDate dueDate={item.dueDate} locale={locale} t={classes} />
+              </span>}
+              <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </li>;
+        })}
+        {showPractice && <li>
+          <Link className="sp-row" to="/dashboard/practice">
+            <span className="sp-row-glyph"><SubjectGlyph glyph="practice" /></span>
+            <span className="sp-row-main">
+              <span className="sp-row-title">{t('Practice due')}</span>
+              <span className="sp-row-meta">{practiceSummary}</span>
+            </span>
+            <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        </li>}
+      </ul>}
+      {partialDue && <HomeState tone="info" message={classes('Open each class to check for more work.')} locale={locale} />}
+      {practiceUnavailable && <HomeState tone={practice.isError ? 'error' : 'offline'}
+        message={t('Your unfinished practice could not be checked.')} locale={locale}
+        actions={practice.isError && !practice.isPaused ? <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
+          onClick={() => practice.refetch()}>{t('Try again')}</ProductAction> : null} />}
+    </section>}
+
+    <section className="sp-section sp-subjects" aria-labelledby="student-subjects-title">
+      <div className="sp-section-head">
+        <div className="sp-section-heading">
+          <h2 id="student-subjects-title" className="sp-section-title">{t('Your subjects')}</h2>
+          {subjectContext && <p className="sp-section-caption">{subjectContext}</p>}
+        </div>
+        <Link className="sp-section-link" to="/dashboard/learn">
+          {subjectTotal ? t('All {count} subjects', { count: subjectTotal }) : t('View all')}
+          <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </Link>
+      </div>
+      {subjectDenied || ((subjectsQuery.isError || subjectsQuery.isPaused) && !subjectData)
+        ? <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
+          message={curriculum(subjectsQuery.isPaused ? 'Reconnect to check your curriculum.' : 'Your curriculum could not be checked. Your saved work is unaffected.')}
+          referenceId={subjectsQuery.error?.requestId} locale={locale}
+          actions={<ProductAction variant="quiet" disabled={!online} busy={subjectsQuery.isFetching}
+            onClick={() => subjectsQuery.refetch()}>{curriculum('Try again')}</ProductAction>} />
+        : subjectsQuery.isPending && !subjectData
+          ? <div className="sp-skeleton-grid" role="status">
+            <span className="sr-only">{curriculum('Checking your curriculum…')}</span>
+            {Array.from({ length: 4 }, (_, index) => <span className="sp-skeleton-card" key={index} aria-hidden="true" />)}
+          </div>
+          : subjectData?.status === 'ready'
+            ? (subjectList.length > 0
+              ? <>
+                <ul className="sp-subject-grid">
+                  {subjectList.map(item => <li key={item.id}>
+                    <Link className="sp-subject-card"
+                      to={'/dashboard/learn?' + new URLSearchParams({ node: item.id })}>
+                      <SubjectCover subject={item.id} title={item.title} course />
+                      <span className="sp-subject-copy">
+                        <span className="sp-subject-title-row">
+                          <span className="sp-subject-name" lang={item.source?.medium || undefined}>{item.title}</span>
+                          <ChevronRight className="sp-subject-chevron" size={18} strokeWidth={1.9} aria-hidden="true" />
+                        </span>
+                        <span className="sp-subject-meta">
+                          {curriculum(item.chapterCount === 1 ? '{count} chapter' : '{count} chapters', { count: item.chapterCount })}
+                        </span>
+                      </span>
+                      <span className="sr-only">{home('Open subject')}</span>
+                    </Link>
+                  </li>)}
+                </ul>
+              </>
+              : <HomeState tone="info" message={t('Your subjects are saved during setup. Published subjects and chapters will appear here.')} locale={locale} />)
+            : subjectData
+              ? <HomeState tone="info" message={curriculum(subjectData.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')} locale={locale} />
+              : null}
+      {subjectStale && <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
+        message={t('Could not refresh. The latest confirmed content is still shown.')}
+        referenceId={subjectsQuery.error?.requestId} locale={locale}
+        actions={<ProductAction variant="quiet" disabled={!online} busy={subjectsQuery.isFetching}
+          onClick={() => subjectsQuery.refetch()}>{t('Try again')}</ProductAction>} />}
+    </section>
+
+    {(showClasses || recentSaved) && <div className="sp-home-lower">
+      {showClasses && <section className="sp-section sp-classes" aria-labelledby="student-classes-title">
+        <div className="sp-section-head">
+          <h2 id="student-classes-title" className="sp-section-title">{primary('Your classes')}</h2>
+          {!showInvite && <Link className="sp-section-link" to="/dashboard/classes">
+            {primary('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+          </Link>}
+        </div>
+        {showInvite && <div className="sp-first-class">
+          <span className="sp-row-meta">{classes('Enter the 8-digit code from your teacher.')}</span>
+          <WorkspaceInvite scope={classScope} directory />
+        </div>}
+        {pendingClasses.length > 0 && <ul className="sp-group">
+          {pendingClasses.map(row => <li key={row.classId}>
+            <Link className="sp-row sp-class-row" to="/dashboard/classes">
+              <SubjectCover subject={row.subject} title={row.name} cover={row.cover} landscape />
+              <span className="sp-row-main">
+                <span className="sp-row-title" dir="auto">{row.name}</span>
+                <span className="sp-row-meta">{classes('Waiting for approval')}</span>
+              </span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </li>)}
+        </ul>}
+        {checkingClasses && <p role="status" className="sp-row-meta">{classes('Checking your classes…')}</p>}
+        {classRows.length > 0 && <ul className="sp-group sp-class-list">
+          {classRows.slice(0, 4).map(row => {
+            const workState = row.failed ? classes("Classwork couldn't be checked. Open the class to try again.")
+              : classroom.paused && !row.assignments ? classes('Reconnect to check classwork.')
+                : row.pending && !row.assignments ? classes('Checking classwork…') : null;
+            const metaText = [row.subject, workState].filter(Boolean).join(' · ');
+            return <li key={row.classId}>
+              <Link className="sp-row sp-class-row" to={classroomLink(row.classId)}>
+                <span className="class-thumbnail" aria-hidden="true"><ClassBanner room={row} /></span>
+                <span className="sp-row-main">
+                  <span className="sp-row-title" dir="auto">{row.name}</span>
+                  {metaText && <span className="sp-row-meta">{metaText}</span>}
+                </span>
+                <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </li>;
+          })}
+        </ul>}
+        {classFailed && <HomeState tone="error" message={primary('We couldn’t load your classes. Please try again.')}
+          referenceId={classroom.classes.error?.requestId} locale={locale}
+          actions={<ProductAction variant="quiet" disabled={!online} busy={classroom.classes.isFetching || classroom.pending}
+            onClick={() => classroom.refetch()}>{primary('Try again')}</ProductAction>} />}
+        {classPaused && <HomeState tone="offline" message={classes('Reconnect to check your classes.')} />}
+      </section>}
+
+      {recentSaved && <section className="sp-section sp-recent-section" aria-labelledby="home-recent-title">
+        <div className="sp-section-head">
+          <h2 id="home-recent-title" className="sp-section-title">{t('Recent learning')}</h2>
+          <Link className="sp-section-link" to="/dashboard/progress">
+            {t('Saved learning')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="sp-recent">
+          <Link className="sp-recent-card" to={'/dashboard/learn?' + new URLSearchParams({ node: recentSaved.nodeId })}>
+            <StudyArt title={recentSaved.title} subject={recentSaved.trail?.[0]?.title} />
+            <span className="sp-recent-copy">
+              <span className="sp-recent-title">{recentSaved.title}</span>
+              <span className="sp-recent-meta">{t('Curriculum reading')}</span>
+            </span>
+            <span className="sp-recent-arrow" aria-hidden="true">
+              <ChevronRight size={18} strokeWidth={1.9} />
+            </span>
+          </Link>
+        </div>
+      </section>}
+    </div>}
+  </div>;
+}

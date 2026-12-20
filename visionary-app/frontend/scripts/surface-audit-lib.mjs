@@ -50,7 +50,7 @@ export function inspectSource(file, text) {
     const tag = node.tagName.getText(sf), attributes = node.attributes.properties.filter(ts.isJsxAttribute);
     const events = attributes.filter(p => /^on[A-Z]/.test(p.name.getText(sf))).map(p => ({ event: p.name.getText(sf), expression: p.initializer?.getText(sf) || '' }));
     const role = literal(attr(node, 'role')?.initializer);
-    const implicit = /^(button|a|input|select|textarea|form|summary)$/.test(tag) || /(Button|Trigger|Item|Input|Select|Slider|Switch|Checkbox|Textarea|RadioGroup|Toggle|Link|NavLink)$/.test(tag);
+    const implicit = /^(button|a|input|select|textarea|form|summary|ProductAction)$/.test(tag) || /(Button|Trigger|Item|Input|Select|Slider|Switch|Checkbox|Textarea|RadioGroup|Toggle|Link|NavLink)$/.test(tag);
     const accessibleControl = /^(button|link|tab|menuitem|checkbox|switch|slider|combobox|textbox|radio)$/.test(role || '');
     if (!events.length && !implicit && !accessibleControl && !attr(node, 'contentEditable') && !(/^(audio|video)$/.test(tag) && attr(node, 'controls'))) return;
     const at = position(sf, node), destination = literal(attr(node, 'to')?.initializer) ?? literal(attr(node, 'href')?.initializer);

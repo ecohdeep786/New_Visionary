@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
+
+const project = 'visionary-product-dev-174851';
+const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN: project + '.firebaseapp.com' };
+const config = { port: 5197, host: '127.0.0.1', strictPort: true };
+const host = 'student.localhost:5197';
+
+test('the development Google option requires both role hosts and an enabled Firebase provider', () => {
+  const provider = { name: 'projects/dev/defaultSupportedIdpConfigs/google.com', enabled: true };
+  const domains = ['student.localhost', 'teacher.localhost'];
+  assert.equal(developmentGoogleSignIn([provider], domains), true);
+  assert.equal(developmentGoogleSignIn([provider], domains.slice(1)), false);
+  assert.equal(developmentGoogleSignIn([{ ...provider, enabled: false }], domains), false);
+  assert.equal(developmentGoogleSignIn([{ ...provider, name: 'projects/dev/defaultSupportedIdpConfigs/github.com' }], domains), false);
+  assert.equal(developmentGoogleSignIn([], domains), false);
+  assert.equal(developmentGoogleSignIn(), false);
+});
+
+test('the worktree launcher accepts only verified development web settings and never exposes credentials', () => {
+  const config = { appId: 'web', apiKey: 'public', projectId: project, authDomain: firebase.VITE_FIREBASE_AUTH_DOMAIN,
+    storageBucket: 'bucket', messagingSenderId: 'sender', privateKey: 'excluded', accessToken: 'excluded' };
+  const web = publicWebSettings(config, {});
+  assert.deepEqual(web, { ...firebase, VITE_FIREBASE_API_KEY: 'public', VITE_FIREBASE_APP_ID: 'web',
+    VITE_FIREBASE_STORAGE_BUCKET: 'bucket', VITE_FIREBASE_MESSAGING_SENDER_ID: 'sender' });
+  assert.deepEqual(publicWebSettings(config, web), web);
+  for (const invalid of [{ projectId: 'other' }, { authDomain: 'other' }, { apiKey: '' }, { appId: '' }]) {
+    assert.throws(() => publicWebSettings({ ...config, ...invalid }, {}), { name: 'WorktreeConfigError' });
+  }
+  for (const invalid of [{ VITE_FIREBASE_APP_ID: 'stale' }, { VITE_FIREBASE_PROJECT_ID: 'demo-test' },
+    { VITE_FIREBASE_AUTH_EMULATOR_URL: 'http://127.0.0.1:9098' }, { VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true' }]) {
+    assert.throws(() => publicWebSettings(config, invalid), { name: 'WorktreeConfigError' });
+  }
+});
+
+test('paired worktree ports pin the development project and loopback listener', () => {
+  assert.equal(productHost(config, firebase), host);
+  assert.equal(productHost({ ...config, port: 5198 }, firebase), 'teacher.localhost:5198');
+  for (const invalid of [{ host: '0.0.0.0' }, { strictPort: false }, { port: 5173 }]) {
+    assert.throws(() => productHost({ ...config, ...invalid }, firebase));
+  }
+  for (const invalid of [{}, { ...firebase, VITE_FIREBASE_PROJECT_ID: 'visionary-research' },
+    { ...firebase, VITE_FIREBASE_AUTH_EMULATOR_URL: 'http://127.0.0.1:9098' }]) {
+    assert.throws(() => productHost(config, invalid));
+  }
+  const demo = { VITE_FIREBASE_PROJECT_ID: 'demo-qa', VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true',
+    VITE_FIREBASE_AUTH_EMULATOR_URL: 'http://127.0.0.1:9098' };
+  assert.equal(productHost(config, demo), null);
+  assert.throws(() => productHost(config, { ...demo, VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'false' }));
+});
+
+const req = { method: 'POST', url: '/api/auth/session', socket: { remoteAddress: '127.0.0.1' },
+  headers: { host, origin: 'http://' + host, 'sec-fetch-site': 'same-origin' } };
+
+test('a role host only accepts its own browser requests and requires an origin for writes', () => {
+  for (const invalid of [{ host: 'teacher.localhost:5198' }, { origin: undefined }, { origin: 'null' },
+    { origin: 'http://teacher.localhost:5198' }, { 'sec-fetch-site': 'cross-site' }]) {
+    assert.equal(productHeaders({ ...req, headers: { ...req.headers, ...invalid } }, host), null);
+  }
+  const navigation = { method: 'GET', socket: req.socket, headers: { host,
+    'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', 'sec-fetch-site': 'cross-site' } };
+  assert.deepEqual(productHeaders({ ...navigation, url: '/dashboard/home' }, host), {});
+  assert.equal(productHeaders({ ...navigation, url: '/api/auth/me' }, host), null);
+  assert.equal(productHeaders({ ...req, socket: { remoteAddress: '192.0.2.4' } }, host), null);
+  for (const url of ['//example.org/api', 'https://example.org/api', '/\\example.org']) {
+    assert.equal(productHeaders({ ...req, url }, host), null);
+  }
+  assert.deepEqual(productHeaders({ ...req, method: 'GET', headers: { host } }, host), {});
+});
+
+test('forward only application cookies and headers, never client identity overrides or demo sessions', () => {
+  const result = productHeaders({ ...req, headers: { ...req.headers,
+    cookie: 'visionary-session=demo; __Host-visionary-session=s; __Host-visionary-device=d; other=a; __Host-visionary-csrf=c',
+    authorization: 'ignore', 'x-serverless-authorization': 'ignore', 'x-forwarded-host': 'example.org',
+    'x-csrf-token': 'c', 'x-visionary-account': 'u', 'content-type': 'application/json' } }, host);
+  assert.deepEqual(result, { cookie: '__Host-visionary-session=s; __Host-visionary-device=d; __Host-visionary-csrf=c',
+    origin: 'https://visionary-staging-911732943361.asia-south1.run.app',
+    'x-csrf-token': 'c', 'x-visionary-account': 'u', 'content-type': 'application/json' });
+});

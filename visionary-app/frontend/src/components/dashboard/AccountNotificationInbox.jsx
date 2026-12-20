@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ClipboardCheck, FileCheck2, MessageSquareText } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -13,6 +13,11 @@ import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
 import { accountUpdatesClient, inboxKey, inboxSelection, notificationKinds, updatesAccessLost, updatesURL } from '@/services/accountUpdatesClient';
 
 const path = '/dashboard/notifications';
+const eventIcons = { classwork_submitted: FileCheck2, classwork_returned: MessageSquareText, classwork_graded: ClipboardCheck };
+function EventMark({ kind }) {
+  const Icon = eventIcons[kind] ?? ClipboardCheck;
+  return <span className="v-inbox-mark" data-kind={kind} aria-hidden="true"><Icon size={21} strokeWidth={1.75} /></span>;
+}
 const labelForDate = (locale, value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
 
 export default function AccountNotificationInbox() {
@@ -28,7 +33,7 @@ function Inbox({ context: { locale, personId } }) {
     queryFn: ({ signal }) => client.inbox(selection, signal), retry: false, retryOnMount: false, refetchInterval: 15000 });
   const t = accountUpdatesCopy(locale);
   const data = updatesAccessLost(query.error) ? null : query.data;
-  return <div className="v-page grid gap-5" lang={locale}>
+  return <div className="v-page v-inbox-page grid gap-5" lang={locale}>
     <header><h1 className="v-title">{t('Notifications')}</h1></header>
     {data ? <InboxView key={JSON.stringify(data.page)} {...{ client, data, t, locale, personId }} />
       : <ProductPanel className="grid gap-3" role="status">
@@ -60,16 +65,16 @@ function InboxView({ client, data, t, locale, personId }) {
       if (!row.readAt) await changed();
     });
   }
-  return <ProductPanel className="grid min-w-0 gap-4" aria-label={t('Notification inbox')}>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <nav className="flex gap-2" aria-label={t('Notification filter')}>
+  return <ProductPanel className="v-inbox-panel grid min-w-0 gap-4" aria-label={t('Notification inbox')}>
+    <div className="v-inbox-toolbar flex flex-wrap items-center justify-between gap-3">
+      <nav className="v-view-switcher" aria-label={t('Notification filter')}>
         {['all', 'unread'].map(filter => <ProductAction key={filter} to={updatesURL(path, { filter })}
-          variant={data.page.filter === filter ? 'primary' : 'quiet'} aria-current={data.page.filter === filter ? 'page' : undefined}>
+          variant="quiet" aria-current={data.page.filter === filter ? 'page' : undefined}>
           {t(filter === 'all' ? 'All' : 'Unread')}
         </ProductAction>)}
       </nav>
-      <span className="text-sm v-muted" role="status">{t('{count} unread', { count: data.unread })}</span>
-      <ProductAction disabled={!data.unread || !data.through} busy={action.pending}
+      <span className="v-inbox-count text-sm v-muted" role="status">{t('{count} unread', { count: data.unread })}</span>
+      <ProductAction variant="quiet" disabled={!data.unread || !data.through} busy={action.pending}
         onClick={() => action.run('all:' + data.through, async commandId => { await client.markAll(data.through, commandId); await changed(); })}>
         {t('Mark all as read')}
       </ProductAction>
@@ -82,29 +87,30 @@ function InboxView({ client, data, t, locale, personId }) {
       {t('This view could not be saved.')} <ProductAction variant="quiet" onClick={position.retry}>{t('Try again')}</ProductAction>
     </p>}
     <div ref={position.box} onScroll={position.onScroll} className="max-h-[min(64vh,46rem)] overflow-y-auto">
-      {data.items.length ? <ul className="grid gap-3">
-        {data.items.map(row => <li key={row.id} className="min-w-0 rounded-2xl border border-[var(--v-border)] p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 grid gap-1">
-              <p className="text-sm v-muted">{t(notificationKinds[row.kind])}{!row.readAt && <> · {t('Unread')}</>}</p>
-              <h2 className="break-words font-semibold">{row.assignmentTitle}</h2>
-              <p className="text-sm v-muted break-words">{row.className}</p>
+      {data.items.length ? <ul className="v-inbox-list">
+        {data.items.map(row => <li key={row.id} className="v-inbox-row" data-unread={!row.readAt || undefined}>
+          <div className="v-inbox-head">
+            <EventMark kind={row.kind} />
+            <div className="v-inbox-copy">
+              <p className="v-inbox-meta">{t(notificationKinds[row.kind])}{!row.readAt && <> · {t('Unread')}</>}</p>
+              <h2 className="v-inbox-title">{row.assignmentTitle}</h2>
+              <p className="v-inbox-meta">{row.className}</p>
             </div>
-            <time className="text-sm v-muted" dateTime={row.createdAt}>{labelForDate(locale, row.createdAt)}</time>
+            <time className="v-inbox-date" dateTime={row.createdAt}>{labelForDate(locale, row.createdAt)}</time>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="v-inbox-actions">
             <ProductAction to={row.workspaceId === active.id ? row.href : undefined} variant="quiet"
               disabled={action.pending || !workspaces.some(workspace => workspace.id === row.workspaceId)}
               onClick={event => { event.preventDefault(); void mark(row, true); }}
               aria-label={t('Open assignment') + ' · ' + row.assignmentTitle}>{t('Open assignment')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
-            {!row.readAt && <ProductAction disabled={action.pending} onClick={() => mark(row)}>{t('Mark as read')}</ProductAction>}
+            {!row.readAt && <ProductAction variant="quiet" disabled={action.pending} onClick={() => mark(row)}>{t('Mark as read')}</ProductAction>}
           </div>
         </li>)}
-      </ul> : <p className="v-muted py-8 text-center">{t(data.page.filter === 'unread' ? 'You have no unread notifications.' : 'No notifications yet.')}</p>}
+      </ul> : <p className="v-inbox-empty v-muted">{t(data.page.filter === 'unread' ? 'You have no unread notifications.' : 'No notifications yet.')}</p>}
     </div>
-    <div className="flex flex-wrap gap-2">
-      {data.page.after && <ProductAction to={updatesURL(path, { filter: data.page.filter })}>{t('Latest notifications')}</ProductAction>}
-      {data.next && <ProductAction to={updatesURL(path, { filter: data.page.filter, after: data.next })}>{t('Older notifications')}</ProductAction>}
+    <div className="v-inbox-pagination flex flex-wrap gap-2">
+      {data.page.after && <ProductAction variant="quiet" to={updatesURL(path, { filter: data.page.filter })}>{t('Latest notifications')}</ProductAction>}
+      {data.next && <ProductAction variant="quiet" to={updatesURL(path, { filter: data.page.filter, after: data.next })}>{t('Older notifications')}</ProductAction>}
     </div>
   </ProductPanel>;
 }

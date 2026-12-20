@@ -5,7 +5,9 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--v-space-2);
+  gap: 8px;
+  min-inline-size: 48px;
+  overflow-wrap: anywhere;
   max-width: 100%;
   font-weight: 500;
   text-align: center;
@@ -25,7 +27,9 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   border-color: var(--v-error-border,var(--v-border));
   color: var(--v-error);
 }
-.visionary-workspace .v-product-action > svg { flex: none; }
+.visionary-workspace .v-product-action > svg,
+body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-action > svg {flex: none}
+.visionary-workspace .v-product-action[aria-busy="true"] {cursor: progress}
 .visionary-workspace .v-product-panel {
   min-width: 0;
   color: var(--v-text);
@@ -49,7 +53,8 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   display: flex;
   min-width: 0;
   align-items: flex-start;
-  gap: var(--v-space-4);
+  gap: var(--v-group-gap);
+  overflow-wrap: anywhere;
 }
 .visionary-workspace .v-product-state-icon {
   display: grid;
@@ -57,25 +62,38 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   width: 44px;
   height: 44px;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--v-selection);
   color: var(--v-text);
 }
 .visionary-workspace .v-product-state-copy { min-width: 0; flex: 1; }
 .visionary-workspace .v-product-state-copy > :is(h1,h2,h3,h4) {
   margin: 0;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -.015em;
+  font-weight: 500;
+  letter-spacing: normal;
   line-height: 1.35;
 }
-.visionary-workspace .v-product-state-copy > .v-muted { margin: var(--v-space-2) 0 0; max-width: 65ch; }
+.visionary-workspace .v-product-state-copy > .v-muted {
+  margin: var(--v-copy-gap) 0 0;
+  max-width: 52ch;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.visionary-workspace .v-product-state[role="alert"] { color: var(--v-text); }
 .visionary-workspace .v-product-state-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--v-space-3);
   margin-top: var(--v-space-5);
+}
+.visionary-workspace .v-product-state-actions > :is(button,a) {
+  min-height: 44px;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
 .visionary-workspace .v-product-notice {
   display: flex;
@@ -96,6 +114,375 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   .visionary-workspace .v-product-state-icon { width: 40px; height: 40px; border-radius: 12px; }
   .visionary-workspace .v-product-state-actions > .v-product-action { width: 100%; }
 }
+/* Snackbar: transient feedback on the inverse surface, one message plus an
+   optional text action. Sits bottom-end on wide screens, bottom on phones. */
+.v-snackbar-viewport {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-height: 100dvh;
+  padding: 16px;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .v-snackbar-viewport { inset-inline-start: auto; width: min(420px, 100%); }
+}
+.v-snackbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: #1d1d1f;
+  color: #f5f5f7;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+.v-snackbar-title { font-weight: 500; }
+.v-snackbar-description { color: rgb(255 255 255 / 76%); font-size: 13px; }
+.v-snackbar-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6cb2ff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v-snackbar-action:hover { background: rgb(255 255 255 / 10%); }
+.v-snackbar-action:focus-visible { outline: 2px solid #6cb2ff; outline-offset: 2px; }
+.v-snackbar-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(255 255 255 / 64%);
+  cursor: pointer;
+}
+.v-snackbar-close:hover { color: #fff; background: rgb(255 255 255 / 10%); }
+.v-snackbar-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.v-snackbar.is-destructive { background: #b3261e; }
+.v-snackbar.is-destructive .v-snackbar-description { color: rgb(255 255 255 / 84%); }
 @media (forced-colors: active) {
   .visionary-workspace :is(.v-product-panel,.v-product-notice,.v-product-state-icon) { border: 1px solid ButtonBorder; }
+  .v-snackbar { border: 1px solid ButtonBorder; }
+}
+
+/* Product-wide HIG-pure foundation tokens. Defined once for every role and
+   page; surfaces opt in through apple-patterns primitives and scoped layout.
+   Reference basis: Apple HIG /color, /materials, /typography and /layout. */
+.visionary-workspace {
+  --hig-page: #f5f5f7;
+  --hig-surface: #fff;
+  --hig-text: #1d1d1f;
+  --hig-secondary: #6e6e73;
+  --hig-chevron: #8e8e93;
+  --hig-hairline: rgb(0 0 0 / .08);
+  --hig-hairline-soft: rgb(0 0 0 / .055);
+  --hig-row-hover: #f5f5f7;
+  --hig-row-pressed: #ececf0;
+  --hig-link: #0066cc;
+  --hig-link-hover: #0055b3;
+  --hig-focus: #0071e3;
+  --hig-cta: #0071e3;
+  --hig-cta-hover: #0077ed;
+  --hig-on-cta: #fff;
+  --hig-tint: color-mix(in srgb, var(--hig-link) 11%, var(--hig-surface));
+  --hig-tint-strong: color-mix(in srgb, var(--hig-link) 17%, var(--hig-surface));
+  --hig-hairline-strong: rgb(0 0 0 / .14);
+  --hig-card-radius: 24px;
+  --hig-hero-radius: 24px;
+  --hig-list-radius: 18px;
+  --hig-control-radius: 12px;
+  --hig-capsule-radius: 999px;
+  --hig-motion-fast: 180ms;
+  --hig-motion-base: 280ms;
+  --hig-motion-slow: 420ms;
+  --hig-sheet-shadow: 0 24px 64px -16px rgb(0 0 0 / .28), 0 2px 6px rgb(0 0 0 / .06);
+  --hig-card-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 12px 32px -24px rgb(0 0 0 / .22);
+  --hig-list-shadow: 0 1px 2px rgb(0 0 0 / .025);
+  --hig-skeleton: rgb(0 0 0 / .075);
+  --hig-preview: #f6f8fb;
+}
+.visionary-workspace[data-dark="true"] {
+  --hig-page: #000;
+  --hig-surface: #1c1c1e;
+  --hig-text: #f5f5f7;
+  --hig-secondary: #aeaeb2;
+  --hig-chevron: #8e8e93;
+  --hig-hairline: rgb(255 255 255 / .12);
+  --hig-hairline-soft: rgb(255 255 255 / .08);
+  --hig-row-hover: #2c2c2e;
+  --hig-row-pressed: #3a3a3c;
+  --hig-hairline-strong: rgb(255 255 255 / .22);
+  --hig-sheet-shadow: 0 28px 72px -12px rgb(0 0 0 / .7), 0 2px 8px rgb(0 0 0 / .4);
+  --hig-link: #2997ff;
+  --hig-link-hover: #6ab0ff;
+  --hig-focus: #64a8ff;
+  --hig-cta: #0071e3;
+  --hig-cta-hover: #0a7bea;
+  --hig-on-cta: #fff;
+  --hig-card-shadow: 0 1px 2px rgb(0 0 0 / .5), 0 20px 40px -28px rgb(0 0 0 / .7);
+  --hig-list-shadow: 0 1px 2px rgb(0 0 0 / .32);
+  --hig-skeleton: rgb(255 255 255 / .11);
+  --hig-preview: #eef2f7;
+}
+@media (forced-colors: active) {
+  .visionary-workspace {
+    --hig-page: Canvas;
+    --hig-surface: Canvas;
+    --hig-text: CanvasText;
+    --hig-secondary: CanvasText;
+    --hig-chevron: CanvasText;
+    --hig-hairline: CanvasText;
+    --hig-hairline-soft: CanvasText;
+    --hig-row-hover: Canvas;
+    --hig-row-pressed: Canvas;
+    --hig-link: LinkText;
+    --hig-link-hover: LinkText;
+    --hig-tint: Canvas;
+    --hig-tint-strong: Canvas;
+    --hig-hairline-strong: CanvasText;
+    --hig-focus: Highlight;
+    --hig-cta: ButtonFace;
+    --hig-cta-hover: ButtonFace;
+    --hig-on-cta: ButtonText;
+    --hig-skeleton: GrayText;
+    --hig-preview: Canvas;
+    --hig-card-shadow: none;
+    --hig-list-shadow: none;
+  }
+}
+
+/* HIG-pure product patterns, reusable beyond Student Home.
+   Reference basis: Apple HIG /lists-and-tables, /icons, /color, /materials and
+   /accessibility — grouped inset lists, one quiet interaction surface,
+   streamlined original glyphs, semantic color, 44pt targets and adaptive rows.
+   Principles only; Visionary owns these components and assets. */
+
+.v-grouped-list {
+  --grouped-surface: var(--hig-surface, var(--v-surface, #fff));
+  --grouped-hairline: var(--hig-hairline, rgb(0 0 0 / .1));
+  --grouped-hairline-soft: var(--hig-hairline-soft, rgb(0 0 0 / .06));
+  --grouped-text: var(--hig-text, var(--v-text, #1d1d1f));
+  --grouped-secondary: var(--hig-secondary, var(--v-muted, #6e6e73));
+  --grouped-chevron: var(--hig-chevron, #8e8e93);
+  --grouped-row-hover: var(--hig-row-hover, var(--v-soft, #f5f5f7));
+  --grouped-row-pressed: var(--hig-row-pressed, var(--v-selection, #ececf0));
+  --grouped-action: var(--hig-link, var(--v-action, #0071e3));
+  --grouped-focus: var(--hig-focus, var(--v-action, #0071e3));
+  container: grouped / inline-size;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  color: var(--grouped-text);
+  background: var(--grouped-surface);
+  border: 1px solid var(--grouped-hairline-soft);
+  border-radius: var(--hig-list-radius, 18px);
+  box-shadow: var(--hig-list-shadow, 0 1px 2px rgb(0 0 0 / .025));
+}
+
+.v-grouped-row-item {
+  position: relative;
+  min-width: 0;
+}
+.v-grouped-row-item + .v-grouped-row-item::before {
+  position: absolute;
+  z-index: 1;
+  content: "";
+  inset-block-start: 0;
+  inset-inline: 60px 0;
+  border-block-start: 1px solid var(--grouped-hairline);
+  pointer-events: none;
+}
+
+.v-grouped-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "main trailing chevron";
+  align-items: center;
+  column-gap: 12px;
+  inline-size: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  color: var(--grouped-text);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  transition: background-color 180ms var(--ease-out-apple);
+}
+.v-grouped-row[data-leading="true"] {
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  grid-template-areas: "leading main trailing chevron";
+}
+.v-grouped-row[data-two-line="true"] {
+  min-height: 64px;
+  padding-block: 12px;
+}
+a.v-grouped-row,
+button.v-grouped-row {cursor: pointer;}
+
+.v-grouped-row > .v-subject-glyph {grid-area: leading;}
+.v-grouped-row-main {
+  grid-area: main;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.v-grouped-row-title {
+  display: block;
+  min-width: 0;
+  color: var(--grouped-text);
+  font-size: 1rem;
+  line-height: 1.3125;
+  font-weight: 500;
+  letter-spacing: -.008em;
+  overflow-wrap: anywhere;
+}
+.v-grouped-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--grouped-secondary);
+  font-size: .8125rem;
+  line-height: 1.3846;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.v-grouped-row-meta :is(time, .v-muted) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.v-grouped-row-trailing {
+  grid-area: trailing;
+  justify-self: end;
+  color: var(--grouped-secondary);
+  font-size: .875rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.v-grouped-row-trailing :is(time, .v-muted) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: inherit;
+}
+.v-grouped-row-chevron {
+  grid-area: chevron;
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+  color: var(--grouped-chevron);
+  transition: color 180ms var(--ease-out-apple);
+}
+.v-grouped-row:is(a, button):hover {background: var(--grouped-row-hover);}
+.v-grouped-row:is(a, button):hover .v-grouped-row-chevron {color: var(--grouped-action);}
+.v-grouped-row:is(a, button):active {background: var(--grouped-row-pressed);}
+.visionary-workspace .v-grouped-list .v-grouped-row-item > .v-grouped-row:is(a, button):focus-visible {
+  outline: 2px solid var(--grouped-focus);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+/* Dynamic Type / compact width: trailing detail moves below the title, never
+   compressing the leading glyph or clipping the row. */
+@container grouped (max-width: 20rem) {
+  .v-grouped-row {padding-inline: 14px;}
+  .v-grouped-row-item + .v-grouped-row-item::before {inset-inline-start: 58px;}
+  .v-grouped-row[data-leading="true"]:has(.v-grouped-row-trailing) {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "leading main chevron"
+      "leading trailing chevron";
+    row-gap: 2px;
+  }
+  .v-grouped-row[data-leading="true"]:has(.v-grouped-row-trailing) .v-grouped-row-trailing {
+    justify-self: start;
+    font-size: .8125rem;
+    line-height: 1.3846;
+    white-space: normal;
+  }
+}
+
+/* Original subject glyph badge — streamlined interface icon, not poster art. */
+.v-subject-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 9px;
+  color: #4a4f5c;
+  background: #eef0f4;
+}
+.v-subject-glyph > svg {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v-subject-glyph[data-tone="violet"] {color: #5b4fc8; background: #f0eefe;}
+.v-subject-glyph[data-tone="blue"] {color: #0066cc; background: #e9f3ff;}
+.v-subject-glyph[data-tone="orange"] {color: #a84f0c; background: #fff1e4;}
+.v-subject-glyph[data-tone="green"] {color: #237a3b; background: #e8f5ea;}
+.v-subject-glyph[data-tone="rose"] {color: #b03a60; background: #fdeef2;}
+.v-subject-glyph[data-tone="teal"] {color: #116b66; background: #e6f4f3;}
+.v-subject-glyph[data-tone="neutral"] {color: #4a4f5c; background: #eef0f4;}
+
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="violet"] {color: #c7bfff; background: #2c2854;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="blue"] {color: #8cc5ff; background: #132c48;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="orange"] {color: #ffbc7a; background: #3b2614;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="green"] {color: #8bdb9f; background: #163321;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="rose"] {color: #ffa8c2; background: #3d1c29;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="teal"] {color: #8fe0d6; background: #123333;}
+.visionary-workspace[data-dark="true"] .v-subject-glyph[data-tone="neutral"] {color: #c7c7cc; background: #2c2c2e;}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-grouped-row,
+  .v-grouped-row-chevron {transition: none;}
+}
+@media (prefers-contrast: more) {
+  .v-grouped-list {border-color: var(--grouped-text);}
+  .v-grouped-row-item + .v-grouped-row-item::before {border-color: var(--grouped-text);}
+}
+@media (forced-colors: active) {
+  .v-grouped-list {border: 1px solid CanvasText; box-shadow: none;}
+  .v-grouped-row-item + .v-grouped-row-item::before {border-color: CanvasText;}
+  .visionary-workspace .v-grouped-list .v-grouped-row-item > .v-grouped-row:is(a, button):focus-visible {outline: 2px solid Highlight;}
+  .v-subject-glyph {color: CanvasText; background: Canvas; border: 1px solid CanvasText;}
 }

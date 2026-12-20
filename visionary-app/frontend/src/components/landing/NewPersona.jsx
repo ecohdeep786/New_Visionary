@@ -154,7 +154,7 @@ function AudienceHero({ cast, audiences, ctaTo, ctaLabel }) {
 
 export default function NewPersona({
   words,
-  wordMs = 2800,
+  wordMs = 4500,
   srSentence,
   sub,
   img,
@@ -177,12 +177,7 @@ export default function NewPersona({
 
   if (cast) return <AudienceHero cast={cast} audiences={audiences} ctaTo={entry} ctaLabel={ctaLabel} />;
 
-  /* The persona product-page stage — the Vision Pro anatomy with the site's
-     signature heading. The studio photograph fits the stage centered,
-     bottom-anchored at the fold (the family-stage law), and the cycling
-     accent-gradient headline — the landing heading's color and fade-up
-     animation — pins to the bottom left, the CTA pair on the baseline
-     right. No scrims, no frames. */
+  // Keep the portrait and controls in normal flow when copy needs to wrap.
   return (
     <section
       data-section="01-hero"
@@ -228,18 +223,13 @@ export default function NewPersona({
           the copy on phones and tablets, nothing overlaps there */}
       <div aria-hidden="true" className="persona-floor hidden lg:block" />
 
-      {/* the words — the persona grammar: one fragment at a time. "Learning,"
-              alone, then "to master.", then "to build." — each in the landing
-              gradient, fading up on every change. Content sits above the
-              stage on phones and tablets; pinned bottom left on the desktop
-              stage with the CTA pair on the baseline right. */}
       <div className="relative z-10 order-first flex w-full flex-col items-center gap-8 px-6 pt-[clamp(12px,2.5svh,40px)] pb-[clamp(28px,5svh,64px)] text-center lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-auto lg:flex-row lg:items-end lg:justify-between lg:gap-16 lg:px-[max(1.5rem,var(--frame-x))] lg:pb-[clamp(40px,7svh,88px)] lg:pt-0 lg:text-left">
         <div className="max-w-[860px]">
             {/* FAP-34: category heroes wear the Vision Pro type — the
                 foundation statement 28/40/48 and the tagline 17/24/28, both
                 600; steps live in rhythm.css. The landing's cast hero keeps
                 the education ladder (var(--fs-hero-headline)). */}
-            <h1 data-type="product-section" className="category-hero-statement m-0">
+            <h1 data-type="product-section" className="category-hero-statement m-0" aria-label={srSentence}>
               <span
                 key={index}
                 aria-hidden="true"

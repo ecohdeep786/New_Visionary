@@ -1,0 +1,97 @@
+/* Apple HIG Generative AI: name AI content, explain inputs and limits, keep
+   feedback optional, and never use color as the only signal. */
+.visionary-workspace .ai-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin: 0;
+  max-inline-size: 68ch;
+  color: var(--sp-ink-2, var(--v-muted));
+  font-size: .8125rem;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+.visionary-workspace .ai-disclosure > svg {
+  flex: none;
+  margin-block-start: .125rem;
+}
+.visionary-workspace .guide-ai-disclosure {
+  padding-inline: .25rem;
+}
+.visionary-workspace .build-copilot-disclosure { margin-block-start: .75rem; }
+.visionary-workspace .guide-draft-panel > .guide-ai-disclosure { padding-inline: .25rem; }
+.visionary-workspace .guide-turn-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.375rem;
+  padding: .125rem .4375rem;
+  border-radius: 999px;
+  background: var(--sp-fill-2, var(--v-soft));
+  color: var(--sp-ink, var(--v-text));
+  font-size: .6875rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.visionary-workspace .guide-turn-head time { margin-inline-start: auto; }
+.visionary-workspace .ai-reply-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  max-inline-size: 70ch;
+  margin-block-start: .625rem;
+  padding-block-start: .5rem;
+  border-block-start: 1px solid var(--sp-line-soft, var(--v-border));
+  color: var(--sp-ink-2, var(--v-muted));
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.visionary-workspace .ai-reply-feedback-prompt { margin: 0; }
+.visionary-workspace .ai-reply-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .125rem;
+  margin-inline-start: -.5rem;
+}
+.visionary-workspace .ai-reply-feedback .ai-reply-feedback-button {
+  min-height: 44px;
+  padding-inline: .625rem;
+  gap: .375rem;
+  color: var(--sp-ink-2, var(--v-muted));
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.visionary-workspace .ai-reply-feedback .ai-reply-feedback-button:is(:hover,:focus-visible):not(:disabled) {
+  color: var(--sp-ink, var(--v-text));
+  background: var(--sp-hover, var(--v-soft));
+}
+.visionary-workspace .ai-reply-feedback-thanks {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  margin: 0;
+  color: var(--sp-ink-2, var(--v-muted));
+}
+.visionary-workspace .ai-reply-feedback-thanks > svg { flex: none; color: var(--v-action); }
+.visionary-workspace .ai-reply-feedback-error {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .5rem;
+  margin: 0;
+  color: var(--sp-red, var(--v-danger, #b3261e));
+}
+.visionary-workspace .ai-reply-feedback .ai-reply-feedback-retry {
+  min-height: 44px;
+  padding-inline: .25rem;
+  color: var(--v-action);
+}
+@media (forced-colors: active) {
+  .visionary-workspace .guide-turn-badge,
+  .visionary-workspace .ai-reply-feedback .ai-reply-feedback-button { border: 1px solid ButtonText; }
+  .visionary-workspace .ai-reply-feedback-thanks > svg { color: CanvasText; }
+}

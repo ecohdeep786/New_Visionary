@@ -9,9 +9,13 @@ import BillingInvoice from './BillingInvoice';
 import { useAuth } from '@/lib/AuthContext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { billingCopy } from '@/lib/billingCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { authLink } from '@/lib/authReturnTo';
 import { workspaceSettingsCopy } from '@/lib/workspaceSettingsCopy';
 import SavedSectionNavigation from './SavedSectionNavigation';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import ProductState from '@/components/ui/ProductState';
 import '@/styles/billing.css';
 
 const money = amount => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100);
@@ -130,8 +134,20 @@ export default function ConnectedBilling({ profile }) {
     setNotice(t('You already have a subscription or saved payment. Review its status below before choosing another plan.'));
     const next = new URLSearchParams(search); next.delete('plan'); next.delete('billing'); setSearch(next, { replace: true });
   }, [selected, blocksSelection, search, setSearch, t]);
+  const surface = connectedSurfaceCopy(locale);
+  const paymentsOff = Boolean(error) && /not configured/i.test(error);
   if (!profile) return <div lang={locale} className="v-page" role="status">{t('Loading your account…')}</div>;
-  if (!data || !catalog) return <div lang={locale} className="v-page"><h1 className="v-title">{t('Plans & payments')}</h1>{error ? <><p role="alert" className="v-notice v-error">{error}</p><button className="v-button" onClick={() => action(t('Loading billing…'), async () => { const [c, a] = await Promise.all([client.catalog(), client.account()]); check(); setCatalog(c); apply(a); })}>{t('Retry billing')}</button></> : <p role="status">{t('Loading your saved plan and payment history…')}</p>}</div>;
+  if (!data || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
+    <header className="billing-heading"><div><h1 className="v-title">{t('Plans & payments')}</h1></div></header>
+    <ProductPanel variant="soft" className="billing-state">
+      <ProductState icon={CreditCard} titleId="billing-state-title"
+        title={paymentsOff ? surface('Payments unavailable') : t('Payment status')}
+        description={paymentsOff ? surface('You can still use your learning tools.') : error || t('Loading your saved plan and payment history…')}
+        live={error && !paymentsOff ? 'alert' : 'status'}
+        actions={error && !paymentsOff ? <ProductAction variant="secondary" busy={Boolean(busy)}
+          onClick={() => action(t('Loading billing…'), async () => { const [c, a] = await Promise.all([client.catalog(), client.account()]); check(); setCatalog(c); apply(a); })}>{t('Retry billing')}</ProductAction> : undefined} />
+    </ProductPanel>
+  </div>;
   const settingsCopy = workspaceSettingsCopy(locale);
   const billingSections = [
     { key: 'current', anchor: 'plan-current', label: settingsCopy('Current plan') },
@@ -140,7 +156,7 @@ export default function ConnectedBilling({ profile }) {
     { key: 'invoices', anchor: 'plan-invoices', label: settingsCopy('Invoices') },
   ];
   return <div lang={locale} className="v-page billing-page" data-font-surface="product">
-    <header className="billing-heading"><div><p className="billing-eyebrow">YOUR VISIONARY ACCOUNT</p><h1 className="v-title">{t('Plans & payments')}</h1><p className="v-muted mt-2">A little more room to learn.</p></div>{live ? <span className="billing-test-badge" data-billing-mode="live"><ShieldCheck size={14} aria-hidden="true" />{t('Secure checkout · Razorpay')}</span> : <span className="billing-test-badge" data-billing-mode="test"><ShieldCheck size={14} aria-hidden="true" />{t('Test mode · No real charges')}</span>}</header>
+    <header className="billing-heading"><div><h1 className="v-title">{t('Plans & payments')}</h1></div>{live ? <span className="billing-test-badge" data-billing-mode="live"><ShieldCheck size={14} aria-hidden="true" />{t('Secure checkout · Razorpay')}</span> : <span className="billing-test-badge" data-billing-mode="test"><ShieldCheck size={14} aria-hidden="true" />{t('Test mode · No real charges')}</span>}</header>
     {preference?.settings && <SavedSectionNavigation preferenceKey="planSection" sections={billingSections}
       label={settingsCopy('Plan sections')} locale={locale} />}
     {error && <div role="alert" className="v-notice v-error"><p>{error}</p>{error === t('Your session ended. Sign in again; your saved payments are kept.') && <Link className="underline" to={authLink('/login')}>{t('Sign in again')}</Link>}</div>}

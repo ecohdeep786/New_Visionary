@@ -4,6 +4,7 @@ Read [current product status](../CURRENT_PRODUCT_STATUS.md) and the [review work
 
 | Area | Documents |
 | --- | --- |
+| Teacher and Student access, assignment delivery and class management | [Browser verification register](TEACHER_DELIVERY_2026-12-20.md), [Teacher experience](TEACHER_EXPERIENCE_2026-12-19.md), [Google Classroom flow inventory](CLASSROOM_FLOW_REVIEW_2026-12-19.md) |
 | Latest typography, outcomes and responsive surfaces | [Design quality](DESIGN_QUALITY_HANDOFF.md), [internal design](INTERNAL_DESIGN_HANDOFF.md), [stylesheet ownership](../../../frontend/src/styles/README.md) |
 | Navigation continuation and evidence | [Navigation baseline](../baseline/navigation-quality-2026-10-12/README.md), [font baseline](../baseline/font-surfaces-2026-10-12/README.md) |
 | Connected category and learning-to-project flow | [Catalogue](CATALOGUE_FRONTEND_HANDOFF.md), [deeper workspace](DEEP_WORKSPACE_DESIGN_HANDOFF.md), [category acceptance](../CATEGORY_FLOW_ACCEPTANCE_2026_10_09.md), [Chapter 1 analysis](../CHAPTER_1_STUDENT_FLOW_ANALYSIS.md) |

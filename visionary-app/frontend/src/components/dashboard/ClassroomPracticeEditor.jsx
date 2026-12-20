@@ -18,7 +18,7 @@ export default function ClassroomPracticeEditor({ questions, onChange, disabled,
   return <details className="v-details">
     <summary>{t('Rehearsal questions')}</summary>
     <div className="v-details-body v-classroom-card">
-      <p className="v-muted">{t('Learners can practise these questions privately after you publish this version.')}</p>
+      <p className="v-muted">{t('Students can practise these questions privately after you publish this version.')}</p>
       {questions.map((item, index) => <fieldset key={item.id} className="v-card v-classroom-card" disabled={disabled}>
         <legend>{t('Question {number}', { number: index + 1 })}</legend>
         <label>{t('Question prompt')}<input className="v-field" maxLength={180} value={item.prompt}

@@ -1,0 +1,35 @@
+.v-materials { min-width:0; display:grid; gap:.875rem; grid-template-columns:minmax(0,1fr); }
+.v-materials .v-classroom-actions { gap:.5rem; flex-wrap:wrap; }
+.v-materials .v-field { min-width:0; width:100%; }
+.v-materials label { display:grid; gap:.4rem; }
+.v-materials .v-muted,.v-material-detail span { font-size:.9375rem; line-height:1.45; color:var(--v-muted); }
+.visionary-workspace .v-material-list { margin:0; padding:0; list-style:none; display:grid; min-width:0; gap:.5rem; }
+.visionary-workspace .v-material-list li { margin:0; padding:.25rem; display:flex; align-items:flex-start; border-radius:1rem; background:var(--v-soft); }
+.v-material-list details,.v-material-list a { flex:1; min-width:0; }
+.visionary-workspace .v-material-row { display:flex; align-items:center; gap:.75rem; padding:.5rem .75rem; border-radius:.8rem; color:var(--v-text); cursor:pointer; text-decoration:none; }
+.v-material-row::-webkit-details-marker { display:none; }
+.v-material-row > svg { flex:none; color:var(--v-muted); }
+.v-material-list details[open] summary > svg { transform:rotate(180deg); }
+.v-material-icon { width:2.5rem; height:2.5rem; flex:none; display:grid; place-items:center; border-radius:.75rem; background:var(--v-surface); color:var(--v-action); }
+.v-material-detail { flex:1; display:grid; min-width:0; overflow-wrap:anywhere; gap:.125rem; }
+.v-material-detail strong { font-weight:550; line-height:1.3; }
+.v-material-row:is(:hover,:focus-visible) strong { color:var(--v-action); }
+.v-material-list .v-remove-material { margin-top:.5rem; width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:50%; color:var(--v-muted); }
+.v-material-list .v-remove-material:hover { background:var(--v-surface); color:var(--v-text); }
+.v-material-text { padding:.875rem 1rem; margin:.25rem; background:var(--v-surface); border-radius:.8rem; white-space:pre-wrap; line-height:1.55; max-height:48vh; overflow:auto; overflow-wrap:anywhere; }
+.visionary-workspace .v-card.v-classroom-dialog.v-material-sheet { width:min(30rem,100% - 1.5rem); max-height:calc(100dvh - 2rem); overflow:auto; padding:clamp(1rem,4vw,1.625rem); border-radius:1.5rem; }
+.v-material-sheet .v-materials h2 { font-size:1.5rem; line-height:1.2; letter-spacing:-.025em; }
+.v-material-sheet textarea { resize:vertical; min-height:8rem; }
+.v-material-sheet .v-material-actions { justify-content:flex-end; padding-top:.25rem; }
+.v-material-sheet [role="alert"] { color:var(--v-danger,var(--v-text)); }
+.v-audience-list { display:grid; gap:0; border-radius:1rem; background:var(--v-soft); max-height:42dvh; overflow:auto; }
+.visionary-workspace .v-audience-list label { display:flex; flex-direction:row; align-items:center; gap:.75rem; min-height:3.25rem; cursor:pointer; overflow-wrap:anywhere; padding:.625rem .875rem; }
+.v-audience-list label:first-child { font-weight:600; }
+.v-audience-list label + label { border-top:1px solid var(--v-border); }
+.v-audience-list input[type=checkbox] { width:1.2rem; height:1.2rem; margin:0; flex:none; accent-color:var(--v-action); }
+.visionary-workspace .v-audience-button { justify-self:start; text-align:left; white-space:normal; margin-top:.375rem; }
+.v-plan .v-field { max-width:100%; box-sizing:border-box; background:var(--v-surface); }
+.v-plan .v-muted { overflow-wrap:anywhere; }
+.v-plan [role=alert] { font-size:.9375rem; color:var(--v-danger,var(--v-text)); }
+.v-assignment-criteria,.v-assignment-criteria .teaching-review-heading { min-width:0; overflow-wrap:anywhere; }
+.v-plan input[type=datetime-local] { font-size:1rem; padding-inline:.625rem; }

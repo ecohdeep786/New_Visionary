@@ -4,7 +4,7 @@
  * via the emulator OOB action, onboard choosing that role, then walk the
  * role's workspace on the PRODUCTION build: every declared primary route
  * must render a connected surface or the honest room, zero page errors,
- * and the introduction dialog's skip must persist to the server.
+ * and closing the introduction must persist to the server.
  * Receipt per role; secret-safe (passwords generated, never recorded).
  * Env: E2E_URL (default http://localhost:4200), E2E_EMULATOR,
  * E2E_PROJECT, E2E_EVIDENCE_DIR. */
@@ -55,7 +55,11 @@ async function registerThroughUi(page, email, password) {
   const codes = await (await fetch(`${emulator}/emulator/v1/projects/${projectId}/oobCodes`)).json();
   const code = (codes.oobCodes || []).filter(item => item.requestType === 'VERIFY_EMAIL' && item.email === email).pop();
   assert.ok(code, 'VERIFY_EMAIL code issued for ' + email);
-  await fetch(code.oobLink);
+  // The emulator verifies the address, then redirects to the named app host.
+  // Let the browser visit the login screen without a second Node DNS lookup.
+  assert.equal(new URL(code.oobLink).origin, new URL(emulator).origin);
+  const verified = await fetch(code.oobLink, {redirect:'manual'});
+  assert.ok(verified.ok || [302,303].includes(verified.status), 'email verification accepted by emulator');
   await page.goto(base + '/login', { waitUntil: 'load', timeout: 90000 });
   await page.getByRole('button', { name: 'Continue with Email' }).first().click({ timeout: 20000 });
   await page.locator('input[type="email"]').first().fill(email);
@@ -73,6 +77,11 @@ async function onboard(page, role, displayName) {
   await page.getByRole('button', { name: role.card }).first().click();
   await page.waitForTimeout(900);
   for (let step = 0; step < 10; step++) {
+    // The role change can unmount the previous step before the next form
+    // arrives. Wait for the real wizard, including its disabled submit button.
+    await page.waitForFunction(() => !location.pathname.startsWith('/onboarding') ||
+      [...document.querySelectorAll('button')].some(button => button.offsetParent !== null &&
+        /^(Continue|Start using Visionary)$/i.test(button.textContent.trim())), undefined, { timeout: 30000 });
     const snap = await page.evaluate(() => ({
       url: location.pathname,
       textInputs: [...document.querySelectorAll('input[type="text"]')].filter(i => i.offsetParent !== null).length,
@@ -100,13 +109,26 @@ async function onboard(page, role, displayName) {
       await page.getByRole('button', { name: new RegExp('^' + firstWord) }).first().click().catch(() => {});
       await page.waitForTimeout(500);
     }
-    /* re-read the advance buttons AFTER the fills — validation enables
-       Continue only once the step's inputs hold values */
-    const advance = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.disabled && /^(Continue|Start using Visionary)$/i.test(b.textContent.trim())).map(b => b.textContent.trim()));
-    if (!advance.length) throw new Error('onboarding stuck: ' + JSON.stringify(snap));
-    await page.getByRole('button', { name: advance[advance.length - 1] }).click();
+    // The final step can render while the profile draft is still being saved.
+    // Wait for the same enabled control a person can use, then read its label.
+    const proceed = page.getByRole('button', { name: /^(Continue|Start using Visionary)$/i })
+      .and(page.locator('button:enabled:visible')).last();
+    try {
+      await proceed.waitFor({ state: 'visible', timeout: 30000 });
+    } catch (error) {
+      throw new Error('onboarding did not enable the next action: ' + JSON.stringify(snap), { cause: error });
+    }
+    const next = (await proceed.innerText()).trim();
+    await page.getByRole('button', { name: next, exact: true }).click();
+    // Finish persists the profile and replaces the document. Wait for the
+    // actual destination before inspecting it, even on a slow service read.
+    if (/^Start using Visionary$/i.test(next)) {
+      await page.waitForURL(url => url.pathname.startsWith('/dashboard/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.locator('.workspace-shell main').waitFor({ state: 'visible', timeout: 30000 });
+      return 'landed ' + new URL(page.url()).pathname;
+    }
     await page.waitForTimeout(1100);
-    const url = await page.evaluate(() => location.pathname);
+    const url = new URL(page.url()).pathname;
     if (!url.startsWith('/onboarding')) return 'landed ' + url;
   }
   throw new Error('onboarding did not complete in 10 steps');
@@ -130,17 +152,10 @@ for (const role of ROLES) {
     assert.ok(/dashboard/.test(landed), 'onboarding landed in the workspace: ' + landed);
     record.steps.push({ step: 'onboarded as ' + role.key, ok: true, detail: landed });
 
-    // the introduction dialog auto-opens for a new account; skip it and
-    // confirm the server persists the completion
-    await page.waitForTimeout(1800);
-    const skip = await page.evaluate(() => {
-      const dlg = document.querySelector('[role="dialog"]');
-      const btn = dlg ? [...dlg.querySelectorAll('button')].find(b => /skip/i.test(b.textContent)) : null;
-      if (!btn) return 'no-dialog';
-      btn.click();
-      return 'skipped';
-    });
-    await page.waitForTimeout(1600);
+    // Verify the real dismissal and server readback before walking the routes.
+    const introduction = page.getByRole('button', { name: 'Close introduction', exact: true });
+    await introduction.click({ timeout: 30000 });
+    await introduction.waitFor({ state: 'hidden' });
     const me = await page.evaluate(async () => {
       const r = await fetch('/api/auth/me', { credentials: 'include' });
       return { status: r.status, body: r.status === 200 ? await r.json() : null };
@@ -148,7 +163,16 @@ for (const role of ROLES) {
     assert.equal(me.status, 200, 'session works after onboarding');
     assert.equal(me.body.onboarding_complete, true, 'server records onboarding');
     assert.equal(me.body.identity, role.key === 'student' ? 'student' : role.key, 'server records the role');
-    record.steps.push({ step: 'server state', ok: true, detail: `identity=${me.body.identity}, intro=${skip}, getting_started_complete=${me.body.getting_started_complete}` });
+    assert.equal(me.body.getting_started_complete, true, 'server records introduction dismissal');
+    record.steps.push({ step: 'server state', ok: true, detail: `identity=${me.body.identity}, intro=closed, getting_started_complete=${me.body.getting_started_complete}` });
+
+    // Errors during registration, sign-in or initial hydration predate the
+    // per-route checks. They must affect the verdict too.
+    if (pageErrors.length) {
+      record.verdict = 'fail';
+      failures += 1;
+      record.steps.push({ step: 'account setup', ok: false, detail: pageErrors[0] });
+    }
 
     // walk EVERY route in the role's navigation — primary + secondary,
     // derived from the navigation library itself so the walk is exactly
@@ -186,4 +210,4 @@ await browser.close();
 receipt.totals = { roles: ROLES.length, failures };
 await writeFile(path.join(evidenceDir, 'role-e2e-receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 assert.equal(failures, 0, `${failures} role journey(s) failed (see ${path.relative(productRoot, path.join(evidenceDir, 'role-e2e-receipt.json'))})`);
-console.log(`PASS role-e2e: all ${ROLES.length} category journeys (student→organization) verified on the production build.`);
+console.log(`PASS role-e2e: all ${ROLES.length} category journeys (student→organization) checked at the configured app origin.`);

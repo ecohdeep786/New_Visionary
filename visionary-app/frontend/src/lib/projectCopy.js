@@ -1,5 +1,40 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ['Open project','प्रोजेक्ट खोलें','প্রকল্প খুলুন'],
+ ['Find a project','प्रोजेक्ट खोजें','প্রজেক্ট খুঁজুন'],
+ ['Clear search','खोज साफ़ करें','অনুসন্ধান মুছুন'],
+ ['Try another title or status.','कोई दूसरा शीर्षक या स्थिति आज़माएँ।','অন্য শিরোনাম বা অবস্থা দিয়ে দেখুন।'],
+ ['Private projects','निजी प्रोजेक्ट','ব্যক্তিগত প্রজেক্ট'],
+ ['AI assistance is unavailable in this workspace.','इस वर्कस्पेस में AI सहायता उपलब्ध नहीं है।','এই কর্মক্ষেত্রে AI সহায়তা পাওয়া যাচ্ছে না।'],
+ ['Versions','संस्करण','সংস্করণ'],
+ ['Hide preview','पूर्वावलोकन छिपाएँ','প্রিভিউ লুকান'],
+ ['Project tools', 'प्रोजेक्ट टूल्स', 'প্রজেক্ট টুলস'],
+ ['Canvas', 'कैनवास', 'ক্যানভাস'],
+ ['Sources', 'स्रोत', 'উৎস'],
+ ['Runs', 'रन', 'রান'],
+ ['Releases', 'रिलीज़', 'রিলিজ'],
+ ['Agent', 'एजेंट', 'এজেন্ট'],
+ ['Build studio', 'बिल्ड स्टूडियो', 'বিল্ড স্টুডিও'],
+ ['Some Build tools are not enabled in this workspace yet.', 'इस वर्कस्पेस में कुछ Build टूल्स अभी सक्षम नहीं हैं।', 'এই ওয়ার্কস্পেসে কিছু Build টুল এখনও সক্ষম নয়।'],
+ ['Open stage', 'चरण खोलें', 'ধাপ খুলুন'],
+ ['All projects','सभी प्रोजेक्ट','সব প্রকল্প'],
+ ['Start with a private document or choose an idea.','निजी दस्तावेज़ से शुरू करें या कोई विचार चुनें।','একটি ব্যক্তিগত নথি দিয়ে শুরু করুন বা কোনও ধারণা বেছে নিন।'],
+ ['Your projects are private.','आपके प्रोजेक्ट निजी हैं।','আপনার প্রকল্পগুলি ব্যক্তিগত।'],
+ ['Search and filter','खोजें और फ़िल्टर करें','খুঁজুন ও ফিল্টার করুন'],
+ ['No projects yet','अभी कोई प्रोजेक्ट नहीं है','এখনও কোনও প্রকল্প নেই'],
+ ['Start with a private document. You can save versions as you work.','एक निजी दस्तावेज़ से शुरू करें। काम करते हुए उसके संस्करण सहेज सकते हैं।','একটি ব্যক্তিগত নথি দিয়ে শুরু করুন। কাজের সময় বিভিন্ন সংস্করণ সংরক্ষণ করতে পারবেন।'],
+ ['Choose another status to see your other projects.','दूसरे प्रोजेक्ट देखने के लिए कोई और स्थिति चुनें।','অন্য প্রকল্প দেখতে অন্য একটি অবস্থা বেছে নিন।'],
+ ['Creating…','बन रहा है…','তৈরি হচ্ছে…'],
+ ['Saving…','सहेजा जा रहा है…','সংরক্ষণ করা হচ্ছে…'],
+ ['Checking versions…','संस्करण जाँचे जा रहे हैं…','সংস্করণ যাচাই করা হচ্ছে…'],
+ ['Preview','पूर्वावलोकन','প্রাকদর্শন'],
+ ['Edit document','दस्तावेज़ संपादित करें','নথি সম্পাদনা করুন'],
+ ['Project access is unavailable.','प्रोजेक्ट की पहुँच उपलब्ध नहीं है।','প্রকল্পের অ্যাক্সেস নেই।'],
+ ['Check your workspace and try again.','अपना कार्यस्थान जाँचें और फिर कोशिश करें।','আপনার কর্মক্ষেত্র যাচাই করে আবার চেষ্টা করুন।'],
+ ['Reconnect to open or create a project.','प्रोजेक्ट खोलने या बनाने के लिए फिर से कनेक्ट करें।','প্রকল্প খুলতে বা তৈরি করতে আবার সংযোগ করুন।'],
+ ['Reconnect to save your changes. Keep this page open.','बदलाव सहेजने के लिए फिर से कनेक्ट करें। यह पेज खुला रखें।','পরিবর্তন সংরক্ষণ করতে আবার সংযোগ করুন। এই পৃষ্ঠাটি খোলা রাখুন।'],
+ ['These steps are for your own review. Completion isn’t verified.','ये चरण आपकी अपनी समीक्षा के लिए हैं। काम पूरा होने की पुष्टि नहीं हुई है।','এই ধাপগুলি আপনার নিজের পর্যালোচনার জন্য। কাজ শেষ হয়েছে কি না তা যাচাই করা হয়নি।'],
+ ['Name your project to save it.','सहेजने के लिए अपने प्रोजेक्ट का नाम दें।','সংরক্ষণ করতে প্রকল্পের নাম দিন।'],
  ["From lesson", "पाठ से", "পাঠ থেকে"],
  ["Checking the saved lesson…", "सहेजा गया पाठ जाँचा जा रहा है…", "সংরক্ষিত পাঠ যাচাই করা হচ্ছে…"],
  ["This published lesson is unavailable.", "यह प्रकाशित पाठ उपलब्ध नहीं है।", "এই প্রকাশিত পাঠটি উপলব্ধ নেই।"],
@@ -89,6 +124,9 @@ const entries=[
  ['Share a project summary with a parent','अभिभावक से प्रोजेक्ट का सारांश साझा करें','অভিভাবকের সঙ্গে প্রকল্পের সারাংশ ভাগ করুন'],['Choose the parent and write the exact summary they can see. Your document, rubric answers, drafts and other projects stay private. The parent also needs active progress-sharing permission.','अभिभावक चुनें और उन्हें दिखने वाला पूरा सारांश लिखें। दस्तावेज़, मानदंड के उत्तर, ड्राफ़्ट और अन्य प्रोजेक्ट निजी रहते हैं। अभिभावक के पास सक्रिय प्रगति-साझाकरण अनुमति भी होनी चाहिए।','অভিভাবক বেছে তাঁকে দেখানোর সারাংশ লিখুন। নথি, মানদণ্ডের উত্তর, খসড়া ও অন্য প্রকল্প ব্যক্তিগত থাকে। অভিভাবকের সক্রিয় প্রগতি ভাগ করার অনুমতিও প্রয়োজন।'],['Mark this project completed and save it before sharing a summary.','सारांश साझा करने से पहले प्रोजेक्ट पूरा चिह्नित करके सहेजें।','সারাংশ ভাগ করার আগে প্রকল্প সমাপ্ত চিহ্নিত করে সংরক্ষণ করুন।'],['Parent with active permission','सक्रिय अनुमति वाले अभिभावक','সক্রিয় অনুমতিসহ অভিভাবক'],['Choose a parent','अभिभावक चुनें','অভিভাবক বেছে নিন'],['Summary to share','साझा करने का सारांश','ভাগ করার সারাংশ'],['Describe what you built and what support would help.','बताएँ कि आपने क्या बनाया और कैसी सहायता उपयोगी होगी।','কী তৈরি করেছেন এবং কী সহায়তা কাজে আসবে লিখুন।'],['{count}/500 characters','{count}/500 अक्षर','{count}/500 অক্ষর'],['Exact parent preview','अभिभावक का पूरा पूर्वावलोकन','অভিভাবকের সঠিক প্রাকদর্শন'],['What {name} will see','{name} को क्या दिखेगा','{name} যা দেখবেন'],['Your summary appears here.','आपका सारांश यहाँ दिखेगा।','আপনার সারাংশ এখানে দেখা যাবে।'],['Saved project version:','सहेजा प्रोजेक्ट संस्करण:','সংরক্ষিত প্রকল্পের সংস্করণ:'],['Confirm summary sharing','सारांश साझा करने की पुष्टि करें','সারাংশ ভাগ করা নিশ্চিত করুন'],['No parent currently has active progress-sharing permission. A parent can request it in Connections, and you can accept it there.','अभी किसी अभिभावक के पास सक्रिय प्रगति-साझाकरण अनुमति नहीं है। अभिभावक संबंध में अनुरोध कर सकते हैं और आप वहाँ स्वीकार कर सकते हैं।','এখন কোনো অভিভাবকের সক্রিয় প্রগতি ভাগ করার অনুমতি নেই। অভিভাবক সংযোগে অনুরোধ করতে পারেন এবং আপনি সেখানে গ্রহণ করতে পারেন।'],['Shared summaries','साझा सारांश','ভাগ করা সারাংশ'],['Previous parent connection','पिछला अभिभावक संबंध','আগের অভিভাবকের সংযোগ'],['Shared','साझा किया गया','ভাগ করা হয়েছে'],['Fixed copy','स्थिर प्रति','স্থির কপি'],['Current access inactive','वर्तमान पहुँच बंद है','বর্তমান প্রবেশাধিকার নিষ্ক্রিয়'],['Stop sharing','साझा करना बंद करें','ভাগ করা বন্ধ করুন'],['Project summary sharing stopped. Your project remains saved.','प्रोजेक्ट सारांश साझा करना बंद हुआ। आपका प्रोजेक्ट सहेजा हुआ है।','প্রকল্পের সারাংশ ভাগ করা বন্ধ হয়েছে। প্রকল্প সংরক্ষিত আছে।'],['Summary shared with {name}. Later project edits stay private until you share again.','{name} से सारांश साझा हुआ। फिर साझा करने तक बाद के प्रोजेक्ट संपादन निजी रहते हैं।','{name}-এর সঙ্গে সারাংশ ভাগ হয়েছে। আবার ভাগ করা পর্যন্ত পরের প্রকল্প সম্পাদনা ব্যক্তিগত থাকে।'],
  ['Parent summaries are available from your personal learner workspace. Work projects and goals remain here.','अभिभावक के लिए सारांश आपके निजी शिक्षार्थी कार्यक्षेत्र से उपलब्ध हैं। Work के प्रोजेक्ट और लक्ष्य यहीं रहते हैं।','অভিভাবকের সারাংশ আপনার ব্যক্তিগত শিক্ষার্থীর কর্মক্ষেত্র থেকে পাওয়া যায়। Work-এর প্রকল্প ও লক্ষ্য এখানেই থাকে।'],
 ];
+const projectStatuses = { all: 'All projects', draft: 'Draft', 'in-progress': 'In progress', completed: 'Completed' };
+export const projectStatusLabel = (status, t) => t(projectStatuses[status] ?? status);
+
 const translations=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const projectCopy=locale=>(value,params={})=>(translations[value]?.[locale]||professionalCopy(locale)(value)).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(params,key)?String(params[key]):token);
 

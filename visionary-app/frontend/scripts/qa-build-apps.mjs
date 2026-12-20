@@ -225,7 +225,8 @@ try {
 
   await first.goto(realm.base + runRoute);
   await samples(first, 4);
-  await frame(first).getByLabel('Sample quantity').press('Enter');
+  const quantity = frame(first).getByLabel('Sample quantity');
+  await quantity.and(frame(first).locator('input:enabled')).press('Enter');
   await samples(first, 5);
   await button(first, 'Review & deploy').click();
   const review = first.getByRole('dialog');

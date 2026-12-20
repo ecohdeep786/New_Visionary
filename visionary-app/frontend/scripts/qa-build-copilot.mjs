@@ -222,6 +222,11 @@ try {
   assert.equal(await stream, true);
   await copilot(first).getByText('Ready for review', { exact: true }).waitFor();
   await copilot(first).getByText('speaker-notes.txt', { exact: true }).waitFor();
+  await copilot(first).getByRole('button', { name: 'Helpful', exact: true }).click();
+  await copilot(first).getByText('Thanks for the feedback.', { exact: true }).waitFor();
+  const feedback = await api(first, '/api/account/feedback', me.personId);
+  assert.equal(feedback.status, 200);
+  assert.ok(feedback.body.items.some(item => item.surface === 'build' && item.rating === 'good' && item.comment === ''));
   const reviewed = await read(first);
   assert.equal(reviewed.run.runId, earlier.runId);
   assert.equal(reviewed.run.changes.length, 2);

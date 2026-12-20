@@ -27,8 +27,10 @@ export const AuthProvider = ({ children, initialSession }) => {
       accountId.current = currentUser.id;
       if (!options.passive) verifiedAt.current = Date.now();
       const showProfile = () => { setUser(currentUser); setAuthError(null); };
-      // Allow lazy server-rendered routes to hydrate before refreshing the same account.
-      if (options.passive && sameAccount) startTransition(showProfile);
+      // The first click or key can also start a background refresh while the
+      // server-rendered route is hydrating. Keep account switches and loss of
+      // access immediate, and let the current screen finish before refreshing it.
+      if (sameAccount && (options.passive || options.background)) startTransition(showProfile);
       else showProfile();
       return currentUser;
     } catch (error) {
@@ -87,7 +89,9 @@ export const AuthProvider = ({ children, initialSession }) => {
     const observe = () => { if (accountId.current || !sessionChannel) refresh(true); };
     const timer = window.setInterval(observe, 30000);
     const activity = event => {
-      if (event.isTrusted && accountId.current && !document.hidden && Date.now() - verifiedAt.current >= 5 * 60 * 1000) {
+      // Activity can extend a session only while online. An offline first tap must
+      // not clear the verified profile or consume the next online refresh.
+      if (event.isTrusted && accountId.current && !document.hidden && navigator.onLine !== false && Date.now() - verifiedAt.current >= 5 * 60 * 1000) {
         verifiedAt.current = Date.now(); refresh(false);
       }
     };
@@ -134,7 +138,7 @@ export const AuthProvider = ({ children, initialSession }) => {
       signInViaEmailPassword: (email, password) => runAccountCommand(() => firebaseAuth.loginViaEmailPassword(email, password), true),
       signInWithProvider: provider => runAccountCommand(() => firebaseAuth.loginWithProvider(provider, '/'), true),
       confirmPhoneSignIn: (confirmation, code) => runAccountCommand(() => firebaseAuth.confirmPhoneSignIn(confirmation, code), true),
-      verifyEmail: () => runAccountCommand(() => firebaseAuth.verifyEmail(), true),
+      verifyEmail: email => runAccountCommand(() => firebaseAuth.verifyEmail(email), true),
       completeOnboarding: data => runAccountCommand(() => firebaseAuth.completeOnboarding(data)),
       completeIntroduction: () => runAccountCommand(() => firebaseAuth.completeIntroduction()),
     }}>

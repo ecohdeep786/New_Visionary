@@ -21,7 +21,7 @@ import { Check, ChevronDown } from "lucide-react";
  * replaces the default field styling so other surfaces (the topbar pill)
  * can host the same keyboard law with their own visual grammar.
  */
-export default function WorkspaceListbox({ label, value, options, onChange, className = "", menuClassName = "", triggerClassName = "" }) {
+export default function WorkspaceListbox({ compactIcon: CompactIcon, busy = false, label, value, options, onChange, className = "", menuClassName = "", triggerClassName = "" }) {
   const [open, setOpen] = useState(false);
   const activeRef = useRef(Math.max(0, options.findIndex(option => option.value === value)));
   const rootRef = useRef(null);
@@ -90,16 +90,22 @@ export default function WorkspaceListbox({ label, value, options, onChange, clas
       <button
         type="button"
         ref={triggerRef}
+        aria-busy={busy || undefined}
+        disabled={busy}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? `${baseId}-listbox` : undefined}
-        aria-label={label}
+        aria-label={selected?.label ? `${label}: ${selected.label}` : label}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onTriggerKeyDown}
-        className={triggerClassName || "inline-flex min-h-[46px] w-full items-center justify-between gap-3 rounded-[var(--v-radius-control)] border border-[var(--v-outline)] bg-[var(--v-surface)] px-4 py-2.5 text-sm leading-5 text-[var(--v-text)] transition-[border-color,box-shadow] duration-150 ease-apple hover:border-[var(--v-action)] focus-visible:border-[var(--v-action)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--v-action)_25%,transparent)]"}
+        className={triggerClassName || "inline-flex min-h-[46px] w-full items-center justify-between gap-3 rounded-[var(--v-radius-control)] border border-[var(--v-outline)] bg-[var(--v-surface)] px-4 py-2.5 text-sm leading-5 text-[var(--v-text)] transition-[border-color,box-shadow] [transition-duration:var(--motion-duration-fast)] ease-apple hover:border-[var(--v-action)] focus-visible:border-[var(--v-action)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--v-action)_25%,transparent)]"}
       >
-        <span className="truncate">{selected?.label}</span>
-        <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-[var(--v-muted)] transition-transform duration-150 ease-apple ${open ? "rotate-180" : ""}`} />
+        {CompactIcon && <CompactIcon aria-hidden="true" size={18} strokeWidth={1.75} className="workspace-compact-icon shrink-0" />}
+        <span className="truncate">{selected?.shortLabel ? <>
+          <span className="md:hidden">{selected.shortLabel}</span>
+          <span className="hidden md:inline">{selected.label}</span>
+        </> : selected?.label}</span>
+        <ChevronDown aria-hidden="true" size={18} strokeWidth={1.75} className={`shrink-0 text-[var(--v-muted)] transition-transform [transition-duration:var(--motion-duration-fast)] ease-apple ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <ul
@@ -109,22 +115,23 @@ export default function WorkspaceListbox({ label, value, options, onChange, clas
           data-state="open"
           aria-label={label}
           onKeyDown={onListKeyDown}
-          className={`absolute left-0 z-40 mt-2 w-full min-w-[13rem] max-w-[min(20rem,calc(100vw-3rem))] rounded-[14px] border border-[var(--v-border)] bg-[var(--v-surface)] py-2 shadow-lg ${menuClassName}`}
+          className={`workspace-listbox-panel absolute left-0 z-40 mt-2 w-full min-w-[13rem] max-w-[min(20rem,calc(100vw-3rem))] rounded-[18px] border border-[var(--v-border)] bg-[var(--v-surface)] p-2 shadow-lg ${menuClassName}`}
         >
-          {options.map((option, index) => {
+          {options.map(option => {
             const isSelected = option.value === value;
             return (
               <li key={option.value} role="none">
+                {option.separatorBefore && <div role="separator" className="mx-2 my-1.5 h-px bg-[var(--v-border)]" />}
                 <button
                   type="button"
                   role="option"
                   aria-selected={isSelected}
                   tabIndex={-1}
                   onClick={() => commit(option)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors duration-150 ease-apple focus:outline-none focus-visible:bg-[var(--v-soft)] ${isSelected ? "bg-[var(--v-soft)] font-medium text-[var(--v-action)]" : "text-[var(--v-text)] hover:bg-[var(--v-soft)]"}`}
+                  className={`workspace-listbox-option flex min-h-12 w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-sm transition-colors [transition-duration:var(--motion-duration-fast)] ease-apple focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--v-action)] ${isSelected ? "workspace-listbox-option-selected bg-[var(--hig-tint,var(--v-soft))] font-medium text-[var(--hig-link,var(--v-action-on-soft))]" : "text-[var(--v-text)] hover:bg-[var(--hig-row-hover,var(--v-soft))]"}`}
                 >
                   <span className="truncate">{option.label}</span>
-                  {isSelected && <Check aria-hidden="true" size={16} className="shrink-0" />}
+                  {isSelected && <Check aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0" />}
                 </button>
               </li>
             );

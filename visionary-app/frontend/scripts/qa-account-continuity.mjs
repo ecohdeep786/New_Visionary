@@ -49,7 +49,6 @@ const command = (device, path, data = {}) => request(device, path, { version: 1,
 const classroom = (device, path, data) => command(device, '/api/workspaces/' + device.workspaceId + path, data);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const heading = (page, name) => page.getByRole('heading', { name, exact: true });
-const replyInput = page => page.getByRole('textbox', { name: 'Reply', exact: true });
 
 async function signIn({ email, uid }, options) {
   const context = await browser.newContext(options);
@@ -154,52 +153,21 @@ async function verifyNotification(teacher, learner, alternate) {
   return second;
 }
 
-async function verifySupport(teacher, second, outsider) {
-  const { page } = teacher;
-  const subject = 'Check my account continuity';
-  const detail = 'I am checking the workspace where the assignment opened.';
-  const reply = 'I verified the saved assignment in the original workspace.';
-  await page.goto(base + '/dashboard/support?new=1', { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Subject', { exact: true }).fill(subject);
-  await page.getByRole('textbox', { name: 'Describe what happened', exact: true }).fill(detail);
-  await page.getByText('Saved to your account', { exact: true }).waitFor();
-  const opened = await posted(page, caseApi, () => button(page, 'Create case').click());
-  const path = caseApi + '/' + opened.body.id;
-  const route = '/dashboard/support?case=' + opened.body.id;
-  await heading(page, subject).waitFor();
-  await replyInput(page).fill(reply);
-  await page.getByText('Saved to your account', { exact: true }).waitFor();
-  assert.match(await document(second.page, route), /I verified the saved assignment in the original workspace\./);
-  await second.page.goto(base + route, { waitUntil: 'domcontentloaded' });
-  assert.equal(await replyInput(second.page).inputValue(), reply);
-  await request(outsider, path, undefined, { status: 404 });
-
-  let first;
-  await page.route(url => url.pathname === path + '/messages', async route => {
-    const written = await route.fetch();
-    assert.equal(written.status(), 200);
-    first = { body: await written.json(), command: route.request().postDataJSON() };
-    await route.abort('failed');
-  }, { times: 1 });
-  await button(page, 'Send reply').click();
-  await button(page, 'Retry sending reply').waitFor();
-  assert.ok(first);
-  await page.getByRole('region', { name: 'Messages', exact: true }).getByText(reply, { exact: true }).waitFor({ timeout: 24000 });
-  await page.waitForFunction(() => document.querySelector('#support-case-reply')?.value === '');
-  const newerDraft = 'A new, unsent follow-up from the second sign-in.';
-  await second.page.waitForFunction(() => document.querySelector('#support-case-reply')?.value === '');
-  const newer = await posted(second.page, path + '/draft', () => replyInput(second.page).fill(newerDraft));
-  assert.equal(newer.command.text, newerDraft);
-  await second.page.getByText('Saved to your account', { exact: true }).waitFor();
-  const recovered = await posted(page, path + '/messages', () => button(page, 'Retry sending reply').click());
-  assert.deepEqual(recovered.command, first.command);
-  assert.deepEqual(recovered.body, first.body);
-  await button(page, 'Retry sending reply').waitFor({ state: 'hidden' });
-  const thread = await request(second, path);
-  assert.deepEqual(thread.items.map(item => item.body), [detail, reply]);
-  assert.equal(thread.draft.value.text, newerDraft);
-  proof.support = { caseId: opened.body.id, replySequence: recovered.body.sequence, replayRequestId: recovered.requestId };
-  note('Support restored the unsent reply in a fresh document. After the response dropped and the composer cleared, retry confirmed the original message and preserved the newer unsent draft.');
+async function verifyHelp({ page }) {
+  const requests = [];
+  const observe = request => { if (request.url().includes(caseApi)) requests.push(request.method()); };
+  page.on('request', observe);
+  try {
+    for (const suffix of ['', '?new=1', '?case=' + randomUUID()]) {
+      await page.goto(base + '/dashboard/support' + suffix, { waitUntil: 'domcontentloaded' });
+      await page.locator('.v-support-topics').waitFor();
+      assert.equal(await page.locator('.v-support-page form').count(), 0);
+    }
+    assert.deepEqual(requests, []);
+    proof.help = true;
+  } finally {
+    page.off('request', observe);
+  }
 }
 
 async function verifyProfile(teacher, outsider) {
@@ -306,7 +274,7 @@ try {
     { workspaceId: alternate, uid: teacher.uid, role: 'MEMBER', source: 'direct' },
   ] });
   const second = await verifyNotification(teacher, learner, alternate);
-  await verifySupport(teacher, second, learner);
+  await verifyHelp(teacher);
   await verifyProfile(teacher, learner);
   await verifySettings(teacher, alternate);
   assert.deepEqual(teacher.hydrationErrors, []);

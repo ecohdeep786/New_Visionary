@@ -38,7 +38,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Saves revision-checked evidence from owned Build revisions and saved lessons.",
-      "followUp": ["ROLE-07", "BUILD-06"],
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
@@ -51,7 +54,9 @@
       "state": "connected",
       "execution": "server",
       "reason": "Selects a reviewed professional track in the verified account curriculum. The goal pins the exact published edition and opens it in personal Learn.",
-      "followUp": ["ROLE-07"],
+      "followUp": [
+        "ROLE-07"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/tracks",
         "POST /api/workspaces/:workspaceId/career/goals"
@@ -62,7 +67,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Lists the source records available to the current career workspace and account.",
-      "followUp": ["ROLE-07", "BUILD-06"],
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions"
@@ -73,7 +81,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Previews, creates, opens and revokes recipient-bound saved revision links.",
-      "followUp": ["ROLE-07", "BUILD-06"],
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",
         "GET /api/workspaces/:workspaceId/career/portfolio/shares",
@@ -82,15 +93,48 @@
         "GET /api/portfolio/shares/:shareId"
       ]
     },
+    "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens the existing workspace chooser for a personal learning activity. Membership is checked by the destination.",
+      "followUp": [
+        "SCOPE-06"
+      ]
+    },
     "frontend/src/components/dashboard/PortfolioVersion.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Displays the authorized pinned description and source files as read-only text.",
-      "followUp": ["ROLE-07", "BUILD-06"],
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",
         "GET /api/portfolio/shares/:shareId"
+      ]
+    },
+    "frontend/src/components/dashboard/ProfilePhotoEditor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The editor validates a local image and sends photo changes or removal through the account profile API with an expected user ID.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "PATCH /api/auth/profile"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountLearning.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Library and earlier draft actions navigate to the learning workspace. The connected child views own access and service calls.",
+      "followUp": [
+        "SCOPE-06"
       ]
     },
     "frontend/src/pages/dashboard/AccountPortfolio.jsx": {
@@ -98,7 +142,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Reads one shared revision for its current recipient or owner.",
-      "followUp": ["ROLE-07", "BUILD-06"],
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
       "endpoints": [
         "GET /api/portfolio/shares/:shareId"
       ]
@@ -193,32 +240,62 @@
       "state": "connected",
       "execution": "server",
       "reason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ]
     },
     "frontend/src/components/dashboard/OrganizationInvitations.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/account/invitations", "POST /api/account/invitations/issue", "POST /api/account/invitations/pending", "POST /api/account/invitations/revoke"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ]
     },
     "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics", "GET /api/workspaces/:workspaceId/organization/insights", "POST /api/workspaces/:workspaceId/organization/analytics/position"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ]
     },
     "frontend/src/components/dashboard/OrganizationReportExport.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Restores the export job for the saved snapshot and downloads an audited attachment using current workspace authority.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics/exports", "POST /api/workspaces/:workspaceId/organization/analytics/exports", "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports",
+        "POST /api/workspaces/:workspaceId/organization/analytics/exports",
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"
+      ]
     },
     "frontend/src/components/dashboard/AccountGuardian.jsx": {
       "profile": "authenticated-account",
@@ -274,40 +351,72 @@
       "state": "connected",
       "execution": "server",
       "reason": "Renders workspace activity and restores read state, cursor, selected notification and scroll position against current organization authority.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/notifications", "GET /api/workspaces/:workspaceId/organization/notifications/summary", "POST /api/workspaces/:workspaceId/organization/notifications"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/notifications",
+        "GET /api/workspaces/:workspaceId/organization/notifications/summary",
+        "POST /api/workspaces/:workspaceId/organization/notifications"
+      ]
     },
     "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Renders the published catalogue in Content and preserves the selected source across sessions and the handoff to Curriculum. A confirmed assignment pins the approved source and cohort revision.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/curriculum", "POST /api/workspaces/:workspaceId/organization/curriculum"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/curriculum",
+        "POST /api/workspaces/:workspaceId/organization/curriculum"
+      ]
     },
     "frontend/src/components/dashboard/MemberCohorts.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "The current member opens assigned published topics through an active cohort membership and can open the same edition in their own Learn workspace.",
-      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/cohorts"]
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/cohorts"
+      ]
     },
     "frontend/src/components/dashboard/AccountCohorts.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/cohorts", "POST /api/workspaces/:workspaceId/organization/cohorts", "GET /api/workspaces/:workspaceId/organization/people"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ]
     },
     "frontend/src/components/dashboard/AccountSeatRequests.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
-      "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/billing/seat-requests", "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"]
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ]
     },
     "frontend/src/components/dashboard/AccountPrivacy.jsx": {
       "profile": "client-presentation",
@@ -324,8 +433,17 @@
       "state": "connected",
       "execution": "server",
       "reason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
-      "followUp": ["PRIV-01", "PRIV-02"],
-      "endpoints": ["GET /api/account/privacy/requests","GET /api/account/privacy/exports/:exportId","GET /api/account/privacy/exports/:exportId/download","POST /api/account/privacy/exports","POST /api/account/privacy/deletions"]
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ]
     },
     "frontend/src/components/dashboard/AccountRoleHome.jsx": {
       "profile": "authenticated-account",
@@ -336,15 +454,23 @@
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ]
     },
     "frontend/src/components/continuity/ContinueCard.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
-      "followUp": ["SYNC-02", "ROLE-01"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next", "POST /api/workspaces/:workspaceId/continuity/deferrals"]
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
+      ]
     },
     "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
       "profile": "authenticated-account",
@@ -453,24 +579,39 @@
       "state": "connected",
       "execution": "server",
       "reason": "Shows confirmed earlier Guide records in the owner's personal workspace. Restoration permission and clearing memory use the confirmed settings revision.",
-      "followUp": ["SYNC-02"],
-      "endpoints": ["GET /api/account/migration/local/mentor-history", "POST /api/account/migration/local/mentor-history/settings"]
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/mentor-history",
+        "POST /api/account/migration/local/mentor-history/settings"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Opens confirmed curriculum drafts in their owner's personal workspace and saves labels with a checked revision.",
-      "followUp": ["SYNC-02"],
-      "endpoints": ["GET /api/account/migration/local/curriculum-drafts", "POST /api/account/migration/local/curriculum-drafts/labels"]
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/curriculum-drafts/labels"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedStageProfile.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Restores the personal learning-stage draft and earlier history. Draft edits use the confirmed revision.",
-      "followUp": ["SYNC-02"],
-      "endpoints": ["GET /api/account/migration/local/stage-profile", "POST /api/account/migration/local/stage-profile/draft"]
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/stage-profile",
+        "POST /api/account/migration/local/stage-profile/draft"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx": {
       "profile": "client-presentation",
@@ -501,6 +642,19 @@
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
+      ]
+    },
+    "frontend/src/components/dashboard/ReplyFeedback.jsx": {
+      "profile": "account-feedback",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The shared Ask and Build rating buttons submit a rating and surface through the account feedback client. A retry reuses the command ID. The command omits the conversation and project content.",
+      "followUp": [
+        "PRIV-05",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "POST /api/account/feedback"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx": {
@@ -558,7 +712,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The signed-in shell includes a server-rendered per-person unread count and refreshes it through the account API.",
+      "reason": "The signed-in shell reads unread counts from the account or authorized organization inbox and keeps Settings in the account menu.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -566,7 +720,8 @@
         "SYNC-02"
       ],
       "endpoints": [
-        "GET /api/account/notifications/summary"
+        "GET /api/account/notifications/summary",
+        "GET /api/workspaces/:workspaceId/organization/notifications/summary"
       ]
     },
     "frontend/src/components/dashboard/FeedbackPrompt.jsx": {
@@ -632,7 +787,11 @@
       "state": "connected",
       "execution": "server",
       "reason": "The teacher's written questions save with the private preparation or assignment revision. Publishing pins the questions for enrolled learners.",
-      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
       "endpoints": [
         "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
@@ -734,7 +893,11 @@
       "state": "connected",
       "execution": "server",
       "reason": "Lists the account’s confirmed memberships. A workspace selection is saved with its expected revision and read back before navigation.",
-      "endpoints": ["GET /api/overview/workspaces", "GET /api/account/preferences", "PATCH /api/account/preferences"],
+      "endpoints": [
+        "GET /api/overview/workspaces",
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences"
+      ],
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -1254,6 +1417,16 @@
         "ACCEPT-05"
       ]
     },
+    "frontend/src/components/ui/GroupedList.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Grouped list and row presentation primitive delegates navigation destinations to its caller; it grants no domain or server permission.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
     "frontend/src/components/ui/ProductAction.jsx": {
       "profile": "client-widget-primitive",
       "state": "connected",
@@ -1262,6 +1435,16 @@
       "followUp": [
         "SCOPE-06",
         "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/ui/RecoveryScreen.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Recovery screen links home or delegates a retry to the existing account gate. The caller owns authentication and authorization.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/components/ui/toast.jsx": {
@@ -1282,16 +1465,6 @@
       "followUp": [
         "SCOPE-06",
         "ACCEPT-05"
-      ]
-    },
-    "frontend/src/lib/PageNotFound.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
       ]
     },
     "frontend/src/pages/AuthAction.jsx": {
@@ -1385,7 +1558,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
-      "followUp": ["DATA-09", "PLAT-01"],
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
       "endpoints": [
         "GET /api/auth/admission/connections",
         "POST /api/auth/admission/request",
@@ -1491,7 +1667,9 @@
       "state": "connected",
       "execution": "server",
       "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
@@ -1500,12 +1678,25 @@
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
     },
+    "frontend/src/components/dashboard/GuideLanding.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "The shared composer saves drafts or requests a reply on explicit Send when the account has a ready adapter.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
     "frontend/src/components/dashboard/GuideClipComposer.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
-      "followUp": ["AI-16", "SYNC-02"],
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/transcriptions",
@@ -1517,17 +1708,25 @@
       "state": "connected",
       "execution": "server",
       "reason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
-      "followUp": ["AI-16", "AI-17", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
         "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
-        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"]
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ]
     },
     "frontend/src/components/dashboard/GuideConversationTitle.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
@@ -1538,7 +1737,9 @@
       "state": "connected",
       "execution": "server",
       "reason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
@@ -1550,7 +1751,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
-      "followUp": ["AI-16", "AI-17"],
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
       "endpoints": [
         "GET /api/account/learning/sessions/:sessionId/resume",
         "GET /api/system/intelligence/status",
@@ -1564,8 +1768,12 @@
       "state": "connected",
       "execution": "server",
       "reason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
-      "followUp": ["AI-17"],
-      "endpoints": ["POST /api/account/learning/sessions/:sessionId/tutor/position"]
+      "followUp": [
+        "AI-17"
+      ],
+      "endpoints": [
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
       "profile": "authenticated-account",
@@ -1586,7 +1794,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Shows the learner’s saved steps and practice status alongside the current published chapter topics. The signed-in owner can keep browsing the outline while progress is unavailable.",
-      "followUp": ["CONTENT-04", "SYNC-02"],
+      "followUp": [
+        "CONTENT-04",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/account/learning/curriculum/node",
         "GET /api/account/learning/sessions/published/chapter-positions"
@@ -1597,7 +1808,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Restores the signed-in owner's saved lesson and step in the initial topic document. A separate action opens a study session after a confirmed empty read for the current edition.",
-      "followUp": ["CONTENT-04", "SYNC-02"],
+      "followUp": [
+        "CONTENT-04",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/account/learning/curriculum/node",
         "GET /api/account/learning/sessions/published/position",
@@ -1613,7 +1827,12 @@
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
+      "endpoints": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
+        "GET /api/workspaces/:workspaceId/preferences",
+        "PATCH /api/workspaces/:workspaceId/preferences"
+      ]
     },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
       "profile": "authenticated-account",
@@ -1680,55 +1899,68 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/pages/dashboard/Settings.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Settings combines account preferences, device security and the authorized personal-workspace transfer entry.",
-      "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
-    },
     "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Applies confirmed account appearance and accessibility. Workspace choices and draft restoration require current member authority.",
-      "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpoints": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
+        "GET /api/workspaces/:workspaceId/preferences",
+        "PATCH /api/workspaces/:workspaceId/preferences"
+      ]
     },
     "frontend/src/components/dashboard/SavedSectionNavigation.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Restores supported Settings, profile and plan sections from the signed-in person's saved preferences.",
-      "followUp": ["SYNC-02"],
-      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences"]
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences"
+      ]
     },
     "frontend/src/components/continuity/MigrationReview.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Earlier Classroom evidence requires an exact class match and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
-      "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "GET /api/account/migration/local/teacher-review-preview",
-        "GET /api/account/migration/local/classroom-studies", "GET /api/account/migration/local/classroom-submissions",
-        "GET /api/account/migration/local/seat-requests", "POST /api/account/migration/local/sessions",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/classroom-submissions/preview",
-        "GET /api/account/migration/local/mentor-classroom-preview", "POST /api/account/migration/local/stage-profile/classroom-preview",
+        "GET /api/account/migration/local/mentor-classroom-preview",
+        "POST /api/account/migration/local/stage-profile/classroom-preview",
         "GET /api/account/migration/local/curriculum-drafts",
-        "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
-      "execution": "server",
-      "reason": "Enables private server-rendered support cases and replies for an authenticated account and keeps help topics available when the cases service is disabled.",
+      "execution": "client",
+      "reason": "Shows workspace help topics and links to existing tools. Legacy case addresses open the same topics.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/account/support/cases"
       ]
     },
     "frontend/src/components/dashboard/AccountNotificationInbox.jsx": {
@@ -1736,32 +1968,16 @@
       "state": "connected",
       "execution": "server",
       "reason": "Shows authorized Classroom events with per-person read state and persists the current inbox view.",
-      "followUp": ["SYNC-02", "PRIV-04"],
+      "followUp": [
+        "SYNC-02",
+        "PRIV-04"
+      ],
       "endpoints": [
         "GET /api/account/notifications",
         "GET /api/account/notifications/summary",
         "POST /api/account/notifications/position",
         "POST /api/account/notifications/read-all",
         "POST /api/account/notifications/:notificationId/read"
-      ]
-    },
-    "frontend/src/components/dashboard/SupportCases.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
-      "followUp": ["SYNC-02", "PRIV-05"],
-      "endpoints": [
-        "GET /api/account/support/cases",
-        "POST /api/account/support/cases",
-        "GET /api/account/support/intake",
-        "POST /api/account/support/intake",
-        "GET /api/account/support/cases/:caseId",
-        "GET /api/account/support/cases/:caseId/draft",
-        "POST /api/account/support/cases/:caseId/draft",
-        "POST /api/account/support/cases/:caseId/messages",
-        "POST /api/account/support/cases/:caseId/close",
-        "POST /api/account/support/position"
       ]
     },
     "frontend/src/pages/dashboard/AccountClassroom.jsx": {
@@ -1786,7 +2002,46 @@
         "POST /api/workspaces/:workspaceId/classes",
         "POST /api/workspaces/:workspaceId/classes/join",
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
-        "POST /api/workspaces/:workspaceId/classes/:classId/assignments"
+        "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
+        "POST /api/workspaces/:workspaceId/classes/:classId/manage"
+      ]
+    },
+    "frontend/src/components/dashboard/ExampleLibrary.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Browse, filter and demonstrate authored examples. Choosing a suggestion does not submit or publish work.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/StudyExample.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Ungraded, optional local explanations on verified chapters. No answers, score or completion are recorded. Ask and project links open separately authorized account flows.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TeachingPresentation.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Private presentation of the teacher’s existing lesson or assignment text. No changes to publication or marks.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
       ]
     },
     "frontend/src/components/dashboard/TeacherPreparation.jsx": {
@@ -1794,7 +2049,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Resumes the teacher's private lesson draft, editor position and pinned source. An explicit copy creates an assignment draft in the selected owned class.",
-      "followUp": ["ROLE-01", "SYNC-02"],
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/classroom/preparations",
         "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
@@ -1875,8 +2133,13 @@
       "state": "connected",
       "execution": "server",
       "reason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
-      "followUp": ["ROLE-01", "SYNC-02"],
-      "endpoints": ["GET /api/account/migration/local/classroom-studies"]
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/classroom-studies"
+      ]
     },
     "frontend/src/components/dashboard/ClassroomStudyPanel.jsx": {
       "profile": "authenticated-account",
@@ -1931,7 +2194,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows pending submissions and directs the owner teacher to the current review draft.",
+      "reason": "Switches between pending and reviewed submissions, keeping the selected assignment and learner within the authorized class.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -2001,17 +2264,12 @@
       ]
     },
     "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx": {
-      "profile": "authenticated-account",
+      "profile": "client-presentation",
       "state": "connected",
-      "execution": "server",
-      "reason": "Opens the server-rendered curriculum catalogue through the current role’s classroom or organization authority.",
+      "execution": "client",
+      "reason": "The progress room links to parent reports or workspace selection where appropriate. Mounted children own the gated history, practice and library reads.",
       "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/classroom/library",
-        "GET /api/workspaces/:workspaceId/organization/curriculum"
+        "SCOPE-06"
       ]
     },
     "frontend/src/pages/landing/AILearningPage.jsx": {
@@ -2278,7 +2536,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Private publishers review the exact run artifact, explicitly confirm publication and verify the stored release through readback.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/deployments",
         "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
@@ -2292,15 +2553,23 @@
       "state": "connected",
       "execution": "server",
       "reason": "The authenticated deployment URL reads and verifies an active or immutable historical artifact for the private project owner.",
-      "followUp": ["BUILD-09", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId"]
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId"
+      ]
     },
     "frontend/src/components/dashboard/ProjectCopilotPanel.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
       "reason": "The project owner can save prompts, reopen measured model progress, inspect each file and explicitly apply the pinned proposal to the source draft.",
-      "followUp": ["BUILD-09", "AI-17"],
+      "followUp": [
+        "BUILD-09",
+        "AI-17"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
@@ -2315,7 +2584,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
         "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
@@ -2326,7 +2598,10 @@
       "state": "connected",
       "execution": "server",
       "reason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/runs",
@@ -2339,7 +2614,9 @@
       "state": "connected",
       "execution": "server",
       "reason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/drafts",
         "POST /api/workspaces/:workspaceId/projects/:id/drafts"
@@ -2408,6 +2685,54 @@
         "POST /api/account/learning/curriculum/progress"
       ]
     },
+    "frontend/src/components/dashboard/WorkspaceRecordIndex.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Disclosure index that expands and collapses caller-provided records; it grants no domain or server permission.",
+      "followUp": [
+        "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/dashboard/WorkspaceInvite.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "A learner submits a code to request access. The owning teacher reads pending requests and approves them through the class service.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "POST /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "POST /api/workspaces/:workspaceId/classes/join"
+      ]
+    },
+    "frontend/src/components/dashboard/InviteValue.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Shows a class code or invite link and copies it with the clipboard API; it grants no domain or server permission.",
+      "followUp": [
+        "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedTeacherHome.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the teacher's classes, per-class detail and classroom insights for the signed-in workspace.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classroom/insights"
+      ]
+    },
     "frontend/src/components/dashboard/ConnectedStudentHome.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2442,8 +2767,250 @@
       "state": "connected",
       "execution": "server",
       "reason": "Shows the current reviewed topics and private practice outcomes from the owner-scoped track read.",
-      "followUp": ["LEARN-10", "SYNC-02"],
-      "endpoints": ["GET /api/account/learning/practice/tracks"]
+      "followUp": [
+        "LEARN-10",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/practice/tracks"
+      ]
+    },
+    "frontend/src/components/student/StudentHome.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "From-scratch Student Home. Reads continuity next, published subjects, saved reading place, classroom due work and due practice for the learner personal workspace; reminders use the existing day-scoped deferral command. No browser-store or invented progress.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/account/learning/history",
+        "GET /api/account/learning/practice"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassCodePanel.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows the teacher a presentation code. Confirms reset or disabling, then verifies the current value and revision.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "POST /api/workspaces/:workspaceId/classes/:classId/code"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassCoverEditor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Previews designs, colors and cropped photos and confirms the saved class cover revision.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "POST /api/workspaces/:workspaceId/classes/:classId/cover"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassCoverPhoto.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Crops a photo on the device for review before the teacher saves a cover. The original file stays local.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/GradebookDownload.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Collects each authorized gradebook page under the selected filters. A teacher action creates a local CSV containing names, assignments, states and scores.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook"
+      ]
+    },
+    "frontend/src/components/dashboard/TeacherCommentBank.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads and updates the private comment bank in the current teacher workspace. Choosing a comment inserts it into the review draft.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classroom/comments",
+        "POST /api/workspaces/:workspaceId/classroom/comments"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassAnnouncements.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "An owner teacher publishes and manages class messages and follow-up comments. Active enrolled accounts read only published posts.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/announcements",
+        "POST /api/workspaces/:workspaceId/classes/:classId/announcements",
+        "POST /api/workspaces/:workspaceId/classes/:classId/announcements/:postId"
+      ]
+    },
+    "frontend/src/components/dashboard/AssignmentInstructions.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Formats a selected passage or list in the draft and previews the exact text rendering used in classwork. The assignment editor owns the save.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TeachingCalendar.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows published deadlines for the signed-in teacher, using all authorized pages for class and day filtering.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
+    },
+    "frontend/src/components/dashboard/AssignmentMaterials.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Prepares HTTPS references and small text documents. The parent assignment editor saves the draft. Readers use the published version.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/AssignmentPlan.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the teacher roster for recipient selection. The assignment editor saves the audience, topic, time zone and release date.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/roster"
+      ]
+    },
+    "frontend/src/components/dashboard/GradebookActions.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Checks the teacher gradebook and pinned submissions before saving or releasing scores. Unsubmitted work uses revision-checked status changes.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassManagement.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Lets the class owner edit, reorder, copy, archive or restore a class. The server checks membership and accepts revision-bound changes.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "POST /api/workspaces/:workspaceId/classes/:classId/manage"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassNotifications.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows per-class submission notification preferences for the current teacher. Settings are confirmed against the saved class record.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "POST /api/workspaces/:workspaceId/classes/:classId/manage"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassDeadlines.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Displays upcoming deadlines from the authorized class, using paged detail for larger classes.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
+    },
+    "frontend/src/components/dashboard/TeachingDesk.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Filters assignments by class and links to submissions using teacher access to classroom lists, the pending queue and the gradebook.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook"
+      ]
     }
   },
   "operations": [
@@ -2726,7 +3293,11 @@
         "DATA-04",
         "SYNC-02"
       ],
-      "endpoints": ["GET /api/overview/workspaces", "GET /api/account/preferences", "PATCH /api/account/preferences"]
+      "endpoints": [
+        "GET /api/overview/workspaces",
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences"
+      ]
     },
     {
       "id": "content-catalog-source-choice",
@@ -2774,7 +3345,10 @@
       "id": "student-home-next-action",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/home", "/dashboard/build"],
+      "routes": [
+        "/dashboard/home",
+        "/dashboard/build"
+      ],
       "files": [
         "frontend/src/components/dashboard/AccountRoleHome.jsx",
         "frontend/src/components/continuity/ContinueCard.jsx",
@@ -2785,14 +3359,24 @@
         "frontend/src/services/projectPositionClient.js"
       ],
       "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work, career goal or Classroom edit. Work in the active workspace takes priority. Home confirms access before offering another workspace and withholds private draft contents. Failed reads show a retry state.",
-      "followUp": ["SYNC-02", "LEARN-10"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+      "followUp": [
+        "SYNC-02",
+        "LEARN-10"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ]
     },
     {
       "id": "recent-learning-history",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/home", "/dashboard/learn", "/dashboard/ask", "/dashboard/practice"],
+      "routes": [
+        "/dashboard/home",
+        "/dashboard/learn",
+        "/dashboard/ask",
+        "/dashboard/practice"
+      ],
       "files": [
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
@@ -2800,51 +3384,97 @@
         "frontend/src/services/connectedLearning.js"
       ],
       "reason": "Loads a bounded page of recent sessions in verified activity order within the learner's personal workspace. Home also displays the learner's published reading place.",
-      "followUp": ["SYNC-02", "LEARN-10"],
-      "endpoints": ["GET /api/account/learning/history"]
+      "followUp": [
+        "SYNC-02",
+        "LEARN-10"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/history"
+      ]
     },
     {
       "id": "device-learning-transfer",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build", "/dashboard/profile", "/dashboard/personalization"],
-      "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
-        "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-        "frontend/src/components/dashboard/ConnectedStageProfile.jsx", "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
+      "routes": [
+        "/dashboard/settings",
+        "/dashboard/learn",
+        "/dashboard/build",
+        "/dashboard/profile",
+        "/dashboard/personalization"
+      ],
+      "files": [
+        "frontend/src/components/continuity/MigrationReview.jsx",
+        "frontend/src/pages/dashboard/Settings.jsx",
+        "frontend/src/services/localMigrationClient.ts",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+        "frontend/src/components/dashboard/ConnectedStageProfile.jsx",
+        "frontend/src/components/dashboard/ConnectedMentorHistory.jsx",
         "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
-        "frontend/src/services/legacyClassroomSubmissions.ts", "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx"],
+        "frontend/src/services/legacyClassroomSubmissions.ts",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx"
+      ],
       "reason": "Moves eligible work and earlier organization seat requests after owner review. Earlier Build projects open with their saved text history. Earlier Classroom study and submissions keep their edition and assignment evidence, and earlier promotions require a current class match. Guide records require owner permission. Edited curriculum outlines open in private Learn drafts. Owning services verify records before cleanup.",
-      "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "GET /api/account/migration/local/teacher-review-preview",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpoints": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/project-preview",
-        "GET /api/account/migration/local/classroom-studies", "GET /api/account/migration/local/classroom-submissions",
-        "GET /api/account/migration/local/seat-requests", "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/classroom-submissions",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/classroom-submissions/preview",
-        "GET /api/account/migration/local/stage-profile", "POST /api/account/migration/local/stage-profile/draft",
+        "GET /api/account/migration/local/stage-profile",
+        "POST /api/account/migration/local/stage-profile/draft",
         "POST /api/account/migration/local/stage-profile/classroom-preview",
-        "GET /api/account/migration/local/curriculum-drafts", "POST /api/account/migration/local/curriculum-drafts/labels",
-        "GET /api/account/migration/local/mentor-history", "GET /api/account/migration/local/mentor-classroom-preview",
+        "GET /api/account/migration/local/curriculum-drafts",
+        "POST /api/account/migration/local/curriculum-drafts/labels",
+        "GET /api/account/migration/local/mentor-history",
+        "GET /api/account/migration/local/mentor-classroom-preview",
         "POST /api/account/migration/local/mentor-history/settings",
-        "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ]
     },
     {
       "id": "lesson-tutor",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/learn"],
-      "files": ["frontend/src/components/dashboard/LessonTutor.jsx", "frontend/src/components/dashboard/TutorScene.jsx"],
+      "routes": [
+        "/dashboard/learn"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/LessonTutor.jsx",
+        "frontend/src/components/dashboard/TutorScene.jsx"
+      ],
       "reason": "The authenticated lesson restores the model step, camera and private doubt. A worker checks source and access before dispatching to the qualified tutor.",
-      "followUp": ["AI-16", "AI-17"],
-      "endpoints": ["GET /api/account/learning/sessions/:sessionId/resume", "GET /api/system/intelligence/status",
-        "POST /api/account/learning/sessions/:sessionId/step-stream", "POST /api/account/learning/sessions/:sessionId/doubt",
-        "POST /api/account/learning/sessions/:sessionId/tutor/position"]
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ]
     },
     {
       "id": "learning-practice-queue",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/home", "/dashboard/practice", "/dashboard/progress"],
+      "routes": [
+        "/dashboard/home",
+        "/dashboard/practice",
+        "/dashboard/progress"
+      ],
       "files": [
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx",
@@ -2853,18 +3483,36 @@
         "frontend/src/services/connectedLearning.js"
       ],
       "reason": "Reads due reviews and the current approved subject tracks with owner-scoped practice outcomes.",
-      "followUp": ["LEARN-10", "SYNC-02"],
-      "endpoints": ["GET /api/account/learning/practice", "GET /api/account/learning/practice/tracks"]
+      "followUp": [
+        "LEARN-10",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/practice",
+        "GET /api/account/learning/practice/tracks"
+      ]
     },
     {
       "id": "adaptive-practice",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/learn", "/dashboard/practice"],
-      "files": ["frontend/src/components/dashboard/ConnectedLessonResume.jsx", "frontend/src/services/learningResumeClient.js"],
+      "routes": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+        "frontend/src/services/learningResumeClient.js"
+      ],
       "reason": "Lets a qualified model select among reviewed questions and hint ladders. Saves the selection, hint steps and due review with the owned session.",
-      "followUp": ["LEARN-10", "SYNC-02"],
-      "endpoints": ["POST /api/account/learning/practice/:topicId/next", "POST /api/account/learning/practice/:topicId/hint"]
+      "followUp": [
+        "LEARN-10",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/account/learning/practice/:topicId/next",
+        "POST /api/account/learning/practice/:topicId/hint"
+      ]
     },
     {
       "id": "learning-resume-position",
@@ -2930,7 +3578,10 @@
       "id": "guide-conversation-continuity",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/ask", "/dashboard/home"],
+      "routes": [
+        "/dashboard/ask",
+        "/dashboard/home"
+      ],
       "files": [
         "frontend/src/pages/dashboard/AccountGuide.jsx",
         "frontend/src/components/dashboard/GuideConversations.jsx",
@@ -2939,7 +3590,9 @@
         "frontend/src/services/guideClient.js"
       ],
       "reason": "Guide history, titles, reading position, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
@@ -2955,10 +3608,18 @@
       "id": "guide-voice-clips",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/ask"],
-      "files": ["frontend/src/components/dashboard/GuideClipComposer.jsx", "frontend/src/services/guideClient.js"],
+      "routes": [
+        "/dashboard/ask"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/GuideClipComposer.jsx",
+        "frontend/src/services/guideClient.js"
+      ],
       "reason": "A consented voice clip is queued under the owner's conversation. The worker saves the reviewable transcript for the next sign-in and explicit application updates the draft atomically. Hosted provider qualification is pending.",
-      "followUp": ["AI-16", "SYNC-02"],
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/transcriptions",
@@ -2969,14 +3630,27 @@
       "id": "live-voice",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/learn", "/dashboard/ask"],
-      "files": ["frontend/src/components/dashboard/LiveVoiceControls.jsx", "frontend/src/hooks/useLiveVoice.js",
-        "frontend/src/services/liveVoiceClient.js", "frontend/src/services/liveVoiceAudio.js"],
+      "routes": [
+        "/dashboard/learn",
+        "/dashboard/ask"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+        "frontend/src/hooks/useLiveVoice.js",
+        "frontend/src/services/liveVoiceClient.js",
+        "frontend/src/services/liveVoiceAudio.js"
+      ],
       "reason": "The verified browser session opens a bounded full-duplex connection. Validated transcripts enter the existing Guide and tutor workers, and saved voice mode and turn position restore across devices.",
-      "followUp": ["AI-16", "AI-17", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
         "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
-        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"]
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ]
     },
     {
       "id": "ask-guide-model-turn",
@@ -3023,7 +3697,10 @@
       "id": "private-project-source-drafts",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/build", "/dashboard/home"],
+      "routes": [
+        "/dashboard/build",
+        "/dashboard/home"
+      ],
       "files": [
         "frontend/src/pages/dashboard/AccountProjects.jsx",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
@@ -3031,7 +3708,9 @@
         "frontend/src/services/projectSourceClient.js"
       ],
       "reason": "Private text files and editor selection are stored in the owning SQL project. Saving a project version pins the exact file tree for later readback. Hosted acceptance is pending.",
-      "followUp": ["SYNC-02"],
+      "followUp": [
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/drafts",
         "POST /api/workspaces/:workspaceId/projects/:id/drafts",
@@ -3042,13 +3721,18 @@
       "id": "private-project-copilot",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/build"],
+      "routes": [
+        "/dashboard/build"
+      ],
       "files": [
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
         "frontend/src/services/projectCopilotClient.js"
       ],
       "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. The hosted model and worker require qualification.",
-      "followUp": ["BUILD-09", "AI-17"],
+      "followUp": [
+        "BUILD-09",
+        "AI-17"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
@@ -3062,14 +3746,19 @@
       "id": "private-project-runs",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/build"],
+      "routes": [
+        "/dashboard/build"
+      ],
       "files": [
         "frontend/src/pages/dashboard/AccountProjects.jsx",
         "frontend/src/components/dashboard/ProjectRunPanel.jsx",
         "frontend/src/services/projectRunClient.js"
       ],
       "reason": "The private Build API admits a saved source revision to a separate isolated runner. Status, previews and paged logs are persisted in SQL and fenced after cancellation. Hosted runner acceptance is pending.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/runs",
@@ -3082,13 +3771,19 @@
       "id": "private-project-apps",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/build", "/dashboard/build/release"],
+      "routes": [
+        "/dashboard/build",
+        "/dashboard/build/release"
+      ],
       "files": [
         "frontend/src/components/dashboard/ProjectAppPreview.jsx",
         "frontend/src/services/projectAppClient.js"
       ],
       "reason": "The private Build API server-renders isolated interactive previews. Completed actions save revisions and replay receipts in SQL, scoped to the run or reviewed deployment. Hosted runtime qualification is pending.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
         "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
@@ -3098,14 +3793,20 @@
       "id": "private-project-deployments",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/build", "/dashboard/build/release"],
+      "routes": [
+        "/dashboard/build",
+        "/dashboard/build/release"
+      ],
       "files": [
         "frontend/src/components/dashboard/ProjectDelivery.jsx",
         "frontend/src/pages/dashboard/AccountBuildRelease.jsx",
         "frontend/src/services/projectDeploymentClient.js"
       ],
       "reason": "Explicit publisher confirmation records the reviewed revision and private preview artifact in immutable release history. Verified deployment URLs and rollback read from the owning project. Hosted acceptance is pending.",
-      "followUp": ["BUILD-09", "SYNC-02"],
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/deployments",
         "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
@@ -3224,6 +3925,7 @@
         "/dashboard/library"
       ],
       "files": [
+        "frontend/src/components/dashboard/WorkspaceInvite.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
@@ -3234,15 +3936,32 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
-        "frontend/src/pages/dashboard/AccountLearners.jsx"
+        "frontend/src/pages/dashboard/AccountLearners.jsx",
+        "frontend/src/components/dashboard/ClassCodePanel.jsx",
+        "frontend/src/components/dashboard/ClassCoverEditor.jsx",
+        "frontend/src/components/dashboard/ClassCoverPhoto.jsx",
+        "frontend/src/components/dashboard/GradebookDownload.jsx",
+        "frontend/src/components/dashboard/TeacherCommentBank.jsx",
+        "frontend/src/components/dashboard/ClassAnnouncements.jsx",
+        "frontend/src/components/dashboard/AssignmentInstructions.jsx",
+        "frontend/src/components/dashboard/TeachingCalendar.jsx",
+        "frontend/src/components/dashboard/AssignmentMaterials.jsx",
+        "frontend/src/components/dashboard/AssignmentPlan.jsx",
+        "frontend/src/components/dashboard/GradebookActions.jsx",
+        "frontend/src/components/dashboard/ClassManagement.jsx",
+        "frontend/src/components/dashboard/ClassNotifications.jsx",
+        "frontend/src/components/dashboard/ClassDeadlines.jsx",
+        "frontend/src/components/dashboard/TeachingDesk.jsx"
       ],
-      "reason": "PostgreSQL records private lesson preparation, enrollment, immutable assignment versions with pinned curriculum, study attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
+      "reason": "PostgreSQL records private lesson preparation, enrollment, immutable assignment versions with pinned curriculum, study attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work. Teacher tools manage class artwork, code access and private reusable feedback. The browser can export the authorized gradebook on request.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
         "SYNC-02"
       ],
       "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "POST /api/workspaces/:workspaceId/classes/:classId/join-requests",
         "GET /api/workspaces/:workspaceId/classes",
         "GET /api/workspaces/:workspaceId/classes/:classId",
         "GET /api/workspaces/:workspaceId/classes/:classId/roster",
@@ -3277,7 +3996,17 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
-        "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
+        "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences",
+        "POST /api/workspaces/:workspaceId/classes/:classId/code",
+        "POST /api/workspaces/:workspaceId/classes/:classId/cover",
+        "GET /api/workspaces/:workspaceId/classroom/comments",
+        "POST /api/workspaces/:workspaceId/classroom/comments",
+        "GET /api/workspaces/:workspaceId/classes/:classId/announcements",
+        "POST /api/workspaces/:workspaceId/classes/:classId/announcements",
+        "POST /api/workspaces/:workspaceId/classes/:classId/announcements/:postId",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
+        "POST /api/workspaces/:workspaceId/classes/:classId/manage"
       ]
     },
     {
@@ -3395,18 +4124,16 @@
       "endpoints": []
     },
     {
-      "id": "notifications-and-support-delivery",
+      "id": "account-notification-delivery",
       "state": "connected",
       "execution": "server",
       "routes": [
-        "/dashboard/notifications",
-        "/dashboard/support"
+        "/dashboard/notifications"
       ],
       "files": [
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-        "frontend/src/components/dashboard/SupportCases.jsx"
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx"
       ],
-      "reason": "PostgreSQL stores signed-in Classroom events, read markers, case threads and new-case and reply drafts. Staff access and outbound delivery still require an operator workflow.",
+      "reason": "Reads signed-in classroom notifications and updates their read state. The support case service has no product interface.",
       "followUp": [
         "PRIV-04",
         "PRIV-05",
@@ -3417,17 +4144,7 @@
         "GET /api/account/notifications/summary",
         "POST /api/account/notifications/position",
         "POST /api/account/notifications/read-all",
-        "POST /api/account/notifications/:notificationId/read",
-        "GET /api/account/support/cases",
-        "POST /api/account/support/cases",
-        "GET /api/account/support/intake",
-        "POST /api/account/support/intake",
-        "GET /api/account/support/cases/:caseId",
-        "GET /api/account/support/cases/:caseId/draft",
-        "POST /api/account/support/cases/:caseId/draft",
-        "POST /api/account/support/cases/:caseId/messages",
-        "POST /api/account/support/cases/:caseId/close",
-        "POST /api/account/support/position"
+        "POST /api/account/notifications/:notificationId/read"
       ]
     },
     {

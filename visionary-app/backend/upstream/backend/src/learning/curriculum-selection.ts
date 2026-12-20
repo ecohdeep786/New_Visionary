@@ -19,8 +19,41 @@ const languages: Record<string, string> = {
 // Only confirmed authority mappings belong here. An unmapped state never falls
 // back to a generic or national-board curriculum.
 const stateAuthorities: Record<string, string> = {
+  'Andhra Pradesh': 'AP-BSE',
+  Assam: 'AS-ASSEB',
+  Bihar: 'BR-BSEB',
+  Chhattisgarh: 'CG-CGBSE',
+  Goa: 'GA-GBSHSE',
+  Haryana: 'HR-BSEH',
+  'Himachal Pradesh': 'HP-BOSE',
+  Karnataka: 'KA-KSEEB',
+  Kerala: 'KL-BPE',
+  'Madhya Pradesh': 'MP-BSE',
+  Maharashtra: 'MH-MSB',
+  Meghalaya: 'ML-MBOSE',
+  Mizoram: 'MZ-MBSE',
+  Nagaland: 'NL-NBSE',
+  Odisha: 'OD-BSE',
+  Punjab: 'PB-PSEB',
+  Rajasthan: 'RJ-BSER',
+  'Tamil Nadu': 'TN-SCB',
+  Telangana: 'TG-BSE',
+  Tripura: 'TR-TBSE',
+  'Uttar Pradesh': 'UP-MSP',
+  Uttarakhand: 'UK-UBSE',
   'West Bengal': 'WBBSE',
 };
+
+const seniorSecondaryAuthorities: Record<string, string> = {
+  Telangana: 'TG-BIE',
+  'West Bengal': 'WB-WBCHSE',
+};
+
+const openSchoolAuthorities = new Map([
+  ['NIOS', { board: 'NIOS', classLevels: ['Class 10', 'Class 12'] }],
+  ['Assam State Open School', { board: 'AS-ASOS', state: 'Assam', classLevels: ['Class 12'] }],
+  ['BOSSE', { board: 'SK-BOSSE', state: 'Sikkim', classLevels: ['Class 10', 'Class 12'] }],
+]);
 
 const text = (value: unknown, maximum = 120) => typeof value === 'string' ? value.trim().slice(0, maximum) : '';
 
@@ -74,11 +107,23 @@ export function canonicalCurriculumSelection(profile: Record<string, unknown>): 
   if (identity === 'student' && stage === 'school') {
     const selectedBoard = text(profile.board, 60);
     const classLevel = curriculumClassLevel(profile.grade_level);
-    if (!['CBSE', 'CISCE', 'IB', 'Cambridge', 'State'].includes(selectedBoard) || !classLevel) return null;
+    if (!classLevel) return null;
+    const openSchool = openSchoolAuthorities.get(selectedBoard);
+    if (openSchool) {
+      if (!openSchool.classLevels.includes(classLevel)) return null;
+      return { kind: 'school', board: openSchool.board, ...(openSchool.state ? { state: openSchool.state } : {}),
+        classLevel, medium, subjectInterests: subjects };
+    }
+    if (!['CBSE', 'CISCE', 'IB', 'Cambridge', 'State'].includes(selectedBoard)) return null;
     const state = selectedBoard === 'State' ? text(profile.state, 80) : '';
     if (selectedBoard === 'State' && !state) return null;
+    const stateAuthority = ['Class 11', 'Class 12'].includes(classLevel)
+      ? seniorSecondaryAuthorities[state] || stateAuthorities[state]
+      : stateAuthorities[state];
     return {
-      kind: 'school', board: selectedBoard === 'State' ? stateAuthorities[state] || 'State' : selectedBoard,
+      kind: 'school', board: selectedBoard === 'State'
+        ? stateAuthority || 'State'
+        : selectedBoard,
       ...(state ? { state } : {}), classLevel, medium, subjectInterests: subjects,
     };
   }

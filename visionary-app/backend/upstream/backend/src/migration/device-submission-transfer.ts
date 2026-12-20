@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ClassroomScope, ClassroomTx } from '../classroom/classroom-database';
-import { classHostAuthority, enrollmentAuthority } from '../classroom/classroom-scope';
+import { classHostAuthority, releasedForEnrollment, enrollmentAuthority } from '../classroom/classroom-scope';
 import { deviceClassroomMatches } from './device-classroom-scope';
 import { earlierClassroomSubmission, type EarlierClassroomSubmission, type EarlierSubmissionReference } from './classroom-submission-transfer.contract';
 import { migrationDigest } from './local-migration.contract';
@@ -37,7 +37,7 @@ async function matchPublishedVersions(tx: ClassroomTx, owner: ClassroomScope, re
             ORDER BY q.position,field.ordinal))::text,'UTF8')),'hex')
       ORDER BY version_no LIMIT 2
     ) v ON TRUE
-    WHERE (${classHostAuthority}) AND (${enrollmentAuthority})`;
+    WHERE (${classHostAuthority}) AND (${enrollmentAuthority}) AND (${releasedForEnrollment})`;
 }
 
 export async function previewEarlierSubmissions(tx: ClassroomTx, owner: ClassroomScope, references: EarlierSubmissionReference[]) {

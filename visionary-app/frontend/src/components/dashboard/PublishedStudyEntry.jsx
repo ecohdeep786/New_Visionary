@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { openPublishedStudy, publishedStudyPositionKey, readPublishedStudyPosition } from '@/services/learningResumeClient';
@@ -70,27 +70,32 @@ export default function PublishedStudyEntry({ accountId, workspaceId, topicId, l
     : position.isPending ? 'Checking your saved study…'
       : position.isError ? needsEdition ? 'The published edition changed. Open the current topic to continue.'
         : 'Your study position could not be checked.' : null;
-  return <ProductPanel className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-labelledby="published-study-title">
-    <div>
-      <h2 id="published-study-title" className="text-lg font-medium">{t('Study session')}</h2>
+  return <ProductPanel className="v-study-entry" aria-labelledby="published-study-title"
+    aria-busy={position.isPending || busy || undefined}>
+    <span className="v-study-entry-mark" aria-hidden="true"><BookOpen size={22} /></span>
+    <div className="v-study-entry-copy">
+      <h2 id="published-study-title">{t('Study session')}</h2>
+      <p className="v-muted">{t('Learn this topic, check your understanding and keep your place.')}</p>
       {status && <p className="v-muted" role={position.isError ? 'alert' : 'status'}>{t(status)}</p>}
       {position.isError && <RequestReference id={position.error?.requestId} locale={locale} />}
-      {position.isSuccess && saved && <p id="published-study-position" className="v-muted">
+      {position.isSuccess && saved && <p id="published-study-position" className="v-study-entry-position">
         {savedStudyLabel(saved, t)}
       </p>}
+      {position.isSuccess && !saved && state === 'edition' &&
+        <p role="alert" className="v-muted">{t('The published edition changed. Open the current topic to continue.')}</p>}
+      {position.isSuccess && !saved && state === 'retry' &&
+        <p role="alert" className="v-muted">{t('The study session could not be opened. Try again.')}</p>}
     </div>
-    {position.isPaused ? null : position.isError
-      ? <ProductAction busy={position.isFetching || outline.isFetching} onClick={retryPosition}>{t('Try again')}</ProductAction>
-      : position.isSuccess && (saved
-        ? <ProductAction variant="primary" to={sessionLink(saved.sessionId)} aria-describedby="published-study-position">
-          {t('Resume study session')}<ArrowRight size={16} aria-hidden="true" />
-        </ProductAction>
-        : <ProductAction variant="primary" busy={busy} onClick={open}>
-          {t(state === 'retry' ? 'Try again' : 'Open study session')}<ArrowRight size={16} aria-hidden="true" />
-        </ProductAction>)}
-    {position.isSuccess && !saved && state === 'edition' &&
-      <p role="alert" className="v-muted w-full">{t('The published edition changed. Open the current topic to continue.')}</p>}
-    {position.isSuccess && !saved && state === 'retry' &&
-      <p role="alert" className="v-muted w-full">{t('The study session could not be opened. Try again.')}</p>}
+    {!position.isPaused && <div className="v-study-entry-action">
+      {position.isError
+        ? <ProductAction busy={position.isFetching || outline.isFetching} onClick={retryPosition}>{t('Try again')}</ProductAction>
+        : position.isSuccess && saved
+          ? <ProductAction variant="primary" to={sessionLink(saved.sessionId)} aria-describedby="published-study-position">
+            {t('Resume study session')}<ArrowRight size={16} aria-hidden="true" />
+          </ProductAction>
+          : <ProductAction variant="primary" busy={busy || position.isPending} onClick={open}>
+            {t(state === 'retry' ? 'Try again' : 'Open study session')}<ArrowRight size={16} aria-hidden="true" />
+          </ProductAction>}
+    </div>}
   </ProductPanel>;
 }

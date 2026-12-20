@@ -1,5 +1,5 @@
-import { Loader2, ArrowLeft, ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { Loader2, ArrowLeft, ChevronDown, CircleUserRound } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 /* ── Shared classes · CTA law (FAP-42): 44px fill, 17px/-0.011em/500, pill 980, ring #0066cc.
@@ -22,6 +22,14 @@ export const outlineBtnClass =
 
 export function Spinner({ className = "w-4 h-4" }) {
   return <Loader2 aria-hidden="true" className={`${className} animate-spin`} />;
+}
+
+export function AccountAddress({ email, onChange, disabled }) {
+  return <button type="button" disabled={disabled} className="identity-edit-address" onClick={onChange}>
+    <CircleUserRound size={20} aria-hidden="true" />
+    <bdi>{email}</bdi>
+    <span>Change<span className="sr-only"> email address</span></span>
+  </button>;
 }
 
 export function AuthDivider() {
@@ -149,6 +157,10 @@ export function GooglePasswordField({
   inputRef = undefined,
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  // A new attempt starts private, even if the last password was revealed.
+  useEffect(() => {
+    if (invalid && !value) setShowPassword(false);
+  }, [invalid, value]);
   return (
     <div>
       <InputField label={label || placeholder || "Password"} type={showPassword ? "text" : "password"}

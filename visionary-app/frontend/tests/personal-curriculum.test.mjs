@@ -198,7 +198,7 @@ test('the journey offers a real place to return to and never a fabricated lesson
   const continueCard = read('components/continuity/ContinueCard.jsx');
   const practice = read('components/dashboard/ConnectedPracticeQueue.jsx');
   const learning = read('pages/dashboard/AccountLearning.jsx');
-  assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
+  assert.match(component, /<ProductAction variant="primary" to=\{address\(saved\.nodeId\)\}>/);
   assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
   assert.match(component, /client\.start\(account, workspace, node, signal, command\)/);
   // The post-command refresh cannot reuse an initial read from before the write.
@@ -219,7 +219,8 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.doesNotMatch(practice, /already saved/);
   assert.match(practice, /state === 'error-empty' && <ProductState[\s\S]{0,500}live="alert"/);
   assert.match(practice, /onClick=\{\(\) => sessions.refetch\(\)\}/);
-  assert.match(learning, /Your curriculum, subject by subject\./);
+  assert.match(read('lib/learningCopy.js'), /Your curriculum, subject by subject\./);
+  assert.match(learning, /learningCopy\(locale\)/);
   // The action names the verified document by its kind: the published sources
   // are syllabuses, and no lesson exists to promise.
   assert.match(component, /const sourceNouns = \{ syllabus: 'syllabus', textbook: 'textbook', 'exam-notification': 'exam notification' \}/);
@@ -235,7 +236,7 @@ test('Apple HIG source review preserves full ancestry, visible focus and 44px so
   const styles = readFileSync(new URL('../src/components/dashboard/personal-curriculum.css', import.meta.url), 'utf8');
   assert.match(component, /trail\.map\(\(item, index\)/);
   assert.match(component, /aria-current="page"/);
-  assert.match(styles, /\.pc-header h2:focus-visible, \.pc-state h2:focus-visible\s*\{[^}]*outline: 2px solid var\(--v-action\)/);
+  assert.match(styles, /\.pc-header :is\(h1, h2\):focus-visible, \.pc-state :is\(h1, h2\):focus-visible\s*\{[^}]*outline: 2px solid var\(--v-action\)/);
   assert.match(styles, /\.pc-source dd a\s*\{[^}]*min-height: 44px/);
   assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\b/i);
   assert.match(styles, /@media \(forced-colors: active\)/);
@@ -244,7 +245,7 @@ test('Apple HIG source review preserves full ancestry, visible focus and 44px so
   assert.match(component, /releaseChanged/);
   // The release notice is state that stays for the visit, never a one-render flag.
   assert.match(component, /const \[releaseNotice, setReleaseNotice\] = useState\(''\)/);
-  assert.match(component, /\{releaseNotice && <p className="pc-release-note" role="status">/);
+  assert.match(component, /releaseNotice && <p className="pc-release-note" role="status">/);
   assert.match(component, /Curriculum access unavailable/);
   assert.match(component, /focusedView\.current === viewKey/);
 });

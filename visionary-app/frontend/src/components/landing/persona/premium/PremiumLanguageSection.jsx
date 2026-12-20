@@ -108,7 +108,7 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Your language", l
   const step = useCallback((d) => setIndex((i) => (i + d + chips.length) % chips.length), [chips.length]);
 
   return (
-    <section ref={ref} data-section="07-language" className="relative isolate px-6 py-24 lg:py-32 bg-white rounded-t-[32px]">
+    <section ref={ref} data-section="07-language" className="relative isolate overflow-x-clip px-6 py-24 lg:py-32 bg-white rounded-t-[32px]">
       <style>{"@keyframes voiceDot{0%,100%{transform:scaleY(0.35)}50%{transform:scaleY(1)}}"}</style>
       <ScrollReveal>
         <RevealItem idx={0}>

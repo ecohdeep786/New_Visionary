@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIsRestoring } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
-import { Archive, CircleCheck, CloudOff } from 'lucide-react';
+import { Archive, ArrowUp, CircleCheck, CloudOff, Info } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import RequestReference from '@/components/ui/RequestReference';
+import GuideMark from '@/components/dashboard/GuideMark';
+import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 
 const blank = { revision: 0, text: '', selectionStart: 0, selectionEnd: 0, scrollTop: 0 };
 function sameField(left, right) {
@@ -11,7 +14,8 @@ function sameField(left, right) {
     left.selectionEnd === right.selectionEnd && left.scrollTop === right.scrollTop;
 }
 
-export default function GuideDraftComposer({ client, detail, ready, askVersion, onRead, onPending, t }) {
+export default function GuideDraftComposer({ client, detail, ready, askVersion, onRead, onPending, titleControl, availability, locale, t }) {
+  const aiT = aiTransparencyCopy(locale);
   const id = detail.conversation.id;
   const archived = Boolean(detail.conversation.archivedAt);
   const historical = detail.context?.kind === 'classwork' && detail.context.historical;
@@ -21,6 +25,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
   const saved = detail.draft ?? blank;
   const [edits, setEdits] = useState(null);
   const [status, setStatus] = useState('idle');
+  const [reference, setReference] = useState(null);
   const [archiving, setArchiving] = useState(false);
   const [archiveFailed, setArchiveFailed] = useState(false);
   const [runAction, setRunAction] = useState(null);
@@ -65,6 +70,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
       selectionEnd: displayed.selectionEnd, scrollTop: displayed.scrollTop, expectedRevision: displayed.revision,
     };
     draftAttempt.current = attempt;
+    setReference(null);
     setStatus('saving');
     try {
       const receipt = await client.save(id, attempt, controller.signal);
@@ -79,6 +85,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
       setStatus('idle');
     } catch (error) {
       if (controller.signal.aborted) return;
+      setReference(error?.requestId ?? null);
       const stale = error?.status === 409 && error.code !== 'guide_run_active';
       if ([401, 403, 404, 409].includes(error?.status)) {
         try {
@@ -123,6 +130,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
   function resolveConflict(keepEdit) {
     if (inflight.current) return;
     draftAttempt.current = null;
+    setReference(null);
     setEdits(keepEdit && edits ? { ...edits, revision: saved.revision } : null);
     setStatus('idle');
   }
@@ -194,39 +202,62 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
     : status === 'unconfirmed' ? 'Draft save could not be confirmed.'
     : status === 'saving' ? 'Saving your draft…'
     : dirty ? 'Draft changes are waiting to be saved.'
-    : saved.revision > 0 && ready ? 'Draft saved to your account' : '';
-  return <ProductPanel className="guide-draft-panel" aria-labelledby="guide-draft-label">
+    : !ready ? '' : saved.revision > 0 ? 'Draft saved to your account' : 'Changes save automatically.';
+  const canSave = !readOnly && !active && !conflict && (dirty || status === 'unconfirmed' || status === 'saving');
+  const thread = Boolean(detail.turns?.length);
+  if (readOnly && !displayed.text) return <p className="guide-read-only v-muted" role="status">
+    {t(archived ? 'This conversation is archived.' : historical ? 'This draft is from an earlier assignment version.'
+      : 'This draft belongs to an earlier goal direction.')}
+  </p>;
+  const management = !archived && <div className="v-ask-management">
+    {titleControl}
+    <ProductAction variant="quiet" onClick={archive}
+      disabled={!ready || active || unsaved || conflict || runAction !== null} busy={archiving}>
+      <Archive size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />{t('Archive conversation')}
+    </ProductAction>
+    {archiveFailed && <p className="text-sm v-muted" role="alert">{t('Archive could not be confirmed.')}</p>}
+  </div>;
+  return <ProductPanel variant="plain" className="guide-draft-panel" aria-labelledby="guide-draft-label">
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
-      <div className="guide-draft-heading">
-        <label id="guide-draft-label" className="font-semibold" htmlFor="guide-account-draft">{t('Question draft')}</label>
-        {!archived && <ProductAction variant="quiet" onClick={archive}
-          disabled={!ready || active || unsaved || conflict || runAction !== null} busy={archiving}>
-          <Archive size={16} aria-hidden="true" />{t('Archive conversation')}
-        </ProductAction>}
+      <div className="guide-composer-field">
+        <div className="guide-composer-head">
+          <label id="guide-draft-label" htmlFor="guide-account-draft" className="guide-composer-label">
+            <span className="guide-composer-mark" aria-hidden="true"><GuideMark size={16} /></span>
+            <span data-type="item">{t('Question draft')}</span>
+          </label>
+          <span className="v-muted" id="guide-draft-privacy">{t('Only you can see your draft.')}</span>
+        </div>
+        <textarea id="guide-account-draft" ref={field} className="v-field v-ask-writing" maxLength={4000} value={displayed.text} rows={1}
+          readOnly={restoring || !ready || readOnly || archiving || active || runAction !== null} placeholder={t('Ask in your own words…')}
+          aria-describedby="guide-draft-privacy guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
+          onBlur={() => { if (dirty && status === 'idle') void save(); }} />
+        <div className="guide-draft-actions">
+          <span className={canSave && status !== 'unconfirmed' ? 'sr-only' : 'guide-draft-status v-muted'}
+            id="guide-draft-status" role="status">
+            {ready && saved.revision > 0 && !unsaved && !conflict && <CircleCheck size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+            {status === 'unconfirmed' && <CloudOff size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+            {t(archived ? 'This conversation is archived.'
+              : historical ? 'This draft is from an earlier assignment version.'
+              : changedGoal ? 'This draft belongs to an earlier goal direction.' : label)}
+          </span>
+          {(canSave || (askVersion && !readOnly && !active) || (active && !detail.run.cancelling)) && <div className="guide-draft-buttons">
+            {canSave && <ProductAction type="submit" variant={askVersion ? 'secondary' : 'primary'}
+              disabled={!ready || runAction !== null} busy={status === 'saving'}>
+              {t(status === 'unconfirmed' ? 'Try again' : 'Save draft')}
+            </ProductAction>}
+            {askVersion && !readOnly && !active && <ProductAction variant="primary" className="guide-send-action"
+              title={t(retryRunId ? 'Retry reply' : 'Send question')} aria-label={t(retryRunId ? 'Retry reply' : 'Send question')} onClick={() => changeRun('send')}
+              disabled={restoring || !canAsk || runAction !== null} busy={runAction === 'send'}>
+              <ArrowUp size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+              <span>{t(retryRunId ? 'Retry reply' : 'Send question')}</span>
+            </ProductAction>}
+            {active && !detail.run.cancelling && <ProductAction variant="quiet" className="guide-stop-action" onClick={() => changeRun('cancel')}
+              disabled={!ready || runAction !== null} busy={runAction === 'cancel'}>{t('Cancel reply')}</ProductAction>}
+          </div>}
+        </div>
       </div>
-      <textarea id="guide-account-draft" ref={field} className="guide-draft-field" maxLength={4000} value={displayed.text} rows={6}
-        readOnly={restoring || !ready || readOnly || archiving || active || runAction !== null} placeholder={t('Ask in your own words…')}
-        aria-describedby="guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
-        onBlur={() => { if (dirty && status === 'idle') void save(); }} />
-      <div className="guide-draft-actions">
-        <span className="v-muted text-sm flex items-center gap-2" id="guide-draft-status" role="status">
-          {ready && saved.revision > 0 && !unsaved && !conflict && <CircleCheck size={16} aria-hidden="true" />}
-          {status === 'unconfirmed' && <CloudOff size={16} aria-hidden="true" />}
-          {t(archived ? 'This conversation is archived.'
-            : historical ? 'This draft is from an earlier assignment version.'
-            : changedGoal ? 'This draft belongs to an earlier goal direction.' : label)}
-        </span>
-        {!readOnly && !active && <ProductAction type="submit" variant={askVersion ? 'secondary' : 'primary'}
-          disabled={!ready || conflict || runAction !== null || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>
-          {t(status === 'unconfirmed' ? 'Try again' : 'Save draft')}
-        </ProductAction>}
-        {askVersion && !readOnly && !active && <ProductAction variant="primary" onClick={() => changeRun('send')}
-          disabled={restoring || !canAsk || runAction !== null} busy={runAction === 'send'}>
-          {t(retryRunId ? 'Retry reply' : 'Send question')}
-        </ProductAction>}
-        {active && !detail.run.cancelling && <ProductAction variant="quiet" onClick={() => changeRun('cancel')}
-          disabled={!ready || runAction !== null} busy={runAction === 'cancel'}>{t('Cancel reply')}</ProductAction>}
-      </div>
+      {!thread || !askVersion ? availability : null}
+      {(conflict || status === 'unconfirmed') && <RequestReference id={reference} locale={locale} />}
       {runError && <p className="mt-3 v-muted text-sm" role="alert">
         {t(runError === 'cancel' ? 'Could not confirm cancellation.' : 'Could not confirm that the question was sent.')}
       </p>}
@@ -234,7 +265,6 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
         <ProductAction onClick={() => resolveConflict(false)} disabled={!ready}>{t('Use saved draft')}</ProductAction>
         {!readOnly && <ProductAction onClick={() => resolveConflict(true)} disabled={!ready}>{t('Keep my edit')}</ProductAction>}
       </div>}
-      {archiveFailed && !archived && <p className="text-sm v-muted mt-3" role="alert">{t('Archive could not be confirmed.')}</p>}
       {blocker.state === 'blocked' && <div className="guide-leave-notice" role="alert">
         <p>{t('Your latest edits are still on this page.')}</p>
         <div className="flex flex-wrap gap-2 mt-2">
@@ -243,5 +273,14 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
         </div>
       </div>}
     </form>
+    {!readOnly && <p className="ai-disclosure guide-ai-disclosure" role="note">
+      <Info size={15} strokeWidth={1.75} aria-hidden="true" />
+      {aiT('AI can make mistakes. Check important facts before relying on a reply.')}
+    </p>}
+    {management && <details className="guide-thread-options">
+      <summary>{t('Conversation options')}</summary>
+      {thread && askVersion ? availability : null}
+      {management}
+    </details>}
   </ProductPanel>;
 }

@@ -2,6 +2,14 @@ import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 // Interface copy only. Authored concept names, assignments and project text stay verbatim.
 const rows = [
+  ['Study time','पढ़ाई का समय','পড়ার সময়'],
+  ['Setting a goal helps you choose what to learn and build. It doesn’t share your personal work with your employer.','लक्ष्य से आप तय कर सकते हैं कि क्या सीखें और बनाएँ। लक्ष्य तय करने से आपका निजी काम आपके नियोक्ता के साथ साझा नहीं होता।','লক্ষ্য ঠিক করলে কী শিখবেন ও তৈরি করবেন তা বেছে নেওয়া সহজ হয়। এতে আপনার ব্যক্তিগত কাজ নিয়োগকর্তার সঙ্গে শেয়ার করা হয় না।'],
+  ['Your child’s progress','आपके बच्चे की प्रगति','আপনার সন্তানের অগ্রগতি'],
+  ['Sharing settings','शेयर करने की सेटिंग','শেয়ার করার সেটিংস'],
+  ['What can I see?','मैं क्या देख सकता हूँ?','আমি কী দেখতে পাব?'],
+  ['What skill would you like to learn?','आप कौन-सा कौशल सीखना चाहते हैं?','আপনি কোন দক্ষতা শিখতে চান?'],
+  ['Invite your team','अपनी टीम को आमंत्रित करें','আপনার দলকে আমন্ত্রণ জানান'],
+  ['Once people join, you can group them into cohorts.','लोगों के जुड़ने पर आप उनके समूह बना सकते हैं।','সদস্যরা যোগ দিলে আপনি তাঁদের বিভিন্ন দলে ভাগ করতে পারবেন।'],
   ['Choose a workspace', 'कार्यक्षेत्र चुनें', 'একটি কর্মক্ষেত্র বেছে নিন'],
   ['Open workspaces', 'कार्यक्षेत्र खोलें', 'কর্মক্ষেত্রগুলি খুলুন'],
   ['View children', 'बच्चों की सूची देखें', 'সন্তানদের তালিকা দেখুন'],

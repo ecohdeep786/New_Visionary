@@ -5,10 +5,10 @@ import { authLink } from "@/lib/authReturnTo";
 
 export default function ForgotUserId() {
   const location = useLocation();
-  return <AuthLayout title="Find your sign-in email">
+  return <AuthLayout symbol="find" title="Find your sign-in email">
     <div className="identity-stack">
-      <p className="identity-note">Search your inboxes for a Visionary verification email. The address that received it is the one to use when you sign in.</p>
-      <p className="identity-note">If you used Google, choose Continue with Google and select the same Google account.</p>
+      <p className="identity-note">Look for a verification email from Visionary. Sign in with the address that received it.</p>
+      <p className="identity-note">If you used Google, choose the same Google account when you sign in.</p>
       <Link to={authLink("/login", location)} className={primaryBtnClass + " identity-primary"}>Back to sign in</Link>
       <Link to={authLink("/forgot-password", location)} className="identity-link">I know my email. Reset my password</Link>
     </div>

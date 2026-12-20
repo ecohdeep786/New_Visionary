@@ -10,9 +10,10 @@ test('JSX control inventory sees implicit, accessible and callback controls with
   <summary>Details</summary><Menu.Trigger/><Menu.Item/><div role="button"/>
   <Choice onValueChange={value=>{
     save(value);
-  }}/><input {...props}/><div>Text</div></>;`;
+  }}/><input {...props}/><ProductAction to="/dashboard/home">Home</ProductAction><div>Text</div></>;`;
   const scan = inspectSource('fixture.jsx', source);
-  assert.equal(scan.controls.length, 8);
+  assert.equal(scan.controls.length, 9);
+  assert.equal(scan.controls[8].destination, '/dashboard/home');
   assert.deepEqual(scan.controls[0].events, [{ event: 'onClick', expression: '{save}' }]);
   assert.equal(scan.controls[1].destination, '/next');
   assert.deepEqual(scan.controls[6].calls, ['save']);

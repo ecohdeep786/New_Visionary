@@ -62,10 +62,10 @@ const EXPLORE_CATEGORIES = [
 
 /* ═══════════════════════ MODELS ═══════════════════════ */
 
-const HERO_WORDS = ["Teaching.", "to grow.", "to reach."];
+const HERO_WORDS = ["Plan.", "Teach.", "Review."];
 const HERO_WORD_MS = 2800;
 
-const STRUGGLE_LINES = ["Every","teacher","wonders","about"];
+const STRUGGLE_LINES = ["A", "closer", "look", "at"];
 
 const SLIDES = [
   { word: "understanding", quote: "I taught the whole class. Half of them still left lost.", image: teacherProblem1, alt: "Teacher looking overwhelmed after class" },
@@ -211,11 +211,13 @@ const JOURNEY_MODALS = {
 const TeacherHeroSection = React.memo(() => (
   <PersonaHero
     words={HERO_WORDS}
-    srSentence="Teaching, to grow, to reach."
-    sub="Plan, explain, and check understanding while the lesson is still in front of you."
+    srSentence="Plan. Teach. Review."
+    sub="Prepare a lesson, share it with your class and review each student’s work."
     img={teacherHero}
-    alt="A teacher presenting at a whiteboard"
+    alt="A teacher holding a tablet"
     ctaLabel="Create a free account"
+    secondaryTo="/login"
+    secondaryLabel="Sign in"
   />
 ));
 
@@ -238,7 +240,7 @@ function TeacherStruggleSection() {
         lines={STRUGGLE_LINES}
         label="Teacher challenges"
         kicker="What the classroom hides"
-        copy="Teaching isn’t the difficulty. Knowing it landed is."
+        copy="See how students explain their answers and decide what to revisit."
       />
     </section>
   );
@@ -272,7 +274,7 @@ function TeacherJourneySection() {
             className="mt-4 max-w-[40ch] text-balance"
             style={{ color: color.slate }}
           >
-            Wherever your class begins, Visionary helps your teaching move forward from there.
+            Start with a lesson draft. Choose a class when you’re ready to share it.
           </p>
         </div>
       </ScrollReveal>
@@ -314,7 +316,7 @@ export default function TeacherPage() {
         <PremiumJourneyFlowSection
           stages={JOURNEY_STAGES}
           eyebrow="Your journey"
-          heading={<>New stage.<br /><span className="accent-gradient">Same teaching.</span></>}
+          heading={<>From lesson plan<br /><span className="accent-gradient">to feedback.</span></>}
           sub="When the stage changes, your teaching comes with you."
         />
         <PremiumTrustSection
@@ -323,7 +325,7 @@ export default function TeacherPage() {
           values={TRUST_VALUES}
         />
         <PremiumCTASection
-          heading="Your teaching starts with where your class is."
+          heading="Prepare your first lesson."
           sub="Set up your teaching profile and choose a learning language."
         />
         <PremiumExploreSection

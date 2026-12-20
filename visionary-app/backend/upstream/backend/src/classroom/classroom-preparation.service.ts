@@ -117,7 +117,7 @@ export class ClassroomPreparationService {
         if (current.revision !== input.expectedRevision) throw classroomRevisionConflict();
         if (!current.instructions.trim()) throw classroomConflict('preparation_incomplete', 'Add lesson instructions before creating a class assignment.');
         return insertAssignmentDraft(tx, input.classId, { title: current.title, instructions: current.instructions,
-          maxPoints: 10, curriculum: current.curriculum, practice: [], rubric: [], dueDate: null, checks: current.checks });
+          maxPoints: 10, curriculum: current.curriculum, practice: [], rubric: [], materials: [], plan: undefined, dueDate: null, checks: current.checks });
       });
     });
   }

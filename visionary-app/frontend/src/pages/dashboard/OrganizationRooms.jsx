@@ -37,7 +37,7 @@ export default function OrganizationRooms({ area }) {
       const Icon = [GraduationCap,Users,BarChart3][index];
       return <div key={label} className="v-card"><Icon size={20} aria-hidden="true" /><dt className="v-muted mt-3">{t(label)}</dt><dd className="text-xl" aria-label={unavailable}>—</dd></div>;
     })}</dl>
-    <section className="v-card"><WorkspaceEmptyState illustration="research" title={t('Insights start with a class')} description={unavailable}>
+    <section className="v-card"><WorkspaceEmptyState illustration={null} title={t('Insights start with a class')} description={unavailable}>
       <Link className="v-button" to="/dashboard/classes">{t('Go to classes')}</Link>
     </WorkspaceEmptyState></section>
   </div>;

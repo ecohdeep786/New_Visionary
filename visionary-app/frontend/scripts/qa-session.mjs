@@ -89,5 +89,9 @@ export async function liveIdentity(page) {
    name: me.full_name || '',
    email: me.email || '',
   };
+ }).catch(error => {
+  // Onboarding can replace the document while the passive reads are in flight.
+  if (error.message.includes('Execution context was destroyed')) return null;
+  throw error;
  });
 }

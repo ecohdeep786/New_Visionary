@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import StudyArt from '@/components/ui/StudyArt';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import ProductState from '@/components/ui/ProductState';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { guardianMode } from '@/services/guardianClient';
@@ -5,23 +10,52 @@ import AccountGuardian from '@/components/dashboard/AccountGuardian';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { parentCopy } from '@/lib/parentCopy';
+import { classroomCopy } from '@/lib/classroomCopy';
+import InviteValue from '@/components/dashboard/InviteValue';
 import { roomCopy } from '@/lib/roomCopy';
 import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import AccountOrganization from '@/components/dashboard/AccountOrganization';
+
+function StudentPageSharing({ locale }) {
+  const [expanded, setExpanded] = useState(false);
+  const t = classroomCopy(locale);
+  return <details className="v-details v-page-share" lang={locale} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary>{t('Share the student page')}</summary>
+    {expanded && <div className="v-details-body">
+      <p className="v-muted">{t('This link opens the public student page. Your account and reports stay private.')}</p>
+      <InviteValue wrap value={new URL('/student', window.location.origin).href}
+      label="Student page link" action="Copy link" t={t} /></div>}
+  </details>;
+}
 
 export default function AccountRelationships({ childrenView = false, people = false, reports = false }) {
   const { ctx: { locale }, active } = useWorkspace();
   const { user } = useAuth();
   const { pathname } = useLocation();
   const mode = guardianMode(user, active, pathname);
-  if (mode) return <AccountGuardian mode={mode} />;
+  const sharing = user?.identity === 'student' && pathname === '/dashboard/connections' && <StudentPageSharing locale={locale} />;
+  if (mode) return <AccountGuardian mode={mode}>{sharing}</AccountGuardian>;
+  if (sharing || (user?.identity === 'teacher' && pathname === '/dashboard/connections')) {
+    const t = classroomCopy(locale);
+    return <div className="v-page v-connections-page" lang={locale}>
+      <h1 className="v-title">{t('Connections')}</h1>
+      <ProductPanel variant="soft" className="v-connection-state">
+        <ProductState artwork={<StudyArt activity="classes" />} title={t(sharing ? 'Progress sharing is unavailable here' : 'Teacher connections are unavailable here')}
+          description={t(sharing ? 'You can still join a class and see work from your teachers.' : 'Open Students to see your classes and review submitted work.')}
+          actions={sharing
+            ? <ProductAction variant="primary" to="/dashboard/classes">{t('Go to classes')}</ProductAction>
+            : <ProductAction variant="primary" to="/dashboard/learners">{t('Student directory')}</ProductAction>} />
+      </ProductPanel>
+      {sharing && <div className="v-connections-share">{sharing}</div>}
+    </div>;
+  }
   const copy = childrenView || reports ? parentCopy(locale) : primaryWorkspaceCopy(locale);
   const message = roomCopy(locale).unavailable;
   if (people) return <AccountOrganization area="people" />;
   if (reports) return <div className="v-page" lang={locale}>
     <header><Link to="/dashboard/child" className="v-action-link">{copy('Return to children')}</Link>
       <h1 className="v-title mt-3">{copy('Their learning, in context')}</h1></header>
-    <section className="v-card"><WorkspaceEmptyState title={copy('Connect before viewing progress')} illustration="handshake"
+    <section className="v-card"><WorkspaceEmptyState title={copy('Connect before viewing progress')} illustration={null}
       description={message}><Link to="/dashboard/child" className="v-button">{copy('Your children')}</Link></WorkspaceEmptyState></section>
   </div>;
   if (childrenView) return <div className="v-page" lang={locale}>

@@ -94,7 +94,10 @@
      for the internal product surface only. */
   --font-public: 'Google Sans Flex', sans-serif;
   --font-public-content: 'Google Sans Flex Content', 'Google Sans Flex', sans-serif;
-  --font-product: 'Google Sans', sans-serif;
+  /* The product surface uses the same self-hosted family as the public site so
+     genuine 600 semibold is available for Apple-style titles instead of being
+     synthesized from the static 500/700 faces. */
+  --font-product: 'Google Sans Flex', 'Google Sans', sans-serif;
   --font-brand: var(--font-public);
 }
 

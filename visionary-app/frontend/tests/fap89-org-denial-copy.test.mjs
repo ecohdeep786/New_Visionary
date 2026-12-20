@@ -1,19 +1,4 @@
-/** FAP-89 — organization-workspace denials tell the truth about what was denied.
- *  Before: DashboardLayout rendered one denial for every !organizationPathAllowed
- *  route: "Your {role} permission does not include this section. Ask the
- *  organization owner to review access." Personal-learning sections (learn,
- *  practice, build, ask, …) are not organization-workspace sections at all —
- *  organizationPathAllowed has no capability for them — so no org profile could
- *  ever grant them, and the copy was a false promise for every role. For a fresh
- *  org account the viewer IS the owner, so the sentence was self-referential
- *  ("Your Owner permission … Ask the organization owner"); reproduced live on
- *  merged beta ce2c391a (t09-fap89-org-denials.json: learn/practice/build/ask all
- *  rendered the incoherent Owner copy, 0 console errors). The law: the denial
- *  names the real reason — capability denials keep the owner-directed copy (they
- *  can only render for a non-owner profile, since the owner profile holds every
- *  capability); personal sections say they belong to personal learning
- *  workspaces. organizationSectionKind is the single source of truth for the
- *  kind, and organizationPathAllowed keeps its exact previous semantics. */
+/** Sharing Ask and Build leaves the organization capability and personal-learning boundaries intact. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -24,23 +9,28 @@ const owner = { profile: "owner", label: "Owner", permissions: [...organizationP
 const analyst = { profile: "analyst", label: "Analyst", permissions: [...organizationProfiles.analyst.permissions], organizationEmail: "org@example.test" };
 
 test("FAP-89: personal-learning routes are their own denial kind, not a capability gap", () => {
-  for (const path of ["/dashboard/learn", "/dashboard/practice", "/dashboard/build", "/dashboard/ask", "/dashboard/classes", "/dashboard/class/c1", "/dashboard/guide", "/dashboard/progress", "/dashboard/career"]) {
+  for (const path of ["/dashboard/learn", "/dashboard/practice", "/dashboard/classes", "/dashboard/class/c1", "/dashboard/guide", "/dashboard/progress", "/dashboard/career"]) {
     assert.equal(organizationSectionKind(path), "personal", `${path} is a personal-learning section`);
   }
   assert.equal(organizationSectionKind("/dashboard/people"), "capability");
   assert.equal(organizationSectionKind("/dashboard/subscription"), "capability");
   assert.equal(organizationSectionKind("/dashboard/analytics"), "capability");
+  for (const path of ["/dashboard/ask", "/dashboard/build"]) {
+    assert.equal(organizationSectionKind(path), "common");
+    assert.equal(organizationPathAllowed(owner, path), true);
+    assert.equal(organizationPathAllowed(analyst, path), true);
+  }
   assert.equal(organizationSectionKind("/dashboard/home"), "common");
   assert.equal(organizationSectionKind("/dashboard/settings"), "common");
 });
 
-test("FAP-89: organizationPathAllowed keeps its exact previous semantics", () => {
+test("FAP-89: shared tools preserve administrative and personal workspace boundaries", () => {
   for (const path of ["/dashboard/people", "/dashboard/cohorts", "/dashboard/curriculum", "/dashboard/library", "/dashboard/analytics", "/dashboard/audit", "/dashboard/subscription"]) {
     assert.equal(organizationPathAllowed(owner, path), true, `the owner profile reaches ${path}`);
   }
   assert.equal(organizationPathAllowed(analyst, "/dashboard/people"), false, "a capability the profile lacks is still denied");
   assert.equal(organizationPathAllowed(analyst, "/dashboard/analytics"), true);
-  for (const path of ["/dashboard/learn", "/dashboard/practice", "/dashboard/build", "/dashboard/ask"]) {
+  for (const path of ["/dashboard/learn", "/dashboard/practice"]) {
     assert.equal(organizationPathAllowed(owner, path), false, `${path} is denied for the owner (no org profile grants it)`);
     assert.equal(organizationPathAllowed(analyst, path), false, `${path} is denied for the analyst`);
   }

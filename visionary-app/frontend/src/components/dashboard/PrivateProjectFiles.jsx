@@ -187,7 +187,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
   }
   const buttonClass = 'v-button shrink-0';
   return (
-    <section className="v-card" aria-labelledby="project-files-title" aria-busy={busy}>
+    <section className="v-project-files" aria-labelledby="project-files-title" aria-busy={busy}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="project-files-title" className="text-lg font-medium">
           {t('Project files')}
@@ -198,7 +198,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
           disabled={busy || !page.loaded || Boolean(unconfirmed)}
           onClick={() => pick()}
         >
-          <Paperclip aria-hidden="true" size={16} />
+          <Paperclip aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0" />
           {t('Add file')}
         </button>
       </div>

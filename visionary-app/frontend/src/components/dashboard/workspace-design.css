@@ -1,4 +1,3 @@
-@import "../../styles/workspace-typography.css";
 @import "../../styles/workspace-outcomes.css";
 @import "../../styles/product-primitives.css";
 
@@ -22,6 +21,11 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
   --v-raised: #e8e8ed;
   --v-outline: #86868b;
   --v-action-border: #7aa7d9;
+  --v-brand: var(--v-action);
+  --v-error: #b3261e;
+  --v-error-soft: #fce8e6;
+  --v-error-border: #efb8b2;
+  --v-success: #146c2e;
   --v-success-soft: #e7f3eb;
   --v-warning: #775700;
   --v-warning-soft: #fff4cf;
@@ -35,6 +39,11 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
   --v-space-6: 2rem;
   --v-space-7: 3rem;
   --v-space-8: 4rem;
+  /* Keep supporting text close to its label. Leave a larger pause between tasks. */
+  --v-copy-gap: var(--v-space-2);
+  --v-group-gap: clamp(var(--v-space-4), 3cqi, var(--v-space-5));
+  --v-section-gap: clamp(var(--v-space-6), 6cqi, var(--v-space-8));
+  --v-content-inset: clamp(1.25rem, 4cqi, 2.75rem);
   --v-shadow-raised: 0 8px 24px rgb(0 0 0 / .06);
   --v-motion: var(--motion-duration-fast); /* D1 motion law: the fast step (180ms) */
   font-family: var(--font-product);
@@ -43,62 +52,114 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
   font-variant-numeric: tabular-nums;
 }
 .workspace-shell {background: var(--v-canvas)}
-.workspace-topbar {border-bottom: 1px solid var(--v-border);gap: 12px}
-.workspace-topbar .workspace-search-trigger {background: var(--v-canvas);border: 1px solid transparent}
-.workspace-topbar .workspace-search-trigger:hover {border-color: var(--v-border);background: var(--v-raised)}
-.workspace-search-shortcut {border: 1px solid var(--v-border);border-radius: 6px;background: var(--v-surface);padding: 2px 5px;white-space: nowrap;flex-shrink: 0}
+/* Keep the end of the bar stable as workspace and role change. */
+.workspace-topbar {
+  min-block-size: 64px;
+  padding: 8px 20px;
+  gap: 8px;
+  background: var(--v-surface);
+  border-block-end: 1px solid var(--v-border);
+}
+.workspace-topbar > :is(a,button) {transition: background-color var(--v-motion) var(--ease-out-apple)}
+.workspace-topbar .workspace-brand {display: grid; place-items: center; min-inline-size: 44px; min-block-size: 48px; border-radius: var(--v-radius-control)}
+.workspace-brand svg {flex: none; height: 28px}
+.workspace-brand text {fill: var(--v-muted)}
+.workspace-topbar .workspace-notification-bell[aria-current="page"] {color: var(--v-action-on-soft); background: var(--v-selection)}
+.workspace-switcher .workspace-compact-icon {display: none}
+.workspace-topbar .workspace-brand:hover {background: var(--v-soft)}
+.workspace-topbar .workspace-switcher {min-inline-size: 48px; max-inline-size: min(32vw,18rem); margin-inline-end: auto}
+.workspace-topbar .workspace-switcher button[aria-haspopup] {
+  gap: 8px; min-height: 48px; padding: 4px 12px;
+  background: transparent; border-radius: var(--v-radius-control);
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+.workspace-topbar .workspace-switcher button[aria-haspopup]:is(:hover,[aria-expanded="true"]) {background: var(--v-soft)}
+.workspace-topbar .workspace-switcher [role="listbox"] {
+  inset-inline: 0 auto; min-inline-size: 0; inline-size: min(20rem, calc(100vw - 252px));
+  max-inline-size: none; max-block-size: min(24rem,calc(100dvh - 128px));
+  border-radius: var(--v-radius-panel); padding: 8px; box-shadow: var(--v-shadow-raised);
+}
+.workspace-switcher [role="option"] {padding: 8px 12px; border-radius: var(--v-radius-control); text-align: start}
+.workspace-switcher [role="option"] span {white-space: normal; overflow-wrap: anywhere}
+.workspace-switcher [role="option"]:focus-visible {outline-offset: -3px}
 .workspace-sidebar {background: var(--v-canvas)}
-.workspace-navigation {padding-bottom: 96px;scrollbar-width: thin;scrollbar-color: var(--v-border) transparent}
+.workspace-sidebar[data-expanded="false"] {inline-size: max(96px,6.25rem); padding-inline: 8px}
+.workspace-navigation {padding-block: 12px; scrollbar-width: thin; scrollbar-color: var(--v-border) transparent; overscroll-behavior: contain}
+.workspace-navigation-sheet .workspace-sidebar {width: 100%; padding-inline: 12px; background: var(--v-surface)}
+.workspace-navigation-sheet {color: var(--v-text); padding-block-start: 60px; overscroll-behavior: contain}
+.workspace-navigation-sheet > button {inset-block-start: 8px; inset-inline-end: 12px}
+.workspace-navigation-sheet > button:hover {background: var(--v-soft)}
+.workspace-nav-link,.workspace-nav-more {transition: background-color var(--v-motion) var(--ease-out-apple)}
+.workspace-navigation :is(.workspace-nav-link,.workspace-nav-more):focus-visible {outline-offset: -3px}
+.workspace-nav-link > span:last-child {min-inline-size: 0; max-inline-size: 100%; text-align: start; overflow-wrap: anywhere}
+.workspace-sidebar[data-expanded="false"] :is(.workspace-nav-link,.workspace-nav-more) {padding: 8px 0; text-align: center; --v-type-control: .8125rem}
+.workspace-sidebar[data-expanded="false"] .workspace-nav-link > span:last-child {text-align: center}
+.workspace-sidebar[data-expanded="false"] .workspace-nav-icon {width: 56px}
+.workspace-nav-icon {flex: none}
 .workspace-nav-group {display: flex;flex-direction: column;gap: 4px}
-.workspace-sidebar[data-expanded="true"] .workspace-nav-link {min-height: 44px;border-radius: 999px;padding: 8px 14px;gap: 12px}
+.workspace-sidebar[data-expanded="true"] .workspace-nav-link {min-height: 48px;border-radius: var(--v-radius-control);padding: 8px 16px;gap: 12px}
 .workspace-sidebar[data-expanded="true"] .workspace-nav-link span:last-child {font-size: 0.875rem;line-height: 1.4}
-.workspace-nav-link[aria-current="page"] span:last-child {color: var(--v-action)!important}
+.workspace-nav-link[aria-current="page"] span:last-child {color: var(--v-action-on-soft)!important}
 .workspace-nav-link:not([aria-current="page"]):hover {background: var(--v-raised)}
-.workspace-sidebar[data-expanded="false"] .workspace-nav-link {min-height: 68px;border-radius: 14px}
-.workspace-nav-section-label {padding: 16px 14px 8px;color: var(--v-muted);font-size: 0.75rem;font-weight: 500;line-height: 1.5}
+.workspace-sidebar[data-expanded="false"] .workspace-nav-link {min-height: 68px;border-radius: 12px}
+.workspace-nav-section-label {padding: 12px 16px 8px;color: var(--v-muted);font-size: 0.75rem;font-weight: 500;line-height: 1.5}
 .workspace-nav-section {margin-top: 12px}
 .workspace-nav-account {border-top: 1px solid var(--v-border)}
-.workspace-nav-more {display: flex;flex-direction: column;align-items: center;justify-content: center;gap: 5px;min-height: 64px;border-radius: 14px;color: var(--v-muted);font-size: 0.75rem;margin-top: 8px}
+.workspace-nav-more {display: flex;flex-direction: column;align-items: center;justify-content: center;gap: 4px;min-height: 68px;border-radius: var(--v-radius-control);color: var(--v-muted);font-size: 0.75rem;margin-top: 8px}
 .workspace-nav-more:hover {background: var(--v-raised)}
 .workspace-nav-more-icon {display: grid;place-items: center;width: 56px;min-height: 32px;border-radius: 999px}
-.workspace-nav-more[data-active="true"] {color: var(--v-action);font-weight: 600}
+.workspace-nav-more[data-active="true"] {color: var(--v-action-on-soft);font-weight: 500}
 .workspace-nav-more[data-active="true"] .workspace-nav-more-icon {background: var(--v-selection)}
 .workspace-shell #main {background: var(--v-surface);padding: 0;scrollbar-gutter: stable}
 .workspace-shell .workspace-surface {border: 0;border-radius: 0;background: var(--v-surface)}
-.v-page {max-width: 1200px;padding: 40px 40px 64px;gap: 32px;animation: v-content-appear var(--motion-duration-fast) var(--ease-out-apple)}
-.v-title,.v-home .v-title {font-size: clamp(1.75rem,2.5vw,2.25rem);font-weight: 600;line-height: 1.2;letter-spacing: -.025em;color: var(--v-text)}
+.v-page > * {min-width: 0}
+.v-title, .v-muted {overflow-wrap: anywhere}
+.v-title {text-wrap: balance}
+.v-page {display: flex;flex-direction: column;width: 100%;margin-inline: auto;max-width: 1200px;padding: 32px clamp(16px,3vw,40px) 64px;gap: var(--v-space-5)}
+.v-title,.v-home .v-title {font-size: var(--v-type-page);font-weight: 700;line-height: var(--v-page-leading);letter-spacing: -.022em;color: var(--v-text)}
 .v-page > header:not(.v-home-header):not(.v-lesson-header) {padding-bottom: 24px;border-bottom: 1px solid var(--v-border)}
 .v-page > header > div {min-width: 0}
 .v-page > header .v-muted {max-width: 66ch;margin-top: 10px}
-.v-page > header p:not(.v-section-label):not(.v-home-eyebrow):not(.v-home-boundary) {color: var(--v-muted);font-size: 0.875rem;line-height: 1.65;max-width: 66ch}
+.v-page > header p:not(.v-section-label):not(.v-home-eyebrow):not(.v-home-boundary) {color: var(--v-muted);font-size: 1rem;line-height: 1.5;max-width: 66ch}
 /* Older active classroom consumers join the same system without changing actions. */
-.workspace-shell #main :is(a,button)[class~="rounded-full"] {min-height: 44px;border-radius: var(--v-radius-control);font-size: 0.875rem;line-height: 1.45}
+.workspace-shell #main :is(a,button)[class~="rounded-full"] {min-height: 44px;border-radius: 999px;font-size: 0.875rem;line-height: 1.45}
 .workspace-shell #main :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {border-radius: var(--v-radius-control);min-height: 46px;line-height: 1.5}
 .workspace-shell #main :is(button,a)[class~="p-2"]:has(>svg):not(:has(>span)) {min-width: 44px;min-height: 44px}
 .guide-canvas .v-page {padding: 24px 0;gap: 24px;margin: 0}
 .guide-canvas .v-title {font-size: 1.75rem}
-.v-muted {color: var(--v-muted);font-size: 0.875rem;line-height: 1.65}
+.v-muted {color: var(--v-muted);font-size: 1rem;line-height: 1.5}
 /* FAP-73: the branded opening shell for workspace core-route mounts.
    Same neutral chrome (v-page), a real h1 announcing the target route, and a
    non-oversized skeleton that paints at mount. Token-driven, so dark mode and
-   contrast follow the system; the pulse runs only when motion is welcome and
+   contrast follow the system; the single entrance runs only when motion is welcome and
    the workspace-wide reduce law (below) disables it as a backstop. */
 .v-opening .v-opening-skeleton {display: grid;gap: 12px;max-width: 560px}
 .v-opening .v-opening-art {display: block;height: 88px;border-radius: var(--v-radius-control);background: var(--v-soft);border: 1px solid var(--v-border)}
 .v-opening .v-opening-row {display: block;height: 14px;border-radius: 7px;background: var(--v-raised);border: 1px solid var(--v-border)}
 @media(prefers-reduced-motion:no-preference) {
-  .v-opening .v-opening-art,.v-opening .v-opening-row {animation: v-opening-pulse 1.6s var(--ease-out-apple) infinite}
-  .v-opening .v-opening-row:nth-child(3) {animation-delay: .2s}
-  .v-opening .v-opening-row:nth-child(4) {animation-delay: .4s}
+  .v-opening .v-opening-art,.v-opening .v-opening-row {animation: v-opening-reveal var(--motion-duration-base) var(--ease-out-apple)}
 }
-@keyframes v-opening-pulse {0%,100% {opacity: 1}50% {opacity: .55}}
+@keyframes v-opening-reveal {from {opacity: .55} to {opacity: 1}}
 .v-page :is(h2,h3) {text-wrap: balance;overflow-wrap: anywhere}
 .v-page h2.text-lg {font-size: 1.25rem;line-height: 1.4;letter-spacing: -.012em}
 .v-section-label {display: flex;align-items: center;gap: 8px;color: var(--v-muted);font-size: 0.8125rem;font-weight: 500;line-height: 1.5;margin-bottom: 10px}
 .v-section-label svg {color: var(--v-action);flex: none}
 .v-workspace-intro-copy {max-width: none;width: 100%}
 .v-workspace-intro-actions {margin-top: 20px}
-.v-button {border-radius: var(--v-radius-control);border-color: var(--v-border);padding: 11px 18px;min-height: 44px;font-size: 0.875rem;line-height: 1.45;transition: background-color var(--v-motion) var(--ease-out-apple),border-color var(--v-motion) var(--ease-out-apple),box-shadow var(--v-motion) var(--ease-out-apple)}
+.v-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--v-space-2);
+  border: 1px solid var(--v-border);
+  font-weight: 500;
+  color: var(--v-action-on-soft);
+  background: var(--v-surface);
+  overflow-wrap: anywhere;
+  text-align: center;
+  border-radius: 999px;padding: 12px 20px;min-height: 44px;font-size: .875rem;line-height: 1.428572;transition: background-color var(--v-motion) var(--ease-out-apple),border-color var(--v-motion) var(--ease-out-apple),box-shadow var(--v-motion) var(--ease-out-apple),transform var(--v-motion) var(--ease-out-apple)}
+.v-button:active:not(:disabled) {transform: scale(.98)}
+.v-button:focus-visible {outline: 2px solid var(--v-action);outline-offset: 2px}
 /* Apple interaction motion: interactive elements ease by default (the D1 fast
    step on the Apple ease-out). Elements carrying an explicit Tailwind
    transition utility keep their own timing — :not() excludes them, so this
@@ -108,11 +169,32 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .v-button.primary {box-shadow: 0 1px 2px color-mix(in srgb,var(--v-action) 10%,transparent)}
 .v-button.primary:hover:not(:disabled) {box-shadow: 0 2px 6px color-mix(in srgb,var(--v-action) 15%,transparent)}
 .v-button svg,.v-page svg.lucide,.workspace-topbar svg.lucide {stroke-width: 1.75;flex-shrink: 0}
-.v-card {border-radius: var(--v-radius-panel);border-color: var(--v-border);padding: 28px;background: var(--v-surface)}
+.v-card {border-radius: var(--v-radius-panel);border-color: var(--v-border);padding: clamp(16px, 2vw, 24px);background: var(--v-surface)}
 .v-page :is(a,button).v-card {text-decoration: none;transition: border-color var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple);color: var(--v-text)}
 .v-page :is(a,button).v-card:hover {border-color: var(--v-action-border);background: var(--v-soft)}
-.v-field {border: 1px solid var(--v-outline);border-radius: var(--v-radius-control);min-height: 46px;background: var(--v-surface);padding: 11px 14px;line-height: 1.5;color: var(--v-text)}
+.v-field {border: 1px solid var(--v-outline);border-radius: var(--v-radius-control);min-height: 46px;background: var(--v-surface);padding: 10px 14px;line-height: 1.5;color: var(--v-text)}
 .v-field::placeholder {color: var(--v-muted);opacity: 1}
+/* A label that wraps a text control is field metadata, not body copy: keep it
+   on the 13px medium label role wherever the control lives. */
+.visionary-workspace #main label:has(> :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea)) {
+  color: var(--v-text);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+  line-height: 1.38;
+}
+/* Selection controls keep the native semantics and the product accent. */
+.visionary-workspace #main :is(input[type="checkbox"], input[type="radio"]):not(.sr-only) {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--v-action);
+  cursor: pointer;
+}
+.visionary-workspace #main :is(input[type="checkbox"], input[type="radio"]):not(.sr-only):focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+.visionary-workspace #main :is(input[type="range"], progress) { accent-color: var(--v-action); }
 /* FAP-28: styled listbox chrome for native selects on Settings - keeps the
    native combobox role, keyboard behavior and mobile pickers while matching
    the custom system (chevron, hover, focus ring). */
@@ -122,24 +204,24 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .v-field.v-select:disabled {opacity: .5;cursor: default}
 /* FAP-28: info panel groups long disclaimer lines into one intentional block
    instead of stray muted lines. */
-.v-info-panel {display: flex;gap: 10px;align-items: flex-start;margin-top: 16px;padding: 12px 14px;border: 1px solid var(--v-border);border-radius: var(--v-radius-control);background: var(--v-canvas);font-size: 0.8125rem;line-height: 1.6;color: var(--v-muted)}
+.v-info-panel {display: flex;gap: 10px;align-items: flex-start;margin-top: 16px;padding: 12px 14px;border: 1px solid var(--v-border);border-radius: var(--v-radius-control);background: var(--v-canvas);font-size: 0.875rem;line-height: 1.428572;color: var(--v-muted)}
 .v-info-panel svg {flex: none;margin-top: 2px;color: var(--v-action-on-soft)}
 .v-page textarea.v-field {resize: vertical;min-height: 112px}
-.v-notice {border-radius: var(--v-radius-control);padding: 14px 18px;background: var(--v-soft);font-size: 0.8125rem;line-height: 1.65}
+.v-notice {border-radius: var(--v-radius-control);padding: 14px 18px;background: var(--v-soft);font-size: 1rem;line-height: 1.5}
 .v-notice.v-error {background: var(--v-error-soft)}
-.v-evidence {padding: 6px 10px;background: var(--v-soft);font-size: 0.75rem;font-weight: 500;line-height: 1.4}
+.v-evidence {padding: 6px 10px;background: var(--v-soft);font-size: .75rem;font-weight: 500;line-height: 1.333334}
 .v-list-row {padding-block: 20px;gap: 20px;min-width: 0}
 .v-list-row h3.text-sm {font-size: 1rem;line-height: 1.5}
 .v-list-row .v-muted {margin-top: 4px}
 .v-list-row:is(button,a) {transition: background-color var(--v-motion) var(--ease-out-apple)}
 .v-list-row:is(button,a):hover {background: var(--v-soft)}
-.v-page table {line-height: 1.6}
+.v-page table {line-height: 1.428572}
 .v-page thead {background: var(--v-canvas);color: var(--v-muted)}
-.v-page th {font-weight: 500}
+.v-page th {font-weight: 500;font-size: .8125rem;line-height: 1.384616}
 .v-page tbody tr {border-color: var(--v-border)}
 .v-page tbody tr:hover {background: var(--v-canvas)}
 .v-home-header {display: flex;flex-direction: row;justify-content: space-between;align-items: flex-start;gap: 24px}
-.v-home-eyebrow {color: var(--v-muted);font-size: 0.8125rem;font-weight: 500;margin-bottom: 8px}
+.v-home-eyebrow {color: var(--v-muted);font-size: 0.8125rem;font-weight: 500;margin-bottom: 6px}
 .v-home-boundary {margin-top: 10px;font-size: 0.8125rem;color: var(--v-muted)}
 .v-home-context {display: flex;align-items: baseline;flex-wrap: wrap;gap: 0 20px;margin-top: 8px}
 .v-home-context .v-home-boundary {margin-top: 0}
@@ -147,43 +229,43 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .v-home-context .v-home-reason[open] {flex-basis: 100%;padding-bottom: 8px}
 .v-home-local-label {flex: none;display: inline-flex;align-items: center;gap: 6px;border: 1px solid var(--v-border);border-radius: 999px;padding: 6px 10px;font-size: 0.6875rem;color: var(--v-muted);white-space: nowrap;margin-top: 4px}
 .v-home-local-label::before {content: '';width: 5px;height: 5px;border-radius: 50%;background: var(--v-success)}
-.v-home-priority {display: grid;grid-template-columns: minmax(0,1fr) 168px;align-items: center;gap: 32px;padding: 32px;border-radius: 24px;border-color: var(--v-border);background: var(--v-soft)}
-.v-home-priority-copy {min-width: 0;display: flex;flex-direction: column;align-items: flex-start;gap: 14px}
-.v-home-priority-label {font-size: 0.8125rem;gap: 8px}
+.v-home-priority {display: grid;grid-template-columns: minmax(0,1fr) 184px;align-items: center;gap: 32px;padding: clamp(20px, 2.5vw, 24px);border-radius: var(--v-radius-panel);border-color: var(--v-border);background: var(--v-soft)}
+.v-home-priority-copy {min-width: 0;display: flex;flex-direction: column;align-items: flex-start;gap: 12px}
+.v-home-priority-label {font-size: .8125rem;font-weight: 500;gap: 8px;line-height: 1.384616}
 .v-home-priority-label::before {display: none}
-.v-home-priority h2 {font-size: clamp(1.5rem,2vw,1.875rem);font-weight: 600;line-height: 1.25;letter-spacing: -.02em}
-.v-home-priority-art {width: 168px;height: 168px}
-.v-home-reason summary {min-height: 44px;font-size: 0.8125rem}
+.v-home-priority h2 {font-size: clamp(1.375rem, 1.3rem + .25vw, 1.5rem);font-weight: 500;line-height: 1.25;letter-spacing: -.012em;text-wrap: balance}
+.v-home-priority-art {width: 184px;height: 184px}
+.v-home-reason summary {min-height: 44px;font-size: 0.8125rem;font-weight: 500}
 .v-home-reason p {font-size: 0.8125rem;max-width: 66ch}
-.v-home-module {padding-top: 24px;border-color: var(--v-border)}
+.v-home-module {padding-top: 0;border: 0}
 .v-home-module h2 {margin-bottom: 16px;letter-spacing: -.015em}
-.v-student-stats {padding: 0 0 24px;border: 0;border-bottom: 1px solid var(--v-border);border-radius: 0;background: transparent}
-.v-student-stat {display: flex;flex-direction: column;gap: 5px;padding: 18px 16px 0;border: 0;border-top: 1px solid var(--v-border);border-radius: 0;background: transparent;min-width: 0}
-.v-student-stat:first-child {padding-left: 0}
-.v-student-stat svg {color: var(--v-muted)}
-.v-student-stat strong {font-size: 1.75rem;font-weight: 600;line-height: 1.1;letter-spacing: -.025em}
-.v-student-stat span {font-size: .8125rem;color: var(--v-muted)}
-.v-student-action {display: flex;flex-direction: column;gap: 6px;padding: 18px;border-radius: 16px;border: 1px solid transparent;background: var(--v-soft);min-height: 112px;min-width: 0;color: var(--v-text)}
+.v-student-stats {padding: var(--v-space-5);border: 1px solid var(--v-border);border-radius: var(--v-radius-panel);background: var(--v-surface)}
+.v-student-stat {display: grid;grid-template-columns: minmax(0,1fr) auto;align-items: end;gap: 3px var(--v-space-2);padding: 0 var(--v-space-4);border: 0;border-inline-start: 1px solid var(--v-border);border-radius: 0;background: transparent;min-width: 0}
+.v-student-stat:first-child {padding-inline-start: 0;border-inline-start: 0}
+.v-student-stat svg {grid-area: 1 / 2;align-self: start;color: var(--v-muted)}
+.v-student-stat strong {grid-area: 1 / 1;font-size: 1.75rem;font-weight: 700;line-height: 1.214286;letter-spacing: -.025em}
+.v-student-stat span {grid-column: 1 / -1;font-size: .8125rem;color: var(--v-muted)}
+.v-student-action {display: flex;flex-direction: column;gap: 6px;padding: var(--v-space-4);border-radius: var(--v-radius-control);border: 1px solid var(--v-border);background: var(--v-surface);min-height: 112px;min-width: 0;color: var(--v-text)}
 .v-student-action svg {color: var(--v-action)}
-.v-student-action:hover {background: var(--v-selection)}
-.v-student-action strong {font-size: .9375rem;font-weight: 600}
-.v-student-action span {font-size: .8125rem;line-height: 1.5;color: var(--v-muted)}
+.v-student-action:hover {background: var(--v-soft);border-color: var(--v-action-border)}
+.v-student-action strong {font-size: 1rem;font-weight: 500;line-height: 1.5}
+.v-student-action span {font-size: var(--v-type-label);line-height: 1.384616;color: var(--v-muted)}
 .v-home-row-action {display: grid;place-items: center;color: var(--v-muted);flex: none}
 .v-home-row:hover .v-home-row-action {color: var(--v-action)}
-.v-home-row-title {font-size: 1rem}
-.v-home-row {padding: 16px 0}
-.v-home-memory > summary {font-size: 0.875rem}
-.v-empty-state,.v-workspace-empty {min-height: 260px;padding: 40px 24px;gap: 12px}
-.v-empty-state :is(h2,h3) {font-size: 1.25rem;line-height: 1.4;font-weight: 500;letter-spacing: -.015em}
+.v-home-row-title {font-size: 1rem;line-height: 1.5;font-weight: 500}
+.v-home-row {padding: 12px 0;min-height: 56px}
+.v-home-memory > summary {font-size: 0.9375rem;font-weight: 500;min-height: 44px}
+.v-empty-state,.v-workspace-empty {min-height: 260px;padding: 56px 24px;gap: 12px}
+.v-empty-state :is(h2,h3) {font-size: var(--v-type-section);line-height: var(--v-section-leading);font-weight: 500;letter-spacing: -.01em}
 .v-empty-state .v-muted {max-width: 46ch}
-.v-empty-illustration-square {width: 96px;height: 96px;margin-bottom: 4px}
+.v-empty-illustration-square {width: 112px;height: 112px;margin-bottom: 4px}
 .v-empty-actions {display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 12px;margin-top: 8px}
-.v-class-sections {gap: 8px;border-color: var(--v-border)}
-.v-class-sections button {position: relative;border: 0!important;border-radius: 10px 10px 0 0;min-height: 48px;color: var(--v-muted);background: transparent}
-.v-class-sections button:is([aria-selected="true"],[aria-pressed="true"]) {color: var(--v-action-on-soft);background: var(--v-soft)}
-.v-class-sections button:is([aria-selected="true"],[aria-pressed="true"])::after {content: '';position: absolute;height: 3px;bottom: 0;left: 16px;right: 16px;border-radius: 3px 3px 0 0;background: var(--v-action)}
-.v-class-sections button:hover {background: var(--v-canvas)}
-.v-class-code,.v-class-form {border-color: var(--v-border);border-radius: 16px}
+.v-class-sections {border-color: var(--v-border)}
+.v-class-sections button {border: 0!important;border-radius: 0;min-height: 48px;color: var(--v-muted);background: transparent}
+.v-class-sections button:is([aria-selected="true"],[aria-pressed="true"]) {color: var(--v-action-on-soft);background: transparent}
+.v-class-sections button:is([aria-selected="true"],[aria-pressed="true"])::after {content: '';position: absolute;height: 3px;bottom: 0;left: 16px;right: 16px;border-radius: 3px;background: var(--v-action)}
+.v-class-sections button:hover {background: var(--v-selection)}
+.v-class-code,.v-class-form {border-color: var(--v-border);border-radius: 20px}
 .v-person-avatar {background: var(--v-raised);color: var(--v-muted)}
 .v-chapter-number {border-radius: 10px;background: var(--v-raised);color: var(--v-muted)}
 .v-chapter-row {padding: 18px 16px;min-height: 76px}
@@ -202,43 +284,85 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .guide-entry-context {background: var(--v-canvas);border-radius: 12px}
 .guide-canvas {padding: 32px;background: var(--v-canvas);border-color: var(--v-border)}
 body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-color: var(--v-border);border-radius: 24px;padding: 28px;box-shadow: 0 24px 80px #172b4d26}
-.workspace-account-menu {border-radius: 20px;box-shadow: 0 12px 40px #172b4d1a}
+.workspace-account-menu {
+  animation-duration: var(--motion-duration-fast); animation-timing-function: var(--ease-out-apple);
+  inline-size: min(20rem,calc(100vw - 24px));
+  max-block-size: min(var(--radix-dropdown-menu-content-available-height, 80dvh), calc(100dvh - 24px));
+  overflow-y: auto; overscroll-behavior: contain; padding: 8px;
+  color: var(--v-text); background: var(--v-surface); border-radius: var(--v-radius-panel);
+  box-shadow: var(--v-shadow-raised);
+}
+.workspace-account-identity {display: grid; gap: 4px; padding: 12px; font-size: var(--v-type-secondary); line-height: 1.45; color: var(--v-muted); overflow-wrap: anywhere}
+.workspace-account-identity strong {font-weight: 600; color: var(--v-text); font-size: 1rem}
+.workspace-account-menu .workspace-account-item {gap: 12px; padding: 8px 12px; border-radius: var(--v-radius-control); transition: background-color var(--v-motion) var(--ease-out-apple)}
+.workspace-account-menu .workspace-account-item[data-highlighted] {color: var(--v-action-on-soft); background: var(--v-soft)}
+.workspace-account-menu .workspace-account-item:focus-visible {outline-offset: -3px}
+body:has(.visionary-workspace) .workspace-search-dialog {
+  color: var(--v-text); background: var(--v-surface);
+  grid-template-columns: minmax(0,1fr); gap: 12px; overscroll-behavior: contain;
+}
+.workspace-search-dialog h2 {text-align: start; padding-inline-end: 44px; line-height: 1.4; text-wrap: balance}
+.workspace-search-dialog .v-field {min-inline-size: 0; width: 100%; font-size: 1rem}
+.workspace-search-dialog > button:last-child {color: var(--v-text); opacity: 1}
+.workspace-search-dialog > button:last-child svg {width: 20px; height: 20px; stroke-width: 1.75; flex: none}
+.workspace-search-results {max-block-size: min(48dvh,24rem); min-block-size: 48px; overflow-y: auto; overscroll-behavior: contain}
+.workspace-search-result {display: flex; align-items: center; width: 100%; padding: 8px 12px; border-radius: var(--v-radius-control); text-align: start; transition: background-color var(--v-motion) var(--ease-out-apple)}
+.workspace-search-results .workspace-search-result:is(:hover,:focus-visible) {background: var(--v-selection); outline-offset: -3px}
 .v-review-dialog [id][role="heading"],.v-review-dialog h2 {font-size: 1.25rem;line-height: 1.4}
 .v-review-controls {gap: 16px}
 .v-review-grade,.v-review-feedback {width: 100%}
 .v-review-feedback textarea {min-height: 112px;resize: vertical}
 .v-review-controls > button {border-radius: var(--v-radius-control)}
 .workspace-account-item svg {width: 18px;height: 18px;stroke-width: 1.75;color: var(--v-muted)}
-.workspace-bottom-nav {box-shadow: 0 -1px 12px #172b4d05;border-color: var(--v-border);padding-top: 6px}
-.workspace-bottom-nav > * {border-radius: 14px;transition: background-color var(--v-motion) var(--ease-out-apple)}
+.workspace-bottom-nav {border-color: var(--v-border); padding-block: 4px calc(4px + env(safe-area-inset-bottom)); padding-inline: 4px; gap: 0; background: var(--v-surface); --v-type-control: .8125rem}
+.workspace-bottom-nav > :is(a,button):focus-visible {outline-offset: -3px}
+.workspace-bottom-nav > * {border-radius: 12px;transition: background-color var(--v-motion) var(--ease-out-apple)}
 .workspace-bottom-nav > :is(a,button) {color: var(--v-muted)}
 .workspace-bottom-icon {display: grid;place-items: center;width: min(100%,64px);min-height: 32px;border-radius: 999px}
-.workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) {background: transparent;color: var(--v-action);font-weight: 600}
+.workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) {background: transparent;color: var(--v-action-on-soft);font-weight: 500}
 .workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) .workspace-bottom-icon {background: var(--v-selection)}
-@keyframes v-content-appear {from {opacity: .4} to {opacity: 1}}
 @media(min-width:1200px) {
-  .v-page {padding: 48px 48px 72px;gap: 36px}
+  .v-page {padding: 40px 40px 72px;gap: 32px}
   .workspace-presence-anchor.is-expanded {left: 92px}
   .v-workspace-intro-copy:has(.v-workspace-intro-actions) {position: relative;padding-right: 200px}
   .v-workspace-intro-actions {position: absolute;right: 0;top: 32px;margin: 0}
 }
 @media(min-width:768px) and (max-width:1199px) {
   .v-page,.v-home {padding: 32px 28px 48px;gap: 28px}
-  .v-home-priority {grid-template-columns: minmax(0,1fr) 112px;padding: 28px;gap: 20px}
+  .v-home-priority {grid-template-columns: minmax(0,1fr) 112px;gap: 20px}
   .v-home-priority-art {width: 112px;height: 112px}
   .v-home-row {flex-wrap: wrap}
 }
 @media(max-width:767px) {
-  .workspace-topbar {gap: 6px}
-  .v-page,.v-home {padding: 28px 20px 40px;gap: 28px}
-  .v-title,.v-home .v-title {font-size: 1.75rem;line-height: 1.3}
-  .v-card {padding: 22px 20px;border-radius: 18px}
+  .workspace-topbar {padding-inline: 8px; gap: 4px}
+  .workspace-topbar .workspace-switcher {max-inline-size: none; container: switcher / inline-size; flex: 1 1 auto}
+  .workspace-topbar .workspace-switcher > div {inline-size: fit-content; max-inline-size: 100%}
+  @container switcher (width < 4.6rem) {
+    .workspace-switcher .workspace-compact-icon {display: block}
+    .workspace-switcher button > .truncate {display: none}
+    .workspace-topbar .workspace-switcher button[aria-haspopup] {min-inline-size: 48px; justify-content: center}
+  }
+  .workspace-topbar .workspace-switcher button[aria-haspopup] {padding-inline: 4px; gap: 4px}
+  .workspace-topbar .workspace-switcher [role="listbox"] {inline-size: min(20rem,calc(100vw - 72px))}
+  .workspace-brand > svg {height: 32px}
+  .v-page,.v-home {padding: 24px clamp(1rem,4vw,1.25rem) 48px;gap: 24px}
+  .v-title,.v-home .v-title {font-size: 1.5rem;line-height: 1.25}
+  .v-card {padding: 20px;border-radius: 20px}
   .v-home-header {flex-direction: column;gap: 14px}
   .v-home-local-label {margin-top: 0}
-  .v-home-priority {grid-template-columns: minmax(0,1fr);padding: 24px 20px;gap: 0;border-radius: 20px}
+  .v-home-priority {grid-template-columns: minmax(0,1fr);gap: 0;border-radius: 20px}
   .v-home-priority-art {display: none}
-  .v-home-priority-copy {gap: 14px}
+  .v-home-priority-copy {gap: 12px}
   .v-home-priority h2 {font-size: 1.5rem}
+  .v-student-stats {padding: var(--v-space-4)}
+  .v-student-stats .grid {grid-template-columns: minmax(0,1fr)}
+  .v-student-stat {grid-template-columns: minmax(0,1fr) auto;padding: var(--v-space-3) 0;border: 0;border-block-start: 1px solid var(--v-border)}
+  .v-student-stat:first-child {border-block-start: 0;padding-block-start: 0}
+  .v-student-stat:last-child {padding-block-end: 0}
+  .v-student-action {min-height: 0}
+  .v-home-actions {width: 100%;align-items: stretch;flex-direction: column;gap: 8px}
+  .v-home-actions .v-button {width: 100%}
+  .v-home-actions .v-home-secondary {justify-content: center}
   .v-home-row {align-items: stretch;gap: 12px}
   .v-home-row > div:last-child {flex-wrap: wrap}
   .v-list-row {gap: 14px;padding-block: 18px}
@@ -258,7 +382,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .guide-entry-content {display: flex;flex-direction: column;gap: 24px}
 .guide-example-heading {font-size: 0.8125rem;line-height: 1.5;color: var(--v-muted);font-weight: 500;margin-bottom: 12px}
 .guide-example-grid {display: grid;grid-template-columns: repeat(auto-fit,minmax(180px,1fr));gap: 14px}
-.guide-example-card {display: flex;flex-direction: column;min-width: 0;overflow: hidden;border: 1px solid var(--v-border);border-radius: 18px;text-align: left;color: var(--v-text);background: var(--v-surface);text-decoration: none!important;transition: border-color var(--v-motion) var(--ease-out-apple),box-shadow var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple)}
+.guide-example-card {display: flex;flex-direction: column;min-width: 0;overflow: hidden;border: 1px solid var(--v-border);border-radius: 20px;text-align: left;color: var(--v-text);background: var(--v-surface);text-decoration: none!important;transition: border-color var(--v-motion) var(--ease-out-apple),box-shadow var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple)}
 .guide-example-card:hover {border-color: var(--v-action-border);box-shadow: 0 4px 16px #172b4d0a}
 .guide-example-card:focus-visible {outline: 3px solid var(--v-action);outline-offset: 3px}
 .guide-example-visual {display: grid;place-items: center;width: 100%;height: 110px;background: var(--v-soft)}
@@ -277,7 +401,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-mentor-next {font-size: 0.9375rem;font-weight: 500;line-height: 1.6;margin-top: 4px}
 .v-mentor-source {font-size: 0.75rem;line-height: 1.5;color: var(--v-muted);margin-top: 8px}
 .v-mentor-actions {display: flex;flex-wrap: wrap;gap: 8px;margin-top: 12px}
-.guide-recent-conversation {display: flex;align-items: center;align-self: flex-start;gap: 12px;max-width: 100%;padding: 14px 16px;border: 1px solid var(--v-border);border-radius: 14px;text-align: left;font-size: 0.875rem;line-height: 1.6;background: var(--v-surface);transition: background-color var(--v-motion) var(--ease-out-apple)}
+.guide-recent-conversation {display: flex;align-items: center;align-self: flex-start;gap: 12px;max-width: 100%;padding: 14px 16px;border: 1px solid var(--v-border);border-radius: 12px;text-align: left;font-size: 0.875rem;line-height: 1.6;background: var(--v-surface);transition: background-color var(--v-motion) var(--ease-out-apple)}
 .guide-recent-conversation > svg {flex: none;color: var(--v-muted)}
 .guide-recent-conversation:hover {background: var(--v-soft)}
 .guide-recent-conversation:focus-visible {outline: 3px solid var(--v-action);outline-offset: 3px}
@@ -294,7 +418,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-cube-controls {display: flex;flex-direction: column;gap: 18px;min-width: 0}
 .v-cube-controls > *,.v-cube-observe > * {margin: 0}
 .v-cube-controls .v-button {align-self: flex-start}
-.v-cube-volume {background: var(--v-surface);padding: 16px;border: 1px solid var(--v-border);border-radius: 14px;color: var(--v-action);font-size: 1.125rem;font-weight: 500;line-height: 1.6;font-variant-numeric: tabular-nums}
+.v-cube-volume {background: var(--v-surface);padding: 16px;border: 1px solid var(--v-border);border-radius: 12px;color: var(--v-action);font-size: 1.125rem;font-weight: 500;line-height: 1.6;font-variant-numeric: tabular-nums}
 .v-cube-prediction {margin-top: 24px;padding-top: 20px;border-top: 1px solid var(--v-border)}
 .v-cube-prediction > summary {display: grid;grid-template-columns: 12px minmax(0,1fr);gap: 2px 8px;align-items: center;list-style: none;cursor: pointer;min-height: 44px;font-size: 0.9375rem;font-weight: 500;line-height: 1.6;color: var(--v-text)}
 .v-cube-prediction > summary::-webkit-details-marker {display: none}
@@ -305,7 +429,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-cube-prediction > summary .v-muted {font-size: 0.75rem}
 .v-cube-prediction > summary:focus-visible {outline: 3px solid var(--v-action);outline-offset: 4px;border-radius: 6px}
 .v-cube-prediction-options {display: flex;flex-wrap: wrap;gap: 10px;margin-top: 16px}
-.v-cube-prediction-feedback {padding: 16px 18px;background: var(--v-surface);border: 1px solid var(--v-border);border-radius: 14px;margin-top: 16px;line-height: 1.7}
+.v-cube-prediction-feedback {padding: 16px 18px;background: var(--v-surface);border: 1px solid var(--v-border);border-radius: 12px;margin-top: 16px;line-height: 1.7}
 .v-cube-prediction-feedback .v-button {margin-top: 12px}
 .learning-cube {transition: transform var(--v-motion) var(--ease-out-apple)}
 @media(max-width:1000px) {
@@ -346,7 +470,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-concept-path-item {border-bottom: 1px solid var(--v-border);padding-block: 18px}
 .v-concept-path-item:last-child {border-bottom: 0;padding-bottom: 0}
 .v-concept-row {display: flex;align-items: center;gap: 14px;min-width: 0}
-.v-concept-symbol,.v-report-heading > span,.v-content-version-icon {display: grid;place-items: center;width: 44px;height: 44px;flex: none;border-radius: 14px;background: var(--v-soft);color: var(--v-action)}
+.v-concept-symbol,.v-report-heading > span,.v-content-version-icon {display: grid;place-items: center;width: 44px;height: 44px;flex: none;border-radius: 12px;background: var(--v-soft);color: var(--v-action)}
 .v-concept-path-item[data-recorded-complete="true"] .v-concept-symbol {background: var(--v-success-soft);color: var(--v-success)}
 .v-concept-copy {min-width: 0;flex: 1;font-size: 0.9375rem;line-height: 1.6}
 .v-concept-copy .v-muted {margin-top: 4px;font-size: 0.8125rem}
@@ -357,23 +481,23 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-family-overview-copy {flex: 1;min-width: 0}
 .v-report-heading {display: flex;align-items: center;gap: 14px;font-size: 1.25rem;font-weight: 500;line-height: 1.5;margin-bottom: 12px}
 .v-report-section {min-width: 0}
-.v-content-filters {padding: 20px 24px;border: 1px solid var(--v-border);border-radius: 16px;background: var(--v-canvas)}
+.v-content-filters {padding: 20px 24px;border: 1px solid var(--v-border);border-radius: 20px;background: var(--v-canvas)}
 .v-content-filters > label:last-child {min-width: 160px}
 .v-content-version {gap: 16px}
 .v-content-version-copy {min-width: 0;flex: 1}
 .v-content-version-action {display: inline-flex;align-items: center;gap: 6px;color: var(--v-action);font-size: 0.8125rem}
-.v-published-chapter {padding: 22px;border-color: var(--v-border);border-radius: 16px}
+.v-published-chapter {padding: 22px;border-color: var(--v-border);border-radius: 20px}
 .v-published-chapter-heading {display: flex;align-items: center;gap: 12px}
 .v-published-chapter-heading > span {color: var(--v-action);flex: none}
 .v-published-objective > h4 {font-size: 0.9375rem;line-height: 1.6}
 .v-curated-grid {display: grid;grid-template-columns: repeat(auto-fit,minmax(230px,1fr));gap: 14px}
-.v-curated-choice {display: flex;align-items: center;gap: 14px;text-align: left;min-width: 0;padding: 18px;border: 1px solid var(--v-border);border-radius: 16px;background: var(--v-surface)}
+.v-curated-choice {display: flex;align-items: center;gap: 14px;text-align: left;min-width: 0;padding: 18px;border: 1px solid var(--v-border);border-radius: 12px;background: var(--v-surface)}
 .v-curated-choice:hover {background: var(--v-soft);border-color: var(--v-action-border)}
 .v-curated-choice > span {min-width: 0;flex: 1}
 .v-curated-art {height: 64px;width: 64px;flex: none}
 .v-resource-search {min-width: 0}
 .v-resource-open {display: flex;align-items: center;justify-content: space-between;gap: 16px;min-width: 0}
-.v-resource-settings {display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 16px;padding: 16px;background: var(--v-soft);border: 1px solid var(--v-border);border-radius: 14px}
+.v-resource-settings {display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 16px;padding: 16px;background: var(--v-soft);border: 1px solid var(--v-border);border-radius: 12px}
 .v-resource-editor-actions {display: flex;flex-wrap: wrap;gap: 12px;padding-top: 12px}
 @media(max-width:1000px) {
   .v-learning-browser[data-has-chapter="true"] {grid-template-columns: minmax(0,1fr)}
@@ -402,7 +526,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-career-heading > div {min-width: 0;flex: 1}
 .v-career-illustration,.v-trust-art {width: 96px;height: 96px;flex: none}
 .v-capability-route {display: grid;grid-template-columns: repeat(3,minmax(0,1fr));gap: 12px}
-.v-capability-route-step {display: flex;align-items: center;gap: 12px;padding: 18px;border: 1px solid var(--v-border);border-radius: 14px;font-size: 0.875rem;color: var(--v-text);text-decoration: none!important;background: var(--v-canvas)}
+.v-capability-route-step {display: flex;align-items: center;gap: 12px;padding: 18px;border: 1px solid var(--v-border);border-radius: 12px;font-size: 0.875rem;color: var(--v-text);text-decoration: none!important;background: var(--v-canvas)}
 .v-capability-route-step > span {min-width: 0;flex: 1}
 .v-capability-route-step > svg {flex: none;color: var(--v-action)}
 .v-capability-route-step:hover {background: var(--v-soft)}
@@ -412,8 +536,8 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-career-saved-direction,.v-evidence-source-notes {margin-top: 20px;padding-top: 16px;border-top: 1px solid var(--v-border)}
 .v-career-saved-direction > summary,.v-evidence-source-notes > summary {cursor: pointer;font-size: 0.875rem;line-height: 1.6;min-height: 36px;color: var(--v-muted)}
 .v-evidence-card-heading {display: flex;align-items: center;gap: 14px}
-.v-evidence-objective-icon {display: grid;place-items: center;flex: none;width: 44px;height: 44px;border-radius: 14px;color: var(--v-action);background: var(--v-soft)}
-.v-evidence-metrics {display: grid;grid-template-columns: repeat(3,minmax(0,1fr));margin-top: 24px;border: 1px solid var(--v-border);border-radius: 16px;background: var(--v-canvas);overflow: hidden}
+.v-evidence-objective-icon {display: grid;place-items: center;flex: none;width: 44px;height: 44px;border-radius: 12px;color: var(--v-action);background: var(--v-soft)}
+.v-evidence-metrics {display: grid;grid-template-columns: repeat(3,minmax(0,1fr));margin-top: 24px;border: 1px solid var(--v-border);border-radius: 20px;background: var(--v-canvas);overflow: hidden}
 .v-evidence-metric {padding: 20px;min-width: 0;border-right: 1px solid var(--v-border)}
 .v-evidence-metric:last-child {border-right: 0}
 .v-evidence-metric dt {display: flex;align-items: center;gap: 8px;font-size: 0.8125rem;line-height: 1.5;color: var(--v-muted)}
@@ -435,7 +559,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .v-role-class-link {color: var(--v-action);min-height: 44px} /* FAP-29: tap law - class links in the insights table are controls */
 .v-home-secondary {color: #0066cc} /* FAP-29: these are links - C1 link token 5.24:1 on canvas (inherited action was 4.42:1) */
 .v-project-grid {display: grid;grid-template-columns: repeat(auto-fit,minmax(240px,1fr));gap: 16px;margin-top: 20px}
-.v-project-card {display: flex;flex-direction: column;align-items: stretch;gap: 16px;text-align: left;border: 1px solid var(--v-border);border-radius: 18px;padding: 22px;min-width: 0;background: var(--v-surface);transition: border-color var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple)}
+.v-project-card {display: flex;flex-direction: column;align-items: stretch;gap: 16px;text-align: left;border: 1px solid var(--v-border);border-radius: 20px;padding: 22px;min-width: 0;background: var(--v-surface);transition: border-color var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple)}
 .v-project-card:hover {border-color: var(--v-action-border);background: var(--v-soft)}
 .v-project-card h3 {font-size: 1rem;line-height: 1.6;font-weight: 500}
 .v-project-document {display: grid;place-items: center;height: 100px;border-radius: 12px;background: var(--v-soft);color: var(--v-action)}
@@ -462,17 +586,17 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
   .v-project-grid {grid-template-columns: minmax(0,1fr)}
 }
 .v-catalogue-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
-.v-catalogue-heading h2 {font-size: 1.25rem;font-weight:600;letter-spacing:-.025em}
+.v-catalogue-heading h2 {font-size: 1.25rem;font-weight: 500;letter-spacing:-.025em}
 .v-subject-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:.75rem}
-.v-subject-card {display:flex;align-items:center;gap:.875rem;text-align:left;border:1px solid var(--v-border);border-radius:16px;padding:1rem;min-height:92px;background:var(--v-surface)}
+.v-subject-card {display:flex;align-items:center;gap:.875rem;text-align:left;border:1px solid var(--v-border);border-radius:20px;padding:1rem;min-height:92px;background:var(--v-surface)}
 .v-subject-card>span:nth-child(2) {display:grid;gap:.25rem;flex:1;min-width:0}
-.v-subject-card strong,.v-book-card strong {overflow-wrap:anywhere;font-weight:550}
+.v-subject-card strong,.v-book-card strong {overflow-wrap:anywhere;font-weight:500}
 .v-subject-symbol {display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;border-radius:12px;color:var(--v-action);background:var(--v-soft)}
 .v-subject-card[aria-pressed=true],.v-book-card[aria-pressed=true] {border-color:var(--v-action-border);background:var(--v-soft)}
 .v-outline-books {border-top:1px solid var(--v-border);padding-top:1.25rem}
-.v-outline-books summary {cursor:pointer;font-weight:550}
+.v-outline-books summary {cursor:pointer;font-weight:500}
 .v-book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),280px));gap:1rem}
-.v-book-card {display:grid;gap:.75rem;align-content:start;text-align:left;padding:1rem;border:1px solid var(--v-border);border-radius:16px;background:var(--v-surface)}
+.v-book-card {display:grid;gap:.75rem;align-content:start;text-align:left;padding:1rem;border:1px solid var(--v-border);border-radius:20px;background:var(--v-surface)}
 .v-book-cover {display:grid;place-items:center;min-height:108px;border-radius:10px;background:linear-gradient(135deg,var(--v-soft),var(--v-raised));color:var(--v-action)}
 .v-catalogue-trail {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;font-size: .875rem;line-height:1.5}
 .v-catalogue-trail button {color:var(--v-action);padding:.5rem 0;min-height:44px}
@@ -536,39 +660,780 @@ body:has(.visionary-workspace) [role="dialog"] label:has(>input:is([type="checkb
 .visionary-workspace .v-button,
 body:has(.visionary-workspace) [role="dialog"] .v-button {white-space: normal;max-width: 100%;font-size: .875rem;background: var(--v-surface)}
 .visionary-workspace .v-button.primary,
-body:has(.visionary-workspace) [role="dialog"] .v-button.primary {background: var(--v-action);color: var(--v-on-action)}
+body:has(.visionary-workspace) [role="dialog"] .v-button.primary {background: var(--v-action);border-color: transparent;color: var(--v-on-action)}
 .visionary-workspace .v-button.primary:hover:not(:disabled),
 body:has(.visionary-workspace) [role="dialog"] .v-button.primary:hover:not(:disabled) {background: var(--v-action-hover)}
 .visionary-workspace .v-button:disabled,
 body:has(.visionary-workspace) [role="dialog"] .v-button:disabled {background: var(--v-raised);border-color: var(--v-border);color: var(--v-muted);box-shadow: none}
 .visionary-workspace .v-field {font-size: 1rem}
 .visionary-workspace :is(.v-button,.v-field,summary,.v-chapter-row,.guide-entry-option) {scroll-margin-block: 1.5rem}
-.workspace-topbar {height: auto;min-height: 4rem;padding-block: .5rem;background: var(--v-surface)}
-/* Guide belongs with global actions, not over the sidebar or page content. */
-.workspace-topbar .workspace-presence-anchor,
-.workspace-topbar .workspace-presence-anchor.is-expanded {position: static;inset: auto;width: 48px;min-height: 48px;height: 48px;flex: none}
-.workspace-topbar .v-audio-orb-button,
-.workspace-topbar .v-audio-orb-button.v-audio-girl {width: 48px;height: 48px;min-height: 48px;flex-direction: column;gap: 0;border-radius: 12px}
-.workspace-topbar .v-audio-glyph {width: 40px;height: 40px;border-color: var(--v-border);border-radius: 12px;background: transparent;box-shadow: none}
-.workspace-topbar .v-audio-name {display: none}
-.workspace-topbar .v-audio-orb-button:hover .v-audio-glyph {transform: none;background: var(--v-selection);box-shadow: none}
+.workspace-invite-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-height: 48px;
+  padding: 4px 10px;
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-action-on-soft, var(--v-action));
+}
+.workspace-invite-trigger:hover {background: var(--v-selection)}
+.workspace-invite-trigger:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+/* The generic dialog reset adds a 28px inner gutter (20px on compact). This
+   sheet is edge-to-edge like Apple's: the masthead, title bar, dividers and
+   footer all meet the rounded surface, so the shared padding is removed at the
+   same specificity as the reset. */
+body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: min(50rem, calc(100dvh - 2rem));
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: var(--v-surface);
+  color: var(--v-text);
+  box-shadow: 0 32px 90px rgb(0 35 70 / .32), 0 3px 14px rgb(0 20 45 / .12);
+}
+/* The invitation sheet floats on a translucent wash of Visionary's product
+   blue. As in Apple's Classroom sheet, the page stays legible behind the
+   modal instead of disappearing under an opaque, blurred scrim. */
+body :has(+ .workspace-invite-dialog):where([data-state]) {
+  background: rgb(0 56 112 / .32);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body :has(+ .workspace-invite-dialog):where([data-state]) {
+    background: rgb(0 48 96 / .68);
+  }
+}
+/* The shared dialog primitive adds a corner close control. This sheet uses
+   named Back / Done actions in the title bar instead, matching Apple's modal
+   anatomy while keeping Escape and outside dismissal intact. */
+body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog > button:last-child:has(.sr-only) {display: none}
+.v-invite-flow {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100dvh - 2rem);
+}
+.v-invite-masthead {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 46px 26px 40px;
+  background: var(--v-surface);
+}
+.v-invite-glyph {
+  inline-size: 104px;
+  block-size: 104px;
+  color: color-mix(in srgb, var(--v-outline) 82%, var(--v-surface));
+}
+/* The selected class is the identity. The decorative invite mark belongs to
+   the chooser and naming form; dropping it here lets the class name, requests
+   and code sit in one calm column instead of a tall stack. */
+.v-invite-flow:has(.v-invite-roster-section) .v-invite-masthead {display: none}
+/* The chooser and the naming form are task views: keep the identity mark,
+   but let the classes and fields own the sheet. */
+.v-invite-flow:has(.v-invite-body-chooser) .v-invite-masthead {padding: 26px 26px 18px}
+.v-invite-flow:has(.v-invite-body-chooser) .v-invite-glyph {inline-size: 76px; block-size: 76px}
+.v-invite-flow:has(.v-invite-create-body) .v-invite-masthead {padding: 22px 26px 16px}
+.v-invite-flow:has(.v-invite-create-body) .v-invite-glyph {inline-size: 64px; block-size: 64px}
+.v-invite-dialog-header {
+  display: grid;
+  grid-template-columns: minmax(4.75rem, 1fr) max-content minmax(4.75rem, 1fr);
+  align-items: center;
+  gap: var(--v-space-2);
+  flex: none;
+  min-height: 62px;
+  padding: 0 20px;
+  border-block-end: 1px solid var(--v-border);
+  background: var(--v-surface);
+}
+.v-invite-dialog-title {
+  margin: 0;
+  color: var(--v-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.014em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.v-invite-dialog-title:focus {outline: none}
+.v-invite-header-action {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--v-action);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.v-invite-header-action.is-end {justify-self: end; font-weight: 500}
+.v-invite-header-action span,
+.v-invite-footer-action span {font-size: 1.0625rem; line-height: 1.3; white-space: nowrap}
+.v-invite-header-action:hover:not(:disabled) {color: var(--v-action-hover)}
+.v-invite-header-action:focus-visible {outline: 2px solid var(--v-action); outline-offset: 1px}
+.v-invite-header-action:disabled {color: color-mix(in srgb, var(--v-outline) 45%, var(--v-surface)); cursor: default}
+.v-invite-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 2px 8px;
+}
+.v-invite-header-back svg {flex: none; stroke-width: 2}
+.v-invite-body {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+/* Teacher flow: keep the class code and footer in view while a long list of
+   waiting requests scrolls inside its own section. */
+.v-invite-body:has(.v-invite-roster-section) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.v-invite-body:has(.v-invite-roster-section) .v-invite-roster-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.v-invite-body:has(.v-invite-roster-section) .v-invite-code-section {flex: none}
+.v-invite-body-compact {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 17rem;
+  padding: 34px 32px 38px;
+}
+.v-invite-body-chooser {display: grid; gap: 22px; padding: 30px 26px 28px; text-align: start}
+.v-invite-create-body {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 26px 28px 32px;
+  text-align: start;
+}
+.v-invite-create-lede {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--v-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.v-invite-create-fields {display: grid; gap: 14px}
+.v-invite-field {
+  display: grid;
+  gap: 7px;
+  color: var(--v-text);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.v-invite-field-label {padding-inline-start: 2px}
+.v-invite-field .v-field {width: 100%; font-size: 1rem; font-weight: 400}
+.v-invite-lede {
+  max-width: 34ch;
+  margin: 0 auto;
+  color: var(--v-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.v-invite-body-compact .v-invite-lede {font-size: 1.0625rem}
+/* Student flow: a quiet invitation area above a full-bleed code section,
+   mirroring the teacher sheet's divider-to-divider rhythm. */
+.v-invite-body-student {
+  display: flex;
+  flex-direction: column;
+  min-height: 19rem;
+  text-align: center;
+}
+.v-invite-student-intro {display: grid; gap: 1.25rem; padding: 24px 28px 16px}
+.v-invite-identity {
+  display: flex; align-items: center; gap: .75rem; padding: .875rem 1rem;
+  text-align: start; border-radius: 1rem; background: var(--v-soft);
+}
+.v-invite-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.v-invite-identity > div > span { color: var(--v-muted); font-size: .875rem; }
+.v-invite-identity strong { display: block; font-weight: 600; }
+.v-join-receipt .v-invite-lede strong { display: block; margin-bottom: .65rem; color: var(--v-text); overflow-wrap: anywhere; }
+.v-class-join-form .v-invite-body-student { min-height: 0; }
+.v-class-join-form .v-invite-student-code {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  padding-block: .25rem 1.65rem;
+  gap: .65rem;
+}
+.v-class-join-form .v-invite-student-code > label { font-size: .9375rem; font-weight: 500; }
+.v-class-join-form .v-invite-code-input {
+  min-width: 0; min-height: 3.5rem; border: 1px solid var(--v-outline);
+  border-radius: .875rem; font-variant-numeric: tabular-nums;
+}
+.v-class-join-form .v-invite-code-input::placeholder { color: var(--v-muted); }
+.workspace-invite-dialog .v-class-join-form .v-invite-code-input[aria-invalid="true"] { border-color: var(--v-error); }
+.v-class-join-form .v-invite-header-action.is-end:not(:disabled) { color: white; background: var(--v-action); border-radius: 2rem; padding-inline: .85rem; }
+.v-class-join-form .v-invite-header-action.is-end:not(:disabled) span { color: var(--v-on-action); }
+.v-class-join-form .v-invite-header-action span, .v-join-receipt .v-invite-header-action span { white-space: normal; overflow-wrap: anywhere; }
+.v-class-join-form .v-invite-header-action:disabled { color: var(--v-muted); }
+.v-class-join-form .v-invite-header-action { min-width: 44px; }
+.v-invite-student-code {
+  display: grid;
+  gap: 12px;
+  flex: none;
+  padding: 28px 32px 32px;
+  border-block-start: 1px solid var(--v-border);
+}
+.v-invite-code-input {
+  /* Keep the control at a mobile-safe size while the entered digits read as a
+     code rather than body copy. The placeholder stays at control size. */
+  --v-type-input: 1.5rem;
+  --v-input-leading: 1.35;
+  --v-input-tracking: .14em;
+  width: 100%;
+  max-width: 24rem;
+  min-height: 70px;
+  margin-inline: auto;
+  padding: 12px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--v-outline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-text);
+  font-family: var(--font-product);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: .14em;
+  line-height: 1.35;
+  text-align: center;
+}
+.v-invite-code-input::placeholder {
+  color: color-mix(in srgb, var(--v-outline) 62%, var(--v-surface));
+  opacity: 1;
+  font-size: 1rem;
+  letter-spacing: .02em;
+}
+body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog .v-invite-code-input:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+  border-color: var(--v-action);
+  box-shadow: none;
+}
+.workspace-invite-dialog .v-invite-code-input[aria-invalid="true"] {
+  border-block-end-color: var(--v-error);
+  box-shadow: 0 1px 0 var(--v-error);
+}
+.v-invite-helper {
+  max-width: 32ch;
+  margin: 0 auto;
+  color: var(--v-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.v-invite-status {margin: 0; color: var(--v-muted); font-size: .8125rem; line-height: 1.45}
+.workspace-invite-dialog .v-join-error {
+  margin: 0;
+  color: var(--v-error);
+  font-size: .8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+/* Teacher flow: class context, a centred student grid, then the oversized
+   spaced class code and its instruction. */
+.v-invite-roster-section {display: flex; flex-direction: column; padding: 28px 30px 24px}
+.v-invite-class-context {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-block: 2px 12px;
+  text-align: center;
+}
+.v-invite-class-name {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--v-text);
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -.024em;
+  line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.v-invite-class-subject {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--v-muted);
+  font-size: .9375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.v-invite-inline-action {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--v-action);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.v-invite-inline-action:hover:not(:disabled) {color: var(--v-action-hover); background: var(--v-soft)}
+.v-invite-inline-action:focus-visible {outline: 2px solid var(--v-action); outline-offset: 1px}
+.v-invite-inline-action:disabled {color: var(--v-outline); cursor: default}
+.v-invite-load-more {justify-self: center; min-height: 44px; font-size: .9375rem}
+.v-invite-roster {
+  display: grid;
+  align-content: start;
+  padding-block-start: 12px;
+  text-align: center;
+}
+.v-invite-roster-section .v-approve-requests { flex:none; margin-top:1.25rem; align-self:center; }
+@media (max-height:36rem) {
+  .v-invite-flow .v-invite-body:has(.v-invite-roster-section) { display:block; overflow:auto; }
+  .v-invite-flow .v-invite-body .v-invite-roster-section { overflow:visible; }
+}
+.v-invite-roster.is-quiet {min-height: 9.5rem; align-content: center; justify-items: center}
+.v-invite-roster-note {margin: 0; color: var(--v-outline); font-size: 1.0625rem; line-height: 1.5}
+.v-invite-roster-note p {margin: 0}
+.v-invite-roster-note button {margin-block-start: 6px}
+.v-invite-roster-note.is-empty {
+  display: grid;
+  max-width: 30ch;
+  gap: 6px;
+  text-align: center;
+  text-wrap: balance;
+}
+.v-invite-roster-note.is-empty p + p {
+  color: color-mix(in srgb, var(--v-outline) 78%, var(--v-surface));
+  font-size: .9375rem;
+}
+.v-invite-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 32ch;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+.v-invite-empty-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  background: var(--v-soft);
+  color: var(--v-muted);
+}
+.v-invite-empty-title {
+  margin: 0;
+  color: var(--v-muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  line-height: 1.35;
+}
+.v-invite-roster-group {display: grid; gap: 12px; width: 100%; text-align: center}
+.v-invite-roster-group + .v-invite-roster-group,
+.v-invite-roster-group + .v-invite-roster-note {margin-block-start: 20px}
+.v-invite-roster-heading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--v-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 1.4;
+}
+.v-invite-roster-count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--v-raised);
+  color: var(--v-muted);
+  font-size: .6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.v-invite-roster-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  justify-content: center;
+  gap: 24px 14px;
+  width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.v-invite-roster-person {
+  display: grid;
+  flex: 0 0 124px;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.v-invite-roster-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 72px;
+  block-size: 72px;
+  border-radius: 50%;
+  background: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 55% 55%) 16%, var(--v-raised));
+  color: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 60% 45%) 70%, var(--v-text));
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.v-invite-roster-check {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--v-action);
+  color: var(--v-on-action);
+  box-shadow: 0 0 0 2px var(--v-surface);
+}
+.v-invite-roster-name {
+  display: -webkit-box;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--v-text);
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.v-invite-roster-status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 4px;
+  margin: -4px 0 0;
+  color: var(--v-outline);
+  font-size: .75rem;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+.v-invite-roster-status svg {flex: none}
+.v-invite-roster-person.is-pending .v-invite-roster-status {color: var(--v-action); font-weight: 500}
+.v-invite-code-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  padding: 30px 28px;
+  border-block-start: 1px solid var(--v-border);
+}
+.v-invite-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+}
+.v-invite-code-value {
+  min-width: 0;
+  max-width: calc(100% - 56px);
+  margin: 0;
+  padding: 2px 0;
+  color: var(--v-text);
+  font-family: var(--font-product);
+  font-size: clamp(1.75rem, 5.4vw, 2.75rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: .07em;
+  text-align: center;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  cursor: text;
+  user-select: all;
+}
+.v-invite-code-mask {letter-spacing: .16em}
+.v-invite-code-visibility {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--v-outline);
+  cursor: pointer;
+}
+.v-invite-code-visibility:hover {background: var(--v-soft); color: var(--v-text)}
+.v-invite-code-visibility:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+/* Footer bar: a single centred blue action over a hairline, as in the sheet. */
+.v-invite-dialog-footer {
+  display: grid;
+  flex: none;
+  background: var(--v-surface);
+  border-block-start: 1px solid var(--v-border);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+.v-invite-footer-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  min-height: 52px;
+  margin: 8px auto;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-action);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.v-invite-footer-action:hover:not(:disabled) {color: var(--v-action-hover); background: var(--v-soft)}
+.v-invite-footer-action:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-invite-footer-action:disabled {color: color-mix(in srgb, var(--v-outline) 45%, var(--v-surface)); cursor: default}
+.v-invite-footer-action svg {flex: none; stroke-width: 1.75}
+/* A secondary footer row under the sheet's primary action. The hairline keeps
+   the create-class route visibly separate without turning it into a page path. */
+.v-invite-footer-secondary {
+  display: flex;
+  justify-content: center;
+  border-block-start: 1px solid var(--v-border);
+  padding-block: 2px 6px;
+}
+.v-invite-footer-secondary .v-invite-footer-action {min-height: 44px; margin: 0 auto}
+.v-invite-footer-secondary .v-invite-footer-action span {font-size: .9375rem}
+.v-invite-footer-action.is-secondary {padding-inline: 18px}
+.v-invite-footer-action.is-secondary svg {inline-size: 16px; block-size: 16px}
+.v-invite-footer-status {
+  margin: 0;
+  padding: 0 20px 14px;
+  color: var(--v-muted);
+  font-size: .75rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.v-invite-footer-status.is-error {color: var(--v-error)}
+.v-invite-class-list {
+  display: grid;
+  width: 100%;
+  max-height: min(20rem, 42dvh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: var(--v-surface);
+  text-align: start;
+}
+.v-invite-class-list li + li {border-block-start: 1px solid var(--v-border)}
+.v-invite-class-list button,
+.v-invite-create-class {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--v-text);
+  text-align: start;
+  cursor: pointer;
+}
+.v-invite-class-list button:hover,
+.v-invite-create-class:hover {background: var(--v-soft)}
+.v-invite-class-list button:focus-visible,
+.v-invite-create-class:focus-visible {outline: 2px solid var(--v-action); outline-offset: -2px}
+.v-invite-class-list button[aria-current="true"] {background: color-mix(in srgb, var(--v-action) 5%, var(--v-surface))}
+.v-invite-class-list button > .v-invite-class-copy,
+.v-invite-create-class > .v-invite-class-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.v-invite-class-title {
+  color: var(--v-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.011em;
+}
+.v-invite-class-detail {
+  color: var(--v-muted);
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.v-invite-class-list .v-classroom-emblem,
+.v-invite-create-class .v-classroom-emblem {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 11px;
+  font-size: 1.0625rem;
+}
+.v-invite-create-class .v-classroom-emblem.is-create {
+  background: color-mix(in srgb, var(--v-action) 9%, var(--v-surface));
+  color: var(--v-action);
+}
+/* Creating a class is a first-class route in the chooser, not a footnote:
+   it sits in the same rhythm as a class row but reads as a new destination. */
+.v-invite-create-class {
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: var(--v-surface);
+}
+.v-invite-create-class:hover {border-color: var(--v-action-border)}
+.v-invite-class-list svg,
+.v-invite-create-class svg {flex: none; color: var(--v-outline)}
+.v-invite-class-current {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--v-action);
+  color: var(--v-on-action);
+}
+.v-invite-class-list .v-invite-class-current svg {color: var(--v-on-action); stroke-width: 2.6}
+.v-invite-value {display: grid; min-width: 0; gap: var(--v-space-4)}
+.v-invite-value > .v-button {justify-self: start}
+.v-invite-value :is(input,textarea) {width: 100%; min-width: 0}
+.v-invite-value textarea {
+  resize: none;
+  field-sizing: content;
+  background: var(--v-raised);
+  border-color: var(--v-border);
+  overflow-wrap: anywhere;
+}
+.v-invite-value[data-class-code] > .v-button {justify-self: end}
+@media (max-width: 480px) {
+  body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    padding: 0;
+    border-radius: 18px;
+  }
+  .v-invite-flow {max-height: calc(100dvh - 1rem)}
+  .v-invite-masthead {padding: 30px 20px 24px}
+  .v-invite-glyph {inline-size: 84px; block-size: 84px}
+  .v-invite-dialog-header {
+    grid-template-columns: minmax(3.5rem, 1fr) minmax(0, auto) minmax(3.5rem, 1fr);
+    gap: 6px;
+    min-height: 56px;
+    padding-inline: 10px;
+  }
+  .v-invite-header-action {font-size: 1rem; padding-inline: 6px}
+  .v-invite-body-chooser {padding: 26px 22px 24px}
+  .v-invite-create-body {padding: 22px 22px 28px}
+  .v-invite-roster-section {padding: 22px 22px 20px}
+  .v-invite-class-name {font-size: 1.375rem}
+  .v-invite-empty-title {font-size: 1.0625rem}
+  .v-invite-class-list button,
+  .v-invite-create-class {min-height: 60px; padding: 12px 14px}
+  .v-invite-student-intro {padding: 18px 20px 14px}
+  .v-invite-student-code {padding: 26px 20px 28px}
+  .v-invite-code-section {padding: 24px 22px 26px}
+  .v-invite-roster-avatar {inline-size: 64px; block-size: 64px; font-size: 1.25rem}
+  .v-invite-roster-check {inline-size: 22px; block-size: 22px}
+  .v-invite-roster-grid {gap: 20px 12px}
+  .v-invite-roster-person {flex-basis: 112px}
+  .v-invite-footer-action {min-height: 54px; font-size: 1rem}
+}
+@media (max-width: 26rem) {
+  .v-invite-value[data-class-code] > .v-button {justify-self: stretch}
+}
+/* At 320px the balanced UUID half is wider than the padded code band at 22px.
+   Keep both halves intact on one line each rather than clipping the hyphen. */
+@media (max-width: 360px) {
+  .v-invite-code-value {font-size: 1.25rem}
+}
+@media (max-width: 479px) {
+  .workspace-invite-trigger {padding-inline: 8px; max-inline-size: 34vw}
+  .workspace-invite-trigger > svg {display: none}
+}
 .workspace-topbar :is(button,a).h-11 {height: auto;min-height: 48px}
 .workspace-topbar :is(button,a).w-11 {width: 48px;min-width: 48px}
-/* Keep the search label available on desktop: the icon-target rule above must
-   not override the responsive full-width search control. */
+/* Native split-view geometry: the sidebar is the soft navigation pane and the
+   active workspace is a full-height content surface. No outer card frame. */
 @media(min-width:768px) {
-  .workspace-topbar button.workspace-search-trigger {width: 100%;min-height: 48px;min-width: 0}
-  .workspace-shell #main {background: var(--v-canvas);padding: 12px 16px 16px 0}
-  .workspace-shell .workspace-surface {border-radius: 24px}
+  .workspace-shell #main {background: var(--v-surface);padding: 0}
+  .workspace-shell .workspace-surface {border-radius: 0}
+}
+.workspace-sidebar {border-inline-end: 1px solid var(--v-border)}
+.workspace-navigation-sheet .workspace-sidebar {border-inline-end: 0}
+/* Keep the optional feedback utility on the same text axis as every page. */
+.workspace-feedback {width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2.5rem)}
+.workspace-feedback > .v-product-action {padding-inline: 0}
+@media (max-width: 767px) {
+  .workspace-feedback {padding-inline: 1.25rem}
 }
 .workspace-topbar > div {min-width: 0}
 .workspace-voice-preview:not(.is-listening):not(.is-speaking) :is(.workspace-voice-preview-orb,.workspace-voice-preview-bars i) {animation: none}
 .workspace-sidebar[data-expanded="true"] .workspace-nav-link {min-height: 48px}
-.workspace-nav-link[aria-current="page"] {font-weight: 600}
-.workspace-bottom-nav {background: var(--v-surface)}
-.workspace-bottom-nav > :is(a,button) {flex: 1 1 0;min-width: 0;white-space: normal;font-size: .75rem;line-height: 1.3;padding-block: .5rem;min-height: 3.5rem}
+.workspace-nav-link[aria-current="page"] {font-weight: 500}
+.workspace-bottom-nav > :is(a,button) {flex: 1 1 0;min-width: 0;white-space: normal;font-size: .75rem;line-height: 1.3;padding: 4px 0;min-height: 56px}
 .workspace-bottom-nav > :is(a,button) > span:last-child {max-width: 100%}
-.workspace-skip-link {position: fixed;inset: .5rem auto auto .5rem;z-index: 100;transform: translateY(-200%);padding: .75rem 1rem;border-radius: .75rem;background: var(--v-action);color: var(--v-on-action);font-weight: 600}
+.workspace-skip-link {position: fixed;inset: .5rem auto auto .5rem;z-index: 100;transform: translateY(-200%);padding: .75rem 1rem;border-radius: .75rem;background: var(--v-action);color: var(--v-on-action);font-weight: 500}
 .workspace-skip-link:focus {transform: none}
 /* The authenticated shell supplies its own localized skip control. */
 body:has(.visionary-workspace) #root > a[href="#main"] {display: none}
@@ -600,7 +1465,7 @@ body:has(.visionary-workspace) #root > a[href="#main"] {display: none}
 .visionary-workspace.stage-foundational .v-home-row-title {font-size: 1.0625rem}
 .visionary-workspace :is(.v-home-secondary,.v-connection-request > summary,.v-evidence-card > summary,.v-evidence-history > summary,.v-catalogue-trail button) {min-height: 48px}
 .visionary-workspace :is(.v-home-secondary,.v-home-empty,.guide-entry-label,.guide-entry-option,.guide-entry-context,.v-connection-request > summary,.v-person-avatar,.v-chapter-number) {font-size: .875rem}
-.visionary-workspace .v-home-module h2 {font-size: 1.25rem;font-weight: 600}
+.visionary-workspace .v-home-module h2 {font-size: 1.25rem;font-weight: 500}
 .visionary-workspace .v-class-code > p {font-size: .75rem}
 .visionary-workspace .v-chapter-row {font-size: 1rem}
 .visionary-workspace .v-people-heading h2 {font-size: 1.375rem}
@@ -649,17 +1514,10 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
   .v-home-priority-art {display: none}
 }
 @media(max-width:767px) {
-  .visionary-workspace {padding-bottom: calc(4.75rem + env(safe-area-inset-bottom))}
+  .visionary-workspace.workspace-shell {padding-block-end: 0}
   .visionary-workspace .v-page {padding-inline: clamp(1rem,4vw,1.5rem)}
-  .workspace-topbar .workspace-search-trigger {width: 48px;flex-shrink: 0}
-  .workspace-topbar .workspace-search-trigger kbd {display: none}
-  .workspace-topbar .workspace-search-trigger {padding-inline: 0;justify-content: center}
-  .workspace-topbar .workspace-presence-anchor {position: static;flex-shrink: 0;min-height: 48px;width: 48px;height: auto}
 }
 @media(max-width:360px) {
-  .workspace-topbar {padding-inline: 8px;gap: 4px}
-  .workspace-topbar > div:has(> .workspace-search-trigger) {min-width: 48px}
-  .workspace-topbar .workspace-switcher button[aria-haspopup="listbox"] {padding-inline: 8px;gap: 4px}
   .visionary-workspace .v-book-grid {grid-template-columns: minmax(0,1fr)}
 }
 /* Server-rendered appearance also applies to portaled menus and dialogs. */
@@ -783,8 +1641,8 @@ body:has(.visionary-workspace[data-dark="true"]) .workspace-voice-panel :is(.wor
 .visionary-workspace[data-dark="true"] .v-audio-name {color: var(--v-action)}
 .visionary-workspace[data-dark="true"] .v-audio-orb-button .v-audio-caption {color: var(--v-text);background: var(--v-surface);border-color: var(--v-border)}
 
-html:has(.visionary-workspace[data-text-size="large"]) {font-size: 112.5%}
-.visionary-workspace[data-text-size="large"] :is(.v-muted,.v-field) {font-size: 1rem}
+/* In-product "Larger text" (200%) mode removed by product decision; layouts
+   still reflow under browser/OS zoom and text-size preferences. */
 .visionary-workspace[data-accent="blue"] {--v-account-accent: #0b57d2;--v-account-accent-dark: #94c4ff}
 .visionary-workspace[data-accent="green"] {--v-account-accent: #137333;--v-account-accent-dark: #84d5a0}
 .visionary-workspace[data-accent="amber"] {--v-account-accent: #8a5700;--v-account-accent-dark: #efc578}
@@ -802,7 +1660,7 @@ html:has(.visionary-workspace[data-text-size="large"]) {font-size: 112.5%}
 .visionary-workspace[data-density="compact"] main .v-page > .v-card {padding-block: 1rem}
 html:has(.visionary-workspace[data-motion="reduced"]),
 .visionary-workspace[data-motion="reduced"], .visionary-workspace[data-motion="reduced"] *,
-body:has(.visionary-workspace[data-motion="reduced"]) :is([role="dialog"],[role="menu"]),
+body:has(.visionary-workspace[data-motion="reduced"]) :is(.v-dialog-overlay,[role="dialog"],[role="menu"]),
 body:has(.visionary-workspace[data-motion="reduced"]) :is([role="dialog"],[role="menu"]) * {
   animation: none!important; transition: none!important; scroll-behavior: auto!important;
 }
@@ -812,9 +1670,189 @@ body:has(.visionary-workspace[data-motion="reduced"]) :is([role="dialog"],[role=
 }
 @media(forced-colors:active) {
   .visionary-workspace,body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {--v-action: LinkText;--v-on-action: Canvas;--v-text: CanvasText;--v-muted: CanvasText;--v-border: ButtonBorder}
-  .visionary-workspace :is([aria-current="page"],[aria-current="step"],[aria-selected="true"],[aria-pressed="true"]) {outline: 2px solid Highlight;outline-offset: -2px}
+  .workspace-topbar .profile-avatar {color: ButtonText; background: ButtonFace; border: 1px solid ButtonText}
+  .visionary-workspace :is([aria-current="true"],[aria-current="page"],[aria-current="step"],[aria-selected="true"],[aria-pressed="true"]) {outline: 2px solid Highlight;outline-offset: -2px}
   .visionary-workspace :is(button,a,input,select,textarea,summary):focus-visible {outline: 3px solid Highlight}
 }
 @media(prefers-reduced-motion:reduce) {
-  .visionary-workspace,.visionary-workspace *,body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]),body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) * {animation: none!important;transition: none!important;scroll-behavior: auto!important}
+  .visionary-workspace,.visionary-workspace *,body:has(.visionary-workspace) :is(.v-dialog-overlay,[role="dialog"],[role="menu"]),body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) * {animation: none!important;transition: none!important;scroll-behavior: auto!important}
+}
+
+.visionary-workspace .workspace-bottom-nav :is(a,button) {height:auto;min-height:48px;max-width:100%;min-width:0;white-space:normal}
+.visionary-workspace .workspace-bottom-nav > * > span:last-child {overflow-wrap:anywhere;line-height:inherit}
+.workspace-surface :is(input,select,textarea) {max-inline-size:100%}
+@media (max-width: 47.99rem) {
+  .workspace-shell #main {scroll-padding-block:1rem}
+  .workspace-shell #main :focus-visible {scroll-margin-block:1rem}
+}
+
+/* ==========================================================================
+   Phase 0 — Foundation & shared shell (all roles, shared owner)
+   Basis: research files A–E (Apple Books compact Continue, Apple Notes/
+   Reminders/Health grouped surfaces, Google workflow state vocabulary, Apple
+   HIG sidebars/tab bars/toolbars/colour/accessibility). Tokens live in
+   product-primitives.css (--hig-*). One tinted selection capsule, quieter
+   idle glyphs, wordmark anchored to the sidebar, a clean workspace toolbar,
+   rounded popover panels, and a pinned feedback footer opening a sheet.
+   ========================================================================== */
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  height: 48px;
+  margin: 0 4px 4px;
+  padding: 0 8px;
+  border-radius: var(--hig-control-radius, 12px);
+  transition: background-color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand:hover { background: var(--hig-row-hover, var(--v-soft)); }
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -2px; }
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand svg { flex: none; height: 28px; width: auto; }
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand.is-compact { justify-content: center; padding: 0; }
+.visionary-workspace .workspace-sidebar .workspace-sidebar-brand text { fill: var(--hig-text, var(--v-text, #1d1d1f)); }
+.visionary-workspace .workspace-sidebar[data-expanded="false"] { inline-size: 88px; padding-inline: 8px; }
+.visionary-workspace .workspace-sidebar .workspace-navigation { padding-block: 4px 8px; }
+.visionary-workspace .workspace-topbar .workspace-brand-mobile { display: none; }
+@media (max-width: 767px) {
+  .visionary-workspace .workspace-topbar .workspace-brand-mobile { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 48px; padding: 0 4px; border-radius: var(--hig-control-radius, 12px); }
+  .visionary-workspace .workspace-topbar .workspace-brand-mobile svg { height: 26px; }
+}
+.visionary-workspace .workspace-sidebar .workspace-nav-link {
+  border-radius: var(--hig-control-radius, 12px);
+  color: var(--hig-text, var(--v-text));
+  transition: background-color var(--hig-motion-fast, 180ms) var(--ease-out-apple), color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-sidebar[data-expanded="true"] .workspace-nav-link { min-height: 48px; padding: 8px 12px; gap: 12px; }
+.visionary-workspace .workspace-sidebar .workspace-nav-link .workspace-nav-icon {
+  color: var(--hig-secondary, var(--v-muted));
+  transition: color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-sidebar .workspace-nav-link:hover:not([aria-current="page"]) { background: var(--hig-row-hover, var(--v-soft)); }
+.visionary-workspace .workspace-sidebar .workspace-nav-link:hover:not([aria-current="page"]) .workspace-nav-icon { color: var(--hig-text, var(--v-text)); }
+.visionary-workspace .workspace-sidebar .workspace-nav-link[aria-current="page"] {
+  background: var(--hig-tint, var(--v-soft));
+  color: var(--hig-link, var(--v-action-on-soft));
+}
+.visionary-workspace .workspace-sidebar .workspace-nav-link[aria-current="page"] :is(.workspace-nav-icon, .workspace-nav-label) { color: var(--hig-link, var(--v-action-on-soft)); }
+.visionary-workspace .workspace-sidebar[data-expanded="false"] .workspace-nav-link[aria-current="page"] .workspace-nav-icon {
+  background: var(--hig-tint, var(--v-soft));
+  border-radius: var(--hig-capsule-radius, 999px);
+}
+.visionary-workspace .workspace-sidebar .workspace-nav-link:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -3px; }
+.visionary-workspace .workspace-sidebar .workspace-nav-section-label { color: var(--hig-secondary, var(--v-muted)); padding: 12px 16px 4px; }
+.visionary-workspace .workspace-sidebar .workspace-nav-section { margin-top: 8px; }
+.visionary-workspace .workspace-sidebar .workspace-nav-group { gap: 2px; }
+.visionary-workspace .workspace-sidebar .workspace-nav-account { border-top: 1px solid var(--hig-hairline, var(--v-border)); margin-top: 12px; padding-top: 0; }
+.visionary-workspace .workspace-sidebar .workspace-nav-more { border-radius: var(--hig-control-radius, 12px); color: var(--hig-secondary, var(--v-muted)); }
+.visionary-workspace .workspace-sidebar .workspace-nav-more:hover { background: var(--hig-row-hover, var(--v-soft)); }
+.visionary-workspace .workspace-sidebar .workspace-nav-more[data-active="true"] { color: var(--hig-link, var(--v-action-on-soft)); }
+.visionary-workspace .workspace-sidebar .workspace-nav-more[data-active="true"] .workspace-nav-more-icon { background: var(--hig-tint, var(--v-selection)); }
+.visionary-workspace .workspace-invite-trigger {
+  border-radius: var(--hig-control-radius, 12px);
+  color: var(--hig-link, var(--v-action-on-soft));
+  transition: background-color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-invite-trigger:hover { background: var(--hig-tint, var(--v-selection)); }
+.visionary-workspace .workspace-topbar .workspace-switcher button[aria-haspopup] { border-radius: var(--hig-control-radius, 12px); }
+.visionary-workspace .workspace-topbar .workspace-switcher button[aria-haspopup]:is(:hover, [aria-expanded="true"]) { background: var(--hig-row-hover, var(--v-soft)); }
+.visionary-workspace .workspace-account-menu { border-radius: 18px; padding: 8px; }
+.visionary-workspace .workspace-account-identity { color: var(--hig-secondary, var(--v-muted)); }
+.visionary-workspace .workspace-account-identity strong { color: var(--hig-text, var(--v-text)); }
+.visionary-workspace .workspace-account-email { font-size: 0.75rem; line-height: 1.4; color: var(--hig-secondary, var(--v-muted)); overflow-wrap: anywhere; }
+.visionary-workspace .workspace-account-meta { font-size: 0.8125rem; line-height: 1.4; color: var(--hig-secondary, var(--v-muted)); }
+.visionary-workspace .workspace-account-menu .workspace-account-item {
+  min-height: 48px;
+  border-radius: var(--hig-control-radius, 12px);
+  color: var(--hig-text, var(--v-text));
+  transition: background-color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-account-menu .workspace-account-item[data-highlighted] { background: var(--hig-tint, var(--v-soft)); color: var(--hig-link, var(--v-action-on-soft)); }
+.visionary-workspace .workspace-account-menu .workspace-account-item svg { color: var(--hig-secondary, var(--v-muted)); }
+.visionary-workspace .workspace-account-menu .workspace-account-item[data-highlighted] svg { color: currentColor; }
+.visionary-workspace .workspace-bottom-nav {
+  background: color-mix(in srgb, var(--hig-surface, var(--v-surface)) 94%, transparent);
+  border-top: 1px solid var(--hig-hairline, var(--v-border));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.visionary-workspace .workspace-bottom-nav > :is(a, button) { color: var(--hig-secondary, var(--v-muted)); }
+.visionary-workspace .workspace-bottom-nav > :is([aria-current="page"], [data-active="true"]) { color: var(--hig-link, var(--v-action-on-soft)); }
+.visionary-workspace .workspace-bottom-nav > :is([aria-current="page"], [data-active="true"]) .workspace-bottom-icon { background: var(--hig-tint, var(--v-selection)); }
+.workspace-switcher .workspace-listbox-option { border-radius: var(--hig-control-radius, 12px); }
+/* Feedback footer: pinned to the end of the scroll surface, aligned to the
+   page column, opening a calm sheet instead of expanding inside content. */
+.workspace-surface:has(> .workspace-feedback-footer) { display: flex; flex-direction: column; }
+.workspace-surface > .workspace-feedback-footer {
+  flex: none;
+  margin-top: auto;
+  border-top: 1px solid var(--hig-hairline, var(--v-border));
+  background: var(--hig-page, transparent);
+}
+.workspace-feedback-footer .workspace-feedback {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 6px clamp(16px, 3vw, 40px);
+  display: flex;
+  justify-content: flex-start;
+}
+/* Student pages use the 1120px column; the footer follows the same rail. */
+.visionary-workspace[data-role="student"] .workspace-feedback-footer .workspace-feedback { max-width: 1120px; padding: 6px 40px; }
+.visionary-workspace .workspace-feedback-footer .v-product-action {
+  min-height: 48px;
+  padding-inline: 0;
+  background: transparent;
+  color: var(--hig-secondary, var(--v-muted));
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color var(--hig-motion-fast, 180ms) var(--ease-out-apple);
+}
+.visionary-workspace .workspace-feedback-footer .v-product-action:hover { background: transparent; color: var(--hig-link, var(--v-action-on-soft)); }
+@media (max-width: 1199px) {
+  .visionary-workspace[data-role="student"] .workspace-feedback-footer .workspace-feedback { padding-inline: 28px; }
+}
+@media (max-width: 767px) {
+  .workspace-feedback-footer .workspace-feedback { padding-inline: 16px; padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
+  .visionary-workspace[data-role="student"] .workspace-feedback-footer .workspace-feedback { padding-inline: 16px; }
+}
+/* Phone navigation sheet: account identity + Profile / Help / Sign out beneath destinations. */
+.workspace-navigation-sheet { overflow-y: auto; overscroll-behavior: contain; }
+.workspace-mobile-account {
+  display: grid;
+  gap: 6px;
+  margin: 8px 12px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hig-hairline, var(--v-border));
+}
+.workspace-mobile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 4px 8px; }
+.workspace-mobile-identity-copy { display: grid; gap: 2px; min-width: 0; }
+.workspace-mobile-identity-copy strong { font-size: 0.9375rem; line-height: 1.3; font-weight: 600; color: var(--hig-text, var(--v-text)); overflow-wrap: anywhere; }
+.workspace-mobile-identity-copy span { font-size: 0.75rem; line-height: 1.35; color: var(--hig-secondary, var(--v-muted)); overflow-wrap: anywhere; }
+.workspace-mobile-account-actions { display: grid; gap: 2px; }
+.workspace-mobile-account-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--hig-control-radius, 12px);
+  background: transparent;
+  color: var(--hig-text, var(--v-text));
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.workspace-mobile-account-item svg { flex: none; color: var(--hig-secondary, var(--v-muted)); }
+.workspace-mobile-account-item:active { background: var(--hig-row-pressed, var(--hig-row-hover)); }
+.workspace-mobile-account-item:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -2px; }
+.workspace-mobile-account-item:disabled { opacity: 0.6; cursor: progress; }
+@media (forced-colors: active) {
+  .visionary-workspace .workspace-sidebar .workspace-nav-link[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .visionary-workspace .workspace-bottom-nav > :is([aria-current="page"], [data-active="true"]) .workspace-bottom-icon { outline: 2px solid Highlight; outline-offset: -2px; }
+  .workspace-surface > .workspace-feedback-footer { border-top-color: CanvasText; }
+  .workspace-mobile-account { border-top-color: CanvasText; }
 }

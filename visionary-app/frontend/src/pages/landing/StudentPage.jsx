@@ -89,10 +89,10 @@ const EXPLORE_CATEGORIES = [
 
 /* ═══════════════════════ MODELS ═══════════════════════ */
 
-const HERO_WORDS = ["Learning,", "to master.", "to build."];
+const HERO_WORDS = ["Learn.", "Practise.", "Build."];
 const HERO_WORD_MS = 2800;
 
-const STRUGGLE_LINES = ["Every","student","struggles","with"];
+const STRUGGLE_LINES = ["Get", "help", "with"];
 
 const SLIDES = [
   { word: "understanding", quote: "I studied for hours. I still couldn’t explain it.", image: problemunderstanding, alt: "Student studying on a tablet" },
@@ -238,11 +238,13 @@ const JOURNEY_MODALS = {
 const StudentHeroSection = React.memo(() => (
   <PersonaHero
     words={HERO_WORDS}
-    srSentence="Learning, to master, to build."
-    sub="See the idea, practise it, and use it in the next thing you build."
+    srSentence="Learn. Practise. Build."
+    sub="Pick a chapter, practise what you learn and use it in a project of your own."
     img={studentHero}
-    alt="A student smiling while carrying a new laptop"
+    alt="A student carrying a laptop"
     ctaLabel="Create a free account"
+    secondaryTo="/login"
+    secondaryLabel="Sign in"
   />
 ));
 
@@ -265,7 +267,7 @@ function StudentStruggleSection() {
         lines={STRUGGLE_LINES}
         label="Student learning challenges"
         kicker="Where understanding slips"
-        copy="Studying isn’t the difficulty. Knowing it landed is."
+        copy="Go back to the part that felt unclear and try it again."
       />
     </section>
   );
@@ -299,7 +301,7 @@ function StudentJourneySection() {
             className="mt-4 max-w-[40ch] text-balance"
             style={{ color: color.slate }}
           >
-            Wherever you begin, Visionary helps your learning move forward from there.
+            Choose your stage of study to see where to start.
           </p>
         </div>
       </ScrollReveal>
@@ -342,16 +344,16 @@ export default function StudentPage() {
         <PremiumJourneyFlowSection
           stages={JOURNEY_STAGES}
           eyebrow="Your journey"
-          heading={<>New stage.<br /><span className="accent-gradient">Same intelligence.</span></>}
+          heading={<>From one chapter<br /><span className="accent-gradient">to the next.</span></>}
           sub="When the stage changes, your intelligence comes with you."
         />
         <PremiumTrustSection
-          heading={<>Your intelligence stays <span className="accent-gradient">yours.</span></>}
+          heading={<>You choose what to <span className="accent-gradient">share.</span></>}
           sub="Your questions, conversations, ideas, and progress are personal. We keep it that way."
           values={TRUST_VALUES}
         />
         <PremiumCTASection
-          heading="Your learning starts with where you are."
+          heading="Choose your first subject."
           sub="Set up your learner profile and choose what you want to study."
         />
         <PremiumExploreSection

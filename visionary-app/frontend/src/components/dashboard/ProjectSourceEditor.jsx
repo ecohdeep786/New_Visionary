@@ -261,10 +261,13 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
 
   return <ProductPanel aria-labelledby="project-source-title" className="project-source-panel">
     <header className="project-source-header">
-      <div>
-        <h2 id="project-source-title" className="font-semibold">{t('Source files')}</h2>
+      <div className="project-source-heading">
+        <span className="project-source-mark" aria-hidden="true"><FileCode size={18} strokeWidth={1.75} /></span>
+        <div className="project-source-title">
+          <h2 id="project-source-title" className="font-semibold">{t('Source files')}</h2>
           <p className="v-muted text-sm">{t(mode === 'draft' ? 'Source draft'
             : Number.isSafeInteger(revision) ? 'Revision {number}' : 'Saved version', { number: revision })}</p>
+        </div>
       </div>
       {mode === 'revision' ? <ProductAction onClick={onDraft}>{t('Back to source draft')}</ProductAction> :
         <ProductAction disabled={blocked || detached || headChanged} onClick={() => setPathInput('')}>
@@ -313,15 +316,18 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
         </>}
       </nav>
       <div className="project-source-text">
-        {!selected && <p className="v-muted">{t('Choose a file to open.')}</p>}
-        {selected && <>
-          <label className="font-medium" htmlFor={editingFile ? 'project-source-code' : undefined}>{selected.path}</label>
+        {!selected && <p className="v-muted project-source-empty">{t('Choose a file to open.')}</p>}
+        {selected && <div className="project-source-editor">
+          <div className="project-source-editor-bar">
+            {editingFile && <span className="project-source-editor-dot" aria-hidden="true" />}
+            <label className="font-medium" htmlFor={editingFile ? 'project-source-code' : undefined}>{selected.path}</label>
+          </div>
           {editingFile && <textarea id="project-source-code" ref={field} className="project-source-code v-field" aria-label={t('Code in {path}', { path: editingFile.path })}
             readOnly={mode === 'revision' || !canEdit || detached || headChanged || phase === 'loading' ||
               (phase === 'saving' && pending.current?.operation !== 'write')}
             value={fileText} rows={10} spellCheck={false}
             onChange={edit} onSelect={edit} onScroll={edit} onBlur={buffer && phase === 'idle' ? save : undefined} />}
-          {mode === 'draft' && <div className="project-source-actions">
+          {mode === 'draft' && <div className="project-source-actions project-source-editor-actions">
             {editingFile && <ProductAction variant="primary" disabled={!ready || !buffer || detached || headChanged || phase !== 'idle'} onClick={save}>{t('Save file draft')}</ProductAction>}
             {editingFile && <ProductAction variant="quiet" disabled={phase === 'conflict'} aria-expanded={compare} onClick={() => setCompare(value => !value)}>
               <ChevronDown size={16} aria-hidden="true" />{t(compare ? 'Hide comparison' : 'Compare with saved version')}
@@ -338,7 +344,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
             <h3 className="text-sm font-medium">{t('Saved version')}</h3>
             {view.baseFile ? <pre>{view.baseFile.text}</pre> : <p className="v-muted text-sm">{t('This file was added in the draft.')}</p>}
           </div>}
-        </>}
+        </div>}
       </div>
     </div>}
     {mode === 'draft' && view?.changed && !detached && <p className="v-muted mt-3 text-sm">{t('Save a project version to commit the file changes.')}</p>}

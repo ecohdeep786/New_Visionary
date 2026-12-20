@@ -1,0 +1,52 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index b247f581c..d7eb0aa5b 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -471,6 +471,7 @@ model Person {
+   classroomEnrollments ClassroomEnrollment[]
+   classroomCommands ClassroomCommand[]
+   classroomGradebookPreferences ClassroomGradebookPreference[]
++  teacherCommentBanks TeacherCommentBank[]
+   guideConversations GuideConversation[]
+   guideWorkspaceViews GuideWorkspaceView[]
+   preferences AccountPreference?
+@@ -522,6 +523,7 @@ model Workspace {
+   classroomEnrollments ClassroomEnrollment[]
+   classroomCommands ClassroomCommand[]
+   classroomGradebookPreferences ClassroomGradebookPreference[]
++  teacherCommentBanks TeacherCommentBank[]
+   guideConversations GuideConversation[]
+   guideWorkspaceViews GuideWorkspaceView[]
+   lastActiveFor AccountPreference[]
+@@ -1927,6 +1929,12 @@ model Classroom {
+   name         String
+   subject      String
+   joinCode     String @unique @map("join_code")
++  codeRevision Int @default(0) @map("code_revision")
++  codeEnabled  Boolean @default(true) @map("code_enabled")
++  coverDesign  String @default("auto") @map("cover_design")
++  coverTint    String @default("auto") @map("cover_tint")
++  coverRevision Int @default(0) @map("cover_revision")
++  coverPhoto   String @default("") @map("cover_photo")
+   teacherName  String @default("Teacher") @map("teacher_name")
+   teacherDevice String @default("laptop") @map("teacher_device")
+   teacherPhoto String @default("") @map("teacher_photo")
+@@ -2116,6 +2124,18 @@ model ClassworkStudyAttempt {
+   @@map("classwork_study_attempts")
+ }
+ 
++model TeacherCommentBank {
++  workspaceId String @map("workspace_id")
++  uid         String
++  comments    Json
++  revision    Int
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([workspaceId, uid])
++  @@map("teacher_comment_banks")
++}
++
+ model ClassroomGradebookPreference {
+   classroomId  String @map("classroom_id") @db.Uuid
+   workspaceId  String @map("workspace_id")

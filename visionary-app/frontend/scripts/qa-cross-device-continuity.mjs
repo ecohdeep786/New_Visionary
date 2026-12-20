@@ -165,7 +165,7 @@ try {
   const identity = await identityReady(first);
   const { personId: uid, workspaceId } = identity;
   const nextPath = '/api/workspaces/' + encodeURIComponent(workspaceId) + '/continuity/next';
-  const introduction = first.getByRole('button', { name: 'Skip introduction' });
+  const introduction = first.getByRole('button', { name: 'Close introduction', exact: true });
   await introduction.waitFor();
   await first.screenshot({ path: join(evidence, 'student-home.png') });
   await introduction.click();
@@ -245,9 +245,9 @@ try {
   await second.screenshot({ path: join(evidence, 'home-practice-due.png') });
   await reviewLink.click();
   await second.waitForURL(realm.base + due.route);
-  const practiceView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Practice', exact: true });
+  const practiceView = second.getByRole('combobox', { name: 'Lesson steps' });
   await practiceView.waitFor();
-  assert.equal(await practiceView.getAttribute('aria-pressed'), 'true');
+  assert.equal(await practiceView.inputValue(), 'practice');
   await second.screenshot({ path: join(evidence, 'practice-deep-link.png') });
   record('Two devices ranked unfinished work above a newer assessment and opened the due lesson from server-rendered Home',
     { savedStep: due.step, serverRendered: true, screenshots: ['home-practice-due.png', 'practice-deep-link.png'] });
@@ -355,12 +355,21 @@ try {
   const publishedRoute = id => '/dashboard/learn?' + new URLSearchParams({ node: id });
   const subjectLinks = published.body.subjects.slice(0, 4).map(row => ({ title: row.title, href: publishedRoute(row.id) }));
   assert.deepEqual((await serverHome(second)).subjects, subjectLinks);
-  const breakOutline = route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+  let outlineFailure = 503;
+  const breakOutline = route => route.fulfill({ status: outlineFailure, contentType: 'application/json', body: '{}' });
   const outlinePattern = '**/api/account/learning/curriculum?*';
   await first.route(outlinePattern, breakOutline);
   await first.goto(realm.base + '/dashboard/home');
   const shelf = first.getByRole('region', { name: 'Your subjects', exact: true });
-  await shelf.getByRole('alert').waitFor();
+  // A temporary refresh failure retains only the server-confirmed shelf.
+  await shelf.getByRole('alert').filter({ hasText: 'The latest confirmed content is still shown.' }).waitFor();
+  assert.deepEqual(await shelf.locator('.v-subject-card').evaluateAll(cards => cards.map(link => ({
+    title: link.querySelector('strong').textContent, href: link.getAttribute('href'),
+  }))), subjectLinks);
+  // Access loss must remove that shelf, even with the same SSR document.
+  outlineFailure = 403;
+  await shelf.getByRole('button', { name: 'Try again' }).click();
+  await shelf.getByRole('alert').filter({ hasText: 'Your curriculum could not be checked.' }).waitFor();
   assert.equal(await shelf.locator('.v-subject-card').count(), 0);
   await first.unroute(outlinePattern, breakOutline);
   await shelf.getByRole('button', { name: 'Try again' }).click();
@@ -421,8 +430,8 @@ try {
     assert.equal(current.body.progress.nodeId, topic.id);
     const updatedHome = await serverHome(first);
     assert.equal(updatedHome.link, publishedRoute(topic.id));
-    assert.equal(updatedHome.recent[0], publishedRoute(topic.id));
-    assert.ok(updatedHome.recent.includes(publishedRoute(chapter.node.id)));
+    assert.ok(!updatedHome.recent.includes(updatedHome.link), 'The saved topic belongs in Continue only.');
+    assert.equal(updatedHome.recent[0], publishedRoute(chapter.node.id));
     const recentPlaces = await api(first, curriculumPlace + '?' + new URLSearchParams({ workspaceId, view: 'recent' }), uid);
     assert.equal(recentPlaces.status, 200);
     assert.deepEqual(recentPlaces.body.previous.map(row => row.nodeId), [chapter.node.id]);
@@ -473,9 +482,8 @@ try {
   await first.screenshot({ path: join(evidence, 'lesson-position-saved.png') });
 
   await second.goto(realm.base + lessonPath);
-  const secondViews = second.getByRole('group', { name: 'Lesson view' });
-  const review = secondViews.getByRole('button', { name: 'Review', exact: true });
-  await review.click();
+  const review = second.getByRole('combobox', { name: 'Lesson steps' });
+  await review.selectOption({ label: 'Review' });
   const advanced = await api(first, resumePath + '/checkpoints', uid, {
     version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 1, expectedTeachingRevision: 0,
     sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', step: 'build',
@@ -484,7 +492,7 @@ try {
   assert.equal(advanced.status, 200, advanced.body.message);
   await second.getByRole('button', { name: 'Save my place' }).click();
   await second.getByRole('alert').filter({ hasText: 'This lesson changed on another device.' }).waitFor();
-  assert.equal(await review.getAttribute('aria-pressed'), 'true');
+  assert.equal(await review.inputValue(), 'review');
   await second.screenshot({ path: join(evidence, 'lesson-position-conflict.png') });
   await second.getByRole('button', { name: 'Keep this view' }).click();
   await second.getByRole('button', { name: 'Save my place' }).click();
@@ -590,7 +598,7 @@ try {
   await second.goto(buildUrl);
   const restoredBody = second.getByRole('textbox', { name: 'Your working document' });
   await second.waitForFunction(text => {
-    const input = document.querySelector('textarea');
+    const input = document.querySelector('.v-project-document-editor textarea');
     return input?.value === text && !input.disabled && input.selectionStart === 0 && input.selectionEnd === text.length;
   }, workingText);
   assert.equal(await restoredBody.inputValue(), workingText);
@@ -619,20 +627,20 @@ try {
   await nextCard.getByRole('button', { name: 'Try again' }).click();
   const homeLesson = second.getByRole('region', { name: 'Equivalent Fractions' });
   await homeLesson.getByText('Review', { exact: true }).waitFor();
-  await homeLesson.getByText('Why this?').click();
-  await homeLesson.getByText('Your place is saved to your account.').waitFor();
+  // The student's save confirmation is inline, without a disclosure.
+  await homeLesson.getByText('Your place is saved to your account.', { exact: true }).waitFor();
   await second.screenshot({ path: join(evidence, 'student-home-saved-lesson.png') });
   await homeLesson.getByRole('link', { name: 'Continue learning', exact: true }).click();
   await second.waitForURL(realm.base + lessonPath + '&step=review');
   record('Student Home retried a failed read and opened the most recently saved lesson view', {
     lessonStep: 'review', exactRoute: true, savedReason: true, screenshot: 'student-home-saved-lesson.png',
   });
-  const restoredView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Review', exact: true });
+  const restoredView = second.getByRole('combobox', { name: 'Lesson steps' });
   await restoredView.waitFor();
-  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  assert.equal(await restoredView.inputValue(), 'review');
   await second.reload();
   await restoredView.waitFor();
-  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  assert.equal(await restoredView.inputValue(), 'review');
   await second.screenshot({ path: join(evidence, 'lesson-position-restored.png') });
   record('Learn resumed the saved Review view in browser B after browser A closed', { revision: resolution.body.resume.revision,
     teachingRevision: position.body.session.revision, staleStatus: stalePosition.status,
@@ -642,12 +650,17 @@ try {
   const lessonContext = second.getByRole('region', { name: 'Equivalent Fractions' });
   await lessonContext.getByRole('link', { name: 'Open lesson' }).click();
   await restoredView.waitFor();
-  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  assert.equal(await restoredView.inputValue(), 'review');
   for (const width of [320, 390, 768, 1024, 1440]) {
     await second.setViewportSize({ width, height: 850 });
+    await second.getByRole('heading', { name: 'Review', exact: true }).waitFor();
+    const responsiveStep = second.getByRole('combobox', { name: 'Lesson steps' });
+    if (await responsiveStep.isVisible()) assert.equal(await responsiveStep.inputValue(), 'review');
+    else assert.equal(await second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Review', exact: true }).getAttribute('aria-pressed'), 'true');
     const geometry = await second.getByRole('region', { name: 'Equivalent Fractions' }).evaluate(panel => ({
       overflow: panel.scrollWidth > panel.clientWidth + 1,
-      undersized: Array.from(panel.querySelectorAll('button,a')).filter(control => {
+      undersized: Array.from(panel.querySelectorAll('button,a,select')).filter(control => {
+        if (control.getClientRects().length === 0) return false;
         const rect = control.getBoundingClientRect();
         return Math.min(rect.width, rect.height) < 44;
       }).map(control => control.textContent.trim()),
@@ -655,6 +668,7 @@ try {
     assert.equal(geometry.overflow, false, 'Lesson panel overflow at ' + width);
     assert.deepEqual(geometry.undersized, [], 'Lesson controls below 44 pixels at ' + width);
   }
+  await second.setViewportSize(receipt.browserProfiles[1]);
   record('Ask returned to the exact saved lesson and the lesson controls fit all target widths',
     { widths: [320, 390, 768, 1024, 1440] });
 
@@ -706,11 +720,15 @@ try {
   assert.equal(remainder.body.nextCursor, null);
   assert.equal(new Set([...page.body.items, ...remainder.body.items].map(item => item.sessionId)).size, 21);
   await second.goto(realm.base + '/dashboard/home');
-  await second.getByRole('region', { name: 'At a glance' }).getByText('20+', { exact: true }).first().waitFor();
-  await second.getByText('At least 20 lessons are ready for review.', { exact: true }).waitFor();
-  await second.goto(realm.base + '/dashboard/practice');
+  const practiceLink = second.getByRole('link', { name: /Practice due.*At least 20 lessons are ready for review\./ });
+  await practiceLink.waitFor();
+  assert.equal(await practiceLink.getAttribute('href'), '/dashboard/practice');
+  await practiceLink.click();
+  await second.waitForURL(realm.base + '/dashboard/practice');
   const queue = second.locator('.v-practice-panel');
   await queue.getByRole('heading', { name: 'Practice due' }).waitFor();
+  assert.equal(await queue.getByRole('heading', { name: 'No practice due' }).count(), 0);
+  assert.equal(await queue.getByRole('link', { name: 'Continue learning' }).count(), 0);
   assert.equal(await queue.getByRole('link', { name: /^Queue Lesson/ }).count(), 20);
   await queue.getByRole('button', { name: 'Show more' }).click();
   await queue.getByRole('link', { name: /^Queue Lesson 1\b/ }).waitFor();
@@ -931,8 +949,8 @@ try {
   await second.getByRole('radio', { name: '25', exact: true }).check();
   await savePlace(second).click();
   await savedPlace(second).waitFor();
-  const lessonSteps = second.getByRole('group', { name: 'Lesson view' });
-  await lessonSteps.getByRole('button', { name: 'Understand', exact: true }).click();
+  const lessonSteps = second.getByRole('combobox', { name: 'Lesson steps' });
+  await lessonSteps.selectOption({ label: 'Understand' });
   await savePlace(second).click();
   await savedPlace(second).waitFor();
   const otherView = await api(second, practiceReadPath, uid);
@@ -1001,6 +1019,12 @@ try {
   await third.getByText('Question 2 of 2', { exact: true }).waitFor();
   await second.reload();
   await second.getByText('Question 2 of 2', { exact: true }).waitFor();
+  // Wait through the scroll debounce and autosave window on the first phone.
+  // Moving focus to the next question must not add a second checkpoint.
+  await delay(1000);
+  const nextQuestion = await api(second, practiceReadPath, uid);
+  assert.equal(nextQuestion.body.resume.revision, assessedPractice.body.resume.revision + 1);
+  assert.equal(nextQuestion.body.practice.round, 1);
   await second.getByRole('radio', { name: '6', exact: true }).check();
   await second.getByRole('button', { name: 'Check practice answer' }).click();
   await second.getByText('Correct. Your answer is saved.', { exact: true }).waitFor();
@@ -1044,7 +1068,7 @@ try {
     await assessmentAlert.waitFor();
     const retryAssessment = third.getByRole('button', { name: 'Retry submission' });
     const terminalState = revokeAccess
-      ? third.getByRole('heading', { name: 'This learning session is unavailable' })
+      ? third.getByRole('heading', { name: 'Can’t open this lesson', exact: true })
       : third.getByText('This lesson is closed. Its history stays with your account.', { exact: true });
     const releaseReadback = Promise.withResolvers();
     const completedReadback = Promise.withResolvers();
@@ -1087,7 +1111,7 @@ try {
         if (revokeAccess) {
           await third.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         } else {
-          await third.getByRole('heading', { level: 3 }).and(third.locator(':focus')).waitFor();
+          await third.getByRole('heading', { level: 2 }).and(third.locator('#resume-view-title:focus')).waitFor();
         }
       } else {
         await retryAssessment.click();

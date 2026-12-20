@@ -105,12 +105,14 @@ function precompressedAssets() {
 export default defineConfig(({ mode, isSsrBuild }) => {
   const isProd = mode === 'production'
   const firebase = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_FIREBASE_');
+  const staging = firebase.VITE_FIREBASE_PROJECT_ID === 'visionary-product-dev-174851';
+  const productServer = staging ? { host: '127.0.0.1', port: 5197, strictPort: true } : {};
   const authApiTarget = process.env.VISIONARY_AUTH_TEST_PROXY || process.env.VISIONARY_WORKTREE_API || 'http://127.0.0.1:3001';
   if (process.env.VISIONARY_AUTH_TEST_PROXY && (isProd || !process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(authApiTarget))) throw new Error('The test auth proxy requires a development demo project and loopback target.');
   return {
     plugins: [
       react(),
-      worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget),
+      worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget, firebase),
       !isSsrBuild && precompressedAssets(),
     ],
     optimizeDeps: {
@@ -126,6 +128,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     },
     server: {
       host: '0.0.0.0',
+      ...productServer,
       headers: securityHeaders,
       proxy: apiProxy(authApiTarget),
       watch: {
@@ -142,6 +145,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       },
     },
     preview: {
+      ...productServer,
       headers: cspForRealm(productionSecurityHeaders, firebase),
       // The invitation-realm journey gate runs a second registered backend on
       // 3002; previews default to the production test app on 3001.

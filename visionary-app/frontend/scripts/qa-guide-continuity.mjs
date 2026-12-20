@@ -69,8 +69,9 @@ async function onboard(page, name) {
   await page.getByRole('button', { name: 'Start using Visionary' }).click();
   await page.waitForURL(/\/dashboard\/home/);
   const identity = await workspace(page);
-  const skip = page.getByRole('button', { name: 'Skip introduction' });
-  if (await skip.isVisible()) await skip.click();
+  const close = page.getByRole('button', { name: 'Close introduction', exact: true });
+  await close.click();
+  await close.waitFor({ state: 'hidden' });
   return identity;
 }
 
@@ -194,6 +195,11 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     assert.equal(await worker.finish(claim, await adapter.reply(claim.input, claim.adapterVersion)), true);
     await phonePage.getByText('Count the cells', { exact: true }).waitFor();
     assert.equal(await textarea(phonePage).inputValue(), '');
+    await phonePage.getByRole('button', { name: 'Helpful', exact: true }).first().click();
+    await phonePage.getByText('Thanks for the feedback.', { exact: true }).waitFor();
+    const feedback = await api(phonePage, '/api/account/feedback', me.personId);
+    assert.equal(feedback.status, 200);
+    assert.ok(feedback.body.items.some(item => item.surface === 'ask' && item.rating === 'good' && item.comment === ''));
     await phonePage.getByRole('link', { name: claim.input.sources[0].title, exact: true }).waitFor();
     const completedDocument = await phonePage.reload();
     const completedMarkup = onlyMarkup(await completedDocument.text());
@@ -300,6 +306,8 @@ try {
   await first.getByRole('heading', { name: 'Discovery of Cell' }).waitFor();
   await first.getByRole('button', { name: 'New conversation' }).click();
   await first.waitForURL(/\?conversation=/);
+  await first.waitForFunction(() => document.activeElement?.id === 'guide-account-draft');
+  await first.getByText('Only you can see your draft.', { exact: true }).waitFor();
   const path = new URL(first.url()).pathname + new URL(first.url()).search;
   const id = new URL(first.url()).searchParams.get('conversation');
   const endpoint = guide(me.workspaceId) + '/' + id;
@@ -444,6 +452,8 @@ try {
   assert.equal((await api(strangerPage, sharedPath, stranger.personId)).status, 404);
   note('Conversation IDs stay private in a shared workspace. Revocation blocks read and command replay.');
 
+  const options = second.getByText('Conversation options', { exact: true });
+  if (await options.isVisible()) await options.click();
   await second.getByRole('button', { name: 'Archive conversation' }).click();
   await second.getByText('This conversation is archived.', { exact: true }).waitFor();
   assert.equal(await textarea(second).inputValue(), finalText);
@@ -475,11 +485,16 @@ try {
   })) });
   const readingDesktop = await open(desktop, email);
   const viewRoute = '/api/workspaces/' + me.workspaceId + '/guide/view';
-  const historyFilter = readingDesktop.getByRole('searchbox', { name: 'Search conversations' });
+  const historyFilter = readingDesktop.getByRole('textbox', { name: 'Title contains' });
   await readingDesktop.goto(realm.base + ask + '?history=1');
+  assert.equal(await readingDesktop.getByRole('searchbox').count(), 0);
+  assert.equal(await historyFilter.isVisible(), false);
+  const filters = readingDesktop.getByText('Search conversations', { exact: true });
+  await filters.focus();
+  await filters.press('Enter');
   await historyFilter.fill('Canopy observations %');
   await readingDesktop.getByLabel('Topic', { exact: true }).selectOption('general');
-  await readingDesktop.getByRole('button', { name: 'Search', exact: true }).click();
+  await readingDesktop.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await readingDesktop.waitForURL(url => url.searchParams.get('search') === '1');
   await readingDesktop.getByRole('link', { name: 'Older conversations', exact: true }).click();
   await readingDesktop.getByRole('link', { name: new RegExp(selectedName) }).click();
@@ -513,10 +528,12 @@ try {
   assert.match(await response.text(), /Canopy note 5/);
   const current = new URL(readingPhone.url());
   await readingPhone.waitForURL(url => url.searchParams.get('conversation') === older && url.searchParams.get('before') === olderMarker);
-  assert.equal(await readingPhone.getByRole('searchbox', { name: 'Search conversations' }).inputValue(), snapshot.q);
+  await readingPhone.getByRole('button', { name: 'Conversations', exact: true }).click();
+  assert.equal(await readingPhone.getByRole('textbox', { name: 'Title contains' }).inputValue(), snapshot.q);
   assert.equal(await readingPhone.getByLabel('Topic', { exact: true }).inputValue(), snapshot.filter);
   const resultList = readingPhone.getByRole('list', { name: 'Conversation results' });
   assert.equal(await resultList.getByRole('link').count(), 4);
+  await readingPhone.getByRole('button', { name: 'Back to Ask', exact: true }).click();
   await readingPhone.waitForFunction(({ anchor, offset }) => {
     const message = document.querySelector('[data-sequence="' + anchor + '"]');
     return message && Math.abs(message.parentElement.getBoundingClientRect().top - message.getBoundingClientRect().top - offset) <= 2;
@@ -525,7 +542,14 @@ try {
   await capture(readingPhone, 'guide-saved-reading-phone.png');
   await layout(readingPhone);
   await capture(readingPhone, 'guide-saved-reading-desktop.png');
-  await readingPhone.getByRole('button', { name: 'Edit title', exact: true }).click();
+  const phoneOptions = readingPhone.getByText('Conversation options', { exact: true });
+  if (await phoneOptions.isVisible()) await phoneOptions.click();
+  const editTitle = readingPhone.getByRole('button', { name: 'Edit title', exact: true });
+  await editTitle.click();
+  const titleField = readingPhone.getByRole('textbox', { name: 'Conversation title', exact: true });
+  await titleField.press('Escape');
+  await readingPhone.waitForFunction(() => document.activeElement?.innerText === 'Edit title');
+  await editTitle.click();
   await readingPhone.getByRole('textbox', { name: 'Conversation title', exact: true }).fill('Canopy observations % Journal');
   await readingPhone.getByRole('button', { name: 'Save title', exact: true }).click();
   await readingPhone.getByRole('heading', { name: 'Canopy observations % Journal', exact: true }).waitFor();
@@ -538,7 +562,12 @@ try {
   note('A separate phone sign-in restored the saved title filter, older history page, exact message page and reading anchor. Search terms stayed out of the URL and a second account received its own view.');
 
   await strangerPage.goto(realm.base + ask + '?history=1');
-  const emptySearch = strangerPage.getByRole('button', { name: 'Search', exact: true });
+  const searchHistory = strangerPage.getByText('Search conversations', { exact: true });
+  if (!await searchHistory.isVisible()) {
+    await strangerPage.getByRole('button', { name: 'Conversations', exact: true }).click();
+  }
+  await searchHistory.click();
+  const emptySearch = strangerPage.getByRole('button', { name: 'Apply filters', exact: true });
   await emptySearch.click();
   await emptySearch.click();
   assert.equal((await api(strangerPage, ownViewRoute, stranger.personId)).body.view.revision, 0);

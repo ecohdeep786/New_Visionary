@@ -12,7 +12,7 @@ import RequestReference from '@/components/ui/RequestReference';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const address = (node, afterTopic) => '/dashboard/learn?' + new URLSearchParams({ node, ...(afterTopic ? { afterTopic } : {}) });
 
-export default function PublishedChapterTopics({ accountId, workspaceId, outline, after, locale, description, refreshOutline }) {
+export default function PublishedChapterTopics({ accountId, workspaceId, outline, after, locale, description, refreshOutline, onNavigate }) {
   const chapterId = outline.node.id;
   const edition = outline.release.manifestDigest;
   const page = chapterStudyPage(outline.children, after);
@@ -56,13 +56,14 @@ export default function PublishedChapterTopics({ accountId, workspaceId, outline
       {items.map((item, index) => {
         const saved = verified ? positions[index].saved : null;
         return <li key={item.id}>
-          <Link to={address(item.id)} lang={outline.source.medium || locale}>
+          <Link to={address(item.id)} onClick={onNavigate} lang={outline.source.medium || locale} data-outline-ref={item.pointNumber ? 'true' : undefined}>
+            {item.pointNumber && <span className="pc-row-ref" aria-hidden="true">{item.pointNumber}</span>}
             <span className="pc-item-copy">
               <strong>{item.title}</strong>
-              <small>{description(item)}</small>
-              {saved && <small className="pc-topic-progress" lang={locale}>{savedStudyLabel(saved, t)}</small>}
+              {description(item) && <span lang={locale} className="pc-meta">{description(item)}</span>}
+              {saved && <span className="pc-meta pc-topic-progress" lang={locale}>{savedStudyLabel(saved, t)}</span>}
             </span>
-            <ChevronRight size={18} aria-hidden="true" />
+            <span className="pc-row-chevron" aria-hidden="true"><ChevronRight className="shrink-0" size={18} strokeWidth={1.75} /></span>
           </Link>
         </li>;
       })}

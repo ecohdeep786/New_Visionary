@@ -471,6 +471,7 @@ model Person {
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
   classroomGradebookPreferences ClassroomGradebookPreference[]
+  teacherCommentBanks TeacherCommentBank[]
   guideConversations GuideConversation[]
   guideWorkspaceViews GuideWorkspaceView[]
   preferences AccountPreference?
@@ -522,6 +523,7 @@ model Workspace {
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
   classroomGradebookPreferences ClassroomGradebookPreference[]
+  teacherCommentBanks TeacherCommentBank[]
   guideConversations GuideConversation[]
   guideWorkspaceViews GuideWorkspaceView[]
   lastActiveFor AccountPreference[]
@@ -1926,16 +1928,47 @@ model Classroom {
   teacherUid   String @map("teacher_uid")
   name         String
   subject      String
-  joinCode     String @unique @map("join_code") @db.Uuid
+  joinCode     String @unique @map("join_code")
+  codeRevision Int @default(0) @map("code_revision")
+  codeEnabled  Boolean @default(true) @map("code_enabled")
+  managementRevision Int @default(0) @map("management_revision")
+  submissionAlerts Boolean @default(true) @map("submission_alerts")
+  archived     Boolean @default(false)
+  sortRank     BigInt @default(0) @map("sort_rank")
+  coverDesign  String @default("auto") @map("cover_design")
+  coverTint    String @default("auto") @map("cover_tint")
+  coverRevision Int @default(0) @map("cover_revision")
+  coverPhoto   String @default("") @map("cover_photo")
+  teacherName  String @default("Teacher") @map("teacher_name")
+  teacherDevice String @default("laptop") @map("teacher_device")
+  teacherPhoto String @default("") @map("teacher_photo")
   createdAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
   workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   teacher      Person @relation(fields: [teacherUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
   enrollments  ClassroomEnrollment[]
   assignments  ClassroomAssignment[]
+  announcements ClassroomAnnouncement[]
   gradebookPreferences ClassroomGradebookPreference[]
 
   @@index([workspaceId, teacherUid, id], map: "classrooms_teacher_scope_idx")
+  @@index([workspaceId, teacherUid, archived, sortRank, id], map: "classrooms_directory_idx")
   @@map("classrooms")
+}
+
+model ClassroomAnnouncement {
+  id             String @id @db.Uuid
+  classroomId    String @map("classroom_id") @db.Uuid
+  message        String
+  publishAt      DateTime @map("publish_at") @db.Timestamptz(6)
+  sortAt         DateTime @map("sort_at") @db.Timestamptz(6)
+  previousSortAt DateTime? @map("previous_sort_at") @db.Timestamptz(6)
+  replies        Json @default("[]")
+  revision       Int @default(1)
+  removed        Boolean @default(false)
+  classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([classroomId, sortAt, id], map: "classroom_announcements_order_idx")
+  @@map("classroom_announcements")
 }
 
 model ClassroomEnrollment {
@@ -1944,24 +1977,45 @@ model ClassroomEnrollment {
   learnerUid         String @map("learner_uid")
   learnerWorkspaceId String @map("learner_workspace_id")
   learnerName        String @map("learner_name")
+  learnerPhoto       String @default("") @map("learner_photo")
+  status             String @default("active")
+  device             String @default("laptop")
   joinedAt           DateTime @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
   revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
   classroom          Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   learner            Person @relation(fields: [learnerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
   learnerWorkspace   Workspace @relation(fields: [learnerWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   submissions        ClassroomSubmission[]
+  workMarks          ClassroomWorkMark[]
 
   @@id([classroomId, learnerUid])
   @@unique([classroomId, learnerUid, learnerWorkspaceId])
   @@index([learnerWorkspaceId, learnerUid, classroomId], map: "classroom_enrollments_learner_scope_idx")
+  @@index([classroomId, status, id], map: "classroom_enrollments_class_status_idx")
   @@map("classroom_enrollments")
 }
 
+model ClassroomWorkMark {
+  assignmentId String @map("assignment_id") @db.Uuid
+  enrollmentId String @map("enrollment_id") @db.Uuid
+  status       String?
+  revision     Int
+  assignment   ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  enrollment   ClassroomEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([assignmentId, enrollmentId])
+  @@index([enrollmentId], map: "classroom_work_marks_member_idx")
+  @@map("classroom_work_marks")
+}
+
 model ClassroomAssignment {
+  workMarks      ClassroomWorkMark[]
   id             String @id @db.Uuid
   classroomId    String @map("classroom_id") @db.Uuid
   title          String
   instructions   String
+  materials      Json @default("[]")
+  plan           Json @default("{\"recipients\":[],\"topic\":\"\",\"dueTime\":null,\"releaseAt\":null}")
   practiceQuestions Json @default("[]") @map("practice_questions")
   checks         Json @default("[]")
   curriculumLink Json? @map("curriculum_link")
@@ -1986,6 +2040,8 @@ model ClassroomAssignmentVersion {
   draftRevision Int @map("draft_revision")
   title         String
   instructions  String
+  materials      Json @default("[]")
+  details       Json @default("{\"topic\":\"\",\"dueTime\":null}")
   practiceQuestions Json @default("[]") @map("practice_questions")
   checks        Json @default("[]")
   curriculumLink Json? @map("curriculum_link")
@@ -2107,6 +2163,18 @@ model ClassworkStudyAttempt {
   @@id([submissionId, assignmentVersion, position, round])
   @@index([submissionId, assignmentVersion, round(sort: Desc)], map: "classwork_study_attempts_recent_idx")
   @@map("classwork_study_attempts")
+}
+
+model TeacherCommentBank {
+  workspaceId String @map("workspace_id")
+  uid         String
+  comments    Json
+  revision    Int
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([workspaceId, uid])
+  @@map("teacher_comment_banks")
 }
 
 model ClassroomGradebookPreference {

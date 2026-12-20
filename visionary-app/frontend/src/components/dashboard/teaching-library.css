@@ -1,0 +1,275 @@
+/* The same catalogue can be opened as a page or inside the lesson topic picker. */
+#main .v-curriculum-catalog {
+  container: board / inline-size;
+  --catalogue-line: color-mix(in srgb,var(--v-text) 12%,transparent);
+  --catalogue-soft: color-mix(in srgb,var(--v-text) 5%,transparent);
+  min-width: 0;
+  width: 100%;
+
+  & .library-back { display: flex; align-items: center; flex-wrap: wrap; gap: .625rem 1.25rem; margin: 0; }
+  & .library-back .v-product-action { min-height: 2.75rem; padding: 0; border: 0; background: none; gap: .25rem; }
+  & .board-shelf, & .teacher-topics { display: grid; gap: 2rem; min-width: 0; }
+  & .board-filter {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 3rem;
+    padding-inline: .875rem .125rem;
+    color: var(--v-muted);
+    background: var(--catalogue-soft);
+    border-radius: .875rem;
+    width: min(100%,32rem);
+    min-width: 0;
+  }
+  & .board-filter:focus-within { outline: 2px solid var(--v-action); outline-offset: 2px; }
+  & .board-filter input {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--v-text);
+    min-height: 2.75rem;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+  & .board-filter input::-webkit-search-cancel-button { appearance: none; }
+  & .board-filter input::placeholder { color: var(--v-muted); opacity: 1; }
+  & .board-filter button {
+    display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem;
+    border: 0; background: transparent; color: inherit; padding: 0;
+  }
+  & :is(.board-shelf,.teacher-topics,.library-volume) :is(h2,h3,p,ul,li) { margin: 0; padding: 0; }
+  & :is(.board-group,.teacher-topics section) { display: grid; min-width: 0; gap: 1rem; }
+  & .board-group h3, & .teacher-topics h3 { font-size: 1.3125rem; line-height: 1.3; font-weight: 620; letter-spacing: -.02em; }
+  & .board-volumes {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,15rem),1fr));
+    gap: 1rem;
+  }
+  & :is(.board-volumes,.teacher-topic-list) li { min-width: 0; border: 0; }
+  & :is(.board-volumes,.teacher-topic-list) li .v-product-action {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    margin: 0;
+    padding: 1rem;
+    min-width: 0;
+    color: var(--v-text);
+    border: 0;
+    background: var(--catalogue-soft);
+    border-radius: 1.125rem;
+    box-shadow: none;
+    text-align: start;
+    white-space: normal;
+    line-height: 1.4;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  & .board-volumes .edition-cover { width: 3.125rem; }
+  & .board-volumes .study-art { width: 3rem; }
+  & .book-caption, & .teacher-topic-list li .v-product-action > span:first-child {
+    display: grid; min-width: 0; justify-items: start; align-content: center; gap: .1875rem;
+  }
+  & :is(.board-volumes,.teacher-topic-list) .v-product-action > svg { color: var(--v-muted); width: 1.0625rem; }
+  & :is(.book-caption,.teacher-topic-list) strong { font-size: 1.0625rem; line-height: 1.35; font-weight: 600; }
+  & .book-caption > :is(span,small), & .teacher-topic-list small { font-size: .875rem; color: var(--v-muted); font-weight: 400; }
+  & .library-volume, & .teacher-topic-head {
+    display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 1rem;
+  }
+  & :is(.library-volume,.teacher-topic-head) p { margin-top: .4375rem; font-size: .9375rem; line-height: 1.45; }
+  & .library-lookup.v-classroom-fields {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .75rem;
+    align-items: center; max-width: 38rem; margin: .5rem 0 1rem; padding: 0; width: 100%;
+  }
+  & .library-lookup label { display: block; min-width: 0; }
+  & .library-lookup input.v-field { min-height: 3rem; margin: 0; width: 100%; }
+  & .library-lookup button.v-product-action {
+    min-height: 3rem; width: 3rem; padding: 0; border: 0; color: var(--v-on-action); background: var(--v-action); border-radius: 50%;
+  }
+  & .teacher-topic-head .course-plate { width: 4.625rem; aspect-ratio: 1.25; }
+  & .teacher-topic-list { display: grid; list-style: none; padding: 0; }
+  & .teacher-topic-list li .v-product-action {
+    grid-template-columns: minmax(0,1fr) auto; background: none; padding: 1rem .125rem; gap: .875rem; border-radius: .625rem;
+  }
+  & .teacher-topic-list li + li { border-top: 1px solid var(--catalogue-line); }
+  & .teacher-topic-list li .v-product-action > span:first-child { gap: .375rem; }
+  & .teacher-topic-list strong { font-weight: 500; }
+  & :is(.board-volumes,.teacher-topic-list) .v-product-action:is(:hover,:focus-visible,:active) {
+    background: color-mix(in srgb,var(--v-action) 8%,transparent);
+    color: var(--v-action-on-soft);
+  }
+  & .curriculum-topic:has(.course-plate) { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1.25rem; align-items: center; }
+  & .curriculum-topic .course-plate { width: clamp(4.25rem,17cqi,8rem); aspect-ratio: 1.14; }
+  & .curriculum-topic strong { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+  & .curriculum-topic p { margin-top: .625rem; }
+  & .curriculum-reference { display: grid; gap: .75rem; }
+}
+@container board (max-width: 32rem) {
+  #main .v-curriculum-catalog {
+    & .board-volumes { gap: 0; border-radius: 1.125rem; background: var(--catalogue-soft); }
+    & .board-volumes li .v-product-action { padding: .875rem 1rem; background: transparent; }
+    & .board-volumes li + li { border-top: 1px solid var(--catalogue-line); }
+    & .book-caption { grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: .375rem; }
+    & .book-caption > span { grid-row: 2; grid-column: 1 / -1; }
+    & .book-caption small { font-size: .8125rem; }
+    & .curriculum-topic:has(.course-plate) { grid-template-columns: minmax(0,1fr); }
+    & .curriculum-topic .course-plate { width: 6.75rem; aspect-ratio: 1.5; }
+    & .board-volumes .edition-cover { width: 2.625rem; font-size: 1.125rem; }
+  }
+}
+@container board (max-width: 19rem) {
+  #main .v-curriculum-catalog .book-caption { grid-template-columns: minmax(0,1fr); }
+}
+#main .v-prepare-page {
+  & .v-preparation-list .v-lesson-create {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(1.25rem,3cqi,2rem);
+    border-radius: 1.375rem;
+    background: var(--collection-surface, var(--v-soft));
+  }
+  & .lesson-paper {
+    display: grid; place-items: center; width: 3.75rem; aspect-ratio: .81; color: var(--v-action-on-soft);
+    background: var(--v-surface); border-radius: .625rem; border: 1px solid var(--v-border);
+    box-shadow: 0 2px 4px #0b284a08;
+  }
+  & .v-preparation-list .v-lesson-create .v-field { min-height: 3rem; font-size: 1rem; }
+  & .v-lesson-editor .v-lesson-field { gap: .75rem; }
+  & .v-lesson-content textarea.v-field { line-height: 1.6; min-height: 10rem; padding: 1rem; }
+  & .v-lesson-editor .v-lesson-handoff .v-lesson-create { padding: 0; background: transparent; }
+  & .v-lesson-handoff > p { max-width: 46ch; line-height: 1.55; }
+  & .drafts-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .625rem 1.25rem; align-items: center; }
+  & .drafts-heading h2 { margin: 0; }
+  & .drafts-heading a { display: inline-flex; min-height: 2.75rem; gap: .5rem; align-items: center; color: var(--v-action-on-soft); }
+  & .v-lesson-index .v-preparation-row {
+    display: grid; grid-template-columns: clamp(4.5rem,10cqi,6.5rem) minmax(0,1fr) auto; gap: 1rem;
+    padding: 1rem .125rem; margin: 0;
+  }
+  & .v-lesson-index .v-preparation-row .course-plate { aspect-ratio: 1.28; align-self: center; }
+  & .v-lesson-index .v-preparation-copy { gap: .4375rem; }
+  & .v-lesson-index .v-preparation-copy [data-type=item] { font-weight: 600; line-height: 1.35; }
+}
+@container (max-width: 42rem) {
+  #main .v-prepare-page .v-preparation-list {
+    & .v-lesson-create { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+    & .v-lesson-create .lesson-paper { display: none; }
+    & .v-lesson-create .v-product-action { width: 100%; min-height: 2.875rem; margin: 0; }
+    & .drafts-heading { align-items: flex-start; gap: .25rem; }
+  }
+}
+
+#main .v-curriculum-catalog {
+  & .teacher-topic-chapter { display: grid; min-width: 0; gap: .25rem; }
+  & .teacher-topic-chapter h4 {
+    margin: 0;
+    color: var(--v-muted);
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  & .teacher-topic-list li .v-product-action { min-height: 3.5rem; padding: .875rem .125rem; }
+  & .teacher-topic-head { margin-bottom: .375rem; }
+  & .v-classroom-material:has(.curriculum-topic) { min-width: 0; }
+  & .v-classroom-material:has(.curriculum-topic) > a:not(:last-child) {
+    display: inline-flex; background: none; color: var(--v-action-on-soft); padding: 0; border-radius: .5rem;
+    min-height: 2.75rem; justify-content: start; justify-self: start; gap: .5rem;
+  }
+  & .v-classroom-material > a.v-product-action-primary { min-height: 3rem; gap: .5rem; }
+}
+#main .v-preparation-list .lesson-picked {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+  padding-block: .5rem;
+  & .course-plate { width: 5rem; aspect-ratio: 1.25; align-self: center; }
+  & > div { display: grid; gap: .375rem; flex: 1 1 11rem; min-width: 0; }
+  & :is(h2,p) { margin: 0; overflow-wrap: anywhere; }
+  & .v-product-action { padding-inline: .25rem; }
+}
+@container (min-width: 46rem) {
+  #main .v-library-page .v-curriculum-catalog:has(.library-volume) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0,1.75fr);
+    gap: 1.5rem clamp(2rem,5cqi,4rem);
+    align-items: start;
+    & .library-back { grid-column: 1 / -1; }
+    & .library-volume { grid-column: 1; grid-row: 2; }
+    & .library-lookup { grid-column: 1; grid-row: 3; margin: 0; }
+    & .teacher-topics, & > p { grid-column: 2; grid-row: 2 / span 3; min-width: 0; }
+    & .v-classroom-actions:not(.library-back) { grid-column: 2; }
+  }
+}
+@layer product-typography {
+  #main .v-curriculum-catalog :is(.board-group,.teacher-topic-head) h3 {
+    font-size: 1.3125rem !important; line-height: 1.3 !important; font-weight: 640 !important;
+  }
+  #main .v-curriculum-catalog .teacher-topic-chapter h4 { font-size: .9375rem !important; font-weight: 550 !important; }
+  #main .v-curriculum-catalog :is(.board-volumes,.teacher-topic-list) strong { font-size: 1.0625rem !important; line-height: 1.35 !important; }
+  #main .v-library-page .v-curriculum-catalog .curriculum-topic strong { font-size: 1.375rem !important; line-height: 1.25 !important; }
+  #main .v-lesson-index .v-preparation-row [data-type=item] { font-size: 1.0625rem !important; font-weight: 570 !important; }
+}
+@media (forced-colors: active) {
+  #main .v-curriculum-catalog :is(.board-filter,.board-volumes li) { border: 1px solid CanvasText; }
+}
+#main .curriculum-topic > .course-plate { max-width: 8rem; min-width: 3.75rem; }
+#main .v-curriculum-catalog .v-classroom-material:has(.curriculum-topic) > a:not(:last-child) {
+  border: 0; box-shadow: none; padding-inline: .25rem;
+}
+#main .v-curriculum-catalog .v-classroom-material:has(.curriculum-topic) > a:hover { text-decoration: underline; }
+
+/* The board and chapter remain visible as teachers browse the syllabus.
+   A text search exposes every match without requiring disclosure. */
+#main .v-curriculum-catalog .teacher-topics {
+  & section { gap: .5rem; }
+  & .teacher-topic-head { margin-bottom: .75rem; }
+  & .teacher-topic-fold { min-width: 0; border-radius: 1rem; background: var(--catalogue-soft); }
+  & .teacher-topic-fold > summary {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: .75rem;
+    align-items: center; cursor: pointer; list-style: none;
+    min-height: 3.875rem; padding: .875rem 1rem; border-radius: inherit;
+    font-size: 1.0625rem; line-height: 1.4; font-weight: 560; overflow-wrap: anywhere;
+  }
+  & .teacher-topic-fold > summary::-webkit-details-marker { display: none; }
+  & .teacher-topic-fold > summary:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
+  & .teacher-topic-fold > summary > small { color: var(--v-muted); font-weight: 400; font-size: .875rem; }
+  & .teacher-topic-fold > summary > svg { color: var(--v-action-on-soft); }
+  & .teacher-topic-fold[open] > summary > svg { transform: rotate(180deg); }
+  & .teacher-topic-fold .teacher-topic-list { margin: 0 1rem; border-top: 1px solid var(--catalogue-line); }
+  & .teacher-topic-chapter + .teacher-topic-chapter { border-top: 1px solid var(--catalogue-line); }
+  @container board (width < 26rem) {
+    & .teacher-topic-fold > summary { grid-template-columns: minmax(0,1fr) auto; gap: .25rem .75rem; }
+    & .teacher-topic-fold > summary > svg { grid-row: 1 / 3; grid-column: 2; }
+  }
+}
+
+.visionary-workspace #main {
+  & .v-preparation-list > .v-lesson-create textarea.v-field {
+    field-sizing: content;
+    resize: vertical;
+    min-height: 3rem;
+    max-height: 12rem;
+    padding-block: .75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+  }
+  & .v-curriculum-catalog .lesson-plan-action {
+    padding-block: .375rem .75rem;
+    & .v-product-action { min-height: 3rem; gap: .625rem; }
+  }
+  & .v-curriculum-catalog .v-classroom-material:has(.lesson-plan-action) {
+    & > a { justify-self: start; min-height: 44px; padding-inline: 0; gap: .5rem; }
+    & .curriculum-reference { border-top: 1px solid var(--v-border); padding-top: 1.5rem; gap: .75rem; }
+  }
+}
+@container board (max-width: 32rem) {
+  #main .lesson-plan-action .v-product-action { width: 100%; }
+}

@@ -33,12 +33,14 @@ export default function SocialAuthButtons() {
   );
 }
 export function AuthMethods({ onEmail, onPhone, phoneEnabled }) {
+  const staging = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_PROJECT_ID === 'visionary-product-dev-174851';
+  const googleEnabled = signInMethods.google && (!staging || import.meta.env.VITE_FIREBASE_GOOGLE_ENABLED === 'true');
   return <div className="identity-options">
     <button type="button" className={primaryBtnClass + " identity-primary"} onClick={onEmail}>
       <Mail size={18} aria-hidden="true" /> Continue with Email
     </button>
-    <AuthDivider />
-    <SocialAuthButtons />
+    {(googleEnabled || phoneEnabled) && <AuthDivider />}
+    {googleEnabled && <SocialAuthButtons />}
     {phoneEnabled && <button type="button" className={outlineBtnClass + " identity-provider"} onClick={onPhone}>
       <Phone size={17} aria-hidden="true" /> Continue with phone
     </button>}

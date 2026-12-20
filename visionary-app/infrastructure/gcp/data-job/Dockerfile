@@ -80,6 +80,19 @@ COPY backend/upstream/backend/prisma/migrations/20261210000075_stage_transition_
 COPY backend/upstream/backend/prisma/migrations/20261210000076_earlier_curriculum_drafts/ ./prisma/migrations/20261210000076_earlier_curriculum_drafts/
 COPY backend/upstream/backend/prisma/migrations/20261210000077_classroom_written_questions/ ./prisma/migrations/20261210000077_classroom_written_questions/
 COPY backend/upstream/backend/prisma/migrations/20261210000078_earlier_career_directions/ ./prisma/migrations/20261210000078_earlier_career_directions/
+COPY backend/upstream/backend/prisma/migrations/20261210000079_earlier_classroom_submissions/ ./prisma/migrations/20261210000079_earlier_classroom_submissions/
+COPY backend/upstream/backend/prisma/migrations/20261214000080_classroom_join_requests/ ./prisma/migrations/20261214000080_classroom_join_requests/
+COPY backend/upstream/backend/prisma/migrations/20261215000081_classroom_profile_photos/ ./prisma/migrations/20261215000081_classroom_profile_photos/
+COPY backend/upstream/backend/prisma/migrations/20261219000082_classroom_cover/ ./prisma/migrations/20261219000082_classroom_cover/
+COPY backend/upstream/backend/prisma/migrations/20261219000083_classroom_cover_photo/ ./prisma/migrations/20261219000083_classroom_cover_photo/
+COPY backend/upstream/backend/prisma/migrations/20261219000084_classroom_code_revision/ ./prisma/migrations/20261219000084_classroom_code_revision/
+COPY backend/upstream/backend/prisma/migrations/20261219000085_classroom_code_status/ ./prisma/migrations/20261219000085_classroom_code_status/
+COPY backend/upstream/backend/prisma/migrations/20261219000086_teacher_comment_bank/ ./prisma/migrations/20261219000086_teacher_comment_bank/
+COPY backend/upstream/backend/prisma/migrations/20261219000087_classroom_announcements/ ./prisma/migrations/20261219000087_classroom_announcements/
+COPY backend/upstream/backend/prisma/migrations/20261220000088_classroom_assignment_materials/ ./prisma/migrations/20261220000088_classroom_assignment_materials/
+COPY backend/upstream/backend/prisma/migrations/20261220000089_assignment_distribution/ ./prisma/migrations/20261220000089_assignment_distribution/
+COPY backend/upstream/backend/prisma/migrations/20261220000090_unsubmitted_work_marks/ ./prisma/migrations/20261220000090_unsubmitted_work_marks/
+COPY backend/upstream/backend/prisma/migrations/20261220000091_classroom_management/ ./prisma/migrations/20261220000091_classroom_management/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -169,6 +182,19 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261210000075_stag
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000076_earlier_curriculum_drafts/ ./prisma/migrations/20261210000076_earlier_curriculum_drafts/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000077_classroom_written_questions/ ./prisma/migrations/20261210000077_classroom_written_questions/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000078_earlier_career_directions/ ./prisma/migrations/20261210000078_earlier_career_directions/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261210000079_earlier_classroom_submissions/ ./prisma/migrations/20261210000079_earlier_classroom_submissions/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261214000080_classroom_join_requests/ ./prisma/migrations/20261214000080_classroom_join_requests/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261215000081_classroom_profile_photos/ ./prisma/migrations/20261215000081_classroom_profile_photos/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000082_classroom_cover/ ./prisma/migrations/20261219000082_classroom_cover/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000083_classroom_cover_photo/ ./prisma/migrations/20261219000083_classroom_cover_photo/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000084_classroom_code_revision/ ./prisma/migrations/20261219000084_classroom_code_revision/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000085_classroom_code_status/ ./prisma/migrations/20261219000085_classroom_code_status/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000086_teacher_comment_bank/ ./prisma/migrations/20261219000086_teacher_comment_bank/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261219000087_classroom_announcements/ ./prisma/migrations/20261219000087_classroom_announcements/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261220000088_classroom_assignment_materials/ ./prisma/migrations/20261220000088_classroom_assignment_materials/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261220000089_assignment_distribution/ ./prisma/migrations/20261220000089_assignment_distribution/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261220000090_unsubmitted_work_marks/ ./prisma/migrations/20261220000090_unsubmitted_work_marks/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261220000091_classroom_management/ ./prisma/migrations/20261220000091_classroom_management/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

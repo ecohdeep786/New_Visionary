@@ -24,18 +24,26 @@ const overview = read("hooks/useConnectedLearningOverview.js");
 const copy = read("lib/connectedSurfaceCopy.js");
 
 test("Home renders the connected student dashboard from saved state", () => {
+  const studentHome = read("components/student/StudentHome.jsx");
   assert.match(accountHome, /const personalStudent = role === 'student' && active\.isPersonal && active\.role === 'OWNER'/);
-  assert.match(accountHome, /personalStudent && <ConnectedStudentHome/);
-  assert.match(accountHome, /role === 'student' && !personalStudent && <PersonalLearningWorkspace/);
-  assert.match(home, /useConnectedLearningOverview/);
+  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
   assert.match(accountHome, /useContinuityNext\(account\.id, active\.id, role\)/);
-  assert.match(continueCard, /to=\{targetWorkspace \? undefined : action\.route\}/);
-  assert.match(continueCard, /await selectWorkspace\(targetWorkspace\)[\s\S]{0,65}navigate\(action\.route\)/);
-  assert.match(home, /sessions\.active\.length/);
-  assert.match(home, /sessions\.passed\.length/);
-  assert.match(home, /practice\.due\.length/);
-  assert.match(home, /sessions\.saved/);
-  assert.doesNotMatch(home, /visionary_workspace_v2|localStorage|fictional/i);
+  assert.match(studentHome, /const classScope = \{ personId: account\.id, workspaceId: active\.id, role: 'student', locale, detailLimit: 4 \}/);
+  assert.match(studentHome, /useClassroomHome\(classScope\)/);
+  assert.match(studentHome, /<WorkspaceInvite scope=\{classScope\} directory \/>/);
+  assert.match(studentHome, /usePracticeQueue\(\)/);
+  assert.match(studentHome, /useCurriculumOutline\(account\.id, active\.id\)/);
+  assert.match(studentHome, /useCurriculumProgress\(account\.id, active\.id, true, \{ includeRecent: true \}\)/);
+  assert.match(studentHome, /to=\{targetWorkspace \? undefined : action\.route\}/);
+  assert.match(studentHome, /reading \? <LessonArtwork title=\{rawTitle\} subject=\{subject\} \/> : <LessonArtwork title=\{rawTitle\} \/>/);
+  assert.match(studentHome, /await selectWorkspace\(targetWorkspace\)[\s\S]{0,65}navigate\(action\.route\)/);
+  assert.match(studentHome, /practice\.due\.length/);
+  assert.match(studentHome, /place\.data\?\.progress/);
+  assert.match(studentHome, /className="sp-subject-grid"/);
+  assert.match(studentHome, /className="sp-recent"/);
+  assert.match(studentHome, /className="sp-home-title"/);
+  assert.doesNotMatch(studentHome, /v-student-stats|At a glance|What next|count\(sessions\.saved\)|v-home-activity-grid/);
+  assert.doesNotMatch(studentHome, /visionary_workspace_v2|localStorage|fictional/i);
 });
 
 test("Learn is the source-backed personal curriculum with a real place to return to", () => {
@@ -56,7 +64,9 @@ test("Learn is the source-backed personal curriculum with a real place to return
   assert.match(resume, /connectedReadState\(read\)/);
   assert.match(resume, /state === 'pending'/);
   assert.match(resume, /state === 'paused-empty'/);
-  assert.match(resume, /if \(!data\) return <ProductPanel aria-labelledby="resume-error-title">/);
+  assert.match(resume, /<h1 id="resume-session-title"/);
+  assert.match(resume, /className="v-study-steps"/);
+  assert.match(resume, /if \(!data\) return <ProductPanel className="v-study-workspace v-study-state-panel" aria-labelledby="resume-error-title">/);
   assert.match(resume, /onClick=\{refresh\}/);
   assert.match(resume, /await client.save[\s\S]+await client.read/);
   assert.doesNotMatch(resume, /answerIndex|correct answer|question:/i);
@@ -75,6 +85,19 @@ test("Ask keeps verified lesson context while conversations are unavailable", ()
   assert.doesNotMatch(guide, /<textarea|eligibleJourneys|JourneyPreview/);
   // Behaviour of a Guide that is not connected is not described as if it were.
   assert.doesNotMatch(guide, /How Guide helps/);
+});
+
+test("A lesson with no title has the same readable name in Practice and history", async () => {
+  const { conceptLabel } = await import("../src/lib/learningSessionPresentation.js");
+  const { connectedSurfaceCopy } = await import("../src/lib/connectedSurfaceCopy.js");
+  assert.equal(conceptLabel("queue-lesson-1"), "Queue Lesson 1");
+  assert.equal(conceptLabel("sample:fractions"), "Fractions");
+  assert.equal(connectedSurfaceCopy("bn")(conceptLabel("sample:fractions")), "ভগ্নাংশ");
+  assert.equal(connectedSurfaceCopy("hi")(conceptLabel("sample:cube")), "घन का आयतन");
+  assert.equal(conceptLabel("1234567890abcdef1234567890abcdef"), "Learning unit");
+  assert.ok(practice.includes("item.title ?? t(conceptLabel(item.concept))"));
+  assert.ok(history.includes("{t(conceptLabel(item.concept))}"));
+  assert.ok(history.includes(">{item.title}</Link>"));
 });
 
 test("Practice uses the server review queue", () => {
@@ -108,10 +131,17 @@ test("the new journey copy is trilingual", () => {
     "Continue where you left off",
     "Your curriculum",
     "Lesson context",
+    "Lesson steps",
+    "Live explanations are not available right now.",
     "Practice due",
+    "Lessons appear here when it’s time to review them.",
+    "Check earlier lessons",
+    "Some lessons are only available for review.",
+    "Check that you’re in the right personal workspace.",
     "Your learning journey",
-    "Learning state could not be checked.",
-    "Your saved place and sessions are unavailable right now. Try again without losing your saved work.",
+  "Learning state could not be checked.",
+  "Could not refresh. The latest confirmed content is still shown.",
+  "Your saved place and sessions are unavailable right now. Try again without losing your saved work.",
     "This learning history is not available in the current workspace.",
   ]) {
     const row = new RegExp(`'${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'\\s*,\\s*'[^']*[\\u0900-\\u097F][^']*'\\s*,\\s*'[^']*[\\u0980-\\u09FF][^']*'`);
@@ -132,8 +162,10 @@ test("the overview is one bounded server read, not a browser store", () => {
   assert.match(overview, /workspaceId: workspace\.id/);
   assert.match(overview, /more: Boolean\(data\?\.nextCursor\)/);
   assert.doesNotMatch(overview, /localStorage|sessionStorage|visionary_workspace_v2/);
-  // Counts of one loaded page are shown as "n+" when a further page exists.
-  assert.match(home, /sessions\.more \? `\$\{value\}\+` : value/);
+  // Home keeps the saved-learning destination without turning pagination into a decorative metric.
+  assert.match(home, /sessions\.saved > 0 \|\| sessions\.more/);
+  assert.match(home, /to="\/dashboard\/progress"/);
+  assert.doesNotMatch(home, /sessions\.more \? `\$\{value\}\+`/);
 });
 
 test("the lesson to continue is the most recently updated active session, never a closed one", async () => {
@@ -157,12 +189,39 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.match(continueCard, /recommendation\.isError \|\| recommendation\.isPaused \? null : recommendation\.data/);
   assert.match(continueCard, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
   assert.match(continueCard, /Learning state could not be checked/);
-  assert.match(home, /const count = value => sessions\.data/);
-  assert.match(home, /sessions\.isError \|\| place\.isError/);
-  assert.match(home, /sessions\.isPending \|\| place\.isPending/);
+  assert.match(home, /const failed = sessions\.isError \|\| place\.isError/);
+  assert.match(home, /const offline = sessions\.isPaused \|\| place\.isPaused/);
+  assert.match(home, /const pending = sessions\.isPending \|\| place\.isPending/);
+  assert.match(home, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
   assert.match(home, /!rows\.length && \(sessions\.saved > 0 \|\| sessions\.more/);
-  assert.match(home, /Practice availability could not be checked/);
+  assert.match(home, /if \(confirmedEmpty\) return null/);
+  assert.match(home, /!failed && !offline && !pending/);
   assert.doesNotMatch(home, /const settled/);
+});
+
+test("Home keeps confirmed subjects and classes visible during a failed refresh", () => {
+  assert.match(home, /Boolean\(query\.data\) && \(query\.isError \|\| query\.isPaused\)/);
+  assert.match(home, /Boolean\(classroom\.classes\.data\) && \(classroom\.classes\.isError \|\| classroom\.classes\.isPaused\)/);
+  assert.match(home, /classroom\.classes\.isError && !classroom\.classes\.data/);
+  assert.match(home, /StaleRefreshNotice/);
+  assert.match(home, /Could not refresh\. The latest confirmed content is still shown\./);
+});
+
+test("personal Student continuity preserves deferrals without duplicate queue links", () => {
+  const studentHome = read("components/student/StudentHome.jsx");
+  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome/);
+  assert.match(studentHome, /const planReminders = action && !firstStep \? \(action\.secondary \|\| \[\]\)\.filter\(item => item\.reminder\) : \[\];/);
+  assert.match(studentHome, /currentPlanDeferralLabel\(locale\)/);
+  assert.match(studentHome, /await recommendation\.deferReminder\(reminder, commandId\)/);
+  assert.match(studentHome, /deferral\.notice/);
+  assert.match(studentHome, /Removed from today’s plan/);
+  assert.doesNotMatch(accountHome, /deferralsOnly=\{personalStudent\}/);
+});
+
+test("Student continuation shows useful saved-place value without a vague disclosure", () => {
+  assert.match(continueCard, /report \|\| organizationDraft \|\| role === 'student'/);
+  assert.match(continueCard, /v-home-continuity-note/);
+  assert.match(continueCard, /displayTitle !== title && <p className="v-home-source-title">/);
 });
 
 test("Guide keeps failed lesson context recoverable and ignores earlier example links", () => {

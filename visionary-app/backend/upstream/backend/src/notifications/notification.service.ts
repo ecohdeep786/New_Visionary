@@ -19,7 +19,7 @@ function visible(actor: NotificationActor) {
     JOIN submissions s ON s.id=n.submission_id
     JOIN classrooms c ON c.id=s.classroom_id
     JOIN classroom_enrollments e ON e.classroom_id=c.id AND e.learner_uid=s.learner_uid
-      AND e.learner_workspace_id=s.learner_workspace_id AND e.revoked_at IS NULL
+      AND e.learner_workspace_id=s.learner_workspace_id AND e.status='active' AND e.revoked_at IS NULL
     JOIN submission_revisions r ON r.submission_id=n.submission_id AND r.revision_no=n.submission_revision
     JOIN assignment_versions v ON v.assignment_id=r.assignment_id AND v.version_no=r.assignment_version
     LEFT JOIN notification_reads d ON d.notification_id=n.id AND d.uid=n.uid

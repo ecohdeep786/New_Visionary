@@ -99,9 +99,15 @@ async function chooseAccent(name) {
   const option = page.locator('.settings-accent-option').filter({ has: page.locator(`input[value="${name.toLowerCase()}"]`) });
   assert.equal(await option.count(), 1, `${name} accent option is unique`);
   if (await option.getAttribute('data-selected') === 'true') return;
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/account/preferences') && r.request().method()==='PATCH' && r.request().postDataJSON().payload?.accent===name.toLowerCase());
   await option.click();
-  await page.getByRole('button', { name: 'Save account accent', exact: true }).click();
-  await page.getByRole('status').filter({ hasText: 'Account accent saved.' }).waitFor();
+  assert.ok((await saved).ok(), 'accent change accepted');
+  // Workspace drafts can finish at the same time. Only the account-level
+  // announcement belongs to the accent PATCH verified above.
+  const accountStatus = page.locator('.settings-groups > [role="status"]');
+  await accountStatus.filter({ hasText: /^Saved to your account$/ }).waitFor();
+  assert.equal(await accountStatus.count(), 1, 'one account preference save status');
+  assert.equal(await page.locator('#settings-appearance input:checked').inputValue(),name.toLowerCase());
 }
 
 async function savedAccent() {
@@ -109,7 +115,9 @@ async function savedAccent() {
     const response = await fetch('/api/auth/me?passive=1', { credentials: 'include', headers: { Accept: 'application/json' } });
     if (response.status !== 200) throw new Error('Account readback failed with status ' + response.status);
     const value = await response.json();
-    return value.preferences?.theme_color || 'blue';
+    const read = await fetch('/api/account/preferences', { credentials:'include',headers:{Accept:'application/json','X-Visionary-Account':value.id} });
+    if (!read.ok) throw new Error('Preferences readback failed with status ' + read.status);
+    return (await read.json()).settings.accent ?? value.preferences?.theme_color ?? 'blue';
   });
 }
 
@@ -157,14 +165,15 @@ try {
   await openSettings();
   assert.equal(await page.locator('#main h1').count(), 1, 'Settings has one page heading');
   assert.equal(await page.locator('#main h1').innerText(), 'Settings');
-  await page.getByRole('heading', { name: 'Guide preferences', exact: true }).waitFor();
-  await page.getByRole('heading', { name: 'Account appearance', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Language & Region', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Appearance', exact: true }).waitFor();
   await page.getByRole('heading', { name: 'Account security', exact: true }).waitFor();
   record('Unified Settings hierarchy and visible security');
 
-  for (const [label, id] of [['Preferences', 'settings-preferences'], ['Appearance', 'settings-appearance'], ['Account security', 'settings-security']]) {
+  for (const [label, id] of [['Language & Region', 'settings-language'], ['Appearance', 'settings-appearance'], ['Account security', 'settings-security']]) {
     await page.getByRole('link', { name: label, exact: true }).click();
     await page.waitForFunction(expected => document.activeElement?.id === expected, id);
+    await page.locator('.settings-index[aria-busy="false"]').waitFor();
   }
   record('Direct section links move scroll and keyboard focus');
 
@@ -212,8 +221,12 @@ try {
   record('Light/dark, 320–1440px and 200% text geometry');
 
   await page.goto(base + '/dashboard/personalization', { waitUntil: 'domcontentloaded' });
-  await page.locator('#main h1').filter({ hasText: 'Make Guide work for you' }).waitFor();
-  assert.equal(await page.locator('.settings-page').count(), 0, 'standalone personalization retains its own composition');
+  await page.locator('#main h1').filter({ hasText: 'Personalization' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/dashboard/personalization', 'the Personalization link keeps its route');
+  assert.equal(await page.locator('.settings-page').count(), 1, 'one connected preferences surface');
+  await page.locator('#settings-interface-language').waitFor();
+  await page.locator('#settings-appearance input:checked').waitFor({state:'attached'});
+  assert.equal(await savedAccent(), 'blue', 'Personalization reflects the same server preferences');
   record('Standalone personalization route remains intact');
 
   await openSettings();

@@ -1,11 +1,18 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { validClassCover } from '../lib/classCover.js';
 import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams, curriculumReference, sameCurriculum } from './classroomCurriculum.js';
 import { calendarDueDate, confirmedReleasedGrade, confirmedRubric, confirmedRubricScores } from './classroomAssessment.js';
+import { validPlan } from './assignmentPlan.js';
+import { validMaterials } from './assignmentMaterials.js';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues } from './classroomWrittenQuestions.ts';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const classCode = /^\d{8}$/;
+const devices = ['laptop', 'tablet', 'phone', 'desktop'];
 export const classroomId = value => typeof value === 'string' && uuid.test(value);
+export const classroomCode = value => typeof value === 'string' && classCode.test(value);
+export const classroomDevice = value => devices.includes(value);
 export const classroomRole = role => role === 'teacher' ? 'teacher' : ['student', 'professional'].includes(role) ? 'learner' : null;
 const preparationsRoute = '/classroom/preparations';
 export const preparationLink = (lesson, after) => {
@@ -64,6 +71,8 @@ function validResponsePosition(draft, checks) {
     validEditorPosition(offsets, draft.responses?.find(response => response.questionId === questionId)?.text ?? '');
 }
 
+export const selectedClassListLink = classId => '/dashboard/classes?selected=' + id(classId);
+
 export function classroomLink(classId, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
   return '/dashboard/class/' + id(classId) + (query.size ? '?' + query : '');
@@ -71,7 +80,7 @@ export function classroomLink(classId, params = {}) {
 
 export function classroomSelection(params) {
   const isStudy = params.get('step') === 'study';
-  const tab = ['assignments', 'review', 'roster', 'gradebook', 'library'].includes(params.get('tab')) ? params.get('tab') : 'assignments';
+  const tab = ['overview', 'assignments', 'review', 'roster', 'gradebook', 'library'].includes(params.get('tab')) ? params.get('tab') : 'assignments';
   return {
     tab,
     assignmentId: params.get('assignment'),
@@ -81,7 +90,7 @@ export function classroomSelection(params) {
     gradebookFilters: params.has('status') || params.has('filterAssignment')
       ? { status: params.get('status') ?? 'all', assignmentId: params.get('filterAssignment') } : null,
     reviewFilters: tab === 'review' ? { learnerId: params.get('learner'), assignmentId: params.get('filterAssignment'),
-      after: params.get('after') } : null,
+      after: params.get('after'), reviewed: params.get('reviewed') === '1' } : null,
   };
 }
 
@@ -89,6 +98,7 @@ export const gradebookParams = filters => filters
   ? { status: filters.status, ...(filters.assignmentId && { filterAssignment: filters.assignmentId }) } : {};
 
 export const reviewParams = filters => ({
+  ...(filters?.reviewed && { reviewed: '1' }),
   ...(filters?.learnerId && { learner: filters.learnerId }),
   ...(filters?.assignmentId && { filterAssignment: filters.assignmentId }),
   ...(filters?.after && { after: filters.after }),
@@ -108,14 +118,22 @@ export const learnerDirectoryParams = selection => ({
 
 function classView(value, role) {
   return classroomId(value?.classId) && valid(value.name, 1, 100) && valid(value.subject, 0, 100) && date(value.createdAt) &&
-    (role === 'teacher' ? classroomId(value.joinCode) : value.joinCode === undefined);
+    (value.cover === undefined || validClassCover(value.cover)) &&
+    valid(value.teacherName, 1, 100) && classroomDevice(value.teacherDevice) &&
+    (role === 'teacher' ? (value.codeRevision === undefined ? classroomCode(value.joinCode)
+      : number(value.codeRevision, 0) && (value.joinCode === null || classroomCode(value.joinCode)))
+      : value.joinCode === undefined && value.codeRevision === undefined);
+}
+
+function pendingClassView(value) {
+  return classView(value, 'learner') && value.state === 'pending' && date(value.requestedAt);
 }
 
 function published(value, target) {
   return value?.assignmentId === target && number(value.version) && number(value.draftRevision) && valid(value.title, 1, 180) &&
     valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt) &&
     confirmedAssignedCurriculum(value.curriculum) && calendarDueDate(value.dueDate) && confirmedRubric(value.rubric, value.maxPoints) &&
-    validWrittenQuestions(value.checks ?? []);
+    validMaterials(value.materials ?? []) && validWrittenQuestions(value.checks ?? []);
 }
 
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
@@ -217,9 +235,18 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     createPreparation: command => write(preparationsRoute, command),
     savePreparation: (lesson, command) => write(preparationsRoute + '/' + id(lesson), command, lesson),
     assignPreparation: (lesson, command) => write(preparationsRoute + '/' + id(lesson) + '/assignment', command),
-    async list(after, signal) {
-      const reply = await send('/classes' + query(after), { signal });
-      return page(reply, reply.items, item => classView(item, role));
+    async list(after, signal, archived = false) {
+      const suffix = archived ? (after ? '&' : '?') + 'archived=true' : '';
+      const reply = await send('/classes' + query(after) + suffix, { signal });
+      const parsed = page(reply, reply.items, item => classView(item, role));
+      if (role === 'teacher') {
+        if (reply.pending !== undefined || (archived && !reply.classManagement) ||
+            (reply.classManagement && (reply.archived !== archived || reply.items.some(row =>
+              !number(row.managementRevision, 0) || typeof row.submissionAlerts !== 'boolean' || row.archived !== archived || (archived && row.joinCode !== null))))) throw unconfirmed();
+        return parsed;
+      }
+      if (!Array.isArray(reply.pending) || reply.pending.length > 20 || !reply.pending.every(pendingClassView)) throw unconfirmed();
+      return { ...parsed, pending: reply.pending };
     },
     async detail(classId, after, signal) {
       const reply = await send(classPath(classId) + query(after), { signal });
@@ -233,7 +260,14 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     async roster(classId, after, signal) {
       const reply = await send(classPath(classId) + '/roster' + query(after), { signal });
       if (role !== 'teacher' || reply.classId !== classId) throw unconfirmed();
-      return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) && date(item.joinedAt));
+      return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) &&
+        classroomDevice(item.device) && date(item.joinedAt));
+    },
+    async joinRequests(classId, after, signal) {
+      const reply = await send(classPath(classId) + '/join-requests' + query(after), { signal });
+      if (role !== 'teacher' || reply.classId !== classId) throw unconfirmed();
+      return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) &&
+        classroomDevice(item.device) && date(item.requestedAt));
     },
     async insights(after, signal) {
       if (role !== 'teacher') throw unavailable();
@@ -254,16 +288,55 @@ export function classroomClient(scope, active, currentAccount, request = transpo
         (!selection.classId || item.classId === selection.classId && item.className === reply.className) &&
         classroomId(item.enrollmentId) && valid(item.className, 1, 100) && valid(item.name, 1, 100) && date(item.joinedAt));
     },
+    async announcements(classId, after, signal) {
+      const reply = await send(classPath(classId) + '/announcements' + query(after), { signal });
+      if (reply.classId !== classId) throw unconfirmed();
+      const result = page(reply, reply.items, post => classroomId(post?.id) && valid(post.message, 1, 1500) &&
+        number(post.revision) && date(post.publishAt) && typeof post.scheduled === 'boolean' &&
+        (role === 'teacher' || !post.scheduled) && Array.isArray(post.replies) && post.replies.length <= 24 &&
+        post.replies.every(comment => classroomId(comment?.id) && valid(comment.message, 1, 500) &&
+          date(comment.postedAt) && typeof comment.edited === 'boolean'));
+      if (result.nextAfter && result.nextAfter !== result.items.at(-1)?.id) throw unconfirmed();
+      return result;
+    },
+    async postAnnouncement(classId, command) {
+      if (role !== 'teacher') throw unavailable();
+      const receipt = await write(classPath(classId) + '/announcements', command);
+      if (receipt.revision !== 1) throw unconfirmed();
+      return receipt;
+    },
+    async changeAnnouncement(classId, postId, command) {
+      if (role !== 'teacher') throw unavailable();
+      const receipt = await write(classPath(classId) + '/announcements/' + id(postId), command, postId);
+      if (receipt.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return receipt;
+    },
+    async comments(signal) {
+      if (role !== 'teacher') throw unavailable();
+      const reply = await send('/classroom/comments', { signal });
+      if (!number(reply.revision, 0) || !Array.isArray(reply.comments) || reply.comments.length > 24 ||
+        !reply.comments.every(comment => valid(comment, 1, 240) && comment.trim() === comment && !/[\p{Cc}\p{Cs}]/u.test(comment)) ||
+        new Set(reply.comments).size !== reply.comments.length) throw unconfirmed();
+      return reply;
+    },
+    async saveComments(command) {
+      if (role !== 'teacher') throw unavailable();
+      const receipt = await write('/classroom/comments', command, command.commandId);
+      if (receipt.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return receipt;
+    },
     async reviewQueue(classId, filters, signal) {
       if (role !== 'teacher' || filters.after && !queueCursor(filters.after)) throw unavailable();
       const params = new URLSearchParams(reviewParams(filters));
       const reply = await send(classPath(classId) + '/review-queue' + (params.size ? '?' + params : ''), { signal });
-      if (reply.classId !== classId ||
+      if (reply.classId !== classId || (reply.reviewed ?? false) !== Boolean(filters.reviewed) ||
           (filters.learnerId ? reply.learner?.enrollmentId !== filters.learnerId || !valid(reply.learner?.name, 1, 100) : reply.learner !== null) ||
           (filters.assignmentId ? reply.assignment?.assignmentId !== filters.assignmentId || !valid(reply.assignment?.title, 1, 180) : reply.assignment !== null) ||
           !Array.isArray(reply.items) || reply.items.length > 20 || !reply.items.every(item => classroomId(item?.submissionId) &&
             classroomId(item.assignmentId) && classroomId(item.enrollmentId) && valid(item.learnerName, 1, 100) &&
             valid(item.title, 1, 180) && number(item.revision) && date(item.submittedAt) && typeof item.hasDraft === 'boolean' &&
+            (filters.reviewed ? ['returned', 'graded'].includes(item.state) : item.state === 'submitted' ||
+              (reply.reviewed === undefined && item.state === undefined)) &&
             (!filters.learnerId || item.enrollmentId === filters.learnerId) &&
             (!filters.assignmentId || item.assignmentId === filters.assignmentId))) throw unconfirmed();
       const last = reply.items.at(-1);
@@ -307,7 +380,8 @@ export function classroomClient(scope, active, currentAccount, request = transpo
         throw unconfirmed();
       if (role === 'teacher') {
         confirmedQuestions(reply.draft.practice, true);
-        if (!confirmedAssignedCurriculum(reply.draft.curriculum) || !calendarDueDate(reply.draft.dueDate) ||
+        if ((reply.draft.plan !== undefined && !validPlan(reply.draft.plan, reply.draft.dueDate)) ||
+            !validMaterials(reply.draft.materials ?? []) || !confirmedAssignedCurriculum(reply.draft.curriculum) || !calendarDueDate(reply.draft.dueDate) ||
             !confirmedRubric(reply.draft.rubric, reply.draft.maxPoints, true) ||
             !validWrittenQuestions(reply.draft.checks ?? [], true)) throw unconfirmed();
       }
@@ -329,7 +403,10 @@ export function classroomClient(scope, active, currentAccount, request = transpo
           !classroomStates.includes(submission.state) || !number(submission.revision, 0) ||
           !classroomId(assignment?.assignmentId) || !published(assignment, assignment.assignmentId) ||
           !number(reply.currentAssignmentVersion, assignment.version) ||
-          (role === 'teacher' ? draft !== null || !valid(reply.learnerName, 1, 100) : reviewDraft !== null || reply.learnerName !== null) ||
+          (role === 'teacher'
+            ? draft !== null || !valid(reply.learnerName, 1, 100) ||
+              typeof reply.learnerPhoto !== 'string' || reply.learnerPhoto.length > 16000
+            : reviewDraft !== null || reply.learnerName !== null || reply.learnerPhoto !== null) ||
           (earlierResponseDraft !== undefined && (role !== 'learner' || !number(earlierResponseDraft?.assignmentVersion) ||
             earlierResponseDraft.assignmentVersion >= (beforeVersion ?? assignment.version) || typeof earlierResponseDraft.hasEarlier !== 'boolean' ||
             !validWrittenQuestions(earlierResponseDraft.checks) || !validWrittenResponses(earlierResponseDraft.responses, earlierResponseDraft.checks))) ||
@@ -350,7 +427,26 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       return reply;
     },
     create: command => write('/classes', command),
+    async manage(classId, command) {
+      const copy = command.action === 'copy';
+      const receipt = await write(classPath(classId) + '/manage', command, copy ? undefined : classId);
+      if (copy ? receipt.id === classId : receipt.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return receipt;
+    },
+    async changeCode(classId, command) {
+      if (role !== 'teacher') throw unavailable();
+      const receipt = await write(classPath(classId) + '/code', command, classId);
+      if (receipt.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return receipt;
+    },
+    async updateCover(classId, command) {
+      if (role !== 'teacher') throw unavailable();
+      const receipt = await write(classPath(classId) + '/cover', command, classId);
+      if (receipt.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return receipt;
+    },
     join: command => write('/classes/join', command),
+    approveJoinRequests: (classId, command) => write(classPath(classId) + '/join-requests', command, classId),
     revoke: (classId, enrollmentId, command) => write(classPath(classId) + '/roster/' + id(enrollmentId) + '/revoke', command, enrollmentId),
     createAssignment: (classId, command) => write(classPath(classId) + '/assignments', command),
     saveAssignment: (assignmentId, command) => write(assignmentPath(assignmentId) + '/draft', command, assignmentId),
@@ -362,6 +458,13 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     saveReview: (submissionId, command) => write(workPath(submissionId) + '/reviews', command, submissionId),
     returnWork: (submissionId, command) => write(workPath(submissionId) + '/return', command, submissionId),
     finalize: (submissionId, command) => write(workPath(submissionId) + '/finalize', command, submissionId),
+    async outstanding(assignmentId, after, signal) {
+      const reply = await send(assignmentPath(assignmentId) + '/outstanding' + query(after), { signal });
+      if (role !== 'teacher' || reply.assignmentId !== assignmentId) throw unconfirmed();
+      return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) &&
+        [null, 'missing', 'excused'].includes(item.status) && number(item.revision, 0));
+    },
+    markWork: (assignmentId, command) => write(assignmentPath(assignmentId) + '/outstanding', command, assignmentId),
     saveGradebook: (classId, command) => write(classPath(classId) + '/gradebook/preferences', command, classId),
     saveStudy: (submissionId, command) => write(workPath(submissionId) + '/study', command, submissionId),
     answerStudy: (submissionId, command) => write(workPath(submissionId) + '/study/attempts', command, submissionId),
@@ -379,7 +482,7 @@ export async function loadClassroomPage(client, classId, selection, signal) {
   if (!classId) return { list: await client.list(null, signal) };
   const detail = await client.detail(classId, null, signal);
   const teacher = detail.role === 'teacher';
-  if (selection.study && (teacher || !selection.submissionId) || selection.tab === 'review' && !teacher) throw unavailable();
+  if (selection.study && (teacher || !selection.submissionId) || ['review', 'overview'].includes(selection.tab) && !teacher) throw unavailable();
   const [roster, gradebook, assignment, submission, study, library, queue, classes] = await Promise.all([
     teacher && selection.tab === 'roster' && client.roster(classId, null, signal),
     teacher && selection.tab === 'gradebook' && client.gradebook(classId, null, signal, selection.gradebookFilters),

@@ -38,15 +38,15 @@ export default function ForgotPassword() {
     }
   };
 
-  return <AuthLayout title={sent ? "Check your email" : "Reset your password"}
+  return <AuthLayout symbol={sent ? "mail" : "key"} title={sent ? "Check your email" : "Reset your password"}
     supportingText={sent ? null : "Enter your account email to request a password reset link."}>
     {sent ? <div className="identity-stack">
-      <p role="status" className="identity-note">If an account exists for <strong>{email}</strong>, you’ll receive a reset link. Check your spam folder if it doesn’t arrive.</p>
+      <p role="status" className="identity-note">If an account exists for <strong><bdi>{email}</bdi></strong>, you’ll receive a reset link. Check your spam folder if it doesn’t arrive.</p>
       <Link to={authLink("/login", location)} state={{ email }} className={primaryBtnClass + " identity-primary"}>Back to sign in</Link>
       <button type="button" className="identity-link" onClick={() => { setSent(false); setError(""); }}>Use a different email</button>
     </div> : <form onSubmit={handleSubmit} className="identity-form">
       <InputField label="Email address" type="email" autoComplete="email" value={email}
-        onChange={event => setEmail(event.target.value)} required disabled={loading} describedBy={error ? "request-error" : undefined} />
+        onChange={event => { setEmail(event.target.value); setError(""); }} autoFocus required disabled={loading} describedBy={error ? "request-error" : undefined} />
       {error && <p id="request-error" role="alert" className="identity-error">{error}</p>}
       <button type="submit" disabled={loading} className={primaryBtnClass + " identity-primary"}>{loading && <Spinner />}{loading ? "Requesting link…" : "Send reset link"}</button>
       <Link to={authLink("/login", location)} state={{ email }} className="identity-link">Back to sign in</Link>

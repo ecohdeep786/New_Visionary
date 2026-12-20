@@ -9,7 +9,7 @@ export function migrationChecksum(m:Omit<RegisteredMigration,'checksum'>):string
 export function registerMigration(m:Omit<RegisteredMigration,'checksum'>):RegisteredMigration {
   return {...m,checksum:migrationChecksum(m)};
 }
-/** This preparation supports transactional domain DDL and synthetic INSERTs only.
+/** This preparation supports transactional domain DDL and bounded INSERT/UPDATE data changes only.
  * Session/transaction control, role changes, CALL/DO and arbitrary multi-command
  * scripts cannot be allowed to escape the runner's owning transaction. */
 export function assertTransactionalStatement(sql:string):void {
@@ -27,7 +27,7 @@ export function assertTransactionalStatement(sql:string):void {
   // Read views inherit only the caller's privileges. Default-owner views
   // would let a runtime read audit fields outside its grants.
   const invokerView=/^CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+[A-Za-z_][A-Za-z0-9_]*\s+WITH\s*\(\s*security_invoker\s*=\s*true\s*\)\s+AS\s+SELECT\b/i;
-  if(!invokerView.test(prefix)&&!/^(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE)\b|ALTER\s+TABLE\b|DROP\s+(?:TABLE|INDEX|TYPE)\b|INSERT\s+INTO\b)/i.test(prefix))
+  if(!invokerView.test(prefix)&&!/^(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE)\b|ALTER\s+TABLE\b|DROP\s+(?:TABLE|INDEX|TYPE)\b|INSERT\s+INTO\b|UPDATE\b)/i.test(prefix))
     throw Error('UNSUPPORTED_MIGRATION_STATEMENT');
 }
 /** Split without splitting quoted identifiers, strings, comments or dollar bodies. */
@@ -127,7 +127,25 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const guardianReportViews=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000071_guardian_report_views/migration.sql'),'utf8'));
   const earlierCareerDirections=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000078_earlier_career_directions/migration.sql'),'utf8'));
   const earlierClassroomSubmissions=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000079_earlier_classroom_submissions/migration.sql'),'utf8'));
-  for (const statements of [earlierClassroomSubmissions, earlierCareerDirections, writtenQuestions, curriculumDrafts, stageConfirmation, mentorHistory, learningStages, planDeferrals, guardianReportViews, teacherGrowth, teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const classroomJoinRequests=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261214000080_classroom_join_requests/migration.sql'),'utf8'));
+  const classroomProfilePhotos=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261215000081_classroom_profile_photos/migration.sql'),'utf8'));
+  const classroomUpdates = [
+    { version: 82, name: 'classroom-cover', directory: '20261219000082_classroom_cover' },
+    { version: 83, name: 'classroom-cover-photo', directory: '20261219000083_classroom_cover_photo' },
+    { version: 84, name: 'classroom-code-revision', directory: '20261219000084_classroom_code_revision' },
+    { version: 85, name: 'classroom-code-status', directory: '20261219000085_classroom_code_status' },
+    { version: 86, name: 'teacher-comment-bank', directory: '20261219000086_teacher_comment_bank' },
+    { version: 87, name: 'classroom-announcements', directory: '20261219000087_classroom_announcements' },
+    { version: 88, name: 'classroom-assignment-materials', directory: '20261220000088_classroom_assignment_materials' },
+    { version: 89, name: 'assignment-distribution', directory: '20261220000089_assignment_distribution' },
+    { version: 90, name: 'unsubmitted-work-marks', directory: '20261220000090_unsubmitted_work_marks' },
+    { version: 91, name: 'classroom-management', directory: '20261220000091_classroom_management' },
+  ].map(({ version, name, directory }) => {
+    const statements = splitSql(readFileSync(resolve(backendRoot, 'prisma/migrations', directory, 'migration.sql'), 'utf8'));
+    if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
+    return registerMigration({ version, name, requires: [version - 1], statements: statements.slice(1, -1), reversible: false });
+  });
+  for (const statements of [classroomProfilePhotos, classroomJoinRequests, earlierClassroomSubmissions, earlierCareerDirections, writtenQuestions, curriculumDrafts, stageConfirmation, mentorHistory, learningStages, planDeferrals, guardianReportViews, teacherGrowth, teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -207,5 +225,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:76,name:'earlier-curriculum-drafts',requires:[75],statements:curriculumDrafts.slice(1,-1),reversible:false}),
     registerMigration({version:77,name:'classroom-written-questions',requires:[76],statements:writtenQuestions.slice(1,-1),reversible:false}),
     registerMigration({version:78,name:'earlier-career-directions',requires:[77],statements:earlierCareerDirections.slice(1,-1),reversible:false}),
-    registerMigration({version:79,name:'earlier-classroom-submissions',requires:[78],statements:earlierClassroomSubmissions.slice(1,-1),reversible:false})];
+    registerMigration({version:79,name:'earlier-classroom-submissions',requires:[78],statements:earlierClassroomSubmissions.slice(1,-1),reversible:false}),
+    registerMigration({version:80,name:'classroom-join-requests',requires:[79],statements:classroomJoinRequests.slice(1,-1),reversible:false}),
+    registerMigration({version:81,name:'classroom-profile-photos',requires:[80],statements:classroomProfilePhotos.slice(1,-1),reversible:false}),
+    ...classroomUpdates];
 }

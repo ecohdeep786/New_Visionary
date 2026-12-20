@@ -3,21 +3,27 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from '@/lib/AuthContext';
 import { createBillingClient } from '@/services/billingClient';
 
+const labels = {
+  en: ['Checking plan…', 'Free account', 'Test billing', 'Billing status unavailable'],
+  hi: ['प्लान की जाँच हो रही है…', 'मुफ़्त खाता', 'परीक्षण बिलिंग', 'बिलिंग की जानकारी उपलब्ध नहीं है'],
+  bn: ['প্ল্যান দেখা হচ্ছে…', 'বিনামূল্যের অ্যাকাউন্ট', 'পরীক্ষামূলক বিলিং', 'বিলিংয়ের তথ্য পাওয়া যাচ্ছে না'],
+};
 const names = { start: 'Start', personal: 'Personal', family: 'Family' };
 
 // Mounted when the account menu opens, so it reads the same saved account plan
 // as Plans without treating a browser-local preview as a paid entitlement.
-export default function ConnectedPlanBadge() {
+export default function ConnectedPlanBadge({ locale = 'en' }) {
+  const [checking, free, test, unavailable] = labels[locale] || labels.en;
   const { account } = useAuth();
-  const [label, setLabel] = useState('Checking plan…');
+  const [label, setLabel] = useState(checking);
   const client = useMemo(() => createBillingClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id }), []);
   useEffect(() => {
     let current = true;
-    setLabel('Checking plan…');
+    setLabel(checking);
     if (account?.id) client.account().then(value => {
-      if (current && value.uid === account.id && names[value.plan]) setLabel(value.plan === 'start' ? 'Free account' : `${names[value.plan]} · Test billing`);
-    }).catch(() => { if (current) setLabel('Billing status unavailable'); });
+      if (current && value.uid === account.id && names[value.plan]) setLabel(value.plan === 'start' ? free : `${names[value.plan]} · ${test}`);
+    }).catch(() => { if (current) setLabel(unavailable); });
     return () => { current = false; };
-  }, [account?.id, client]);
-  return <span lang="en" data-account-billing className="rounded-full border border-[#d2d2d7] px-3 py-1 text-xs text-[#6e6e73]">{label}</span>;
+  }, [account?.id, checking, client, free, test, unavailable]);
+  return <span lang={locale} data-account-billing>{label}</span>;
 }

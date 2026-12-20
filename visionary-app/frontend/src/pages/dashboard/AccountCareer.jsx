@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -10,11 +11,13 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
 import { careerAccessLost, careerClient, careerDirectionURL, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
+import StudyArt from '@/components/ui/StudyArt';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import CareerEvidence from '@/components/dashboard/CareerEvidence';
 import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 import CareerTracks from '@/components/dashboard/CareerTracks';
+import WorkspaceRecordIndex from '@/components/dashboard/WorkspaceRecordIndex';
 
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
@@ -91,9 +94,10 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       items: data.goals.directions.items.map(item => item.id === value.id
         ? { ...item, title: value.data.title, updatedAt: value.updatedAt } : item) } } });
   }
-  return <div className="v-page grid gap-5" lang={locale}>
+  return <div className="v-page v-record-page grid gap-5" data-teaching={teaching || undefined} lang={locale}>
     <header className="grid gap-2">
-      <p className="v-section-label">{t(active.isPersonal ? 'Personal workspace' : 'Company workspace')} · {active.name}</p>
+      {teaching && <StudyArt activity="growth" />}
+      {!active.isPersonal && <p className="v-section-label">{t('Company workspace')} · {active.name}</p>}
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
@@ -101,16 +105,18 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       <p>{t(current.error ? careerAccessLost(current.error) ? 'This career workspace is unavailable.' : 'Your career work could not be checked.'
         : offline ? 'Reconnect to open your saved goals.' : 'Opening your career workspace…')}</p>
       {current.error && <ProductAction className="justify-self-start" busy={current.isFetching} disabled={offline} onClick={refresh}>{t('Try again')}</ProductAction>}
-    </section> : <div className="grid gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2.4fr)]">
+    </section> : <div className="v-record-workspace">
       {readOnly && <div className="v-notice grid gap-2 lg:col-span-2">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to your goals.'
           : writeStatus === 'retry' ? 'Your saved goals could not be checked. Try again before editing.'
           : 'Checking your saved goals…')}</p>
         {writeStatus === 'retry' && <ProductAction className="justify-self-start" onClick={refresh}>{t('Try again')}</ProductAction>}
       </div>}
-      <aside className="v-card grid gap-3 self-start" aria-label={t('Career goals')}>
-        <h2 className="text-lg font-semibold">{t('Career goals')}</h2>
-        <ProductAction className="justify-self-start" variant="primary" disabled={readOnly} to={path + '?new=1'}>{t('New goal')}</ProductAction>
+      {(!teaching || visible.goals.items.length > 0 || visible.goals.next || page || directions?.items.length > 0 ||
+        directions?.next || direction || directionAfter) && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
+        <ProductAction className="justify-self-start v-record-new" variant="quiet" disabled={readOnly} to={path + '?new=1'}>
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />{t('New goal')}
+        </ProductAction>
         {visible.goals.items.length > 0 && <nav className="grid gap-2" aria-label={t('Saved goals')}>
           {visible.goals.items.map(item => <ProductAction key={item.id} variant="quiet"
             aria-current={!creating && !direction && item.id === goal?.id ? 'page' : undefined}
@@ -129,14 +135,14 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
           {directions?.next && <ProductAction to={careerDirectionURL(path, null, directions.next)}>{t('Older goal drafts')}</ProductAction>}
           {directionAfter && <ProductAction to={path}>{t('Latest goal drafts')}</ProductAction>}
         </>}
-      </aside>
+      </WorkspaceRecordIndex>}
       <section className="min-w-0 grid gap-4" aria-label={t('Career goal workspace')}>
         <WorkspaceWriteContext.Provider value={writeStatus}>
           {directions?.selected
             ? <EarlierDirection key={direction} direction={directions.selected} client={client} t={t} scope={scope}
               catalogue={catalogue} path={path} showDirection={showDirection} />
             : creating || !goal
-              ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
+              ? <NewGoal teaching={teaching} key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
                 path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
               : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
               client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
@@ -229,7 +235,12 @@ function EarlierDirectionEditor({ direction, t, client, scope, catalogue, path, 
   </section>;
 }
 
-function NewGoal({ client, t, scope, catalogue, path, cancel }) {
+const goalIdeas = [
+  [MessagesSquare, 'Hear from more students', 'Discussion', 'Wait time', 'After a question, I will pause for five seconds and track how many different students respond.'],
+  [NotebookPen, 'Make feedback useful', 'Assessment', 'Revision', 'I will compare two drafts to see which suggestions students used in their revisions.'],
+];
+
+function NewGoal({ client, t, scope, catalogue, path, cancel, teaching }) {
   const action = useCareerAction();
   const [data, setData] = useState(emptyGoal);
   const writeStatus = useContext(WorkspaceWriteContext);
@@ -250,8 +261,20 @@ function NewGoal({ client, t, scope, catalogue, path, cancel }) {
       navigate(careerURL(id, 'direction', path));
     });
   }
-  return <form className="v-card grid gap-4" onSubmit={create}>
+  return <form className="v-card v-career-form grid gap-4" onSubmit={create}>
     <h2 className="text-lg font-semibold">{t('New career goal')}</h2>
+    {teaching && !readOnly && !data.title && !data.skill && !data.category && !data.outcome && !data.track &&
+      <details className="goal-ideas">
+        <summary className="v-action-link">{t('Start with an example')}</summary>
+        {goalIdeas.map(([Icon, title, category, skill, outcome]) => <button key={title} type="button" disabled={action.pending}
+          onClick={event => {
+            const input = event.currentTarget.form?.querySelector('input');
+            setData({ ...emptyGoal, title: t(title), category: t(category), skill: t(skill), outcome: t(outcome) });
+            requestAnimationFrame(() => input?.focus());
+          }}>
+          <Icon size={23} aria-hidden="true"/><span>{t(title)}</span><ChevronRight size={17} aria-hidden="true"/>
+        </button>)}
+      </details>}
     <DirectionFields value={data} t={t} client={client} scope={scope} catalogue={catalogue} readOnly={readOnly}
       onChange={next => { if (workspaceWriteAllowed(writeStatus)) setData(current => ({ ...current, ...next })); }} />
     <div className="flex flex-wrap gap-2">
@@ -290,11 +313,13 @@ function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reloa
     return () => controller.abort();
   }, [client, record, retry, step, writeStatus]);
   return <>
-    <header className="v-card grid gap-3">
-      <h2 className="text-xl font-semibold">{goal.data.title}</h2>
-      <p className="v-muted">{goal.data.category} · {goal.data.skill}</p>
-      <nav className="flex flex-wrap gap-2" aria-label={t('Career steps')}>
-        {careerSteps.map(item => <ProductAction variant={step === item ? 'primary' : 'secondary'} key={item}
+    <header className="v-card v-career-head grid gap-3">
+      <div className="grid gap-1">
+        <h2 className="text-xl font-semibold">{goal.data.title}</h2>
+        <p className="v-muted">{goal.data.category} · {goal.data.skill}</p>
+      </div>
+      <nav className="v-record-steps" aria-label={t('Career steps')}>
+        {careerSteps.map(item => <ProductAction variant="quiet" key={item}
           to={careerURL(goal.id, item, path)} disabled={readOnly} aria-current={step === item ? 'step' : undefined}>{t(labels[item])}</ProductAction>)}
       </nav>
     </header>

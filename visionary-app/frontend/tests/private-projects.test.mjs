@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectCopy } from '../src/lib/projectCopy.js';
+import { projectCopy, projectStatusLabel } from '../src/lib/projectCopy.js';
 import { privateProjects } from '../src/services/privateProjects.js';
 
 const scope = { personId: 'owner', workspaceId: 'work' },
@@ -132,5 +132,22 @@ test('private downloads check the exact bytes and account before handing a file 
   for (const action of ['Download', 'Download {name}', 'Downloading…', 'Download permission is inactive.', 'Couldn’t download the file. Try again.']) {
     assert.match(projectCopy('bn')(action), /\p{Script=Bengali}/u);
     assert.match(projectCopy('hi')(action), /\p{Script=Devanagari}/u);
+  }
+});
+
+test('project status keeps the server value separate from its localized display name', () => {
+  const keys = ['all', 'draft', 'in-progress', 'completed'];
+  for (const [locale, labels] of Object.entries({
+    en: ['All projects', 'Draft', 'In progress', 'Completed'],
+    hi: ['सभी प्रोजेक्ट', 'ड्राफ़्ट', 'चल रहा है', 'पूरा हुआ'],
+    bn: ['সব প্রকল্প', 'খসড়া', 'চলছে', 'সমাপ্ত'],
+  })) {
+    const t = projectCopy(locale);
+    assert.deepEqual(keys.map(key => projectStatusLabel(key, t)), labels);
+    for (const key of ['Preview', 'Edit document', 'Creating…', 'Saving…', 'No projects yet',
+      'Start with a private document. You can save versions as you work.',
+      'Reconnect to save your changes. Keep this page open.']) {
+      assert.equal(t(key) === key, locale === 'en', key);
+    }
   }
 });

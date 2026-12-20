@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 
@@ -21,10 +22,11 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   const blocker = useBlocker(unsettled);
   const leavePrompt = useRef(null);
   const writeStatus = useContext(WorkspaceWriteContext);
-  const readOnly = !workspaceWriteAllowed(writeStatus);
+  const restoring = useIsRestoring();
+  const readOnly = restoring || !workspaceWriteAllowed(writeStatus);
   const edit = useCallback(next => {
-    if (workspaceWriteAllowed(writeStatus)) setValue(next);
-  }, [writeStatus]);
+    if (!restoring && workspaceWriteAllowed(writeStatus)) setValue(next);
+  }, [restoring, writeStatus]);
 
   useEffect(() => {
     active.current = true;

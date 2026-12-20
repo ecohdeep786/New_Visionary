@@ -262,10 +262,9 @@ const fillAndSelect = (page) => page.evaluate((answers) => {
     await settle(page, 2500);
     const dialog = page.locator('[role="dialog"]').first();
     if (await dialog.isVisible().catch(() => false)) {
-      for (let i = 0; i < 3; i += 1) {
-        await dialog.getByRole('button', { name: i === 2 ? 'Start exploring' : 'Continue', exact: true }).last().click();
-        await page.waitForTimeout(600);
-      }
+      await dialog.getByRole('button', { name: 'Continue', exact: true }).last().click();
+
+      await page.waitForTimeout(600);
     }
     for (const route of ['/dashboard/home', '/dashboard/learn', '/dashboard/settings']) {
       await page.goto(base + route, { waitUntil: 'load', timeout: 90000 });

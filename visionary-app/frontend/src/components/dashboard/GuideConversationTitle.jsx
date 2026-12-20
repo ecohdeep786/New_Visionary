@@ -9,8 +9,25 @@ export default function GuideConversationTitle({ conversation, client, before, o
   const pending = useRef(null);
   const request = useRef(null);
   const fieldId = useId();
+  const trigger = useRef(null);
+  const field = useRef(null);
+  const restoreFocus = useRef(false);
   const id = conversation.id;
   useEffect(() => () => request.current?.abort(), []);
+
+  useEffect(() => {
+    if (editing) field.current?.focus();
+    else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      trigger.current?.focus();
+    }
+  }, [editing]);
+
+  function close() {
+    if (state === 'saving' && request.current) return;
+    restoreFocus.current = true;
+    setEditing(false);
+  }
 
   function open() {
     setValue(conversation.title ?? '');
@@ -38,6 +55,7 @@ export default function GuideConversationTitle({ conversation, client, before, o
         setState('conflict');
         return;
       }
+      restoreFocus.current = true;
       setEditing(false);
       setState('ready');
     } catch (error) {
@@ -63,11 +81,13 @@ export default function GuideConversationTitle({ conversation, client, before, o
     } finally { request.current = null; }
   }
 
+  if (!editable) return null;
   return <div className="guide-conversation-title">
-    {conversation.title && <h2 className="text-xl font-medium break-words [overflow-wrap:anywhere]">{conversation.title}</h2>}
-    {editable && (editing ? <form onSubmit={submit} className="guide-history-form">
+    {editing ? <form onSubmit={submit} onKeyDown={event => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+    }} className="guide-history-form">
       <label htmlFor={fieldId}>{t('Conversation title')}</label>
-      <input id={fieldId} className="v-field" value={value} maxLength={180} disabled={state === 'saving' || Boolean(pending.current)}
+      <input ref={field} id={fieldId} className="v-field" value={value} maxLength={180} disabled={state === 'saving' || Boolean(pending.current)}
         onChange={event => setValue(event.target.value)} />
       {state === 'conflict' && <p className="v-muted text-sm" role="status">{t('The title changed on another device.')}</p>}
       {state === 'retry' && <p className="v-muted text-sm" role="status">{t('The title save could not be confirmed.')}</p>}
@@ -76,8 +96,8 @@ export default function GuideConversationTitle({ conversation, client, before, o
           : <ProductAction type="submit" variant="primary" busy={state === 'saving'} disabled={!ready || !value.trim()}>
             {t(state === 'retry' ? 'Try again' : 'Save title')}
           </ProductAction>}
-        <ProductAction variant="quiet" disabled={state === 'saving'} onClick={() => setEditing(false)}>{t('Cancel')}</ProductAction>
+        <ProductAction variant="quiet" disabled={state === 'saving'} onClick={close}>{t('Cancel')}</ProductAction>
       </div>
-    </form> : <ProductAction variant="quiet" disabled={!ready} onClick={open}>{t(conversation.title ? 'Edit title' : 'Name conversation')}</ProductAction>)}
+    </form> : <ProductAction ref={trigger} variant="quiet" disabled={!ready} onClick={open}>{t(conversation.title ? 'Edit title' : 'Name conversation')}</ProductAction>}
   </div>;
 }

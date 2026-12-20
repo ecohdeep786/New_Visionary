@@ -13,7 +13,9 @@ if (task === 'dev') {
   const revision = spawnSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: root, encoding: 'utf8', windowsHide: true });
   console.log(`Production baseline verified: origin/main ${revision.stdout.trim()}`);
 }
-const args = task === 'install' ? ['ci', ...extra] : ['run', task, ...(extra.length ? ['--', ...extra] : [])];
+// A plain worktree start brings up both roles. Retain explicit Vite flags for scoped tooling.
+const frontendTask = task === 'dev' && !extra.length ? 'dev:worktree' : task;
+const args = task === 'install' ? ['ci', ...extra] : ['run', frontendTask, ...(extra.length ? ['--', ...extra] : [])];
 const result = spawnSync(process.execPath, [process.env.npm_execpath, ...args], {
   cwd: path.join(root, 'frontend'), stdio: 'inherit', env: process.env,
 });

@@ -62,7 +62,7 @@ const EXPLORE_CATEGORIES = [
 
 /* ═══════════════════════ MODELS ═══════════════════════ */
 
-const HERO_WORDS = ["Parenting.", "to see.", "to help."];
+const HERO_WORDS = ["Notice.", "Ask.", "Support."];
 const HERO_WORD_MS = 2800;
 
 const STRUGGLE_LINES = ["Every","parent","wonders","about"];
@@ -210,8 +210,8 @@ const JOURNEY_MODALS = {
 const ParentHeroSection = React.memo(() => (
   <PersonaHero
     words={HERO_WORDS}
-    srSentence="Parenting, to see, to help."
-    sub="See the progress behind the report and find a useful next step at home."
+    srSentence="Notice. Ask. Support."
+    sub="Follow your child’s progress and find a way to help at home."
     img={parentHero}
     alt="A parent helping a child with homework"
     ctaLabel="Create a free account"

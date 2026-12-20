@@ -56,7 +56,25 @@ function classroomAction(action, scope) {
     : [classroomLink(classId, params)];
   if (!expected.includes(route)) throw unconfirmed();
   return { kind, activityId, title, subtitle, route, step, updatedAt, ...(queued && { queued: true }),
+    ...(review && queued && { classId, assignmentId }),
     ...(dueDate && { dueDate }), ...(dueSoon && { dueSoon: true }), ...workspaceTarget(action, scope.workspaceId) };
+}
+
+// Home has a short sample of pending work. When several submissions
+// share the same assignment, open its full queue without inferring a total.
+export function homeReviewLinks(secondary = []) {
+  const byAssignment = new Map();
+  for (const item of secondary) {
+    if (item.kind !== 'CLASSROOM_REVIEW') continue;
+    if (!classroomId(item.classId) || !classroomId(item.assignmentId)) {
+      byAssignment.set(item.route, item);
+      continue;
+    }
+    const queue = classroomLink(item.classId, { tab: 'review', filterAssignment: item.assignmentId });
+    const first = byAssignment.get(queue);
+    byAssignment.set(queue, first ? { ...first, route: queue, grouped: true } : item);
+  }
+  return [...byAssignment.values()];
 }
 
 function confirmedAction(action, scope) {
@@ -108,7 +126,7 @@ function confirmedAction(action, scope) {
   }
   if (kind === 'CURRICULUM' && nodeReference.test(activityId) && validText(subtitle, 3000) &&
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {
-    return { kind, title, subtitle, route, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
+    return { kind, activityId, title, subtitle, route, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   if (kind === 'ASK' && sessionReference.test(activityId) && step === 'composer' &&
       route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {

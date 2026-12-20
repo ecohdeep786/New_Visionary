@@ -5,9 +5,11 @@ import { popupProviderId } from './signInMethods.js';
 export function createServerAuth({ request, identity, notify = () => {} }) {
   let profile = null, generation = 0, readSequence = 0, signingIn = null, pendingRead = null, pendingLogout = null, pendingLogoutAll = false;
   let pendingEmailUser = null;
-  const rememberEmailUser = user => {
+  const matchesVerification = email => !!pendingEmailUser && typeof email === 'string'
+    && email.trim().length > 0 && pendingEmailUser.email === email.trim().toLowerCase();
+  const rememberEmailUser = (user, email) => {
     if (!user || typeof user.uid !== 'string' || !user.uid) throw authFlowError('auth/profile-unavailable');
-    pendingEmailUser = { user, uid: user.uid };
+    pendingEmailUser = { user, uid: user.uid, email: email.trim().toLowerCase() };
   };
   const check = expected => { if (generation !== expected) throw authFlowError('auth/account-changed'); };
   const save = (value, expected) => {
@@ -86,29 +88,30 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
     loginViaEmailPassword: (email, password) => transition(async expected => {
       pendingEmailUser = null;
       const user = await identity.login(email.trim(), password); check(expected);
-      if (!user.emailVerified) rememberEmailUser(user);
+      if (!user.emailVerified) rememberEmailUser(user, email);
       return exchange(user, expected);
     }),
     register: ({ email, password }) => transition(async expected => {
       pendingEmailUser = null;
       await identity.validatePassword?.(password); check(expected);
       const user = await identity.register(email.trim(), password); check(expected);
-      rememberEmailUser(user);
+      rememberEmailUser(user, email);
       try { await identity.sendVerification(user); }
       catch (error) { error.registrationCreated = true; throw error; }
       return { verification: 'email-link' };
     }),
-    verifyEmail: () => transition(async expected => {
+    hasPendingVerification: matchesVerification,
+    verifyEmail: email => transition(async expected => {
       const pending = pendingEmailUser;
-      if (!pending) throw authFlowError('auth/no-pending-verification');
+      if (!pending || (email !== undefined && !matchesVerification(email))) throw authFlowError('auth/no-pending-verification');
       const user = await identity.reloadUser(pending.user); check(expected);
       if (user?.uid !== pending.uid) throw authFlowError('auth/account-changed');
       const result = await exchange(user, expected);
       pendingEmailUser = null; return result;
     }),
-    async resendVerification() {
+    async resendVerification(email) {
       const pending = pendingEmailUser, expected = generation;
-      if (!pending) throw authFlowError('auth/no-pending-verification');
+      if (!pending || (email !== undefined && !matchesVerification(email))) throw authFlowError('auth/no-pending-verification');
       if (pending.user?.uid !== pending.uid) throw authFlowError('auth/account-changed');
       await identity.sendVerification(pending.user); check(expected);
     },

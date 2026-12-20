@@ -346,6 +346,7 @@ async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, 
   await phone.page.screenshot({ path: join(evidence, 'resumed-teacher-review.png'), animations: 'disabled' });
   const returned = phone.page.waitForResponse(response => new URL(response.url()).pathname === pathFor(teacher, detail + '/return'));
   await button(phone.page, 'Return for revision').click();
+  await phone.page.getByRole('dialog', { name: 'Return for revision?' }).getByRole('button', { name: 'Confirm' }).click();
   await expectStatus(await returned);
   const learnerAfter = await expectStatus(await read(learner, detail));
   assert.equal(learnerAfter.draft.step, 'revise');

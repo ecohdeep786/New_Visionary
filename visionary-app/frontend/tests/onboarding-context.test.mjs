@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onboardingLearningContext } from '../src/lib/onboardingLearningContext.js';
+import { onboardingLearningContext, learningSetupContextLabel } from '../src/lib/onboardingLearningContext.js';
 import { presentationForPerson } from '../src/lib/stageProfile.ts';
 import { bootstrapPerson, updateStageProfile, workspaceIdentity, snapshot } from '../legacy/services/workspaceService.ts';
 
@@ -15,6 +15,22 @@ test('school setup keeps several user subjects without inventing a board catalog
   assert.equal(context.classLevel, 'Class 8');
   assert.deepEqual(context.subjects, ['Mathematics', 'Science']);
   assert.deepEqual(onboardingLearningContext({ education_stage: 'school', board: 'CBSE', grade_level: 'Class 8' }).subjects, []);
+});
+
+test('first-use Home names the verified setup context without inventing values', () => {
+  assert.equal(learningSetupContextLabel(onboardingLearningContext({
+    education_stage: 'school', board: 'State', state: 'Uttarakhand', grade_level: 'Class 12', medium: 'English',
+  })), 'Class 12 · Uttarakhand State Board · English');
+  assert.equal(learningSetupContextLabel(onboardingLearningContext({
+    education_stage: 'school', board: 'CBSE', grade_level: 'Class 10', medium: 'Hindi',
+  })), 'Class 10 · CBSE · Hindi');
+  assert.equal(learningSetupContextLabel(onboardingLearningContext({
+    education_stage: 'competitive', target_exam: 'JEE Main', grade_level: 'Class 12', medium: 'English',
+  })), 'JEE Main · Class 12 · English');
+  assert.equal(learningSetupContextLabel(onboardingLearningContext({
+    identity: 'student', education_stage: 'professional', board: 'CBSE', grade_level: 'Class 12', state: 'Uttarakhand',
+  })), '');
+  assert.equal(learningSetupContextLabel(undefined), '');
 });
 
 test('higher education uses its institution and term, ignoring an old school choice', () => {

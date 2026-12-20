@@ -1,74 +1,713 @@
-/* Internal product typography consumes the shared product font token. Public display
-   helpers stay in apple-typography.css; the workspace uses a compact rem scale.
-   Include portals because dialogs and menus are mounted outside the shell. */
-:is(.visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"], [role="menu"])) {
-  --v-type-body: 1rem;
-  --v-type-control: .875rem;
-  --v-type-label: .8125rem;
-  --v-type-meta: .75rem;
+/* Semantic typography is shared by the product shell, entry screens and their
+   portals. Keep the size of each role independent of a component's padding. */
+body:has(.visionary-workspace, [data-font-surface="product"]) {
+  /* One semantic scale for the whole internal product. These are role sizes,
+     not component sizes: a page title stays 28/34 in every page header, a
+     section title stays 20/28, and reading text never inherits a card inset.
+     Apple HIG /typography and /layout inform the hierarchy; the measurements
+     and brand faces are Visionary's own. */
+  --v-type-page: 2rem;             /* 32 */
+  --v-page-leading: 1.1875;        /* 38 */
+  --v-type-section: 1.25rem;       /* 20 */
+  --v-section-leading: 1.25;       /* 25 */
+  --v-type-dialog: var(--v-type-section);
+  --v-type-item: 1rem;             /* 16 */
+  --v-item-leading: 1.5;           /* 24 */
+  --v-type-body: 1rem;             /* 16 */
+  --v-body-leading: 1.5;           /* 24 */
+  --v-type-reading: 1.125rem;      /* 18 */
+  --v-reading-leading: 1.5555556;  /* 28 */
+  --v-type-control: .875rem;       /* 14 */
+  --v-control-leading: 1.4285714;  /* 20 */
+  --v-type-input: 1rem;            /* 16 */
+  --v-input-leading: 1.5;          /* 24 */
+  --v-type-secondary: .8125rem;    /* 13 */
+  --v-secondary-leading: 1.3846154;/* 18 */
+  --v-type-label: .8125rem;        /* 13 */
+  --v-label-leading: 1.3846154;    /* 18 */
+  --v-type-meta: .75rem;           /* 12 */
+  --v-meta-leading: 1.3333334;     /* 16 */
   font-family: var(--font-product);
-  font-size: var(--v-type-body);
-  line-height: var(--lh-body, 1.5);
-  font-optical-sizing: auto;
+  font-synthesis: none;
+}
+@media (max-width: 47.99rem) {
+  body:has(.visionary-workspace, [data-font-surface="product"]) {
+    --v-type-page: 1.875rem;       /* 30 */
+    --v-page-leading: 1.2;         /* 36 */
+    --v-type-reading: 1rem;        /* 16 */
+    --v-reading-leading: 1.625;    /* 26 */
+  }
 }
 
-/* These older components still declare pixels. Keep their intended hierarchy
-   while allowing the browser's default text size to scale every text role. */
-.visionary-workspace .v-field {font-size: var(--v-type-control)}
-.visionary-workspace .guide-composer textarea {font-size: var(--v-type-body)}
-.visionary-workspace .learning-cube span {font-size: 1.25rem}
-.visionary-workspace .v-home-module h2 {font-size: 1.25rem}
-.visionary-workspace :is(.v-home-secondary,.v-home-reason,.v-home-empty,.guide-entry-label,.guide-entry-option,.guide-entry-context,.v-person-avatar,.v-connection-request > summary,.v-chapter-number) {font-size: var(--v-type-control)}
-.visionary-workspace .v-people-heading h2 {font-size: 1.375rem}
-.visionary-workspace .v-classwork-row > div:first-child > div:nth-child(2) > p:first-child {font-size: var(--v-type-body)}
-.visionary-workspace :is(.v-class-code > p,.v-learning-step) {font-size: var(--v-type-meta)}
-.visionary-workspace .v-learning-step > span {font-size: .6875rem}
-.visionary-workspace .v-chapter-row {font-size: var(--v-type-body)}
-.visionary-workspace .v-lesson .v-learning-step {font-size: var(--v-type-label)}
-.visionary-workspace .v-audio-name {font-size: var(--v-type-meta)}
-.visionary-workspace.workspace-shell.stage-foundational {font-size: 1.0625rem}
-.visionary-workspace.workspace-shell.stage-foundational :is(.v-button,.v-muted) {font-size: .9375rem}
-.visionary-workspace.workspace-shell.stage-foundational .v-home-row-title {font-size: 1.0625rem}
+/* Legacy route sheets and public utility overrides coexist in the bundle.
+   Keep the role contract in one cascade layer, including for a portal on body.
+   Important declarations here are limited to the dimensions of semantic type. */
+@layer product-typography {
+  body:has(.visionary-workspace, [data-font-surface="product"]) {
+    & :is(.visionary-workspace, [data-font-surface="product"], [role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-radix-toast-viewport], dialog) {
+      font-family: var(--font-product);
+      font-size: var(--v-type-body);
+      line-height: 1.5;
+    }
+    & :is(h1, .v-title, [data-type="page"]) {
+      font-size: var(--v-type-page) !important;
+      line-height: var(--v-page-leading) !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    /* The auth entry is a marketing-scale moment, not an internal page head.
+       Keep its original 32-46px display title even though it uses the product
+       font surface for the form controls below. */
+    & .identity-intro h1 {
+      font-size: clamp(2rem, 2.1rem + .7vw, 2.875rem) !important;
+      line-height: 1.08 !important;
+      font-weight: 700 !important;
+      letter-spacing: -.04em !important;
+    }
+    & .identity-signin .identity-intro h1 {
+      font-size: clamp(1.75rem, 1.5rem + 1.2vw, 2.15rem) !important;
+      line-height: 1.14 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.03em !important;
+    }
+    /* Curriculum node titles are verified source strings and can run long.
+       They keep the page role so the study action stays in view on phones. */
+    & .personal-curriculum .pc-header h1 {
+      font-size: var(--v-type-page) !important;
+      line-height: var(--v-page-leading) !important;
+      letter-spacing: -.022em !important;
+    }
+    & :is(h2, .v-home-plan-title, .settings-section-title, [data-type="section"]) {
+      font-size: var(--v-type-section) !important;
+      line-height: var(--v-section-leading) !important;
+      font-weight: 600 !important;
+      letter-spacing: -.014em !important;
+    }
+    & :is(.v-home-priority h2, .v-home-hero h2, [data-type="hero"]) {
+      font-size: clamp(2rem, 1.45rem + 1.45vw, 2.75rem) !important;
+      line-height: 1.08 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.035em !important;
+    }
+    @media (max-width: 47.99rem) {
+      & :is(.v-home-priority h2, .v-home-hero h2, [data-type="hero"]) {
+        font-size: 1.75rem !important;
+        line-height: 1.14 !important;
+        letter-spacing: -.028em !important;
+      }
+    }
+    & :is(dialog h2, [role="dialog"] h2, [data-type="dialog"]) {
+      font-size: var(--v-type-dialog) !important;
+      line-height: var(--v-section-leading) !important;
+      font-weight: 600 !important;
+      letter-spacing: -.014em !important;
+    }
+    & :is(h3, h4, .v-home-row-title, .v-document-row strong, .pc-item-copy strong, .v-subject-card strong, .v-classroom-assignment-title, .settings-row-title, .v-report-heading, [data-type="item"]) {
+      font-size: var(--v-type-item) !important;
+      line-height: var(--v-item-leading) !important;
+      font-weight: 500 !important;
+      letter-spacing: -.004em !important;
+    }
+    & :is([data-type="body"], .identity-intro p, .v-study-choice, .v-product-state-copy > p, [role="alert"]:is(p, .v-notice, .identity-error)) {
+      font-size: var(--v-type-body) !important;
+      line-height: var(--v-body-leading) !important;
+      font-weight: 400 !important;
+    }
+    & :is(.v-reading, .v-reading > p, [data-type="reading"]) {
+      font-size: var(--v-type-reading) !important;
+      line-height: var(--v-reading-leading) !important;
+      font-weight: 400 !important;
+      letter-spacing: normal !important;
+    }
+    & :is(button, .v-button, .v-action-link, .v-home-secondary, .workspace-nav-link, .workspace-nav-link span:last-child, .workspace-bottom-link, .workspace-bottom-more, .workspace-bottom-link > span:last-child, .workspace-bottom-more > span:last-child, .v-classroom-tab, .settings-index a, [role="menuitem"], [role="tab"], [role="option"], [data-type="control"]) {
+      font-size: var(--v-type-control) !important;
+      line-height: var(--v-control-leading) !important;
+      font-weight: 500 !important;
+      letter-spacing: normal !important;
+    }
+    /* A linked row title is content, not a control label, even when it uses
+       the shared action-link affordance. */
+    & .v-saved-learning-title > a[data-type="item"],
+    & :is(a, .v-action-link)[data-type="item"] {
+      font-size: var(--v-type-item) !important;
+      line-height: var(--v-item-leading) !important;
+      font-weight: 500 !important;
+    }
+    /* Student Home — approved ramp: 32 semibold title, 28 hero, 20 section,
+       16/500 list items, 13 meta. One family, weights 400-700. */
+    & .visionary-workspace[data-role="student"] .v-home-header > .v-title {
+      font-size: 2rem !important;        /* 32 */
+      line-height: 1.1875 !important;    /* 38 */
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-home-student-sections .v-home-plan-title {
+      font-size: 1.25rem !important;     /* 20 */
+      line-height: 1.25 !important;      /* 25 */
+      font-weight: 600 !important;
+      letter-spacing: -.014em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-home-student-sections .v-action-link {
+      font-size: .9375rem !important;    /* 15 */
+      line-height: 1.3333334 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] :is(.v-continue-card, .v-start-card) .v-product-action-primary {
+      font-size: .9375rem !important;
+      line-height: 1.4 !important;
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] :is(.v-continue-card, .v-start-card) .v-continue-kicker {
+      font-size: .8125rem !important;
+      line-height: 1.3846154 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] :is(.v-continue-card, .v-start-card) .v-home-setup-context {
+      font-weight: 400 !important;
+    }
+    & .visionary-workspace[data-role="student"][data-area="home"] :is(
+      .v-grouped-row-meta, .v-grouped-row-meta .v-muted,
+      .v-grouped-row-trailing, .v-grouped-row-trailing .v-muted,
+      .v-home-continuity-note, .v-home-continuity-note .v-muted
+    ) time {
+      font-size: inherit !important;
+      line-height: inherit !important;
+    }
+    @media (max-width: 47.99rem) {
+      & .visionary-workspace[data-role="student"] .v-home-header > .v-title {
+        font-size: 1.875rem !important; /* 30 */
+        line-height: 1.2 !important;     /* 36 */
+        letter-spacing: -.022em !important;
+      }
+    }
+    & :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, [data-type="input"]) {
+      font-size: var(--v-type-input) !important;
+      line-height: var(--v-input-leading) !important;
+      font-weight: 400 !important;
+      letter-spacing: var(--v-input-tracking, normal) !important;
+    }
+    & :is(td, table td, [data-type="table"]) {
+      font-size: .875rem !important;
+      line-height: var(--v-control-leading) !important;
+      font-weight: 400 !important;
+      letter-spacing: normal !important;
+    }
+    & :is(.v-document-row small, .v-subject-card .v-muted, .v-home-row-copy .v-muted, .pc-item-copy small, .v-product-notice, [role="tooltip"], [data-type="secondary"]) {
+      font-size: var(--v-type-secondary) !important;
+      line-height: var(--v-secondary-leading) !important;
+      font-weight: 400 !important;
+    }
+    & :is(th, label[for], .auth-field-label, .v-classroom-field, .v-home-eyebrow, .v-section-label, .v-home-priority-label, .workspace-nav-section-label, [data-type="label"]) {
+      font-size: var(--v-type-label) !important;
+      line-height: var(--v-label-leading) !important;
+      font-weight: 500 !important;
+      letter-spacing: normal !important;
+    }
+    & :is(time, .v-audio-name, [data-type="meta"]) {
+      font-size: var(--v-type-meta) !important;
+      line-height: var(--v-meta-leading) !important;
+      font-weight: 400 !important;
+    }
+    & :is(.font-semibold, [class~="font-[600]"]) {font-weight: 500}
+    & :is(:lang(hi), :lang(bn), :lang(pa), :lang(mr), :lang(ta), :lang(te), :lang(gu), :lang(kn)) {
+      line-height: 1.7 !important;
+      letter-spacing: normal !important;
+    }
+    & :is(h1,h2,h3,h4,.v-title,[data-type="page"],[data-type="section"],[data-type="dialog"],[data-type="item"]):is(:lang(hi),:lang(bn),:lang(pa),:lang(mr),:lang(ta),:lang(te),:lang(gu),:lang(kn)) {
+      line-height: 1.5 !important;
+    }
+  }
+}
+.visionary-workspace :is(h1,h2,h3,h4,label,.v-button,.v-action-link,[role="alert"],[role="status"]) {overflow-wrap: anywhere}
+.visionary-workspace .v-reading {max-inline-size: 68ch}
 
-body:has(.visionary-workspace) .workspace-voice-panel h2 {font-size: 1.375rem}
-body:has(.visionary-workspace) :is(.workspace-voice-eyebrow,.workspace-voice-state,.workspace-voice-now,.workspace-voice-footnote) {font-size: .75rem}
-body:has(.visionary-workspace) :is(.workspace-voice-intro,.workspace-voice-choices button) {font-size: .8125rem}
-body:has(.visionary-workspace) .workspace-voice-actions .v-button {font-size: .875rem}
 
-/* Legacy utility consumers, including portal content, also scale with text.
-   The 13px rule needs important because public-bridge.css sets it globally. */
-:is(.visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"], [role="menu"])) {
-  & [class~="text-[11px]"] {font-size: .75rem}
-  & [class~="text-[12px]"] {font-size: .75rem}
-  & [class~="text-[13px]"] {font-size: .8125rem!important}
-  & [class~="text-[14px]"] {font-size: .875rem}
-  & [class~="text-[14.5px]"] {font-size: .90625rem!important}
-  & [class~="text-[15px]"] {font-size: .9375rem}
-  & [class~="text-[16px]"] {font-size: 1rem}
-  & [class~="text-[16.5px]"] {font-size: 1.03125rem!important}
-  & [class~="text-[17px]"] {font-size: 1.0625rem!important}
-  & [class~="text-[17.5px]"] {font-size: 1.09375rem!important}
+/* Student product page hierarchy ? one ramp across every Student route. */
+@layer product-typography {
+  body:has(.visionary-workspace, [data-font-surface="product"]) {
+    /* Shell selection is the one navigation emphasis: 600 on the selected
+       destination only (the role contract above keeps every other control at 500). */
+    & .visionary-workspace .workspace-nav-link[aria-current="page"],
+    & .visionary-workspace .workspace-bottom-nav > :is([aria-current="page"], [data-active="true"]) {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h1, .v-title),
+    & .visionary-workspace[data-role="student"] .workspace-surface .learning-library > h1 {
+      font-size: 2rem !important;
+      line-height: 1.1875 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h2, [data-type="section"]) {
+      font-size: 1.25rem !important;
+      line-height: 1.25 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.014em !important;
+    }
+    /* Student Home Quiet Continuation: the continuation title is a row title
+       (17/22 600), not a section heading; its error state keeps a section title. */
+    & .visionary-workspace[data-role="student"] .workspace-surface :is(.v-continue-card, .v-start-card) h2 {
+      font-size: 1.0625rem !important;
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.008em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-continue-card[data-state="error"] h2 {
+      font-size: var(--v-type-section) !important;
+      line-height: var(--v-section-leading) !important;
+      letter-spacing: -.014em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page h3 {
+      font-size: 1rem !important;
+      line-height: 1.35 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.008em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-button {
+      font-size: .9375rem !important;
+      line-height: 1.4 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-button.primary,
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-product-action-primary {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-action-link {
+      font-size: .9375rem !important;
+      line-height: 1.3333334 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-product-state-copy > :is(h1, h2, h3, h4) {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-product-state-copy > .v-muted {
+      font-size: .9375rem !important;
+      line-height: 1.45 !important;
+    }
+    @media (max-width: 47.99rem) {
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h1, .v-title),
+      & .visionary-workspace[data-role="student"] .workspace-surface .learning-library > h1 {
+        font-size: 1.875rem !important;
+        line-height: 1.2 !important;
+        letter-spacing: -.022em !important;
+      }
+    }
+  }
 }
 
-/* Shared public rhythm uses display-sized gaps. Restore the declared utility
-   rhythm inside the workspace rather than importing marketing proportions. */
-.visionary-workspace #main :is(h1,h2) + p.mt-6 {margin-top: 1.5rem!important}
-.visionary-workspace #main p + h2.mt-4 {margin-top: 1rem!important}
-.visionary-workspace #main p.uppercase {font-size: var(--v-type-label)!important;line-height: 1.5!important}
-
-/* :lang matches inherited language too, so translated titles and portalled
-   content receive readable leading; mixed-language English runs keep theirs. */
-:is(.visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"], [role="menu"])) :is(:lang(hi),:lang(bn),:lang(pa),:lang(mr),:lang(ta),:lang(te),:lang(gu),:lang(kn)) {
-  font-family: var(--font-product);
-  line-height: 1.7;
-  letter-spacing: 0;
+@layer product-typography {
+  body:has(.visionary-workspace, [data-font-surface="product"]) {
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-copy .v-inbox-title {
+      font-size: 1rem !important;
+      line-height: 1.35 !important;
+      font-weight: 500 !important;
+      letter-spacing: -.008em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-row[data-unread] .v-inbox-copy .v-inbox-title {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-toolbar .v-view-switcher .v-product-action[aria-current="page"] {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-actions .v-product-action,
+    & .visionary-workspace[data-role="student"] .workspace-surface .guide-account-history-list .v-product-action,
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-ask-management > .v-product-action {
+      font-size: .9375rem !important;
+      line-height: 1.35 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-ask-header .v-title {
+      display: block;
+    }
+  }
 }
-body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]):is(:lang(hi),:lang(bn),:lang(pa),:lang(mr),:lang(ta),:lang(te),:lang(gu),:lang(kn)) {line-height: 1.7}
-:is(.visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"], [role="menu"])) :is(h1,h2,h3,.v-title,.guide-entry-title):is(:lang(hi),:lang(bn),:lang(pa),:lang(mr),:lang(ta),:lang(te),:lang(gu),:lang(kn)) {line-height: 1.5}
 
-@media(max-width:767px) {
-  .visionary-workspace .v-field,
-  body:has(.visionary-workspace) [role="dialog"] :is(input,select,textarea) {font-size: 1rem}
-  .visionary-workspace .v-lesson .v-learning-step {font-size: .75rem}
-  .visionary-workspace .workspace-bottom-nav > * {font-size: .75rem}
+/* ==========================================================================
+   Student redesign (19 Dec 2026) — one editorial Apple-premium ramp across
+   every Student surface. This block sits last in the product-typography layer
+   so it supersedes the earlier compact role-contract sizes for Student only.
+   Apple HIG /typography: clear size contrast, comfortable weights, generous
+   leading. Nothing here changes Teacher, Parent, Professional or Organization.
+   ========================================================================== */
+@layer product-typography {
+  body:has(.visionary-workspace, [data-font-surface="product"]) {
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h1, .v-title),
+    & .visionary-workspace[data-role="student"] .workspace-surface .learning-library > h1,
+    & .visionary-workspace[data-role="student"] .workspace-surface .personal-curriculum .pc-header h1,
+    & .visionary-workspace[data-role="student"] .workspace-surface .membership-header h1 {
+      font-size: 2.75rem !important;      /* 44 */
+      line-height: 1.09 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.032em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-home-title {
+      font-size: 2rem !important;         /* 32 — reference Home header */
+      line-height: 1.19 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h2, [data-type="section"]),
+    & .visionary-workspace[data-role="student"] .workspace-surface .sp-section-title {
+      font-size: 1.75rem !important;      /* 28 */
+      line-height: 1.2 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-section-title {
+      font-size: 1.25rem !important;      /* 20 — reference Home section heading */
+      line-height: 1.25 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.014em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-continue-title {
+      font-size: 2.5rem !important;       /* 40 — reference feature title */
+      line-height: 1.08 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.032em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-start-title {
+      font-size: 2.25rem !important;      /* 36 */
+      line-height: 1.14 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-kicker {
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h3, h4) {
+      font-size: 1.25rem !important;      /* 20 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page {
+      font-size: 1.0625rem;               /* 17 */
+      line-height: 1.5;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(p, li, dd, dt) {
+      line-height: 1.5;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.v-muted, [data-type="secondary"], .v-product-state-copy > .v-muted) {
+      font-size: .9375rem !important;     /* 15 */
+      line-height: 1.47 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, [data-type="input"]) {
+      font-size: 1rem !important;         /* 16 */
+      line-height: 1.45 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(button, .v-button, .v-action-link, [role="button"], [role="tab"], [role="menuitem"]) {
+      font-size: .9375rem !important;     /* 15 */
+      line-height: 1.35 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.v-product-action-primary, .v-button.primary, .sp-cta) {
+      font-size: 1rem !important;         /* 16 */
+      font-weight: 600 !important;
+      letter-spacing: -.006em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(time, [data-type="meta"], .sp-meta) {
+      font-size: .8125rem !important;     /* 13 */
+      line-height: 1.42 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.v-section-label, .pc-eyebrow, .v-home-eyebrow, .sp-eyebrow, .sp-kicker) {
+      font-size: .875rem !important;      /* 14 */
+      line-height: 1.4 !important;
+      font-weight: 600 !important;
+      letter-spacing: 0 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(th, label[for], label.settings-field-label, .settings-field-label) {
+      font-size: .9375rem !important;     /* 15 */
+      line-height: 1.4 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(td, table td) {
+      font-size: .9375rem !important;     /* 15 */
+      line-height: 1.45 !important;
+    }
+    /* Quiet Continuation and new Home tokens */
+    & .visionary-workspace[data-role="student"] .sp-continue-title {
+      font-size: 2.5rem !important;       /* 40 — Apple feature-stage title */
+      line-height: 1.08 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.032em !important;
+    }
+    & .visionary-workspace[data-role="student"] .sp-start-title {
+      font-size: 2.25rem !important;      /* 36 */
+      line-height: 1.14 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .sp-subject-name {
+      font-size: 1.0625rem !important;    /* 17 — pastel shelf label */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.008em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-page .sp-row-title {
+      font-size: 1.0625rem !important;    /* 17 */
+      line-height: 1.35 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.008em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-page .v-product-state-copy > :is(h2, h3) {
+      font-size: 1.5rem !important;       /* 24 */
+      line-height: 1.23 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.02em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-page .v-product-state-copy > p {
+      font-size: 1.0625rem !important;    /* 17 */
+      line-height: 1.5 !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-page .v-product-state-copy > .v-muted {
+      font-size: 1.0625rem !important;
+      line-height: 1.5 !important;
+    }
+    /* Shell: readable navigation scale */
+    & .visionary-workspace[data-role="student"] .workspace-nav-link,
+    & .visionary-workspace[data-role="student"] .workspace-nav-link span:last-child {
+      font-size: .9375rem !important;     /* 15 */
+      line-height: 1.3 !important;
+      font-weight: 500 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-nav-link[aria-current="page"] {
+      font-weight: 600 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-nav-section-label {
+      font-size: .75rem !important;       /* 12 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: .04em !important;
+      text-transform: uppercase !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-bottom-link,
+    & .visionary-workspace[data-role="student"] .workspace-bottom-more,
+    & .visionary-workspace[data-role="student"] .workspace-bottom-link > span:last-child,
+    & .visionary-workspace[data-role="student"] .workspace-bottom-more > span:last-child {
+      font-size: .6875rem !important;     /* 11 */
+      line-height: 1.2 !important;
+      font-weight: 500 !important;
+      letter-spacing: 0 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-bottom-link[aria-current="page"],
+    & .visionary-workspace[data-role="student"] .workspace-bottom-link[aria-current="page"] > span:last-child,
+    & .visionary-workspace[data-role="student"] .workspace-bottom-more[aria-current="true"],
+    & .visionary-workspace[data-role="student"] .workspace-bottom-more[data-active="true"] {
+      font-weight: 600 !important;
+    }
+    /* Ask — chat header, landing hero, composers, thread and history */
+    & .visionary-workspace[data-role="student"] .v-page .v-ask-header .v-title { display: block; }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .v-ask-header .v-title {
+      font-size: 1.25rem !important;       /* 20 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .v-page .guide-account-thread :is(p, li) { line-height: 1.6; }
+    & .visionary-workspace[data-role="student"] .v-page .guide-draft-field {
+      font-size: 1.25rem !important;
+      line-height: 1.45 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-landing textarea.guide-landing-input[aria-label] {
+      font-size: 1.0625rem !important;     /* 17 */
+      line-height: 1.45 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .guide-draft-panel textarea.v-ask-writing[aria-describedby] {
+      font-size: 1.1875rem !important;     /* 19 */
+      line-height: 1.5 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .guide-account-thread .guide-reply-text {
+      font-size: 1.0625rem !important;     /* 17 */
+      line-height: 1.68 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-ask-history-title {
+      font-size: 1.25rem !important;       /* 20 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-context-card[data-empty] .v-ask-topic {
+      font-size: 2.25rem !important;       /* 36 */
+      line-height: 1.14 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .v-ask-layout[data-view="start"] .guide-context-card .v-ask-topic {
+      font-size: 2.25rem !important;       /* 36 */
+      line-height: 1.14 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .guide-context-card[data-empty] .v-ask-detail {
+      font-size: 1.0625rem !important;     /* 17 */
+      line-height: 1.5 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-context-card[data-linked] .v-ask-topic {
+      font-size: 1.25rem !important;       /* 20 */
+      line-height: 1.3 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-account-thread > .guide-thread-title {
+      font-size: 1.125rem !important;      /* 18 */
+      line-height: 1.35 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.01em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-compose-greeting {
+      font-size: 2rem !important;          /* 32 */
+      line-height: 1.16 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .v-ask-layout[data-view="compose"] .guide-ask-hero .v-ask-topic {
+      font-size: 2rem !important;          /* 32 */
+      line-height: 1.16 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-account-thread :is(p, li) { line-height: 1.6; }
+
+    /* Build — creation title, section headings, editor inputs */
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-collection-title {
+      font-size: 1.75rem !important;       /* 28 — same section role as Home and Classes */
+      line-height: 1.2 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-create-title {
+      font-size: 2rem !important;          /* 32 */
+      line-height: 1.15 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.024em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-document-editor > .v-project-toolbar h2 {
+      font-size: 1.375rem !important;      /* 22 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-form label input.v-field[required] {
+      font-size: 1.1875rem !important;     /* 19 */
+      line-height: 1.35 !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-details h2 {
+      font-size: 1.375rem !important;      /* 22 */
+      line-height: 1.3 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-preview h3 {
+      font-size: 1.375rem !important;      /* 22 */
+      line-height: 1.3 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-editor-header h1.v-title textarea.v-project-name[aria-label] {
+      font-size: 2.5rem !important;        /* 40 */
+      line-height: 1.12 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.028em !important;
+    }
+    /* Build studio v3 — agent rail, code workbench, runs and releases */
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.build-copilot-panel .build-copilot-heading h2, .project-source-panel .project-source-title h2, .v-project-run .v-project-run-title h2, .v-project-deployments h2) {
+      font-size: 1.375rem !important;      /* 22 */
+      line-height: 1.3 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.016em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.v-build-plan h3, .v-build-changes h3, .v-project-run-view-bar h3, .v-project-run-log-bar h3) {
+      font-size: .9375rem !important;      /* 15 */
+      line-height: 1.35 !important;
+      font-weight: 600 !important;
+      letter-spacing: -.006em !important;
+    }
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-stage-link {
+      font-size: .875rem !important;       /* 14 */
+      line-height: 1.3 !important;
+      font-weight: 500 !important;
+    }
+    @media (max-width: 47.99rem) {
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(.build-copilot-panel .build-copilot-heading h2, .project-source-panel .project-source-title h2, .v-project-run .v-project-run-title h2, .v-project-deployments h2) {
+        font-size: 1.25rem !important;     /* 20 */
+        line-height: 1.3 !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h1, .v-title),
+      & .visionary-workspace[data-role="student"] .workspace-surface .learning-library > h1,
+      & .visionary-workspace[data-role="student"] .workspace-surface .personal-curriculum .pc-header h1,
+      & .visionary-workspace[data-role="student"] .workspace-surface .membership-header h1 {
+        font-size: 2.125rem !important;   /* 34 */
+        line-height: 1.12 !important;
+        letter-spacing: -.026em !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-home-title {
+        font-size: 1.75rem !important;    /* 28 */
+        line-height: 1.2 !important;
+        letter-spacing: -.022em !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h2, [data-type="section"]),
+      & .visionary-workspace[data-role="student"] .workspace-surface .sp-section-title {
+        font-size: 1.5rem !important;     /* 24 */
+        line-height: 1.25 !important;
+        letter-spacing: -.018em !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-section-title {
+        font-size: 1.25rem !important;    /* 20 — reference Home section heading */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-continue-title {
+        font-size: 1.875rem !important;   /* 30 */
+        line-height: 1.12 !important;
+        letter-spacing: -.028em !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.sp-home .sp-start-title {
+        font-size: 1.75rem !important;    /* 28 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h3, h4) {
+        font-size: 1.125rem !important;   /* 18 */
+      }
+      & .visionary-workspace[data-role="student"] .sp-continue-title {
+        font-size: 1.875rem !important;   /* 30 */
+        line-height: 1.12 !important;
+        letter-spacing: -.028em !important;
+      }
+      & .visionary-workspace[data-role="student"] .sp-start-title {
+        font-size: 1.75rem !important;    /* 28 */
+      }
+      & .visionary-workspace[data-role="student"] .sp-subject-name {
+        font-size: 1rem !important;       /* 16 — pastel shelf label on phones */
+      }
+      & .visionary-workspace[data-role="student"] .v-page .v-product-state-copy > :is(h2, h3) {
+        font-size: 1.375rem !important;   /* 22 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-landing textarea.guide-landing-input[aria-label] {
+        font-size: 1rem !important;       /* 16 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .guide-draft-panel textarea.v-ask-writing[aria-describedby] {
+        font-size: 1.0625rem !important;  /* 17 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-context-card[data-empty] .v-ask-topic,
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .v-ask-layout[data-view="start"] .guide-context-card .v-ask-topic {
+        font-size: 1.75rem !important;    /* 28 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-context-card[data-linked] .v-ask-topic {
+        font-size: 1.125rem !important;   /* 18 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .guide-compose-greeting,
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page.v-ask .v-ask-layout[data-view="compose"] .guide-ask-hero .v-ask-topic {
+        font-size: 1.625rem !important;   /* 26 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-collection-title {
+        font-size: 1.5rem !important;     /* 24 — same section role as Home and Classes on phones */
+        line-height: 1.25 !important;
+        letter-spacing: -.018em !important;
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-create-title {
+        font-size: 1.75rem !important;    /* 28 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-details h2 {
+        font-size: 1.25rem !important;    /* 20 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-document-editor > .v-project-toolbar h2 {
+        font-size: 1.25rem !important;    /* 20 */
+      }
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page .v-project-editor-header h1.v-title textarea.v-project-name[aria-label] {
+        font-size: 2rem !important;       /* 32 */
+      }
+    }
+  }
 }

@@ -147,7 +147,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     const tutor = tutorModel.worker();
     const version = await tutor.probe();
     await first.reload();
-    await voice(first).getByText('Live voice runtime connecting later').waitFor();
+    await voice(first).getByText('Voice is unavailable right now.').waitFor();
     assert.equal(await voice(first).getByRole('button', { name: 'Enable voice' }).count(), 0);
     await first.getByText('Waiting for the tutor…').waitFor();
     assert.equal(await tutor.runOne(version), true);

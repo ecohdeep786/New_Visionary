@@ -1,0 +1,68 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 33f5412b2..c03b921ec 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1931,6 +1931,10 @@ model Classroom {
+   joinCode     String @unique @map("join_code")
+   codeRevision Int @default(0) @map("code_revision")
+   codeEnabled  Boolean @default(true) @map("code_enabled")
++  managementRevision Int @default(0) @map("management_revision")
++  submissionAlerts Boolean @default(true) @map("submission_alerts")
++  archived     Boolean @default(false)
++  sortRank     BigInt @default(0) @map("sort_rank")
+   coverDesign  String @default("auto") @map("cover_design")
+   coverTint    String @default("auto") @map("cover_tint")
+   coverRevision Int @default(0) @map("cover_revision")
+@@ -1947,6 +1951,7 @@ model Classroom {
+   gradebookPreferences ClassroomGradebookPreference[]
+ 
+   @@index([workspaceId, teacherUid, id], map: "classrooms_teacher_scope_idx")
++  @@index([workspaceId, teacherUid, archived, sortRank, id], map: "classrooms_directory_idx")
+   @@map("classrooms")
+ }
+ 
+@@ -1981,6 +1986,7 @@ model ClassroomEnrollment {
+   learner            Person @relation(fields: [learnerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+   learnerWorkspace   Workspace @relation(fields: [learnerWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+   submissions        ClassroomSubmission[]
++  workMarks          ClassroomWorkMark[]
+ 
+   @@id([classroomId, learnerUid])
+   @@unique([classroomId, learnerUid, learnerWorkspaceId])
+@@ -1989,11 +1995,27 @@ model ClassroomEnrollment {
+   @@map("classroom_enrollments")
+ }
+ 
++model ClassroomWorkMark {
++  assignmentId String @map("assignment_id") @db.Uuid
++  enrollmentId String @map("enrollment_id") @db.Uuid
++  status       String?
++  revision     Int
++  assignment   ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  enrollment   ClassroomEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([assignmentId, enrollmentId])
++  @@index([enrollmentId], map: "classroom_work_marks_member_idx")
++  @@map("classroom_work_marks")
++}
++
+ model ClassroomAssignment {
++  workMarks      ClassroomWorkMark[]
+   id             String @id @db.Uuid
+   classroomId    String @map("classroom_id") @db.Uuid
+   title          String
+   instructions   String
++  materials      Json @default("[]")
++  plan           Json @default("{\"recipients\":[],\"topic\":\"\",\"dueTime\":null,\"releaseAt\":null}")
+   practiceQuestions Json @default("[]") @map("practice_questions")
+   checks         Json @default("[]")
+   curriculumLink Json? @map("curriculum_link")
+@@ -2018,6 +2040,8 @@ model ClassroomAssignmentVersion {
+   draftRevision Int @map("draft_revision")
+   title         String
+   instructions  String
++  materials      Json @default("[]")
++  details       Json @default("{\"topic\":\"\",\"dueTime\":null}")
+   practiceQuestions Json @default("[]") @map("practice_questions")
+   checks        Json @default("[]")
+   curriculumLink Json? @map("curriculum_link")

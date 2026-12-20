@@ -248,7 +248,7 @@ async function verifyPrivatePreparation(outsider) {
   const home = await serverMarkup(other, '/dashboard/home');
   assert.ok(home.includes(title) && home.includes(lessonUrl));
   await other.goto(base + '/dashboard/home', { waitUntil: 'networkidle' });
-  await other.getByRole('link', { name: 'Continue preparation', exact: true }).click();
+  await other.getByRole('link', { name: 'Edit lesson', exact: true }).click();
   await other.waitForURL(base + lessonUrl);
   const markup = await serverMarkup(other, lessonUrl);
   assert.ok(markup.includes(instructions) && markup.includes(title) && markup.includes(pinned.topic.title));
@@ -392,7 +392,7 @@ async function verifyTeacherGrowth(outsider, recipient) {
   await page.goto(base + growth + '?new=1', { waitUntil: 'networkidle' });
   await page.getByLabel('Teaching goal', { exact: true }).fill(savedTitle);
   await page.getByLabel('Teaching area', { exact: true }).fill('Mathematics');
-  await page.getByLabel('Skill track', { exact: true }).fill('Visual explanation');
+  await page.getByLabel('Skill to improve', { exact: true }).fill('Visual explanation');
   const response = await post(page, goalsPath, () => button(page, 'Create goal').click());
   assert.equal(response.status(), 200, (await response.json()).message);
   const { id, goalKind } = await response.json();
@@ -1679,7 +1679,7 @@ try {
   assert.ok(html.includes(className) && html.includes('Submissions awaiting review 1') && !html.includes(answer));
   await secondTeacher.goto(base + insightsPage, { waitUntil: 'domcontentloaded' });
   await secondTeacher.getByRole('link', { name: 'Review submissions 1', exact: true }).click();
-  await secondTeacher.getByRole('heading', { name: 'Review queue', exact: true }).waitFor();
+  await secondTeacher.getByRole('heading', { name: 'Submissions', exact: true }).waitFor();
   const queuedWork = secondTeacher.getByRole('link', { name: /Explain equivalent fractions.*Mathematics learner/ });
   await queuedWork.waitFor();
   assert.equal(new URL(await queuedWork.getAttribute('href'), base).searchParams.get('submission'), submissionId);

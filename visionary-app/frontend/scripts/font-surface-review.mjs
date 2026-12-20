@@ -16,6 +16,8 @@ const page=await context.newPage(),errors=[],samples=[];
 page.setDefaultTimeout(60000);page.setDefaultNavigationTimeout(90000);
 page.on('pageerror',error=>errors.push(String(error)));
 const family=value=>value.split(',')[0].replaceAll('"','').replaceAll("'",'').trim();
+const productFont='Google Sans Flex, Google Sans, sans-serif';
+const stack=value=>value.replace(/["']/g,'').replace(/,\s*/g,', ');
 const font=locator=>locator.evaluate(element=>getComputedStyle(element).fontFamily);
 async function spa(path){await page.evaluate(path=>{history.pushState({...history.state,idx:(history.state?.idx||0)+1},'',path);window.dispatchEvent(new PopStateEvent('popstate'));},path);}
 try {
@@ -30,14 +32,16 @@ try {
   await page.setViewportSize({width,height:900});
   await spa('/dashboard/subscription');await page.getByRole('heading',{name:'Plans & payments',exact:true}).waitFor();
   for(const selector of ['body','.workspace-shell','#main h1','#main button']) {
-   const value=await font(page.locator(selector).first());assert.equal(family(value),'Google Sans',selector);samples.push({surface:'product',width,selector,font:value});
+   const value=await font(page.locator(selector).first());assert.equal(stack(value),productFont,selector);samples.push({surface:'product',width,selector,font:value});
   }
+  const localFaces=await page.evaluate(async()=>{await document.fonts.ready;return (await document.fonts.load('600 20px "Google Sans Flex"','Settings')).map(face=>face.status);});
+  assert.ok(localFaces.includes('loaded'),'the real 600 face loads');
   await page.getByRole('button',{name:'Open account menu',exact:true}).click();await page.getByRole('menu').waitFor();
-  assert.equal(family(await font(page.getByRole('menu'))),'Google Sans');await page.keyboard.press('Escape');
+  assert.equal(stack(await font(page.getByRole('menu'))),productFont);await page.keyboard.press('Escape');
   const tooltip=await page.evaluate(()=>{const node=document.createElement('div');node.role='tooltip';node.textContent='Isolated font probe';document.body.append(node);const result=getComputedStyle(node).fontFamily;node.remove();return result;});
-  assert.equal(family(tooltip),'Google Sans','body portals inherit the product font');
+  assert.equal(stack(tooltip),productFont,'body portals inherit the product font');
   await page.evaluate(()=>document.documentElement.style.setProperty('--font-public','Georgia, serif'));
-  assert.equal(family(await font(page.locator('#main h1').first())),'Google Sans','public token cannot change product');
+  assert.equal(stack(await font(page.locator('#main h1').first())),productFont,'public token cannot change product');
   await page.evaluate(()=>document.documentElement.style.setProperty('--font-product','Courier New, monospace'));
   assert.equal(family(await font(page.locator('#main h1').first())),'Courier New');
   await page.getByRole('button',{name:'Open account menu',exact:true}).click();await page.getByRole('menu').waitFor();
@@ -50,10 +54,10 @@ try {
  }
  // A new internal loading/error surface can opt in without requiring a full shell.
  const recovery=await page.evaluate(()=>{const node=document.createElement('main');node.dataset.fontSurface='product';node.textContent='Isolated recovery probe';document.body.append(node);const value={main:getComputedStyle(node).fontFamily,body:getComputedStyle(document.body).fontFamily};node.remove();return value;});
- assert.equal(family(recovery.main),'Google Sans');assert.equal(family(recovery.body),'Google Sans');assert.equal(family(await font(page.locator('body'))),'Google Sans Flex');
- for(const [path,expected] of [['/dashboard/missing-font-check','Google Sans'],['/missing-public-font-check','Google Sans Flex']]) {
+ assert.equal(stack(recovery.main),productFont);assert.equal(stack(recovery.body),productFont);assert.equal(family(await font(page.locator('body'))),'Google Sans Flex');
+ for(const [path,expected] of [['/dashboard/missing-font-check',productFont],['/missing-public-font-check','Google Sans Flex, sans-serif']]) {
   await spa(path);await page.getByRole('heading',{name:'404',exact:true}).waitFor();
-  assert.equal(family(await font(page.locator('body'))),expected,'404 must follow its route surface');
+  assert.equal(stack(await font(page.locator('body'))),expected,'404 must follow its route surface');
  }
  /* FAP-67: the onboarding gate reads the firebase profile, so the surface is
   * checked with the verified-but-un-onboarded QA account in a fresh context. */
@@ -61,15 +65,15 @@ try {
  onboardPage.setDefaultTimeout(60000);onboardPage.setDefaultNavigationTimeout(90000);
  await loginViaUi(onboardPage, base, { email: QA_ONBOARDING_EMAIL });
  await onboardPage.goto(`${base}/onboarding`,{waitUntil:'networkidle'});await onboardPage.locator('[data-font-surface="product"] h1').first().waitFor();
- assert.equal(family(await font(onboardPage.locator('h1').first())),'Google Sans','onboarding is product UI');
+ assert.equal(stack(await font(onboardPage.locator('h1').first())),productFont,'onboarding is product UI');
  await onboard.close();
  const guest=await browser.newContext({viewport:{width:390,height:900}}),signIn=await guest.newPage();
  for(const path of ['/login','/register']) {
   await signIn.goto(`${base}${path}`,{waitUntil:'networkidle'});await signIn.getByRole('heading',{level:1}).first().waitFor();
-  assert.equal(family(await font(signIn.locator('body'))),'Google Sans',path);
+  assert.equal(stack(await font(signIn.locator('body'))),productFont,path);
  }
  await guest.close();
  const loadedFonts=await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].filter(face=>face.family.includes('Google')).map(face=>({family:face.family,weight:face.weight,status:face.status}));});
  assert.deepEqual(errors,[]);await fs.writeFile(`${output}/results.json`,JSON.stringify({samples,recovery,loadedFonts,errors},null,2));
- console.log('PASS Google Sans product/body/controls/menus/tooltips, Google Sans Flex public, independent tokens, SPA restoration and internal fallback markers at 390/1440.');
+ console.log('PASS Google Sans Flex with Google Sans fallback for product/body/controls/menus/tooltips, Google Sans Flex public, independent tokens, SPA restoration and internal fallback markers at 390/1440.');
 }catch(error){console.error(error);throw error;}finally{await browser.close();}

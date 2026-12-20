@@ -1,5 +1,14 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
+/* A profile photo stays an inline, self-contained image so it follows the
+   account everywhere without a public bucket or signed URL. The client crops
+   and compresses to a small square; this ceiling is the server's authority. */
+export const accountPhotoLimit = 16000;
+export const accountPhotoPattern = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export function accountPhoto(value: unknown) {
+  return typeof value === 'string' && value.length <= accountPhotoLimit && accountPhotoPattern.test(value) ? value : '';
+}
+
 // Preferences are user statements, never proof of organization membership or guardian consent.
 const fields = new Set(`full_name identity age_band education_stage institution_type institution_name degree_program department semester preferred_language learning_language career_goal learning_goals notifications target_exam attempt_year prep_stage daily_hours coaching_enrolled teacher_category board state medium teacher_classes teacher_institution teacher_course_level teacher_exam teacher_subjects experience teacher_role teaching_goals parent_relation child_stage grade_level child_context parent_track_goals org_type org_name org_board org_medium org_classes org_programs org_focus subjects subject_confidence study_days study_time study_duration curriculum_notes`.split(' '));
 export const onboardingRoles = ['student', 'professional', 'teacher', 'parent', 'organization'];
@@ -105,6 +114,8 @@ export function onboardingProfile(input: unknown, verifiedAge: 'adult' | 'minor'
 export function publicProfile(uid: string, data: Record<string, any>) {
   const preferences = data.preferences || {};
   return { full_name: data.full_name || '', ...data.profile, id: uid,
+    // A bounded, self-hosted avatar. Never trust stored values from older builds.
+    photo_url: accountPhoto(data.photo_url),
     email: data.identity?.emailVerified === true ? data.email || '' : '',
     phone_number: typeof data.identity?.phoneNumber === 'string' ? data.identity.phoneNumber : '',
     preferences, onboarding_complete: data.onboarding?.status === 'complete',

@@ -11,7 +11,7 @@ function versionScope(actor: Actor, submission: Prisma.Sql, revision: Prisma.Sql
   return Prisma.sql`FROM submissions s
     JOIN classrooms c ON c.id=s.classroom_id
     JOIN classroom_enrollments e ON e.classroom_id=s.classroom_id AND e.learner_uid=s.learner_uid
-      AND e.learner_workspace_id=s.learner_workspace_id AND e.revoked_at IS NULL
+      AND e.learner_workspace_id=s.learner_workspace_id AND e.status='active' AND e.revoked_at IS NULL
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no::text=${revision}
       AND v.version_no<=s.assignment_version
     WHERE s.id=${submission}

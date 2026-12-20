@@ -68,7 +68,7 @@ export function guideSelection(search) {
   return { id, archived: search.get('archived') === '1', after: historyCursor(after) ? after : null,
     q: '', search: search.get('search') === '1', filter: guideHistoryFilters.includes(filter) ? filter : 'all',
     learning: search.get('learning'), before,
-    resume: !['conversation','archived','after','search','filter','learning','before','history'].some(key => search.has(key)) };
+    resume: !['conversation','archived','after','search','filter','learning','curriculum','before','history'].some(key => search.has(key)) };
 }
 
 export function resolvedGuideSelection(scope, list) {

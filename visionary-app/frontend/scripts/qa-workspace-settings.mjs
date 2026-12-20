@@ -95,9 +95,9 @@ try {
   await browserPatch(first, prefs, () => page.getByRole('checkbox', { name: 'Reduce motion', exact: true }).click());
   await page.locator('.workspace-shell[data-motion=reduced]').waitFor();
   assert.equal(await page.locator('.workspace-search-trigger').evaluate(node => getComputedStyle(node).transitionDuration), '0s');
-  await browserPatch(first, prefs, () => page.getByRole('checkbox', { name: 'Larger text', exact: true }).click());
-  await page.locator('.workspace-shell[data-text-size=large]').waitFor();
-  assert.equal(await page.locator('html').evaluate(node => getComputedStyle(node).fontSize), '18px');
+  // The in-product 200% "Larger text" mode was removed as a standalone change.
+  assert.equal(await page.getByText('Larger text', { exact: true }).count(), 0);
+  assert.equal(await page.locator('.workspace-shell[data-text-size]').count(), 0);
   await browserPatch(first, prefs, () => page.getByRole('link', { name: 'Accessibility & Motion', exact: true }).click());
 
   const second = await device(learner, true);
@@ -105,7 +105,7 @@ try {
   assert.match(restored, /data-appearance="dark"/);
   assert.match(restored, /data-accent="green"/);
   assert.match(restored, /data-motion="reduced"/);
-  assert.match(restored, /data-text-size="large"/);
+  assert.doesNotMatch(restored, /data-text-size=/);
   assert.equal(await second.page.getByRole('link', { name: 'Accessibility & Motion', exact: true }).getAttribute('aria-current'), 'location');
   await second.page.waitForFunction(() => document.querySelector('main').scrollTop > 0);
   await second.page.emulateMedia({ colorScheme: 'dark' });
@@ -113,7 +113,7 @@ try {
   assert.match(await serverPage(second, settingsPath), /data-appearance="light"/);
   assert.equal(await second.page.locator('.workspace-shell').evaluate(node => getComputedStyle(node).colorScheme), 'light');
   await browserPatch(first, prefs, () => page.getByLabel('Theme', { exact: true }).selectOption('dark'));
-  mark('A second session restored the saved theme, accent, motion, text size and Settings section from SSR.');
+  mark('A second session restored the saved theme, accent, motion and Settings section from SSR.');
 
   const id = 'wsp_' + randomUUID();
   const name = 'Settings rehearsal ' + id.slice(-6);

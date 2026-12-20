@@ -25,6 +25,23 @@ test("only a Visionary sign-in continuation restores the account destination", (
   assert.equal(emailActionDestination(), "/dashboard/learn");
 });
 
+test("direct role hosts preserve new account intent and respect the saved account", () => {
+  for (const role of ["teacher", "student"]) {
+    const host = "http://" + role + ".localhost:5198";
+    visit(host + "/login");
+    assert.equal(setupRole(), role);
+    assert.equal(authDestination({ id: "new" }), "/onboarding?setupRole=" + role);
+    assert.equal(authDestination({ id: "saved", onboarding_complete: true }), "/dashboard/home");
+    assert.equal(emailContinueUrl(), host + "/login?setupRole=" + role);
+    visit(host + "/register?setupRole=parent");
+    assert.equal(setupRole(), "parent");
+    visit(host + "/login?setupRole=student&setupRole=teacher");
+    assert.equal(setupRole(), undefined);
+  }
+  visit("https://student.localhost.example.org/login");
+  assert.equal(setupRole(), undefined);
+});
+
 test("persona intent survives email verification and stays a setup suggestion", () => {
   for (const role of ["student", "teacher", "parent", "professional", "organization"]) {
     const signup = personaAuthLink("/register", "/" + role);

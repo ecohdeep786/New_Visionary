@@ -1,11 +1,7 @@
 /* D-074: the Ask page's restraint, applied to the shared internal page grammar.
-   Task content, source/status notices and permission controls are never clamped. */
-.visionary-workspace .workspace-surface > .v-page,
-.visionary-workspace .workspace-surface > form.v-page {
-  max-width: 1160px;
-  padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 48px) 64px;
-  gap: 28px;
-}
+   Task content, source/status notices and permission controls are never clamped.
+   WP-12 P0-1: the page geometry itself now lives only in
+   workspace-design.css (.v-page); this sheet owns later, page-specific layers. */
 .visionary-workspace .v-page > header:not(.v-lesson-header):not(.v-home-header) {
   border-bottom: 0;
   padding-bottom: 4px;
@@ -38,12 +34,7 @@
   background: transparent;
   color: var(--v-muted);
 }
-/* Reserve a real footer for Guide, so the launcher cannot cover navigation. */
-@media (min-width: 768px) {
-  .visionary-workspace #dashboard-navigation {padding-bottom: 88px}
-  .visionary-workspace #dashboard-navigation .workspace-navigation {padding-bottom: 12px}
-}
-.visionary-workspace .v-card {padding: 24px; box-shadow: none}
+/* WP-12 P0-1: .v-card grammar lives only in workspace-design.css. */
 .visionary-workspace .v-list-row {gap: 20px; padding-block: 18px}
 .visionary-workspace .v-list-row:first-child {padding-top: 0}
 .visionary-workspace .v-list-row:last-child {padding-bottom: 0; border-bottom: 0}
@@ -78,27 +69,33 @@
 .visionary-workspace .v-details-body {padding: 4px 0 20px; min-width: 0}
 .visionary-workspace .v-details-body > .v-muted + .v-muted {margin-top: 12px}
 .visionary-workspace summary:focus-visible {outline: 2px solid var(--v-action); outline-offset: 4px; border-radius: 6px}
-.visionary-workspace .v-home-header-tools {display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none}
-.visionary-workspace .v-home-header-tools > button {min-height: 44px; padding: 8px 0; font-size: .8125rem}
-.visionary-workspace .v-home-priority {padding: 32px 36px; grid-template-columns: minmax(0, 1fr) 112px; border: 0; border-radius: 24px; background: var(--v-soft)}
-.visionary-workspace .v-home-priority-art {width: 112px; height: 112px}
-.visionary-workspace .v-home-priority-copy {gap: 12px}
-.visionary-workspace .v-home-modules {gap: 24px}
-.visionary-workspace .v-home-guide {display: flex; align-items: center; gap: 16px; padding: 20px 0; border-top: 1px solid var(--v-border)}
-.visionary-workspace .v-home-guide > div {flex: 1; min-width: 0}
-.visionary-workspace .v-home-guide h2 {font-size: 1rem; font-weight: 600; margin: 0}
-.visionary-workspace .v-home-guide .v-muted {margin-top: 4px}
-.visionary-workspace .v-home-guide > .guide-mark {flex: none}
+.visionary-workspace .v-home-header-tools {min-inline-size: 0; max-inline-size: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none}
+.visionary-workspace .v-home-header-tools > button {max-inline-size: 100%; margin-block: 0; white-space: normal; overflow-wrap: anywhere; min-height: 48px; padding: 8px 0; font-size: .8125rem}
+/* WP-12 P0-1: hero + module geometry live only in workspace-design.css. */
+.visionary-workspace .v-home-guide {grid-template-columns: auto minmax(0,1fr) auto}
+.visionary-workspace .v-home-guide > .guide-mark {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: var(--v-radius-control);
+  background: var(--workspace-tint);
+  color: var(--v-action);
+}
+.visionary-workspace .v-home-guide > div {flex: 1;min-width: 0;display: flex;flex-direction: column;gap: 2px}
+.visionary-workspace .v-home-guide h2 {font-size: 1.0625rem;font-weight: 600;line-height: 1.4;margin: 0}
+.visionary-workspace .v-home-guide .v-muted {font-size: .8125rem}
 .visionary-workspace .v-role-overview .v-details-body {padding-top: 12px}
-.visionary-workspace .v-empty-state {min-height: 220px; padding: 32px 20px; gap: 12px}
-.visionary-workspace .v-empty-illustration-square {width: 72px; height: 72px}
+/* WP-12 P0-1: empty-state geometry and art live only in workspace-design.css. */
 .visionary-workspace .v-project-document {height: 80px; background: var(--v-canvas)}
 .visionary-workspace .v-project-grid {grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr))}
 .visionary-workspace .v-project-card {padding: 20px; border-radius: 18px}
 .visionary-workspace .v-catalogue-controls {gap: 16px}
 .visionary-workspace .v-catalogue-controls .v-outline-selector form {max-width: none; margin-top: 12px; background: var(--v-canvas); border-color: transparent; padding: 24px}
 .visionary-workspace .v-catalogue-controls .v-outline-selector form > label {max-width: none}
-.visionary-workspace .v-subject-card {border-radius: 18px; padding: 18px; min-height: 96px}
+.visionary-workspace .v-subject-card {
+  transition: border-color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple);
+}
 .visionary-workspace .v-book-card {border-radius: 18px}
 .visionary-workspace .v-outline-summary {background: var(--v-canvas); border-radius: 20px; padding: 24px}
 .visionary-workspace .v-outline-art {width: 88px; height: 88px}
@@ -124,12 +121,10 @@
   .visionary-workspace .v-home-module:has(.v-home-plan-row) {grid-column: 1 / -1}
 }
 @media (max-width: 767px) {
-  .visionary-workspace :is(.workspace-bottom-link,.workspace-bottom-more) {padding-inline: 0}
-  .visionary-workspace :is(.workspace-bottom-link,.workspace-bottom-more) > span:last-child {overflow-wrap: normal; word-break: normal}
   .visionary-workspace .workspace-surface > .v-page,
   .visionary-workspace .workspace-surface > form.v-page {padding: 24px 20px 40px; gap: 24px}
   .visionary-workspace .v-workspace-intro {flex-wrap: wrap; gap: 14px; align-items: flex-start}
-  .visionary-workspace .v-page-symbol {width: 44px; height: 44px; border-radius: 14px}
+  .visionary-workspace .v-page-symbol {width: 44px; height: 44px; border-radius: 12px}
   .visionary-workspace .v-workspace-intro-actions {width: 100%; margin-top: 2px}
   .visionary-workspace .v-workspace-intro .v-title {font-size: 1.625rem}
   .visionary-workspace .v-card {padding: 20px}
@@ -137,14 +132,10 @@
   .visionary-workspace .v-home-header-tools {flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px}
   .visionary-workspace .v-home-priority {grid-template-columns: minmax(0, 1fr); padding: 24px}
   .visionary-workspace .v-home-priority-art {display: none}
-  .visionary-workspace .v-home-guide {flex-wrap: wrap}
-  .visionary-workspace .v-home-guide > div {flex-basis: calc(100% - 60px)}
-  .visionary-workspace .v-home-guide > .v-button {margin-inline-start: 48px}
+  .visionary-workspace .v-home-guide {grid-template-columns: auto minmax(0,1fr)}
+  .visionary-workspace .v-home-guide > .v-button {grid-column: 1 / -1; width: 100%}
   .visionary-workspace .v-support-topics {grid-template-columns: minmax(0, 1fr)}
   .visionary-workspace .v-catalogue-controls .v-outline-selector form {padding: 20px}
-}
-@media (max-width: 359px) {
-  .visionary-workspace :is(.workspace-bottom-link,.workspace-bottom-more) {font-size: .6875rem}
 }
 /* Connected Settings — Apple HIG Settings, Layout, Typography and Accessibility.
    One stable reading surface; open groups, clear hierarchy, adaptable controls. */
@@ -206,7 +197,7 @@
   margin: 0;
   color: var(--v-text);
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -.015em;
 }
@@ -221,7 +212,7 @@
   margin: 0 0 10px;
   color: var(--v-text);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.45;
 }
 .visionary-workspace .settings-group .settings-subheading {margin-top: 24px}
@@ -277,7 +268,7 @@
 }
 .visionary-workspace .settings-session-name {
   color: var(--v-text);
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -308,10 +299,21 @@
   margin-top: 12px;
 }
 @media (max-width: 767px) {
-  .visionary-workspace .settings-heading .v-title {font-size: 1.75rem}
-  .visionary-workspace .settings-group {padding-block: 24px}
-  .visionary-workspace .settings-index a {padding-inline: 10px}
-  .visionary-workspace .settings-confirmation {padding: 14px}
+  .visionary-workspace .workspace-surface > .v-page,
+  .visionary-workspace .workspace-surface > form.v-page {padding: 24px 20px 40px; gap: 24px}
+  .visionary-workspace .v-workspace-intro {flex-wrap: wrap; gap: 14px; align-items: flex-start}
+  .visionary-workspace .v-page-symbol {width: 44px; height: 44px; border-radius: 12px}
+  .visionary-workspace .v-workspace-intro-actions {width: 100%; margin-top: 2px}
+  .visionary-workspace .v-workspace-intro .v-title {font-size: 1.625rem}
+  .visionary-workspace .v-card {padding: 20px}
+  .visionary-workspace .v-home-header {gap: 16px}
+  .visionary-workspace .v-home-header-tools {flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px}
+  .visionary-workspace .v-home-priority {grid-template-columns: minmax(0, 1fr); padding: 24px}
+  .visionary-workspace .v-home-priority-art {display: none}
+  .visionary-workspace .v-home-guide {grid-template-columns: auto minmax(0,1fr)}
+  .visionary-workspace .v-home-guide > .v-button {grid-column: 1 / -1; width: 100%}
+  .visionary-workspace .v-support-topics {grid-template-columns: minmax(0, 1fr)}
+  .visionary-workspace .v-catalogue-controls .v-outline-selector form {padding: 20px}
 }
 /* Connected Profile — the same calm account hierarchy and readable forms. */
 .visionary-workspace .account-profile-page .profile-plan {
@@ -335,6 +337,159 @@
   margin: 12px 0 8px;
   color: var(--v-muted);
   overflow-wrap: anywhere;
+}
+/* Profile photo — Apple ID's identity block: one portrait, an edit control on
+   the portrait itself, then the person's name and email. Choosing a photo saves
+   it immediately; removal stays a deliberate two-step action. */
+.visionary-workspace .account-profile-page .profile-photo-group {
+  display: grid;
+  justify-items: center;
+  padding-block: 10px 26px;
+}
+.visionary-workspace .account-profile-page .profile-photo-editor {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  inline-size: 100%;
+  margin-top: 8px;
+  text-align: center;
+}
+.visionary-workspace .account-profile-page .profile-photo-figure {
+  position: relative;
+  inline-size: 116px;
+  block-size: 116px;
+  margin-block-end: 18px;
+}
+.visionary-workspace .account-profile-page .profile-photo-trigger {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.visionary-workspace .account-profile-page .profile-photo-trigger:disabled {cursor: default}
+.visionary-workspace .account-profile-page .profile-photo-trigger:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 4px;
+}
+.visionary-workspace .account-profile-page .profile-photo-avatar {
+  box-shadow: 0 0 0 1px var(--v-border), 0 18px 40px color-mix(in srgb, var(--v-text) 14%, transparent);
+}
+.visionary-workspace .account-profile-page .profile-photo-edit {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 24px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v-surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--v-text) 24%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--v-border) 80%, transparent);
+  color: var(--v-text);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.visionary-workspace .account-profile-page .profile-photo-progress {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--v-surface) 62%, transparent);
+}
+.visionary-workspace .account-profile-page .profile-photo-progress::after {
+  content: "";
+  inline-size: 26px;
+  block-size: 26px;
+  border: 2px solid color-mix(in srgb, var(--v-action) 22%, transparent);
+  border-top-color: var(--v-action);
+  border-radius: 50%;
+  animation: oi-spin .8s linear infinite;
+}
+.visionary-workspace .account-profile-page .profile-photo-name {
+  margin: 0;
+  color: var(--v-text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.3;
+}
+.visionary-workspace .account-profile-page .profile-photo-email {
+  margin: 4px 0 0;
+  max-inline-size: 100%;
+  font-size: .9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace .account-profile-page .profile-photo-remove,
+.visionary-workspace .account-profile-page .profile-photo-cancel {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.visionary-workspace .account-profile-page .profile-photo-remove {
+  margin-block-start: 10px;
+  color: var(--v-error);
+}
+.visionary-workspace .account-profile-page .profile-photo-remove:hover {text-decoration: underline}
+.visionary-workspace .account-profile-page .profile-photo-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 10px;
+}
+.visionary-workspace .account-profile-page .profile-photo-confirm .profile-photo-remove {margin: 0}
+.visionary-workspace .account-profile-page .profile-photo-cancel {color: var(--v-muted)}
+.visionary-workspace .account-profile-page .profile-photo-cancel:hover {color: var(--v-text)}
+.visionary-workspace .account-profile-page .profile-photo-message {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-muted);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.visionary-workspace .account-profile-page .profile-photo-message.v-error {background: none; color: var(--v-error)}
+.visionary-workspace .account-profile-page .profile-photo-retry {
+  margin-inline-start: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-action);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 40rem) {
+  .visionary-workspace .account-profile-page .profile-photo-figure {
+    inline-size: 104px;
+    block-size: 104px;
+  }
+  .visionary-workspace .account-profile-page .profile-photo-name {font-size: 1.125rem}
+  .visionary-workspace .account-profile-page .profile-photo-email {font-size: .875rem}
 }
 .visionary-workspace .account-profile-page .settings-profile-form {margin-top: 24px}
 .visionary-workspace .account-profile-page .settings-field-label {
@@ -376,6 +531,3291 @@
 }
 .visionary-workspace .account-profile-page .settings-subject-list li {padding-block: 8px; border-bottom: 1px solid var(--v-border)}
 @media (forced-colors: active) {
-  .visionary-workspace :is(.v-page-symbol,.v-home-priority,.v-support-start) {border: 1px solid CanvasText}
-  .visionary-workspace .settings-accent-option[data-selected="true"] {outline: 2px solid Highlight}
+  .v-subject-cover {border: 1px solid CanvasText; color: CanvasText}
+  :is(.v-home-subjects, .pc-layout) .v-subject-cover {color: CanvasText}
+  .visionary-workspace[data-role="student"] .v-subject-card {border-color: CanvasText}
+}
+
+/* WP-12 premium craft — Apple HIG hierarchy + Material 3 surface feedback.
+   Applied to living product hooks only (role homes, classroom, projects,
+   cohorts); geometry remains owned by workspace-design.css. */
+.visionary-workspace .v-home-module h2,
+.visionary-workspace .v-home-plan-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -.01em;
+}
+.visionary-workspace .v-home-priority {border: 0}
+.visionary-workspace .v-home-row {
+  margin-inline: calc(var(--v-space-3) * -1);
+  padding-inline: var(--v-space-3);
+  border-radius: 12px;
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+.visionary-workspace .v-home-row:hover {background: var(--v-canvas)}
+.visionary-workspace .v-home-row:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+.visionary-workspace .v-home-modules {
+  display: grid;
+  gap: var(--v-space-5);
+  min-width: 0;
+}
+.visionary-workspace .v-home-module .v-action-link {min-height: 44px}
+.visionary-workspace .v-subject-card {
+  transition: border-color var(--v-motion) var(--ease-out-apple),
+    background-color var(--v-motion) var(--ease-out-apple);
+}
+.visionary-workspace .v-student-action > svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: var(--v-radius-control);
+  background: var(--workspace-tint);
+}
+.visionary-workspace .v-subject-card:hover {
+  border-color: var(--v-action-border);
+  background: var(--v-soft);
+}
+.visionary-workspace .v-subject-symbol {width: 52px; height: 52px; border-radius: 14px}
+.visionary-workspace .v-student-action {
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+.visionary-workspace .v-student-action:hover {background: var(--v-surface); border-color: var(--v-action-border)}
+/* Cards own the frame; structural wrappers keep their grid/gap role only,
+   so classwork and review surfaces never double-border. */
+.visionary-workspace .v-classroom-card.v-card,
+.visionary-workspace .v-project-card {
+  border: 1px solid var(--v-border);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.visionary-workspace .v-project-card:hover {border-color: var(--v-action-border)}
+.visionary-workspace .v-classroom-table {font-variant-numeric: tabular-nums}
+.visionary-workspace .v-classroom-table thead {background: var(--v-canvas)}
+.visionary-workspace .v-classroom-table tbody tr:hover {background: var(--v-canvas)}
+.visionary-workspace .v-action-link {font-weight: 500; text-underline-offset: 3px}
+@media (prefers-reduced-motion: reduce) {
+  .visionary-workspace :is(.v-home-row,.v-home-class-row,.v-subject-card,.v-student-action,.v-project-card) {transition: none}
+}
+
+/* Both role dashboards share the page rhythm and use their account's chosen accent. */
+.visionary-workspace {
+  --workspace-tint: color-mix(in srgb, var(--v-action) 7%, var(--v-surface));
+  --workspace-seam: color-mix(in srgb, var(--v-border) 72%, var(--v-surface));
+}
+.visionary-workspace .workspace-surface > .v-page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-workspace-intro {
+  padding-block: var(--v-space-2) var(--v-space-5);
+  border-bottom: 1px solid var(--workspace-seam);
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-page-symbol {
+  background: var(--workspace-tint);
+  color: var(--v-action-on-soft);
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-home-header {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v-space-3) var(--v-space-4);
+  min-height: 44px;
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-home-header > .v-title {
+  font-size: clamp(1.75rem, 1.55rem + .5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -.028em;
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-home-header-tools {
+  margin-inline-start: auto;
+}
+.v-home-secondary-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0 var(--v-space-5);
+  padding-top: var(--v-space-2);
+  border-top: 1px solid var(--workspace-seam);
+}
+.v-home-secondary-context > details {min-width: 0}
+.v-home-secondary-context > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-space-3);
+  min-height: 48px;
+  padding-block: var(--v-space-2);
+  list-style: none;
+  cursor: pointer;
+  color: var(--v-muted);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  transition: color var(--v-motion) var(--ease-out-apple);
+}
+.v-home-secondary-context > details > summary::-webkit-details-marker {display: none}
+.v-home-secondary-context > details > summary::after {
+  content: "";
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 4px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--v-motion) var(--ease-out-apple);
+}
+.v-home-secondary-context > details[open] > summary::after {transform: rotate(225deg)}
+.v-home-secondary-context > details > summary:is(:hover, :focus-visible),
+.v-home-secondary-context > details[open] > summary {color: var(--v-text)}
+.v-home-secondary-context > details > summary:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.v-home-secondary-context > details[open] {padding-bottom: var(--v-space-2)}
+.v-home-secondary-context .v-home-reason p {
+  margin-block: 0 var(--v-space-1);
+  max-width: 62ch;
+  font-size: .8125rem;
+  line-height: 1.55;
+}
+.v-home-secondary-context .v-home-actions {margin-top: var(--v-space-2)}
+.visionary-workspace .v-home-secondary-context :is(.v-home-actions .v-product-action, .v-home-reason .v-button) {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-action);
+  box-shadow: none;
+  text-align: start;
+}
+.visionary-workspace .v-home-secondary-context :is(.v-home-actions .v-product-action, .v-home-reason .v-button):is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+@media (max-width: 639px) {
+  .v-home-secondary-context > details + details {border-top: 1px solid var(--workspace-seam)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-home-secondary-context > details > summary,
+  .v-home-secondary-context > details > summary::after {transition: none}
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-home-eyebrow {
+  color: var(--v-action-on-soft);
+  font-weight: 700;
+}
+.v-home-agenda {
+  display: grid;
+  gap: var(--v-space-4);
+  min-width: 0;
+}
+.v-home-agenda > * {min-width: 0}
+.visionary-workspace .v-home-agenda .v-home-priority {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  min-height: 360px;
+  padding: 0;
+  overflow: clip;
+  border: 1px solid var(--workspace-seam);
+  border-radius: 28px;
+  background: var(--v-surface);
+}
+.v-home-agenda .v-home-priority-copy {
+  justify-content: center;
+  gap: var(--v-space-3);
+  padding: clamp(24px, 3vw, 40px);
+}
+.v-home-agenda .v-home-priority h2 {
+  max-width: min(24ch, 100%);
+  /* Keep verified titles on word boundaries; at enlarged text, hyphenate
+   * rather than splitting a word between arbitrary glyphs. */
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  text-wrap: balance;
+}
+/* A phone-width hero title follows the viewport once text is enlarged, so a
+ * single long verified word cannot force an arbitrary mid-word break. */
+@layer product-typography {
+  @media (max-width: 47.99rem) {
+    .visionary-workspace .v-home-agenda .v-home-priority h2 {font-size: min(1.75rem, 8.5vw) !important}
+  }
+}
+.visionary-workspace[data-role="student"] .v-home {gap: 24px}
+.v-home-agenda .v-home-priority .v-muted {font-size: .9375rem; max-width: 52ch}
+@container (min-width: 36rem) {
+  .visionary-workspace .v-home-agenda .v-home-priority:is([data-intro], [data-role="student"]:has(.v-home-lesson-art)) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(236px, .86fr);
+  }
+}
+@container (max-width: 35.99rem) {
+  .v-home-agenda .v-home-lesson-art {display: none}
+  /* With the artwork hidden on compact widths the continuation card should
+   * size to its content instead of holding the two-pane desktop min-height,
+   * which otherwise leaves dead space below the action. */
+  .visionary-workspace .v-home-agenda .v-home-priority {min-height: 0; position: relative}
+  .v-home-agenda .v-home-priority[data-role="student"] .v-home-priority-copy {padding: 14px 14px 16px; gap: 8px}
+  .v-home-agenda .v-home-priority[data-role="student"] .v-home-actions {margin-top: 8px}
+}
+/* A compact concept image shares the source line, outside the reading order.
+ * Remove it when enlarged text needs that space. */
+@container (min-width: 16rem) and (max-width: 35.99rem) {
+  .v-home-agenda .v-home-priority:has(.v-home-source) .v-home-lesson-art:is([data-lesson="electric-field"], [data-lesson="quadratic"]) {
+    display: grid;
+    min-height: 0;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 12px;
+    width: 84px;
+    height: 76px;
+    background: transparent;
+    mask-image: radial-gradient(ellipse closest-side, black 72%, transparent);
+    pointer-events: none;
+  }
+  .v-home-priority:has(.v-home-lesson-art:is([data-lesson="electric-field"], [data-lesson="quadratic"])) .v-home-source summary {
+    max-width: calc(100% - 80px);
+  }
+}
+@media (max-width: 359px) {
+  .v-home-agenda .v-home-priority[data-role="student"] .v-home-priority-copy {padding: 10px 8px 12px}
+  .v-home-subjects .v-home-section-heading {column-gap: 8px}
+}
+.v-home-agenda .v-home-priority:not([data-intro]) {background: var(--v-surface)}
+/* The Student continuation object is a borderless soft grouped panel holding
+   one inset artwork plate, so it reads like an Apple media card rather than
+   an outlined web box. */
+.visionary-workspace .v-home-agenda .v-home-priority[data-role="student"] {
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--v-soft);
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-role="student"][data-state="error"] {
+  grid-template-columns: minmax(0, 1fr) !important;
+  min-height: 0;
+  overflow: visible;
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="error"] .v-home-priority-copy {
+  padding: clamp(16px, 2.2vw, 22px) clamp(18px, 2.4vw, 26px);
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="error"] .v-product-state {
+  gap: 14px;
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="error"] .v-product-state-icon {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  background: var(--v-error-soft);
+  color: var(--v-error);
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="error"] .v-product-state[role="alert"] {color: var(--v-text)}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="error"] .v-product-state-copy > p {color: var(--v-muted)}
+.visionary-workspace .v-home-agenda .v-home-priority[data-state="loading"] .v-home-priority-copy h2 {color: var(--v-muted)}
+.v-home-loading-lines {display: grid; gap: 8px; margin-top: 2px}
+.v-home-loading-lines > span {
+  display: block;
+  block-size: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v-text) 9%, transparent);
+}
+.v-home-loading-lines > span:first-child {inline-size: min(11rem, 68%); block-size: 44px; border-radius: 999px}
+.v-home-loading-lines > span:last-child {inline-size: min(15rem, 82%)}
+.v-home-loading-art {
+  --art-accent: #6253a6;
+  min-height: 232px;
+}
+.visionary-workspace[data-dark="true"] .v-home-loading-art {--art-accent: #a99cdd}
+.v-home-loading-ring {
+  inline-size: 30px;
+  block-size: 30px;
+  border: 3px solid color-mix(in srgb, var(--art-accent) 24%, transparent);
+  border-block-start-color: var(--art-accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .v-home-loading-ring {animation: v-home-loading-spin 900ms linear infinite}
+}
+@keyframes v-home-loading-spin {to {transform: rotate(360deg)}}
+@media (prefers-reduced-motion: reduce) {
+  .v-home-loading-ring {animation: none}
+}
+/* Student Home keeps the saved account accent in its chrome, while the one
+   continuation action uses the product's unambiguous blue action hierarchy. */
+.visionary-workspace .v-home-priority[data-role="student"] {
+  --v-home-action: #0071e3;
+  --v-home-action-hover: #0066cc;
+  --v-home-on-action: #fff;
+  --v-type-control: .9375rem;
+}
+.visionary-workspace[data-dark="true"] .v-home-priority[data-role="student"] {
+  --v-home-action: #0071e3;
+  --v-home-action-hover: #0a7bea;
+  --v-home-on-action: #fff;
+}
+.visionary-workspace .v-home-priority[data-role="student"] .v-product-action-primary:not(:disabled) {
+  background: var(--v-home-action);
+  color: var(--v-home-on-action);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--v-home-action) 10%, transparent);
+}
+.visionary-workspace .v-home-priority[data-role="student"] .v-product-action-primary:hover:not(:disabled) {
+  background: var(--v-home-action-hover);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--v-home-action) 15%, transparent);
+}
+@media (forced-colors: active) {
+  .visionary-workspace .v-home-priority[data-role="student"] {
+    --v-home-action: LinkText;
+    --v-home-action-hover: LinkText;
+    --v-home-on-action: Canvas;
+  }
+}
+.v-home-agenda .v-home-priority-label {display: flex; align-items: center; gap: 8px; color: var(--v-action-on-soft); font-size: .8125rem; font-weight: 500}
+/* The student continuation card has one colored action: the blue Continue
+ * button. Its eyebrow stays neutral so the account accent lives in chrome. */
+.visionary-workspace .v-home-priority[data-role="student"] .v-home-priority-label {color: var(--v-muted)}
+.visionary-workspace .v-home-priority[data-role="student"] .v-home-priority-label > svg:first-child {margin-inline-start: -2px}
+.v-home-setup-parts {display: flex; flex-wrap: wrap; align-items: center; min-width: 0; row-gap: 0}
+.v-home-setup-part {display: inline-flex; align-items: center; white-space: nowrap}
+.v-home-setup-part:not(:last-child)::after {content: "·"; margin-inline: 6px; color: var(--v-muted)}
+.v-home-primary-label {min-width: 0}
+.v-home-cta-arrow {display: inline-block; vertical-align: middle; margin-inline-start: 8px; margin-block-start: -2px}
+.visionary-workspace .v-home-priority[data-role="student"] .v-home-actions .v-product-action-primary {
+  justify-content: center;
+  padding-inline: 22px;
+  text-align: center;
+}
+.visionary-workspace .v-home-priority[data-role="student"] .v-home-actions .v-product-action-primary > .v-home-primary-label {max-inline-size: 100%}
+.visionary-workspace .v-home-note-when {white-space: nowrap; font-variant-numeric: tabular-nums}
+/* The saved lesson remains the focal point, but its artwork does not need to
+ * hold a full extra row of empty space. Compact only the two-pane Student
+ * composition; phone and other-role layouts keep their existing geometry. */
+@container (min-width: 36rem) {
+  .visionary-workspace .v-home-agenda .v-home-priority[data-role="student"] {min-height: 0}
+  .visionary-workspace .v-home-agenda .v-home-priority[data-role="student"] .v-home-priority-copy {
+    gap: 8px;
+    padding: clamp(14px, 2vw, 22px) clamp(22px, 2.8vw, 32px);
+  }
+  .visionary-workspace .v-home-agenda .v-home-priority[data-role="student"] .v-home-lesson-art {min-height: 232px}
+}
+.visionary-workspace .v-home-priority[data-role="student"] .v-home-actions .v-product-action-primary {font-weight: 600 !important}
+.v-home-agenda .v-home-actions {margin-top: var(--v-space-2)}
+.v-home-agenda .v-home-source {min-width: 0; width: 100%; margin-block: -8px}
+.v-home-source summary {
+  list-style: none;
+  min-height: 44px;
+  width: fit-content;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+}
+.v-home-source summary::-webkit-details-marker {display: none}
+.v-home-source summary:hover {text-decoration: underline; text-underline-offset: 3px}
+.v-home-source summary:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-home-source[open] summary svg:last-child {transform: rotate(180deg)}
+.v-home-source[open] .v-home-source-title {margin-block-end: 12px; text-wrap: pretty}
+.v-home-agenda .v-home-priority .v-home-continuity-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--v-type-label);
+  line-height: 1.5;
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+.v-home-source-title time {display: block; margin-top: 4px; font-variant-numeric: tabular-nums}
+.v-home-continuity-note time {white-space: nowrap}
+.v-home-student-sections :is(time, .v-subject-card-copy .v-muted), .v-home-continuity-note time {font-variant-numeric: tabular-nums}
+@media (prefers-reduced-motion: no-preference) {
+  .v-home-source summary svg:last-child {transition: transform 180ms var(--ease-out-apple)}
+}
+.v-home-agenda .v-home-priority-copy > :first-child {margin-top: 0}
+.v-home-agenda .v-home-priority-copy > :last-child {margin-bottom: 0}
+.v-home-agenda .v-home-source-title {font-size: .9375rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere}
+.visionary-workspace .v-home-context:empty {display: none}
+.v-home-lesson-art {
+  --cover-color: #5850a2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 360px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--cover-color);
+  background: color-mix(in srgb, var(--cover-color) 13%, var(--v-surface));
+}
+.v-home-lesson-art[data-color="teal"] {--cover-color: #226c66}
+.v-home-lesson-art[data-color="ochre"] {--cover-color: #885b27}
+.v-home-lesson-art[data-color="neutral"] {--cover-color: #626267}
+.v-home-agenda .v-home-lesson-art[data-lesson="electric-field"] {
+  --field-warm: #e56b39;
+  --field-cool: #4474ce;
+}
+/* The Student artwork plate sits inset inside the soft grouped card with its
+   own tonal field, radius and hairline, like the preview cover on a media card. */
+.visionary-workspace .v-home-agenda .v-home-lesson-art {
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 80% at 76% 22%, color-mix(in srgb, var(--art-accent) 20%, transparent), transparent 68%),
+    linear-gradient(155deg, color-mix(in srgb, var(--art-accent) 10%, var(--v-surface)), color-mix(in srgb, var(--art-accent) 19%, var(--v-surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-accent) 12%, transparent);
+}
+/* In dark mode the Student hero keeps the illustration as a light printed
+   plate, so the first-use book and electric-field diagram keep real
+   figure-ground instead of fading into the dark card. */
+.visionary-workspace[data-dark="true"] .v-home-agenda .v-home-priority[data-role="student"] .v-home-lesson-art[data-color] {
+  --art-accent: #5a4bb0;
+  --art-canvas: #f2effb;
+  --art-paper-color: #fdfcff;
+  --art-depth-color: #e3dcf5;
+  --art-ink-color: #2e2b52;
+  --art-line-color: rgb(90 75 176 / .42);
+  --art-soft-color: #e8e2f8;
+  --art-on-accent-color: #fff;
+  --art-highlight-color: rgb(255 255 255 / .72);
+  --art-shadow-color: rgb(30 25 70 / .18);
+  --field-warm: #e56b39;
+  --field-cool: #4474ce;
+  background:
+    radial-gradient(90% 80% at 76% 20%, rgb(255 255 255 / .62), transparent 64%),
+    linear-gradient(155deg, color-mix(in srgb, var(--art-accent) 8%, #f2effb), color-mix(in srgb, var(--art-accent) 15%, #f8f6fd));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .32), 0 14px 28px -22px rgb(0 0 0 / .68);
+}
+.visionary-workspace[data-dark="true"] .v-home-agenda .v-home-priority[data-role="student"] .v-home-lesson-art[data-color="teal"] {
+  --art-accent: #1f766d;
+  --art-canvas: #e9f4f2;
+  --art-ink-color: #1f403d;
+  --art-soft-color: #d9ece9;
+}
+.visionary-workspace[data-dark="true"] .v-home-agenda .v-home-priority[data-role="student"] .v-home-lesson-art[data-color="ochre"] {
+  --art-accent: #8a5a24;
+  --art-canvas: #f7efe2;
+  --art-ink-color: #463216;
+  --art-soft-color: #efe1cb;
+}
+.visionary-workspace .v-home-agenda .v-home-priority[data-intro] .v-home-lesson-art {--art-accent: #6253a6}
+.visionary-workspace[data-dark="true"] .v-home-agenda .v-home-priority[data-intro] .v-home-lesson-art {--art-accent: #a99cdd}
+.visionary-workspace .v-home-agenda .v-home-lesson-art .v-art-canvas {fill: transparent}
+.v-home-agenda .v-home-lesson-art:is([data-lesson="electric-field"], [data-lesson="quadratic"]) .v-learning-art {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  height: auto;
+  width: min(112%, 460px);
+}
+ .v-home-agenda .v-class-agenda {
+  align-content: start;
+  padding: var(--v-space-5);
+  border: 1px solid var(--workspace-seam);
+  border-radius: 24px;
+  background: var(--v-surface);
+}
+.v-home-agenda .v-class-agenda .v-home-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-block-start: 1px solid var(--workspace-seam);
+  min-height: 56px;
+  padding-block: var(--v-space-3);
+}
+.v-home-agenda .v-class-agenda .v-home-row-static {grid-template-columns: minmax(0, 1fr)}
+.v-home-agenda > :is([role="status"],[role="alert"]) {grid-column: 1 / -1}
+.visionary-workspace[data-role="student"] .v-home-subjects {padding-top: 0; border: 0}
+.v-subject-cover {
+  --cover-color: var(--v-action);
+  --cover-paper: #e9f1fa;
+  --cover-ink: #1f4d8a;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 56px;
+  padding-inline-start: 4px;
+  overflow: hidden;
+  color: #fff;
+  background-color: var(--cover-color);
+  border-radius: 3px 8px 8px 3px;
+}
+.v-subject-cover::before {
+  position: absolute;
+  content: "";
+  inset: 0 auto 0 5px;
+  border-inline-start: 1px solid rgb(255 255 255 / .5);
+}
+.v-subject-cover-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-subject-cover-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-subject-cover-art > svg.lucide {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 36%;
+  height: 38%;
+}
+.v-subject-cover-emblem {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.v-subject-cover-emblem > svg.lucide {width: 38%; height: 40%}
+.v-subject-cover[data-illustrated="true"] {
+  padding: 0;
+  background: var(--cover-color);
+  color: #fff;
+}
+.v-subject-cover[data-illustrated="true"]::before {display: none}
+.v-subject-cover[data-color="violet"] {--cover-color: #5850a2; --cover-paper: #efeafb; --cover-ink: #43358f}
+.v-subject-cover[data-color="teal"] {--cover-color: #226c66; --cover-paper: #e4f2f0; --cover-ink: #155652}
+.v-subject-cover[data-color="ochre"] {--cover-color: #885b27; --cover-paper: #f6ecdc; --cover-ink: #6f4918}
+.v-subject-cover[data-color="green"] {--cover-color: #307849; --cover-paper: #e8f2e9; --cover-ink: #225a3c}
+.v-subject-cover[data-color="rose"] {--cover-color: #a04368; --cover-paper: #f7e8ed; --cover-ink: #7c2b4b}
+.v-subject-cover[data-color="indigo"] {--cover-color: #415f9f; --cover-paper: #e9effb; --cover-ink: #214180}
+.v-subject-cover[data-color="neutral"] {--cover-color: var(--v-muted); --cover-paper: #edeef3; --cover-ink: #414756}
+.visionary-workspace .pc-layout .v-subject-cover svg {margin: 0; color: inherit}
+.v-home-student-sections {display: grid; gap: 30px; min-width: 0}
+.v-home-activity-grid:empty {display: none}
+.v-home-activity-grid > :only-child {grid-column: 1 / -1}
+.v-home-activity-grid {display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; min-width: 0}
+/* Student subject shelf: artwork is the object, like a cover shelf. The tile
+   has no outer card frame; the whole cover + label is one keyboard target. */
+.visionary-workspace[data-role="student"] .v-home-subjects .v-subject-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 16px;
+  margin-top: 10px;
+}
+@container (min-width: 36rem) {
+  .visionary-workspace[data-role="student"] .v-home-subjects .v-subject-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 20px;
+  }
+}
+.visionary-workspace[data-role="student"] .v-home-subjects .v-subject-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.visionary-workspace[data-role="student"] .v-home-subjects .v-subject-card:hover {background: transparent}
+.v-home-subjects .v-subject-card:focus-visible {outline: 2px solid var(--v-action); outline-offset: 4px; border-radius: 20px}
+.v-home-subjects .v-subject-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  padding: 0;
+  border-radius: 16px;
+  color: var(--cover-ink);
+  background: var(--cover-paper);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cover-ink) 14%, transparent),
+    0 1px 2px rgb(0 0 0 / .05),
+    0 8px 16px -14px color-mix(in srgb, var(--cover-ink) 38%, transparent);
+  transition: transform 180ms var(--ease-out-apple), box-shadow 180ms var(--ease-out-apple);
+}
+.v-home-subjects .v-subject-cover[data-illustrated="true"] {
+  background: #141226;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .16),
+    0 1px 2px rgb(8 8 22 / .16),
+    0 18px 30px -20px rgb(12 12 34 / .62);
+}
+.v-home-subjects .v-subject-card:hover .v-subject-cover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cover-ink) 26%, transparent),
+    0 12px 22px -14px color-mix(in srgb, var(--cover-ink) 44%, transparent);
+}
+.v-home-subjects .v-subject-card:hover .v-subject-cover[data-illustrated="true"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .24),
+    0 24px 36px -22px rgb(10 10 30 / .68);
+}
+:is(.v-home-subjects, .pc-layout) .v-subject-cover[data-color="green"] {--cover-color: #307849}
+:is(.v-home-subjects, .pc-layout) .v-subject-cover[data-color="rose"] {--cover-color: #a04368}
+:is(.v-home-subjects, .pc-layout) .v-subject-cover[data-color="indigo"] {--cover-color: #415f9f}
+:is(.v-home-subjects, .pc-layout) .v-subject-cover[data-color="neutral"] {--cover-color: var(--v-muted)}
+.visionary-workspace[data-dark="true"] .pc-layout .v-subject-cover {
+  color: color-mix(in srgb, var(--cover-color) 44%, white);
+  background: color-mix(in srgb, var(--cover-color) 32%, var(--v-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cover-color) 26%, transparent);
+}
+.visionary-workspace[data-dark="true"] .v-home-subjects .v-subject-cover[data-illustrated="true"] {
+  background: #141226;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .2),
+    0 14px 26px -18px rgb(0 0 0 / .8);
+}
+.visionary-workspace[data-dark="true"] .v-home-subjects .v-subject-cover[data-illustrated="true"] .v-subject-cover-art {
+  filter: brightness(.94) saturate(1.02);
+}
+:is(.v-home-subjects, .pc-layout) .v-subject-cover::before {display: none}
+:is(.pc-layout .pc-subjects, .pc-header) .v-subject-cover svg {width: 100%; height: 84%; max-height: 92px}
+:is(.pc-layout .pc-subjects, .pc-header) .v-subject-cover svg.lucide {width: 40%; height: 42%}
+.visionary-workspace .v-home-subjects .v-subject-cover > svg {width: 100%; height: 100%; max-height: none}
+.visionary-workspace .v-home-subjects .v-subject-cover > svg.lucide {width: 36%; height: 38%}
+.visionary-workspace .v-home-subjects .v-subject-cover .v-subject-cover-art > svg {width: 100%; height: 100%; max-height: none}
+.v-home-subjects .v-subject-card-copy {margin-inline: 0; gap: 1px}
+.v-home-subjects .v-subject-card-copy strong {font-size: 1rem; font-weight: 600; line-height: 1.3}
+.v-home-subjects .v-subject-card-copy .v-muted {font-size: .8125rem; line-height: 1.35}
+.v-home-subjects .v-subject-card > svg {display: none}
+.v-home-subjects .v-subject-card:hover > svg {color: var(--v-action)}
+@media (prefers-reduced-motion: no-preference) {
+  .v-home-subjects .v-subject-card:active .v-subject-cover {transform: translateY(0) scale(.985)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-home-subjects .v-subject-cover {transition: none}
+  .v-home-subjects .v-subject-card:hover .v-subject-cover,
+  .v-home-subjects .v-subject-card:active .v-subject-cover {transform: none}
+}
+.v-subject-card-copy {display: grid; gap: 4px; min-width: 0}
+.v-subject-card-copy strong {font-size: .9375rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere}
+.v-subject-card-copy .v-muted {font-size: var(--v-type-meta); line-height: 1.4}
+/* Learn uses the same subject identity from the shelf through the outline.
+   The chapter index only has a separate scroll area alongside a detail. */
+.personal-curriculum {container: curriculum / inline-size}
+.pc-layout {display: grid; gap: var(--v-space-5); grid-template-columns: minmax(0, 1fr); align-items: start}
+.pc-pane {min-width: 0; container: reading / inline-size}
+.pc-layout :is(.pc-context, .pc-meta, .pc-row-ref, time), .pc-continue .pc-context {font-variant-numeric: tabular-nums}
+.pc-layout :is(.pc-header, .pc-subjects) .v-subject-cover {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  padding: 0;
+  color: var(--cover-color);
+  background: color-mix(in srgb, var(--cover-color) 10%, var(--v-surface));
+}
+.pc-layout .pc-subjects .pc-subject {
+  padding: 8px 12px 8px 8px;
+  min-height: 80px;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.pc-trail .pc-crumb > a, .pc-trail .pc-crumb > [aria-current="page"] {max-width: 100%; white-space: normal; overflow-wrap: anywhere}
+.pc-subject > svg, .pc-trail .pc-crumb > svg {color: var(--v-muted)}
+.pc-layout .pc-header:has(.v-subject-cover) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--v-space-4);
+}
+.pc-layout .pc-rows li a {position: relative; min-width: 0; transition: background-color 180ms var(--ease-out-apple)}
+.pc-layout .pc-rows .pc-row-chevron {background: transparent; width: 22px; height: 22px}
+.pc-layout .pc-rows li a:has(.pc-item-copy strong:only-child) {min-height: 52px}
+.pc-layout .pc-row-ref {max-width: 6em; overflow-wrap: anywhere; line-height: 1.4}
+.pc-bookmark {display: flex; align-items: center; gap: 6px; font-size: var(--v-type-meta); color: var(--v-muted)}
+.pc-index-citation {margin: 0 0 var(--v-space-3); color: var(--v-muted); font-size: var(--v-type-meta); line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums}
+.pc-chapter-list > h2, .pc-chapter-nav > h2 {margin: 0 0 var(--v-space-3)}
+.pc-chapter-nav {display: none}
+.pc-layout .pc-index-list [aria-current="page"] {
+  background: var(--v-soft);
+  box-shadow: inset 3px 0 0 var(--v-action);
+}
+.pc-index-list [aria-current="page"] strong {font-weight: 600}
+.pc-index-list [aria-current="page"] .pc-row-chevron {color: var(--v-action-on-soft)}
+.pc-layout .pc-source dd a {max-width: 100%; overflow-wrap: anywhere}
+@container curriculum (min-width: 52rem) {
+  .pc-layout[data-kind="outline"] {grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3rem}
+  .pc-layout[data-kind="chapter"] {grid-template-columns: minmax(0, 1fr) minmax(16rem, 31%); gap: 3rem}
+  .pc-chapter-list {margin-block-start: var(--v-space-3)}
+  .pc-chapter-nav {display: block; min-width: 0; margin-block-start: var(--v-space-3)}
+  .pc-chapter-nav .pc-index-list {
+    max-height: min(62dvh, 38rem);
+    padding: 5px;
+    margin-block: -5px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scroll-padding: 6px;
+  }
+  .pc-chapter-nav .pc-rows li a {min-height: 52px; font-size: .9375rem; padding-inline: 12px 4px}
+}
+@container reading (max-width: 36rem) {
+  .pc-pane .pc-start {grid-template-columns: minmax(0, 1fr); gap: var(--v-space-3); padding: var(--v-space-4)}
+  .pc-pane .pc-start-action {align-items: stretch; max-width: none}
+  .pc-pane .pc-place-status {text-align: start}
+  .pc-pane .pc-source dl {grid-template-columns: minmax(0, 1fr)}
+}
+@container curriculum (max-width: 30rem) {
+  .personal-curriculum .pc-continue {grid-template-columns: minmax(0, 1fr); gap: 12px}
+  .pc-continue .pc-continue-mark {display: none}
+  .pc-continue .pc-continue-copy .pc-context {display: block; overflow: visible}
+  .pc-layout .pc-subjects .pc-subject {gap: 8px; padding-inline: 8px}
+  .pc-layout .pc-rows li a {gap: 8px; padding-inline: 4px}
+  .pc-trail .pc-crumb:last-child {display: none}
+}
+@container curriculum (max-width: 15rem) {
+  .pc-layout .pc-subjects .pc-subject {grid-template-columns: minmax(0, 1fr) auto; padding: 12px; gap: 8px}
+  .pc-layout .pc-subject .v-subject-cover {grid-column: 1 / -1; width: 48px; height: 48px}
+  .pc-layout .pc-header:has(.v-subject-cover) {grid-template-columns: minmax(0, 1fr)}
+  .pc-layout .pc-rows li a[data-outline-ref="true"] {grid-template-columns: minmax(0, 1fr) auto}
+  .pc-layout .pc-row-ref {grid-column: 1 / -1; justify-self: start}
+}
+@media (forced-colors: active) {
+  .pc-layout .pc-index-list [aria-current="page"] {border-inline-start: 3px solid Highlight}
+}
+
+/* Text-led Home records use grouped inset lists: one quiet surface with
+   inset hairlines, matching Apple's grouped list guidance. */
+.v-home-class-list,
+.v-home-recent-list,
+.v-home-due-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 22px;
+  background: var(--v-soft);
+}
+.v-home-due-list {gap: 2px}
+.v-home-class-list > li {position: relative; border-top: 0; min-width: 0}
+.v-home-class-list > li + li::before,
+.v-home-recent-list .v-home-row + .v-home-row::before {
+  position: absolute;
+  content: "";
+  inset: 0 12px auto;
+  border-block-start: 1px solid var(--workspace-seam);
+  pointer-events: none;
+}
+.v-home-due-row,
+.v-home-class-row,
+.v-home-recent-list .v-home-row {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  margin-inline: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--v-text);
+  transition: background-color var(--v-motion) var(--ease-out-apple);
+}
+.v-home-class-row {grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.05fr) auto}
+.v-home-recent-list .v-home-row,
+.v-home-due-row {grid-template-columns: auto minmax(0, 1fr) auto}
+.visionary-workspace .v-home-class-row:hover,
+.visionary-workspace .v-home-recent-list .v-home-row:hover,
+.visionary-workspace .v-home-due-row:hover {background: var(--v-selection)}
+.visionary-workspace :is(.v-home-class-row, .v-home-recent-list .v-home-row, .v-home-due-row):hover > svg {color: var(--v-action)}
+.v-home-class-row:focus-visible,
+.v-home-recent-list .v-home-row:focus-visible,
+.v-home-due-row:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-home-class-row > svg {grid-column: -2; align-self: center; color: var(--v-muted)}
+.v-home-class-row:not(:has(.v-home-class-next)) .v-home-class-copy {grid-column: 2 / -2}
+.v-home-class-mark {display: grid; place-items: center; width: auto; height: auto; color: inherit; background: transparent}
+.v-home-class-copy {display: grid; gap: 2px; min-width: 0}
+.v-home-class-copy strong {font-size: 1rem; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere}
+.v-home-class-copy .v-muted,.v-home-class-next,.v-home-recent-list .v-home-row .v-muted {font-size: var(--v-type-label); line-height: 1.45}
+.v-home-class-next {display: grid; gap: 1px; min-width: 0; color: var(--v-muted)}
+.v-home-class-next > span {overflow-wrap: anywhere}
+.v-home-class-next-label {
+  font-size: .6875rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+.v-home-class-next-title {color: var(--v-text); font-size: .875rem; line-height: 1.35; font-weight: 500}
+.v-home-class-next .v-muted {font-size: var(--v-type-label); color: var(--v-muted); line-height: 1.4}
+.v-home-class-next-state {color: var(--v-muted)}
+.v-home-due-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
+.v-home-due-copy strong {font-size: 1rem; line-height: 1.35; font-weight: 600; letter-spacing: -.01em}
+.v-home-due-meta {color: var(--v-muted); font-size: var(--v-type-label); line-height: 1.45; overflow-wrap: anywhere}
+.v-home-due-meta :is(time, .v-muted) {color: var(--v-muted); font-size: inherit; font-variant-numeric: tabular-nums}
+.visionary-workspace .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover {
+  width: 44px;
+  height: 55px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--cover-ink);
+  background: var(--cover-paper);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cover-ink) 14%, transparent),
+    0 1px 2px rgb(0 0 0 / .05);
+}
+.visionary-workspace .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover[data-illustrated="true"] {
+  color: #fff;
+  background: #141226;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .16),
+    0 4px 10px -6px rgb(10 10 30 / .5);
+}
+.visionary-workspace[data-dark="true"] .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover[data-illustrated="true"] {
+  background: #141226;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2);
+}
+.visionary-workspace .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover::before {display: none}
+.visionary-workspace .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover svg {width: 100%; height: 100%; max-height: none}
+.visionary-workspace .v-home-student-sections :is(.v-home-class-mark, .v-home-recent-mark) .v-subject-cover svg.lucide {width: 34%; height: 36%}
+.v-home-recent-list .v-home-row-copy {display: grid; gap: 2px; min-width: 0}
+.v-home-recent-list .v-home-row-copy > .v-muted {display: flex; flex-wrap: wrap; min-width: 0}
+.v-home-recent-date {white-space: nowrap}
+.v-home-recent-list .v-home-row-title {line-height: 1.35; font-weight: 600}
+.v-home-recent-list .v-home-row-action {align-self: center}
+.v-home-recent-list .v-home-row > .v-home-row-action {color: var(--v-muted)}
+.v-home-recent-mark {display: grid; place-items: center; width: auto; height: auto; color: inherit; background: transparent}
+.v-home-practice-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--v-action) 12%, var(--v-surface));
+  color: var(--v-action);
+}
+.v-home-due-row .v-home-practice-mark {inline-size: 40px; block-size: 40px}
+.v-home-due-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px;
+}
+.v-home-due-notice p {margin: 0; font-size: var(--v-type-label); line-height: 1.45}
+.v-home-due-notice .v-product-action {min-height: 44px; padding: 8px 0}
+/* The stats strip is a plain ProductPanel by intent, so its card surface must
+   outrank the plain variant without changing the primitive. */
+.visionary-workspace .v-student-stats {
+  padding: var(--v-space-5);
+  border: 1px solid var(--workspace-seam);
+  border-radius: var(--v-radius-panel);
+  background: var(--v-surface);
+}
+.visionary-workspace .v-student-stat {border-inline-start-color: var(--workspace-seam)}
+.visionary-workspace .v-student-stat:first-child {border-inline-start: 0}
+.visionary-workspace .v-home-guide {grid-template-columns: auto minmax(0,1fr) auto}
+.visionary-workspace .v-home-guide > .guide-mark {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: var(--v-radius-control);
+  background: var(--workspace-tint);
+  color: var(--v-action);
+}
+.visionary-workspace .v-home .v-home-guide .v-muted {font-size: .8125rem}
+.visionary-workspace .v-progress-overview {
+  padding: clamp(18px, 2.3vw, 30px);
+  border-color: var(--workspace-seam);
+}
+/* One reading column for review, from the page title through history. */
+.visionary-workspace .workspace-surface > .v-practice-page {
+  max-width: 840px;
+  gap: 32px;
+}
+.v-practice-page .v-practice-panel,
+.v-practice-page .v-practice-tracks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.v-practice-page .v-practice-panel > .v-product-state {
+  background: var(--v-soft);
+  padding: 24px;
+  border-radius: 28px;
+}
+.v-practice-page .v-product-state-copy > .v-muted {max-inline-size: 50ch; text-wrap: pretty}
+.v-practice-page .v-practice-due > .v-muted {margin-block: 8px 0}
+.v-practice-page .v-practice-due > .v-product-action {margin-block-start: 16px}
+.v-practice-page .v-practice-tracks > .v-product-action {justify-self: start}
+.v-practice-list {padding: 0; list-style: none; margin-block: 8px 0}
+.v-practice-list > li + li {border-block-start: 1px solid var(--workspace-seam)}
+.v-practice-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 48px;
+  padding-block: 16px;
+  color: var(--v-text);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.v-practice-row .v-muted {
+  margin-block-start: 4px;
+  font-size: .9375rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.v-practice-row > svg {color: var(--v-muted)}
+.v-practice-row:is(:hover,:focus-visible) > svg,
+.v-practice-row:is(:hover,:focus-visible) .font-medium {color: var(--v-action)}
+.v-practice-row:active {background: var(--v-soft)}
+.v-practice-state {font-weight: 500; overflow-wrap: anywhere; min-width: 0}
+@media (max-width: 640px) {
+  .visionary-workspace .workspace-surface > .v-practice-page {gap: 24px}
+  .v-practice-page .v-practice-panel > .v-product-state {padding: 20px; border-radius: 24px}
+}
+.v-practice-tracks-empty {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-4);
+  margin-top: var(--v-space-5);
+  padding-top: var(--v-space-5);
+  border-block-start: 1px solid var(--workspace-seam);
+}
+.v-practice-tracks-mark {
+  display: grid;
+  inline-size: 44px;
+  block-size: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--v-soft);
+  color: var(--v-action);
+}
+.v-practice-tracks-copy h3 {margin: 0}
+.v-practice-tracks-copy .v-muted {margin: var(--v-space-1) 0 0; max-inline-size: 58ch}
+@media (max-width: 640px) {
+  .v-saved-learning-header {flex-direction: column; align-items: stretch}
+  .v-saved-learning-heading {min-width: 0}
+  .v-saved-learning-tools {margin-inline-start: calc(var(--v-space-3) * -1)}
+  .v-saved-learning-dot {inline-size: 6px; block-size: 6px}
+  .v-saved-learning-empty {grid-template-columns: minmax(0, 1fr); gap: var(--v-space-3); padding: var(--v-space-4)}
+  .v-saved-learning-confirm {padding: var(--v-space-4) var(--v-space-3)}
+}
+.visionary-workspace .v-saved-learning {display: grid; gap: var(--v-space-5)}
+.v-saved-learning-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--v-space-4);
+}
+.v-saved-learning-heading {display: grid; min-width: min(100%, 32ch); gap: 2px}
+.v-saved-learning-heading h2 {margin: 0}
+.v-saved-learning-heading .v-muted {margin: 0; max-inline-size: 68ch}
+.v-saved-learning-tools {display: flex; align-items: center; flex-wrap: wrap; gap: 2px}
+.v-saved-learning-tools .v-action-link,
+.v-saved-learning-tools .v-product-action {padding-inline: var(--v-space-3); min-height: 44px}
+.v-saved-learning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--v-border);
+}
+.v-saved-learning-row {
+  padding-block: var(--v-space-4);
+}
+.v-saved-learning-row + .v-saved-learning-row {border-block-start: 1px solid var(--v-border)}
+.v-saved-learning-body {display: grid; min-width: 0; justify-items: start; gap: 2px}
+.v-saved-learning-title {min-width: 0}
+.v-saved-learning-title > :is(a,p) {margin: 0; padding-block: 0; overflow-wrap: anywhere}
+.v-saved-learning-title > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--v-type-body);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--v-action);
+}
+.v-saved-learning-title > p {font-weight: 500}
+.v-saved-learning-statusline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--v-space-2);
+  margin: 0;
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  line-height: 1.4;
+}
+.v-saved-learning-statusline time {font-size: var(--v-type-meta); line-height: 1.4}
+.v-saved-learning-dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--v-action);
+}
+.v-saved-learning-dot[data-status="cancelled"] {background: var(--v-muted)}
+.v-saved-learning-dot[data-status="completed"] {background: var(--v-success)}
+.v-saved-learning-state {
+  flex: none;
+  font-weight: 500;
+}
+.v-saved-learning-state[data-status="active"] {color: var(--v-action)}
+.v-saved-learning-state[data-status="completed"] {color: var(--v-success)}
+.v-saved-learning-state[data-status="cancelled"] {color: var(--v-muted)}
+.v-saved-learning-body > .v-product-action {
+  margin-block-start: var(--v-space-1);
+  padding-inline: 0;
+  min-height: 44px;
+  justify-self: start;
+}
+.v-saved-learning-confirm {
+  display: grid;
+  gap: var(--v-space-3);
+  inline-size: 100%;
+  margin-block-start: var(--v-space-2);
+  padding: var(--v-space-4);
+  border-radius: var(--v-radius-control);
+  background: var(--v-canvas);
+}
+.v-saved-learning-confirm > p {margin: 0; max-inline-size: 62ch}
+.v-saved-learning-confirm > div {display: flex; flex-wrap: wrap; gap: var(--v-space-2)}
+.v-saved-learning-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v-space-2);
+}
+.v-saved-learning-empty {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--v-space-4);
+  padding: var(--v-space-5);
+  border-radius: var(--v-radius-control);
+  background: var(--v-canvas);
+}
+.v-saved-learning-empty-mark {
+  display: grid;
+  inline-size: 44px;
+  block-size: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--v-surface);
+  color: var(--v-action);
+}
+.v-saved-learning-empty h3 {margin: 0}
+.v-saved-learning-empty .v-muted {margin: var(--v-space-1) 0 0; max-inline-size: 58ch}
+.v-progress-page > .v-evidence-source-notes {margin-top: 0}
+.v-progress-page > .v-evidence-source-notes > summary {min-height: 44px; display: flex; align-items: center}
+.v-progress-page > .v-evidence-source-notes .v-muted {margin: var(--v-space-2) 0 0; max-inline-size: 72ch}
+@media (max-width: 640px) {
+  .v-saved-learning-header {flex-direction: column; align-items: stretch}
+  .v-saved-learning-heading {min-width: 0}
+  .v-saved-learning-tools {margin-inline-start: calc(var(--v-space-3) * -1)}
+  .v-saved-learning-dot {inline-size: 6px; block-size: 6px}
+  .v-saved-learning-empty {grid-template-columns: minmax(0, 1fr); gap: var(--v-space-3); padding: var(--v-space-4)}
+  .v-saved-learning-confirm {padding: var(--v-space-4) var(--v-space-3)}
+}
+
+@media (min-width: 1160px) {
+  .v-home-agenda:has(.v-class-agenda) {grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr)}
+}
+@media (forced-colors: active) {
+  .v-subject-cover {border: 1px solid CanvasText; color: CanvasText}
+  .v-home-lesson-art-sheet {box-shadow: none; border-color: CanvasText}
+  .visionary-workspace[data-role="student"] .v-subject-card {border-color: CanvasText}
+}
+
+/* A saved task takes as much room as its title needs. Keep the action
+   beside a short description only when both fit comfortably. */
+.visionary-workspace .v-home-agenda .v-home-task {
+  min-width: 0;
+  padding: clamp(24px, 2.4vw, 32px);
+  background: var(--v-surface);
+  border: 1px solid var(--workspace-seam);
+  border-radius: 28px;
+}
+@media (max-width: 767px) {
+  .visionary-workspace .v-home-agenda .v-home-task {border-radius: 20px; padding: 20px}
+}
+.v-home-agenda .v-home-task .v-home-priority-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  gap: var(--v-space-2);
+  align-items: center;
+}
+.v-home-task .v-home-priority-copy > * {min-width: 0; overflow-wrap: anywhere}
+.v-home-task h2 {
+  --v-type-section: clamp(1.375rem, 1.125rem + .6vw, 1.625rem);
+  --v-section-leading: 1.25;
+  text-wrap: pretty;
+}
+.v-home-task .v-home-priority-label {color: var(--v-muted)}
+.v-home-task .v-home-actions .v-button {white-space: normal; max-width: 100%}
+.v-home-task .v-home-actions svg {flex: none}
+@container (min-width: 46rem) {
+  .v-home-agenda .v-home-task .v-home-priority-copy:has(> .v-home-actions) {
+    grid-template-columns: minmax(0, 1fr) fit-content(38%);
+    column-gap: var(--v-space-6);
+  }
+  .v-home-task .v-home-priority-copy > * {grid-column: 1}
+  .v-home-agenda .v-home-task .v-home-priority-copy:not(:has(.v-home-priority-label)) > .v-home-actions {grid-row: 1 / span 2}
+  .v-home-agenda .v-home-task .v-home-priority-copy > .v-home-actions {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+    align-self: center;
+  }
+}
+.v-teaching-tools {display: grid; gap: var(--v-space-3)}
+.v-teaching-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  column-gap: var(--v-space-6);
+}
+.v-teaching-links a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  padding-block: var(--v-space-3);
+  min-height: 56px;
+  border-block-start: 1px solid var(--workspace-seam);
+  color: var(--v-text);
+  overflow-wrap: anywhere;
+}
+.v-teaching-links a svg {color: var(--v-muted)}
+.visionary-workspace[data-role="teacher"] :is(.v-class-entry,.v-curriculum-catalog,.v-classroom-table) {
+  border-color: var(--workspace-seam);
+}
+/* Keep the writing measure, editor and class handoff on one reading edge. */
+.visionary-workspace .workspace-surface > .v-prepare-page {max-width: 840px}
+.v-prepare-page :is(.v-preparation-list, .v-preparation-detail, .v-lesson-editor, .v-lesson-content,
+  .v-lesson-field, .v-lesson-index, .v-lesson-handoff, .v-lesson-checks, .v-lesson-source) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--v-space-3);
+}
+.v-prepare-page :is(.v-preparation-list, .v-lesson-editor) {gap: var(--v-space-5)}
+.v-prepare-page .v-lesson-content {gap: var(--v-space-4)}
+.v-prepare-page .v-lesson-field {gap: var(--v-space-2)}
+.v-prepare-page .v-preparation-list > section > :not(:first-child) {margin-block-start: var(--v-space-3)}
+.v-prepare-page .v-preparation-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v-space-1);
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+}
+.v-preparation-heading, .v-lesson-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-space-2) var(--v-space-4);
+  min-width: 0;
+}
+.v-prepare-page .v-action-link {display: inline-flex; align-items: center; min-height: 44px; justify-self: start}
+.v-prepare-page .v-lesson-create {align-items: end; row-gap: var(--v-space-3)}
+.v-lesson-create .v-lesson-field {flex: 1 1 16rem}
+.v-prepare-page .v-button {max-width: 100%; white-space: normal; overflow-wrap: anywhere}
+.v-prepare-page .v-field {width: 100%; min-width: 0; max-width: 100%}
+.v-prepare-page :is(.v-lesson-field, .v-lesson-question label) {font-size: var(--v-type-label); font-weight: 500}
+.v-prepare-page .v-lesson-field > p {font-weight: 400; line-height: 1.5}
+.v-prepare-page .v-lesson-field input, .v-prepare-page .v-lesson-field select {min-height: 48px}
+.v-lesson-content .v-lesson-field textarea {field-sizing: content; min-block-size: 8rem; max-block-size: 45vh}
+.v-prepare-page .v-lesson-create {
+  padding: var(--v-space-4) var(--v-space-5);
+  border: 1px solid var(--workspace-seam);
+  border-radius: 20px;
+  background: var(--v-surface);
+}
+.v-prepare-page .v-lesson-index {list-style: none; margin: 0; gap: 0; padding: 0}
+.v-lesson-index > li + li {border-block-start: 1px solid var(--workspace-seam)}
+.v-lesson-index .v-preparation-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  min-height: 64px;
+  margin-inline: calc(var(--v-space-3) * -1);
+  padding: var(--v-space-3);
+  border-radius: 12px;
+  color: var(--v-text);
+  transition: background-color var(--v-motion) var(--ease-out-apple), color var(--v-motion) var(--ease-out-apple);
+}
+.v-preparation-copy {display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere}
+.v-lesson-index .v-preparation-row time {font-size: var(--v-type-label); font-variant-numeric: tabular-nums}
+.v-lesson-index .v-preparation-row > svg {grid-column: 3; color: var(--v-muted)}
+.v-lesson-index .v-preparation-row:is(:hover, :focus-visible) {background: var(--v-soft)}
+.v-lesson-index .v-preparation-row:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-lesson-editor > :is(.v-lesson-checks, .v-lesson-source) {
+  padding-block-start: var(--v-space-4);
+  border-block-start: 1px solid var(--workspace-seam);
+}
+.v-lesson-question {position: relative; min-width: 0}
+.v-lesson-question label {display: grid; grid-template-columns: minmax(0, 1fr)}
+.v-lesson-question label > span {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-inline-end: 52px;
+}
+.v-lesson-question > .v-button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+}
+.v-prepare-page .v-lesson-question textarea.v-field {
+  min-height: 5rem;
+  margin: var(--v-space-1) 0 0;
+  line-height: 1.5;
+  field-sizing: content;
+}
+.v-lesson-source-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.v-lesson-source > .v-button {justify-self: start}
+.visionary-workspace .v-lesson-editor .v-lesson-handoff {
+  background: var(--v-soft);
+  border: 0;
+  border-radius: var(--v-radius-panel);
+  padding: clamp(16px, 3vw, 28px);
+}
+.visionary-workspace[data-dark="true"] .v-lesson-editor .v-lesson-handoff {background: var(--v-raised)}
+.v-lesson-handoff .v-lesson-create {margin-block-start: var(--v-space-1)}
+.v-card.v-classroom-dialog.v-lesson-preview {
+  width: min(38rem, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  padding: clamp(16px, 4vw, 32px);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.v-lesson-preview .v-preparation-heading {flex-wrap: nowrap; column-gap: var(--v-space-2)}
+.v-lesson-preview .v-preparation-heading .v-button {flex: none; padding: 0; width: 44px}
+.v-lesson-preview h3 {margin-block-start: var(--v-space-6)}
+.v-lesson-preview .v-lesson-prose {white-space: pre-wrap; line-height: 1.6}
+.v-lesson-preview ol {list-style: decimal; padding-inline-start: var(--v-space-5)}
+.v-lesson-preview li {padding-block: var(--v-space-1)}
+@container (min-width: 36rem) {
+  .v-prepare-page :is(.v-preparation-list,.v-lesson-editor) {gap: var(--v-space-6)}
+}
+@container (max-width: 22rem) {
+  .v-lesson-editor > header > .v-button svg {display: none}
+  .v-lesson-editor > header {column-gap: var(--v-space-2)}
+}
+@container (max-width: 35.99rem) {
+  .v-lesson-create > .v-button {width: 100%}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-lesson-index .v-preparation-row {transition: none}
+}
+.visionary-workspace[data-role="teacher"][data-area="prepare"] .v-class-entry {align-content: start}
+
+/* Ask follows reading order. History earns a second column only when there
+   are conversations to revisit and the main pane has enough room. */
+.v-ask {container: ask / inline-size}
+.v-ask :is(h1,h2,p,label,a,button,summary) {overflow-wrap: anywhere}
+.v-ask :is(.v-ask-header,.v-ask-actions,.v-ask-management,.v-ask-draft-label) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.v-ask-header {justify-content: space-between}
+.v-ask-header .v-title {display: flex;align-items: center;gap: 12px;min-width: 0}
+.v-ask-header .guide-mark {color: var(--v-action)}
+.v-ask-layout {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: "thread" "history";
+  gap: 28px 40px;
+}
+.v-ask .guide-account-thread {gap: 24px}
+.v-ask-topic {min-width: 0}
+.v-ask .guide-context-card[data-linked] {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+.guide-context-card[data-linked] .v-ask-actions {
+  margin-block-start: 0;
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.v-ask .guide-context-card .v-ask-actions > .v-product-action-quiet {
+  background: transparent;
+  color: var(--v-action-on-soft);
+}
+.v-ask .v-ask-service {
+  align-items: center;
+  flex-wrap: wrap;
+  inline-size: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  gap: 8px 12px;
+}
+.v-ask-service > span {flex: 1 1 18rem;min-width: 0;overflow-wrap: anywhere}
+.v-ask-service > .v-button {color: var(--v-action-on-soft)}
+.v-ask-service > .v-button:hover {background: var(--v-surface)}
+.v-ask .guide-context-card .v-product-action-quiet:hover {background: var(--v-surface)}
+.v-ask-layout:not([data-history]) .guide-account-history {border-block-start: 0;padding-block-start: 0}
+.v-ask-layout:not([data-history]) {row-gap: 12px}
+.v-ask .v-section-label {margin-block-end: 4px}
+.v-ask-detail {font-size: .875rem;line-height: 1.5;margin-top: 4px}
+.guide-context-card .v-ask-actions {margin-block-start: 16px}
+.v-ask-availability {color: var(--v-muted);font-size: .875rem;line-height: 1.5;max-width: 60ch}
+.v-ask-availability p {display: flex;align-items: flex-start;gap: 8px}
+.v-ask-availability svg {margin-block-start: .125em}
+.guide-context-card .v-ask-availability,.v-ask-warning {margin-block-start: 16px}
+.v-ask-warning {display: grid;justify-items: start;gap: 8px;min-width: 0}
+.v-ask .guide-draft-panel > form {display: grid;gap: 12px;grid-template-columns: minmax(0,1fr)}
+.v-ask .v-ask-draft-label {justify-content: space-between;gap: 4px 16px;align-items: baseline}
+.v-ask-draft-label .v-muted {font-size: .8125rem;line-height: 1.5}
+.v-ask .v-ask-writing {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 16px;
+  line-height: 1.5;
+  font-size: 1rem;
+  border-radius: var(--v-radius-control);
+  scroll-margin-block: 16px 88px;
+}
+.v-ask-writing[readonly] {background: var(--v-soft)}
+.v-ask .guide-draft-actions {position: relative;gap: 8px 16px;min-height: 48px}
+.v-ask .guide-draft-actions > span {flex: 1 1 13rem;min-width: 0;min-height: 44px}
+.v-ask-management {margin-block-start: 20px;border-block-start: 1px solid var(--v-border);padding-block-start: 12px}
+.v-ask-management > .guide-conversation-title:has(form) {flex-basis: 100%}
+.v-ask-management > .v-button {margin-inline-start: auto}
+.v-ask .guide-conversation-title {min-width: 0;max-width: 100%}
+.v-ask .guide-title-actions {display: flex;gap: 8px;flex-wrap: wrap}
+.v-ask-history-title {font-size: 1.125rem;font-weight: 600;line-height: 1.4;margin-bottom: 8px}
+.v-ask-filters {margin-block: 4px}
+.v-ask-filters summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--v-action);
+  font-size: .875rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--v-radius-control);
+}
+.v-ask-filters summary::-webkit-details-marker {display: none}
+.v-ask-filters summary svg {transition: transform var(--v-motion) var(--ease-out-apple)}
+.v-ask-filters[open] summary svg {transform: rotate(180deg)}
+.v-ask .guide-history-form {gap: 12px;padding-block-end: 12px;grid-template-columns: minmax(0,1fr)}
+.v-ask .guide-history-form label {display: block;margin-bottom: 4px}
+.v-ask .guide-history-form select {max-width: 100%;text-overflow: ellipsis}
+.v-ask .guide-account-history-list {display: grid;gap: 4px;margin: 0;padding: 4px;max-height: min(55dvh,32rem)}
+.v-ask .guide-account-history-list .v-button {
+  border-radius: var(--v-radius-control);
+  justify-content: flex-start;
+  padding: 12px;
+  text-align: start;
+}
+.v-ask .guide-account-history-list .v-button[aria-current="page"] {
+  color: var(--v-text);
+  background: var(--v-soft);
+  border-color: transparent;
+}
+.v-ask .guide-history-result {gap: 4px}
+.v-ask .guide-history-meta {font-size: .8125rem;line-height: 1.45;font-weight: 400}
+.v-ask .guide-history-links {display: flex;flex-wrap: wrap;gap: 4px}
+.v-ask .guide-history-links .v-button {width: auto;justify-content: flex-start;text-align: start;padding-inline: 0}
+.v-ask :is(.guide-account-history,.guide-account-thread) {min-width: 0}
+.v-ask .guide-account-history {border-block-start: 1px solid var(--v-border);padding-block-start: 20px}
+.v-ask .guide-history-empty {padding-block: 12px}
+@container ask (min-width: 48rem) {
+  .v-ask-header,.v-ask-layout {width: 100%;max-width: 760px;margin-inline: auto}
+}
+@container ask (min-width: 54rem) {
+  .v-ask-header:has(~ [data-history]), .v-ask-layout[data-history] {max-width: 1064px}
+  .v-ask-layout[data-history] {
+    grid-template-columns: minmax(0,1fr) minmax(15rem,28%);
+    grid-template-areas: "thread history";
+  }
+  .v-ask-layout[data-history] .guide-account-history {padding-block-start: 0;border-block-start: 0}
+}
+@container ask (max-width: 36rem) {
+  .v-ask .guide-context-card[data-linked] {grid-template-columns: minmax(0,1fr)}
+  .guide-context-card[data-linked] .v-ask-actions {grid-column: auto;grid-row: auto;margin-top: 8px}
+  .v-ask .guide-context-card[data-linked] .v-button {justify-content: flex-start;padding-inline: 0;width: auto}
+}
+@container ask (max-width: 26rem) {
+  .v-ask .v-ask-header:has(.v-ask-new) {flex-wrap: nowrap;gap: 8px}
+  .v-ask-header .v-ask-new {width: 48px;padding: 0;flex: none}
+  .v-ask-new span {display: none}
+  .v-ask-header .v-title {gap: 8px}
+  .v-ask .v-ask-service {display: grid;grid-template-columns: minmax(0,1fr);padding: 16px}
+  .v-ask-service > svg {display: none}
+  .v-ask-service > .v-button {justify-self: start;padding-inline: 0}
+  .v-ask .guide-context-card .v-ask-actions > .v-button {border-radius: var(--v-radius-control)}
+  .v-ask .guide-context-card {padding: 16px;border-radius: calc(16px + var(--v-radius-control))}
+  .guide-context-card .v-ask-actions > .v-button {width: 100%}
+  .v-ask .guide-draft-actions > .v-button {width: 100%}
+  .v-ask-management > .v-button {margin-inline-start: 0}
+  .v-ask .v-ask-management {gap: 4px 12px}
+  .v-ask .v-ask-management .v-button {padding-inline: 0}
+}
+@container ask (max-width: 18rem) {
+  .v-ask-header .guide-mark {width: 22px;height: 22px}
+}
+@container ask (max-width: 17rem) {
+  .v-ask-header .guide-mark {display: none}
+}
+@media (forced-colors: active) {
+  .v-ask .guide-account-history-list .v-button[aria-current="page"] {border-color: Highlight}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-ask-filters summary svg {transition: none}
+}
+.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-project-card {border-color: var(--workspace-seam)}
+/* Classes, drafts and submissions use the same reading edge and row targets. */
+.v-home-teacher-grid {display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; min-width: 0}
+.v-home-teacher-grid > :only-child {grid-column: 1 / -1}
+@media (min-width: 1000px) {
+  .v-home-teacher-grid {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px}
+}
+.v-home-list-mark {display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: var(--v-muted); background: transparent}
+.v-home-collection {min-width: 0}
+.v-home-collection h2 {margin: 0; overflow-wrap: anywhere}
+.v-class-hub-heading, .v-home-read-error, .v-home-first-class {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-space-2) var(--v-space-4);
+}
+.v-home-read-error, .v-home-first-class {margin-block-start: var(--v-space-3)}
+.v-home-read-error > div {min-width: 0; overflow-wrap: anywhere}
+.v-class-hub-heading .v-action-link,
+.v-class-work-list .v-action-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-class-work-list {
+  margin: var(--v-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.v-class-hub-heading + .v-class-work-list {margin-block-start: 0}
+.v-class-work-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--v-space-5);
+  border-block-start: 1px solid var(--workspace-seam);
+}
+.v-class-work-list > li:first-child {border: 0}
+.v-class-work-list a:first-child {
+  display: grid;
+  flex: 1 1 20rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-3);
+  min-width: 0;
+  min-height: 56px;
+  margin-inline: calc(var(--v-space-3) * -1);
+  padding: var(--v-space-3);
+  border-radius: 12px;
+  color: var(--v-text);
+  transition: background-color var(--v-motion) var(--ease-out-apple), color var(--v-motion) var(--ease-out-apple);
+}
+.v-class-work-list a:first-child:hover {background: var(--v-soft)}
+.v-class-work-list a > svg {color: var(--v-muted)}
+.v-class-work-list a > .v-home-list-mark {grid-column: 1}
+.v-class-work-copy {
+  display: grid;
+  gap: var(--v-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-class-work-copy strong {font-size: var(--v-type-item); font-weight: 500; line-height: var(--v-item-leading)}
+.v-class-work-copy .v-muted {font-size: var(--v-type-label)}
+:is(.v-teaching-links,.v-class-work-list) a {
+  transition: color var(--motion-duration-fast) var(--ease-out-apple);
+}
+:is(.v-teaching-links,.v-class-work-list) a:is(:hover,:focus-visible),
+:is(.v-teaching-links,.v-class-work-list) a:is(:hover,:focus-visible) > svg {color: var(--v-action)}
+@media (prefers-reduced-motion: reduce) {
+  :is(.v-teaching-links,.v-class-work-list) a {transition: none}
+}
+@media (prefers-reduced-motion: reduce) {
+  .visionary-workspace :is(.v-home-row,.v-home-class-row,.v-subject-card,.v-student-action,.v-project-card) {transition: none}
+}
+
+
+/* Selected views share a control group. Navigation retains its current-page
+   semantics and lesson steps retain their pressed-button semantics. */
+.v-view-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--v-space-1);
+  padding: var(--v-space-1);
+  background: var(--v-canvas);
+  border-radius: var(--v-radius-control);
+}
+.visionary-workspace .v-view-switcher .v-button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: .625rem;
+  padding-inline: var(--v-space-3);
+  box-shadow: none;
+  color: var(--v-muted);
+}
+.visionary-workspace .v-view-switcher :is([aria-current="page"], [aria-pressed="true"]) {
+  background: var(--v-surface);
+  border-color: var(--v-outline);
+  color: var(--v-text);
+  font-weight: 700;
+}
+.v-view-switcher button:not(:disabled):hover, .v-view-switcher a:hover {text-decoration: underline}
+/* Lesson controls fit their reading column. The compact picker has the
+   same selection and lock state as the expanded group. */
+.v-study-workspace.v-study-state-panel {container: lesson-state / inline-size}
+@container lesson-state (max-width: 22rem) {
+  .v-study-state-panel .v-product-state {flex-direction: column; align-items: stretch}
+  .v-study-state-panel .v-product-state-actions > .v-study-back {margin-inline-start: 0}
+}
+@container lesson-state (max-width: 16rem) {
+  .v-study-state-panel .v-product-state-icon {display: none}
+}
+.v-study-lesson {container: lesson / inline-size}
+.v-study-lesson .v-study-steps {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 4px;
+  gap: 4px;
+}
+.v-study-lesson :is(.v-study-trail, .v-study-step-label, .v-study-step-index, .v-lesson-counter, .v-study-source-meta, .v-study-choice, .v-study-save-status) {font-variant-numeric: tabular-nums}
+.v-study-lesson .v-study-trail {max-width: 100%; row-gap: 2px}
+.v-study-lesson .v-study-trail li + li::before {color: var(--v-muted)}
+.v-lesson-stage {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px}
+.v-lesson-stage .v-study-stage-title {display: grid; gap: 4px; max-width: 100%}
+.v-lesson-counter {color: var(--v-muted); font-size: var(--v-type-meta); line-height: 1.5; font-weight: 500; letter-spacing: normal}
+.v-lesson-picker {display: none; position: relative; min-width: 0; max-width: 100%}
+.v-lesson-picker select {
+  padding: 8px 36px 8px 12px;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-control);
+  appearance: none;
+  background: var(--v-surface);
+  color: var(--v-text);
+  font-family: inherit;
+  font-size: .9375rem;
+  line-height: 1.4;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out-apple);
+}
+.v-lesson-picker select:focus-visible {outline: 2px solid var(--v-action); outline-offset: 3px}
+.v-lesson-picker select:disabled {cursor: default; color: var(--v-muted)}
+.v-lesson-picker svg {position: absolute; top: 50%; inset-inline-end: 10px; transform: translateY(-50%); pointer-events: none; color: var(--v-muted)}
+.v-lesson-citation {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--v-space-4)}
+/* Keep the screen-reader hint inside its link when text reflows. */
+.v-lesson-citation > .v-button {position: relative; max-width: 100%}
+.v-lesson-provider {min-width: 0; flex: 1 1 15rem; overflow-wrap: anywhere}
+.v-reading + .v-lesson-citation {padding-top: var(--v-space-4); border-top: 1px solid var(--workspace-seam)}
+.v-study-lesson .v-study-source {max-width: none}
+.v-study-lesson .v-study-links:empty {display: none}
+.v-study-lesson .v-study-actions {margin-top: var(--v-space-3); gap: 6px 12px}
+.v-study-lesson .v-study-save-status {flex: 1 1 14rem; overflow-wrap: anywhere}
+.v-study-lesson .v-study-voice {margin-top: var(--v-space-3)}
+.v-study-lesson .v-study-voice .v-product-notice {padding: 0; min-height: 24px}
+.v-study-lesson :is(.v-study-source, .v-study-links, .v-study-actions, .v-study-voice, .v-study-topline, .v-lesson-reading-pane) > * {min-width: 0}
+.v-study-lesson .v-study-topline > .v-button {min-width: 44px}
+.v-study-lesson .v-study-steps .v-study-step-label {min-width: 0; overflow-wrap: anywhere}
+.v-study-lesson .v-study-actions > .v-button {min-width: 44px; max-width: 100%}
+.v-study-lesson .v-study-actions > .v-button > span {min-width: 0; overflow-wrap: anywhere}
+@container lesson (max-width: 41rem) {
+  .v-study-lesson .v-study-steps {display: none}
+  .v-lesson-picker {display: grid}
+  .v-lesson-stage-name {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  .v-lesson-stage {padding-bottom: 12px; border-bottom: 1px solid var(--workspace-seam)}
+  .v-lesson-citation .v-button {width: 100%}
+  .v-study-lesson .v-study-actions {align-items: stretch}
+  /* When actions stack, let the longest status label reserve the row height. */
+  .v-study-lesson .v-study-save-status {flex-basis: auto; text-align: center}
+}
+@container lesson (max-width: 22rem) {
+  .v-lesson-picker, .v-lesson-picker select {width: 100%}
+  .v-study-lesson .v-lesson-reading-pane {padding: 14px}
+  .v-study-lesson .v-study-topline {gap: 4px 8px}
+}
+@media (forced-colors: active) {
+  .v-lesson-picker select {appearance: auto; padding-inline-end: 8px; border-color: ButtonBorder}
+  .v-lesson-picker svg {display: none}
+  .v-lesson-picker select:focus-visible {outline-color: Highlight}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-lesson-picker select {transition: none}
+}
+.v-practice-question {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: start;
+  margin-block-start: 16px;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.v-practice-question > * {min-width: 0; max-width: 100%}
+.v-practice-question fieldset {width: 100%}
+.v-practice-question legend {padding: 0; line-height: 1.5; max-width: 100%}
+.v-practice-question .v-study-choice {align-items: center; min-height: 48px}
+.v-practice-question .v-study-choice:has(:disabled) {cursor: default}
+.v-practice-question .v-study-choice:has(:checked) {background: var(--workspace-tint); border-color: var(--v-action)}
+.v-practice-question .v-study-choice:has(:checked) > span {font-weight: 600}
+.v-practice-answer {display: grid; gap: 4px}
+.v-practice-check {display: flex; flex-wrap: wrap; gap: 8px}
+@media (max-width: 480px) {
+  .v-practice-check, .v-practice-question > .v-product-action {width: 100%}
+  .v-practice-check > .v-product-action {flex: 1 1 100%}
+}
+.v-study-choice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--v-space-3);
+  padding: var(--v-space-3) var(--v-space-4);
+  margin-top: var(--v-space-2);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-control);
+  background: var(--v-surface);
+  line-height: 1.6;
+  cursor: pointer;
+}
+.v-study-choice input {flex: none; accent-color: var(--v-action)}
+.v-study-choice:has(:checked) {background: var(--v-soft); border-color: var(--v-action)}
+.v-study-choice:focus-within {outline: 2px solid var(--v-action); outline-offset: 2px}
+/* A deadline leads to the same work from the directory and the class. */
+.visionary-workspace .workspace-surface > .v-class-main {
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  max-width: 840px;
+  gap: 32px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-class-directory-content, .v-class-memberships, .v-class-worklist, .v-class-overview,
+.v-class-index, .v-class-waiting, .v-class-group, .v-class-directory-content .v-class-agenda,
+.v-class-summary, .v-class-brief, .v-class-read-state {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  min-width: 0;
+  gap: 12px;
+}
+.v-class-directory-content, .v-class-memberships, .v-class-worklist {gap: 32px}
+.v-class-directory-content > .v-class-read-state {grid-column: 1 / -1}
+.v-class-read-state > .v-button, .v-class-directory-content .v-button,
+.v-class-worklist > .v-button, .v-class-brief > .v-button {justify-self: start}
+.v-class-main .v-class-intro {background: var(--v-soft); border-radius: 28px; padding: 24px}
+.v-class-intro .v-muted {max-width: 45ch; text-wrap: pretty}
+.v-class-tasks {margin: 0; padding: 0; list-style: none}
+.v-class-tasks > li + li {border-block-start: 1px solid var(--v-border)}
+.v-class-task {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 16px;
+  align-items: center;
+  color: var(--v-text);
+  min-height: 56px;
+  padding-block: 16px;
+}
+.v-class-waiting li {padding-block: 16px}
+.v-class-task-copy {display: grid; min-width: 0; gap: 4px}
+.v-class-task-copy strong {font-size: 1.0625rem; font-weight: 500; line-height: 1.4}
+.v-class-task-copy > :not(strong), .v-class-attributes, .v-class-summary .v-muted {
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+.v-class-task > svg, .v-class-task-info, .v-class-attributes, .v-class-wait {color: var(--v-muted)}
+.v-class-task-info, .v-class-confirm, .v-class-wait, .v-class-attributes, .v-class-tools, .v-class-tools > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.v-class-task-info, .v-class-attributes {flex-wrap: wrap; gap: 4px 16px}
+.v-class-task-info time, .v-class-attributes time {
+  --v-type-meta: .9375rem;
+  --v-meta-leading: 1.5;
+  color: var(--v-text);
+}
+.v-class-task:is(:hover,:focus-visible,[aria-current]) :is(strong,svg), .v-class-confirm {color: var(--v-action)}
+.v-class-task:active {background: var(--v-soft)}
+.v-class-task :is(strong,svg), .v-class-agenda .v-button svg {
+  transition: color var(--motion-duration-fast) var(--ease-out-apple), transform var(--motion-duration-fast) var(--ease-out-apple);
+}
+.v-class-agenda [aria-expanded="true"] svg {transform: rotate(180deg)}
+.v-class-overview {gap: 20px}
+.v-class-tools {justify-content: space-between; align-items: start}
+.v-class-tools > a {min-height: 44px; padding-block: 8px}
+.v-class-tools > .v-button {flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--v-muted)}
+.v-class-summary {gap: 4px}
+.v-class-byline, .v-class-person {display: flex; align-items: center; gap: 6px; min-width: 0}
+.v-class-byline {flex-wrap: wrap}
+.v-class-person .v-classroom-avatar {flex: none; color: var(--v-text); font-size: .75rem; width: 28px; height: 28px}
+.v-class-directory-content:not(:has(.v-class-agenda,.v-class-waiting)) .v-class-index > h2 {display: none}
+.v-class-sections, .v-class-stages {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--v-soft);
+  border-radius: 20px;
+}
+.v-class-sections > a, .v-class-stages > .v-button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  color: var(--v-muted);
+  text-align: center;
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: background-color var(--motion-duration-fast) var(--ease-out-apple);
+}
+.v-class-sections > a:is(:hover,:focus-visible), .v-class-stages > .v-button:hover {color: var(--v-text)}
+.v-class-sections > [aria-current], .v-class-stages > .v-button[aria-pressed="true"] {
+  background: var(--v-surface);
+  color: var(--v-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .1);
+}
+.v-class-brief {gap: 20px}
+.v-class-brief .v-classroom-prose {font-size: 1.0625rem; line-height: 1.6; max-width: 62ch}
+.v-class-main .v-classroom-submission-layout {grid-template-columns: minmax(0,1fr)}
+.v-class-main .v-classroom-card {min-width: 0; grid-template-columns: minmax(0,1fr)}
+.v-class-main .v-classroom-card > :is(a,button,textarea) {min-width: 0; max-width: 100%}
+.v-class-main .v-classroom-text {--v-input-leading: 1.6; --v-radius-control: 12px; min-width: 0; width: 100%}
+.v-class-index-heading {display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; justify-content: space-between}
+@media (min-width: 68rem) {
+  .visionary-workspace .workspace-surface > .v-class-main:has(.v-class-directory-content .v-class-agenda) {max-width: 1080px}
+  .v-class-directory-content:has(> .v-class-agenda) {
+    grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+    column-gap: 64px;
+  }
+}
+@media (max-width: 767px) {
+  .visionary-workspace .workspace-surface > .v-class-main,
+  .v-class-directory-content, .v-class-memberships, .v-class-worklist {gap: 24px}
+  .v-class-overview {gap: 16px}
+  .v-class-main .v-class-intro {padding: 20px; border-radius: 24px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-class-task :is(strong,svg), .v-class-agenda .v-button svg, .v-class-sections > a, .v-class-stages > .v-button {transition: none}
+}
+@media (forced-colors: active) {
+  .v-class-sections > [aria-current], .v-class-stages > [aria-pressed="true"] {outline: 2px solid Highlight; outline-offset: -2px}
+}
+
+/* Give the class name and its work a common reading edge. */
+.v-class-context, .v-class-compose, .v-class-filters, .v-class-choices summary, .v-class-choices a,
+.v-class-score-name, .v-class-scores .v-action-link {
+  display: flex;
+  align-items: center;
+  gap: var(--v-space-2);
+  min-width: 0;
+}
+.v-class-context {flex-wrap: wrap; justify-content: space-between; gap: 4px 20px}
+.v-class-context > .v-class-byline {margin: 0}
+.v-class-overview:has(.v-class-context) {gap: var(--v-space-3)}
+.v-class-main:has(.v-class-context) .v-class-worklist li:first-child > .v-class-task {padding-block-start: var(--v-space-2)}
+.v-class-main .v-class-directory-list .v-class-task-info time {color: var(--v-muted)}
+.v-class-choices {min-width: 0; max-width: 100%}
+.v-class-choices summary, .v-class-choices a {
+  min-height: 44px;
+  padding-block: var(--v-space-2);
+}
+.v-class-choices summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--v-action);
+  font-size: var(--v-type-control);
+  font-weight: 500;
+}
+.v-class-choices summary::-webkit-details-marker {display: none}
+.v-class-choices[open] {flex-basis: 100%}
+.v-class-choices summary svg {transition: transform var(--motion-duration-fast) var(--ease-out-apple)}
+.v-class-choices[open] summary svg {transform: rotate(180deg)}
+.v-class-choices a:not(.v-button) {border-block-start: 1px solid var(--workspace-seam)}
+.v-class-choices :focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-class-sections:has(> :nth-child(5)) {width: 100%}
+.v-class-sections:has(> :nth-child(5)) > a {padding-inline: var(--v-space-2)}
+.v-class-create, .v-assignment-plan, .v-assignment-writing, .v-assignment-criteria, .v-class-create label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--v-space-4);
+}
+.v-class-create {
+  border-block-start: 1px solid var(--workspace-seam);
+  padding-block-start: var(--v-space-5);
+}
+.v-class-memberships > .v-class-directory-list:empty + .v-class-create {border: 0; padding: 0}
+.v-class-filters, .v-class-compose {flex-wrap: wrap; align-items: end; gap: var(--v-space-4)}
+.v-class-compose > label, .v-class-filters > label {flex: 1 1 16rem; min-width: 0}
+.v-class-compose > .v-classroom-fields, .v-class-filters > .v-classroom-fields {
+  flex: 1 1 28rem;
+  min-width: 0;
+  align-items: end;
+}
+.v-class-compose > .v-classroom-fields {flex-basis: 31rem}
+.v-class-create label, .v-class-filters label, .v-class-author label, .v-review-writing label {
+  font-size: var(--v-type-label);
+  font-weight: 500;
+  line-height: 1.5;
+  gap: var(--v-space-2);
+}
+.v-class-main :is(.v-class-create,.v-class-filters,.v-class-author,.v-class-register,.v-review-writing) :is(label,.v-field,.v-button,.v-classroom-actions) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.v-class-main :is(.v-class-create,.v-class-filters,.v-class-author,.v-class-register,.v-review-writing) .v-button {white-space: normal}
+.v-class-create .v-field, .v-class-filters .v-field, .v-class-author .v-field:not(.v-classroom-points) {
+  width: 100%;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.v-class-author .v-field.v-classroom-points, .v-review-writing .v-field.v-classroom-points {width: min(100%,8rem)}
+.v-class-main .v-assignment-writing .v-classroom-text, .v-class-main .v-review-writing textarea {
+  field-sizing: content;
+  min-block-size: 8rem;
+  max-block-size: 45vh;
+}
+.v-class-author :is(.v-assignment-criteria,.v-lesson-checks), .v-review-writing {
+  border-block-start: 1px solid var(--workspace-seam);
+  padding-block-start: var(--v-space-4);
+}
+.v-class-main :is(.v-class-author,.v-assignment-plan,.v-classroom-submission-layout,.v-gradebook,.v-review-index) {gap: var(--v-space-5)}
+.v-class-author .v-lesson-checks {display: grid; grid-template-columns: minmax(0,1fr); gap: var(--v-space-3)}
+.v-class-author .v-lesson-question textarea {width: 100%; margin-block-start: 0; field-sizing: content}
+.v-class-author .v-details summary {min-height: 44px; padding-block: 10px}
+.v-class-main .v-review-response {
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--v-soft);
+  border-radius: var(--v-radius-panel);
+}
+.visionary-workspace[data-dark="true"] .v-review-response {background: var(--v-raised)}
+.v-review-response .v-classroom-prose {max-width: 64ch; line-height: 1.6}
+.v-class-main .v-class-brief .v-class-person {color: var(--v-text); font-weight: 500}
+.v-class-main .v-class-brief .v-class-person .v-classroom-avatar {flex: none}
+.v-class-register .v-classroom-panel-head {flex-wrap: wrap; gap: var(--v-space-3)}
+.v-class-register .v-classroom-roster-person {min-width: 0}
+.v-class-register .v-classroom-person-copy {flex: 1 1 10rem}
+.v-class-register .v-invite-value {min-width: 0; max-width: 100%}
+.v-class-register .v-classroom-roster-actions {gap: var(--v-space-2); padding-inline-start: 0}
+.v-class-register .v-classroom-roster-copy {min-width: 0}
+.v-class-register .v-classroom-person-name {overflow-wrap: anywhere; white-space: normal}
+.v-class-scores {container-type: inline-size; min-width: 0}
+.v-class-scores table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.v-class-scores :is(th,td) {
+  text-align: start;
+  vertical-align: middle;
+  padding: var(--v-space-3) var(--v-space-2);
+  border-block-end: 1px solid var(--workspace-seam);
+}
+.v-class-scores th {font-weight: 500}
+.v-class-scores thead th {color: var(--v-muted); font-size: var(--v-type-label)}
+.v-class-scores thead th:nth-child(2) {width: 36%}
+.v-class-scores :is(th,td):first-child {width: 26%; padding-inline-start: 0}
+.v-class-scores :is(th,td):last-child {text-align: end; padding-inline-end: 0}
+.v-class-scores .v-action-link {min-height: 44px; padding-block: 6px; line-height: 1.4}
+.v-class-score-name bdi, .v-class-scores .v-action-link bdi {min-width: 0}
+.v-class-score-name .v-classroom-avatar {flex: none; color: var(--v-text)}
+.v-class-register .v-classroom-roster-avatar {color: var(--v-text)}
+.visionary-workspace[data-dark="true"] .v-class-sections:has(> :nth-child(5)) {background: var(--v-raised)}
+.visionary-workspace[data-dark="true"] .v-class-sections:has(> :nth-child(5)) > [aria-current] {
+  background: var(--v-surface);
+  box-shadow: inset 0 0 0 1px var(--v-border);
+}
+@container (max-width: 40rem) {
+  .v-class-scores :is(table,tbody,tr) {display: block}
+  .v-class-scores thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .v-class-scores tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    align-items: center;
+    justify-content: space-between;
+    border-block-start: 1px solid var(--workspace-seam);
+    padding-block: var(--v-space-4);
+  }
+  .v-class-scores tbody tr > :is(th,td):nth-child(n) {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    text-align: start;
+    padding: 0;
+    border: 0;
+  }
+  .v-class-scores tbody tr > :nth-child(-n+2) {flex-basis: 100%}
+  .v-class-scores .v-action-link {font-size: 1.0625rem}
+}
+@container (max-width: 28rem) {
+  .v-class-compose > .v-button, .v-class-filters > .v-classroom-actions,
+  .v-class-filters > .v-classroom-actions > .v-button {width: 100%}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-class-choices summary svg {transition: none}
+}
+
+/* The collection and the notebook share the reading measure of Practice.
+   Only a project with working source files needs the full workspace width. */
+.visionary-workspace .workspace-surface > :is(.v-build-page,.v-project-editor-page[data-sources="false"]) {
+  max-width: 840px;
+}
+.visionary-workspace .workspace-surface > :is(.v-build-page,.v-project-editor-page) {
+  gap: 32px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-project-heading, .v-project-toolbar, .v-project-meta, .v-project-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.v-project-heading, .v-project-toolbar {justify-content: space-between}
+.v-project-heading {row-gap: 16px}
+.v-project-heading > *, .v-project-toolbar > * {min-width: 0}
+.v-project-collection, .v-project-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+}
+.v-project-collection:empty {display: none}
+.v-project-collection > :is(.v-button,select) {justify-self: start}
+.v-project-collection > select.v-field {width: auto; max-width: 100%}
+.v-build-page :is(.v-project-start,.v-project-form) {
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--v-soft);
+}
+.v-project-form label {display: grid; min-width: 0; gap: 8px}
+.v-project-form .v-field, .v-build-page > label .v-field {min-width: 0; width: 100%}
+.v-project-form .v-field {--v-radius-control: 12px}
+.v-project-form .v-muted {overflow-wrap: anywhere}
+.v-project-start .v-product-state-copy > .v-muted {max-width: 46ch; text-wrap: pretty}
+.v-document-list, .v-inbox-list {list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--v-border)}
+.v-document-list li + li, .v-inbox-row + .v-inbox-row {border-top: 1px solid var(--v-border)}
+.v-document-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding-block: 16px;
+  color: var(--v-text);
+}
+.v-document-row span {display: grid; gap: 4px; overflow-wrap: anywhere}
+.v-document-row strong {font-weight: 500}
+.v-document-row small, .v-document-row > svg {color: var(--v-muted)}
+.v-document-row:is(:hover,:focus-visible):not([aria-disabled]) :is(strong,svg) {color: var(--v-action)}
+.v-document-row:active {background: var(--v-soft)}
+.v-document-row[aria-disabled] {cursor: default}
+.v-inbox-row {padding: var(--v-space-4); border-inline-start: 3px solid transparent}
+.v-inbox-row[data-unread] {border-inline-start-color: var(--v-action); background: var(--v-soft)}
+@media (forced-colors: active) {
+  .v-subject-cover {border: 1px solid CanvasText; color: CanvasText}
+  .v-home-lesson-art-sheet {box-shadow: none; border-color: CanvasText}
+  .visionary-workspace[data-role="student"] .v-subject-card {border-color: CanvasText}
+}
+
+.v-record-workspace {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: var(--v-space-5);
+}
+.v-record-workspace > * {min-width: 0}
+.v-record-workspace > .v-notice {grid-column: 1 / -1}
+.visionary-workspace .v-record-index {padding: var(--v-space-4); background: var(--v-canvas)}
+.v-record-index h2 {font-size: 1.125rem; font-weight: 500}
+.v-record-index-heading {display: none}
+.v-record-index-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-space-3);
+  text-align: start;
+}
+.v-record-index-toggle[aria-expanded="true"] svg {transform: rotate(180deg)}
+.v-record-index-body {display: grid; gap: var(--v-space-3); padding-top: var(--v-space-3)}
+.v-record-index-body[data-open="false"] {display: none}
+.v-record-index nav .v-button {justify-content: start; text-align: start; overflow-wrap: anywhere}
+.visionary-workspace .v-record-index nav [aria-current="page"] {
+  font-weight: 700;
+  border-inline-start: 3px solid var(--v-action);
+  background: var(--v-surface);
+}
+@container (min-width: 52rem) {
+  .v-record-workspace {grid-template-columns: minmax(13rem, 1fr) minmax(0,2.4fr)}
+  .v-record-index-toggle {display: none}
+  .v-record-index-heading {display: block}
+  .v-record-index-body[data-open="false"] {display: grid}
+}
+/* Leave one reading edge for the class, its evidence and its next action. */
+.v-insight-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  padding-block: 16px;
+}
+.v-insight-list .v-class-task {flex: 1 1 22rem; min-width: 0; padding-block: 0}
+.v-insight-list .v-button {margin-block: 8px; white-space: normal}
+.v-insight-list + nav {margin-block-start: 16px}
+.v-class-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 16px 24px;
+}
+.v-class-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--v-border);
+}
+.v-class-facts dt, .v-enrollments thead th, .v-enrollments time, .v-enrollments td > span {
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  line-height: 1.5;
+  font-weight: 400;
+}
+.v-class-facts dd {font-size: var(--v-type-item); font-weight: 500}
+.v-class-context > h1 {margin-inline-end: auto}
+.v-class-context .v-class-choices form {padding-block-start: 12px}
+.v-enrollments {min-width: 0; container-type: inline-size}
+.v-enrollments h2 a {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  color: var(--v-text);
+}
+.v-enrollments h2 svg {color: var(--v-muted)}
+.v-enrollments h2 a:is(:hover,:focus-visible), .v-enrollments h2 a:is(:hover,:focus-visible) svg {color: var(--v-action)}
+.v-enrollments table {width: 100%; text-align: start; border-collapse: collapse}
+.v-enrollments tr {display: grid; grid-template-columns: minmax(0,1fr) 11rem 15rem; align-items: center; gap: 16px}
+.v-enrollments th {text-align: start; font-weight: 500}
+.v-enrollments thead tr {padding-block: 8px}
+.v-enrollments tbody tr {border-block-start: 1px solid var(--v-border); padding-block: 16px}
+.v-enrollments .v-class-person {gap: 12px; font-size: 1rem; line-height: 1.5}
+.v-enrollments .v-class-person .v-classroom-avatar {width: 2rem; height: 2rem; white-space: nowrap; overflow: hidden}
+.v-enrollments td > span {display: none}
+.v-enrollments td:last-child {justify-self: end}
+.v-enrollments .v-button {white-space: normal}
+@container (max-width: 42rem) {
+  .v-enrollments thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  .v-enrollments tbody tr {grid-template-columns: minmax(0,1fr); gap: 4px}
+  .v-enrollments td {padding-inline-start: calc(2rem + 12px)}
+  .v-enrollments td > span {display: inline}
+  .v-enrollments td:last-child {justify-self: start; margin-block-start: 8px}
+}
+@container (max-width: 15rem) {
+  .v-enrollments td {padding-inline-start: 0}
+}
+.v-project-editor-header, .v-project-document-editor, .v-project-details {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+}
+.v-project-editor-header {row-gap: 4px}
+.v-project-editor-page .v-project-toolbar {column-gap: 12px}
+.v-project-editor-header .v-title {margin: 0}
+.v-project-editor-header .v-project-name {
+  --v-type-input: var(--v-type-page);
+  --v-input-leading: var(--v-page-leading);
+  --v-input-tracking: inherit;
+  font-variation-settings: "wght" 700;
+  display: block;
+  resize: none;
+  field-sizing: content;
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  color: var(--v-text);
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.v-project-name:disabled {opacity: 1}
+.v-project-name::placeholder {color: var(--v-muted); opacity: 1}
+.v-project-toolbar > .v-product-action-quiet,
+.v-project-meta .v-product-action-quiet {padding-inline: 0}
+.v-project-toolbar > .v-product-action-quiet:hover:not(:disabled),
+.v-project-meta .v-product-action-quiet:hover:not(:disabled) {text-decoration: underline; text-underline-offset: .2em}
+.v-project-meta {color: var(--v-muted); gap: 4px 20px; font-size: var(--v-type-secondary)}
+.v-project-meta > * {min-width: 0; overflow-wrap: anywhere}
+.v-project-meta .v-muted[role] {margin-block: 0}
+.v-project-document-editor .v-field, .v-project-editor-page .v-project-preview {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 16px;
+  color: var(--v-text);
+}
+.v-project-document-editor .v-field {--v-input-leading: 1.625; --v-radius-control: 16px}
+.v-project-editor-page .v-project-preview {min-height: 16rem; line-height: 1.625; user-select: text}
+.v-project-preview p {margin-top: 12px; white-space: pre-wrap}
+.v-project-details {gap: 32px}
+.v-project-details > section {
+  min-width: 0;
+  padding-block-start: 24px;
+  border-block-start: 1px solid var(--workspace-seam);
+}
+.v-project-milestones > .v-muted {margin: 8px 0 12px; text-wrap: pretty}
+.v-project-check {display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 8px}
+.v-project-check input {flex: none}
+.v-project-status {margin-top: 16px; display: grid; justify-items: start}
+.v-project-status select {max-width: 100%; width: auto}
+.v-project-versions > h2 .v-product-action {
+  width: 100%;
+  padding-inline: 0;
+  justify-content: space-between;
+  color: var(--v-text);
+  text-align: start;
+}
+.v-project-versions [aria-expanded="true"] svg {transform: rotate(180deg)}
+.v-project-versions summary {cursor: pointer; padding-block: 12px}
+.v-project-versions time {display: block; color: var(--v-muted); font-size: var(--v-type-secondary); margin-top: 4px}
+.v-project-versions details[open] {padding-bottom: 16px}
+.v-project-versions details[open] > :is(p,h3) {margin-block: 8px}
+.v-project-versions li + li:has(> details) {border-block-start: 1px solid var(--workspace-seam)}
+.v-project-leave {width: min(24rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto}
+@media (prefers-reduced-motion: no-preference) {
+  .v-project-versions [aria-expanded] svg {transition: transform var(--v-motion) var(--ease-out-apple)}
+}
+@media (max-width: 767px) {
+  .visionary-workspace .workspace-surface > :is(.v-build-page,.v-project-editor-page) {gap: 24px}
+  .v-build-page :is(.v-project-start,.v-project-form) {padding: 20px; border-radius: 24px}
+  .v-project-details {gap: 24px}
+}
+@media (max-width: 480px) {
+  .v-project-form-actions > .v-product-action {width: 100%}
+}
+.visionary-workspace:is([data-role="teacher"],[data-role="student"]) :is(.v-trust-actions, .settings-group > p, .settings-heading > p) {max-width: 70ch}
+/* Keep each recipient with their dates and permissions at every width. */
+.visionary-workspace .workspace-surface > .v-connections-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 32px;
+  max-width: 840px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-connections-page :is(.v-guardian-invite, .v-connection-state) {
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 28px;
+}
+.v-guardian-invite, .v-guardian-record, .v-connection-terms, .v-report-period,
+.v-report-dates .v-details-body, .v-report-range, .v-report-dates label, .v-page-share .v-details-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.v-guardian-invite > form {margin-block-start: 12px}
+.v-connections-page .v-muted, .v-connection-dialog p {max-width: 56ch; text-wrap: pretty}
+.v-guardian-group > ul {list-style: none; margin: 0; padding: 0}
+.v-guardian-record {padding-block-start: 16px}
+.v-guardian-record + .v-guardian-record {border-top: 1px solid var(--v-border); margin-block-start: 16px}
+.v-guardian-record h3 {font-weight: 500; line-height: 1.4}
+.v-guardian-record .v-report-period {gap: 4px; font-size: .9375rem}
+.v-guardian-record > :is(.v-invite-value,.v-report-reference,.v-report-dates) {margin-block-start: 8px}
+.v-guardian-record > .v-details + .v-details {margin-block-start: -8px}
+.v-guardian-record > .v-product-action-quiet {color: var(--v-muted); margin-inline-start: -13px; padding-inline: 12px}
+.visionary-workspace .v-report-dates > summary {font-size: 1rem; color: var(--v-action); min-height: 52px}
+.v-report-dates, .v-page-share {container-type: inline-size}
+.v-report-dates .v-details-body, .v-report-range, .v-page-share .v-details-body {gap: 16px}
+.v-report-dates .v-field {min-width: 0; width: 100%; font-variant-numeric: tabular-nums}
+.v-report-dates .v-report-agreement {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+  cursor: pointer;
+}
+.v-report-agreement input {width: 20px; height: 20px; accent-color: var(--v-action)}
+.v-report-dates .v-product-action {justify-self: start}
+.v-connections-page .v-invite-value > label {display: grid; min-width: 0; gap: 8px}
+.v-connections-page .v-invite-value {gap: 12px}
+.v-connections-page .v-invite-value textarea.v-field {
+  min-height: 48px;
+  line-height: 1.5;
+  padding-block: 11px;
+  white-space: pre-wrap;
+  resize: none;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.visionary-workspace .v-connections-page .v-page-share > summary {font-size: 1rem; min-height: 56px}
+.v-card.v-connection-dialog {
+  width: min(28rem, 100% - 32px);
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px,3vw,24px);
+  border-radius: 28px;
+  color: var(--v-text);
+  background: var(--v-surface);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.v-connection-dialog::backdrop {background: rgb(0 0 0 / 42%)}
+.v-connection-terms {margin-block: 12px 24px}
+@media (prefers-reduced-motion: no-preference) {
+  .v-connections-page .v-details > summary::after {transition: transform 180ms var(--ease-out-apple)}
+}
+.v-connection-actions {display: flex; flex-wrap: wrap; justify-content: end; gap: 12px}
+@container (min-width: 30rem) {
+  .v-report-range {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .v-page-share .v-invite-value {grid-template-columns: minmax(0, 1fr) auto; align-items: end}
+  .v-page-share .v-invite-value > p {grid-column: 1 / -1}
+}
+@media (max-width: 639px) {
+  .visionary-workspace .workspace-surface > .v-connections-page {gap: 24px}
+  .v-connection-actions > .v-product-action {width: 100%}
+}
+
+/* Reading positions and lesson records share a date order and a text edge. */
+.visionary-workspace .workspace-surface > .v-learning-evidence {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  max-width: 840px;
+  gap: 32px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.visionary-workspace .v-progress-history {
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+}
+.v-progress-history .v-saved-learning-header {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.v-progress-history .v-saved-learning-heading {min-width: 0}
+.v-progress-history .v-saved-learning-header:not(:has(.v-product-action .sr-only)) {display: flex; flex-direction: row}
+.v-progress-history .v-saved-learning-tools {margin: 0}
+.v-progress-history .v-saved-learning-tools .v-product-action {min-width: 44px; min-height: 44px}
+.v-progress-history .v-saved-learning-tools button:has(.sr-only) {padding: 10px; color: var(--v-muted)}
+.v-progress-first {
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--v-soft);
+  border-radius: 28px;
+}
+.v-progress-first .v-product-state-copy p {max-width: 46ch; text-wrap: pretty}
+.v-progress-history .v-saved-learning-list {border: 0; container-type: inline-size}
+.v-progress-history .v-saved-learning-row {padding-block: 16px}
+.v-progress-history .v-saved-learning-row:first-child:not(.v-progress-reading) {padding-block-start: 0}
+.v-progress-history .v-saved-learning-body {grid-template-columns: minmax(0,1fr); gap: 4px}
+.v-progress-history .v-saved-learning-title {width: 100%}
+.v-progress-history .v-saved-learning-title a {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.v-progress-history .v-saved-learning-title svg {color: var(--v-muted)}
+.v-progress-history .v-saved-learning-title a,
+.v-progress-reading a {
+  color: var(--v-text);
+  text-decoration: none;
+  transition: color 180ms var(--ease-out-apple);
+}
+.v-progress-history .v-saved-learning-title a:is(:hover,:focus-visible),
+.v-progress-reading a:is(:hover,:focus-visible) {color: var(--v-action)}
+.v-progress-history .v-saved-learning-statusline {min-width: 0; column-gap: 12px}
+.v-progress-history .v-saved-learning-statusline > * {min-width: 0; max-width: 100%}
+.v-progress-history .v-saved-learning-statusline time, .v-progress-item time {font-size: .875rem}
+.v-progress-history .v-saved-learning-state[data-status] {color: var(--v-muted)}
+.v-progress-history .v-saved-learning-body > .v-product-action-quiet {
+  color: var(--v-muted);
+  margin: 0 0 0 -12px;
+  padding: 8px 11px;
+}
+.v-progress-history .v-saved-learning-confirm {grid-column: 1 / -1; margin-block-start: 8px; width: 100%}
+.v-progress-history .v-progress-reading {padding: 0}
+.v-progress-reading a {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  padding-block: 20px;
+  gap: 16px;
+}
+.v-progress-reading svg {color: var(--v-muted)}
+.v-progress-item {display: grid; min-width: 0; gap: 4px}
+.v-progress-item .v-muted {font-size: .9375rem; line-height: 1.5}
+.v-progress-reading[data-current] > a {
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 24px;
+  background: var(--v-soft);
+}
+.v-progress-history .v-progress-reading[data-current],
+.v-progress-history .v-progress-reading[data-current] + li {border: none}
+.v-progress-reading[data-current]:not(:first-child) {margin-block: 8px}
+.v-progress-history .v-saved-learning-footer {border-block-start: 1px solid var(--v-border); padding-top: 16px}
+.v-progress-sources {display: grid; grid-template-columns: minmax(0,1fr); gap: 8px}
+.v-progress-sources > .v-product-action {justify-self: start; margin-inline-start: -12px; padding-inline: 11px}
+.v-progress-sources .v-muted {max-width: 64ch}
+.v-progress-retry {display: grid; grid-template-columns: minmax(0,1fr); gap: 8px}
+.v-progress-retry > .v-product-action {justify-self: start}
+.v-learning-evidence .v-practice-tracks > section {margin-top: 20px}
+.v-learning-evidence .v-practice-evidence {margin-bottom: 12px}
+.v-learning-evidence .v-practice-evidence > summary {color: var(--v-action)}
+.v-practice-evidence li {font-size: .9375rem; line-height: 1.5}
+@container (min-width: 34rem) {
+  .v-progress-history .v-saved-learning-body {grid-template-columns: minmax(0,1fr) auto; gap: 4px 24px}
+  .v-progress-history .v-saved-learning-statusline {grid-column: 1}
+  .v-progress-history .v-saved-learning-body > .v-product-action-quiet {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-inline: 0;
+    align-self: center;
+  }
+}
+@media (max-width: 639px) {
+  .visionary-workspace .workspace-surface > .v-learning-evidence {gap: 24px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-progress-history .v-saved-learning-title a, .v-progress-reading a {transition: none}
+}
+
+.v-home-activity-grid > * {min-width: 0}
+.v-home-section-heading {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--v-space-2) var(--v-space-4)}
+.v-home-section-heading .v-home-plan-title, .v-home-recent > .v-home-plan-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 0;
+}
+.v-home-section-heading .v-action-link {display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: var(--v-type-label)}
+.v-home-read-state {margin-top: var(--v-space-3)}
+.v-home-read-state .v-product-action {margin-top: var(--v-space-2)}
+/* Very narrow widths use one grouped list instead of compressing two covers. */
+@container (max-width: 18.99rem) {
+  .visionary-workspace[data-role="student"] .v-home-subjects .v-subject-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: var(--v-space-3);
+  }
+  .visionary-workspace[data-role="student"] .v-home-subjects .v-subject-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--workspace-seam);
+    border-radius: 0;
+  }
+  .visionary-workspace[data-role="student"] .v-home-subjects .v-subject-card:last-child {border-bottom: 0}
+  .visionary-workspace .v-home-subjects .v-subject-cover {grid-column: auto; width: 56px; height: 70px; min-height: 0; aspect-ratio: auto; border-radius: 12px}
+  .visionary-workspace .v-home-subjects .v-subject-cover > svg {width: 100%; height: 100%; max-height: none}
+  .v-home-subjects .v-subject-card-copy {margin-inline: 0; gap: 2px}
+  .v-home-subjects .v-subject-card > svg {display: block; margin-inline: 0; color: var(--v-muted)}
+}
+@media (max-width: 767px) {
+  .v-home-class-row {grid-template-columns: auto minmax(0, 1fr) auto; align-items: start}
+  .v-home-class-mark {grid-row: 1 / span 2; align-self: center}
+  .v-home-class-copy {grid-column: 2; grid-row: 1}
+  .v-home-class-next {grid-column: 2; grid-row: 2; margin-top: 6px}
+  .v-home-class-row > svg {grid-column: 3; grid-row: 1 / span 2; align-self: center}
+}
+@media (min-width: 1200px) {
+  .v-home-activity-grid {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px}
+}
+
+/* Teacher collections: quiet headers, an icon-led row grammar and white seam
+   creation panels share one reading measure with the rest of the workspace. */
+.visionary-workspace .v-class-main {gap: 28px}
+.v-class-row-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--v-muted);
+}
+.v-class-task:has(> .v-class-row-mark) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 64px;
+  margin-inline: -12px;
+  padding: 12px;
+  border-radius: 12px;
+  transition: background-color var(--v-motion) var(--ease-out-apple), color var(--v-motion) var(--ease-out-apple);
+}
+.v-class-task:has(> .v-class-row-mark):is(:hover, :focus-visible) {background: var(--v-soft)}
+.v-class-task:has(> .v-class-row-mark) > svg {color: var(--v-muted)}
+.visionary-workspace[data-role="teacher"] .v-class-main .v-class-tasks > li + li {border-color: var(--workspace-seam)}
+.visionary-workspace[data-role="teacher"] .v-class-main .v-class-create {
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 28px);
+  border: 1px solid var(--workspace-seam);
+  border-radius: 24px;
+  background: var(--v-surface);
+}
+.visionary-workspace .v-class-create .v-class-summary {gap: 6px}
+.visionary-workspace .v-class-create .v-class-summary .v-muted {margin: 0; max-width: 58ch; font-size: .9375rem; line-height: 1.5}
+.visionary-workspace .v-class-create .v-class-compose,
+.visionary-workspace .v-class-create .v-classroom-fields {gap: 12px 16px; align-items: end}
+.visionary-workspace .v-class-create label {gap: 8px}
+.visionary-workspace .v-class-create .v-class-compose > .v-button {min-height: 46px}
+.visionary-workspace .v-class-create .v-classroom-panel-head {margin: 0}
+.visionary-workspace .v-class-create .v-classroom-panel-head h2 {margin: 0}
+
+/* Learners and teaching insights keep comparison rows disciplined and light. */
+.visionary-workspace .v-class-context > .v-product-action {
+  min-height: 44px;
+  padding: 8px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-action);
+}
+.visionary-workspace .v-class-context > .v-product-action:is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.visionary-workspace .v-class-main .v-class-choices summary {gap: 4px; font-size: var(--v-type-control); color: var(--v-action)}
+.visionary-workspace .v-enrollments thead {background: transparent}
+.visionary-workspace .v-enrollments thead tr {padding-block: 4px 8px; border-block-end: 1px solid var(--workspace-seam)}
+.visionary-workspace .v-enrollments tbody tr {min-height: 64px; padding-block: 12px; border-color: var(--workspace-seam)}
+.visionary-workspace .v-enrollments .v-class-person {font-weight: 500}
+.visionary-workspace .v-enrollments .v-enrollment-action {
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-action);
+}
+.visionary-workspace .v-enrollments .v-enrollment-action:is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.visionary-workspace .v-insight-list > li {padding-block: 0; gap: 0 16px}
+.visionary-workspace .v-insight-list .v-class-task {min-height: 64px; padding-block: 12px}
+.visionary-workspace .v-insight-list .v-insight-action {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-action);
+  white-space: normal;
+  text-align: start;
+}
+.visionary-workspace .v-insight-list .v-insight-action:is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+/* Teacher Growth keeps the goal index quiet and the goal editor spacious. */
+.visionary-workspace .v-record-workspace {gap: 40px}
+.visionary-workspace .v-record-index {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.visionary-workspace .v-record-index h2 {margin: 0 0 12px}
+.visionary-workspace .v-record-index-heading {margin: 0}
+.visionary-workspace .v-record-index-body {gap: 4px; padding-top: 4px}
+.visionary-workspace .v-record-index-body > .v-record-new {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  margin-inline: -12px;
+  padding: 8px 12px;
+  color: var(--v-action);
+}
+.visionary-workspace .v-record-index nav {gap: 2px}
+.visionary-workspace .v-record-index nav .v-button {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace .v-record-index nav .v-button:is(:hover, :focus-visible) {background: var(--v-soft)}
+.visionary-workspace .v-record-index nav [aria-current="page"] {
+  border: 0;
+  background: var(--v-soft);
+  font-weight: 600;
+}
+.visionary-workspace .v-record-workspace > section > .v-card {
+  gap: 20px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--workspace-seam);
+  border-radius: 28px;
+  background: var(--v-surface);
+}
+.visionary-workspace .v-record-workspace > section > .v-card > h2 {margin: 0}
+.visionary-workspace .v-record-workspace .v-career-form label,
+.visionary-workspace .v-record-workspace > section > .v-card label {gap: 8px}
+.visionary-workspace .v-record-workspace > section > .v-card .v-field {width: 100%; min-width: 0}
+.visionary-workspace .v-record-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--v-canvas);
+}
+.visionary-workspace .v-record-steps .v-button {
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--v-muted);
+}
+.visionary-workspace .v-record-steps .v-button:is(:hover, :focus-visible) {background: transparent; color: var(--v-text)}
+.visionary-workspace .v-record-steps .v-button[aria-current="step"] {
+  background: var(--v-surface);
+  color: var(--v-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .1);
+}
+@container (max-width: 51.99rem) {
+  .visionary-workspace .v-record-index {
+    padding: 8px 16px;
+    border: 1px solid var(--workspace-seam);
+    border-radius: 16px;
+    background: var(--v-surface);
+  }
+  .visionary-workspace .v-record-index h2 {margin: 0}
+  .visionary-workspace .v-record-index-heading {display: none}
+  .visionary-workspace .v-record-index-body {padding-block: 8px}
+  .visionary-workspace .v-record-index-body > .v-record-new {margin-inline: 0; padding-inline: 0}
+}
+@container (min-width: 52rem) {
+  .visionary-workspace .v-record-workspace {grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .visionary-workspace .v-class-task:has(> .v-class-row-mark) {transition: none}
+}
+
+/* Class hub: the same row grammar carries assignments, review, grades and roster. */
+.visionary-workspace .v-class-main .v-class-worklist .v-class-tasks > li:first-child .v-class-task {padding-block-start: 12px}
+.visionary-workspace .v-class-main :is(.v-review-index, .v-gradebook, .v-class-register) {gap: 20px; padding-block: 8px; border-block: 0}
+.visionary-workspace .v-class-main :is(.v-review-index, .v-gradebook, .v-class-register) > header {margin: 0}
+.visionary-workspace .v-class-register .v-classroom-panel-head {align-items: center}
+.visionary-workspace .v-class-register .v-classroom-panel-head h2,
+.visionary-workspace .v-class-main :is(.v-review-index, .v-gradebook, .v-class-library) > h2 {margin: 0}
+.visionary-workspace .v-class-main .v-class-filters {
+  align-items: end;
+  gap: 12px 16px;
+  margin: 0;
+}
+.visionary-workspace .v-class-main .v-class-filters > label {flex: 1 1 16rem; max-width: 24rem; gap: 8px; min-width: 0}
+.visionary-workspace .v-class-main .v-class-filters .v-classroom-fields {flex: 1 1 26rem; gap: 12px 16px; align-items: end}
+.visionary-workspace .v-class-main .v-class-filters .v-classroom-field {gap: 8px; min-width: 0}
+.visionary-workspace .v-class-main .v-class-filters .v-field {width: 100%; min-width: 0}
+.visionary-workspace .v-class-main .v-class-filters .v-button {min-height: 46px; white-space: normal}
+.visionary-workspace .v-class-main .v-class-filters .v-classroom-actions {align-items: center; gap: 8px 16px}
+.visionary-workspace .v-class-main .v-class-context + .v-class-read-state,
+.visionary-workspace .v-class-main .v-classroom-empty {
+  margin: 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--v-soft);
+  color: var(--v-text);
+}
+.visionary-workspace .v-class-main .v-classroom-empty > :first-child {font-weight: 500; color: var(--v-text)}
+.visionary-workspace .v-class-main .v-classroom-empty > .v-muted {margin: 0; font-size: .9375rem; line-height: 1.5}
+.visionary-workspace .v-review-index > .v-classroom-actions {margin: 0; justify-content: flex-start}
+.visionary-workspace .v-class-main .v-gradebook .v-class-filters {padding-block-end: 4px}
+.visionary-workspace .v-class-main .v-gradebook .v-classroom-actions {align-self: end}
+.visionary-workspace .v-class-main .v-class-scores thead {background: transparent}
+.visionary-workspace .v-class-main .v-class-scores thead th {color: var(--v-muted); font-size: var(--v-type-label); font-weight: 500; padding-block: 4px 10px}
+.visionary-workspace .v-class-main .v-class-scores tbody tr > :is(th, td) {padding-block: 14px; border-color: var(--workspace-seam)}
+.visionary-workspace .v-class-main .v-class-scores .v-class-score-name {font-weight: 500; font-size: 1rem; line-height: 1.5}
+.visionary-workspace .v-class-main .v-class-scores tbody tr:last-child > :is(th, td) {border-block-end: 0}
+.visionary-workspace .v-class-main .v-class-register .v-invite-value {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--v-canvas);
+}
+.visionary-workspace .v-class-register .v-invite-value > label {display: grid; gap: 6px; min-width: 0; color: var(--v-muted); font-size: var(--v-type-label); font-weight: 500; line-height: 1.4}
+.visionary-workspace .v-class-register .v-invite-value input {
+  letter-spacing: .14em;
+  font-variant-numeric: tabular-nums;
+  background: var(--v-surface);
+  border-color: var(--v-border);
+}
+.visionary-workspace .v-class-register .v-invite-value > .v-button {min-height: 46px; justify-self: end}
+.visionary-workspace .v-class-register .v-classroom-roster-list {border-block-start: 1px solid var(--workspace-seam)}
+.visionary-workspace .v-class-register .v-classroom-roster-person {align-items: center}
+.visionary-workspace .v-class-register .v-classroom-roster-actions {align-items: center; gap: 8px 16px}
+.visionary-workspace .v-class-register .v-classroom-roster-actions .v-product-action {
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.visionary-workspace .v-class-register .v-roster-review {color: var(--v-action)}
+.visionary-workspace .v-class-register .v-classroom-roster-actions .v-product-action:not(.v-roster-review) {color: var(--v-muted)}
+.visionary-workspace .v-class-register .v-classroom-roster-actions .v-product-action:is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.visionary-workspace .v-class-main .v-class-library {
+  gap: 8px;
+  padding: clamp(20px, 2.4vw, 24px);
+  border: 0;
+  border-radius: 24px;
+  background: var(--v-soft);
+}
+.visionary-workspace[data-dark="true"] .v-class-main :is(.v-class-library, .v-classroom-empty) {background: var(--v-raised)}
+.visionary-workspace .v-class-main .v-class-library > .v-muted {margin: 0; font-size: .9375rem}
+.visionary-workspace .v-class-main .v-class-library .v-classroom-list {border-block-start: 1px solid var(--workspace-seam)}
+@media (max-width: 640px) {
+  .visionary-workspace .v-class-main .v-class-filters > label,
+  .visionary-workspace .v-class-main .v-class-filters .v-classroom-fields {flex-basis: 100%; max-width: none}
+  .visionary-workspace .v-class-main .v-class-filters .v-button {width: 100%}
+  .visionary-workspace .v-class-register .v-invite-value {grid-template-columns: minmax(0, 1fr); padding: 16px}
+  .visionary-workspace .v-class-register .v-invite-value > .v-button {justify-self: stretch}
+}
+
+/* Student Home — Quiet Continuation (approved 19 Dec 2026).
+   Research basis: Apple Books Home compact "Continue" card (A), Apple Notes /
+   Reminders / Health grouped surfaces and honest states (B), Google Classroom
+   attention layer (C), Apple HIG layout, lists, typography, colour, buttons and
+   accessibility (D). One compact continuation object, one conditional Due next
+   list, grouped library lists and one primary action. Original LearningArtwork
+   appears only as the saved item's thumbnail. */
+
+.visionary-workspace[data-role="student"][data-area="home"] #main,
+.visionary-workspace[data-role="student"][data-area="home"] .workspace-surface {
+  background: var(--hig-page);
+}
+
+.visionary-workspace[data-role="student"][data-area="home"] .v-page.v-home {
+  max-width: 1120px;
+  padding: 24px 40px 48px;
+  gap: 20px;
+  color: var(--hig-text);
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .visionary-workspace[data-role="student"][data-area="home"] .v-page.v-home {
+    padding: 26px 28px 44px;
+  }
+}
+@media (max-width: 767px) {
+  .visionary-workspace[data-role="student"][data-area="home"] .v-page.v-home {
+    padding: 18px 16px 36px;
+    gap: 18px;
+  }
+}
+
+/* Header: large "Home" title + local date on the reading edge. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-header > .v-title {
+  margin: 0;
+  color: var(--hig-text);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-header-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-inline-start: auto;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-date {
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.4;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Agenda column and the compact Continue card. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-agenda {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card {
+  --continue-accent: #66636e;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 104px;
+  padding: 18px 20px 18px 18px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-card-radius, 24px);
+  background: color-mix(in srgb, var(--continue-accent) 7%, var(--hig-surface));
+  box-shadow: 0 1px 2px rgb(0 0 0 / .03);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-color="teal"] { --continue-accent: #25766d; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-color="violet"] { --continue-accent: #6253a6; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-color="ochre"] { --continue-accent: #8a602b; }
+.visionary-workspace[data-role="student"][data-area="home"][data-dark="true"] .v-continue-card { --continue-accent: #b8b3c0; }
+.visionary-workspace[data-role="student"][data-area="home"][data-dark="true"] .v-continue-card[data-color="teal"] { --continue-accent: #78c5b9; }
+.visionary-workspace[data-role="student"][data-area="home"][data-dark="true"] .v-continue-card[data-color="violet"] { --continue-accent: #a99cdd; }
+.visionary-workspace[data-role="student"][data-area="home"][data-dark="true"] .v-continue-card[data-color="ochre"] { --continue-accent: #d5aa6b; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-state="loading"],
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-state="error"] {
+  background: var(--hig-surface);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-state="error"] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px 22px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-state="loading"] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+/* First use: one calm guided start, visually a sibling of the Continue card
+   without ever pretending there is saved progress to resume. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-start-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 104px;
+  padding: 18px 20px 18px 18px;
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-card-radius, 24px);
+  background: var(--hig-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .03);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-start-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 16px;
+  background: var(--hig-preview);
+  color: var(--hig-secondary);
+  box-shadow: inset 0 0 0 1px var(--hig-hairline-soft);
+}
+
+/* Saved-work thumbnail: the original artwork at 72x64, never a poster cover. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card > .v-home-lesson-art {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 72px;
+  block-size: 64px;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--art-canvas, var(--hig-preview));
+  box-shadow: inset 0 0 0 1px var(--hig-hairline-soft);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card > .v-home-lesson-art .v-learning-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  transform: none;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-thumb-skeleton {
+  display: block;
+  inline-size: 72px;
+  block-size: 64px;
+  border-radius: 14px;
+  background: var(--hig-skeleton);
+}
+
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-copy > * { max-inline-size: 100%; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0 0 3px;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.3846;
+  font-weight: 500;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-setup-parts { display: block; color: inherit; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-setup-part { display: inline; white-space: normal; overflow-wrap: break-word; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-setup-part:not(:last-child)::after {
+  content: "·";
+  margin-inline: 6px;
+  color: var(--hig-secondary);
+}
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) h2 {
+  margin: 0;
+  max-inline-size: 100%;
+  color: var(--hig-text);
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-context {
+  margin: 3px 0 0;
+  max-inline-size: 64ch;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-copy > time {
+  margin: 4px 0 0;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.38;
+  font-variant-numeric: tabular-nums;
+}
+
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary {
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hig-cta);
+  color: var(--hig-on-cta);
+  font-size: .9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(0 113 227 / .18);
+  transition: background-color 180ms var(--ease-out-apple), box-shadow 180ms var(--ease-out-apple), transform 180ms var(--ease-out-apple);
+}
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary:hover:not(:disabled) {
+  background: var(--hig-cta-hover);
+  box-shadow: 0 2px 6px rgb(0 113 227 / .2);
+}
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary:active:not(:disabled) { transform: scale(.98); }
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary:disabled {
+  background: var(--v-selection);
+  color: var(--hig-secondary);
+  box-shadow: none;
+}
+.visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary:focus-visible,
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-secondary:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: 3px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions .v-product-action-quiet {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hig-link);
+  font-size: .875rem;
+  line-height: 1.35;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions .v-product-action-quiet:hover:not(:disabled) {
+  background: var(--hig-row-hover);
+  color: var(--hig-link-hover);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions .v-product-action-quiet:disabled { color: var(--hig-secondary); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions .v-product-action-quiet:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: 2px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 4px;
+  color: var(--hig-link);
+  font-size: .9375rem;
+  line-height: 1.35;
+  font-weight: 500;
+  text-decoration: none;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-secondary:hover {
+  color: var(--hig-link-hover);
+  text-decoration: underline;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines > span {
+  display: block;
+  border-radius: 999px;
+  background: var(--hig-skeleton);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines > span:nth-child(1) { inline-size: 112px; block-size: 11px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines > span:nth-child(2) { inline-size: min(280px, 62%); block-size: 18px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines > span:nth-child(3) { inline-size: min(190px, 44%); block-size: 11px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-home-loading-lines > span:nth-child(4) { inline-size: 128px; block-size: 44px; margin-top: 6px; }
+
+/* Error state stays inside the same quiet card. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-product-state { align-items: flex-start; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-product-state-icon {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  background: var(--v-error-soft);
+  color: var(--v-error);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-product-state-copy > .v-muted { max-inline-size: 58ch; color: var(--hig-secondary); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-continue-card .v-product-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+
+/* Sections: one grouped list per section; Classes + Recent in two columns when
+   the page container is wide enough. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-student-sections {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-module {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 0;
+  margin: 0 0 8px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading .v-home-plan-title {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  color: var(--hig-text);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading .v-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 8px 0 8px 8px;
+  border-radius: 8px;
+  color: var(--hig-link);
+  font-size: .9375rem;
+  line-height: 1.3333;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading .v-action-link:hover {
+  color: var(--hig-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading .v-action-link:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: 2px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading .v-action-link svg { inline-size: 15px; block-size: 15px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-context-line {
+  margin: 10px 4px 0;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid > * { min-width: 0; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid:not(:has(> *)) { display: none; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid > :only-child { grid-column: 1 / -1; }
+@container (min-width: 40rem) {
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+/* Home-specific grouped row details. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-due .v-grouped-row-trailing {
+  font-size: .8125rem;
+  line-height: 1.3846;
+  white-space: normal;
+  text-align: end;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-recent-date {
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-grouped-row .v-home-class-state {
+  color: var(--hig-secondary);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-grouped-row .v-home-class-state[role="alert"] {
+  color: var(--hig-secondary);
+}
+
+/* Inline status, error and stale-read notices in the affected section. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--hig-text);
+  background: var(--hig-surface);
+  border: 1px solid var(--hig-hairline-soft);
+  border-radius: var(--hig-list-radius);
+  box-shadow: var(--hig-list-shadow);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state[role="alert"] { color: var(--hig-text); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-grouped-list + .v-home-inline-state,
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state + .v-home-inline-state { margin-top: 10px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 9px;
+  color: var(--v-error);
+  background: var(--v-error-soft);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state[data-tone="offline"] .v-home-state-icon,
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state[data-tone="info"] .v-home-state-icon {
+  color: var(--hig-secondary);
+  background: var(--hig-row-hover);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy > p {
+  max-inline-size: 62ch;
+  margin: 0;
+  color: var(--hig-text);
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state[data-tone="offline"] .v-home-state-copy > p,
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-inline-state[data-tone="info"] .v-home-state-copy > p { color: var(--hig-secondary); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy > p.v-muted { color: var(--hig-secondary); font-size: .75rem; line-height: 1.35; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy .v-product-action {
+  min-height: 44px;
+  margin-inline-start: -11px;
+  padding: 8px 11px;
+  color: var(--hig-link);
+  font-size: .9375rem;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy .v-product-action:hover:not(:disabled) {
+  color: var(--hig-link-hover);
+  background: var(--hig-row-hover);
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy .v-product-action:focus-visible {
+  outline: 2px solid var(--hig-focus);
+  outline-offset: 2px;
+}
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-section-note {
+  margin: 0;
+  padding: 4px 2px;
+  color: var(--hig-secondary);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+/* Loading rows match final row heights. */
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-row { pointer-events: none; cursor: default; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-row:hover { background: transparent; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-badge { color: transparent; background: var(--hig-skeleton); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-bar { display: block; border-radius: 999px; background: var(--hig-skeleton); }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-title { inline-size: min(180px, 58%); block-size: 14px; }
+.visionary-workspace[data-role="student"][data-area="home"] .v-home-skeleton-meta { inline-size: min(120px, 40%); block-size: 11px; margin-top: 6px; }
+
+@media (max-width: 767px) {
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-header { align-items: baseline; }
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 14px;
+    min-height: 0;
+    padding: 16px;
+    border-radius: 22px;
+  }
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) > .v-continue-copy { flex: 1 1 12rem; min-width: 0; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-card > .v-home-lesson-art,
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-thumb-skeleton,
+  .visionary-workspace[data-role="student"][data-area="home"] .v-start-icon {
+    grid-area: auto;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 14px;
+  }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions { flex: 1 1 100%; inline-size: 100%; justify-content: stretch; }
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary { inline-size: 100%; min-height: 46px; padding-inline: 20px; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-actions .v-product-action-quiet { flex: 1 1 auto; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-card[data-state="error"] { padding: 18px; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-student-sections { gap: 24px; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-section-heading { margin-bottom: 10px; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-activity-grid { gap: 24px; }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-due .v-grouped-row[data-leading="true"]:has(.v-grouped-row-trailing) {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "leading main chevron"
+      "leading trailing chevron";
+    row-gap: 2px;
+  }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-due .v-grouped-row-trailing {
+    justify-self: start;
+    text-align: start;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary,
+  .visionary-workspace[data-role="student"][data-area="home"] .v-home-state-copy .v-product-action { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card, .v-home-inline-state) { border-color: var(--hig-text); }
+}
+@media (forced-colors: active) {
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card, .v-home-inline-state) {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .visionary-workspace[data-role="student"][data-area="home"] :is(.v-continue-card, .v-start-card) .v-product-action-primary {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+  .visionary-workspace[data-role="student"][data-area="home"] .v-continue-card > .v-home-lesson-art,
+  .visionary-workspace[data-role="student"][data-area="home"] .v-start-icon {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
 }

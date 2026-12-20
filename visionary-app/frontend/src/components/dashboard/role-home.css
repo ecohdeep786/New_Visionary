@@ -1,0 +1,123 @@
+/* Non-classroom roles share a single focus, then the related destinations. */
+.visionary-workspace:is([data-role="parent"],[data-role="professional"],[data-role="organization"]) #main .v-home {
+  max-inline-size: 53rem;
+  margin-inline: auto;
+  & .v-home-priority {
+    display: block;
+    background: transparent;
+    padding: clamp(.75rem, 3vw, 2.25rem) 0;
+    border: none;
+    border-radius: 0;
+  }
+  & .v-home-priority-copy {
+    padding: 0;
+    gap: 1rem;
+    max-inline-size: 39rem;
+    overflow-wrap: anywhere;
+  }
+  & .v-home-role-symbol {
+    color: var(--v-action);
+    margin-bottom: .375rem;
+  }
+  & .v-home-priority h2 {
+    font-size: clamp(1.6rem, 1.27rem + 1.28vw, 2.25rem);
+    line-height: 1.18;
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -.025em;
+  }
+  & .v-home-priority .v-muted {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    max-inline-size: 48ch;
+    text-wrap: pretty;
+  }
+  & .v-home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .625rem 1.75rem;
+    align-items: center;
+    inline-size: 100%;
+    margin-block-start: .625rem;
+  }
+  & .v-home-secondary, & .v-home-ask-link {
+    color: var(--v-action);
+    min-block-size: 44px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    line-height: 1.4;
+    padding-block: .625rem;
+    text-wrap: pretty;
+  }
+  & .v-home-secondary:hover, & .v-home-ask-link:hover span { text-decoration: underline; }
+  & .v-home-reason summary, & .v-role-overview > summary {
+    min-block-size: 48px;
+    padding-block: .875rem;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  & .v-home-priority-copy > .v-home-reason {
+    inline-size: 100%;
+    border-top: 1px solid var(--v-border);
+  }
+  & .v-home-reason p, & .v-role-overview p {
+    max-inline-size: 60ch;
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  & .v-home-secondary-context {
+    padding-top: 0;
+    grid-template-columns: minmax(0,1fr);
+  }
+  & .v-home-secondary-context > details + details { border-top: 1px solid var(--v-border); }
+  & .v-home-secondary-context > details > summary { min-block-size: 3.875rem; font-size: 1rem; }
+  & .v-home-priority-copy > .v-home-reason summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    list-style: none;
+  }
+  & .v-home-priority-copy summary::-webkit-details-marker { display: none; }
+  & .v-home-priority-copy > .v-home-reason summary::after {
+    content: "";
+    width: .5rem;
+    height: .5rem;
+    margin-right: .25rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+  & .v-home-priority-copy > .v-home-reason[open] summary::after { transform: rotate(225deg); }
+  & .v-home-ask-link {
+    border-top: 1px solid var(--v-border);
+    padding-block: 1.25rem;
+    font-weight: 500;
+    font-size: 1.0625rem;
+  }
+  & .v-home-ask-link span { flex: 1; }
+  & .v-home-ask-link svg { flex-shrink: 0; }
+  & .v-home-module {
+    border-top: 1px solid var(--v-border);
+    padding-top: 1.75rem;
+    margin-top: .75rem;
+  }
+  & .v-home-module li a {
+    padding-block: 1.125rem;
+    flex-wrap: wrap;
+  }
+  & .v-home-module li a span:first-child { flex-basis: 8rem; }
+  & .v-home-module li a svg { flex-shrink: 0; }
+  @media (max-width: 38rem) {
+    & .v-home-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+    }
+    & .v-home-secondary { justify-content: center; }
+  }
+}

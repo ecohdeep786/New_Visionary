@@ -27,7 +27,7 @@ function VerificationAction({ code, destination }) {
   }, [code, attempt]);
 
   const title = { checking: "Verifying your email", invalid: "Check your verification link", success: "Email verified", unavailable: "Try verification again" };
-  return <AuthLayout title={title[state]}>
+  return <AuthLayout title={title[state]} symbol={state === "success" ? "done" : state === "checking" ? "mail" : "retry"}>
     <div className="identity-stack">
       {state === "checking" && <p role="status" className="identity-note flex items-center gap-2"><Spinner /> Checking your link…</p>}
       {state === "success" && <p role="status" className="identity-note">You can sign in now. If your registration tab is still open, return there to continue setting up your account.</p>}

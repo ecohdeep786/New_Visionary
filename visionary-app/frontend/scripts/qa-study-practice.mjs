@@ -188,7 +188,13 @@ export async function verifyAdaptivePractice({ realm, page, login, onboard, iden
   assert.equal(retained.state, 'in_progress');
   assert.deepEqual(retained.evidence, reviewEvidence.evidence);
   await page.goto(realm.base + queueRoute);
-  assert.match(await document(page, queueRoute, 'Practice tracks'), /In progress/);
+  // A resumed review already in the due list has just one continuation.
+  const queue = await document(page, queueRoute, 'Practice tracks');
+  assert.match(queue, /Question 1 of 3/);
+  const current = page.locator('.v-practice-panel, .v-practice-tracks').getByRole('link', { name: new RegExp(title) });
+  await current.waitFor();
+  assert.equal(await current.count(), 1);
+  assert.equal(await current.getAttribute('href'), lessonRoute);
   await page.screenshot({ path: join(evidence, 'practice-tracks-desktop.png') });
   note('A due review reopened with the deterministic order when the model was offline. Previous results remained visible in Progress and private to the owner.');
   return page;

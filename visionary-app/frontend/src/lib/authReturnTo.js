@@ -8,7 +8,12 @@ const browserLocation = () => globalThis.window?.location ?? { pathname: '/', se
 
 export function setupRole(location = browserLocation()) {
   const values = new URLSearchParams(location.search).getAll('setupRole');
-  return values.length === 1 && Object.hasOwn(setupRoles, values[0]) ? values[0] : undefined;
+  if (values.length) return values.length === 1 && Object.hasOwn(setupRoles, values[0]) ? values[0] : undefined;
+  // The two local product sites can be opened directly, without a persona link.
+  // This hint selects copy and a default in setup. The server owns membership.
+  if (location.hostname === 'teacher.localhost') return 'teacher';
+  if (location.hostname === 'student.localhost') return 'student';
+  return undefined;
 }
 
 function withSetupRole(path, role) {

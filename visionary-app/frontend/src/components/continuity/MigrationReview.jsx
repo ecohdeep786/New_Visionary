@@ -33,7 +33,7 @@ import ProductPanel from '@/components/ui/ProductPanel';
 const request = createAuthTransport({ basePath: '/api/account/migration/local' });
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 
-export default function MigrationReview({ accountId, accountEmail, role, workspace, locale }) {
+export default function MigrationReview({ accountId, accountEmail, role, workspace, locale, onAvailabilityChange }) {
   const workspaceId = workspace.id;
   const t = (key, replacements) => deviceTransferCopy(locale, key, replacements);
   const common = connectedSurfaceCopy(locale);
@@ -73,8 +73,13 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
     if (transfer.conversations) quarantineDeviceGuide(accountId);
   }, [accountId, transfer]);
 
-  if (status.error?.status === 404 || (role === 'teacher' && status.isSuccess && !reviewCapable && !preparationCapable && !mentorSettings && !curriculumCapable && !directionCapable) ||
-      (role === 'organization' && status.isSuccess && !seatCapable)) return null;
+  const hidden = status.error?.status === 404 ||
+    (role === 'teacher' && status.isSuccess && !reviewCapable && !preparationCapable && !mentorSettings && !curriculumCapable && !directionCapable) ||
+    (role === 'organization' && status.isSuccess && !seatCapable);
+  useEffect(() => {
+    onAvailabilityChange?.(hidden || status.isPending ? null : workspaceId);
+  }, [hidden, status.isPending, onAvailabilityChange, workspaceId]);
+  if (hidden) return null;
   const confirmed = copied ?? (transfer?.status === 'complete' ? transfer : null);
   const conversationId = confirmed?.conversationId ?? (copied?.copiedConversations.length === 1 ? copied.copiedConversations[0] : null);
   const openedClasswork = copied?.copiedClasswork.length === 1 ? copied.copiedClasswork[0] : null;
@@ -454,7 +459,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
     deferralCount > 0 || stageCount > 0 || mentorCount > 0 || curriculumCount > 0 || directions.length > 0 ||
     projectCopies.some(project => project.history !== undefined) || completedLessons;
   const recordLabel = includesRecords ? 'Move reviewed records' : projectCopies.length ? 'Move reviewed drafts' : 'Move reviewed lessons';
-  return <ProductPanel id="settings-device-transfer" aria-labelledby="device-transfer-title">
+  return <ProductPanel id="settings-device-transfer" tabIndex={-1} aria-labelledby="device-transfer-title">
     <h2 id="device-transfer-title" className="text-lg font-medium">{t(role === 'organization' ? 'Move earlier seat requests' : role === 'teacher' ? (preparationCapable ? 'Move earlier teaching drafts' : reviewCapable ? 'Move earlier review drafts' : 'Move earlier goal drafts') : recordsCapable ? 'Move saved work from this device'
       : projectCapable ? 'Move drafts from this device' : 'Move lessons from this device')}</h2>
     <p className="mt-2 v-muted">{t(role === 'organization'

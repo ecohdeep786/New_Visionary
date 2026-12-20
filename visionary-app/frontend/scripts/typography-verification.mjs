@@ -194,10 +194,9 @@ try {
   /* Dismiss the D-066 welcome dialog via its own flow so content is visible. */
   const dialog = page.locator('[role="dialog"]').first();
   if (await dialog.isVisible().catch(() => false)) {
-    for (let i = 0; i < 3; i += 1) {
-      await dialog.getByRole('button', { name: i === 2 ? 'Start exploring' : 'Continue', exact: true }).last().click();
-      await page.waitForTimeout(600);
-    }
+    await dialog.getByRole('button', { name: 'Continue', exact: true }).last().click();
+
+    await page.waitForTimeout(600);
   }
 
   const root = await page.evaluate(() => {

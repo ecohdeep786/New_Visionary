@@ -11,7 +11,7 @@
  * route with a real h1 (screen readers land on the destination's name, not a
  * bare status line), carries the honest localized note, and shows a
  * non-oversized skeleton that paints immediately at mount. The skeleton's
- * pulse runs only under `prefers-reduced-motion: no-preference` (and the
+ * single reveal runs only under `prefers-reduced-motion: no-preference` (and the
  * workspace-wide reduce law in workspace-design.css disables it as a backstop).
  */
 export default function WorkspaceOpening({

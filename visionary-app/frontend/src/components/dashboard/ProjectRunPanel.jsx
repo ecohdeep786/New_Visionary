@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Play, Square } from 'lucide-react';
+import { Play, Square, Terminal } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { activeBuildRun } from '@/services/projectRunClient';
@@ -174,15 +174,19 @@ export default function ProjectRunPanel({ id, client, apps, locale, seed, select
   const status = item && !error ? item.status : null;
   const interactive = isInteractiveBuild(page?.previewHtml);
   const previewLabel = t(interactive ? 'Interactive preview' : 'Static preview');
+  const awaitingReview = page?.run?.status === 'succeeded' && page?.previewHtml && onReview;
   const clock = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
-  return <section ref={anchor} className="v-card v-project-run" aria-labelledby={panelId}>
+  return <section ref={anchor} id="project-runs-panel" className="v-card v-project-run" aria-labelledby={panelId}>
     <header className="v-project-run-header">
-      <div>
-        <h2 id={panelId}>{t('Runs')}</h2>
-        <p className="v-muted text-sm">{t('Run saved HTML or JavaScript.')}</p>
-        <p className="v-muted text-sm">{t('Use visionary.app.json for an interactive app.')}</p>
+      <div className="v-project-run-heading">
+        <span className="v-project-run-mark" aria-hidden="true"><Play size={18} strokeWidth={1.75} /></span>
+        <div className="v-project-run-title">
+          <h2 id={panelId}>{t('Runs')}</h2>
+          <p className="v-muted text-sm">{t('Run saved HTML or JavaScript.')}</p>
+          <p className="v-muted text-sm">{t('Use visionary.app.json for an interactive app.')}</p>
+        </div>
       </div>
-      <ProductAction variant="primary" busy={busy} disabled={!request && (!list?.ready || !canRun || hasActive)} onClick={start}>
+      <ProductAction variant={awaitingReview ? 'secondary' : 'primary'} busy={busy} disabled={!request && (!list?.ready || !canRun || hasActive)} onClick={start}>
         <Play size={16} aria-hidden="true" />
         {t(request ? 'Retry start' : head ? 'Run revision {number}' : 'Run', { number: head?.revisionNo ?? '' })}
       </ProductAction>
@@ -214,20 +218,28 @@ export default function ProjectRunPanel({ id, client, apps, locale, seed, select
       {activeBuildRun(status) && <ProductAction busy={busy} onClick={cancel}>
         <Square size={14} aria-hidden="true" />{t('Cancel run')}
       </ProductAction>}
-      {page?.previewHtml && status === 'succeeded' && onReview && <ProductAction
+      {page?.previewHtml && status === 'succeeded' && onReview && <ProductAction variant="primary"
         busy={reviewing} disabled={blocked || head?.revisionNo !== item.projectRevision} onClick={() => onReview(item)}>
         {t('Review & deploy')}
       </ProductAction>}
     </div>}
     {page && <div className="v-project-run-output">
-      {page.previewHtml !== null && <div>
-        <h3>{previewLabel}</h3>
-        {interactive ? <ProjectAppPreview key={runId} client={apps} projectId={id} kind="runs" targetId={runId}
-          locale={locale} title={previewLabel} />
-          : <iframe title={previewLabel} sandbox="" referrerPolicy="no-referrer" srcDoc={page.previewHtml} />}
+      {page.previewHtml !== null && <div className="v-project-run-view">
+        <div className="v-project-run-view-bar">
+          <span className="v-project-run-window-dots" aria-hidden="true"><i /><i /><i /></span>
+          <h3>{previewLabel}</h3>
+        </div>
+        <div className="v-project-run-view-frame">
+          {interactive ? <ProjectAppPreview key={runId} client={apps} projectId={id} kind="runs" targetId={runId}
+            locale={locale} title={previewLabel} className="v-project-run-frame" />
+            : <iframe className="v-project-run-frame" title={previewLabel} sandbox="" referrerPolicy="no-referrer" srcDoc={page.previewHtml} />}
+        </div>
       </div>}
-      <div>
-        <h3 id={panelId + '-logs'}>{t('Run logs')}</h3>
+      <div className="v-project-run-log">
+        <div className="v-project-run-log-bar">
+          <span className="v-project-run-log-mark" aria-hidden="true"><Terminal size={15} strokeWidth={1.75} /></span>
+          <h3 id={panelId + '-logs'}>{t('Run logs')}</h3>
+        </div>
         <ol ref={logs} role="log" aria-labelledby={panelId + '-logs'} tabIndex={0} onScroll={rememberLog}>
           {page.events.map(event => <li key={event.seq} data-sequence={event.seq}>
             <span>{event.kind === 'status' ? t('Status') : event.kind}</span><code>{event.message}</code>

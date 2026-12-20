@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react'
+import { useHydrated } from '@/hooks/useHydrated'
 import { authLink } from '@/lib/authReturnTo'
 import AuthAction from '@/pages/AuthAction'
 import { createRoutesFromElements, Route, Outlet, Navigate, useLocation } from 'react-router-dom'
@@ -99,9 +100,22 @@ import StudentPage from '@/pages/landing/StudentPage'
 // matched modules to send the styles needed before client hydration.
 function page(modules) {
   const [[path, load]] = Object.entries(modules);
-  const component = lazy(load);
-  if (import.meta.env.SSR) component.modulePath = path.slice(1);
-  return component;
+  const LazyPage = lazy(load);
+  let initialPage;
+  function RoutePage(props) {
+    const Screen = initialPage ?? LazyPage;
+    return <Screen {...props} />;
+  }
+  // main.jsx awaits the matched module and its styles before hydration.
+  // Reusing that component avoids another suspend after controls appear.
+  // Later navigations and failed preloads still use the lazy route boundary.
+  RoutePage.preload = async () => {
+    const loaded = await load();
+    initialPage = loaded.default;
+    return loaded;
+  };
+  if (import.meta.env.SSR) RoutePage.modulePath = path.slice(1);
+  return RoutePage;
 }
 const Login = page(import.meta.glob('/src/pages/Login.jsx'))
 // toaster exports Toaster as a NAMED export — map it to default for lazy()
@@ -120,8 +134,8 @@ const AccountProjects = page(import.meta.glob('/src/pages/dashboard/AccountProje
 const AccountBuildRelease = page(import.meta.glob('/src/pages/dashboard/AccountBuildRelease.jsx'))
 const AccountGuide = page(import.meta.glob('/src/pages/dashboard/AccountGuide.jsx'))
 const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
-const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
 const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
+const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
 const Career = page(import.meta.glob('/src/pages/dashboard/AccountCareer.jsx'))
 const AccountPortfolio = page(import.meta.glob('/src/pages/dashboard/AccountPortfolio.jsx'))
 const AccountLearners = page(import.meta.glob('/src/pages/dashboard/AccountLearners.jsx'))
@@ -282,6 +296,15 @@ function ApplicationFrame() {
   )
 }
 
+function AppNotifications() {
+  // Toasts are client events. Keep their lazy boundary out of the server
+  // document so opening a sign-in step can't interrupt its hydration.
+  // The toast store retains messages raised while the chunk is loading.
+  const hydrated = useHydrated();
+  if (!hydrated) return null;
+  return <Suspense fallback={null}><LazyToaster /></Suspense>;
+}
+
 function App({ children, initialSession, router }) {
   const [documentSession, setDocumentSession] = React.useState(initialSession);
   React.useEffect(() => {
@@ -294,13 +317,7 @@ function App({ children, initialSession, router }) {
   return (
     <AuthProvider initialSession={documentSession}>
       {children}
-      {/* Toaster is not needed for first paint: toast state lives at module
-          scope in use-toast, so a toast fired before the chunk loads still
-          renders once the Toaster mounts. Keeps the shadcn ui chain (and
-          tailwind-merge) out of the entry graph. */}
-      <Suspense fallback={null}>
-        <LazyToaster />
-      </Suspense>
+      <AppNotifications />
     </AuthProvider>
   )
 }

@@ -185,7 +185,7 @@ try {
   const classUrl = tp.url();
   const classId = new URL(classUrl).pathname.split('/').at(-1);
   const classPath = '/classes/' + classId;
-  await link(tp, 'Roster').click();
+  await link(tp.getByRole('navigation', { name: 'Classroom sections' }), 'Students').click();
   const joinCode = await tp.locator('.v-classroom-code').innerText();
   assert.match(joinCode, /^[a-f0-9-]{36}$/i);
   await link(tp, 'Assignments').click();
@@ -204,7 +204,8 @@ try {
     await fields.getByLabel('Scoring guidance (optional)', { exact: true }).fill(item.description);
     await fields.getByLabel('Criterion points', { exact: true }).fill(String(item.maxPoints));
   }
-  await tp.getByText('Rehearsal questions', { exact: true }).click();
+  const rehearsal = tp.locator('details').filter({ has: tp.locator('summary').filter({ hasText: /^Rehearsal questions$/ }) });
+  await rehearsal.locator('summary').click();
   const authored = [
     { prompt: 'Which tool makes cell boundaries easier to see?', options: ['Stopwatch', 'Microscope', 'Thermometer'],
       answerIndex: 1, explanation: 'A microscope magnifies the sample.' },
@@ -212,8 +213,8 @@ try {
       answerIndex: 1, explanation: 'Use an observation from the sample as evidence.' },
   ];
   for (const [index, item] of authored.entries()) {
-    await button(tp, 'Add question').click();
-    const fields = tp.getByRole('group', { name: 'Question ' + (index + 1), exact: true });
+    await button(rehearsal, 'Add question').click();
+    const fields = rehearsal.getByRole('group', { name: 'Question ' + (index + 1), exact: true });
     await fields.getByLabel('Question prompt').fill(item.prompt);
     for (const [option, value] of item.options.entries()) await fields.getByLabel('Choice ' + (option + 1), { exact: true }).fill(value);
     await fields.getByLabel('Correct choice').selectOption(String(item.answerIndex));
@@ -250,9 +251,9 @@ try {
   assert.equal(expectStatus(rejected, 409).code, 'curriculum_source_changed');
   assert.deepEqual(expectStatus(await read(firstTeacher, assignmentPath)).draft, draft.draft);
   assert.equal(draft.published, null);
-  const preparationHome = await openServerPage(tp, base + '/dashboard/home', 'Continue preparation');
+  const preparationHome = await openServerPage(tp, base + '/dashboard/home', 'Edit assignment');
   assert.ok(!preparationHome.includes(instructions));
-  const preparation = link(tp, 'Continue preparation');
+  const preparation = link(tp, 'Edit assignment');
   assert.equal(new URL(await preparation.getAttribute('href'), base).searchParams.get('assignment'), assignmentId);
   await preparation.click();
   await heading(tp, 'Assignment draft').waitFor();
@@ -264,8 +265,14 @@ try {
   assert.equal((await read(firstLearner, catalogPath)).status, 404);
   assert.equal((await read(firstLearner, classPath + '/library')).status, 404);
   assert.equal((await read(firstLearner, classPath)).status, 404);
-  await lp.getByLabel('Join code').fill(joinCode);
-  await button(lp, 'Join class').click();
+  await button(lp, 'Join').click();
+  const joinDialog = lp.getByRole('dialog', { name: 'Join a class' });
+  await joinDialog.getByLabel('Join code').fill(joinCode);
+  await joinDialog.getByRole('button', { name: 'Join class', exact: true }).click();
+  const joinedClass = lp.getByRole('link', { name: className, exact: true, current: true });
+  await joinedClass.waitFor();
+  assert.equal(new URL(lp.url()).pathname, '/dashboard/classes');
+  await joinedClass.click();
   await heading(lp, className).waitFor();
   assert.equal((await read(firstLearner, assignmentPath)).status, 404);
   assert.deepEqual(expectStatus(await read(firstLearner, classPath + '/library')).items, []);
@@ -281,14 +288,15 @@ try {
   const learnersUrl = base + '/dashboard/learners?class=' + classId;
   await openServerPage(tp, learnersUrl, rosterLearner.name);
   assert.equal(expectStatus(await read(firstTeacher, classPath)).learnerCount, 1);
-  await tp.getByLabel('Find a learner').fill(rosterLearner.name);
-  await button(tp, 'Search learners').click();
+  await tp.getByText('Filter by name', { exact: true }).click();
+  await tp.getByLabel('Find a student').fill(rosterLearner.name);
+  await button(tp, 'Search students').click();
   await tp.waitForURL(url => url.searchParams.get('q') === rosterLearner.name);
   const learnerRow = tp.getByRole('row').filter({ hasText: rosterLearner.name });
   await learnerRow.getByRole('link', { name: 'Review submissions', exact: true }).click();
   await tp.getByText('No submissions are waiting for review.', { exact: true }).waitFor();
   assert.equal(new URL(tp.url()).searchParams.get('learner'), rosterLearner.enrollmentId);
-  await link(tp, '1 learner').waitFor();
+  await tp.locator('.v-class-byline').getByText('1 student', { exact: true }).waitFor();
   await tp.getByText('Switch class', { exact: true }).click();
   await link(tp, 'All classes').waitFor();
   await openServerPage(tp, classUrl + '?assignment=' + assignmentId, 'Assignment draft');
@@ -451,11 +459,11 @@ try {
   assert.ok(!queueHtml.includes(firstAnswer));
   const pending = expectStatus(await read(firstTeacher, queuePath + '?learner=' + rosterLearner.enrollmentId));
   assert.deepEqual(pending.items.map(item => [item.submissionId, item.revision, item.hasDraft]), [[submissionId, 1, false]]);
-  const queueFilters = tp.getByRole('form', { name: 'Review queue filters' });
+  const queueFilters = tp.getByRole('form', { name: 'Filter submissions' });
   await queueFilters.getByRole('combobox', { name: 'Assignment', exact: true }).selectOption(assignmentId);
-  await button(tp, 'Filter queue').click();
+  await button(tp, 'Apply filters').click();
   await tp.waitForURL(url => url.searchParams.get('filterAssignment') === assignmentId);
-  await tp.getByRole('region', { name: 'Review queue' }).getByRole('link', { name: new RegExp(title) }).click();
+  await tp.getByRole('region', { name: 'Submissions' }).getByRole('link', { name: new RegExp(title) }).click();
   await heading(tp, 'Teacher review draft').waitFor();
   assert.equal(await tp.getByText(firstAnswer, { exact: true }).count(), 1);
   await tp.getByLabel('Feedback', { exact: true }).fill(firstFeedback);
@@ -522,7 +530,7 @@ try {
   assert.equal(expectStatus(partialGrade, 409).code, 'rubric_scores_required');
   await desktop.screenshot({ path: join(evidence, 'teacher-review-resume.png'), animations: 'disabled' });
   mark('The response, study question and teacher feedback restored their text selection and editor scroll. Older clients retained the position, replay returned the original receipt, and an invalid selection or changed replay was refused.');
-  await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision');
+  await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision', 'Return for revision?');
   assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
   await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');
   const returned = link(mobile, 'Continue classwork');
@@ -547,7 +555,7 @@ try {
   });
   assert.equal(expectStatus(overLimit, 409).code, 'rubric_scores_invalid');
   assert.deepEqual(expectStatus(await read(secondTeacher, submissionPath)).reviewDraft, scoredDraft);
-  const released = await command(desktop, api(secondTeacher, submissionPath + '/finalize'), 'Release grade');
+  const released = await command(desktop, api(secondTeacher, submissionPath + '/finalize'), 'Release grade', 'Release this grade?');
   assert.deepEqual(expectStatus(await call(desktop, api(secondTeacher, submissionPath + '/finalize'), tm.personId, released.request)), released.data);
   await openServerPage(mobile, resumeUrl, lastFeedback);
   await mobile.getByText('8 of 10 points', { exact: true }).waitFor();

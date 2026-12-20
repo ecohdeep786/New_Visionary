@@ -6,6 +6,7 @@
 @import "./styles/premium.css";
 @import "./styles/apple-typography.css";
 @import "./styles/public-icons.css";
+@import "./styles/workspace-typography.css";
 
 
 
@@ -24,6 +25,30 @@
 }
 .lazy-loaded {
   opacity: 1;
+}
+
+/* Profile faces — one inline photo treatment for every avatar size. */
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--v-action, #1d1d1f);
+  color: var(--v-on-action, #ffffff);
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+.profile-avatar.has-photo {
+  background: var(--v-raised, #f2f2f7);
+}
+.v-avatar-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 @tailwind utilities;
@@ -372,6 +397,9 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       transition-delay: 0s !important;
+      /* A duration alone also animates inherited visibility changes. Suspended
+         tabs can hold that transition at time zero and keep the app cloaked. */
+      transition-property: none !important;
     }
   }
 

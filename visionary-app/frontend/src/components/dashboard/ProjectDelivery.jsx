@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Rocket } from 'lucide-react';
 import ProjectRunPanel from './ProjectRunPanel';
 import ProductAction from '@/components/ui/ProductAction';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -192,9 +193,12 @@ export default function ProjectDelivery({ id, client, locale, seed, runId, head,
     <ProjectRunPanel id={id} client={client.runs} apps={client.apps} locale={locale} seed={seed?.runs} selected={runId} head={head}
       blocked={blocked} onOpen={onRun} anchor={runAnchor} position={runPosition} onPosition={onRunPosition} reviewing={preparing}
       onReview={deployments ? run => prepare({ action: 'publish', runId: run.runId }) : undefined} />
-    {deployments && <section className="v-card v-project-deployments" aria-labelledby={heading}>
+    {deployments && <section id="project-releases-panel" className="v-card v-project-deployments" aria-labelledby={heading}>
       <div className="v-deployment-actions v-deployment-header">
-        <h2 id={heading}>{t('Release history')}</h2>
+        <div className="v-project-deployments-heading">
+          <span className="v-project-deployments-mark" aria-hidden="true"><Rocket size={18} strokeWidth={1.75} /></span>
+          <h2 id={heading}>{t('Release history')}</h2>
+        </div>
         {history?.activeUrl && <ProductAction to={history.activeUrl} target="_blank" rel="noopener">{t('Open active release')}</ProductAction>}
       </div>
       {notice && <p className="v-notice" role="alert">{t(notice)}</p>}
@@ -205,13 +209,17 @@ export default function ProjectDelivery({ id, client, locale, seed, runId, head,
         {t('Resume deployment review')}
       </ProductAction>}
       {history ? history.items.length ? <ol className="v-deployment-list">
-        {history.items.map(item => <li key={item.deploymentId}>
-          <div>
-            <Link className="v-action-link" to={item.url} target="_blank" rel="noopener">{t('Deployment {number}', { number: item.ordinal })}</Link>
-            <div className="v-muted text-sm">
-              {t('Revision {number}', { number: item.projectRevision })}
-              {item.deploymentId === history.activeId && <> · {t('Active')}</>}
-              {item.rollbackOf && <> · {t('Rollback')}</>}
+        {history.items.map(item => <li key={item.deploymentId}
+          data-active={item.deploymentId === history.activeId || undefined}
+          data-rollback={Boolean(item.rollbackOf) || undefined}>
+          <div className="v-deployment-copy">
+            <Link className="v-action-link v-deployment-link" to={item.url} target="_blank" rel="noopener">
+              {t('Deployment {number}', { number: item.ordinal })}
+            </Link>
+            <div className="v-deployment-meta v-muted text-sm">
+              <span>{t('Revision {number}', { number: item.projectRevision })}</span>
+              {item.deploymentId === history.activeId && <span className="v-deployment-tag" data-tone="active">{t('Active')}</span>}
+              {item.rollbackOf && <span className="v-deployment-tag">{t('Rollback')}</span>}
             </div>
           </div>
           {item.deploymentId !== history.activeId && <ProductAction busy={preparing} disabled={blocked}
@@ -219,7 +227,7 @@ export default function ProjectDelivery({ id, client, locale, seed, runId, head,
             {t('Review rollback')}
           </ProductAction>}
         </li>)}
-      </ol> : <p className="v-muted">{t('No deployed revisions yet.')}</p>
+      </ol> : <p className="v-muted v-deployment-empty">{t('No deployed revisions yet.')}</p>
         : !notice && <p role="status">{t('Opening release history…')}</p>}
       <div className="v-deployment-actions">
         {history?.nextBefore && <ProductAction busy={loadingMore} onClick={older}>{t('Load earlier deployments')}</ProductAction>}

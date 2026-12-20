@@ -7,20 +7,23 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
 const settings = read('src/pages/dashboard/Settings.jsx');
+const workspaceSettings = read('src/components/dashboard/WorkspaceSettingsPage.jsx');
 const preferences = read('src/pages/dashboard/AccountPreferences.jsx');
 const security = read('src/components/dashboard/ConnectedAccountSecurity.jsx');
-const css = read('src/styles/workspace-premium.css');
+const css = read('src/styles/student-experience.css');
 const copy = read('src/lib/settingsCopy.js');
 
-test('Settings is one coherent page with direct access to every account group', () => {
-  assert.match(settings, /className="v-page settings-page"/);
-  assert.match(settings, /aria-label=\{t\('Settings sections'\)\}/);
-  assert.match(settings, /href="#settings-preferences"/);
-  assert.match(settings, /href="#settings-appearance"/);
-  assert.match(settings, /href="#settings-security"/);
-  assert.match(settings, /<AccountPreferences embedded \/>/);
-  assert.match(settings, /<ConnectedAccountSecurity embedded \/>/);
-  assert.doesNotMatch(settings, /WorkspaceDetails/, 'security and preferences are never buried in a collapsed disclosure');
+test('Settings is merged into Personalization and the old route redirects', () => {
+  assert.match(settings, /<Navigate to="\/dashboard\/personalization" replace \/>/);
+  assert.match(workspaceSettings, /personalization \? 'Personalization' : 'Settings'/);
+  assert.match(workspaceSettings, /aria-labelledby="settings-language-title"/);
+  assert.match(workspaceSettings, /aria-labelledby="settings-appearance-title"/);
+  assert.match(workspaceSettings, /aria-labelledby="settings-accessibility-title"/);
+  assert.match(workspaceSettings, /<ConnectedAccountSecurity embedded \/>/);
+  assert.match(workspaceSettings, /<SavedSectionNavigation/);
+  // Founder trim: legacy accent colours, display density and the pending digest are gone.
+  assert.doesNotMatch(workspaceSettings, /settings-accent|Accent color|googleColors|Display density|Digest schedule|Digest delivery is pending|WorkspaceOptions/);
+  assert.match(workspaceSettings, /Reduce motion/);
 });
 
 test('The preferences component preserves its standalone personalization route', () => {
@@ -43,13 +46,10 @@ test('Security remains visible, operable and focused on real session behavior', 
 });
 
 test('Settings controls use semantic surfaces and remain full-size at every width', () => {
-  for (const selector of ['.settings-index a', '.settings-group .v-button', '.settings-accent-option']) {
+  for (const selector of ['.settings-index a', '.settings-group', '.settings-group select.v-field']) {
     assert.ok(css.includes(selector), `${selector} has an explicit settings rule`);
   }
-  assert.ok((css.match(/min-height: 44px/g) || []).length >= 3, 'navigation, actions and accent options keep 44px targets');
-  assert.match(css, /background: var\(--v-canvas\)/);
-  assert.match(css, /color: var\(--v-muted\)/);
-  assert.match(css, /border-bottom: 1px solid var\(--v-border\)/);
+  assert.ok((css.match(/min-height: 44px/g) || []).length >= 3, 'navigation, actions and controls keep 44px targets');
   assert.match(css, /@media \(max-width: 767px\)/);
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.doesNotMatch(settings, /bg-blue-|text-blue-|bg-white/, 'the redesigned composition uses product tokens rather than literal palette utilities');
@@ -63,8 +63,8 @@ test('The new settings labels have English fallback plus Hindi and Bengali copy'
   assert.match(copy, /Manage organization preferences and account security\./);
 });
 
-test('The authenticated browser gate expects the new page heading', () => {
+test('The authenticated browser gate expects settings to land on Personalization', () => {
   const review = read('scripts/design-quality-review.mjs');
-  assert.match(review, /\['settings', '\/dashboard\/settings', 'Settings'\]/);
-  assert.match(review, /\['personalization', '\/dashboard\/personalization', 'Make Guide work for you'\]/);
+  assert.match(review, /\['settings', '\/dashboard\/settings', 'Personalization'\]/);
+  assert.match(review, /\['personalization', '\/dashboard\/personalization', 'Personalization'\]/);
 });

@@ -1,3 +1,4 @@
+import { BookOpen, Camera, Globe, UserRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { profileText } from '@/lib/profileCopy';
 import ConnectedPlanBadge from './ConnectedPlanBadge';
@@ -13,6 +14,7 @@ import { workspaceSettingsCopy } from '@/lib/workspaceSettingsCopy';
 import SavedSectionNavigation from './SavedSectionNavigation';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ConnectedStageProfile from './ConnectedStageProfile';
+import ProfilePhotoEditor from './ProfilePhotoEditor';
 
 /* The interface languages the product actually ships (FHE-19): the shell's
  * workspace strings exist for exactly these three. The saved account value
@@ -50,9 +52,10 @@ function ProfileEditor() {
   const settingsEnabled = Boolean(preference?.settings);
   const learningAreas = ['student', 'professional'].includes(account.identity);
   const profileSections = [
-    { key: 'profile', anchor: 'profile-display-name', label: settingsCopy('Display name') },
-    { key: 'language', anchor: 'profile-interface-language', label: settingsCopy('Interface language') },
-    ...(learningAreas ? [{ key: 'learning', anchor: 'profile-learning-areas', label: settingsCopy('Learning areas') }] : []),
+    { key: 'photo', persist: false, icon: Camera, anchor: 'profile-photo', label: t('Profile photo') },
+    { key: 'profile', icon: UserRound, anchor: 'profile-display-name', label: settingsCopy('Display name') },
+    { key: 'language', icon: Globe, anchor: 'profile-interface-language', label: settingsCopy('Interface language') },
+    ...(learningAreas ? [{ key: 'learning', icon: BookOpen, anchor: 'profile-learning-areas', label: settingsCopy('Learning areas') }] : []),
   ];
   const savedName = account.full_name || '';
   const nameRevision = account.display_name_revision ?? 0;
@@ -128,16 +131,16 @@ function ProfileEditor() {
   return <div className="v-page v-profile-page settings-page account-profile-page" lang={locale}>
     <header className="settings-heading">
       <h1 className="v-title">{t('Your profile')}</h1>
-      <p className="v-muted">{profileText(locale, 'One account with separate workspaces and preferences.')}</p>
       <div className="profile-plan"><ConnectedPlanBadge key={account.id} />
         <Link className="profile-plan-link" to="/dashboard/subscription">{t('Plans & usage')}</Link>
       </div>
     </header>
     {settingsEnabled && <SavedSectionNavigation preferenceKey="profileSection" sections={profileSections}
       label={settingsCopy('Profile sections')} locale={locale} />}
+    <div className="settings-groups">
+    <ProfilePhotoEditor t={t} />
     <section className="settings-group" id="profile-display-name">
       <h2 className="settings-section-title">{profileText(locale, 'Account display name')}</h2>
-      <p className="settings-account-email">{account.email || account.phone_number}</p>
       <p className="v-muted">{profileText(locale, 'Your display name applies to this account. Language and learning areas belong to the active workspace.')}</p>
       <form onSubmit={save} className="settings-profile-form">
         <label htmlFor="connected-display-name" className="settings-field-label">{t('Display name')}</label>
@@ -173,7 +176,7 @@ function ProfileEditor() {
     {settingsEnabled && <section className="settings-group" id="profile-interface-language">
       <h2 className="settings-section-title">{settingsCopy('Interface language')}</h2>
       <p className="v-muted" lang={locale}>{supportedLanguages.find(([, , code]) => code === locale)?.[1]}</p>
-      <Link className="v-button mt-3" to="/dashboard/settings?section=language#settings-language">{settingsCopy('Language & Region')}</Link>
+      <Link className="v-button mt-3" to="/dashboard/personalization?section=language#settings-language">{settingsCopy('Language & Region')}</Link>
     </section>}
     {learningAreas && <section className="settings-group" id="profile-learning-areas">
       <h2 className="settings-section-title">{profileText(locale, 'Learning areas')}</h2>
@@ -183,5 +186,6 @@ function ProfileEditor() {
         {profileText(locale, 'Learning-stage records')}
       </Link>}
     </section>}
+    </div>
   </div>;
 }

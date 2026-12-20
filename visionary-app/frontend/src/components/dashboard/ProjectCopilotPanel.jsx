@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Info, Sparkles } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import ReplyFeedback from '@/components/dashboard/ReplyFeedback';
 import { projectCopilotCopy } from '@/lib/projectCopilotCopy';
+import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 import { activeCopilotRun, copilotPromptLimit } from '@/services/projectCopilotClient';
 import { sourceSize, validSourceText } from '@/services/projectSourceClient';
 import '@/styles/project-copilot.css';
@@ -93,19 +96,19 @@ function usePrompt({ initial, write, read, onPending }) {
 function Proposal({ run, t }) {
   if (!run?.plan) return null;
   return <>
-    <section className="mt-5">
-      <h3 className="font-semibold">{t('Architecture plan')}</h3>
+    <section className="v-build-plan mt-5">
+      <h3>{t('Architecture plan')}</h3>
       <p className="mt-2 text-sm">{run.plan.summary}</p>
-      <ol className="mt-3 list-decimal space-y-3 ps-5 text-sm">
+      <ol className="mt-3 space-y-3 ps-5 text-sm">
         {run.plan.steps.map(({ title, detail }, index) => <li key={index}>
           <strong className="font-medium">{title}</strong>
           <p className="v-muted">{detail}</p>
         </li>)}
       </ol>
     </section>
-    {run.changes.length > 0 && <section className="mt-5">
-      <h3 className="font-semibold">{t('Proposed file changes')}</h3>
-      <div className="mt-2 space-y-2">
+    {run.changes.length > 0 && <section className="v-build-changes mt-5">
+      <h3>{t('Proposed file changes')}</h3>
+      <div className="v-build-change-list mt-2 space-y-2">
         {run.changes.map(({ path, before, after }) => <details className="build-copilot-change" key={path}>
           <summary><code>{path}</code><span>{t(before === null ? 'Added' : after === null ? 'Removed' : 'Modified')}</span></summary>
           <div className="build-copilot-diff">
@@ -118,8 +121,9 @@ function Proposal({ run, t }) {
   </>;
 }
 
-function ProjectCopilotContent({ client, projectId, state, selected, update, reload, onSelect, onPending, onApplying,
+function ProjectCopilotContent({ client, projectId, accountId, locale, state, selected, update, reload, onSelect, onPending, onApplying,
   onSourceChange, sourceState, blocked, t, fieldId, cacheKey }) {
+  const aiT = aiTransparencyCopy(locale);
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -215,29 +219,35 @@ function ProjectCopilotContent({ client, projectId, state, selected, update, rel
     : prompt.phase === 'conflict' ? 'The prompt changed on another device.'
     : !prompt.unsettled && prompt.saved.revision ? 'Prompt saved to your account' : null;
   return <>
-    {!state.adapterVersion && <p className="v-muted mt-2 text-sm">{t('Copilot is waiting for its model runtime.')}</p>}
-    <form className="mt-4" onSubmit={event => {
+    {!state.adapterVersion && <p className="v-muted build-copilot-runtime" role="status">{t('Copilot is waiting for its model runtime.')}</p>}
+    <form className="v-build-composer" onSubmit={event => {
       event.preventDefault();
       if (!startAllowed || pending.current) return;
       void perform({ kind: 'start', input: { runId: crypto.randomUUID(), promptRevision: prompt.saved.revision,
         prompt: prompt.saved.text, projectRevision: sourceState.headRevision, manifestDigest: source.digest } });
     }}>
-      <label htmlFor={fieldId} className="text-sm font-medium">{t('Project prompt')}</label>
-      <textarea id={fieldId} className="v-field mt-2 w-full min-w-0 resize-y" rows={4} maxLength={copilotPromptLimit}
+      <label htmlFor={fieldId}>{t('Project prompt')}</label>
+      <textarea id={fieldId} maxLength={copilotPromptLimit}
         placeholder={t('Describe the outcome or change you want.')} value={prompt.value}
         onChange={event => prompt.edit(event.target.value)} />
-      {promptStatus && <p className="v-muted mt-2 text-sm" role="status">{t(promptStatus)}</p>}
-      {prompt.phase === 'conflict' && <div className="mt-2 flex flex-wrap gap-2">
+      {promptStatus && <p className="v-muted text-sm" role="status">{t(promptStatus)}</p>}
+      {prompt.phase === 'conflict' && <div className="flex flex-wrap gap-2">
         <ProductAction onClick={() => prompt.resolve(false)}>{t('Load latest prompt')}</ProductAction>
         <ProductAction onClick={() => prompt.resolve(true)}>{t('Keep my prompt')}</ProductAction>
       </div>}
-      {prompt.phase === 'retry' && <ProductAction className="mt-2" onClick={prompt.save}>{t('Try again')}</ProductAction>}
-      <ProductAction type="submit" className="mt-3" variant="primary" disabled={!startAllowed || busy || Boolean(pending.current)}>{t('Generate plan')}</ProductAction>
-      <p className="v-muted mt-2 text-sm">{t('Generating a plan uses the saved source files in this project.')}</p>
+      {prompt.phase === 'retry' && <ProductAction onClick={prompt.save}>{t('Try again')}</ProductAction>}
+      <div className="v-build-composer-actions">
+        <ProductAction type="submit" variant="primary" disabled={!startAllowed || busy || Boolean(pending.current)}>{t('Generate plan')}</ProductAction>
+        <p className="v-muted text-sm">{t('Generating a plan uses the saved source files in this project.')}</p>
+      </div>
     </form>
+    <p className="ai-disclosure build-copilot-disclosure" role="note">
+      <Info size={15} strokeWidth={1.75} aria-hidden="true" />
+      {aiT('Copilot is an AI assistant and can make mistakes. Review the plan and file changes before applying them.')}
+    </p>
     {notice && <p className="mt-3 text-sm" role="alert">{t(notice)}</p>}
     {notice && pending.current && <ProductAction className="mt-2" busy={busy} onClick={() => perform(pending.current)}>{t('Try again')}</ProductAction>}
-    {run && <div className="build-copilot-result">
+    {run && <div className="build-copilot-result" data-status={run.status}>
       <p className="text-sm font-medium" role="status">{t(statuses[run.status])}</p>
       {progress.isError && activeCopilotRun(run.status) && <ProductAction className="mt-2" onClick={() => progress.refetch()}>{t('Try again')}</ProductAction>}
       {run.prompt !== prompt.value && <details className="mt-2 text-sm"><summary>{t('Run prompt')}</summary>
@@ -246,6 +256,8 @@ function ProjectCopilotContent({ client, projectId, state, selected, update, rel
       {activeCopilotRun(run.status) && <ProductAction className="mt-2" variant="quiet" disabled={busy || Boolean(pending.current)}
         onClick={() => perform({ kind: 'cancel', runId: run.runId })}>{t('Cancel generation')}</ProductAction>}
       <Proposal run={run} t={t} />
+      {['ready', 'applied'].includes(run.status) &&
+        <ReplyFeedback key={run.runId} accountId={accountId} locale={locale} surface="build" kind="plan" />}
       {run.status === 'ready' && run.changes.length > 0 && <>
         {source && !matches && <p className="v-muted mt-3 text-sm">{t('Your source draft changed. Generate a plan from the latest files.')}</p>}
         <ProductAction className="mt-3" variant="primary" disabled={!matches || !sourceReady || busy || Boolean(pending.current)}
@@ -281,12 +293,19 @@ export default function ProjectCopilotPanel({ client, accountId, workspaceId, pr
     current => current && change(current)), [accountId, cache, projectId, selected, workspaceId]);
   const loadFailed = Boolean((query.isError || seed?.error) && !query.data);
   return <ProductPanel aria-labelledby={fieldId + '-heading'} className="build-copilot-panel">
-    <h2 id={fieldId + '-heading'} className="font-semibold">{t('Build Copilot')}</h2>
-    {!client ? <p className="v-muted mt-2 text-sm">{t('Copilot is waiting for its model runtime.')}</p>
+    <header className="build-copilot-head">
+      <span className="build-copilot-mark" aria-hidden="true"><Sparkles size={18} strokeWidth={1.75} /></span>
+      <div className="build-copilot-heading">
+        <h2 id={fieldId + '-heading'}>{t('Build agent')}</h2>
+      </div>
+    </header>
+    {!client ? <p className="v-muted build-copilot-runtime" role="status">{t('Copilot is waiting for its model runtime.')}</p>
       : query.data && !inaccessible(query.error) ? <ProjectCopilotContent client={client} projectId={projectId}
-        state={query.data} selected={selected} update={update} reload={query.refetch} cacheKey={key} t={t} fieldId={fieldId} {...props}/>
+        accountId={accountId} locale={locale} state={query.data} selected={selected} update={update}
+        reload={query.refetch} cacheKey={key} t={t} fieldId={fieldId} {...props}/>
       : <div className="mt-2 text-sm">
-        <p className="v-muted" role="status">{t(loadFailed || inaccessible(query.error) ? 'Copilot could not be opened.' : 'Opening Copilot…')}</p>
+        <p className="v-muted" role="status">{t(query.error?.status === 503 ? 'Build agent is unavailable right now.'
+          : loadFailed || inaccessible(query.error) ? 'Build agent could not be opened.' : 'Opening agent…')}</p>
         {(loadFailed || inaccessible(query.error)) && <ProductAction className="mt-2" onClick={() => query.refetch()}>{t('Try again')}</ProductAction>}
       </div>}
   </ProductPanel>;

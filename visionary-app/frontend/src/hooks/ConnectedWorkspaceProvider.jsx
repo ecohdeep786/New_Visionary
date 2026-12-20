@@ -25,6 +25,14 @@ export function accountLocale(account, preference) {
 
 const initial = { status: 'loading', workspaces: [], activeId: null, error: '' };
 
+function workspaceErrorKey(status) {
+  if (status === 401) return 'expired';
+  if (status === 403) return 'denied';
+  if (status === 409) return 'changed';
+  if (status === 429) return 'limited';
+  return [503, 504, 404].includes(status) ? 'unavailable' : 'failed';
+}
+
 export function workspaceErrorCopy(error) {
 	if (error?.status === 401) return 'Your session has ended. Sign in again to continue.';
 	if (error?.status === 403) return 'This account cannot open that workspace.';
@@ -68,9 +76,17 @@ function AccountWorkspaces({ children }) {
 			return !requestedId || workspaces.some(row => row.id === requestedId) ? workspaces : null;
 		} catch (error) {
 			if (request !== revision.current) return null;
-			setState(current => ({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
-				requestId: error?.requestId,
-				activeId: [401, 403].includes(error?.status) ? null : current.activeId }));
+			// A failed passive read must not discard an already confirmed view.
+			// Explicit switches, changed membership and authorization failures fail closed.
+			const transient = error instanceof TypeError || [429, 502, 503, 504].includes(error?.status);
+			setState(current => {
+				if (quiet && !requestedId && transient && current.status === 'ready') {
+					return { ...current, stale: true, requestId: error?.requestId };
+				}
+				return { ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
+					preference: current.preference, errorKey: workspaceErrorKey(error?.status), requestId: error?.requestId,
+					activeId: [401, 403].includes(error?.status) ? null : current.activeId };
+			});
 			return null;
 		} finally {
 			if (requestedId) selecting.current = false;
@@ -145,11 +161,13 @@ function AccountWorkspaces({ children }) {
 			workspaceSettingsClient: workspacesClient,
 			selectionLost: state.selectionLost,
 			error: state.error,
+			stale: state.stale,
+			errorKey: state.errorKey,
 			requestId: state.requestId,
 			// useWorkspace projection (same shape as the development preview)
 			ctx,
 			data: { preferences: { interfaceLocale: locale, locale, ...appearance && {
-				theme: appearance.theme, accent: appearance.accent, reducedMotion: appearance.reducedMotion, largerText: appearance.largerText,
+				theme: appearance.theme, accent: appearance.accent, reducedMotion: appearance.reducedMotion,
 			} } },
 			presentation: ctx ? presentationForPerson(ctx.role, { ageBand: account.age_band, learningContext: onboardingLearningContext(account) }) : null,
 			workspace: active,

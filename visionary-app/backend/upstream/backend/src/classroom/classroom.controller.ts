@@ -5,8 +5,8 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, classroomVersion, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
-  reviewQueueQuery, studyAttempt, studyGuide,
+  classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
+  reviewQueueQuery, studyAttempt, studyGuide, classroomCover, classroomCodeChange, teacherComments, newAnnouncement, changeAnnouncement,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
@@ -72,7 +72,9 @@ export class ClassroomController extends ProductRequestAuthority {
   @Get('classes')
   @Header('Cache-Control', 'no-store')
   async list(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
-    return this.classrooms.list(await this.actor(req, workspace), classroomPage(query));
+    const { archived, ...page } = query;
+    if (archived !== undefined && archived !== 'true') throw classroomUnavailable();
+    return this.classrooms.list(await this.actor(req, workspace), classroomPage(page), archived === 'true');
   }
 
   @Get('classroom/library')
@@ -91,6 +93,41 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async learners(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
     return this.teaching.learners(await this.actor(req, workspace), learnerDirectoryQuery(query));
+  }
+
+  @Get('classes/:classId/announcements')
+  @Header('Cache-Control', 'no-store')
+  async announcements(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') classId: string, @Query() query: Record<string, unknown>) {
+    return this.teaching.announcements(await this.actor(req, workspace), classroomId(classId), classroomPage(query));
+  }
+
+  @Post('classes/:classId/announcements')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async post(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') classId: string, @Body() input: unknown) {
+    return this.teaching.post(await this.actor(req, workspace, true), classroomId(classId), newAnnouncement(input));
+  }
+
+  @Post('classes/:classId/announcements/:postId')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async changePost(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') classId: string,
+    @Param('postId') id: string, @Body() input: unknown) {
+    return this.teaching.changePost(await this.actor(req, workspace, true), classroomId(classId), classroomId(id), changeAnnouncement(input));
+  }
+
+  @Get('classroom/comments')
+  @Header('Cache-Control', 'no-store')
+  async comments(@Req() req: Request, @Param('workspaceId') workspace: string) {
+    return this.teaching.comments(await this.actor(req, workspace));
+  }
+
+  @Post('classroom/comments')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async saveComments(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
+    return this.teaching.saveComments(await this.actor(req, workspace, true), teacherComments(input));
   }
 
   @Get('classes/:classId/review-queue')
@@ -114,6 +151,27 @@ export class ClassroomController extends ProductRequestAuthority {
     return this.classrooms.create(await this.actor(req, workspace, true), createClassroom(input));
   }
 
+  @Post('classes/:classId/manage')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async manage(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') id: string, @Body() input: unknown) {
+    return this.classrooms.manage(await this.actor(req, workspace, true), classroomId(id), manageClassroom(input));
+  }
+
+  @Post('classes/:classId/cover')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async updateCover(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') id: string, @Body() input: unknown) {
+    return this.classrooms.updateCover(await this.actor(req, workspace, true), classroomId(id), classroomCover(input));
+  }
+
+  @Post('classes/:classId/code')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async changeCode(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') id: string, @Body() input: unknown) {
+    return this.classrooms.changeCode(await this.actor(req, workspace, true), classroomId(id), classroomCodeChange(input));
+  }
+
   @Post('classes/join')
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
@@ -133,6 +191,21 @@ export class ClassroomController extends ProductRequestAuthority {
   async roster(@Req() req: Request, @Param('workspaceId') workspace: string,
     @Param('classId') id: string, @Query() query: Record<string, unknown>) {
     return this.classrooms.roster(await this.actor(req, workspace), classroomId(id), classroomPage(query));
+  }
+
+  @Get('classes/:classId/join-requests')
+  @Header('Cache-Control', 'no-store')
+  async joinRequests(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') id: string, @Query() query: Record<string, unknown>) {
+    return this.classrooms.joinRequests(await this.actor(req, workspace), classroomId(id), classroomPage(query));
+  }
+
+  @Post('classes/:classId/join-requests')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async approveJoinRequests(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') id: string, @Body() input: unknown) {
+    return this.classrooms.approveJoinRequests(await this.actor(req, workspace, true), classroomId(id), classroomReceipt(input));
   }
 
   @Post('classes/:classId/roster/:enrollmentId/revoke')
@@ -170,6 +243,21 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async assignment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('assignmentId') id: string) {
     return this.classrooms.assignment(await this.actor(req, workspace), classroomId(id));
+  }
+
+  @Get('assignments/:assignmentId/outstanding')
+  @Header('Cache-Control', 'no-store')
+  async outstanding(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('assignmentId') id: string, @Query() query: Record<string, unknown>) {
+    return this.gradebooks.outstanding(await this.actor(req, workspace), classroomId(id), classroomPage(query));
+  }
+
+  @Post('assignments/:assignmentId/outstanding')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async markOutstanding(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('assignmentId') id: string, @Body() input: unknown) {
+    return this.gradebooks.mark(await this.actor(req, workspace, true), classroomId(id), workMark(input));
   }
 
   @Post('assignments/:assignmentId/draft')
