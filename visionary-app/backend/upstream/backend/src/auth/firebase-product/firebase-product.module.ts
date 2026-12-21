@@ -107,6 +107,16 @@ import { ProductConsentService } from '../../consent/product-consent.service';
 import { OverviewController } from '../../overview/overview.controller';
 import { OverviewService } from '../../overview/overview.service';
 import { ProductOverviewStore } from '../../overview/product-overview.store';
+import { WorkspaceFilesController } from '../../workspace-files/workspace-files.controller';
+import { WorkspaceFilesService } from '../../workspace-files/workspace-files.service';
+import { WorkspaceFileStorage } from '../../workspace-files/workspace-files.storage';
+import { WorkspaceAppsAuthority } from '../../workspace-apps/workspace-apps.authority';
+import { WorkspaceAppsController } from '../../workspace-apps/workspace-apps.controller';
+import { WorkspaceCalendarService } from '../../workspace-apps/workspace-calendar.service';
+import { WorkspaceMeetingsService } from '../../workspace-apps/workspace-meetings.service';
+import { WorkspaceMessagesService } from '../../workspace-apps/workspace-messages.service';
+import { WorkspaceNativeService } from '../../workspace-apps/workspace-native.service';
+import { WorkspaceTasksService } from '../../workspace-apps/workspace-tasks.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
@@ -115,7 +125,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController, VoiceController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController, TutorController,
-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
+    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController, WorkspaceFilesController, WorkspaceAppsController,
   ],
   providers: [
     StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, PlanDeferralsService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
@@ -125,7 +135,9 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     PracticeIntelligence, VoiceIntelligence, VoiceState, VoiceTopics, VoiceSocket,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassroomPreparationService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
-    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,
+    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService, WorkspaceFileStorage, WorkspaceFilesService,
+    WorkspaceAppsAuthority, WorkspaceNativeService, WorkspaceCalendarService, WorkspaceTasksService,
+    WorkspaceMessagesService, WorkspaceMeetingsService,
   ],
 })
 export class FirebaseProductModule {}

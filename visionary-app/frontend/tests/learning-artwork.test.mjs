@@ -104,7 +104,7 @@ test('appearance variants and static motion behavior are explicit', () => {
   assert.match(styles, /\.visionary-workspace\[data-dark="true"\] \.v-learning-artwork/);
   assert.match(styles, /@media \(prefers-contrast: more\)/);
   assert.match(styles, /@media \(forced-colors: active\)/);
-  assert.match(styles, /\.v-learning-artwork\[data-color\] \{\n    --art-accent: CanvasText !important/);
+  assert.match(styles, /\.v-learning-artwork\[data-color\] \{\r?\n    --art-accent: CanvasText !important/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(styles, /animation: none !important; transition: none !important/);
   assert.match(styles, /@media print/);

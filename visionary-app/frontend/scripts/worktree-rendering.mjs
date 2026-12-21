@@ -12,7 +12,9 @@ const require = createRequire(import.meta.url);
 // Cloud Run verifies the developer's invoker identity separately from the
 // ordinary Firebase account, CSRF token, device and membership checks.
 const staging = 'visionary-product-dev-174851';
-const revision = 'https://worktree-v81---visionary-staging-x37rmldtdq-el.a.run.app';
+const revisionTag = process.env.VISIONARY_WORKTREE_REVISION_TAG || 'worktree-v81';
+if (!/^[a-z0-9-]{1,40}$/.test(revisionTag)) throw Error('Use a valid private Cloud Run revision tag.');
+const revision = `https://${revisionTag}---visionary-staging-x37rmldtdq-el.a.run.app`;
 const publicOrigin = 'https://visionary-staging-911732943361.asia-south1.run.app';
 export const productPorts = new Map([[5197, 'student.localhost:5197'], [5198, 'teacher.localhost:5198']]);
 

@@ -76,10 +76,12 @@ test('two concurrent reissues have exactly one pending winner and retain closed 
 test('a pending invitation issued before removal cannot restore the revoked membership', async () => {
   const x = await setup(), old = await issue(x);
   const pending = await env.db.invitation.findUniqueOrThrow({ where: { id: old.invitationId } });
-  await env.db.auditEvent.create({ data: {
-    uid: x.user, actorUid: x.owner, workspaceId: x.ws, operation: 'workspace.membership.revoked',
-    actorType: 'user', resourceType: 'membership', resourceId: randomUUID(), outcome: 'SUCCESS', createdAt: pending.issuedAt,
-  } });
+  // The removal writer stores the database's local wall time in a timestamp
+  // column. Keep the exact issue instant, even when PostgreSQL runs outside UTC.
+  await env.db.$executeRaw`INSERT INTO audit_events
+    (id, uid, "actorUid", "workspaceId", operation, "actorType", "resourceType", "resourceId", outcome, "createdAt")
+    VALUES (${randomUUID()}, ${x.user}, ${x.owner}, ${x.ws}, 'workspace.membership.revoked',
+      'user', 'membership', ${randomUUID()}, 'SUCCESS', ${pending.issuedAt.toISOString()}::timestamptz::timestamp)`;
   await assert.rejects(service.accept(x.user, old.token, 'repeat@example.invalid'), code('revoked'));
   assert.equal(await membership(x), null);
   await service.revoke(x.owner, old.invitationId);

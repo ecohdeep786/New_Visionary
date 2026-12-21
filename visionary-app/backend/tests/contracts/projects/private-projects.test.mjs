@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 import fixture from '../data-02/postgres-fixture.cjs';
 
 const { PrivateProjectService } = fixture.req('./dist/src/projects/project-service.js');
-const { canonicalMigrations } = fixture.req('./dist/src/data/migration-registry.js');
+const { canonicalMigrations, registerMigration } = fixture.req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = fixture.req('./dist/src/data/migration-runner.js');
 const OWNER = { uid: 'uid_builder_1', workspaceId: 'ws_personal' };
 const OTHER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
@@ -92,7 +92,8 @@ test('migration 55 retains earlier project revisions and requires review on a po
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());
   const all = canonicalMigrations(fixture.backend);
-  await new MigrationRunner(env.store(), all.filter(m => m.version < 55)).applyAll();
+  const before = all.filter(m => m.version < 55);
+  await new MigrationRunner(env.store(), before).applyAll();
   await env.db.person.create({ data: { uid: OWNER.uid } });
   await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'retained' } });
   const projectId = await insertHistoricalProject(env.db, 'Existing draft', 'prior');
@@ -103,12 +104,19 @@ test('migration 55 retains earlier project revisions and requires review on a po
   await env.db.$executeRaw`INSERT INTO build_revisions(project_id,revision_no,base_revision,save_key,payload_text,content_digest)
     VALUES(${projectId},1,0,'first',${original},${digest})`;
   await env.db.$executeRaw`UPDATE build_projects SET current_revision=1 WHERE id=${projectId}`;
-  await assert.rejects(new MigrationRunner(env.store(), all).applyAll(), /NON_EMPTY_STAGING_DENIED/);
-
   const migration = all.find(item => item.version === 55);
-  await env.db.$transaction(async tx => {
-    for (const sql of migration.statements) await tx.$executeRawUnsafe(sql);
+  const unreviewed = registerMigration({
+    ...migration,
+    statements: [...migration.statements, 'ALTER TABLE build_projects ADD COLUMN unreviewed TEXT'],
   });
+  await assert.rejects(new MigrationRunner(env.store(), [...before, unreviewed]).applyAll(), /NON_EMPTY_STAGING_DENIED/);
+
+  // Only the reviewed migration can upgrade the retained project. Exercise the
+  // actual runner and its ledger instead of applying the SQL by hand.
+  const runner = new MigrationRunner(env.store(), all);
+  assert.equal((await runner.applyAll()).applied, all.length - before.length);
+  assert.equal((await runner.applyAll()).applied, 0);
+  assert.equal((await runner.verify()).consistent, true);
   const stored = await new PrivateProjectService(env.db).current(projectId, OWNER);
   assert.equal(stored.project.learningOrigin, undefined);
   assert.deepEqual(stored.head.payload, payload);

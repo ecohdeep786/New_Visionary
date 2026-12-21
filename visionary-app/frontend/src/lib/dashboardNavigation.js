@@ -12,7 +12,8 @@ function secondaryItems(role){const common=[item('progress','Progress',BarChart3
 export function canAccessDashboardPath(role, path) {
   const section = path.split('/')[2] || 'home';
   if (['profile','settings','support','workspaces','ask','guide','connections','learn','practice','build','portfolio',
-    'explore','privacy','personalization','notifications','progress','subscription'].includes(section)) return true;
+    'explore','privacy','personalization','notifications','progress','subscription','files',
+    'documents','notes','sheets','slides','calendar','tasks','forms','canvas','messages','meetings','projects'].includes(section)) return true;
   if (section === 'class') return ['student','professional','teacher'].includes(role);
   if (section === 'growth') return role === 'professional' || role === 'teacher';
   return [...navigationFor(role), ...secondaryNavigation(role)].some(item => item.key === section);

@@ -1,0 +1,19 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3376,6 +3376,7 @@ model WorkspaceConversation {
+   workspaceId String                      @map("workspace_id")
+   kind        String
+   title       String                      @default("")
++  description String                      @default("")
+   createdBy   String                      @map("created_by")
+   createdAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+   updatedAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+@@ -3393,6 +3393,7 @@ model WorkspaceConversationMember {
+   email          String                @default("")
+   role           String                @default("member")
+   muted          Boolean               @default(false)
++  starred        Boolean               @default(false)
+   lastReadAt     DateTime?             @map("last_read_at") @db.Timestamptz(6)
+   joinedAt       DateTime              @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
+   leftAt         DateTime?             @map("left_at") @db.Timestamptz(6)

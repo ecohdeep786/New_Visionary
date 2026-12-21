@@ -159,7 +159,7 @@ Teacher: Growth, Library, gradebook, review queue, roster detail, assignment dra
 Then: a final role-by-role browser pass at wide and narrow widths (narrow checked by CSS inspection; the browser toolset has no viewport emulation).
 
 ## Environment
-Frontends: student `http://localhost:5197`, teacher `http://teacher.localhost:5198`. Backends 3001-3005. Test accounts password `Visionary#2026`: `student.demo@visionary.test`, `teacher.demo@visionary.test`. Sources are uncommitted in the current worktree.
+Frontends: student `http://localhost:5197`, teacher `http://teacher.localhost:5198`. Backends 3001-3005. Review accounts are not recorded in the repository; use the already signed-in local session or supply `QA_EMAIL` and `QA_PASSWORD` at run time. Sources are uncommitted in the current worktree.
 
 ## Resume rule
 Open this file, pick the first remaining page, and repeat the loop. Do not mark a page done without a live verification record.
