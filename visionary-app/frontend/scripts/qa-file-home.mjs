@@ -76,8 +76,8 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       const box = await visibleStorage.evaluate(link => {
         const side = link.closest('aside').getBoundingClientRect();
         const rect = link.getBoundingClientRect();
-        return { gap: side.bottom - rect.bottom, height: rect.height, overflow: link.scrollWidth - link.clientWidth,
-          active: rect.top > 0 && rect.bottom <= innerHeight, href: link.getAttribute('href') };
+        return { gap: Math.min(side.bottom, innerHeight) - rect.bottom, height: rect.height, overflow: link.scrollWidth - link.clientWidth,
+          active: rect.top > 0 && rect.bottom <= innerHeight + 1 && link.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)), href: link.getAttribute('href') };
       });
       assert.equal(box.href, '/dashboard/files?view=storage');
       assert.ok(box.active && box.gap >= -1 && box.gap <= 32 && box.height >= 44 && box.height <= 100 && box.overflow <= 1, JSON.stringify(box));

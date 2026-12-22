@@ -54,6 +54,19 @@
   font-size: .8125rem;
 }
 .workspace-sidebar[data-expanded="false"] .home-storage-track { margin-inline: 6px; }
+/* The phone sheet scrolls through navigation and account actions as one
+   list. Keep the summary at its visible edge until the account comes into view. */
+#mobile-workspace-navigation:has(.home-storage) {
+  scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+#mobile-workspace-navigation .home-storage {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-inline: 0;
+  padding-block-end: max(8px, env(safe-area-inset-bottom, 0px));
+  background: var(--v-surface);
+}
 @media (forced-colors: active) {
   .home-storage-track { outline: 1px solid CanvasText; }
   .home-storage-track > span { background: Highlight; forced-color-adjust: none; }
