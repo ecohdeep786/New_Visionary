@@ -164853,7 +164853,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "sourceSha256": "075720c9027a44f9c0ae2c7a01373bbcf1ae5d9663f08747d20d971d5cfa7ed9"
+      "sourceSha256": "06fe111f4db416a8b86c300fe2c2b16f9ea020ff6808c922b16773b56668c45a"
     },
     {
       "file": "frontend/src/components/dashboard/TutorScene.jsx",
@@ -166049,7 +166049,7 @@
     },
     {
       "file": "frontend/src/lib/subjectCopy.js",
-      "sourceSha256": "52c952872b85a67c2c50ba572a02ddd382a5c15e03db01e343046d302e887f72"
+      "sourceSha256": "1b5b0d72f0abb7a18a6a8addecfa37f02699caaba9fba6abe8b7fc4d8526d086"
     },
     {
       "file": "frontend/src/lib/subjectGlyph.js",

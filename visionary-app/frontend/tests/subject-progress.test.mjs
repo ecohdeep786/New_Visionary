@@ -53,6 +53,8 @@ test('Reading, practice and assignment labels remain distinct across interface l
     assert.equal(new Set(labels).size, 4);
     assert.ok(labels.every(label => label && !label.includes('{')));
     assert.notEqual(t('oneSubject'), t('teaching'));
+    assert.ok(t('all', { max: 14 }).includes(new Intl.NumberFormat(locale).format(14)));
+    assert.notEqual(t('more'), t('fewer'));
   }
 });
 

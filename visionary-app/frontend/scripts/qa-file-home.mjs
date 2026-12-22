@@ -337,11 +337,33 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   const lesson = await request(teacher, '/classroom/preparations', {
     title: 'Discussion plan', instructions: 'Start with a question.', curriculum: material.reference, editorPosition: null,
   });
+  for (const subject of ['Art', 'History']) {
+    await request(teacher, '/classes', { name: 'Class 9 ' + subject, subject });
+  }
   await teacherPage.goto(home);
   const linked = teacherPage.locator('.teaching-subject-card[href*="release="]').filter({ hasText: source.subject });
   await linked.waitFor();
   assert.equal(await linked.locator('progress').getAttribute('value'), '1');
   assert.equal(await linked.locator('progress').getAttribute('max'), '2');
+  const teachingShelf = teacherPage.getByRole('region', { name: 'Your teaching subjects' });
+  const expand = teachingShelf.getByRole('button', { name: /^All [0-9]+ subjects$/ });
+  const available = Number((await expand.innerText()).match(/[0-9]+/)[0]);
+  const subjectCards = teachingShelf.locator('.teaching-subject-card:visible');
+  assert.ok(available >= 3);
+  assert.equal(await subjectCards.count(), 2);
+  assert.equal(await subjectCards.first().getAttribute('href'), await linked.getAttribute('href'));
+  await expand.press('Enter');
+  const collapse = teachingShelf.getByRole('button', { name: 'Show fewer', exact: true });
+  await collapse.waitFor();
+  assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
+  assert.equal(await subjectCards.count(), available);
+  await teachingShelf.getByRole('link', { name: 'Teaching library' }).waitFor();
+  await capture(teacherPage, 'teacher-all-subjects.png');
+  await collapse.press('Space');
+  await expand.waitFor();
+  assert.equal(await expand.getAttribute('aria-expanded'), 'false');
+  assert.equal(await subjectCards.count(), 2);
+  note('Teacher expanded the two-subject preview by keyboard, saw every available subject and collapsed it again.');
   await linked.click();
   await teacherPage.waitForURL(url => url.searchParams.get('release') === release.id);
   const drafted = teacherPage.locator('.teacher-topic-list a').filter({ hasText: 'Lesson drafted' });

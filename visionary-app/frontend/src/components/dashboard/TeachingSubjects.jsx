@@ -59,7 +59,7 @@ export default function TeachingSubjects({ scope, home, lessons }) {
       <h2 id="teaching-subjects-heading">{text(subjects.length === 1 ? 'oneSubject' : 'teaching')}</h2>
       {more ? <button className="v-action-link" type="button" aria-expanded={expanded}
         aria-controls="teaching-subject-cards" onClick={() => setExpanded(value => !value)}>
-        {expanded ? text('fewer') : text('all', { max: subjects.length })}
+        {text(expanded ? 'fewer' : pending || partial ? 'more' : 'all', { max: subjects.length })}
         <ChevronDown size={16} aria-hidden="true" />
       </button> : subjects.length > 0 && browse}
     </header>
