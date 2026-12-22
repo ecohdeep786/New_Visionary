@@ -42,6 +42,7 @@ import {
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
+import { FileHomeContinuation, FileHomeStart } from '@/components/dashboard/FileHome';
 import FileMedia from '@/components/dashboard/FileMedia';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
@@ -1194,8 +1195,10 @@ export default function WorkspaceFiles() {
   }, [online, detailQuery.isError, dialog?.type]);
   useEffect(() => {
     if (!detail || detail.id !== selectedId || detail.trashedAt) return;
-    void client.opened(selectedId).catch(() => undefined);
-  }, [client, selectedId, detail?.id, detail?.trashedAt]);
+    void client.opened(selectedId).then(() => queryClient.invalidateQueries({
+      queryKey: [...queryRoot, 'list', 'home', null], type: 'active',
+    })).catch(() => undefined);
+  }, [client, selectedId, detail?.id, detail?.trashedAt, queryClient, queryRoot]);
   useEffect(() => {
     if (selectedId) return;
     setViewerOpen(false);
@@ -1290,6 +1293,7 @@ export default function WorkspaceFiles() {
   const moveSelectionAllowed = online && !bulkBusy && !dialogBusy && view !== 'trash'
     && selectedItems.length > 0 && selectedItems.every(canMoveFile);
   const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
+  const educationHome = canAdd && view === 'home' && !folderId && !hasActiveFilters && !selectedId && ['student', 'teacher'].includes(ctx?.role);
   const homeSections = preferences.suggestFiles && view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
   const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
   const suggestedFiles = homeSections ? items.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut') : [];
@@ -2787,7 +2791,9 @@ export default function WorkspaceFiles() {
             {Array.from({ length: 5 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}
             <span className="sr-only">{t('Loading files…')}</span>
           </div>}
-          {!listQuery.isPending && items.length === 0 && <StateMessage className="files-empty"
+          {educationHome && items.length === 0 && <FileHomeStart role={ctx.role} t={t} uploading={batchActive}
+            onUpload={chooseFiles} onCreateFolder={() => openDialog({ type: 'folder' })} />}
+          {!educationHome && !listQuery.isPending && items.length === 0 && <StateMessage className="files-empty"
             illustration={!hasActiveFilters && !folderId && ['home', 'my'].includes(view) ? 'project' : undefined}
             icon={hasActiveFilters ? Search : reviewing ? UserRoundCheck : view === 'trash' ? Trash2 : view === 'starred' ? Star : view === 'shared' ? Share2 : view === 'recent' ? Clock : FolderOpen}
             title={search ? t('No results') : hasActiveFilters ? t('No files match these filters.') : folderId ? t('This folder is empty.') : reviewing ? t('No pending requests') : view === 'shared' ? t('No shared files') : view === 'recent' ? t('No recent files') : view === 'starred' ? t('No starred items') : view === 'trash' ? t('Trash is empty') : t('No files yet')}
@@ -2807,6 +2813,8 @@ export default function WorkspaceFiles() {
               <ProductAction variant="quiet" disabled={!online || bulkBusy} onClick={() => openDialog({ type: 'emptyBin' })}><Trash2 size={16} aria-hidden="true" />{t('Empty bin')}</ProductAction>
             </div>}
             {homeSections && <>
+              {educationHome && !selectedItems.length && <FileHomeContinuation items={items} workspaceId={workspaceId}
+                role={ctx.role} locale={locale} t={t} Glyph={FileGlyph} onOpen={openPreview} onLocation={showLocation} />}
               {suggestedFolders.length > 0 && renderItemList(suggestedFolders, t('Suggested folders'), { grid: true, heading: t('Suggested folders'), headingAction: <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
               {suggestedFiles.length > 0 && renderItemList(suggestedFiles, t('Suggested files'), { grid: display === 'grid', heading: t('Suggested files'), headingAction: suggestedFolders.length ? null : <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
             </>}

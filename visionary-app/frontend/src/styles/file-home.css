@@ -1,0 +1,65 @@
+.v-files-page .file-home-continue { container-type: inline-size; gap: 12px; }
+.v-files-page .file-home-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--v-border);
+  border-radius: 18px;
+  background: var(--v-surface);
+}
+.v-files-page .file-home-copy { display: grid; gap: 3px; min-width: 0; }
+.v-files-page .file-home-copy bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--v-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.v-files-page .file-home-copy > span {
+  color: var(--v-muted);
+  font-size: .8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.v-files-page .file-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v-files-page :is(.file-home-start,.file-home-continue) .v-product-action {
+  min-height: 44px;
+  border-radius: 999px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v-files-page :is(.file-home-start,.file-home-continue) .v-product-action:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+.visionary-workspace #main .v-files-page .file-home-start.files-empty {
+  border: 1px dashed color-mix(in srgb, var(--v-muted) 40%, var(--v-border));
+  border-radius: 20px;
+  background: var(--v-surface);
+}
+.v-files-page .file-home-start .v-product-state-actions { gap: 8px; margin-block-start: 20px; }
+
+/* The inspector and navigation can leave a narrow column on a wide screen. */
+@container (max-width: 33rem) {
+  .v-files-page .file-home-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .v-files-page .file-home-actions { grid-column: 1 / -1; }
+  .v-files-page .file-home-actions .v-product-action { flex: 1 1 auto; }
+  .v-files-page .file-home-copy bdi {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (forced-colors: active) {
+  .visionary-workspace #main .v-files-page .file-home-start.files-empty { border-color: CanvasText; }
+}
