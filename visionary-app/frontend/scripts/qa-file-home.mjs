@@ -49,6 +49,9 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await capture(learner, 'student-home.png');
   await search(learner).fill(className);
   await learner.locator('.hw-search [role="option"] .class-banner[data-kind="physics"][data-tint="purple"]').first().waitFor();
+  await learner.locator('.hw-search-summary').filter({ hasText: 'Search results' }).waitFor();
+  const classIcon = learner.locator('.hw-search [role="option"] .class-banner').first();
+  assert.ok(await classIcon.evaluate(icon => icon.querySelector('svg').getBoundingClientRect().width >= icon.offsetWidth * 0.9));
   await capture(learner, 'student-home-search.png');
   await search(learner).press('Escape');
   await saved.first().click();
@@ -113,6 +116,12 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       if (metrics.width >= 1200) assert.ok((await cover.boundingBox()).width <= 401);
     };
     await checkHome();
+    if (who === 'teacher') {
+      const assignments = page.locator('[aria-labelledby="teacher-classwork-title"] .v-class-work-list');
+      await assignments.waitFor();
+      const cards = page.locator('.teaching-day .teaching-classes');
+      assert.ok(Math.abs((await cards.boundingBox()).y - (await assignments.boundingBox()).y) < 1);
+    }
     await capture(page, who + '-home-desktop.png');
     await page.locator('.hw-activity').scrollIntoViewIfNeeded();
     await capture(page, who + '-activity-desktop.png');

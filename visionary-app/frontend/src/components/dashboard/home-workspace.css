@@ -224,7 +224,7 @@
 }
 #main .teaching-day .v-home-collection { align-content: start; }
 #main .teaching-day .v-class-work-list > li:only-child { min-height: 0; }
-#main .teaching-day .v-class-work-list { margin: 0; padding: 0; }
+#main .v-page.v-home .teaching-day .v-home-collection > .v-class-work-list { margin: 0; padding: 0; }
 #main .teaching-day .teaching-class-actions { column-gap: .25rem; }
 #main .teaching-day .teaching-class-actions > a:first-child span,
 #main .teaching-day .teaching-calendar > button > span { display: none; }
