@@ -5603,10 +5603,11 @@
         "frontend/src/components/dashboard/TeachingCalendar.jsx:107:5",
         "frontend/src/components/dashboard/TeachingCalendar.jsx:109:9",
         "frontend/src/components/dashboard/TeachingCalendar.jsx:112:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -5661,27 +5662,27 @@
         "frontend/src/components/onboarding/GettingStarted.jsx:62:7",
         "frontend/src/components/onboarding/GettingStarted.jsx:72:11",
         "frontend/src/components/onboarding/GettingStarted.jsx:116:11",
-        "frontend/src/components/student/StudentHome.jsx:265:25",
-        "frontend/src/components/student/StudentHome.jsx:276:9",
-        "frontend/src/components/student/StudentHome.jsx:297:11",
-        "frontend/src/components/student/StudentHome.jsx:301:31",
-        "frontend/src/components/student/StudentHome.jsx:324:11",
-        "frontend/src/components/student/StudentHome.jsx:338:11",
-        "frontend/src/components/student/StudentHome.jsx:348:46",
-        "frontend/src/components/student/StudentHome.jsx:358:13",
-        "frontend/src/components/student/StudentHome.jsx:372:11",
-        "frontend/src/components/student/StudentHome.jsx:383:31",
-        "frontend/src/components/student/StudentHome.jsx:394:9",
-        "frontend/src/components/student/StudentHome.jsx:400:11",
-        "frontend/src/components/student/StudentHome.jsx:413:21",
-        "frontend/src/components/student/StudentHome.jsx:437:28",
-        "frontend/src/components/student/StudentHome.jsx:445:59",
-        "frontend/src/components/student/StudentHome.jsx:455:13",
-        "frontend/src/components/student/StudentHome.jsx:472:15",
-        "frontend/src/components/student/StudentHome.jsx:484:42",
-        "frontend/src/components/student/StudentHome.jsx:493:11",
-        "frontend/src/components/student/StudentHome.jsx:499:13",
-        "frontend/src/components/student/StudentHome.jsx:517:30",
+        "frontend/src/components/student/StudentHome.jsx:267:25",
+        "frontend/src/components/student/StudentHome.jsx:278:9",
+        "frontend/src/components/student/StudentHome.jsx:299:11",
+        "frontend/src/components/student/StudentHome.jsx:303:31",
+        "frontend/src/components/student/StudentHome.jsx:326:11",
+        "frontend/src/components/student/StudentHome.jsx:340:11",
+        "frontend/src/components/student/StudentHome.jsx:350:46",
+        "frontend/src/components/student/StudentHome.jsx:360:13",
+        "frontend/src/components/student/StudentHome.jsx:374:11",
+        "frontend/src/components/student/StudentHome.jsx:385:31",
+        "frontend/src/components/student/StudentHome.jsx:396:9",
+        "frontend/src/components/student/StudentHome.jsx:402:11",
+        "frontend/src/components/student/StudentHome.jsx:415:21",
+        "frontend/src/components/student/StudentHome.jsx:439:28",
+        "frontend/src/components/student/StudentHome.jsx:447:59",
+        "frontend/src/components/student/StudentHome.jsx:457:13",
+        "frontend/src/components/student/StudentHome.jsx:474:15",
+        "frontend/src/components/student/StudentHome.jsx:486:42",
+        "frontend/src/components/student/StudentHome.jsx:495:11",
+        "frontend/src/components/student/StudentHome.jsx:501:13",
+        "frontend/src/components/student/StudentHome.jsx:519:30",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
@@ -6055,10 +6056,11 @@
         "frontend/src/components/dashboard/TeachingCalendar.jsx:107:5",
         "frontend/src/components/dashboard/TeachingCalendar.jsx:109:9",
         "frontend/src/components/dashboard/TeachingCalendar.jsx:112:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -6113,27 +6115,27 @@
         "frontend/src/components/onboarding/GettingStarted.jsx:62:7",
         "frontend/src/components/onboarding/GettingStarted.jsx:72:11",
         "frontend/src/components/onboarding/GettingStarted.jsx:116:11",
-        "frontend/src/components/student/StudentHome.jsx:265:25",
-        "frontend/src/components/student/StudentHome.jsx:276:9",
-        "frontend/src/components/student/StudentHome.jsx:297:11",
-        "frontend/src/components/student/StudentHome.jsx:301:31",
-        "frontend/src/components/student/StudentHome.jsx:324:11",
-        "frontend/src/components/student/StudentHome.jsx:338:11",
-        "frontend/src/components/student/StudentHome.jsx:348:46",
-        "frontend/src/components/student/StudentHome.jsx:358:13",
-        "frontend/src/components/student/StudentHome.jsx:372:11",
-        "frontend/src/components/student/StudentHome.jsx:383:31",
-        "frontend/src/components/student/StudentHome.jsx:394:9",
-        "frontend/src/components/student/StudentHome.jsx:400:11",
-        "frontend/src/components/student/StudentHome.jsx:413:21",
-        "frontend/src/components/student/StudentHome.jsx:437:28",
-        "frontend/src/components/student/StudentHome.jsx:445:59",
-        "frontend/src/components/student/StudentHome.jsx:455:13",
-        "frontend/src/components/student/StudentHome.jsx:472:15",
-        "frontend/src/components/student/StudentHome.jsx:484:42",
-        "frontend/src/components/student/StudentHome.jsx:493:11",
-        "frontend/src/components/student/StudentHome.jsx:499:13",
-        "frontend/src/components/student/StudentHome.jsx:517:30",
+        "frontend/src/components/student/StudentHome.jsx:267:25",
+        "frontend/src/components/student/StudentHome.jsx:278:9",
+        "frontend/src/components/student/StudentHome.jsx:299:11",
+        "frontend/src/components/student/StudentHome.jsx:303:31",
+        "frontend/src/components/student/StudentHome.jsx:326:11",
+        "frontend/src/components/student/StudentHome.jsx:340:11",
+        "frontend/src/components/student/StudentHome.jsx:350:46",
+        "frontend/src/components/student/StudentHome.jsx:360:13",
+        "frontend/src/components/student/StudentHome.jsx:374:11",
+        "frontend/src/components/student/StudentHome.jsx:385:31",
+        "frontend/src/components/student/StudentHome.jsx:396:9",
+        "frontend/src/components/student/StudentHome.jsx:402:11",
+        "frontend/src/components/student/StudentHome.jsx:415:21",
+        "frontend/src/components/student/StudentHome.jsx:439:28",
+        "frontend/src/components/student/StudentHome.jsx:447:59",
+        "frontend/src/components/student/StudentHome.jsx:457:13",
+        "frontend/src/components/student/StudentHome.jsx:474:15",
+        "frontend/src/components/student/StudentHome.jsx:486:42",
+        "frontend/src/components/student/StudentHome.jsx:495:11",
+        "frontend/src/components/student/StudentHome.jsx:501:13",
+        "frontend/src/components/student/StudentHome.jsx:519:30",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
@@ -15398,10 +15400,11 @@
         "frontend/src/components/dashboard/TeachingPresentation.jsx:74:15",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:79:9",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:83:9",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -20132,10 +20135,11 @@
         "frontend/src/components/dashboard/TeachingPresentation.jsx:74:15",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:79:9",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:83:9",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -20923,10 +20927,11 @@
         "frontend/src/components/dashboard/TeachingPresentation.jsx:74:15",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:79:9",
         "frontend/src/components/dashboard/TeachingPresentation.jsx:83:9",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -21707,10 +21712,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -22157,10 +22163,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -22607,10 +22614,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -23057,10 +23065,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:99:7",
@@ -24804,10 +24813,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
@@ -25388,10 +25398,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
@@ -25975,10 +25986,11 @@
         "frontend/src/components/dashboard/TeacherInsights.jsx:79:15",
         "frontend/src/components/dashboard/TeacherInsights.jsx:91:42",
         "frontend/src/components/dashboard/TeacherInsights.jsx:100:34",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
-        "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
+        "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:97:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:98:5",
@@ -84999,10 +85011,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:58:7",
+      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:56:18",
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "line": 58,
-      "column": 7,
+      "line": 56,
+      "column": 18,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -85041,9 +85053,58 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:64:11",
+      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:60:15",
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "line": 64,
+      "line": 60,
+      "column": 15,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setExpanded(value => !value)}"
+        }
+      ],
+      "calls": [
+        "setExpanded"
+      ],
+      "disabled": null,
+      "declarationSha256": "02d686160da95337967920c45d7dcb89c7dedbdd495cda8c3dbcd5e73450a7e5",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home",
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Opens verified teaching subjects, class assignments or curriculum topics and retries recent lesson reads within the teacher workspace.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classroom/insights",
+        "GET /api/workspaces/:workspaceId/classroom/preparations",
+        "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/library",
+        "GET /api/workspaces/:workspaceId/classroom/library"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:70:11",
+      "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
+      "line": 70,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -85083,9 +85144,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:75:61",
+      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:82:61",
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "line": 75,
+      "line": 82,
       "column": 61,
       "tag": "Link",
       "events": [],
@@ -85125,9 +85186,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:79:59",
+      "id": "frontend/src/components/dashboard/TeachingSubjects.jsx:86:59",
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "line": 79,
+      "line": 86,
       "column": 59,
       "tag": "button",
       "events": [
@@ -99734,9 +99795,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:265:25",
+      "id": "frontend/src/components/student/StudentHome.jsx:267:25",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 265,
+      "line": 267,
       "column": 25,
       "tag": "ReadRecovery",
       "events": [
@@ -99777,9 +99838,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:276:9",
+      "id": "frontend/src/components/student/StudentHome.jsx:278:9",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 276,
+      "line": 278,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -99813,9 +99874,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:297:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:299:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 297,
+      "line": 299,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -99854,9 +99915,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:301:31",
+      "id": "frontend/src/components/student/StudentHome.jsx:303:31",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 301,
+      "line": 303,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -99897,9 +99958,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:324:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:326:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 324,
+      "line": 326,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -99940,9 +100001,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:338:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:340:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 338,
+      "line": 340,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -99983,9 +100044,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:348:46",
+      "id": "frontend/src/components/student/StudentHome.jsx:350:46",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 348,
+      "line": 350,
       "column": 46,
       "tag": "Link",
       "events": [],
@@ -100020,9 +100081,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:358:13",
+      "id": "frontend/src/components/student/StudentHome.jsx:360:13",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 358,
+      "line": 360,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -100056,9 +100117,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:372:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:374:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 372,
+      "line": 374,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -100093,9 +100154,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:383:31",
+      "id": "frontend/src/components/student/StudentHome.jsx:385:31",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 383,
+      "line": 385,
       "column": 31,
       "tag": "ReadRecovery",
       "events": [
@@ -100136,9 +100197,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:394:9",
+      "id": "frontend/src/components/student/StudentHome.jsx:396:9",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 394,
+      "line": 396,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -100173,9 +100234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:400:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:402:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 400,
+      "line": 402,
       "column": 11,
       "tag": "ReadRecovery",
       "events": [
@@ -100216,9 +100277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:413:21",
+      "id": "frontend/src/components/student/StudentHome.jsx:415:21",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 413,
+      "line": 415,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -100252,9 +100313,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:437:28",
+      "id": "frontend/src/components/student/StudentHome.jsx:439:28",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 437,
+      "line": 439,
       "column": 28,
       "tag": "RetryRead",
       "events": [
@@ -100295,9 +100356,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:445:59",
+      "id": "frontend/src/components/student/StudentHome.jsx:447:59",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 445,
+      "line": 447,
       "column": 59,
       "tag": "Link",
       "events": [],
@@ -100332,9 +100393,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:455:13",
+      "id": "frontend/src/components/student/StudentHome.jsx:457:13",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 455,
+      "line": 457,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -100369,9 +100430,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:472:15",
+      "id": "frontend/src/components/student/StudentHome.jsx:474:15",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 472,
+      "line": 474,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -100405,9 +100466,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:484:42",
+      "id": "frontend/src/components/student/StudentHome.jsx:486:42",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 484,
+      "line": 486,
       "column": 42,
       "tag": "ReadRecovery",
       "events": [
@@ -100448,9 +100509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:493:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:495:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 493,
+      "line": 495,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -100485,9 +100546,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:499:13",
+      "id": "frontend/src/components/student/StudentHome.jsx:501:13",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 499,
+      "line": 501,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -100521,9 +100582,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:517:30",
+      "id": "frontend/src/components/student/StudentHome.jsx:519:30",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 517,
+      "line": 519,
       "column": 30,
       "tag": "RetryRead",
       "events": [
@@ -164792,7 +164853,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "sourceSha256": "14323f6b00166e96831d5b98b4c0237292de91227a6d63ef2d4c0f49c9e830e6"
+      "sourceSha256": "075720c9027a44f9c0ae2c7a01373bbcf1ae5d9663f08747d20d971d5cfa7ed9"
     },
     {
       "file": "frontend/src/components/dashboard/TutorScene.jsx",
@@ -165172,7 +165233,7 @@
     },
     {
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "sourceSha256": "f71dce759c6c9396e43c61e909cada77a08876ac092fee00348d07186ce0760d"
+      "sourceSha256": "5144b9686cd6c1381285e613cc27adc047e8ae35f0ec6881bee9550050dfddb4"
     },
     {
       "file": "frontend/src/components/ui/ChapterPlate.jsx",
@@ -165988,7 +166049,7 @@
     },
     {
       "file": "frontend/src/lib/subjectCopy.js",
-      "sourceSha256": "bafcb1e13578c1e79d1d1d90d29ad79fba163227081baf1140b14a17dcd75035"
+      "sourceSha256": "52c952872b85a67c2c50ba572a02ddd382a5c15e03db01e343046d302e887f72"
     },
     {
       "file": "frontend/src/lib/subjectGlyph.js",
@@ -165996,7 +166057,7 @@
     },
     {
       "file": "frontend/src/lib/subjectProgress.js",
-      "sourceSha256": "7a102e5505a91f98a46e93080bd465631b88faeb303dbd67a510a8e681a6bf96"
+      "sourceSha256": "2b65996ed21d506d160896897dc14643b140e20d197971ef2a9422f40588bc77"
     },
     {
       "file": "frontend/src/lib/supportCopy.js",
@@ -166028,7 +166089,7 @@
     },
     {
       "file": "frontend/src/lib/teachingSubjects.js",
-      "sourceSha256": "41e877f063b497eaf6aeb5350dcdd58f52c8f9ded170e75b2fb3046249e2c7bd"
+      "sourceSha256": "cb2e10d2c4f319cf6333deb4b9ee768fe66d9ae62d82ad82d61f56ca8fb4660f"
     },
     {
       "file": "frontend/src/lib/tutorGeometry.js",
@@ -172102,11 +172163,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 378,
-    "controlDeclarations": 3145,
-    "routeReachableDeclarations": 3085,
+    "controlDeclarations": 3146,
+    "routeReachableDeclarations": 3086,
     "controlFiles": 269,
     "states": {
-      "connected": 2971,
+      "connected": 2972,
       "preview": 53,
       "missing": 58,
       "intentionally-unreleased": 63

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, LibraryBig } from 'lucide-react';
+import { ChevronDown, ChevronRight, LibraryBig } from 'lucide-react';
 import CourseArtwork from '@/components/ui/CourseArtwork';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
 import { classroomLink } from '@/services/classroomClient';
@@ -49,16 +50,21 @@ export default function TeachingSubjects({ scope, home, lessons }) {
   const { subjects, pending, partial, failed, retry } = useTeachingSubjects(scope, home, lessons);
   const text = subjectCopy(locale);
   const t = classroomCopy(locale);
+  const [expanded, setExpanded] = useState(false);
+  const more = subjects.length > 2;
+  const visible = expanded ? subjects : subjects.slice(0, 2);
+  const browse = <Link className="v-action-link" to={library}>{text('library')}<ChevronRight size={16} aria-hidden="true" /></Link>;
   return <section className="teaching-subjects" aria-labelledby="teaching-subjects-heading">
     <header>
-      <div>
-        <h2 id="teaching-subjects-heading">{text(subjects.length === 1 ? 'oneSubject' : 'teaching')}</h2>
-        {subjects.length > 0 && <p>{text('recent')}</p>}
-      </div>
-      <Link className="v-action-link" to={library}>{text('library')}<ChevronRight size={16} aria-hidden="true" /></Link>
+      <h2 id="teaching-subjects-heading">{text(subjects.length === 1 ? 'oneSubject' : 'teaching')}</h2>
+      {more ? <button className="v-action-link" type="button" aria-expanded={expanded}
+        aria-controls="teaching-subject-cards" onClick={() => setExpanded(value => !value)}>
+        {expanded ? text('fewer') : text('all', { max: subjects.length })}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button> : subjects.length > 0 && browse}
     </header>
-    {subjects.length > 0 && <ul className="teaching-subject-grid">
-      {subjects.map(subject => {
+    {subjects.length > 0 && <ul id="teaching-subject-cards" className="teaching-subject-grid">
+      {visible.map(subject => {
         const detail = subtitle(subject, t);
         return <li key={subject.key}>
           <Link className="teaching-subject-card" to={destination(subject)}>
@@ -72,6 +78,7 @@ export default function TeachingSubjects({ scope, home, lessons }) {
         </li>;
       })}
     </ul>}
+    {expanded && more && <div className="teaching-browse">{browse}</div>}
     {!pending && !failed && !partial && !subjects.length && <Link className="teaching-subject-start" to={library}>
       <LibraryBig size={24} aria-hidden="true" /><span><strong>{text('choose')}</strong>{text('plan')}</span>
       <ChevronRight size={18} aria-hidden="true" />

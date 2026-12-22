@@ -142,7 +142,16 @@ export function teachingSubjects(rooms, preferences, { extra = [], links = [], r
     topics.set(id, classId ? 'assigned' : 'draft');
     titles.add(title);
   }
-  subjects.push(...[...groups.values()].sort((a, b) => a.key.localeCompare(b.key)));
+  // A draft without an assignment is a useful next step. Use the latest
+  // verified edit to break ties, independently of request completion order.
+  const byEdit = new Map();
+  for (const { release, title, reference, updatedAt } of links) {
+    if (!updatedAt || topics.get(topicKey(reference)) !== 'draft') continue;
+    const key = JSON.stringify([release.id, title]);
+    if (!byEdit.has(key) || updatedAt > byEdit.get(key)) byEdit.set(key, updatedAt);
+  }
+  subjects.push(...[...groups.values()].sort((a, b) =>
+    (byEdit.get(b.key) || '').localeCompare(byEdit.get(a.key) || '') || a.key.localeCompare(b.key)));
   for (const { classId, className, title, assignmentCount, publishedCount } of classes.values()) {
     if (!title || covered.has(classId)) continue;
     subjects.push({ ...empty, key: JSON.stringify(['class', classId]), title, classId, className, assignmentCount, publishedCount });

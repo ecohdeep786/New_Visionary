@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chapterPosition, practiceIndex, recentBooks, studyPosition } from '../src/lib/subjectProgress.js';
+import { chapterPosition, homeSubjects, practiceIndex, recentBooks, studyPosition } from '../src/lib/subjectProgress.js';
 import { listPracticeTracks } from '../src/services/connectedLearning.js';
 import { subjectCopy } from '../src/lib/subjectCopy.js';
 
@@ -54,4 +54,17 @@ test('Reading, practice and assignment labels remain distinct across interface l
     assert.ok(labels.every(label => label && !label.includes('{')));
     assert.notEqual(t('oneSubject'), t('teaching'));
   }
+});
+
+test('Home surfaces recent reading, unfinished practice and preferences without changing Learn', () => {
+  const items = ['a','b','c','d','e','science'].map(id => ({ id, preferred: id === 'd' }));
+  const previous = [{ trail: [{ id: 'gone' }, {}, {}] }, reading];
+  const practice = { subjects: new Map([['c', { value: 3, max: 3 }], ['e', { value: 1, max: 3 }]]) };
+  const ids = list => list.map(item => item.id);
+  const before = ids(items);
+  assert.deepEqual(ids(homeSubjects(items, { progress: reading, previous }, practice)), ['science','e','d','a']);
+  assert.deepEqual(ids(items), before);
+  assert.deepEqual(ids(homeSubjects(items, null, null)), ['d','a','b','c']);
+  assert.deepEqual(ids(homeSubjects(items.slice(0, 2))), ['a','b']);
+  assert.deepEqual(homeSubjects([]), []);
 });

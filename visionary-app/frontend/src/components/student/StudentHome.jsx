@@ -1,3 +1,4 @@
+import { homeSubjects } from '@/lib/subjectProgress';
 import { useSubjectProgress } from '@/hooks/useSubjectProgress';
 import { subjectCopy } from '@/lib/subjectCopy';
 import { SubjectProgress } from '@/components/dashboard/SubjectProgress';
@@ -225,12 +226,13 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const subjectDenied = unavailable(subjectsQuery.error);
   const subjectData = subjectDenied ? null : subjectsQuery.data;
   const subjectStale = Boolean(subjectData) && (subjectsQuery.isError || subjectsQuery.isPaused) && !subjectDenied;
+  const savedPlaces = place.isSuccess && !place.isPaused ? place.data : null;
   const progress = useSubjectProgress(account.id, active.id,
-    subjectsQuery.isSuccess && !subjectsQuery.isPaused && subjectData?.release?.manifestDigest,
-    place.isSuccess && !place.isPaused && place.data);
+    subjectsQuery.isSuccess && !subjectsQuery.isPaused && subjectData?.release?.manifestDigest, savedPlaces);
   const subjectList = subjectData?.status === 'ready'
     ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred))
     : [];
+  const preview = homeSubjects(subjectList, savedPlaces, progress.index);
   const repeatedTitles = new Set(subjectList.filter((item, index) =>
     subjectList.findIndex(row => row.title === item.title) !== index).map(item => item.title));
   const selection = subjectData?.selection;
@@ -392,7 +394,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
           {subjectContext && <p className="sp-section-caption">{subjectContext}</p>}
         </div>
         <Link className="sp-section-link" to="/dashboard/learn">
-          {subjectCopy(locale)('learn')}
+          {subjectList.length > 1 ? subjectCopy(locale)('all', { max: subjectList.length }) : subjectCopy(locale)('learn')}
           <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>
       </div>
@@ -409,7 +411,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
             ? (subjectList.length > 0
               ? <>
                 <ul className="sp-subject-grid">
-                  {subjectList.map(item => <li key={item.id}>
+                  {preview.map(item => <li key={item.id}>
                     <Link className="sp-subject-card"
                       to={'/dashboard/learn?' + new URLSearchParams({ node: item.id })}>
                       <HomeSubjectArtwork subject={item} />

@@ -95,3 +95,16 @@ test('Resuming a subject picks the newest matching draft regardless of network o
     assert.equal(state.subjects[0].topicCount, 1);
   }
 });
+
+test('Home prioritises the latest unassigned lesson, even when class and draft reads finish out of order', async () => {
+  const { links } = await run();
+  const draftLink = links.find(row => row.draftId);
+  const lesson = (title, updatedAt) => ({ ...draftLink, title, draftId: title, updatedAt,
+    reference: { ...draftLink.reference, topicId: title } });
+  const all = [...links, lesson('Art', '2026-01-01'), lesson('Science', '2026-01-09')];
+  for (const values of [all, [...all].reverse()]) {
+    const { subjects } = teachingSubjects(classes, ['French'], { links: values });
+    assert.deepEqual(subjects.map(row => row.title), ['Science', 'Art', 'Maths', 'French']);
+    assert.equal(subjects[2].assignedCount, 1);
+  }
+});

@@ -1,4 +1,6 @@
 const copy = {
+  all: ['All {max} subjects', 'सभी {max} विषय', 'সব {max}টি বিষয়'],
+  fewer: ['Show fewer', 'कम दिखाएँ', 'কম দেখান'],
   learn: ['Open Learn', 'सीखें खोलें', 'শিখুন খুলুন'],
   teaching: ['Your teaching subjects', 'आपके शिक्षण विषय', 'আপনার পড়ানোর বিষয়গুলো'],
   oneSubject: ['Your teaching subject', 'आपका शिक्षण विषय', 'আপনার পড়ানোর বিষয়'],

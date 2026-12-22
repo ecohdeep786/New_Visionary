@@ -29,6 +29,27 @@ export function recentBooks(place) {
   return [...books.values()];
 }
 
+// Keep Learn and search in curriculum order. Only Home brings back subjects
+// the student has actually worked on, in order of their saved places.
+export function homeSubjects(subjects, place, practice) {
+  const remaining = new Map(subjects.map(item => [item.id, item]));
+  const preview = [];
+  function include(id) {
+    const item = remaining.get(id);
+    if (!item || preview.length >= 4) return;
+    preview.push(item);
+    remaining.delete(id);
+  }
+  for (const { subject } of recentBooks(place)) include(subject.id);
+  for (const item of subjects) {
+    const track = practice?.subjects.get(item.id);
+    if (track?.value > 0 && track.value < track.max) include(item.id);
+  }
+  for (const item of subjects) if (item.preferred) include(item.id);
+  for (const item of subjects) include(item.id);
+  return preview;
+}
+
 export function chapterPosition(saved, outline, edition) {
   if (!edition || outline?.release?.manifestDigest !== edition || outline.node?.kind !== 'book' ||
     outline.node.id !== saved.book.id || outline.trail[0].id !== saved.subject.id) return null;

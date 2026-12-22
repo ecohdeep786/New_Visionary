@@ -23,19 +23,23 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await back(learner);
   await learner.locator('.sp-class-list .class-banner[data-kind="physics"][data-tint="purple"]').waitFor();
   await learner.locator('.sp-subject-card').first().waitFor();
-  const links = learner.locator('.sp-subject-card');
+  const links = learner.locator('.sp-subject-card:visible');
   const homeIds = await links.evaluateAll(rows => rows.map(row => new URL(row.href).searchParams.get('node')));
-  assert.ok(homeIds.length > 0 && homeIds.every(Boolean));
+  assert.ok(homeIds.length > 0 && homeIds.length <= 4 && homeIds.every(Boolean));
   assert.equal(new Set(homeIds).size, homeIds.length);
   assert.equal(await links.locator('.course-progress').count(), homeIds.length);
-  await learner.getByRole('link', { name: 'Open Learn', exact: true }).click();
+  const openAll = learner.getByRole('link', { name: /^All [0-9]+ subjects$/ });
+  const total = Number((await openAll.innerText()).match(/[0-9]+/)[0]);
+  await openAll.press('Enter');
   const subjects = learner.locator('.pc-subject-card');
   await subjects.first().waitFor();
-  assert.deepEqual(await subjects.evaluateAll(rows => rows.map(row => new URL(row.href).searchParams.get('node'))), homeIds);
-  assert.equal(await subjects.locator('.course-progress').count(), homeIds.length);
+  const learnIds = await subjects.evaluateAll(rows => rows.map(row => new URL(row.href).searchParams.get('node')));
+  assert.equal(learnIds.length, total);
+  assert.deepEqual(learnIds.slice(0, 4), homeIds);
+  assert.equal(await subjects.locator('.course-progress').count(), total);
   await learner.getByRole('link', { name: 'Home', exact: true }).first().click();
   await links.first().waitFor();
-  assert.equal(await links.count(), await learner.locator('.sp-subject-card:visible').count());
+  assert.equal(await links.count(), Math.min(total, 4));
   assert.equal(await learner.locator('details .sp-subject-card').count(), 0);
   const science = new URL(await links.filter({ hasText: 'Science' }).first().getAttribute('href'), base).searchParams.get('node');
   const { personId, workspaceId } = student.identity;
@@ -79,7 +83,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await learner.waitForURL(url => url.searchParams.get('node') === topic.id);
   await learner.locator('#published-study-position .course-progress').waitFor();
   await capture(learner, 'student-topic.png');
-  note('All Learn subjects match Home in order. Keyboard navigation opened Science, its published chapter, the topic rows and its study progress.');
+  note('The Home preview opens the full Learn collection with the correct count. Keyboard navigation opened Science, its published chapter, the topic rows and its study progress.');
   for (const [expectedRevision, node] of [chapter, topic].entries()) {
     const response = await api.post(library + 'progress', {
       headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await api.get(base + '/api/auth/csrf')).json()).token },
@@ -90,6 +94,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await back(learner);
   const saved = learner.locator('.sp-recent a');
   await saved.nth(1).waitFor();
+  assert.equal(new URL(await links.first().getAttribute('href'), base).searchParams.get('node'), science);
   assert.ok((await saved.first().innerText()).includes(topic.title));
   const topicArt = await saved.first().locator('.course-plate').innerHTML();
   const search = page => page.getByRole('combobox', { name: 'Search your workspace' });
@@ -105,7 +110,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await learner.waitForURL(url => url.searchParams.get('node') === topic.id);
   await learner.locator('.course-plate').first().waitFor();
   assert.ok((await learner.locator('.course-plate').evaluateAll(items => items.map(item => item.innerHTML))).includes(topicArt));
-  note('Student sees expanded subjects, a teacher-selected cover, a searchable class and the same topic illustration in Learn and Home.');
+  note('Student sees the last subject first, a teacher-selected cover, a searchable class and the same topic illustration in Learn and Home.');
   for (const [who, actor] of [['teacher', teacher], ['student', student]]) {
     const page = actor.page;
     page.on('response', response => {
@@ -183,9 +188,13 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       });
       assert.ok(metrics.centered && metrics.bot && !metrics.collision && metrics.overflow <= 1, JSON.stringify(metrics));
       assert.equal(await shelf.count(), 1);
-      assert.ok(await shelf.locator('li > a').evaluateAll(rows => rows.length > 0 && rows.every(row =>
+      const visible = shelf.locator('li > a:visible');
+      const count = await visible.count();
+      if (!teaching && metrics.width <= 390) assert.equal(count, 2);
+      assert.ok(count > 0 && count <= (teaching ? 2 : 4));
+      assert.ok(await visible.evaluateAll(rows => rows.every(row =>
         row.getBoundingClientRect().height >= 44 && row.scrollWidth <= row.clientWidth + 1 &&
-        row.querySelector('.course-progress') && row.querySelector('.course-plate'))));
+        row.querySelector('.course-progress')?.getBoundingClientRect().width >= 90 && row.querySelector('.course-plate'))));
       const columns = await cards.evaluateAll(links => {
         const rects = links.map(el => el.getBoundingClientRect());
         return {
