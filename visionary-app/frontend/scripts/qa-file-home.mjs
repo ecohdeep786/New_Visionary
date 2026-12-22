@@ -70,14 +70,16 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     assert.equal(new URL(await fileLink.getAttribute('href'), base).searchParams.get('item'), id);
     await page.locator('.hw-filter select').selectOption('');
     await noteRow.waitFor();
-    const visibleStorage = page.locator('.workspace-sidebar .home-storage-link:visible');
+    const visibleStorage = page.locator('.home-storage-link:visible');
     const checkPosition = async () => {
       await visibleStorage.locator('[role="meter"]').waitFor();
       const box = await visibleStorage.evaluate(link => {
-        const side = link.closest('aside').getBoundingClientRect();
+        const side = link.closest('aside, dialog').getBoundingClientRect();
+        const scroll = link.closest('dialog')?.querySelector('.workspace-mobile-scroll');
+        const clear = !scroll || scroll.getBoundingClientRect().bottom <= link.getBoundingClientRect().top;
         const rect = link.getBoundingClientRect();
         return { gap: Math.min(side.bottom, innerHeight) - rect.bottom, height: rect.height, overflow: link.scrollWidth - link.clientWidth,
-          active: rect.top > 0 && rect.bottom <= innerHeight + 1 && link.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)), href: link.getAttribute('href') };
+          active: clear && rect.top > 0 && rect.bottom <= innerHeight + 1 && link.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)), href: link.getAttribute('href') };
       });
       assert.equal(box.href, '/dashboard/files?view=storage');
       assert.ok(box.active && box.gap >= -1 && box.gap <= 32 && box.height >= 44 && box.height <= 100 && box.overflow <= 1, JSON.stringify(box));
@@ -95,6 +97,14 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
         await page.locator('#mobile-workspace-navigation[open]').waitFor();
         await checkPosition();
         await capture(page, who + '-sidebar-' + viewport.width + '.png');
+        const account = page.locator('#mobile-workspace-navigation .workspace-mobile-account-item').last();
+        await account.focus();
+        await checkPosition();
+        assert.ok(await account.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }), 'The storage link may not cover a focused account action.');
+        await page.locator('#mobile-workspace-navigation .workspace-sidebar-brand').focus();
         await page.keyboard.press('Escape');
         await page.locator('#mobile-workspace-navigation').waitFor({ state: 'hidden' });
       } else await checkPosition();

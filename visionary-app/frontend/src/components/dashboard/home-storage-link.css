@@ -1,11 +1,11 @@
-.workspace-sidebar .home-storage {
+:is(.workspace-sidebar, .workspace-navigation-sheet) .home-storage {
   flex: none;
   min-inline-size: 0;
   padding-block-start: 5px;
   margin-inline: 4px;
   border-block-start: 1px solid var(--hig-hairline, var(--v-border));
 }
-.workspace-sidebar .home-storage-link {
+:is(.workspace-sidebar, .workspace-navigation-sheet) .home-storage-link {
   display: grid;
   min-inline-size: 0;
   min-block-size: 44px;
@@ -43,8 +43,8 @@
   background: var(--v-action);
 }
 .home-storage-track > [data-full] { background: var(--v-error); }
-.workspace-sidebar .home-storage-link:hover { background: var(--hig-row-hover, var(--v-soft)); }
-.workspace-sidebar .home-storage-link:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -2px; }
+:is(.workspace-sidebar, .workspace-navigation-sheet) .home-storage-link:hover { background: var(--hig-row-hover, var(--v-soft)); }
+:is(.workspace-sidebar, .workspace-navigation-sheet) .home-storage-link:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -2px; }
 .workspace-sidebar[data-expanded="false"] .home-storage { margin-inline: 0; }
 .workspace-sidebar[data-expanded="false"] .home-storage-link { padding: 8px 4px; }
 .workspace-sidebar[data-expanded="false"] .home-storage-heading {
@@ -54,18 +54,27 @@
   font-size: .8125rem;
 }
 .workspace-sidebar[data-expanded="false"] .home-storage-track { margin-inline: 6px; }
-/* The phone sheet scrolls through navigation and account actions as one
-   list. Keep the summary at its visible edge until the account comes into view. */
-#mobile-workspace-navigation:has(.home-storage) {
-  scroll-padding-block-end: calc(6rem + env(safe-area-inset-bottom, 0px));
+/* Navigation and account actions share a single scroll area. The footer
+   occupies its own row so that no link is partially covered when focused. */
+.workspace-mobile-scroll { display: contents; }
+#mobile-workspace-navigation[open]:has(> .home-storage) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
-#mobile-workspace-navigation .home-storage {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 1;
-  margin-inline: 0;
-  padding-block-end: max(8px, env(safe-area-inset-bottom, 0px));
-  background: var(--v-surface);
+#mobile-workspace-navigation:has(> .home-storage) > .workspace-mobile-scroll {
+  display: block;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 6px;
+}
+#mobile-workspace-navigation > .home-storage {
+  margin-inline: 4px;
+  margin-block-start: 6px;
+  padding-block-end: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px));
 }
 @media (forced-colors: active) {
   .home-storage-track { outline: 1px solid CanvasText; }

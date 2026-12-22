@@ -14,7 +14,7 @@ import VisionaryLogo from '@/components/VisionaryLogo';
 // Phase 0 shell: the wordmark anchors the expanded sidebar (compact mark when
 // collapsed); navigation state lives in the owner stylesheet (tinted capsule,
 // blue glyph + label for the selected destination, secondary ink otherwise).
-export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 'dashboard-navigation' }) {
+export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 'dashboard-navigation', showStorage = true }) {
   const { user } = useAuth();
   const location = useLocation();
   const { pathname } = location;
@@ -53,6 +53,6 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
         {account.length > 0 && <div className="workspace-nav-section workspace-nav-account" role="group" aria-label={t('preferencesAndAccount')}><p className="workspace-nav-section-label" aria-hidden="true">{t('preferencesAndAccount')}</p><div className="workspace-nav-group">{account.map(renderItem)}</div></div>}
       </> : <button className="workspace-nav-more" onClick={onExpand} data-active={moreActive} aria-current={moreActive ? 'true' : undefined} aria-expanded={false} aria-controls={id} aria-label={t('moreNavigation')}><span className="workspace-nav-more-icon"><Ellipsis aria-hidden="true" size={20} strokeWidth={1.75} className="shrink-0" /></span><span>{t('more')}</span></button>}
     </nav>
-    {ctx && pathname === '/dashboard/home' && <HomeStorageLink context={ctx} expanded={expanded} onNavigate={onNavigate} />}
+    {showStorage && ctx && pathname === '/dashboard/home' && <HomeStorageLink context={ctx} expanded={expanded} onNavigate={onNavigate} />}
   </aside>;
 }

@@ -6,6 +6,7 @@ import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "reac
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
+import HomeStorageLink from "./HomeStorageLink";
 import DashboardTopbar from "./DashboardTopbar";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
 import { studyDestination } from '@/lib/curriculumLinks';
@@ -61,6 +62,8 @@ const MobileNavigationSidebar = memo(DashboardSidebar);
 
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
+  const { ctx } = useConnectedWorkspace();
+  const showStorage = Boolean(ctx && location.pathname === '/dashboard/home');
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -153,22 +156,25 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
       </button>
       <h2 id="mobile-workspace-navigation-title" className="sr-only">{t("workspaceNavigation")}</h2>
       <p id="mobile-workspace-navigation-description" className="sr-only">{t("navigationDescription")}</p>
-      <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
-      <div className="workspace-mobile-account" lang={locale}>
-        <div className="workspace-mobile-identity">
-          <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
-          <div className="workspace-mobile-identity-copy">
-            <strong>{userName}</strong>
-            {contact && <span>{contact}</span>}
+      <div className="workspace-mobile-scroll">
+        <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded showStorage={false} onNavigate={selectDestination} />
+        <div className="workspace-mobile-account" lang={locale}>
+          <div className="workspace-mobile-identity">
+            <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
+            <div className="workspace-mobile-identity-copy">
+              <strong>{userName}</strong>
+              {contact && <span>{contact}</span>}
+            </div>
+          </div>
+          {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
+          <div className="workspace-mobile-account-actions">
+            <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
+            <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
+            <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
           </div>
         </div>
-        {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
-        <div className="workspace-mobile-account-actions">
-          <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
-          <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
-          <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
-        </div>
       </div>
+      {showStorage && <HomeStorageLink context={ctx} expanded onNavigate={selectDestination} />}
     </dialog>
     <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
       className="workspace-bottom-nav z-30 flex shrink-0 items-stretch border-t md:hidden">
