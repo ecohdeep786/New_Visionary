@@ -24,6 +24,7 @@ import { fileRecipients, recipientError } from '@/lib/fileRecipients';
 import { fileSearchHistory, parseFileSearch, searchPeople } from '@/lib/fileSearch';
 import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
 import { collectFolderArchive } from '@/lib/workspaceFilesZip';
+import { officePreviewType, prepareOfficePreview } from '@/lib/officePreviewClient';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
 import { WorkspaceAppLogo } from '@/components/dashboard/WorkspaceAppLogos';
@@ -43,6 +44,7 @@ import '@/styles/workspace-files.css';
 import '@/styles/file-storage.css';
 
 const FilePdf = lazy(() => import('@/components/dashboard/FilePdf'));
+const FileOffice = lazy(() => import('@/components/dashboard/FileOffice'));
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const fileLocations = [
   ['home', 'Home', Home], ['my', 'My files', FolderOpen], ['shared', 'Shared with me', Share2],
@@ -398,6 +400,9 @@ function Inspector({
             {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
               <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} compact />
             </Suspense>}
+            {preview.kind === 'office' && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
+              <FileOffice key={preview.key} document={preview.document} name={item.name} t={t} locale={locale} compact />
+            </Suspense>}
             {!preview.loading && !preview.error && !preview.kind && <div className="files-preview-empty"><FileText size={28} aria-hidden="true" /><p>{t('Preview unavailable')}</p><span>{t('Download to view this file.')}</span>
             </div>}
           </section>}
@@ -498,14 +503,14 @@ function PreviewViewer({
     if (!node) return undefined;
     function navigatePreview(event) {
       if (event.key === 'Tab') {
-        const buttons = [...node.querySelectorAll('button:enabled,textarea:enabled,[tabindex="0"],iframe,video,audio')].filter(el => el.getClientRects().length);
+        const buttons = [...node.querySelectorAll('button:enabled,textarea:enabled,select:enabled,[tabindex="0"],iframe,video,audio')].filter(el => el.getClientRects().length);
         const from = event.shiftKey ? buttons[0] : buttons.at(-1);
         if (event.target === from) {
           event.preventDefault();
           (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
         }
       }
-      if (event.target.closest('textarea,video,audio,input')) return;
+      if (event.target.closest('textarea,video,audio,input,select,.file-office')) return;
       if (event.key === 'ArrowLeft' && previous) onStep(previous);
       if (event.key === 'ArrowRight' && next) onStep(next);
     }
@@ -544,6 +549,9 @@ function PreviewViewer({
             {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <img className="files-viewer-image" src={preview.url} alt={item?.name || ''} style={{ transform: `scale(${zoom})` }} />}
         {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
           <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} />
+        </Suspense>}
+        {preview.kind === 'office' && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
+          <FileOffice key={preview.key} document={preview.document} name={item.name} t={t} locale={locale} zoom={zoom} />
         </Suspense>}
         {!preview.loading && !preview.error && !preview.kind && <div className="files-viewer-placeholder"><FileText size={36} aria-hidden="true" /><strong>{t('Preview unavailable')}</strong><span>{t('Download to view this file.')}</span></div>}
       </section>
@@ -1166,7 +1174,7 @@ export default function WorkspaceFiles() {
     if (detailQuery.error?.code === 'file_unavailable' || (readable && !detailQuery.data?.capabilities?.comment)) feedback.delete(detailTarget);
   }, [online, detailTarget, detailQuery.error, detailQuery.data, readable, drafts, feedback]);
   // Never render the previous item under the next item's title, even for one frame.
-  const previewKey = JSON.stringify([accountId, workspaceId, selectedId, detail?.revision, online]);
+  const previewKey = JSON.stringify([accountId, workspaceId, selectedId, detail?.revision, detail?.mimeType, detail?.name, online]);
   const preview = detail?.id === selectedId && previewData.key === previewKey ? previewData : { loading: true };
   useEffect(() => {
     if (online && !detailQuery.isError) return;
@@ -1188,13 +1196,18 @@ export default function WorkspaceFiles() {
     let objectUrl = null;
     const setPreview = value => setPreviewData({ ...value, key: previewKey });
     setPreview({ loading: false, error: null, kind: null, url: null, text: null });
-    if (!detail || detail.kind !== 'file' || !selectedId || !['image', 'pdf', 'audio', 'video', 'text'].includes(detail.previewKind)) return undefined;
+    if (!detail || detail.kind !== 'file' || !selectedId || detail.id !== selectedId) return undefined;
+    const office = officePreviewType(detail);
+    if (!office && !['image', 'pdf', 'audio', 'video', 'text'].includes(detail.previewKind)) return undefined;
     if (!online) { setPreview({ loading: false, error: t('Reconnect to load your files.'), kind: null, url: null, text: null }); return undefined; }
     const controller = new AbortController();
     setPreview({ loading: true, error: null, kind: null, url: null, text: null });
     client.content(detail.id, { signal: controller.signal }).then(async ({ blob }) => {
       if (!mounted) return;
-      if (detail.previewKind === 'text') {
+      if (office) {
+        const document = await prepareOfficePreview(detail, blob, controller.signal);
+        if (mounted) setPreview({ loading: false, error: null, kind: 'office', document });
+      } else if (detail.previewKind === 'text') {
         const text = await blob.text();
         if (mounted) setPreview({ loading: false, error: null, kind: 'text', url: null, text });
       } else if (detail.previewKind === 'pdf') {
@@ -1210,7 +1223,7 @@ export default function WorkspaceFiles() {
       setPreview({ loading: false, error: t('Preview unavailable'), kind: null, url: null, text: null });
     });
     return () => { mounted = false; controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [client, detail?.id, detail?.revision, detail?.previewKind, online, selectedId, previewKey, t]);
+  }, [client, detail?.id, detail?.revision, detail?.previewKind, detail?.mimeType, detail?.name, detail?.sizeBytes, online, selectedId, previewKey, t]);
 
   useEffect(() => () => {
     clearTimeout(longPress.current);
