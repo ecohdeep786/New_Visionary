@@ -728,3 +728,191 @@ test('creating native work from File keeps the selected parent and rejects hidde
   await files.trashItem(owner, parent.id, command({}));
   await assert.rejects(native.create(owner, 'documents', command({ ...args, commandId: randomUUID() })), unavailable);
 });
+
+test('Home activity spans all twelve apps with a bounded, title-only projection and deep link metadata', async () => {
+  const tag = 'Nebula %_';
+  const search = async (actor, opts = {}) => native.activity(actor, { q: '  nEbULa %_  ', ...opts });
+  await tasks.lists(outsider);
+  assert.deepEqual(await native.activity(outsider, {}), { items: [], hasMore: false });
+  assert.equal((await native.activity(outsider, { q: 'My tasks' })).items[0].action, 'available');
+
+  const expected = new Map();
+  const file = await uploadFile(teamOwner, tag + '.txt', Buffer.from('Not searchable content'));
+  expected.set('files', file.item.id);
+  for (const app of ['documents', 'notes', 'forms', 'canvas', 'slides', 'sheets', 'projects']) {
+    const doc = await native.create(teamOwner, app, command({ name: tag + ' ' + app, content: null }));
+    expected.set(app, doc.item.id);
+  }
+  const list = await tasks.createList(teamOwner, command({ name: 'Lesson preparation' }));
+  const task = await tasks.createTask(teamOwner, command({
+    listItemId: list.id, title: tag + ' task', notes: '', dueAt: null, priority: 1, starred: false,
+    labels: [], assignedEmail: null, parentId: null, recurrence: null,
+  }));
+  expected.set('tasks', task.id);
+  const event = await calendar.createEvent(teamOwner, command({
+    title: tag + ' lecture', description: 'Hidden details', location: '', meetingUrl: '', startsAt: start(2).toISOString(),
+    endsAt: start(3).toISOString(), allDay: false, timezone: 'UTC', recurrence: null, reminderMinutes: null, attendeeEmails: [],
+  }));
+  expected.set('calendar', event.id);
+  const meeting = await meetings.create(teamOwner, command({ title: tag + ' room', inviteeEmails: ['friend@example.test'] }));
+  expected.set('meetings', meeting.id);
+  const { conversation } = await messages.createConversation(teamOwner, command({
+    kind: 'group', title: tag + ' group', memberEmails: ['friend@example.test'],
+  }));
+  expected.set('messages', conversation.id);
+  await messages.sendMessage(teamOwner, conversation.id, command({ body: 'Hidden details', replyToId: null, attachmentItemId: null }));
+  const snapshot = await search(teamOwner);
+  assert.equal(snapshot.hasMore, false);
+  assert.equal(snapshot.items.length, 12);
+  assert.equal(snapshot.items[0].id, conversation.id);
+  assert.equal(snapshot.items[0].action, 'sent');
+  assert.deepEqual(new Map(snapshot.items.map(x => [x.app, x.id])), expected);
+  for (const x of snapshot.items) {
+    assert.equal(new Date(x.at).toISOString(), x.at);
+    assert.equal(x.action, x.app === 'messages' ? 'sent' : 'created');
+    const keys = ['app', 'id', 'kind', 'name', 'action', 'at'];
+    if (x.app === 'tasks') { keys.push('listId'); assert.equal(x.listId, list.id); }
+    if (x.app === 'calendar') { keys.push('startsAt'); assert.equal(x.startsAt, event.startsAt); }
+    assert.deepEqual(Object.keys(x).sort(), keys.sort());
+  }
+  const recent = await native.activity(teamOwner, { limit: '13' });
+  assert.deepEqual(recent.items.filter(x => x.name.includes(tag)), snapshot.items);
+  assert.equal(recent.items.find(x => x.id === list.id).kind, 'tasklist');
+  assert.deepEqual(await search(teamOwner, { limit: '1' }), { items: snapshot.items.slice(0, 1), hasMore: true });
+  assert.deepEqual((await search(teamOwner, { app: 'forms' })).items.map(x => x.id), [expected.get('forms')]);
+  assert.deepEqual((await search(teamOwner, { q: 'Hidden details' })).items, []);
+  assert.deepEqual((await search(owner)).items, []);
+  assert.deepEqual((await search(outsider)).items, []);
+  assert.ok((await search(teamFriend)).items.every(x => x.action === 'available'));
+  assert.ok(!(await native.activity(teamFriend, {})).items.some(x => x.name.includes(tag)));
+  await tasks.completeTask(teamFriend, task.id, command({ completed: true }));
+  assert.equal((await search(teamFriend, { app: 'tasks' })).items[0].action, 'completed');
+  await calendar.updateEvent(teamFriend, event.id, command({ title: tag + ' renamed' }));
+  assert.equal((await search(teamFriend, { app: 'calendar' })).items[0].action, 'updated');
+  assert.equal((await search(teamOwner, { app: 'calendar' })).items[0].action, 'created');
+  await messages.leaveConversation(teamFriend, conversation.id, command({}));
+  assert.deepEqual((await search(teamFriend, { app: 'messages' })).items, []);
+});
+
+test('Home activity rechecks inherited grants, trash and shortcut targets on every request', async () => {
+  const q = 'Vega archive';
+  const folder = (await files.createFolder(owner, command({ name: 'Private folder', parentId: null }))).item;
+  const doc = await native.create(owner, 'documents', command({ parentId: folder.id, name: q, content: null }));
+  const id = doc.item.id;
+  const list = await tasks.createList(owner, command({ name: q + ' list' }));
+  await files.moveItem(owner, list.id, command({ parentId: folder.id }));
+  const task = await tasks.createTask(owner, command({
+    listItemId: list.id, title: q + ' task', notes: '', dueAt: null, priority: 1, starred: false, labels: [],
+    assignedEmail: null, parentId: null, recurrence: null,
+  }));
+  const share = await files.addShare(owner, folder.id, command({ email: 'friend@example.test', capability: 'editor' }));
+  const find = async () => (await native.activity(friend, { q })).items;
+  const recent = async () => (await native.activity(friend, {})).items.filter(x => x.name.startsWith(q));
+  assert.deepEqual((await find()).map(x => x.id).sort(), [id, list.id, task.id].sort());
+  assert.deepEqual(await recent(), []);
+  await files.openItem(friend, id, command({}));
+  assert.equal((await recent())[0].action, 'opened');
+  await files.starItem(friend, id, command({ starred: true }));
+  assert.equal((await recent())[0].action, 'starred');
+  await files.setVisibility(friend, id, command({ area: 'suggestions', hidden: true }));
+  assert.deepEqual(await recent(), []);
+  assert.equal((await find()).find(x => x.id === id).name, q);
+  await files.openItem(friend, id, command({}));
+  await native.save(friend, id, command({ content: doc.content, expectedRevision: 1 }));
+  assert.equal((await recent())[0].action, 'updated');
+  const ownEdit = (await recent())[0].at;
+  await native.save(owner, id, command({ content: doc.content, expectedRevision: 2 }));
+  assert.equal((await recent())[0].at, ownEdit);
+  await native.addComment(friend, id, command({ body: 'Sensitive question', blockId: null, kind: 'comment', parentId: null }));
+  assert.equal((await recent())[0].action, 'commented');
+  await tasks.completeTask(friend, task.id, command({ completed: true }));
+  const shortcut = (await files.createShortcut(friend, id, command({ parentId: null }))).item;
+  const saved = (await recent()).find(x => x.id === shortcut.id);
+  assert.equal(saved.app, 'files');
+  assert.equal(saved.kind, 'shortcut');
+  assert.equal('originId' in saved, false);
+  assert.equal('shortcutTargetId' in saved, false);
+  await files.revokeShare(owner, folder.id, share.shares[0].id, command({}));
+  assert.deepEqual(await find(), []);
+  assert.deepEqual(await recent(), []);
+  await files.addShare(owner, id, command({ email: 'friend@example.test', capability: 'viewer' }));
+  assert.deepEqual((await find()).map(x => x.id).sort(), [id, shortcut.id].sort());
+  await files.trashItem(owner, folder.id, command({}));
+  assert.deepEqual(await find(), []);
+  assert.deepEqual(await recent(), []);
+  assert.deepEqual((await native.activity(owner, { q })).items, []);
+});
+
+test('Home activity separates private invitations, direct messages, read markers and deleted messages', async () => {
+  const event = await calendar.createEvent(owner, command({
+    title: 'Aurora planning', description: '', location: '', meetingUrl: '', startsAt: start(5).toISOString(),
+    endsAt: start(6).toISOString(), allDay: false, timezone: 'UTC', recurrence: null, reminderMinutes: null,
+    attendeeEmails: ['friend@example.test'],
+  }));
+  const meeting = await meetings.create(owner, command({
+    title: 'Aurora group', waitingRoom: false, inviteeEmails: ['friend@example.test'],
+  }));
+  const find = async actor => (await native.activity(actor, { q: 'Aurora' })).items;
+  assert.deepEqual(await find(teamFriend), []);
+  assert.deepEqual(await find(outsider), []);
+  assert.deepEqual((await find(friend)).map(x => x.action), ['available', 'available']);
+  await meetings.admit(owner, meeting.id, friend.uid, command({}));
+  assert.deepEqual((await find(friend)).map(x => x.action), ['available', 'available']);
+  await calendar.rsvpEvent(friend, event.id, command({ status: 'accepted' }));
+  const joinRequest = command({ code: meeting.joinCode });
+  await meetings.join(friend, meeting.id, joinRequest);
+  const invitations = await find(friend);
+  assert.deepEqual(invitations.map(x => x.action), ['joined', 'responded']);
+  await meetings.join(friend, meeting.id, joinRequest);
+  await meetings.end(owner, meeting.id, command({}));
+  assert.deepEqual(await find(friend), invitations);
+  assert.ok(!JSON.stringify(invitations).includes(meeting.joinCode));
+  assert.ok(!JSON.stringify(invitations).includes('example.test'));
+
+  const direct = await messages.createConversation(teamOwner, command({
+    kind: 'direct', title: '', memberEmails: ['friend@example.test'],
+  }));
+  const id = direct.conversation.id;
+  const chat = async actor => (await native.activity(actor, { app: 'messages', q: 'Direct message' })).items.find(x => x.id === id);
+  const send = actor => messages.sendMessage(actor, id, command({ body: 'Confidential chat', replyToId: null, attachmentItemId: null }));
+  await send(teamOwner);
+  assert.equal((await chat(teamOwner)).name, 'Direct message');
+  assert.deepEqual((await native.activity(teamOwner, { q: 'friend@example.test', app: 'messages' })).items, []);
+  assert.deepEqual((await native.activity(teamOwner, { q: 'Confidential chat' })).items, []);
+  await messages.markRead(teamFriend, id, command({}));
+  assert.equal((await chat(teamFriend)).action, 'opened');
+  const reply = await send(teamFriend);
+  assert.equal((await chat(teamFriend)).action, 'sent');
+  await messages.deleteMessage(teamFriend, reply.id, command({}));
+  assert.notEqual((await chat(teamFriend)).action, 'sent');
+  await messages.leaveConversation(teamFriend, id, command({}));
+  assert.equal(await chat(teamFriend), undefined);
+});
+
+test('Home activity rejects account overrides, bad filters and unauthorized workspaces', async () => {
+  for (const options of [
+    { uid: 'friend' }, { workspaceId: friend.workspaceId }, { app: 'unknown' }, { app: ['files'] },
+    { q: ['a'] }, { q: 'a'.repeat(121) }, { q: 'a\u0000b' }, { q: '\ud800' },
+    { limit: '0' }, { limit: '51' }, { limit: '1.5' }, { limit: '1e1' }, { limit: ' 1' },
+  ]) await assert.rejects(native.activity(owner, options), error => error.getStatus() === 400);
+  await assert.rejects(native.activity({ ...outsider, workspaceId: teamOwner.workspaceId }, {}), error => error.getStatus() === 404);
+  const { WorkspaceNativeService } = req('./dist/src/workspace-apps/workspace-native.service.js');
+  const disabled = new WorkspaceNativeService(authority, null, { enabled: () => false });
+  await files.createFolder(owner, command({ name: 'Offline file', parentId: null }));
+  assert.equal((await native.activity(owner, { app: 'files', q: 'Offline file' })).items[0].kind, 'folder');
+  assert.deepEqual(await disabled.activity(owner, { app: 'files', q: 'Offline file' }), { items: [], hasMore: false });
+});
+
+test('Home activity cannot reuse a past action after losing workspace membership', async () => {
+  const membership = await db.workspaceMembership.create({
+    data: { id: randomUUID(), uid: outsider.uid, workspaceId: teamOwner.workspaceId, role: 'MEMBER', source: 'test' },
+  });
+  const actor = { uid: outsider.uid, workspaceId: teamOwner.workspaceId };
+  const name = 'Membership restricted';
+  await files.createFolder(actor, command({ parentId: null, name }));
+  assert.equal((await native.activity(actor, {})).items[0].name, name);
+  await db.workspaceMembership.delete({ where: { id: membership.id } });
+  await assert.rejects(native.activity(actor, {}), error => error.getStatus() === 404);
+  await assert.rejects(native.activity(actor, { q: name }), error => error.getStatus() === 404);
+  assert.deepEqual((await native.activity(outsider, { q: name })).items, []);
+});

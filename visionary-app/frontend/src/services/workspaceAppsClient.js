@@ -5,6 +5,36 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12
 const checkedId = value => { if (typeof value !== 'string' || !uuid.test(value)) throw Error('Invalid app response.'); return value; };
 const command = fields => ({ version: 1, commandId: crypto.randomUUID(), ...fields });
 
+const activityApps = {
+  file: 'files', folder: 'files', shortcut: 'files', document: 'documents', sheet: 'sheets',
+  slide: 'slides', note: 'notes', form: 'forms', canvas: 'canvas', project: 'projects',
+  task: 'tasks', tasklist: 'tasks', event: 'calendar', meeting: 'meetings', conversation: 'messages',
+};
+const activityActions = new Set(['created', 'updated', 'opened', 'commented', 'submitted', 'starred',
+  'completed', 'sent', 'joined', 'responded', 'available']);
+const isTimestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString() === value;
+
+// Home renders a title and builds a route from IDs. Don't propagate arbitrary
+// links, content or account details from another service into the dashboard.
+function readActivity(data) {
+  if (!Array.isArray(data?.items) || data.items.length > 50 || typeof data.hasMore !== 'boolean') {
+    throw Error('Invalid app response.');
+  }
+  const items = data.items.map(row => {
+    const { id, app, kind, name, action, at, listId, startsAt } = row ?? {};
+    if (typeof kind !== 'string' || !Object.hasOwn(activityApps, kind) || activityApps[kind] !== app
+      || typeof name !== 'string' || !name.trim() || !activityActions.has(action) || !isTimestamp(at)
+      || (kind === 'event' && !isTimestamp(startsAt))) throw Error('Invalid app response.');
+    return {
+      id: checkedId(id), app, kind, name, action, at,
+      ...(kind === 'task' ? { listId: checkedId(listId) } : {}),
+      ...(kind === 'event' ? { startsAt } : {}),
+    };
+  });
+  return { items, hasMore: data.hasMore };
+}
+
 export function createWorkspaceAppsClient({ getAccountId, workspaceId, request = transport }) {
   const guard = () => { if (!workspaceId || !getAccountId()) throw Object.assign(new Error('The workspace changed.'), { status: 409 }); };
   const call = async (path, options = {}) => {
@@ -17,6 +47,23 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
   const itemPath = id => root + '/items/' + encodeURIComponent(checkedId(id));
 
   const client = {
+    async activity({ q, app, limit } = {}, signal) {
+      const accountId = getAccountId();
+      const beforeSend = () => {
+        guard();
+        if (getAccountId() !== accountId) throw Object.assign(new Error('The workspace changed.'), { status: 409 });
+        signal?.throwIfAborted();
+      };
+      beforeSend();
+      const query = new URLSearchParams();
+      if (q) query.set('q', q);
+      if (app) query.set('app', app);
+      if (limit != null) query.set('limit', String(limit));
+      const path = root + '/activity' + (query.size ? '?' + query : '');
+      const result = await request(path, { accountId, beforeSend, signal });
+      beforeSend();
+      return readActivity(result);
+    },
     appList(app, params = {}, signal) {
       const query = new URLSearchParams();
       if (params.q) query.set('q', params.q);
