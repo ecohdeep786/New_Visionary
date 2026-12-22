@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readTeachingLinks, teachingClasses, teachingSubjects } from '../src/lib/teachingSubjects.js';
+
+const room = { classId: 'c', name: 'Class 9', subject: 'Maths' };
+const published = { assignmentId: 'a', version: 2 };
+const rows = [{ classId: 'c', detail: { assignments: [published, { assignmentId: 'draft', version: null }], nextAfter: null } }];
+const classes = teachingClasses([room], rows, []);
+const material = {
+  status: 'ready',
+  release: { id: 'board-1', kind: 'school', medium: 'en', revision: 1, academicYear: '2026', board: 'Board', grade: '8', exam: null, state: null },
+  reference: { releaseId: 'board-1', topicId: 't', digest: 'a'.repeat(64) },
+  topic: { id: 't', title: 'Fractions', subject: 'Maths', book: 'Book', chapter: 'Numbers', point: '1', section: null },
+  source: { provider: 'Board', version: '1', kind: 'textbook', officialUrl: 'https://example.org/', sha256: 'a'.repeat(64), verifiedOn: '2026-01-01' },
+};
+const draft = { id: 'd', revision: 3, updatedAt: '2026-02-01T00:00:00Z' };
+const detail = { id: draft.id, draft: { ...draft, value: { curriculum: material.reference, instructions: 'private' } }, curriculum: material };
+const client = {
+  preparation: async () => detail,
+  classLibrary: async () => ({ classId: 'c', items: [{ ...published, curriculum: material }], nextAfter: null }),
+};
+const inputs = { rooms: classes, preparations: { items: [draft], nextAfter: null } };
+const run = (api = client, input = inputs) => readTeachingLinks(api, input, new AbortController().signal);
+
+test('Assignments take precedence over draft links without inflating per-release topic counts', async () => {
+  const result = await run();
+  assert.equal(result.partial, false);
+  assert.ok(!JSON.stringify(result).includes('private'));
+  for (const links of [result.links, [...result.links].reverse()]) {
+    const { subjects, topics } = teachingSubjects(classes, ['Maths', 'Art', 'Art'], { links });
+    assert.deepEqual(subjects.map(row => row.title), ['Maths', 'Art']);
+    assert.equal(subjects[0].firstTopicId, 't');
+    assert.equal(subjects[0].key, '["board-1","Maths"]');
+    assert.equal(subjects[0].topicCount, 1);
+    assert.equal(subjects[0].assignedCount, 1);
+    assert.equal(topics.get('["board-1","t"]'), 'assigned');
+  }
+  const second = { ...result.links[0], release: { id: 'board-2' }, reference: { releaseId: 'board-2', topicId: 't' } };
+  assert.equal(teachingSubjects(classes, [], { links: [...result.links, second] }).subjects.length, 2);
+});
+
+test('Class subject names survive a missing library and incomplete pages never imply publication totals', async () => {
+  const api = { classLibrary: async () => { throw new Error('Unavailable'); },
+    list: async () => ({ items: [{ classId: 'b', subject: 'History' }], nextAfter: null }) };
+  const data = await run(api, { rooms: classes, classAfter: 'c' });
+  assert.ok(data.partial && data.failed);
+  const { subjects } = teachingSubjects(classes, [], data);
+  assert.deepEqual(subjects.map(row => row.title).sort(), ['History', 'Maths']);
+  const maths = subjects.find(item => item.classId === 'c');
+  assert.equal(maths.className, 'Class 9');
+  const other = { ...room, classId: 'other', name: 'Class 10' };
+  const both = teachingClasses([room, other], [], []);
+  assert.deepEqual(teachingSubjects(both, ['Maths']).subjects.map(item => item.className), ['Class 9', 'Class 10']);
+  assert.equal(maths.assignmentCount, 2);
+  assert.equal(maths.publishedCount, 1);
+  const incomplete = teachingClasses([room], [{ classId: 'c', detail: { ...rows[0].detail, nextAfter: 'a' } }], []);
+  assert.equal(incomplete[0].assignmentCount, null);
+  assert.equal(incomplete[0].publishedCount, null);
+  assert.deepEqual(teachingClasses([room], [{ classId: 'c', failed: true, error: { status: 403 } }], []), []);
+});
+
+test('Stale, missing and revoked material never supplies links', async () => {
+  const stale = await run({
+    preparation: async () => ({ ...detail, draft: { ...detail.draft, revision: 5 } }),
+    classLibrary: async () => ({ classId: 'c', items: [{ ...published, version: 1, curriculum: material }] }),
+  });
+  assert.ok(stale.partial);
+  assert.deepEqual(stale.links, []);
+  const denied = status => ({ ...client, classLibrary: async () => { throw Object.assign(new Error('Denied'), { status }); } });
+  await assert.rejects(run(denied(403)), { status: 403 });
+  const gone = await run(denied(404), { rooms: classes });
+  assert.deepEqual(teachingSubjects(classes, [], gone).subjects, []);
+  await assert.rejects(readTeachingLinks(client, inputs, AbortSignal.abort()), { name: 'AbortError' });
+});
+
+test('Detail reads are bounded and use update times across preparation pages', async () => {
+  const seen = [];
+  const list = Array.from({ length: 5 }, (_, i) => ({ ...draft, id: String(i), updatedAt: '2026-01-0' + (i + 1) + 'T00:00:00Z' }));
+  const result = await run({
+    preparations: async () => ({ items: [draft], nextAfter: null }),
+    preparation: async id => { seen.push(id); return id === draft.id ? detail : { id, draft: { ...list[Number(id)], value: { curriculum: null } }, curriculum: null }; },
+  }, { rooms: [], preparations: { items: list, nextAfter: '4' } });
+  assert.deepEqual(seen.sort(), ['2', '3', '4', 'd']);
+  assert.ok(result.partial);
+  assert.equal(teachingSubjects([], [], result).topics.get('["board-1","t"]'), 'draft');
+});
+
+test('Resuming a subject picks the newest matching draft regardless of network order', async () => {
+  const result = await run();
+  const saved = result.links.find(row => row.draftId);
+  const older = { ...saved, draftId: 'older', updatedAt: '2025-01-01T00:00:00Z' };
+  for (const links of [[older, saved], [saved, older]]) {
+    const state = teachingSubjects([], [], { links });
+    assert.equal(state.drafts.get(JSON.stringify(['board-1', 't'])), draft.id);
+    assert.equal(state.subjects[0].topicCount, 1);
+  }
+});

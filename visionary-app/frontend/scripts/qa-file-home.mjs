@@ -24,6 +24,17 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await learner.locator('.sp-class-list .class-banner[data-kind="physics"][data-tint="purple"]').waitFor();
   await learner.locator('.sp-subject-card').first().waitFor();
   const links = learner.locator('.sp-subject-card');
+  const homeIds = await links.evaluateAll(rows => rows.map(row => new URL(row.href).searchParams.get('node')));
+  assert.ok(homeIds.length > 0 && homeIds.every(Boolean));
+  assert.equal(new Set(homeIds).size, homeIds.length);
+  assert.equal(await links.locator('.course-progress').count(), homeIds.length);
+  await learner.getByRole('link', { name: 'Open Learn', exact: true }).click();
+  const subjects = learner.locator('.pc-subject-card');
+  await subjects.first().waitFor();
+  assert.deepEqual(await subjects.evaluateAll(rows => rows.map(row => new URL(row.href).searchParams.get('node'))), homeIds);
+  assert.equal(await subjects.locator('.course-progress').count(), homeIds.length);
+  await learner.getByRole('link', { name: 'Home', exact: true }).first().click();
+  await links.first().waitFor();
   assert.equal(await links.count(), await learner.locator('.sp-subject-card:visible').count());
   assert.equal(await learner.locator('details .sp-subject-card').count(), 0);
   const science = new URL(await links.filter({ hasText: 'Science' }).first().getAttribute('href'), base).searchParams.get('node');
@@ -38,6 +49,37 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   }
   const chapter = await next((await next(science)).id);
   const topic = await next(chapter.id);
+  await links.filter({ hasText: 'Science' }).first().press('Enter');
+  await learner.waitForURL(url => url.searchParams.get('node') === science);
+  await learner.locator('.pc-header .course-progress').waitFor();
+  const chapters = learner.locator('.pc-rows a');
+  await chapters.first().waitFor();
+  if (new URL(await chapters.first().getAttribute('href'), base).searchParams.get('node') !== chapter.id) {
+    await chapters.first().click();
+    await learner.waitForURL(url => url.searchParams.get('node') !== science);
+  }
+  await learner.locator('.pc-rows a').filter({ hasText: chapter.title }).first().click();
+  await learner.waitForURL(url => url.searchParams.get('node') === chapter.id);
+  const topics = learner.locator('.pc-rows a').filter({ has: learner.locator('.course-progress') });
+  await topics.first().waitFor();
+  await learner.locator('.pc-header progress').waitFor();
+  const checkRows = async () => assert.ok(await topics.evaluateAll(rows => rows.every(row => {
+    const rect = child => row.querySelector(child).getBoundingClientRect();
+    return rect('.pc-item-copy').right <= rect('.pc-row-chevron').left + 1 &&
+      row.scrollWidth <= row.clientWidth + 1 && rect('.course-progress').width > 50;
+  })));
+  await checkRows();
+  await capture(learner, 'student-chapter-topics.png');
+  await learner.setViewportSize(phone);
+  await topics.first().scrollIntoViewIfNeeded();
+  await checkRows();
+  await capture(learner, 'student-topics-phone.png');
+  await learner.setViewportSize(desktop);
+  await topics.first().click();
+  await learner.waitForURL(url => url.searchParams.get('node') === topic.id);
+  await learner.locator('#published-study-position .course-progress').waitFor();
+  await capture(learner, 'student-topic.png');
+  note('All Learn subjects match Home in order. Keyboard navigation opened Science, its published chapter, the topic rows and its study progress.');
   for (const [expectedRevision, node] of [chapter, topic].entries()) {
     const response = await api.post(library + 'progress', {
       headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await api.get(base + '/api/auth/csrf')).json()).token },
@@ -81,6 +123,11 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       ['notes', title],
     ]) await request(actor, '/apps/' + app + '/items', { name: label, content: null }, 201);
     await back(page);
+    const shelf = page.locator(teaching ? '.teaching-subjects' : '.sp-subjects');
+    await shelf.locator('.course-progress').first().waitFor();
+    if (teaching) {
+      await shelf.locator('a').filter({ hasText: 'Mathematics' }).locator('progress[value="1"]').waitFor();
+    }
     const updates = page.getByRole('region', { name: 'Recent updates', exact: true });
     const cards = updates.getByRole('link');
     const noteRow = cards.filter({ hasText: title });
@@ -135,6 +182,10 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
           overflow: Math.max(main.scrollWidth - main.clientWidth, bar.scrollWidth - bar.clientWidth) };
       });
       assert.ok(metrics.centered && metrics.bot && !metrics.collision && metrics.overflow <= 1, JSON.stringify(metrics));
+      assert.equal(await shelf.count(), 1);
+      assert.ok(await shelf.locator('li > a').evaluateAll(rows => rows.length > 0 && rows.every(row =>
+        row.getBoundingClientRect().height >= 44 && row.scrollWidth <= row.clientWidth + 1 &&
+        row.querySelector('.course-progress') && row.querySelector('.course-plate'))));
       const columns = await cards.evaluateAll(links => {
         const rects = links.map(el => el.getBoundingClientRect());
         return {
@@ -153,6 +204,8 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       assert.equal(await updates.getByRole('heading').evaluate(headingSize), await sectionHeading.evaluate(headingSize));
       if (metrics.width >= 1200) assert.ok((await cover.boundingBox()).width <= 401);
     };
+    assert.equal(await shelf.count(), 1);
+    assert.ok((await shelf.boundingBox()).y < (await updates.boundingBox()).y);
     await checkHome();
     if (who === 'teacher') {
       const assignments = page.locator('[aria-labelledby="teacher-classwork-title"] .v-class-work-list');
@@ -172,6 +225,8 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       await checkHome();
       await page.locator('#main').evaluate(main => main.scrollTop = 0);
       await capture(page, who + '-home-' + viewport.width + '.png');
+      await shelf.locator('li > a').first().scrollIntoViewIfNeeded();
+      await capture(page, who + '-subjects-' + viewport.width + '.png');
       await updates.scrollIntoViewIfNeeded();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await capture(page, who + '-updates-' + viewport.width + '.png');
@@ -262,6 +317,34 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.setViewportSize(desktop);
     note(who + ' saw one update per app in columns with no history controls or main storage card, checked bottom-aligned storage on desktop, tablet and two phone widths, and opened its breakdown in File.');
   }
+  // Attach an actual publication after the file and class assertions so
+  // this additional draft does not change the activity fixture.
+  const teacherPage = teacher.page;
+  const libraryPath = '/classroom/library';
+  const release = (await request(teacher, libraryPath)).releases[0];
+  const selected = libraryPath + '?' + new URLSearchParams({ release: release.id });
+  const source = (await request(teacher, selected)).topics[0];
+  const material = (await request(teacher, selected + '&' + new URLSearchParams({ topic: source.id }))).material;
+  const lesson = await request(teacher, '/classroom/preparations', {
+    title: 'Discussion plan', instructions: 'Start with a question.', curriculum: material.reference, editorPosition: null,
+  });
+  await teacherPage.goto(home);
+  const linked = teacherPage.locator('.teaching-subject-card[href*="release="]').filter({ hasText: source.subject });
+  await linked.waitFor();
+  assert.equal(await linked.locator('progress').getAttribute('value'), '1');
+  assert.equal(await linked.locator('progress').getAttribute('max'), '2');
+  await linked.click();
+  await teacherPage.waitForURL(url => url.searchParams.get('release') === release.id);
+  const drafted = teacherPage.locator('.teacher-topic-list a').filter({ hasText: 'Lesson drafted' });
+  await drafted.waitFor();
+  assert.equal(await drafted.locator('progress').getAttribute('value'), '1');
+  await capture(teacherPage, 'teacher-subject-topics.png');
+  await drafted.click();
+  await teacherPage.waitForURL(url => url.searchParams.get('topic') === source.id);
+  await teacherPage.locator('.lesson-plan-action a').filter({ hasText: 'Edit lesson' }).click();
+  await teacherPage.waitForURL(url => url.searchParams.get('lesson') === lesson.id);
+  await teacherPage.getByRole('region', { name: 'Lesson draft', exact: true }).waitFor();
+  note('Teacher opened the published subject, checked the matching topic and returned to its exact existing draft.');
   await teacher.page.goto(teacherUrl);
   await teacher.page.locator('.files-inspector .files-preview-text').waitFor();
 }

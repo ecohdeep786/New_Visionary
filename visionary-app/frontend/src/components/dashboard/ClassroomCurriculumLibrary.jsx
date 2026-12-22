@@ -1,3 +1,6 @@
+import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
+import { TeachingTopicProgress } from './SubjectProgress';
+import { TeachingLine } from './TeachingSubjects';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -6,7 +9,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
-import { classroomLink } from '@/services/classroomClient';
+import { classroomLink, preparationLink } from '@/services/classroomClient';
 import { curriculumCatalogParams, curriculumCatalogSelection } from '@/services/classroomCurriculum';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import ProductState from '@/components/ui/ProductState';
@@ -139,7 +142,7 @@ function BoardShelf({ catalog, client, go, t, after, filter, onFilter }) {
   </div>;
 }
 
-function TopicList({ topics, go, releaseId, browse, t }) {
+function TopicList({ teaching, topics, go, releaseId, browse, t }) {
   return <div className="teacher-topics">
     {groupTopics(topics).map(group => <section key={group.key} aria-label={group.subject}>
       <header className="teacher-topic-head">
@@ -147,6 +150,9 @@ function TopicList({ topics, go, releaseId, browse, t }) {
         <div>
           <h3 dir="auto">{group.subject}</h3>
           {group.book !== group.subject && <p className="v-muted" dir="auto">{group.book}</p>}
+          {teaching && <TeachingLine locale={teaching.locale}
+            subject={teaching.subjects.find(row => row.release?.id === releaseId && row.title === group.subject) ||
+              { title: group.subject, topicCount: 0, inLibrary: true }} />}
         </div>
       </header>
       {chapterGroups(group.topics).map(chapter => {
@@ -158,6 +164,7 @@ function TopicList({ topics, go, releaseId, browse, t }) {
               <span dir="auto">
                 {!multiple && chapter.name && chapter.name !== topic.title && <small>{chapter.name}</small>}
                 <strong>{topic.title}</strong>
+                {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={topic} />}
               </span>
               <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
             </ProductAction>
@@ -180,7 +187,7 @@ function TopicList({ topics, go, releaseId, browse, t }) {
   </div>;
 }
 
-function CatalogResults({ client, selection, initial, standalone = false, onSelect, onAttach, t }) {
+function CatalogResults({ teaching, client, selection, initial, standalone = false, onSelect, onAttach, t }) {
   const { releaseId, topicId, query, after } = selection;
   const key = JSON.stringify([releaseId, topicId, query, after]);
   const [boardFilter, setBoardFilter] = useState('');
@@ -206,6 +213,7 @@ function CatalogResults({ client, selection, initial, standalone = false, onSele
   const topicsLink = lastSearch.current?.releaseId === releaseId ? lastSearch.current : { ...rootSelection, releaseId };
   const view = read.key === key ? read : null;
   const catalog = view?.data;
+  const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {
@@ -233,9 +241,10 @@ function CatalogResults({ client, selection, initial, standalone = false, onSele
       }}>{t('Retry')}</ProductAction>}
     </div> : catalog.material ? <div className="v-classroom-material">
       <CurriculumDetails material={catalog.material} t={t}>
+        {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={catalog.material.topic} />}
         {standalone && <div className="lesson-plan-action">
-          <ProductAction variant="primary" to={'/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
-            {t('Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
+          <ProductAction variant="primary" to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
+            {t(draftId ? 'Edit lesson' : 'Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
           </ProductAction>
         </div>}
       </CurriculumDetails>
@@ -255,7 +264,7 @@ function CatalogResults({ client, selection, initial, standalone = false, onSele
           name="q" maxLength={100} defaultValue={query} /></label>
         <ProductAction type="submit" aria-label={t('Search topics')}><Search size={20} aria-hidden="true"/><span className="sr-only">{t('Search topics')}</span></ProductAction>
       </form>
-      {catalog.topics.length ? <TopicList topics={catalog.topics} go={go} releaseId={releaseId} browse={standalone && !query} t={t} />
+      {catalog.topics.length ? <TopicList teaching={teaching} topics={catalog.topics} go={go} releaseId={releaseId} browse={standalone && !query} t={t} />
         : <p role="status" className="v-muted">{t('No published topics match this search.')}</p>}
     </> : catalog.releases.length ? <BoardShelf catalog={catalog} client={client} go={go} t={t}
       after={after} filter={boardFilter} onFilter={setBoardFilter} /> : <p className="v-muted">{t('No published curriculum is available.')}</p>}
@@ -333,6 +342,7 @@ export function ClassroomLibrary({ student, library, classroom, client, t }) {
 
 function TeacherCatalog({ personId, workspaceId, locale }) {
   const [params, setParams] = useSearchParams();
+  const teaching = useTeachingSubjects({ personId, workspaceId, role: 'teacher', locale });
   const { pathname, search } = useLocation();
   const { serverSession } = useAuth();
   const client = useClassroomClient({ personId, workspaceId, role: 'teacher' });
@@ -342,7 +352,7 @@ function TeacherCatalog({ personId, workspaceId, locale }) {
   return <div className="v-page v-classroom v-library-page" lang={locale}>
     <h1 className="v-title">{t(params.get('topic') ? 'Lesson topic' : params.get('release') ? 'Choose a topic' : 'Curriculum library')}</h1>
     <section className="v-library-catalog">
-      <CatalogResults client={client} selection={curriculumCatalogSelection(params)} initial={initial} standalone
+      <CatalogResults teaching={{ ...teaching, locale }} client={client} selection={curriculumCatalogSelection(params)} initial={initial} standalone
         onSelect={next => setParams(curriculumCatalogParams(next))} t={t} />
     </section>
   </div>;

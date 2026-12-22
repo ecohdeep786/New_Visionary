@@ -1,3 +1,6 @@
+import { useSubjectProgress } from '@/hooks/useSubjectProgress';
+import { subjectCopy } from '@/lib/subjectCopy';
+import { SubjectProgress } from '@/components/dashboard/SubjectProgress';
 import { HomeUpdates, HomeSearch } from '@/components/dashboard/HomeWorkspace';
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -222,7 +225,9 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const subjectDenied = unavailable(subjectsQuery.error);
   const subjectData = subjectDenied ? null : subjectsQuery.data;
   const subjectStale = Boolean(subjectData) && (subjectsQuery.isError || subjectsQuery.isPaused) && !subjectDenied;
-  const subjectTotal = subjectData?.status === 'ready' ? subjectData.subjects.length : 0;
+  const progress = useSubjectProgress(account.id, active.id,
+    subjectsQuery.isSuccess && !subjectsQuery.isPaused && subjectData?.release?.manifestDigest,
+    place.isSuccess && !place.isPaused && place.data);
   const subjectList = subjectData?.status === 'ready'
     ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred))
     : [];
@@ -378,8 +383,6 @@ export default function StudentHome({ work, account, active, locale, recommendat
         onRetry={() => practice.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
     </section>}
 
-    <HomeUpdates work={work} />
-
     <section className="sp-section sp-subjects" aria-labelledby="student-subjects-title">
       <div className="sp-section-head">
         <div className="sp-section-heading">
@@ -387,7 +390,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
           {subjectContext && <p className="sp-section-caption">{subjectContext}</p>}
         </div>
         <Link className="sp-section-link" to="/dashboard/learn">
-          {subjectTotal ? t('All {count} subjects', { count: subjectTotal }) : t('View all')}
+          {subjectCopy(locale)('learn')}
           <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>
       </div>
@@ -413,9 +416,8 @@ export default function StudentHome({ work, account, active, locale, recommendat
                           <span className="sp-subject-name" dir="auto" lang={item.source?.medium || undefined}>{item.title}</span>
                           <ChevronRight className="sp-subject-chevron" size={18} strokeWidth={1.9} aria-hidden="true" />
                         </span>
-                        <span className="sp-subject-meta">
-                          {curriculum(item.chapterCount === 1 ? '{count} chapter' : '{count} chapters', { count: item.chapterCount })}
-                        </span>
+                        <SubjectProgress locale={locale} subject={item} progress={progress}
+                          fallback={curriculum(item.chapterCount === 1 ? '{count} chapter' : '{count} chapters', { count: item.chapterCount })} />
                       </span>
                       <span className="sr-only">{home('Open subject')}</span>
                     </Link>
@@ -513,5 +515,6 @@ export default function StudentHome({ work, account, active, locale, recommendat
             onRetry={() => place.refetch()} label={t('Refresh reading')} />} />}
       </section>}
     </div>}
+    <HomeUpdates work={work} />
   </div>;
 }

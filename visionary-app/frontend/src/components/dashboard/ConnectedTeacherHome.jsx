@@ -1,3 +1,4 @@
+import TeachingSubjects from './TeachingSubjects';
 import { HomeUpdates } from './HomeWorkspace';
 import { useSyncExternalStore } from 'react';
 import { onlineManager, useQuery } from '@tanstack/react-query';
@@ -125,7 +126,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
       </ul>
     </section>}
 
-    <HomeUpdates key={work.scope} work={work} />
+    <TeachingSubjects key={'subjects-' + work.scope} scope={scope} home={home} lessons={lessons} />
 
     {/* Reserve room for the assignment column while class details load.
         Otherwise Students can move under the pointer as the first result arrives. */}
@@ -203,5 +204,6 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
         </ul>}
       </section>}
     {personal && continuation}
+    <HomeUpdates key={work.scope} work={work} />
   </>;
 }

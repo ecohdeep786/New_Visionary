@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-import { savedStudyLabel } from '@/lib/learningSessionPresentation';
+import { TopicProgress } from './SubjectProgress';
 import { chapterStudyPage, chapterStudyPositionsKey, readChapterStudyPositions } from '@/services/learningResumeClient';
 import ProductAction from '@/components/ui/ProductAction';
 import RequestReference from '@/components/ui/RequestReference';
@@ -12,7 +12,7 @@ import RequestReference from '@/components/ui/RequestReference';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const address = (node, afterTopic) => '/dashboard/learn?' + new URLSearchParams({ node, ...(afterTopic ? { afterTopic } : {}) });
 
-export default function PublishedChapterTopics({ accountId, workspaceId, outline, after, locale, description, refreshOutline, onNavigate }) {
+export default function PublishedChapterTopics({ practice, accountId, workspaceId, outline, after, locale, description, refreshOutline, onNavigate }) {
   const chapterId = outline.node.id;
   const edition = outline.release.manifestDigest;
   const page = chapterStudyPage(outline.children, after);
@@ -61,7 +61,7 @@ export default function PublishedChapterTopics({ accountId, workspaceId, outline
             <span className="pc-item-copy">
               <strong>{item.title}</strong>
               {description(item) && <span lang={locale} className="pc-meta">{description(item)}</span>}
-              {saved && <span className="pc-meta pc-topic-progress" lang={locale}>{savedStudyLabel(saved, t)}</span>}
+              {verified && <TopicProgress name={item.title} saved={saved} locale={locale} index={practice} topicId={item.id} />}
             </span>
             <span className="pc-row-chevron" aria-hidden="true"><ChevronRight className="shrink-0" size={18} strokeWidth={1.75} /></span>
           </Link>

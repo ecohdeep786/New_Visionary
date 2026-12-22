@@ -1839,7 +1839,8 @@
       "endpoints": [
         "GET /api/account/learning/curriculum/node",
         "GET /api/account/learning/sessions/published/position",
-        "POST /api/account/learning/sessions/published"
+        "POST /api/account/learning/sessions/published",
+        "GET /api/account/learning/practice/tracks"
       ]
     },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
@@ -2690,7 +2691,8 @@
         "GET /api/account/learning/curriculum/node",
         "POST /api/account/learning/curriculum/preparation",
         "GET /api/account/learning/curriculum/progress",
-        "POST /api/account/learning/curriculum/progress"
+        "POST /api/account/learning/curriculum/progress",
+        "GET /api/account/learning/practice/tracks"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceRecordIndex.jsx": {
@@ -2800,7 +2802,9 @@
         "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
         "GET /api/workspaces/:workspaceId/apps/activity",
-        "GET /api/workspaces/:workspaceId/files"
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/account/learning/practice/tracks",
+        "GET /api/account/learning/curriculum/node"
       ]
     },
     "frontend/src/components/dashboard/ClassCodePanel.jsx": {
@@ -3701,6 +3705,24 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/files"
+      ]
+    },
+    "frontend/src/components/dashboard/TeachingSubjects.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Opens verified teaching subjects, class assignments or curriculum topics and retries recent lesson reads within the teacher workspace.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classroom/insights",
+        "GET /api/workspaces/:workspaceId/classroom/preparations",
+        "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/library",
+        "GET /api/workspaces/:workspaceId/classroom/library"
       ]
     }
   },

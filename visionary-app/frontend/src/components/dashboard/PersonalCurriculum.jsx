@@ -1,3 +1,5 @@
+import { useSubjectProgress } from '@/hooks/useSubjectProgress';
+import { SubjectProgress } from './SubjectProgress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
@@ -226,7 +228,13 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const query = useCurriculumOutline(accountId, workspaceId, nodeId);
   // The saved place is a separate read: a place that cannot be checked must never
   // block the outline, and an outline error must never hide a usable place.
-  const place = useCurriculumProgress(accountId, workspaceId);
+  const shelf = !nodeId || query.data?.node?.kind === 'subject';
+  const place = useCurriculumProgress(accountId, workspaceId, true, { includeRecent: shelf });
+  const progress = useSubjectProgress(accountId, workspaceId,
+    query.isSuccess && !query.isPaused && (shelf || query.data?.node?.kind === 'chapter')
+      && query.data?.release?.manifestDigest,
+    shelf && place.isSuccess && !place.isPaused && place.data,
+    query.data?.node?.kind === 'chapter' ? query.data : null);
   const preparation = useMutation({
     mutationFn: ({ signal, account, workspace }) => client.prepare(account, workspace, signal),
     onSuccess: (_result, request) => {
@@ -526,6 +534,9 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
               {!showSubject && selected.kind !== 'chapter' && <p className="pc-eyebrow">{t(kindTitles[selected.kind] || 'Concept')}</p>}
               <h1 id="pc-title" ref={heading} tabIndex={-1} lang={source?.medium || locale}>{title}</h1>
               {nodeFacts.length > 0 && <p className="pc-context">{nodeFacts.join(' · ')}</p>}
+              {showSubject && <SubjectProgress subject={selected} progress={progress} locale={locale} />}
+              {selected.kind === 'chapter' && progress.positions.get(trail[0].id) &&
+                <SubjectProgress subject={trail[0]} progress={progress} locale={locale} current />}
               {resumeBook && <div className="pc-resume-book">
                 <ProductAction variant="primary" to={address(saved.nodeId)} aria-describedby="pc-resume-place">
                   {t('Continue')}
@@ -571,11 +582,11 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
                 <CourseArtwork subject={item.id} title={item.title} />
                 <span className="pc-subject-copy">
                   <strong lang={item.source.medium}>{item.title}</strong>
-                  <small>{[
+                  <SubjectProgress subject={item} progress={progress} locale={locale} fallback={[
                     repeatedTitles.has(item.title) ? item.source.provider : null,
                     item.bookCount > 1 ? count('subject', item.bookCount) : null,
                     count('book', item.chapterCount),
-                  ].filter(Boolean).join(' · ')}</small>
+                  ].filter(Boolean).join(' · ')} />
                 </span>
                 <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </Link>
@@ -585,7 +596,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
             subject={trail[0].id} filter={filter} medium={source?.medium} locale={locale}
             description={outlineDetails} saved={saved} onNavigate={rememberRow} />}
           {!isRoot && selected.kind !== 'book' && children.length > 0 && (selected.kind === 'chapter'
-            ? <PublishedChapterTopics accountId={accountId} workspaceId={workspaceId} outline={data} locale={locale} onNavigate={rememberRow}
+            ? <PublishedChapterTopics practice={progress.index} accountId={accountId} workspaceId={workspaceId} outline={data} locale={locale} onNavigate={rememberRow}
               after={params.get('afterTopic')} description={outlineDetails} refreshOutline={query.refetch} />
             : <OutlineRows rows={children} medium={source?.medium} locale={locale} description={outlineDetails} saved={saved} onNavigate={rememberRow} />)}
           {!children.length && selected?.kind === 'topic' && <div className="pc-note" role="status"><h3>{t('Concepts are being curated')}</h3><p>{t('This topic belongs to the published outline. Teaching concepts are not published yet.')}</p></div>}
