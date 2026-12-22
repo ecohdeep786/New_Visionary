@@ -40,6 +40,7 @@ import {
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
+import FileMedia from '@/components/dashboard/FileMedia';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
 import '@/styles/workspace-files.css';
@@ -390,8 +391,8 @@ function Inspector({
             {preview.error && <div className="files-preview-empty"><FileText size={28} aria-hidden="true" /><p>{preview.error}</p>
             </div>}
             {!preview.loading && !preview.error && preview.kind === 'text' && <pre className="files-preview-text" tabIndex={0}>{preview.text}</pre>}
-            {preview.kind === 'audio' && preview.url && <audio controls preload="metadata" src={preview.url} aria-label={item.name} />}
-            {preview.kind === 'video' && preview.url && <video controls playsInline preload="metadata" src={preview.url} aria-label={item.name} />}
+            {['audio', 'video'].includes(preview.kind) && preview.blob &&
+              <FileMedia key={preview.key + item.capability} file={preview.blob} kind={preview.kind} name={item.name} locale={locale} t={t} compact />}
             {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <img className="files-preview-image" src={preview.url} alt={item.name} />}
             {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
               <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} compact />
@@ -506,7 +507,7 @@ function PreviewViewer({
           (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
         }
       }
-      if (event.target.closest('textarea,video,audio,input,select,.file-office')) return;
+      if (event.target.closest('textarea,video,audio,input,select,.file-office,.file-media')) return;
       if (event.key === 'ArrowLeft' && previous) onStep(previous);
       if (event.key === 'ArrowRight' && next) onStep(next);
     }
@@ -540,8 +541,8 @@ function PreviewViewer({
         {preview.loading && <div className="files-viewer-placeholder" role="status"><Loader2 size={26} className="files-spin" aria-hidden="true" /><span>{t('Loading files…')}</span></div>}
         {preview.error && <div className="files-viewer-placeholder"><FileText size={36} aria-hidden="true" /><strong>{preview.error}</strong><span>{t('Download to view this file.')}</span></div>}
         {!preview.loading && !preview.error && preview.kind === 'text' && <pre className="files-viewer-text" style={{ fontSize: `${Math.round(14 * zoom)}px` }} tabIndex={0}>{preview.text}</pre>}
-        {preview.kind === 'audio' && preview.url && <audio controls preload="metadata" src={preview.url} aria-label={item.name} />}
-            {preview.kind === 'video' && preview.url && <video controls playsInline preload="metadata" src={preview.url} aria-label={item.name} />}
+        {media && preview.blob &&
+          <FileMedia key={preview.key + item.capability} file={preview.blob} kind={preview.kind} name={item.name} locale={locale} t={t} />}
             {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <img className="files-viewer-image" src={preview.url} alt={item?.name || ''} style={{ transform: `scale(${zoom})` }} />}
         {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
           <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} />
@@ -1207,9 +1208,9 @@ export default function WorkspaceFiles() {
       } else if (detail.previewKind === 'text') {
         const text = await blob.text();
         if (mounted) setPreview({ loading: false, error: null, kind: 'text', url: null, text });
-      } else if (detail.previewKind === 'pdf') {
-        setPreview({ loading: false, error: null, kind: 'pdf', blob });
-      } else if (['image', 'audio', 'video'].includes(detail.previewKind)) {
+      } else if (['pdf', 'audio', 'video'].includes(detail.previewKind)) {
+        setPreview({ loading: false, error: null, kind: detail.previewKind, blob });
+      } else if (detail.previewKind === 'image') {
         objectUrl = URL.createObjectURL(blob);
         if (mounted) setPreview({ loading: false, error: null, kind: detail.previewKind, url: objectUrl, text: null });
       } else {
