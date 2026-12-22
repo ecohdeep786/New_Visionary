@@ -7,6 +7,18 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createImageSource, imageInputs } from '../image-source.mjs';
 
+test('the build includes both Vite helpers and excludes the local File backend', () => {
+  const rules = readFileSync(new URL('../Dockerfile.dockerignore', import.meta.url), 'utf8').split(/\r?\n/);
+  const helpers = ['frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs'];
+  for (const path of helpers) {
+    assert.ok(imageInputs.includes(path), path);
+    assert.ok(rules.includes('!' + path), path);
+  }
+  assert.ok(!imageInputs.includes('frontend/scripts/'));
+  assert.ok(!imageInputs.some(path => path.startsWith('backend/scripts/')));
+  assert.ok(!rules.some(rule => rule.startsWith('!backend/scripts/')));
+});
+
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'visionary-image-fixture-')), root = join(directory, 'visionary-app');
   mkdirSync(root);

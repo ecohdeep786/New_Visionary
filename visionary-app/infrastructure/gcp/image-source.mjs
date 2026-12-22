@@ -9,7 +9,8 @@ const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const imageInputs = Object.freeze([
   'frontend/package.json', 'frontend/package-lock.json', 'frontend/index.html', 'frontend/vite.config.js',
   'frontend/postcss.config.js', 'frontend/tailwind.config.js', 'frontend/jsconfig.json', 'frontend/tsconfig.domain.json',
-  'frontend/src/', 'frontend/public/', 'frontend/scripts/worktree-rendering.mjs',
+  'frontend/src/', 'frontend/public/',
+  'frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs',
   'backend/upstream/backend/src/', 'backend/upstream/backend/prisma/schema.prisma',
   'backend/upstream/backend/tsconfig.json', 'backend/upstream/backend/tsconfig.product.json', 'backend/upstream/backend/nest-cli.json',
   'backend/upstream/backend/tsconfig.outbox.json',
