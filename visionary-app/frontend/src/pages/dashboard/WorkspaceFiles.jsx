@@ -38,6 +38,7 @@ import FileAssignments from '@/components/dashboard/FileAssignments';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
 import '@/styles/workspace-files.css';
+import '@/styles/file-storage.css';
 
 const FilePdf = lazy(() => import('@/components/dashboard/FilePdf'));
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -1006,12 +1007,20 @@ export default function WorkspaceFiles() {
   });
   const suggestedNames = matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
     ? matches.data.items.slice(0, 4) : [];
-  const storageQuery = useQuery({
-    queryKey: [...queryRoot, 'storage', sort],
+  const storageTypes = typeOptions.filter(([value]) => ['all', 'image', 'video', 'audio', 'pdf', 'text', 'archive', 'other'].includes(value));
+  const storageType = storageTypes.find(([value]) => value === type)?.[0] || 'all';
+  const storageDate = dateOptions.find(([value]) => value === date)?.[0] || 'any';
+  const storageDirection = params.get('direction') === 'asc' ? 'asc' : 'desc';
+  const storageFiltered = storageType !== 'all' || storageDate !== 'any';
+  const storageQuery = useInfiniteQuery({
+    queryKey: [...queryRoot, 'storage', storageType, storageDate, storageDirection, timeZone],
     enabled: Boolean(accountId && workspaceId && online && view === 'storage'),
     retry: false,
-    staleTime: 5000,
-    queryFn: ({ signal }) => client.list({ view: 'storage', type: 'file', sort: 'size' }, signal),
+    staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always',
+    initialPageParam: null,
+    queryFn: ({ signal, pageParam }) => client.list({ view: 'storage', type: storageType === 'all' ? 'file' : storageType,
+      date: storageDate, timeZone, sort: 'size', direction: storageDirection, after: pageParam }, signal),
+    getNextPageParam: last => last.nextCursor || undefined,
   });
   const detailTarget = dialog?.type === 'versions' ? dialog.item?.id : selectedId;
   const detailQuery = useQuery({
@@ -1201,14 +1210,15 @@ export default function WorkspaceFiles() {
   const pages = listQuery.data?.pages || [];
   const firstPage = pages[0];
   const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []);
-  const storageItems = storageQuery.data?.items || [];
-  const usage = view === 'storage' ? (storageQuery.data?.usage || { usedBytes: 0, limitBytes: 500 * 1024 * 1024 }) : (firstPage?.usage || { usedBytes: 0, limitBytes: 500 * 1024 * 1024 });
+  const storagePages = storageQuery.data?.pages || [];
+  const storageItems = [...new Map(storagePages.flatMap(page => page.items.map(item => [item.id, item]))).values()];
+  const usage = (view === 'storage' ? storagePages[0] : firstPage)?.usage;
   const breadcrumbs = firstPage?.breadcrumbs || [];
   const currentViewTitle = sharedFolder ? (breadcrumbs.at(-1)?.name || t('Shared with me'))
     : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My files'))
       : view === 'home' ? t('Visionary File') : view === 'my' ? t('My files') : view === 'shared' ? t('Shared with me')
       : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Trash'));
-  const quotaPercent = Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100));
+  const quotaPercent = usage ? Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100)) : 0;
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
   const hasActiveFilters = Boolean(search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
   const homeSections = view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
@@ -2339,7 +2349,7 @@ export default function WorkspaceFiles() {
             : <p>{t('No files yet')}</p>)}
         </div>}
       </div>
-      {activeQuery.data && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
+      {usage && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
         <div className="files-storage-head"><span>{t('Storage')}</span><strong>{quotaPercent}%</strong></div>
         <div className="files-storage-bar" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}>
           <span style={{ inlineSize: quotaPercent + '%' }} />
@@ -2454,13 +2464,19 @@ export default function WorkspaceFiles() {
         {storageQuery.isPending && <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
           {Array.from({ length: 4 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}<span className="sr-only">{t('Loading files…')}</span>
         </div>}
-        {!storageQuery.isPending && !storageQuery.isError && <>
+        {usage && !storageQuery.isError && <>
           <section className="files-storage-hero" aria-labelledby="files-storage-usage-title">
             <div className="files-storage-hero-head">
               <div><h2 id="files-storage-usage-title">{t('Storage usage')}</h2><p>{t('{used} of {limit} used', { used: formatBytes(usage.usedBytes, locale), limit: formatBytes(usage.limitBytes, locale) })}</p></div>
               <span className="files-storage-hero-percent">{quotaPercent}%</span>
             </div>
-            <div className="files-storage-bar files-storage-bar-large" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}><span style={{ inlineSize: quotaPercent + '%' }} /></div>
+            <div className="files-storage-bar files-storage-bar-large" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}
+              aria-valuetext={t('{used} of {limit} used', { used: formatBytes(usage.usedBytes, locale), limit: formatBytes(usage.limitBytes, locale) })}>
+              {[usage.currentBytes, usage.historyBytes, usage.trashBytes].every(Number.isFinite)
+                ? [usage.currentBytes, usage.historyBytes, usage.trashBytes].map((amount, index) =>
+                  <span key={index} style={{ inlineSize: Math.min(100, amount / Math.max(usage.limitBytes, usage.usedBytes, 1) * 100) + '%' }} />)
+                : <span style={{ inlineSize: quotaPercent + '%' }} />}
+            </div>
             {[usage.currentBytes, usage.historyBytes, usage.trashBytes].every(Number.isFinite) && <dl className="file-usage">
               {[[t('Current files'), usage.currentBytes], [t('Earlier versions'), usage.historyBytes], [t('Trash'), usage.trashBytes]].map(([label, bytes]) =>
                 <div key={label}><dt>{label}</dt><dd>{formatBytes(bytes, locale)}</dd></div>)}
@@ -2472,8 +2488,30 @@ export default function WorkspaceFiles() {
             </div>
           </section>
           <section className="files-storage-files" aria-labelledby="files-largest-files-title">
-            <div className="files-section-head"><h2 id="files-largest-files-title" className="files-section-title">{t('Largest files')}</h2><span className="files-section-meta">{t('Files by size')}</span></div>
-            {shownItems.length === 0 ? <StateMessage title={t('No stored files yet.')} detail={t('Uploaded files use workspace storage.')} icon={HardDrive} /> : <ul className="files-list files-storage-list" aria-label={t('Largest files')}>
+            <div className="file-space-head">
+              <h2 id="files-largest-files-title" className="files-section-title">{t(storageDirection === 'desc' ? 'Largest files' : 'Smallest files')}</h2>
+              <div className="file-space-controls">
+                <label><span className="sr-only">{t('File type')}</span>
+                  <select value={storageType} onChange={e => updateParams({ type: e.target.value, item: null })}>
+                    {storageTypes.map(([key, label]) => <option value={key} key={key}>{t(label)}</option>)}
+                  </select>
+                </label>
+                <label><span className="sr-only">{t('Date modified')}</span>
+                  <select value={storageDate} onChange={e => updateParams({ date: e.target.value, item: null })}>
+                    {dateOptions.map(([key, label]) => <option value={key} key={key}>{t(label)}</option>)}
+                  </select>
+                </label>
+                <label><span className="sr-only">{t('Files by size')}</span>
+                  <select value={storageDirection} onChange={e => updateParams({ direction: e.target.value, item: null })}>
+                    <option value="desc">{t('Largest first')}</option><option value="asc">{t('Smallest first')}</option>
+                  </select>
+                </label>
+                {storageFiltered && <button type="button" onClick={() => updateParams({ type: null, date: null, item: null })}>{t('Clear filters')}</button>}
+              </div>
+            </div>
+            {shownItems.length === 0 ? <StateMessage title={t(storageFiltered ? 'No matching files' : 'No stored files yet.')}
+              detail={t(storageFiltered ? 'Try another file type or date.' : 'Uploaded files use workspace storage.')} icon={HardDrive} />
+              : <ul className="files-list files-storage-list" aria-labelledby="files-largest-files-title">
               {shownItems.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut').map(item => <li key={item.id} className="files-row" data-kind={item.kind} data-color={item.color || undefined}>
                 <button type="button" className="files-row-main" onClick={() => { updateParams({ item: item.id }); setInspectorTab('details'); }}>
                   <FileGlyph item={item} />
@@ -2484,6 +2522,11 @@ export default function WorkspaceFiles() {
                 <span className="files-row-actions"><button type="button" className="files-icon-button" aria-label={`${t('Move to trash')} ${item.name}`} onClick={() => openDialog({ type: 'trash', item })}><Trash2 size={17} aria-hidden="true" /></button></span>
               </li>)}
             </ul>}
+            {storageQuery.hasNextPage && <div className="files-load-more">
+              <ProductAction variant="secondary" disabled={!online} busy={storageQuery.isFetchingNextPage} onClick={() => storageQuery.fetchNextPage()}>
+                {t('Load more')}
+              </ProductAction>
+            </div>}
           </section>
         </>}
       </section> : <section className="files-content" aria-busy={openingLink || Boolean(linkToken) || listQuery.isPending || (listQuery.isFetching && !listQuery.isFetchingNextPage) || undefined}>

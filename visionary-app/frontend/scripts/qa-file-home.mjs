@@ -37,7 +37,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await api.get(base + '/api/auth/csrf')).json()).token },
       data: { version: 1, workspaceId, nodeId: node.id, expectedRevision, commandId: randomUUID() },
     });
-    assert.equal(response.status(), 200);
+    assert.equal(response.status(), 201);
   }
   await back(learner);
   const saved = learner.locator('.sp-recent a');
