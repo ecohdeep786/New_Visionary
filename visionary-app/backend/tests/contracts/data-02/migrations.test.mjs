@@ -323,6 +323,31 @@ test('NOINHERIT delegated role cannot bypass runtime control-table or DDL checks
   }
 }));
 
+test('File expiry preserves existing shares and permits only the reviewed upgrade from version 101',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend);
+  const before=registry.filter(m=>m.version<=101);
+  const expiry=registry.find(m=>m.version===102);
+  await new MigrationRunner(f.store(),before).applyAll();
+  const {uid}=await f.db.person.create({data:{uid:'retained_file_owner'}});
+  const recipient=await f.db.person.create({data:{uid:'retained_file_recipient'}});
+  const workspace=await f.db.workspace.create({data:{uid,name:'File upgrade',slug:uid}});
+  const item=randomUUID(), share=randomUUID();
+  await f.db.$executeRaw`INSERT INTO workspace_items(id,owner_uid,workspace_id,kind,name,created_by,updated_by)
+    VALUES (${item}::uuid,${uid},${workspace.id},'folder','Lessons',${uid},${uid})`;
+  await f.db.$executeRaw`INSERT INTO workspace_item_shares(id,item_id,recipient_uid,recipient_email,capability,created_by)
+    VALUES (${share}::uuid,${item}::uuid,${recipient.uid},'reader@example.test','viewer',${uid})`;
+
+  const changed=registerMigration({...expiry,statements:[...expiry.statements,'ALTER TABLE workspace_items ADD COLUMN unexpected TEXT']});
+  await assert.rejects(new MigrationRunner(f.store(),[...before,changed]).applyAll(),/NON_EMPTY_STAGING_DENIED/);
+  const runner=new MigrationRunner(f.store(),[...before,expiry]);
+  assert.equal((await runner.applyAll()).applied,1);
+  const [row]=await f.db.$queryRaw`SELECT item_id,recipient_uid,capability,expires_at,revoked_at
+    FROM workspace_item_shares WHERE id=${share}::uuid`;
+  assert.deepEqual(row,{item_id:item,recipient_uid:recipient.uid,capability:'viewer',expires_at:null,revoked_at:null});
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
+}));
+
 test('teacher delivery preserves existing classes and drafts and admits only the recorded migration statements',()=>fixture(async f=>{
   const registry=canonicalMigrations(backend);
   const before=registry.filter(m=>m.version<=78);
