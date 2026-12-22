@@ -1,12 +1,54 @@
 # Visionary File | 22 December 2026
 
-> This report records the local File review before integration into dev. Its commit references and private browser captures belong to that review workspace. The captures are excluded from Git. The reproducible checks are in [frontend/scripts](../../../frontend/scripts/) and [backend/tests/contracts/workspace-files](../../../backend/tests/contracts/workspace-files/).
+> This record separates the current File and Home work on `codex/file-home` from the earlier File review integrated into `dev` at `a1f744ff6`. Screenshots use synthetic accounts and stay outside Git. The [browser scripts](../../../frontend/scripts/) and [server contracts](../../../backend/tests/contracts/workspace-files/) reproduce the local checks.
 
-**Hold at app 01.** Local classroom and storage journeys work. The connected Student and Teacher development sites cannot upload files or create folders. Independent review covers a disposable environment. Hosted verification, physical devices, manual accessibility and remaining File features still block advancement. No later app has started. Nothing has been deployed, pushed or merged.
+**Hold at app 01.** The two development sites use the updated interface and their existing hosted services. The complete local worksheet journey uses a separate test server. File still needs additional implementation, hosted verification, physical devices and manual accessibility work. This follow-up has not been pushed, merged or deployed. No later application has started.
 
 ## Current scope
 
-**211 documented actions · 107 verified · 0 implemented awaiting verification · 74 partial · 25 missing · 5 blocked · 0 approved exclusions**. The [capability ledger](../../../research/VISIONARY_FILE_DRIVE_WEB.md) lists the source, outcome, baseline, owner, change or next action and current status for each of the 211 stable DR identifiers. Counts are mutually exclusive. A working path with insufficient evidence is counted as implemented. Partial includes paths where a narrower case passed. There are no approved exclusions.
+**211 documented actions · 119 verified · 0 implemented awaiting verification · 67 partial · 20 missing · 5 blocked · 0 approved exclusions**. The [capability ledger](../../../research/VISIONARY_FILE_DRIVE_WEB.md) lists the source, outcome, baseline, owner, change or next action and current status for each of the 211 stable DR identifiers. Counts are mutually exclusive. A working path with insufficient evidence is counted as implemented. Partial includes paths where a narrower case passed. There are no approved exclusions.
+
+## File and Home follow-up · 22 December 2026
+
+### Which build is visible
+
+| Entry | What was verified |
+| --- | --- |
+| [Student Home on 5197](http://student.localhost:5197/dashboard/home) | In the signed-in in-app browser the full 14-subject roster, class section, recent learning, workspace search, recent app work and saved counts appeared. The selected class cover and subject illustration were visible. |
+| [Teacher Home on 5198](http://teacher.localhost:5198/dashboard/home) | Search, classes and recent activity appeared after reload. Opening File with the keyboard and returning to Home recorded a visit within the tab. Storage details were unavailable. |
+| Local server with isolated accounts | Microsoft Edge used the candidate client and server, disposable PostgreSQL, Firebase emulators and private temporary files. This is where uploads, quota, full cross-app history, permissions, handoffs and file content were tested. |
+
+Both development origins retain their existing login and backend. They have no functioning upload, folder or storage usage service in this session. The missing activity endpoint falls back to authorized saved work from Documents, Notes, Sheets, Slides, Forms, Canvas and Projects. The interface labels saved work separately and shows no guessed quota. Teacher and Student can have different saved collections. The main tabs received the frontend changes with existing work preserved. No hosted migration, key change or data import was performed. Previous isolated preview ports in the historical notes are separate from the main product.
+
+### A school day across Visionary
+
+The design test is whether a student can identify the right class, resume the right topic and return to an assignment without making another copy. Home shows all enrolled subjects in a wrapping layout. The class and its results use the cover the teacher chose, including a custom drawing when present. Each recent item resolves the actual topic’s subject so that a switch between subjects or two lessons with the same title cannot borrow artwork from the current book. The browser followed the saved node and compared its artwork to Learn. These are reasons to evaluate the product in class. There is no measured preference or retention claim.
+
+Home ranks matching items before the general search shortcut. A keyboard user can choose a class, assignment, app or accessible work and reach the correct destination. A restricted result must disappear when a fresh search or the server denies access. People filters travel in a scoped request body and expire on reload. File asks for the private criteria again. File offers direct and nested search, explicit removable filters and an error beside an invalid date range. The phone layout keeps actions outside the scrolling form.
+
+Recent activity is personal. With the new API, Home reads the latest attributable action per accessible item from the seven libraries above plus File, Calendar, Tasks, Meetings and Messages. Stable pagination covers matching timestamps. Workspace, account and role changes isolate visits. A visit without an item is held in the current tab session, including role-specific learning tools. Reload clears those visit-only entries. Adjacent app launches yield to the more useful item. The list supports resuming work. An exhaustive audit log remains outside its scope. The storage meter describes File bytes only. It separates current content, earlier versions, Trash and remaining space. Item counts in other apps do not imply a byte total.
+
+### What informed the interactions
+
+The follow-up revisited signed-in Drive advanced search, Activity, Storage and Backups. We compared the [Mobbin search sequence](https://mobbin.com/flows/6344a323-d514-4d7d-a068-820a0b4c5748) and [storage sequence](https://mobbin.com/flows/128adfbe-cf62-4592-910e-a7365c571d55) with the original 35-flow inventory. Restore and shortcut sequences helped check recovery and discoverability. The keyboard behavior and grouping were reviewed alongside Apple’s [search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables). The reference product’s [search](https://support.google.com/drive/answer/2375114?hl=en), [activity and versions](https://support.google.com/drive/answer/2409045?hl=en) and [sharing](https://support.google.com/drive/answer/7166529?hl=en) define separate decisions about discoverability, access and history. Google’s account-dependent controls were recorded only where observed or documented.
+
+### File behavior and boundaries
+
+- Teachers and students can review the destination and inherited permissions of a move before committing. Dragging multiple records and choosing Move with touch or a keyboard reach the same review. Each source receives a separate permission check and command.
+- A named grant can carry a local date and time up to 365 days ahead. The service enforces the deadline. Changing it leaves other grants independent. Deadlines on links stay separate. The share sheet shows which rule applies.
+- A commenter can place feedback on a diagram using arrow keys or on a particular PDF page with a pointer. Feedback carries the revision and normalized coordinates. Following the comment returns to that page and position.
+- The read-only Office viewer extracts text and tables from supported DOCX, XLSX and PPTX in a bounded local worker. Advanced formatting, conversion and editing are outside that viewer. Both roles downloaded the unchanged original. Audio and video previews accept a local UTF-8 WebVTT file up to 512 KB and 2,000 cues. The transcript is seekable and cleared when the preview changes. It is neither uploaded nor shared.
+- Sound, grouping and name suggestions are independent preferences. The browser verified their persistence. Device audibility and the experience with assistive technology still require human checks.
+
+### Evidence and decision
+
+See the [candidate review](../../architecture/reviews/FILE_HOME_2026-12-22.md) for exact revisions, command results, intermediate failures and the remaining acceptance work. The [feature ledger](../../../research/VISIONARY_FILE_DRIVE_WEB.md) retains the original baseline and the latest status separately. The [Student search](../../../artifacts/research/visionary-file/after/student-home-search.png), [mobile activity](../../../artifacts/research/visionary-file/after/student-activity-390.png), [Teacher expiration](../../../artifacts/research/visionary-file/after/teacher-direct-expiry.png) and [PDF feedback](../../../artifacts/research/visionary-file/after/teacher-location-pdf.png) captures are local. No before-and-after claim is made for a screen without a matched pair.
+
+DR-053 remains a priority for testing an upload to a writable shared folder across quota ownership, inspection and mid-transfer revocation. Other open requirements include OCR, ownership transfers, export restrictions, shared-drive administration, protected history and bulk rollback, per-learner copies and native sync. An approved staging workspace needs the File migrations through 102 and private storage and inspection services before the hosted trial. The staging and production gates remain closed.
+
+## Earlier File review · historical evidence
+
+This section records the first File review. Earlier counts, branch references, screenshots, test ports and proposed next steps belong to that snapshot. The current status is above.
 
 | Record | Where to verify |
 | --- | --- |
@@ -75,7 +117,7 @@ I revisited [Drive in the in-app browser](https://drive.google.com/drive/home) a
 | Search by school day | On 8 March and 1 November 2026 New York's 23-hour and 25-hour days initially included the previous evening and dropped the last instant of the selected day. Both now return the intended two rows. India retained the correct result. Both roles checked cancellation, reload, invalid date focus and six presets. | [Original results](../../../artifacts/research/visionary-file/dates/before/journey.json) · [Current results](../../../artifacts/research/visionary-file/dates/after/journey.json) · [Narrow layout](../../../artifacts/research/visionary-file/dates/after/Teacher-320.png) |
 | Share with several learners | Review supports 2–20 named, verified accounts with the same role. A case-duplicate, incomplete or 21st address blocked submission. One unavailable account or an existing editor blocked the entire batch. The service preserved the editor. A lost reply after commit returned the same grant IDs on retry. Two learners exchanged comments and an outsider could not read the name. | [Previous form](../../../artifacts/research/visionary-file/share-people/before/01-pair-320.png) · [Phone review](../../../artifacts/research/visionary-file/share-people/after/02-review-320.png) · [Report](../../../artifacts/research/visionary-file/share-people/after/report.json) |
 
-### Try this build
+### Earlier isolated preview
 
 The [local preview guide](../../../frontend/scripts/FILE_PREVIEW.md) covers a separate Windows preview. In the review checkout use Node 24, the compiled Nest backend, the existing Firebase test tools and PostgreSQL 16. The [student](http://127.0.0.1:4617/login) and [teacher](http://localhost:4618/login) tabs use distinct origins. Open the private sign-in file named in the guide while the runner is active. Do not use a school account or real records. The teacher sample is **My files → Class 9 Mathematics → Linear Equations → Balance both sides.txt**. The student can find the same original in **Shared with me**. These sample accounts demonstrate direct sharing. Separate disposable tests cover enrollment, lesson publication, denial and revocation.
 
@@ -117,7 +159,7 @@ Run commands from `visionary-app`. Browser entry points are `node frontend/scrip
 
 **Other repository checks.** `node --test scripts/tests/*.test.mjs` passed 199 of 203. Three historical delivery checks point at files absent from the starting snapshot, `ArtifactStudio.jsx`, `Profile.jsx` and `mentorStateService.ts`. The browser-storage test also reports the existing Calendar zone settings at lines 77 and 82. The File portion now uses the bounded continuity cache. No unrelated app or historical source assertion was changed to obtain a pass.
 
-## Release decision and next action
+## Original release decision and next action
 
 **Stay on Visionary File.** The lead examined the final renders. The independent reviewer agreed to hold this application pending hosted and remaining current-app checks. The separate development tabs on ports 5197 and 5198 showed the updated File controls and the existing app-work fallback. Both roles returned to unavailable storage after retry. A real development workspace still cannot exercise the complete workflow. Scope reductions have not been approved.
 
