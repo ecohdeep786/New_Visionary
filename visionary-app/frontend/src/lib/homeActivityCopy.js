@@ -18,6 +18,8 @@ const labels = {
   retry: ['Try again', 'फिर कोशिश करें', 'আবার চেষ্টা করুন'],
   start: ['Open an app to see your work here.', 'अपना काम यहाँ देखने के लिए कोई ऐप खोलें।', 'এখানে আপনার কাজ দেখতে কোনো অ্যাপ খুলুন।'],
   none: ['No recent activity in this app.', 'इस ऐप में हाल की कोई गतिविधि नहीं है।', 'এই অ্যাপে সাম্প্রতিক কোনো কার্যকলাপ নেই।'],
+  computer: ['Uploads are saved on this computer.', 'अपलोड इसी कंप्यूटर पर सहेजे जाते हैं।', 'আপলোড এই কম্পিউটারেই সেভ হয়।'],
+  localMissing: ['File activity is unavailable.', 'फ़ाइल की गतिविधि उपलब्ध नहीं है।', 'ফাইলের কার্যকলাপ দেখা যাচ্ছে না।'],
   storage: ['File storage', 'फ़ाइल स्टोरेज', 'ফাইল স্টোরেজ'],
   manage: ['Manage storage', 'स्टोरेज मैनेज करें', 'স্টোরেজ পরিচালনা করুন'],
   available: ['{size} available', '{size} उपलब्ध', '{size} খালি'],

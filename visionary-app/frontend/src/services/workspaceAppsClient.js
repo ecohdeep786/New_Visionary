@@ -47,25 +47,30 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/apps';
   const itemPath = id => root + '/items/' + encodeURIComponent(checkedId(id));
 
+  const activity = async (files, { q, app, limit, after } = {}, signal) => {
+    const accountId = getAccountId();
+    const beforeSend = () => {
+      guard();
+      if (getAccountId() !== accountId) throw Object.assign(new Error('The workspace changed.'), { status: 409 });
+      signal?.throwIfAborted();
+    };
+    beforeSend();
+    const query = new URLSearchParams();
+    if (q) query.set('q', q);
+    if (app) query.set('app', app);
+    if (limit != null) query.set('limit', String(limit));
+    if (after) query.set('after', after);
+    const endpoint = files ? '/workspaces/' + encodeURIComponent(workspaceId) + '/files/activity' : root + '/activity';
+    const path = endpoint + (query.size ? '?' + query : '');
+    const result = await request(path, { accountId, beforeSend, signal });
+    beforeSend();
+    const page = readActivity(result);
+    if (files && (result.storageLocation !== 'computer' || page.items.some(row => row.app !== 'files'))) throw Error('Invalid computer activity.');
+    return page;
+  };
   const client = {
-    async activity({ q, app, limit, after } = {}, signal) {
-      const accountId = getAccountId();
-      const beforeSend = () => {
-        guard();
-        if (getAccountId() !== accountId) throw Object.assign(new Error('The workspace changed.'), { status: 409 });
-        signal?.throwIfAborted();
-      };
-      beforeSend();
-      const query = new URLSearchParams();
-      if (q) query.set('q', q);
-      if (app) query.set('app', app);
-      if (limit != null) query.set('limit', String(limit));
-      if (after) query.set('after', after);
-      const path = root + '/activity' + (query.size ? '?' + query : '');
-      const result = await request(path, { accountId, beforeSend, signal });
-      beforeSend();
-      return readActivity(result);
-    },
+    activity: (params, signal) => activity(false, params, signal),
+    computerActivity: (params, signal) => activity(true, params, signal),
     appList(app, params = {}, signal) {
       const query = new URLSearchParams();
       if (params.q) query.set('q', params.q);

@@ -1489,7 +1489,7 @@ export default function WorkspaceFiles() {
     setCreating(true);
     try {
       const name = `${t('Untitled')} ${t(nativeSingular[app] || nativeLabels[app])}`;
-      const created = await appsClient.appCreate(app, name, null, undefined, addParentId);
+      const created = await appsClient.appCreate(app, name, null, undefined, onComputer ? null : addParentId);
       // The create endpoint returns a full item, including its singular kind.
       // The application key ('documents') differs from the item kind ('document').
       queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
@@ -2552,6 +2552,7 @@ export default function WorkspaceFiles() {
             <DropdownMenuItem disabled={batchActive} onSelect={chooseFiles}><UploadCloud size={16} aria-hidden="true" />{t('Upload file')}</DropdownMenuItem>
             <DropdownMenuItem disabled={batchActive} onSelect={() => folderInput.current?.click()}><FolderInput size={16} aria-hidden="true" />{t('Upload folder')}</DropdownMenuItem>
             <DropdownMenuSeparator />
+            {onComputer && <DropdownMenuLabel>{t('Create in the original app')}</DropdownMenuLabel>}
             <DropdownMenuItem onSelect={() => void createNativeResource('documents')}><WorkspaceAppLogo app="documents" className="files-new-app-logo" />{t('New document')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void createNativeResource('notes')}><WorkspaceAppLogo app="notes" className="files-new-app-logo" />{t('New note')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void createNativeResource('sheets')}><WorkspaceAppLogo app="sheets" className="files-new-app-logo" />{t('New spreadsheet')}</DropdownMenuItem>

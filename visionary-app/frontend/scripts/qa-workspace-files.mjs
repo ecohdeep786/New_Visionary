@@ -66,14 +66,14 @@ try {
   await popup.getByRole('menuitem', { name: 'File', exact: true }).click();
   await page.waitForURL(/\/dashboard\/files/);
   await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
-  await page.getByText('No files yet', { exact: true }).waitFor();
-  assert.equal(await page.locator('.files-canvas .workspace-message button').count(), 0, 'The empty state does not repeat the creation menu.');
+  const entry = page.locator('.file-home-start');
+  await entry.getByRole('button', { name: 'Choose a file', exact: true }).waitFor();
+  assert.equal(await entry.getByRole('button').count(), 2, 'Offer upload and a first folder on a new personal workspace.');
   assert.equal(await page.locator('.files-new-button').count(), 1);
   await capture(page, '02-files-home-empty.png');
   note('The app-bar launcher lists only working in-product apps, and Files opens in the product shell.');
 
-  await page.locator('.files-header').getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'New folder', exact: true }).click();
+  await entry.getByRole('button', { name: 'New folder', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Folder name').fill('Physics Notes');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();

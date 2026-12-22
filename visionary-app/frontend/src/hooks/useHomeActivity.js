@@ -4,7 +4,7 @@ import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
-import { checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
@@ -29,16 +29,29 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
       const result = await clients.files.list({ view: 'storage', type: 'file', sort: 'size' }, signal);
       const usage = checkedUsage(result.usage);
       if (!usage) throw Error('Storage usage unavailable');
-      return usage;
+      return result.storageLocation === 'computer' ? { ...usage, computer: true } : usage;
+    },
+  });
+  // A machine-local File instance has a separate history. Keep hosted editor
+  // activity visible without sending local titles or queries to that service.
+  const computer = Boolean(enabled && storage.isSuccess && !storage.isPaused && storage.data?.computer);
+  const localHistory = useInfiniteQuery({
+    ...shared, enabled: computer, queryKey: [...queryKey, 'computer'], initialPageParam: undefined,
+    getNextPageParam: nextActivityPage, select: collectActivityPages, refetchInterval: 15000,
+    queryFn: async ({ signal, pageParam }) => {
+      const page = await clients.apps.computerActivity({ limit: 50, after: pageParam }, signal);
+      return { items: checkedWork(page.items), hasMore: page.hasMore };
     },
   });
   const visits = useQuery({ queryKey: visitsKey(scope), queryFn: skipToken, enabled: false, gcTime: Infinity });
-  const blocked = [history, storage].some(query => [401, 403, 409].includes(query.error?.status) ||
+  const blocked = [history, storage, ...(computer ? [localHistory] : [])].some(query => [401, 403, 409].includes(query.error?.status) ||
     ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
     scope, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
-    history, storage, visits: blocked ? [] : visits.data || [],
-    rows: history.isError || history.isPaused || blocked ? [] : history.data?.items || [],
+    history, storage, localHistory: computer && !blocked ? localHistory : null, visits: blocked ? [] : visits.data || [],
+    rows: history.isError || history.isPaused || blocked ? [] : !computer ? history.data?.items || []
+      : [...(history.data?.items || []).filter(row => row.app !== 'files'),
+        ...(localHistory.isError || localHistory.isPaused ? [] : localHistory.data?.items || [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
     usage: storage.isError || storage.isPaused || blocked ? null : storage.data,
     state: { connect: { scope, pathname: '/dashboard/home', search: '' } },
   };

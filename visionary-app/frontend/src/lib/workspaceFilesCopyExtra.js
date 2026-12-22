@@ -1,4 +1,5 @@
 const rows = [
+  ['Create in the original app', 'मूल ऐप में बनाएँ', 'মূল অ্যাপে তৈরি করুন'],
   ['Uploads and folders stay on this computer. App documents stay in their original apps.', 'अपलोड और फ़ोल्डर इसी कंप्यूटर पर रहते हैं। दस्तावेज़ अपने मूल ऐप में रहते हैं।', 'আপলোড এবং ফোল্ডার এই কম্পিউটারেই থাকে। নথিগুলো তাদের নিজস্ব অ্যাপে থাকে।'],
   ['Suggested move', 'फ़ाइल ले जाने का सुझाव', 'ফাইল সরানোর পরামর্শ'],
   ['Move “{name}” to “{folder}”?', '“{name}” को “{folder}” में ले जाएँ?', '“{name}” কি “{folder}” ফোল্ডারে সরাবেন?'],

@@ -172,7 +172,17 @@ try {
     await learner.locator('.files-recent-group').getByRole('heading', { name: 'Today', exact: true }).waitFor();
     await personalRow.waitFor();
     await capture(learner, 'student-recent.png');
-    await clickItem(learner, name);
+    await studentView('Home');
+    const resume = learner.locator('.file-home-continue');
+    await resume.getByText(name, { exact: true }).waitFor();
+    await capture(learner, 'student-continue.png');
+    await resume.getByRole('button', { name: /^Preview/ }).press('Enter');
+    await learner.locator('.files-viewer-text').waitFor();
+    assert.equal(await learner.locator('.files-viewer-text').textContent(), bytes.toString());
+    await button(learner.locator('.files-viewer'), 'Close preview').click();
+    await learner.locator('.files-viewer').waitFor({ state: 'hidden' });
+    note('Student resumed the exact worksheet from the personal continuation with Enter and read the original text.');
+    if (!await learner.locator('.files-inspector .files-preview-text').isVisible()) await clickItem(learner, name);
     await received.locator('.files-preview-text').waitFor();
     note('Student opened a shared file and found it under Today in Recent.');
   }
