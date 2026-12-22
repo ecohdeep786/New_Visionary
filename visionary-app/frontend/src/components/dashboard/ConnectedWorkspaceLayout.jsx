@@ -6,7 +6,10 @@ import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "reac
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
+import { isHomePath } from '@/lib/homeActivity';
+import HomeStorageLink from "./HomeStorageLink";
 import DashboardTopbar from "./DashboardTopbar";
+import { HomeSearchHost } from "./homeSearchHost";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
 import { studyDestination } from '@/lib/curriculumLinks';
 import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
@@ -61,6 +64,8 @@ const MobileNavigationSidebar = memo(DashboardSidebar);
 
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
+  const { ctx } = useConnectedWorkspace();
+  const showStorage = Boolean(ctx && isHomePath(location.pathname));
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -153,22 +158,25 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
       </button>
       <h2 id="mobile-workspace-navigation-title" className="sr-only">{t("workspaceNavigation")}</h2>
       <p id="mobile-workspace-navigation-description" className="sr-only">{t("navigationDescription")}</p>
-      <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
-      <div className="workspace-mobile-account" lang={locale}>
-        <div className="workspace-mobile-identity">
-          <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
-          <div className="workspace-mobile-identity-copy">
-            <strong>{userName}</strong>
-            {contact && <span>{contact}</span>}
+      <div className="workspace-mobile-scroll">
+        <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded showStorage={false} onNavigate={selectDestination} />
+        <div className="workspace-mobile-account" lang={locale}>
+          <div className="workspace-mobile-identity">
+            <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
+            <div className="workspace-mobile-identity-copy">
+              <strong>{userName}</strong>
+              {contact && <span>{contact}</span>}
+            </div>
+          </div>
+          {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
+          <div className="workspace-mobile-account-actions">
+            <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
+            <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
+            <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
           </div>
         </div>
-        {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
-        <div className="workspace-mobile-account-actions">
-          <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
-          <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
-          <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
-        </div>
       </div>
+      {showStorage && <HomeStorageLink context={ctx} expanded onNavigate={selectDestination} />}
     </dialog>
     <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
       className="workspace-bottom-nav z-30 flex shrink-0 items-stretch border-t md:hidden">
@@ -211,6 +219,7 @@ function ConnectedWorkspaceShell() {
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [searchHost, setSearchHost] = useState(null);
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
@@ -294,7 +303,8 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
+        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? setSearchHost : undefined}
+          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
           <span role="status">{shell.stale} {connected.failure?.status === 429 && shell.limited}</span>
@@ -339,9 +349,11 @@ function ConnectedWorkspaceShell() {
     <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
   </div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
-      <Outlet key={roomKey} />
-    </Suspense> : <RoleAreaUnavailable />}
+    <HomeSearchHost.Provider value={searchHost}>
+      {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
+        <Outlet key={roomKey} />
+      </Suspense> : <RoleAreaUnavailable />}
+    </HomeSearchHost.Provider>
     {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
 }

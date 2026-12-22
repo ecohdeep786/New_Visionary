@@ -40,16 +40,29 @@ export async function publishedReadingTitles(tx: Prisma.TransactionClient, relea
   const book = { isActive: true, subject: { isActive: true, curriculumReleaseId: releaseId } };
   const chapter = { isActive: true, book };
   const topic = { status: 'active', chapter };
+  // Resolve each reading's subject from this published release. Keep the
+  // account record reference-only and fetch no siblings or unrelated sources.
+  const named = { id: true, name: true } as const;
+  const bookPath = { ...named, subject: { select: named } };
+  const chapterPath = { ...named, book: { select: bookPath } };
+  const topicPath = { id: true, title: true, chapter: { select: chapterPath } } as const;
   const [chapters, topics, concepts] = await Promise.all([
-    tx.chapterMaster.findMany({ where: { id, ...chapter }, select: { id: true, name: true } }),
-    tx.topicMaster.findMany({ where: { id, ...topic }, select: { id: true, title: true } }),
-    tx.subtopicMaster.findMany({ where: { id, status: 'active', topic }, select: { id: true, title: true } }),
+    tx.chapterMaster.findMany({ where: { id, ...chapter }, select: chapterPath }),
+    tx.topicMaster.findMany({ where: { id, ...topic }, select: topicPath }),
+    tx.subtopicMaster.findMany({ where: { id, status: 'active', topic }, select: { id: true, title: true, topic: { select: topicPath } } }),
   ]);
-  const titles = new Map([...chapters.map(item => [item.id, item.name] as const),
-    ...topics.map(item => [item.id, item.title] as const), ...concepts.map(item => [item.id, item.title] as const)]);
+  const trailToChapter = (row: typeof chapters[number]) =>
+    [row.book.subject, row.book, row].map(({ id, name }) => ({ id, title: name }));
+  const trailToTopic = (row: typeof topics[number]) =>
+    [...trailToChapter(row.chapter), { id: row.id, title: row.title }];
+  const readings = new Map<string, { kind: string; title: string; trail: { id: string; title: string }[] }>();
+  for (const row of chapters) readings.set(row.id, { kind: 'chapter', title: row.name, trail: trailToChapter(row) });
+  for (const row of topics) readings.set(row.id, { kind: 'topic', title: row.title, trail: trailToTopic(row) });
+  for (const row of concepts) readings.set(row.id, { kind: 'concept', title: row.title,
+    trail: [...trailToTopic(row.topic), { id: row.id, title: row.title }] });
   return candidates.flatMap(item => {
-    const title = titles.get(item.nodeId);
-    return title ? [{ nodeId: item.nodeId, updatedAt: item.updatedAt, title }] : [];
+    const reading = readings.get(item.nodeId);
+    return reading ? [{ nodeId: item.nodeId, updatedAt: item.updatedAt, ...reading }] : [];
   });
 }
 

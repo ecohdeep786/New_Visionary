@@ -1,22 +1,24 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Copy, FileText, LockKeyhole } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, FileText, LockKeyhole, Upload } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import ProductAction from '@/components/ui/ProductAction';
 import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { dateLocale } from '@/lib/datetime';
+import { assignmentSources } from '@/lib/filePickerSources';
 import { assignmentFileAllowed, assignmentOriginalAllowed, confirmAssignmentFile, readAssignmentFile, validNote } from '@/services/assignmentMaterials';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import AssignmentFileAccess from './AssignmentFileAccess';
 
-export default function AssignmentFilePicker({ scope, items, heading, disabled, onAttach, onCancel, t, audience }) {
+export default function AssignmentFilePicker({ scope, items, heading, disabled, onAttach, onImport, onCancel, t, audience }) {
   const { personId, workspaceId, locale } = scope;
   const client = useMemo(() => createWorkspaceFilesClient({
     workspaceId, getAccountId: () => firebaseAuth.currentProfile()?.id === personId ? personId : null,
   }), [personId, workspaceId]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const selected = selection?.file;
   const [label, setLabel] = useState('');
   const [copy, setCopy] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -49,12 +51,15 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
     getNextPageParam: page => page.nextCursor || undefined,
   });
   const loading = list.isPending || search !== query.trim();
-  const files = list.data?.pages.flatMap(page => page.items.filter(file => assignmentOriginalAllowed(file, scope))) ?? [];
+  const { mode: source, files } = assignmentSources(list.isSuccess ? list.data.pages : null, scope);
+  const deviceOnly = source === 'device';
+  const copyOnly = source === 'copy';
   const updated = useMemo(() => new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }), [locale]);
   const bytes = useMemo(() => new Intl.NumberFormat(dateLocale(locale), { style: 'unit', unit: 'byte', unitDisplay: 'long' }), [locale]);
   const unavailable = t('This file changed or is unavailable. Choose another file or try again.');
-  async function choose(mode) {
-    if (disabled || (mode !== 'review' && duplicate) || !selected || request.current) return;
+  async function choose(mode, file = selected) {
+    if (disabled || (mode !== 'review' && duplicate) || !file || request.current) return;
+    if (mode === 'original' && (selection?.source !== 'original' || source !== 'original')) return;
     const controller = new AbortController();
     const { signal } = controller;
     request.current = controller;
@@ -69,10 +74,12 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
         if (!signal.aborted) setError(confirmed
           ? onAttach({ kind: 'note', title: copy.title.trim(), content: copy.content }) : unavailable);
       } else {
-        const value = await readAssignmentFile(client, selected, scope, signal);
+        const value = await readAssignmentFile(client, file, scope, signal);
         if (signal.aborted) return;
-        if (value) setCopy(value);
-        else setError(t('The file changed or could not be read. Choose a UTF-8 text file up to 12 KB.'));
+        if (value) {
+          setSelection({ file, source });
+          setCopy(value);
+        } else setError(t('The file changed or could not be read. Choose a UTF-8 text file up to 12 KB.'));
       }
     } catch {
       if (!signal.aborted) setError(unavailable);
@@ -87,8 +94,8 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
   return <div className="v-materials v-assignment-files">
     <div className="v-assignment-file-heading">
       {reviewing && <ProductAction variant="quiet" aria-label={t('Back')} title={t('Back')} disabled={busy} onClick={() => {
-        if (copy) setCopy(null);
-        else { setSelected(null); setLabel(''); }
+        if (!copy || selection.source === 'copy') { setSelection(null); setLabel(''); }
+        setCopy(null);
         setError('');
       }}><ChevronLeft size={20} aria-hidden="true" /></ProductAction>}
       <h2 id={heading} ref={title} tabIndex={-1}>{copy ? t('Review copy') : selected ? t('Attach a file') : t('Choose from Visionary File')}</h2>
@@ -123,20 +130,31 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
         <span className="v-muted">{t('Make a separate text copy for everyone assigned.')}</span>
       </div>}
     </> : <>
-      <p className="v-muted">{t('Choose an original you uploaded to this workspace.')}</p>
-      <SearchField label={t('Search uploads')} clearLabel={t('Clear search')} value={query}
-        onValueChange={value => { setError(''); setQuery(value); }} inputProps={{ maxLength: 100, disabled: busy || disabled }} />
-      {!disabled && (loading ? <p role="status" className="v-muted">{t('Loading files…')}</p> :
+      {!disabled && source !== 'pending' && <p className="v-muted" role="status">{deviceOnly
+        ? t('Files saved on this computer cannot be linked to an assignment. Import a text file from your device to attach a copy.')
+        : copyOnly ? t('Originals stay on this computer. Choose a text file to review a copy for your students.')
+          : t('Choose an original you uploaded to this workspace.')}</p>}
+      {!disabled && (deviceOnly || copyOnly) && <div className="v-classroom-actions v-material-device">
+        <ProductAction disabled={busy} onClick={onImport}><Upload size={17} aria-hidden="true" />{t('Import text file')}</ProductAction>
+        <span className="v-muted">TXT, MD, CSV · 12 KB</span>
+      </div>}
+      {!deviceOnly && <SearchField label={t('Search uploads')} clearLabel={t('Clear search')} value={query}
+        onValueChange={value => { setError(''); setQuery(value); }} inputProps={{ maxLength: 100, disabled: busy || disabled }} />}
+      {!disabled && !deviceOnly && (loading ? <p role="status" className="v-muted">{t('Loading files…')}</p> :
         list.isError ? <div className="v-classroom-actions">
           <p role="alert">{t('Files could not be loaded. You can also import a text file from your device.')}</p>
           <ProductAction busy={list.isFetching} onClick={() => list.refetch()}>{t('Try again')}</ProductAction>
         </div> : <>
           {files.length > 0 ? <ul className="v-assignment-file-list">
             {files.map(file => <li key={file.id}>
-              <button type="button" className="v-material-row" disabled={busy} onClick={() => { setError(''); setSelected(file); }}>
+              <button type="button" className="v-material-row" disabled={busy} onClick={() => {
+                setError('');
+                if (copyOnly) void choose('review', file);
+                else setSelection({ file, source });
+              }}>
                 <span className="v-material-icon"><FileText size={19} aria-hidden="true" /></span>
                 <span className="v-material-detail"><strong dir="auto">{file.name}</strong>
-                  <span>{Number.isFinite(Date.parse(file.updatedAt)) && updated.format(new Date(file.updatedAt)) + ' · '}{bytes.format(file.sizeBytes)}</span>
+                  <span>{copyOnly && t('Review copy') + ' · '}{Number.isFinite(Date.parse(file.updatedAt)) && updated.format(new Date(file.updatedAt)) + ' · '}{bytes.format(file.sizeBytes)}</span>
                 </span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>

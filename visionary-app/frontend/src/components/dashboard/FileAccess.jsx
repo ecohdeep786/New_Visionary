@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Check, ChevronRight, Folder, Link2, LockKeyhole, Pencil, UserRound } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
+import { grantTimeLabel } from '@/lib/fileGrantExpiry';
+import { FileGrantEditor } from './FileGrantExpiry';
 
 export const roleName = role => ({
   viewer: 'Can view', commenter: 'Can comment', editor: 'Can edit', owner: 'Owner',
@@ -23,7 +25,7 @@ export function FileRequests({ t, requests, busy, onResolve }) {
   </section>;
 }
 
-export function FilePeople({ t, shares, requests, busy, onRole, onRemove, onResolve, onSource }) {
+export function FilePeople({ t, locale, shares, requests, busy, onRole, onExpiry, onRemove, onResolve, onSource }) {
   return <>
     {requests.length > 0 && <FileRequests t={t} requests={requests} busy={busy} onResolve={onResolve} />}
     <h3>{t('People with access')}</h3>
@@ -34,14 +36,20 @@ export function FilePeople({ t, shares, requests, busy, onRole, onRemove, onReso
         return <li key={share.id}>
           <Source size={17} aria-hidden="true" />
           <div><strong dir="auto">{share.recipientEmail}</strong>
-            <span>{share.active === false ? t('Access suspended') : share.viaLink ? t('Via link') : share.inherited ? t('Inherited access') : t('Direct access')}
+            <span>{share.expired ? t('Expired') : share.active === false ? t('Access suspended') : share.viaLink ? t('Via link') : share.inherited ? t('Inherited access') : t('Direct access')}
               {share.active !== false && (!editable || share.effectiveCapability !== share.capability) &&
                 ' · ' + t(roleName(share.effectiveCapability || share.capability))}</span>
+            {share.expiresAt && <span><time dateTime={share.expiresAt}>{share.expired
+              ? grantTimeLabel(share.expiresAt, locale) : t('Expires {date}', { date: grantTimeLabel(share.expiresAt, locale) })}</time></span>}
+            {share.expired && share.effectiveCapability && <span>{t('Other access · {role}', {
+              role: t(roleName(share.effectiveCapability)),
+            })}</span>}
           </div>
           {editable && <>
             <FileRole t={t} aria-label={t('Access for {email}', { email: share.recipientEmail })}
               value={share.capability} disabled={busy || share.active === false} onChange={event => onRole(share, event.target.value)} />
             <ProductAction variant="quiet" disabled={busy} onClick={() => onRemove(share)}>{t('Remove access')}</ProductAction>
+            {onExpiry && <FileGrantEditor t={t} locale={locale} share={share} busy={busy} onSave={onExpiry} />}
           </>}
           {share.inherited && <ProductAction variant="quiet" disabled={busy} onClick={() => onSource(share)}>
             {share.sourceName || t('Open folder')}<ChevronRight size={16} aria-hidden="true" />
@@ -71,7 +79,7 @@ export function FileAccessRequest({ id, client, t, online, role = 'viewer' }) {
   </div>;
 }
 
-export function FileInformation({ client, drafts, detail, onSaved, onLocation, t, online }) {
+export function FileInformation({ client, drafts, detail, onSaved, onLocation, t, locale, online }) {
   const { item, capabilities, accessSource, breadcrumbs = [] } = detail;
   const [editing, setEditing] = useState(() => capabilities.edit ? drafts.get(item.id) ?? null : null);
   const draft = capabilities.edit ? editing?.text ?? null : null;
@@ -104,7 +112,8 @@ export function FileInformation({ client, drafts, detail, onSaved, onLocation, t
   return <section className="file-information">
     <div className="file-role"><Source size={17} aria-hidden="true" />
       <span>{t(roleName(item.capability))}{accessSource?.kind === 'folder' ? ' · ' + t('Via {folder}', { folder: accessSource.name })
-        : accessSource?.viaLink ? ' · ' + t('Via link') : ''}</span>
+        : accessSource?.viaLink ? ' · ' + t('Via link') : ''}
+        {accessSource?.expiresAt && ' · ' + t('Expires {date}', { date: grantTimeLabel(accessSource.expiresAt, locale) })}</span>
     </div>
     {!item.trashedAt && <button className="file-location" type="button" onClick={() => onLocation(item, parent?.id)}>
       <Folder size={17} aria-hidden="true" /><span dir="auto">{parent?.name || t(item.shared ? 'Shared with me' : 'My files')}</span>

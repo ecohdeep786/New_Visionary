@@ -1,3 +1,7 @@
+import { HomeUpdates, HomeSearch } from './HomeWorkspace';
+import { homeActivityCopy } from '@/lib/homeActivityCopy';
+import { useHomeActivity } from '@/hooks/useHomeActivity';
+import { useClassroomHome } from '@/hooks/useClassroomHome';
 import StudyArt from '@/components/ui/StudyArt';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
@@ -62,7 +66,7 @@ function TeacherTools({ locale, preparationLinked }) {
     ...preparationLinked ? [] : [{ path: 'prepare', label: t('Lesson drafts') }],
     { path: 'library', label: t('Teaching library') },
     { path: 'insights', label: primaryWorkspaceCopy(locale)('Teaching insights') },
-    { path: 'ask', label: t('Ask Guide') },
+    { path: 'ask', label: homeActivityCopy(locale)('askVisionary') },
     { path: 'growth', label: t('Teaching goals') },
   ];
   return <nav className="v-teaching-tools" aria-labelledby="teacher-tools-title">
@@ -88,12 +92,19 @@ function RoleOverview({ role, locale }) {
   </details>;
 }
 
+function TeacherSearch({ work, scope }) {
+  const home = useClassroomHome(scope);
+  return <HomeSearch work={work} classrooms={home.classes.isSuccess && !home.paused
+    ? home.rows.filter(row => ![400, 401, 403, 404, 409, 410].includes(row.error?.status)) : []} />;
+}
+
 export default function AccountRoleHome() {
   const { account } = useAuth();
   const { ctx, active, presentation } = useWorkspace();
   const { role, locale } = ctx;
   const copy = homeCopy(locale);
   const [params] = useSearchParams();
+  const work = useHomeActivity(ctx);
   const recommendation = useContinuityNext(account.id, active.id, role);
   if (role !== 'organization' && ['journey','topic','session'].some(key => params.has(key))) {
     return <Navigate replace to={'/dashboard/ask?' + params.toString()} />;
@@ -107,11 +118,12 @@ export default function AccountRoleHome() {
   const personalStudent = role === 'student' && active.isPersonal && active.role === 'OWNER';
   const setupContext = personalStudent ? learningSetupContextParts(onboardingLearningContext(account)) : [];
   if (role === 'student') {
-    return <StudentHome account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
+    return <StudentHome key={work.scope} work={work} account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
   }
   return <div className={'v-page v-home stage-' + presentation.tier} lang={locale}>
     <header className="v-home-header">
       <h1 className="v-title">{workspaceText(locale, 'home')}</h1>
+      {role === 'teacher' ? <TeacherSearch key={work.scope} work={work} scope={ctx} /> : <HomeSearch key={work.scope} work={work} />}
       <div className="v-home-header-tools">
         <GettingStarted />
       </div>
@@ -119,9 +131,10 @@ export default function AccountRoleHome() {
     {memberCohortsEnabled(account, active) && <ProductAction to={memberCohortLink()}>
       {cohortCopy(locale)('Open your cohorts')}
     </ProductAction>}
-    {role === 'teacher' ? <ConnectedTeacherHome scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
+    {role === 'teacher' ? <ConnectedTeacherHome work={work} scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
       <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />
     </div>}
+    {role !== 'teacher' && <HomeUpdates key={work.scope} work={work} />}
     {role === 'professional' && <div className="v-home-secondary-context">
       <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
       <RoleOverview role={role} locale={locale} />

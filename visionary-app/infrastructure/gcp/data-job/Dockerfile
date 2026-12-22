@@ -103,6 +103,7 @@ COPY backend/upstream/backend/prisma/migrations/20261221000098_meeting_flows/ ./
 COPY backend/upstream/backend/prisma/migrations/20261222000099_workspace_file_access/ ./prisma/migrations/20261222000099_workspace_file_access/
 COPY backend/upstream/backend/prisma/migrations/20261222000100_workspace_file_cleanup/ ./prisma/migrations/20261222000100_workspace_file_cleanup/
 COPY backend/upstream/backend/prisma/migrations/20261222000101_workspace_file_visibility/ ./prisma/migrations/20261222000101_workspace_file_visibility/
+COPY backend/upstream/backend/prisma/migrations/20261222000102_workspace_file_share_expiry/ ./prisma/migrations/20261222000102_workspace_file_share_expiry/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -215,6 +216,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261221000098_meet
 COPY --from=build --chown=node:node /build/prisma/migrations/20261222000099_workspace_file_access/ ./prisma/migrations/20261222000099_workspace_file_access/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261222000100_workspace_file_cleanup/ ./prisma/migrations/20261222000100_workspace_file_cleanup/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261222000101_workspace_file_visibility/ ./prisma/migrations/20261222000101_workspace_file_visibility/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261222000102_workspace_file_share_expiry/ ./prisma/migrations/20261222000102_workspace_file_share_expiry/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

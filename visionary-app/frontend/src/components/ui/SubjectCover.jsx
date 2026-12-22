@@ -16,6 +16,14 @@ export function coverFor(label) {
   return { mathematics: 'mathematics', 'social-science': 'social', science: 'chemistry' }[art] || 'book';
 }
 
+export function ClassQuill() {
+  return <>
+    <circle cx="62" cy="46" r="26" fill="#ffc78e" />
+    <path d="M23 98Q27 43 92 21Q84 47 73 58L56 63L68 65Q52 81 23 98" fill="#fffbeb" />
+    <path d="M21 104Q42 71 73 42" fill="none" stroke="#a63043" strokeWidth="2" />
+  </>;
+}
+
 function Jacket({ subject }) {
   switch (subject) {
     case 'physics':
@@ -50,9 +58,7 @@ function Jacket({ subject }) {
     case 'reading':
       return <>
         <path d="M0 0H100V60L0 96Z" fill="#ed7967" />
-        <circle cx="62" cy="46" r="26" fill="#ffc78e" />
-        <path d="M23 98Q27 43 92 21Q84 47 73 58L56 63L68 65Q52 81 23 98" fill="#fffbeb" />
-        <path d="M21 104Q42 71 73 42" fill="none" stroke="#a63043" strokeWidth="2" />
+        <ClassQuill />
       </>;
     case 'chemistry':
       return <>

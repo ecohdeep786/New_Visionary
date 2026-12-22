@@ -125,8 +125,19 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
     </div>}
     <dialog ref={modal} className="v-card v-classroom-dialog v-material-sheet" aria-labelledby={heading}
       onClose={() => { ++task.current; setKind('link'); setContent(''); setError(''); setTitle(''); }}>
-      {kind === 'files' ? <AssignmentFilePicker scope={scope} items={items} disabled={blocked || full} t={t} audience={audience}
-        heading={heading} onAttach={attach} onCancel={() => modal.current.close()} /> :
+      <input type="file" hidden accept=".txt,.md,.csv" ref={fileInput} onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file || blocked || full || !modal.current?.open) return;
+        if (kind === 'files') {
+          setKind('note');
+          requestAnimationFrame(() => modal.current?.querySelector('input:not([type="file"])')?.focus());
+        }
+        void importText(file);
+      }} />
+      {kind === 'files' ? <AssignmentFilePicker key={JSON.stringify([scope.personId, scope.workspaceId, scope.role])}
+        scope={scope} items={items} disabled={blocked || full} t={t} audience={audience}
+        heading={heading} onAttach={attach} onImport={() => fileInput.current?.click()} onCancel={() => modal.current.close()} /> :
       <form onSubmit={add} className="v-materials">
         <h2 id={heading}>{kind === 'link' ? t('Add link') : t('New document')}</h2>
         {kind === 'link' && <label>{t('Web address')}
@@ -138,9 +149,6 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
           <input className="v-field" maxLength={100} required={kind === 'note'} value={title} readOnly={reading}
             onChange={event => { setTitle(event.target.value); setError(''); }} />
         </label>
-        <input type="file" hidden accept=".txt,.md,.csv" ref={fileInput} onChange={event => {
-          void importText(event.target.files?.[0]); event.target.value = '';
-        }} />
         {kind === 'note' ? <>
           <label>{t('Document text')}
             <textarea className="v-field" rows={6} maxLength={12000} required value={content} readOnly={reading}

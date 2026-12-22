@@ -745,6 +745,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       : state === 'reconnecting' ? 'Checking your saved position…'
         : 'You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
 
+    {!doubtOpen && published && <progress className="lesson-position" aria-label={t('Lesson view')}
+      aria-valuetext={stepLabel} value={stepNumber} max={views.length} />}
     {!doubtOpen && <div className="v-study-steps" role="group" aria-label={t('Lesson view')}>
       {views.map((item, index) => <ProductAction key={item.id} variant="quiet"
         aria-pressed={item.id === view.id} aria-controls="lesson-view"

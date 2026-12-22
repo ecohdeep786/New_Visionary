@@ -2,19 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { FilePointLayer } from './FileCommentPoints';
 
 // Render authorized bytes only. Never give uploaded documents a browsing context,
 // run their actions or load a third-party worker with access to schoolwork.
 GlobalWorkerOptions.workerSrc = workerUrl;
 const pixels = 8 * 1024 * 1024;
 
-export default function FilePdf({ file, name, t, zoom = 1, compact = false }) {
+export default function FilePdf({ file, name, t, zoom = 1, compact = false, review }) {
   const canvas = useRef(null);
   const [pdf, setPdf] = useState(null);
-  const [page, setPage] = useState(1);
+  const [localPage, setLocalPage] = useState(1);
+  const page = review?.page ?? localPage;
+  const setPage = review?.setPage || setLocalPage;
   const [result, setResult] = useState(null);
   const [failed, setFailed] = useState(false);
   const loading = result?.page !== page;
+  const { setPageCount, setReady } = review || {};
+  useEffect(() => { setPageCount?.(pdf?.numPages ?? 0); }, [pdf, setPageCount]);
+  useEffect(() => { setReady?.(loading || failed ? null : page); }, [failed, loading, page, setReady]);
 
   useEffect(() => {
     let active = true, reader;
@@ -54,7 +60,7 @@ export default function FilePdf({ file, name, t, zoom = 1, compact = false }) {
       const content = await sheet.getTextContent().catch(() => null);
       if (active) {
         setResult({ page, text: content?.items.map(item => item.str || '').join(' ') });
-        surface.parentElement?.scrollTo(0, 0);
+        surface.closest('.file-pdf-page')?.scrollTo(0, 0);
         sheet.cleanup();
       }
     }
@@ -67,7 +73,10 @@ export default function FilePdf({ file, name, t, zoom = 1, compact = false }) {
     {failed ? <p role="alert">{t('Preview unavailable')} {t('Download to view this file.')}</p> : <>
       {loading && <p role="status">{t('Loading files…')}</p>}
       <div className="file-pdf-page" tabIndex={0} aria-label={label} role="region" aria-busy={loading}>
-        <canvas ref={canvas} key={page} aria-hidden="true" style={{ width: (zoom * 100) + '%', visibility: loading ? 'hidden' : 'visible' }} />
+        <div className="file-point-paper" style={{ width: (zoom * 100) + '%', visibility: loading ? 'hidden' : 'visible' }}>
+          <canvas ref={canvas} key={page} aria-hidden="true" style={{ width: '100%' }} />
+          {!loading && review && <FilePointLayer review={review} />}
+        </div>
         {!loading && result.text && <span className="sr-only" dir="auto">{result.text}</span>}
       </div>
       {pdf?.numPages > 1 && <div className="file-pdf-actions">

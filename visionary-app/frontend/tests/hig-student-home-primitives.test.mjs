@@ -104,7 +104,7 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   // From-scratch Student Home: AccountRoleHome hands the student surface to
   // StudentHome; header date is local to the locale and rendered as a machine date.
   const studentHome = read('components/student/StudentHome.jsx');
-  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
+  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome key=\{work\.scope\} work=\{work\} account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
   assert.match(studentHome, /className="sp-home-title">\{workspaceText\(locale, 'home'\)\}/);
   assert.match(studentHome, /<time className="sp-date" dateTime=\{todayValue\} suppressHydrationWarning>\{todayLabel\}<\/time>/);
   assert.match(studentHome, /weekday: 'long', day: 'numeric', month: 'long'/);
@@ -114,8 +114,8 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   assert.match(studentHome, /className="sp-start"/);
   assert.match(studentHome, /planReminders/);
   assert.match(studentHome, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
-  assert.match(studentHome, /<SubjectCover subject=\{activityClass\?\.subject\}/);
-  assert.match(studentHome, /<SubjectCover subject=\{item\.id\}/);
+  assert.match(studentHome, /<HomeClassArtwork room=\{activityClass\}/);
+  assert.match(studentHome, /<HomeSubjectArtwork subject=\{item\}/);
   const styling = read('styles/student-experience.css');
   assert.match(styling, /\.sp-continue \{[\s\S]*?grid-template-columns: auto minmax\(0, 1fr\) fit-content\(35%\);/);
   assert.match(styling, /@container student-home \(max-width: 44rem\)[\s\S]*?\.sp-continue-actions \{ grid-column: 1 \/ -1;/);

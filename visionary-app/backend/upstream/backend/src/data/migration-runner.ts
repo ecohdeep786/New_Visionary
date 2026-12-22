@@ -98,6 +98,8 @@ const additiveMigrations = new Map([
   [99, '5df9379f53291d5fe1d16194f9142478d973392b0840c987a16e457347fd4a50'],
   [100, '7c862db79f6cac925c3eec97a29d74d68f83662d03d09226b9dfe71f7d1c010d'],
   [101, 'efa8028d8f3c17c87f893577b4adf33b4641d36123d11b7f7c5d3ce53e335913'],
+  // Existing grants satisfy the deadline constraint with a null expiry.
+  [102, 'e0fb9a27d1f87647a96a631a2dadac377776697fe28a2c2ed4240bc43730a43e'],
 ]);
 
 function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {

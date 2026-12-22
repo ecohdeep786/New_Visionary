@@ -2014,6 +2014,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/apps/activity",
+      "profile": "workspaceAppsRead",
+      "controller": "WorkspaceAppsController",
+      "sourceFile": "backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/apps/calendar/events",
       "profile": "workspaceAppsRead",
       "controller": "WorkspaceAppsController",
@@ -2366,6 +2373,13 @@
     {
       "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
       "profile": "workspaceFilesRead",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+      "profile": "workspaceFilesWrite",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
       "exposure": "registered-controller"
@@ -3757,6 +3771,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+      "profile": "workspaceFilesWrite",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
       "profile": "workspaceFilesWrite",
       "controller": "WorkspaceFilesController",
@@ -3772,6 +3793,13 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/files/links/redeem",
+      "profile": "workspaceFilesWrite",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/files/search",
       "profile": "workspaceFilesWrite",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
@@ -5324,7 +5352,11 @@
         "POST /api/workspaces/:workspaceId/files/uploads",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
-        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/files/search",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
       ],
       "followUpSourceIds": [
         "FILE-01",
@@ -5395,7 +5427,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
         "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke"
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
+        "GET /api/workspaces/:workspaceId/apps/activity"
       ],
       "followUpSourceIds": [
         "FILE-01",
@@ -5628,11 +5661,11 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
-      "sha256Lf": "37f0b1f4283488492d0575f4201f4f1ff1757563677e71901ab63bb36bbdf12f"
+      "sha256Lf": "6397c5980d6e7618a26e95c9fb61a19e8bd49542570a7da2fef37146af58b1e7"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts",
-      "sha256Lf": "030f67171d541712387be08d688c345bdb7d3ef8ce4ea87bbf162a10b8307f26"
+      "sha256Lf": "cc3b7568911979fa0c5a4013b26a711ddcd4acf558d7011f0324c7b4da748834"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -6112,7 +6145,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "054a957191e3eb26e6524b8920d708befc952ead1bb23fd019dc7995067a66d3"
+      "sha256Lf": "7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -6412,7 +6445,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
-      "sha256Lf": "2b0eb89c9f3660aed1747dc94a629dafcd8e26bcdf0187ea7aea39920bc38b3e"
+      "sha256Lf": "25ffbd0fcbed044626ccfdd47e1a5103fe7262144258eb0b203d1650e006981f"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.cleanup.ts",
@@ -6424,7 +6457,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.move.ts",
-      "sha256Lf": "6b9135c3f56d354014315d8d1a7d9da764654f7d6d5fea0796bba53c03ab6010"
+      "sha256Lf": "c410db8b5e2a68c9934af5e567390336487095105094c165a1cc38955816a058"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.retirement.ts",
@@ -6435,8 +6468,20 @@
       "sha256Lf": "c63bb5915f17e2ef2dc37aba1d6bd6f49424d6d82202fff028ad98d05895e7b1"
     },
     {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.history.ts",
+      "sha256Lf": "8b497f4f6ec354c4155ad8f9d51d8baf7ed8fb4235e56a340714dc11d55d5411"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.anchor.ts",
+      "sha256Lf": "eac50fccf5e2924433e2bb422a7a291c0cfd6d6d70fdef20abafd9e98a74f2ab"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.search.ts",
+      "sha256Lf": "20e1bfc7ab7d90fb5c608ec2b9c7d79509906d7ad794f581f1df6bd2d5d86861"
+    },
+    {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.contract.ts",
-      "sha256Lf": "05e81de72371362f2eafcda14b5f0c9f96e357eeeda16f07edfb70d2be44372e"
+      "sha256Lf": "7cc45cdbe7de450e41855fc722e4a03f62d36447cfccffc340e2b41a1be9b887"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.storage.ts",
@@ -6448,7 +6493,11 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.service.ts",
-      "sha256Lf": "e3a4b098f08b1e5dc2a7f0b11a0a70f01071d3f77e440d63b3abb37601aa22ec"
+      "sha256Lf": "ce70e88f4efaae1e172a1035e7c166d0dbd4c9673f808ed1ba458f7b4088b1fa"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-apps/workspace-activity.ts",
+      "sha256Lf": "9fab4d88cd482010b776e23cac1fd384a789654f33e3ece2a2528e0d169beb15"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts",
@@ -6464,7 +6513,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-native.service.ts",
-      "sha256Lf": "15c1b9085f2d7e25eebcd33e417eb954bd03cf77aef50265bc9b28e765b5ee4e"
+      "sha256Lf": "4cde79326e273978d65ec1052d50547faacb8df9840d5614da6113eb2ca0525f"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-calendar.service.ts",
@@ -6480,15 +6529,15 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.service.ts",
-      "sha256Lf": "129f6817583922a0a96e4d536a4e52011ac88c0fbf81841720621d8e8b98cf7e"
+      "sha256Lf": "3ecdfa488881a50b88080bc359a93b2f7c9a924065a612acf2496a49aae5c0f8"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "4b920339100a027844eba22ffe42151d336764af06cc87d7db85fdbda196677c"
+      "sha256Lf": "4a09912ccc1b028f8aea8554f62ee9f1099a0a59afb38c67ee5ab03fc185b98f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "fe1c849050aa111db27d432013553025cd2cb674c3b87077741dcf980fdd2192"
+      "sha256Lf": "aae6678856e176c2f2a19e88caf50aeacc914a708ecabd001c2bc191110485cc"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

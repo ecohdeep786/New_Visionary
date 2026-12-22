@@ -1,0 +1,252 @@
+/* A subject reads like a slim illustrated book. Home and Learn share the
+   same plate, caption baseline, and position indicator. */
+.visionary-workspace #main .course-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  justify-items: stretch;
+  width: 100%;
+  max-width: 17rem;
+  min-width: 0;
+  gap: .5rem;
+  margin-block-start: .2rem;
+  text-align: start;
+}
+.visionary-workspace #main .course-progress .course-progress-label {
+  display: block;
+  color: var(--v-muted);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#main :is(.course-progress progress, .course-progress-empty, .lesson-position) {
+  --track: color-mix(in srgb, var(--v-text) 12%, transparent);
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: .3125rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--track);
+  color: var(--v-action);
+  accent-color: var(--v-action);
+  appearance: none;
+}
+#main :is(.course-progress progress, .lesson-position)::-webkit-progress-bar { background: transparent; }
+#main :is(.course-progress progress, .lesson-position)::-webkit-progress-value { background: var(--v-action); border-radius: 2rem; }
+#main :is(.course-progress progress, .lesson-position)::-moz-progress-bar { background: var(--v-action); border-radius: 2rem; }
+/* Keep the numbered item, title and disclosure on one baseline even in
+   split view. Unstarted rows need only the quiet track and the title. */
+.visionary-workspace #main .personal-curriculum .pc-layout .pc-rows li > a:has(.course-progress) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(.5rem, 1.75cqi, 1.125rem);
+  padding-inline: .5rem;
+}
+.visionary-workspace #main .personal-curriculum .pc-layout .pc-rows li > a[data-outline-ref]:has(.course-progress) {
+  grid-template-columns: minmax(2.5rem, max-content) minmax(0,1fr) auto;
+}
+.visionary-workspace #main .personal-curriculum .pc-layout .pc-rows li > a:has(.course-progress) .pc-row-ref {
+  grid-column: auto;
+  align-self: center;
+  width: auto;
+  min-width: 2.5rem;
+  max-width: 4.5rem;
+  padding: .375rem;
+  text-align: center;
+}
+#main .pc-rows .pc-item-copy:has(.course-progress) { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+#main :is(.pc-rows, .teacher-topic-list) .course-progress[data-quiet] .course-progress-label { display: none; }
+#main .pc-rows .course-progress, #main .v-study-entry-copy .course-progress,
+#main .v-curriculum-catalog .course-progress { margin-block-start: .5rem; }
+#main .v-curriculum-catalog .teacher-topic-list li .v-product-action > span:first-child:has(.course-progress) {
+  justify-items: stretch;
+  width: 100%;
+}
+#main .personal-curriculum .pc-layout:has(.v-study-entry) .pc-header .course-plate {
+  margin: 0;
+  max-width: 7rem;
+  aspect-ratio: .93;
+}
+#main .personal-curriculum .pc-layout:has(.v-study-entry) .pc-header:not(.pc-header-root) {
+  grid-template-columns: clamp(4.5rem, 13cqi, 7rem) minmax(0,1fr);
+  padding: 0;
+}
+#main .v-study-entry-position .course-progress { margin-top: .625rem; }
+#main .v-study-entry-copy .v-study-entry-position { display: block; }
+#main .pc-header .course-progress { max-width: 19rem; }
+#main .personal-curriculum .pc-subject-grid .pc-subject-copy { grid-template-rows: auto 1fr; align-self: stretch; }
+#main .personal-curriculum .pc-subject-grid .pc-subject-card .course-progress { max-width: none; }
+#main .personal-curriculum .pc-header.pc-header-root > .outline-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .5rem;
+}
+#main .personal-curriculum .pc-header.pc-header-root > .outline-search input { min-width: 0; }
+
+.visionary-workspace #main .teaching-subjects {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+  align-content: start;
+  container-type: inline-size;
+}
+#main .teaching-subjects > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+}
+.visionary-workspace #main .v-page.v-home .teaching-subjects > header h2 { margin: 0; font-size: clamp(1.3125rem, 2.1cqi, 1.5rem) !important; line-height: 1.2; letter-spacing: -.025em; }
+#main .teaching-subjects p { margin: 0; font-size: .975rem; line-height: 1.4; color: var(--v-muted); }
+#main .teaching-subjects > header button.v-action-link {
+  background: transparent;
+  border: 0;
+  color: var(--v-action);
+  cursor: pointer;
+  padding: 0;
+  font-size: .9375rem;
+}
+#main .teaching-subjects button[aria-expanded=true] svg { transform: rotate(180deg); }
+#main .teaching-subjects button:focus-visible { outline: 3px solid var(--v-action); outline-offset: 3px; }
+#main .teaching-subjects .teaching-browse { justify-self: end; }
+#main .teaching-subjects .v-action-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
+#main .teaching-subject-start {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--v-action);
+  text-decoration: none;
+  justify-self: start;
+  min-height: 4rem;
+}
+#main .teaching-subject-start span { color: var(--v-muted); display: grid; gap: .25rem; }
+#main .teaching-subject-start strong { color: var(--v-text); }
+#main .teaching-subject-start svg { flex: none; }
+.visionary-workspace #main .v-page :is(.teaching-subject-grid, .sp-subjects .sp-subject-grid):has(.course-plate) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem clamp(1.25rem, 2.6cqi, 2.25rem);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.visionary-workspace #main .v-page .teaching-subjects .teaching-subject-grid:has(.course-plate) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.visionary-workspace #main .v-page :is(.sp-subjects .sp-subject-grid,.teaching-subject-grid) > li {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.visionary-workspace #main .v-page :is(.sp-subjects .sp-subject-grid,.teaching-subject-grid) > li > a:has(.course-plate) {
+  display: grid;
+  grid-template: "art copy" auto / clamp(4.375rem, 7.6cqi, 5.75rem) minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 1rem;
+  height: 100%;
+  color: var(--v-text);
+  text-decoration: none;
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace #main .v-page :is(.sp-subjects,.teaching-subjects) :is(.home-thumbnail, .teaching-subject-card > .course-plate) {
+  grid-area: art;
+  width: 100%;
+  height: auto;
+  align-self: center;
+  aspect-ratio: .94;
+  border-radius: .5rem .8125rem .8125rem .5rem;
+  box-shadow: inset 0 0 0 1px #16181b0c, 0 4px 9px -4px #18213c40, 0 1px 2px #181f3212;
+}
+.visionary-workspace #main .v-page :is(.sp-subjects,.teaching-subjects) :is(.sp-subject-copy,.teaching-subject-copy) {
+  display: grid;
+  grid-area: copy;
+  min-width: 0;
+  gap: .2rem;
+}
+.visionary-workspace #main .teaching-subject-card .teaching-subject-copy > strong {
+  font-size: 1.125rem;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  font-weight: 600;
+}
+#main .teaching-subject-copy > span:not(.course-progress) { color: var(--v-muted); font-size: .875rem; line-height: 1.35; }
+#main .sp-subjects .sp-subject-grid .sp-subject-card .sp-subject-chevron { display: none; }
+#main .v-page :is(.teaching-subject-card, .sp-subject-card):focus-visible { outline: 3px solid var(--v-action); outline-offset: 5px; }
+@media (hover:hover) {
+  #main .teaching-subject-card:hover strong { text-decoration: underline; text-underline-offset: .15em; }
+}
+@media (hover:hover) and (prefers-reduced-motion: no-preference) {
+  #main :is(.teaching-subject-card > .course-plate,.sp-subject-card > .home-thumbnail) { transition: transform var(--motion-duration-fast) var(--ease-out-apple); }
+  #main :is(.teaching-subject-card:hover > .course-plate,.sp-subject-card:hover > .home-thumbnail) { transform: translateY(-3px); }
+}
+/* Give a single lesson action the same reading order as a saved project.
+   Multi-action reminders keep their stacked controls. */
+@container (min-width: 52rem) {
+  .visionary-workspace #main .v-page .v-home-agenda .v-home-task[data-role="teacher"]:has(> .study-art):has(.v-home-actions > :only-child) {
+    --reading-pad: 1.75rem;
+    grid-template-columns: clamp(6.5rem, 9cqi, 7.25rem) minmax(0, 1fr);
+    column-gap: 2rem;
+    & > .study-art { width: 100%; }
+    & > .v-home-priority-copy {
+      grid-template-columns: minmax(0, 1fr) fit-content(35%);
+      column-gap: 1.5rem;
+      & > .v-home-actions {
+        grid-area: 1 / 2 / 4;
+        align-self: center;
+        margin: 0;
+      }
+    }
+  }
+}
+/* Keep the preview balanced at intermediate widths instead of wrapping
+   a fourth subject onto a row of its own. Learn retains its full grid. */
+@container student-home (max-width: 65rem) {
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.25rem;
+  }
+}
+@container (max-width: 40rem) {
+  .visionary-workspace #main .v-page .teaching-subjects .teaching-subject-grid:has(.course-plate) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+}
+@container student-home (max-width: 33.25rem) {
+  .visionary-workspace #main .v-page .sp-subjects :is(.sp-subject-grid, .sp-skeleton-grid) > :nth-child(n+3) {
+    display: none;
+  }
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+  }
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid > li > a:has(.course-plate) {
+    grid-template: "art" auto "copy" 1fr / minmax(0,1fr);
+    align-items: stretch;
+    gap: .75rem;
+  }
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid .home-thumbnail { aspect-ratio: 1.68; border-radius: .75rem; }
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid .sp-subject-copy { grid-template-rows: auto 1fr; }
+}
+@container (max-width: 17.5rem) {
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  #main :is(.course-progress progress, .lesson-position) { appearance: auto; }
+  #main .course-progress-empty { border: 1px solid GrayText; }
+}

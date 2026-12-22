@@ -1,4 +1,6 @@
 import { checkedMoveReview } from '../lib/fileMoveReview.js';
+import { checkedVersionHistory, checkedVersionChange } from '../lib/fileVersionHistory.js';
+import { sameCommentPoint, validCommentPoint } from '../lib/fileCommentPoints.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -45,9 +47,25 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
   const command = fields => ({ version: 1, commandId: crypto.randomUUID(), ...fields });
   return {
     async list(params = {}, signal) {
+      const { people = {}, recursive = false, starred = false, paths = false, title = '', ...fields } = params;
       const query = new URLSearchParams();
-      for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
-      const result = await call(root + (query.size ? '?' + query : ''), { signal });
+      for (const [key, value] of Object.entries(fields)) if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
+      let result;
+      if (Object.keys(people).length || recursive || starred || paths || title || String(fields.q || '').includes('@')) {
+        const unsupported = () => Object.assign(Error('Search unavailable.'), { code: 'file_search_unavailable' });
+        try {
+          result = await call(root + '/search', {
+            method: 'POST', signal, body: { version: 1, query: Object.fromEntries(query), people, recursive, starred, paths, title },
+          });
+        } catch (error) {
+          if (([404, 405, 501].includes(error.status) && error.code !== 'file_unavailable') || error.code === 'files_unavailable') throw unsupported();
+          throw error;
+        }
+        // Fail closed on older servers. Never retry this as a broad list.
+        if (result?.searchVersion !== 1) throw unsupported();
+      } else result = await call(root + (query.size ? '?' + query : ''), { signal });
+      if (paths && (!Array.isArray(result.items) || !result.items.every(item => item?.kind === 'folder' && typeof item.shared === 'boolean'
+        && Array.isArray(item.parentNames) && item.parentNames.every(name => typeof name === 'string')))) throw Error('Invalid folder response.');
       if (!result || !Array.isArray(result.items) || !result.usage) throw Error('Invalid file response.');
       result.items.forEach(checkedItem);
       return result;
@@ -121,6 +139,14 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     async resolveComment(id, commentId, resolved, signal) {
       return call(itemPath(id) + '/comments/' + checkedId(commentId) + '/resolution', { method: 'POST', body: command({ resolved }), signal });
     },
+    async addAnchoredComment(id, body, anchor, signal) {
+      if (!validCommentPoint(anchor)) throw Error('Invalid comment location.');
+      const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, anchor }), signal });
+      if (result?.itemId !== id || result.comment?.itemId !== id || result.comment.parentId != null ||
+        !sameCommentPoint(anchor, result.comment.anchor)) throw Error('Invalid comment response.');
+      checkedId(result.comment.id);
+      return result;
+    },
     async addComment(id, body, signal, parentId = null) {
       const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, ...(parentId ? { parentId } : {}) }), signal });
       if (!result?.comment?.id) throw Error('Invalid comment response.');
@@ -160,17 +186,36 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     async shares(id, signal) {
       return call(itemPath(id) + '/shares', { signal });
     },
-    async addShare(id, email, capability, signal) {
-      return call(itemPath(id) + '/shares', { method: 'POST', body: command({ email, capability }), signal });
+    async addShare(id, email, capability, signal, expiresAt) {
+      const result = await call(itemPath(id) + '/shares', { method: 'POST', signal,
+        body: command({ email, capability, ...(expiresAt !== undefined && { expiresAt }) }) });
+      if (expiresAt !== undefined && (result?.itemId !== id || !result.shares?.some(row =>
+        row.sourceItemId === id && !row.inherited && !row.viaLink && row.active === true &&
+        row.recipientEmail?.toLowerCase() === email.toLowerCase() && row.expiresAt === expiresAt &&
+        row.capability === capability))) throw Object.assign(Error('Sharing changed.'), { code: 'share_changed' });
+      return result;
+    },
+    async changeShare(id, share, { expiresAt = share.expiresAt, capability = share.capability }, signal) {
+      if (share.sourceItemId !== id || share.inherited || share.viaLink) throw Error('Invalid direct permission.');
+      const result = await call(itemPath(id) + '/shares', { method: 'POST', signal, body: command({
+        shareId: checkedId(share.id), expectedCapability: share.capability, expectedExpiresAt: share.expiresAt, capability, expiresAt,
+      }) });
+      if (result?.itemId !== id || !result.shares?.some(row => row.id === share.id && row.sourceItemId === id &&
+        !row.inherited && !row.viaLink && row.active === true && row.capability === capability && row.expiresAt === expiresAt)) {
+        throw Object.assign(Error('Sharing changed.'), { code: 'share_changed' });
+      }
+      return result;
     },
     async addShares(id, plan, signal) {
       const result = await call(itemPath(id) + '/shares', { method: 'POST', signal, body: command({
         emails: plan.emails, capability: plan.capability, commandId: checkedId(plan.commandId),
+        ...(plan.expiresAt !== undefined && { expiresAt: plan.expiresAt }),
       }) });
       if (result?.itemId !== id || !Array.isArray(result.shares) || !Array.isArray(result.requests)) {
         throw Error('Invalid sharing receipt.');
       }
       const direct = new Set(result.shares.filter(row => row?.sourceItemId === id && row.active === true &&
+        (plan.expiresAt === undefined || row.expiresAt === plan.expiresAt) &&
         !row.inherited && !row.viaLink && row.capability === plan.capability).map(row => row.recipientEmail?.toLowerCase()));
       if (!plan.emails.every(email => direct.has(email))) {
         throw Object.assign(Error('Sharing changed.'), { code: 'command_conflict' });
@@ -191,6 +236,19 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     },
     async redeemLink(token, signal) {
       return call(root + '/links/redeem', { method: 'POST', body: command({ token }), signal });
+    },
+    async versionHistory(id, before = null, signal) {
+      if (before !== null && (!Number.isSafeInteger(before) || before < 1)) throw Error('Invalid version.');
+      const reply = await call(itemPath(id) + '/versions' + (before ? '?before=' + before : ''), { signal });
+      return checkedVersionHistory(reply, id, before);
+    },
+    async manageVersion(review, signal) {
+      const { itemId, revision, command: change } = review;
+      if (!Number.isSafeInteger(revision) || revision < 1) throw Error('Invalid version.');
+      const reply = await call(itemPath(itemId) + '/versions/' + revision + '/manage', {
+        method: 'POST', signal, body: { version: 1, ...change, reviewed: true },
+      });
+      return checkedVersionChange(reply, review);
     },
     async restoreVersion(id, revision, signal) {
       return call(itemPath(id) + '/versions/' + encodeURIComponent(revision) + '/restore', { method: 'POST', body: command({}), signal });
@@ -214,6 +272,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       if (file.size < 1) throw Object.assign(new Error('empty_file'), { code: 'empty_file' });
       if (file.size > maxBytes) throw Object.assign(new Error('too_large'), { code: 'too_large' });
       signal?.throwIfAborted();
+      onProgress({ received: 0, total: file.size, state: 'hashing' });
       const expectedDigest = await sha256(await file.arrayBuffer());
       signal?.throwIfAborted();
       // A network error may arrive after either write has committed. Keep both
@@ -237,6 +296,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
         method: 'POST', signal, body: command({ commandId: transfer.finishId }),
       });
       if (transfer.finishing) {
+        onProgress({ received: file.size, total: file.size, state: 'finishing' });
         const receipt = await complete();
         checkedItem(receipt?.item);
         return receipt;

@@ -93,7 +93,7 @@ export async function listPracticeTracks(uid, { workspaceId, after, signal, curr
   });
   if (page.nextCursor !== null && (tracks.length !== 20 || page.nextCursor !== page.edition + ':' + tracks.at(-1).topicId ||
       page.nextCursor === after)) throw invalid();
-  return { tracks, nextCursor: page.nextCursor };
+  return { edition: page.edition, tracks, nextCursor: page.nextCursor };
 }
 
 export async function listRecentLearning(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {

@@ -142,7 +142,12 @@ test('the recent reading view accepts distinct published references and validate
     return result;
   };
   assert.deepEqual((await read([earlier])).previous, [earlier]);
-  for (const invalid of [undefined, [earlier, earlier], [{ ...earlier, nodeId: chapter.id }], [{ ...earlier, updatedAt: 'invalid' }]]) {
+  const published = { ...earlier, kind: 'topic', trail: [...place.trail, { id: earlier.nodeId, title: earlier.title }] };
+  assert.deepEqual((await read([published])).previous, [published]);
+  for (const invalid of [undefined, [earlier, earlier], [{ ...earlier, nodeId: chapter.id }], [{ ...earlier, updatedAt: 'invalid' }],
+    [{ ...published, kind: 'chapter' }], [{ ...published, title: 'Unrelated topic' }], [{ ...published, nodeId: 'different' }],
+    [{ ...published, trail: [null, ...published.trail.slice(1)] }], [{ ...published, trail: undefined }],
+    [{ ...published, trail: [place.trail[1], ...published.trail.slice(1)] }]]) {
     await assert.rejects(read(invalid), /could not be verified/);
   }
 });

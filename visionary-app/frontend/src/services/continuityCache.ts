@@ -12,6 +12,9 @@ function displayChoices(value: unknown) {
     foldersFirst: input.foldersFirst === true,
     rememberSearches: input.rememberSearches !== false,
     fullPdf: input.fullPdf === true,
+    transferSounds: input.transferSounds === true,
+    suggestFiles: input.suggestFiles !== false,
+    suggestNames: input.suggestNames !== false,
   };
 }
 

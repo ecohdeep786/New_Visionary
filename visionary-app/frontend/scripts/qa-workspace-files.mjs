@@ -66,14 +66,14 @@ try {
   await popup.getByRole('menuitem', { name: 'File', exact: true }).click();
   await page.waitForURL(/\/dashboard\/files/);
   await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
-  await page.getByText('No files yet', { exact: true }).waitFor();
-  assert.equal(await page.locator('.files-canvas .workspace-message button').count(), 0, 'The empty state does not repeat the creation menu.');
+  const entry = page.locator('.file-home-start');
+  await entry.getByRole('button', { name: 'Choose a file', exact: true }).waitFor();
+  assert.equal(await entry.getByRole('button').count(), 2, 'Offer upload and a first folder on a new personal workspace.');
   assert.equal(await page.locator('.files-new-button').count(), 1);
   await capture(page, '02-files-home-empty.png');
   note('The app-bar launcher lists only working in-product apps, and Files opens in the product shell.');
 
-  await page.locator('.files-header').getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'New folder', exact: true }).click();
+  await entry.getByRole('button', { name: 'New folder', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Folder name').fill('Physics Notes');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
@@ -144,10 +144,28 @@ try {
   const firstBytes = Buffer.from('Electric field lines begin on positive charges and end on negative charges.\n');
   assert.equal(await page.locator('main').count(), 1, 'One primary landmark');
   assert.equal(await page.getByRole('button', { name: 'New', exact: true }).count(), 1, 'A single creation entry');
+  // Simulate a restricted audio session in this disposable browser only.
+  await page.locator('.files-header-settings').click();
+  const audioToggle = page.getByRole('checkbox', { name: 'Play a sound when an upload or download is ready' });
+  await audioToggle.check();
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.evaluate(() => {
+    window.AudioContext = class {
+      constructor() {
+        document.documentElement.dataset.audioBlocked = 'true';
+        throw new DOMException('Blocked for test', 'NotAllowedError');
+      }
+    };
+  });
   await uploadFromMenu(page, { name: 'field-notes.txt', mimeType: 'text/plain', buffer: firstBytes });
   await page.locator('.files-upload-panel').getByText('Uploaded', { exact: true }).waitFor();
   await page.locator('.files-row-name', { hasText: 'field-notes.txt' }).waitFor();
   await page.locator('.files-upload-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  assert.equal(await page.locator('html').getAttribute('data-audio-blocked'), 'true');
+  await page.locator('.files-header-settings').click();
+  await audioToggle.uncheck();
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  note('A blocked audio session did not interrupt upload, visual progress or text confirmation.');
   await rowFor('field-notes.txt').locator('.files-row-main').click();
   const inspector = page.locator('.files-inspector');
   await inspector.locator('.files-preview-text').waitFor();
@@ -582,7 +600,23 @@ try {
   await page.locator('.files-storage-hero').waitFor();
   await page.locator('.files-storage-list .files-row-name', { hasText: 'Copy of Electric field notes' }).waitFor();
   await capture(page, '07-storage.png');
-  note('Storage view summarises workspace usage and lists the largest stored files by size.');
+  const storage = page.locator('.files-storage-files');
+  const sortUsage = storage.getByRole('combobox', { name: 'Files by size' });
+  const storageRows = storage.locator('.files-row');
+  assert.equal(await page.locator('.file-usage dd').count(), 3);
+  await sortUsage.selectOption('asc');
+  await storage.getByRole('heading', { name: 'Smallest files' }).waitFor();
+  const firstSmall = await storageRows.first().locator('.files-row-name').innerText();
+  assert.ok(firstSmall.length > 0);
+  await storage.locator('select').first().selectOption('text');
+  await storage.locator('.files-row-name', { hasText: 'Copy of Electric field notes' }).waitFor();
+  await storage.locator('select').nth(1).selectOption('today');
+  await storage.locator('.files-row-name', { hasText: 'Copy of Electric field notes' }).waitFor();
+  await storage.getByRole('button', { name: 'Clear filters' }).click();
+  await storage.locator('.files-row-name', { hasText: 'Copy of Electric field notes' }).waitFor();
+  await sortUsage.selectOption('desc');
+  await storage.getByRole('heading', { name: 'Largest files' }).waitFor();
+  note('Storage shows quota categories, orders by retained bytes both ways, and filters by type and local date.');
   await nav('my', 'My files').click();
   await page.getByRole('heading', { name: 'My files', exact: true }).waitFor();
 
@@ -615,6 +649,41 @@ try {
   await dialog.getByRole('radio', { name: 'Compact', exact: true }).check();
   assert.equal(await page.locator('.v-files-page').getAttribute('data-density'), 'compact');
   await dialog.getByRole('radio', { name: 'Comfortable', exact: true }).check();
+  const sounds = dialog.getByRole('checkbox', { name: 'Play a sound when an upload or download is ready' });
+  const homes = dialog.getByRole('checkbox', { name: 'Group folders and files as suggestions on File Home' });
+  const names = dialog.getByRole('checkbox', { name: 'Look up matching names as I type' });
+  assert.equal(await sounds.isChecked(), false);
+  await sounds.check(); await homes.uncheck(); await names.uncheck();
+  await page.reload();
+  await page.locator('.files-header-settings').click();
+  await sounds.waitFor();
+  assert.equal(await sounds.isChecked(), true);
+  assert.equal(await homes.isChecked(), false);
+  assert.equal(await names.isChecked(), false);
+  await sounds.uncheck(); await homes.check(); await names.check();
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'visionary.files.preferences.v1') throw new DOMException('Test only', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+    window.restoreTestPreferences = () => { Storage.prototype.setItem = original; };
+  });
+  await names.uncheck();
+  await dialog.locator('[aria-live="polite"]').filter({ hasText: 'This device could not save File preferences.' }).waitFor();
+  assert.ok(await homes.isChecked());
+  await page.evaluate(() => window.restoreTestPreferences());
+  await dialog.getByRole('button', { name: 'Try again', exact: true }).click();
+  await dialog.getByText('File preferences are saved on this device.', { exact: true }).waitFor();
+  await page.reload();
+  await page.locator('.files-header-settings').click();
+  await names.waitFor();
+  assert.equal(await names.isChecked(), false);
+  assert.equal(await homes.isChecked(), true);
+  await names.check();
+  await dialog.getByText('Appearance and language follow your account across devices.', { exact: true }).waitFor();
+  note('Isolated device write failure was announced. Retry persisted the independent File Home and name choices across reload.');
+  note('Optional sound, File Home grouping and name lookup toggles retained independently after a reload.');
   const waitEnabled = selector => page.waitForFunction(sel => { const el = document.querySelector(sel); return el && !el.disabled; }, selector);
   await dialog.locator('input[name="files-theme"][value="dark"]').click();
   await page.waitForFunction(() => document.querySelector('.visionary-workspace')?.getAttribute('data-dark') === 'true');

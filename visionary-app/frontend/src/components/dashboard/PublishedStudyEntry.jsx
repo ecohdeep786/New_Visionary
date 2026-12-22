@@ -5,7 +5,8 @@ import { ArrowRight, BookOpen } from 'lucide-react';
 import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { openPublishedStudy, publishedStudyPositionKey, readPublishedStudyPosition } from '@/services/learningResumeClient';
-import { savedStudyLabel } from '@/lib/learningSessionPresentation';
+import { TopicProgress } from './SubjectProgress';
+import { useSubjectProgress } from '@/hooks/useSubjectProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -29,6 +30,7 @@ export default function PublishedStudyEntry({ accountId, workspaceId, topicId, l
     queryFn: ({ signal }) => readPublishedStudyPosition({ accountId, workspaceId, topicId, edition }, currentAccount, signal),
     enabled: topic, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
+  const progress = useSubjectProgress(accountId, workspaceId, topic && edition);
   if (!topic) return null;
   const saved = position.data?.saved;
   const needsEdition = position.error?.code === 'curriculum_source_changed';
@@ -78,9 +80,9 @@ export default function PublishedStudyEntry({ accountId, workspaceId, topicId, l
       <p className="v-muted">{t('Learn this topic, check your understanding and keep your place.')}</p>
       {status && <p className="v-muted" role={position.isError ? 'alert' : 'status'}>{t(status)}</p>}
       {position.isError && <RequestReference id={position.error?.requestId} locale={locale} />}
-      {position.isSuccess && saved && <p id="published-study-position" className="v-study-entry-position">
-        {savedStudyLabel(saved, t)}
-      </p>}
+      {position.isSuccess && !position.isPaused && <div id="published-study-position" className="v-study-entry-position">
+        <TopicProgress name={outline.data.node.title} saved={saved} locale={locale} index={progress.index} topicId={topicId} />
+      </div>}
       {position.isSuccess && !saved && state === 'edition' &&
         <p role="alert" className="v-muted">{t('The published edition changed. Open the current topic to continue.')}</p>}
       {position.isSuccess && !saved && state === 'retry' &&

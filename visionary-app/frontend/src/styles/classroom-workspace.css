@@ -30,7 +30,10 @@
   & .desk-class-preview { display:grid; gap:1rem; min-width:0; }
   & .desk-class-preview > p { margin:0; line-height:1.45; }
 }
-.visionary-workspace:is([data-role="teacher"],[data-role="student"]) #main {
+.visionary-workspace:is([data-role="teacher"],[data-role="student"]) :is(#main, #workspace-home-search) {
+  & .v-class-main .v-class-memberships :is(.v-class-directory-list, .v-class-index) ul.v-class-tasks > li:has(.class-banner) {
+    inline-size: 100%; max-inline-size: 25rem;
+  }
   & .class-banner {
     --ink: #224c87;
     --light: #367fc0;
@@ -132,7 +135,7 @@
   & .v-class-memberships { display: grid; gap: var(--desk-gap); grid-template-columns: minmax(0,1fr); align-content: start; }
   & .v-class-memberships .v-class-directory-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-content: start; }
   & .v-class-memberships .v-class-directory-list ul.v-class-tasks {
-    display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,20rem),1fr)); gap: 1.375rem;
+    display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap: 1.375rem;
     background: none; padding: 0;
   }
   & .v-class-directory-list li.managed-class:has(.class-banner) {

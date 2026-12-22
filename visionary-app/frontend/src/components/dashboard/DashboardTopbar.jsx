@@ -47,7 +47,7 @@ function NotificationsBell({ uid, locale, workspaceId, organization }) {
   </NavLink>;
 }
 
-export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded }) {
+export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded, homeSearchRef }) {
   const [signingOut, setSigningOut] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -111,6 +111,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
       <VisionaryLogo showText={false} />
     </Link>
     <WorkspaceSwitcher />
+    {homeSearchRef && <div id="workspace-home-search" ref={homeSearchRef} />}
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
     {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}

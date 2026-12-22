@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
 const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
 const {normalizeCurriculumBundle, CurriculumBundleError} = require('./dist/src/learning/curriculum-bundle.js');
-const {PersonalCurriculumService} = require('./dist/src/learning/personal-curriculum.service.js');
+const {PersonalCurriculumService, publishedReadingTitles} = require('./dist/src/learning/personal-curriculum.service.js');
 const {PersonalCurriculumController} = require('./dist/src/learning/personal-curriculum.controller.js');
 const {importCurriculumBundle} = require('./dist/prisma/curriculum-import.js');
 const {SubjectsService} = require('./dist/src/subjects/subjects.service.js');
@@ -125,7 +125,11 @@ test('a failed quota reservation does not substitute for the next read authoriza
 test('onboarding resolves canonical school, state, exam, higher-education and independent contexts', () => {
   assert.deepEqual(canonicalCurriculumSelection(profile()), {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']});
   assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'West Bengal'})).board, 'WBBSE');
-  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'Odisha'})).board, 'State');
+  // The Odisha release and publisher use the board code for secondary school.
+  const odisha = canonicalCurriculumSelection(profile({board: 'State', state: 'Odisha'}));
+  assert.equal(odisha.board, 'OD-BSE');
+  assert.equal(odisha.state, 'Odisha');
+  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'Unmapped region'})).board, 'State');
   assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: undefined})), null);
   assert.equal(canonicalCurriculumSelection(profile({board: 'CBSE', grade_level: 'Grade 9'})), null);
   assert.deepEqual(canonicalCurriculumSelection(profile({education_stage: 'competitive', target_exam: 'JEE Main', preferred_language: 'Hindi'})), {kind: 'exam', exam: 'JEE Main', medium: 'en', subjectInterests: ['Science']});
@@ -215,7 +219,8 @@ test('preparation requests are idempotent and contain no placeholder chapters', 
   const {service, calls} = serviceFor(account, {release: false});
   const first = await service.overview('uid', 'personal');
   assert.equal(first.status, 'preparing'); assert.deepEqual(first.subjects, []);
-  assert.equal(first.selection.board, 'State');
+  assert.equal(first.selection.board, 'OD-BSE');
+  assert.equal(first.selection.state, 'Odisha');
   const one = await service.prepare('uid', 'personal'), two = await service.prepare('uid', 'personal');
   assert.equal(one.preparation.status, 'open'); assert.equal(two.preparation.status, 'open');
   const writes = calls.filter(([kind]) => kind === 'prepare');
@@ -480,15 +485,53 @@ test('recent reading keeps three distinct earlier nodes and resolves only curren
   assert.deepEqual(doc.previousPlaces.map(row => row.nodeId), ['e', 'd', 'c']);
   assert.ok(doc.previousPlaces.every(row => Object.keys(row).sort().join(',') === 'nodeId,releaseId,startedAt,updatedAt'));
   const reader = serviceFor(profile(), { db, chapterNode: chapterNode('b', 'Current chapter'),
-    previousChapters: [{ id: 'e', name: 'Revised chapter title' }, { id: 'c', name: 'Earlier chapter' }] });
+    previousChapters: ['e', 'c'].map(id => ({ id, name: id === 'e' ? 'Revised chapter title' : 'Earlier chapter',
+      book: { id: 'science-book', name: 'Science IX', subject: { id: 'science', name: 'Science' } } })) });
   const recent = await reader.service.progress('uid', 'personal', true);
   assert.equal(recent.progress.title, 'Current chapter');
   assert.deepEqual(recent.previous.map(row => [row.nodeId, row.title]), [['e', 'Revised chapter title'], ['c', 'Earlier chapter']]);
+  assert.equal(recent.previous[0].kind, 'chapter');
+  assert.deepEqual(recent.previous[0].trail, [
+    { id: 'science', title: 'Science' }, { id: 'science-book', title: 'Science IX' }, { id: 'e', title: 'Revised chapter title' },
+  ]);
   const query = reader.calls.find(([name]) => name === 'previous-chapters')[1];
   assert.deepEqual(query.where.book, { isActive: true, subject: { isActive: true, curriculumReleaseId: doc.releaseId } });
   assert.equal(query.where.isActive, true);
   assert.equal((await serviceFor(profile(), { db, release: false }).service.progress('uid', 'personal', true)).previous.length, 0);
   await assert.rejects(serviceFor(profile(), { db, role: null }).service.progress('uid', 'personal', true), /unavailable/);
+});
+
+test('earlier topics and concepts use their own published subject, even for identical titles', async () => {
+  const chapter = (id, name) => ({ id: id + '-chapter', name: 'Fields',
+    book: { id: id + '-book', name: name + ' XII', subject: { id, name } } });
+  const topic = { id: 't', title: 'Applications', chapter: chapter('physics', 'Physics') };
+  const concept = { id: 'c', title: 'Applications',
+    topic: { id: 'm', title: 'Sequences', chapter: chapter('math', 'Mathematics') } };
+  const tx = {
+    chapterMaster: { findMany: async () => [] },
+    topicMaster: { findMany: async args => {
+      assert.deepEqual(args.where.id.in, ['c', 't']);
+      assert.equal(args.where.status, 'active');
+      assert.equal(args.where.chapter.book.subject.curriculumReleaseId, 'published');
+      assert.deepEqual(args.select.chapter.select.book.select.subject.select, { id: true, name: true });
+      return [topic];
+    } },
+    subtopicMaster: { findMany: async args => {
+      assert.equal(args.where.topic.status, 'active');
+      assert.equal(args.where.topic.chapter.isActive, true);
+      assert.equal(args.where.topic.chapter.book.subject.curriculumReleaseId, 'published');
+      return [concept];
+    } },
+  };
+  const refs = ['c', 'retired', 't'].map(nodeId => ({
+    nodeId, updatedAt: now.toISOString(), releaseId: nodeId === 'retired' ? 'retired' : 'published',
+  }));
+  const rows = await publishedReadingTitles(tx, 'published', refs);
+  assert.deepEqual(rows.map(row => [row.kind, row.trail.map(item => item.title)]), [
+    ['concept', ['Mathematics', 'Mathematics XII', 'Fields', 'Sequences', 'Applications']],
+    ['topic', ['Physics', 'Physics XII', 'Fields', 'Applications']],
+  ]);
+  assert.deepEqual(rows.map(row => row.trail.at(-1).id), ['c', 't']);
 });
 
 test('a place moves only to another learnable node and follows workspace and release authorization', async () => {

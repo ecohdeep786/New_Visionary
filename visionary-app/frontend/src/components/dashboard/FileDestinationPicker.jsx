@@ -5,7 +5,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/co
 import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
 import { roleName } from './FileAccess';
-import { folderChoices, folderPath, forbiddenDestinations, moveChange, moveConsent, reviewIdentity } from '@/lib/fileMoveReview';
+import { folderChoices, folderPath, forbiddenDestinations, moveChange, moveConsent, planFileMoves, prepareFileMoves, reviewFileMoves, reviewIdentity } from '@/lib/fileMoveReview';
 import './file-destination-picker.css';
 
 const changes = { loss: 'Loses access', change: 'Changes role', gain: 'Gains access', keep: 'Keeps access' };
@@ -61,7 +61,22 @@ function AccessReview({ review, t }) {
   </section>;
 }
 
-export default function FileDestinationPicker({ folders, mode, item, destination, recent, busy, error, client,
+function SelectionReview({ plan, byId, reviews, t }) {
+  return <section className="file-selection-review" aria-label={t('Review selected items')}>
+    <h3>{t('{count} to move', { count: plan.targets.length })}</h3>
+    <ul>{plan.targets.map((item, index) => <li key={item.id}>
+      <div className="file-move-source">
+        <strong dir="auto">{item.name}</strong>
+        <span dir="auto">{item.parentId ? folderPath(byId.get(item.parentId), byId) : t('My files')}</span>
+      </div>
+      {reviews && <AccessReview review={reviews[index]} t={t} />}
+    </li>)}</ul>
+    {plan.included.length > 0 && <p>{t('Kept inside selected folders · {count}', { count: plan.included.length })}</p>}
+    {plan.unchanged.length > 0 && <p>{t('Already in this location · {count}', { count: plan.unchanged.length })}</p>}
+  </section>;
+}
+
+export default function FileDestinationPicker({ folders, mode, item, selection, destination, recent, busy, error, client,
   canReviewMoves, queryRoot, online, onSubmit, onCancel, onChoose, t }) {
   const moving = mode === 'move';
   const [tab, setTab] = useState('suggested');
@@ -71,28 +86,37 @@ export default function FileDestinationPicker({ folders, mode, item, destination
   const tabId = useId(), listId = useId();
   const options = useRef(null);
   const byId = useMemo(() => new Map(folders.map(folder => [folder.id, folder])), [folders]);
-  const blocked = useMemo(() => forbiddenDestinations(folders, item, mode), [folders, item, mode]);
-  const choices = useMemo(() => folderChoices({ folders, byId, blocked, tab, query, recent }),
-    [folders, byId, blocked, tab, query, recent]);
+  const multiple = moving && selection?.length > 1;
+  const plan = useMemo(() => multiple ? planFileMoves(selection, byId, selected || null) : null, [multiple, selection, byId, selected]);
+  const blocked = useMemo(() => forbiddenDestinations(folders, multiple ? selection : item, mode), [folders, multiple, selection, item, mode]);
+  const choices = useMemo(() => folderChoices({ folders, byId, blocked, tab, query, recent, destination }),
+    [folders, byId, blocked, tab, query, recent, destination]);
   const source = item.parentId && byId.get(item.parentId);
   const target = selected && byId.get(selected);
   const destinationPath = target ? folderPath(target, byId) : selected ? t('Folder unavailable') : t('My files');
-  const current = moving && (item.parentId || '') === selected;
+  const current = moving && (multiple ? !plan?.targets.length : (item.parentId || '') === selected);
   const invalid = current || Boolean(selected && (!target || blocked.has(selected)));
   const inspect = moving && canReviewMoves === true && !invalid;
   const parentId = selected || null;
   const review = useQuery({
-    queryKey: [...queryRoot, 'move-review', item.id, parentId],
-    queryFn: ({ signal }) => client.reviewMove(item.id, parentId, signal),
+    queryKey: multiple ? [...queryRoot, 'move-selection', plan?.targets.map(row => row.id), parentId]
+      : [...queryRoot, 'move-review', item.id, parentId],
+    queryFn: ({ signal }) => multiple
+      ? reviewFileMoves(client, plan.targets, parentId, signal)
+      : client.reviewMove(item.id, parentId, signal),
     enabled: inspect && online, retry: false, gcTime: 0, staleTime: 0,
     refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
   const result = inspect && online && review.isSuccess && !review.isFetching ? review.data : null;
-  const changed = result && result.expectedUpdatedAt !== item.updatedAt;
+  const changed = result && (multiple
+    ? result.some((row, index) => row.expectedUpdatedAt !== plan.targets[index].updatedAt)
+    : result.expectedUpdatedAt !== item.updatedAt);
   const waiting = inspect && (!result || changed);
   const sharedDestination = !moving && mode !== 'shortcut' && target?.audience;
-  const consent = result && !changed ? moveConsent(result) : null;
-  const key = consent ? reviewIdentity(result) : sharedDestination?.fingerprint || null;
+  const reviews = result && !changed ? (multiple ? result : [result]) : [];
+  const requirements = reviews.map(moveConsent);
+  const consent = requirements.includes('changes') ? 'changes' : requirements.includes('grant') ? 'grant' : null;
+  const key = consent ? JSON.stringify(reviews.map(reviewIdentity)) : sharedDestination?.fingerprint || null;
   const selectedBlocked = !online || invalid || waiting || (moving && typeof canReviewMoves !== 'boolean') || Boolean(key && accepted !== key);
   const choose = id => {
     if (busy || blocked.has(id)) return;
@@ -125,15 +149,20 @@ export default function FileDestinationPicker({ folders, mode, item, destination
     event.preventDefault();
     if (busy || selectedBlocked) return;
     setAccepted(null);
+    if (multiple) {
+      await onSubmit(prepareFileMoves(plan.targets, parentId, result, canReviewMoves));
+      return;
+    }
     const retry = await onSubmit(parentId, sharedDestination?.fingerprint || null, result);
     if (retry && inspect) await review.refetch();
   }
   return <form className="files-dialog-form files-picker file-destination" onSubmit={submit}>
     <DialogHeader className="file-destination-header">
       <DialogTitle>{moving ? t('Move to') : mode === 'copy' ? t('Copy to') : t('Add shortcut to {name}', { name: item.name })}</DialogTitle>
-      <DialogDescription className="file-destination-name"><bdi>{item.name}</bdi></DialogDescription>
+      <DialogDescription className="file-destination-name">{multiple
+        ? t('{count} selected', { count: selection.length }) : <bdi>{item.name}</bdi>}</DialogDescription>
     </DialogHeader>
-    {moving && <div className="file-current-path">
+    {moving && !multiple && <div className="file-current-path">
       <span>{t('Current location')}</span>
       <bdi>{source ? folderPath(source, byId) : item.parentId ? t('Folder unavailable') : t('My files')}</bdi>
     </div>}
@@ -180,7 +209,12 @@ export default function FileDestinationPicker({ folders, mode, item, destination
       <ProductAction variant="quiet" type="button" onClick={() => review.refetch()}>{t('Try again')}</ProductAction>
     </div> : changed ? <p role="alert" className="files-dialog-error">{t('The item changed. Reopen it to review the latest version.')}</p>
       : !result ? <p className="file-move-private" role="status">{t('Checking access…')}</p>
-        : <AccessReview review={result} t={t} />)}
+        : !multiple && <AccessReview review={result} t={t} />)}
+    {multiple && (plan
+      ? <SelectionReview plan={plan} byId={byId} reviews={changed ? null : result} t={t} />
+      : <p role="alert" className="files-dialog-error">{t('The item changed. Reopen it to review the latest version.')}</p>)}
+    {multiple && selected && (!target || blocked.has(selected)) &&
+      <p role="alert" className="files-dialog-error">{t(target ? 'A folder cannot be moved inside itself.' : 'Folder unavailable')}</p>}
     {sharedDestination && <div className="file-move-warning">
       <strong>{t('This folder is shared')}</strong>
       <p>{t('People with access to this folder also get access to this item and its contents.')}</p>
