@@ -181,7 +181,7 @@ function SheetsLibrary({ client, queryRoot, locale, t, filesClient }) {
     {importError && <div className="files-notice v-sheet-import-notice" role="alert" style={{ margin: '0 auto 24px', maxWidth: 1080 }}>
       <span>{importError}</span><button type="button" className="files-icon-button" aria-label={t('Close')} onClick={() => setImportError('')}><X size={15} aria-hidden="true" /></button>
     </div>}
-    <FilesPickerDialog open={importOpen} onOpenChange={open => { if (!importing) setImportOpen(open); }} onPick={file => void importFile(file)} t={t}
+    <FilesPickerDialog importText open={importOpen} onOpenChange={open => { if (!importing) setImportOpen(open); }} onPick={file => void importFile(file)} t={t}
       workspaceId={client.workspaceId} accountId={client.accountId} title={t('Import CSV from Files')}
       filter={file => ['text/csv', 'text/plain'].includes(file.mimeType)} />
   </>;

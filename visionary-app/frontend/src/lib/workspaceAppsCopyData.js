@@ -456,6 +456,11 @@ Object|वस्तु|বস্তু
 Objectives, materials, activities and reflection|उद्देश्य, सामग्री, गतिविधियाँ और चिंतन|উদ্দেশ্য, উপকরণ, কার্যক্রম ও প্রতিফলন
 Only current members of this workspace can be added.|केवल इस वर्कस्पेस के वर्तमान सदस्य जोड़े जा सकते हैं।|শুধু এই ওয়ার্কস্পেসের বর্তমান সদস্যদের যোগ করা যায়।
 Only files you can open in this workspace are shown.|केवल वे फ़ाइलें दिखाई जाती हैं जिन्हें आप इस वर्कस्पेस में खोल सकते हैं।|শুধু সেই ফাইলগুলো দেখানো হয় যেগুলো আপনি এই ওয়ার্কস্পেসে খুলতে পারেন।
+Files on this computer cannot be linked here. To save a copy, choose Download in Visionary File.|इस कंप्यूटर की फ़ाइलों के लिंक यहाँ नहीं जोड़ सकते। प्रति सेव करने के लिए Visionary File में डाउनलोड चुनें।|এই কম্পিউটারের ফাইলের লিঙ্ক এখানে যোগ করা যাবে না। কপি সংরক্ষণ করতে Visionary File-এ ডাউনলোড বেছে নিন।
+Files on this computer cannot be linked here. Choose an item from your online workspace.|इस कंप्यूटर की फ़ाइलों के लिंक यहाँ नहीं जोड़ सकते। अपने ऑनलाइन वर्कस्पेस से कोई आइटम चुनें।|এই কম্পিউটারের ফাইলের লিঙ্ক এখানে যোগ করা যাবে না। অনলাইন ওয়ার্কস্পেস থেকে একটি আইটেম বেছে নিন।
+The original stays on this computer. Importing saves a separate copy in your online workspace.|मूल फ़ाइल इसी कंप्यूटर पर रहेगी। आयात करने पर आपके ऑनलाइन वर्कस्पेस में एक अलग प्रति सेव होगी।|মূল ফাইল এই কম্পিউটারেই থাকবে। ইমপোর্ট করলে আপনার অনলাইন ওয়ার্কস্পেসে একটি আলাদা কপি সংরক্ষিত হবে।
+Some workspace items could not be loaded.|वर्कस्पेस के कुछ आइटम लोड नहीं हो सके।|ওয়ার্কস্পেসের কিছু আইটেম লোড করা যায়নি।
+Import copy|प्रति आयात करें|কপি ইমপোর্ট করুন
 Only http, https and mailto links are allowed.|केवल http, https और mailto लिंक की अनुमति है।|শুধু http, https ও mailto লিঙ্ক অনুমোদিত।
 Only me and workspace managers|केवल मैं और वर्कस्पेस प्रबंधक|শুধু আমি ও ওয়ার্কস্পেস ম্যানেজার
 Open Ask|‘पूछें’ खोलें|‘জিজ্ঞাসা’ খুলুন

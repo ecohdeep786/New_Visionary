@@ -869,6 +869,20 @@ body:has(.visionary-workspace) [role="dialog"] .apps-picker-dialog { max-height:
 body:has(.visionary-workspace) [role="dialog"] .apps-picker-list { display: grid; gap: 4px; max-height: 320px; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
 body:has(.visionary-workspace) [role="dialog"] .apps-picker-list button { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 10px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--v-text); text-align: start; cursor: pointer; }
 body:has(.visionary-workspace) [role="dialog"] .apps-picker-list button:hover { background: var(--v-soft); }
+body:has(.visionary-workspace) [role="dialog"] .apps-picker-list button[aria-pressed="true"] {
+  background: var(--v-selection);
+  border-color: var(--v-action);
+}
+body:has(.visionary-workspace) [role="dialog"] .apps-picker-list button:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: -3px;
+}
+body:has(.visionary-workspace) [role="dialog"] .apps-picker-list strong svg {
+  display: inline;
+  vertical-align: -.23em;
+  margin-inline-end: .375rem;
+  color: var(--v-action-on-soft);
+}
 body:has(.visionary-workspace) [role="dialog"] .apps-picker-list strong { font-size: .8125rem; font-weight: 500; overflow-wrap: anywhere; }
 body:has(.visionary-workspace) [role="dialog"] .apps-picker-list span { color: var(--v-muted); font-size: .75rem; }
 body:has(.visionary-workspace) [role="dialog"] .apps-template-list { display: grid; gap: 6px; }

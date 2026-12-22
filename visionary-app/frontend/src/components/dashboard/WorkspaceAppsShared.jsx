@@ -5,10 +5,14 @@ import {
   ArrowLeft, Check, CheckCircle2, Copy, History, Link2, LoaderCircle, MessageSquare, Plus, RotateCcw, Search, Send, Share2, X,
 } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
+import { filePickerSources } from '@/lib/filePickerSources';
+import { nativeLabels } from '@/lib/recentAppWork';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
 import { FileGrantEditor, FileGrantField } from './FileGrantExpiry';
@@ -139,33 +143,62 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   </div>;
 }
 
-export function FilesPickerDialog({ open, onOpenChange, onPick, t, workspaceId, accountId, filter = null, title, kinds = ['file'] }) {
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId }), [accountId, workspaceId]);
+export function FilesPickerDialog({ open, ...props }) {
+  return <Dialog open={open} onOpenChange={props.onOpenChange}>
+    {open && <FilePickerContent key={JSON.stringify([props.accountId, props.workspaceId, props.importText])} {...props} />}
+  </Dialog>;
+}
+
+function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, filter = null, title, kinds = ['file'], importText = false }) {
+  const locale = useWorkspace().ctx?.locale || 'en';
   const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(null);
   const acceptsNative = kinds.some(kind => kind !== 'file');
   const allowedKinds = useMemo(() => new Set(kinds), [kinds]);
   const list = useQuery({
-    queryKey: ['apps-file-picker', accountId, workspaceId, acceptsNative ? 'all' : 'file'], enabled: Boolean(open && accountId && workspaceId), retry: false,
-    queryFn: ({ signal }) => filesClient.list({ view: 'my', type: acceptsNative ? 'all' : 'file', sort: 'updated' }, signal),
+    queryKey: ['apps-file-picker', accountId, workspaceId, acceptsNative ? 'all' : 'file', importText],
+    enabled: Boolean(accountId && workspaceId), gcTime: 0, staleTime: 0, retry: false,
+    queryFn: async ({ signal }) => {
+      const scope = { getAccountId: () => accountId, workspaceId };
+      const page = await createWorkspaceFilesClient(scope).list({ view: 'my', type: acceptsNative ? 'all' : 'file', sort: 'updated' }, signal);
+      return filePickerSources({ page, apps: createWorkspaceAppsClient(scope),
+        workspaceId, accountId, acceptsNative, importText }, signal);
+    },
   });
-  const files = (list.data?.items || []).filter(item => allowedKinds.has(item.kind) && (!filter || filter(item)) && (!query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase())));
-  return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="files-dialog apps-picker-dialog">
-      <DialogHeader><DialogTitle>{title || t('Choose from Files')}</DialogTitle><DialogDescription>{t('Only files you can open in this workspace are shown.')}</DialogDescription></DialogHeader>
-      <label className="apps-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Search Files')} aria-label={t('Search Files')} /></label>
-      {list.isPending && <p className="apps-muted" role="status">{t('Loading…')}</p>}
+  const result = list.isSuccess && !list.isFetching ? list.data : null;
+  const files = (result?.items || []).filter(item => allowedKinds.has(item.kind) && (!filter || filter(item)) && (!query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase())));
+  const copy = result?.mode === 'copy';
+  const device = result?.mode === 'device';
+  const native = result?.mode === 'native';
+  const description = device ? t('Files on this computer cannot be linked here. To save a copy, choose Download in Visionary File.')
+    : native ? t('Files on this computer cannot be linked here. Choose an item from your online workspace.')
+      : copy ? t('The original stays on this computer. Importing saves a separate copy in your online workspace.')
+        : t('Only files you can open in this workspace are shown.');
+  function pick(file) {
+    if (!files.includes(file)) return;
+    onPick(file);
+    onOpenChange(false);
+  }
+  return <DialogContent className="files-dialog apps-picker-dialog" lang={locale}>
+      <DialogHeader><DialogTitle>{title || t('Choose from Files')}</DialogTitle><DialogDescription aria-live="polite">{description}</DialogDescription></DialogHeader>
+      {!device && <label className="apps-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); setSelected(null); }} placeholder={t('Search Files')} aria-label={t('Search Files')} /></label>}
+      {(list.isPending || list.isFetching) && <p className="apps-muted" role="status">{t('Loading…')}</p>}
       {list.isError && <p className="files-dialog-error" role="alert">{t('Files could not be loaded.')}</p>}
-      {!list.isPending && !list.isError && !files.length && <p className="apps-muted">{t('No matching files.')}</p>}
-      <ul className="apps-picker-list">
+      {result?.partial && <p className="apps-muted" role="status">{t('Some workspace items could not be loaded.')}</p>}
+      {result && !device && !files.length && <p className="apps-muted" role="status">{t('No matching files.')}</p>}
+      {!!files.length && <ul className="apps-picker-list">
         {files.map(file => <li key={file.id}>
-          <button type="button" onClick={() => { onPick(file); onOpenChange(false); }}>
-            <strong>{file.name}</strong><span>{file.mimeType || t('File')} · {formatWhen(file.updatedAt)}</span>
+          <button type="button" aria-pressed={copy ? selected === file : undefined} onClick={() => copy ? setSelected(selected === file ? null : file) : pick(file)}>
+            <strong dir="auto">{copy && selected === file && <Check size={16} aria-hidden="true" />}{file.name}</strong>
+            <span>{file.mimeType || t(nativeLabels[file.kind] || 'File')} · {formatWhen(file.updatedAt, locale)}</span>
           </button>
         </li>)}
-      </ul>
-      <DialogFooter className="files-dialog-actions"><ProductAction variant="quiet" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction></DialogFooter>
-    </DialogContent>
-  </Dialog>;
+      </ul>}
+      <DialogFooter className="files-dialog-actions">
+        <ProductAction variant="quiet" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
+        {copy && <ProductAction variant="primary" disabled={!files.includes(selected)} onClick={() => pick(selected)}>{t('Import copy')}</ProductAction>}
+      </DialogFooter>
+    </DialogContent>;
 }
 
 export function EditorHeader({ item, t, onBack, onShare, onHistory, onComments, saveState = 'saved', saveLabel, titleEditor = null, children }) {

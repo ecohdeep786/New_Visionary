@@ -30,6 +30,8 @@ section.v-materials { container-type:inline-size; }
   .v-material-sources { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 .v-assignment-files .workspace-search { max-width:none; width:100%; }
+.v-assignment-files .v-material-device { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .75rem; }
+.v-assignment-files .v-material-device > span { font-size:.8125rem; }
 .v-assignment-file-heading { display:flex; align-items:center; gap:.5rem; }
 .visionary-workspace .v-assignment-file-heading .v-product-action { min-inline-size:44px; width:44px; height:44px; padding:0; flex:none; }
 .visionary-workspace .v-material-sheet .v-assignment-file-heading h2[tabindex="-1"]:focus { outline:none; }
