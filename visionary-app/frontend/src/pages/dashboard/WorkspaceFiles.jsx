@@ -16,6 +16,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { useSettingsAction } from '@/hooks/useSettingsAction';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { useFileTransferSound } from '@/hooks/useFileTransferSound';
 import { readFilePreferences, cacheFilePreferences } from '@/services/continuityCache';
 import { dispatchFileBatch, prepareFileBatch, restartFileBatch } from '@/lib/fileBatch';
 import { FileBatchDetail, FileBatchSummary } from '@/components/dashboard/FileBatchResults';
@@ -210,10 +211,11 @@ function UploadPanel({ uploads, remaining, onStop, onCancel, onRetry, onDismiss,
       {uploads.map(row => <li key={row.id} className="files-upload-row" data-status={row.status}>
         <div className="files-upload-copy">
           <strong>{row.name}</strong>
-          <span role={row.status === 'error' || row.status === 'conflict' ? 'alert' : undefined}>{row.status === 'uploading' ? (row.finishing ? t('Verifying upload…') : t('Uploading {percent}%', { percent: row.progress }))
+          <span role={row.status === 'error' || row.status === 'conflict' ? 'alert' : row.status !== 'uploading' || row.hashing || row.finishing ? 'status' : undefined}>{row.status === 'uploading' ? (row.hashing ? t('Checking file…') : row.finishing ? t('Verifying upload…') : t('Uploading {percent}%', { percent: row.progress }))
             : row.status === 'uploaded' ? t('Uploaded') : row.status === 'cancelled' ? t('Upload cancelled') : row.message}</span>
         </div>
-        {row.status === 'uploading' && <div className="files-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={row.progress} aria-label={row.name}>
+        {row.status === 'uploading' && <div className="files-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={row.hashing || row.finishing ? undefined : row.progress}
+          aria-label={row.name} aria-valuetext={row.hashing ? t('Checking file…') : row.finishing ? t('Verifying upload…') : undefined}>
           <span style={{ inlineSize: row.progress + '%' }} />
         </div>}
         <div className="files-upload-actions">
@@ -676,6 +678,22 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
           <input type="checkbox" checked={preferences.rememberSearches} onChange={event => updateLocal({ rememberSearches: event.target.checked })} />
           <span>{t('Keep recent searches while this tab is open')}</span>
         </label>
+        <label className="files-settings-check">
+          <input type="checkbox" checked={preferences.transferSounds} onChange={event => updateLocal({ transferSounds: event.target.checked })} />
+          <span>{t('Play a sound when an upload or download is ready')}</span>
+        </label>
+      </section>
+      <section className="files-settings-group" aria-labelledby="file-suggestions-title">
+        <h3 id="file-suggestions-title">{t('Suggestions')}</h3>
+        <label className="files-settings-check">
+          <input type="checkbox" checked={preferences.suggestFiles} onChange={event => updateLocal({ suggestFiles: event.target.checked })} />
+          <span>{t('Group folders and files as suggestions on File Home')}</span>
+        </label>
+        <label className="files-settings-check">
+          <input type="checkbox" checked={preferences.suggestNames} onChange={event => updateLocal({ suggestNames: event.target.checked })} />
+          <span>{t('Look up matching names as I type')}</span>
+        </label>
+        <p className="files-muted">{t('Turn off name suggestions to send searches only when you submit them.')}</p>
       </section>
       <section className="files-settings-group" aria-labelledby="files-settings-appearance-title">
         <h3 id="files-settings-appearance-title">{t('Appearance')}</h3>
@@ -807,6 +825,7 @@ export default function WorkspaceFiles() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [preferences, setPreferences] = useState(readFilePreferences);
+  const transferSound = useFileTransferSound(preferences.transferSounds);
   const [cachedPreferences, setCachedPreferences] = useState(true);
   useEffect(() => {
     setCachedPreferences(cacheFilePreferences(preferences));
@@ -1014,19 +1033,19 @@ export default function WorkspaceFiles() {
   useEffect(() => {
     setSuggestionText('');
     const q = searchInput.trim();
-    if (!online || !searchPanelOpen || q.length < 2 || q.length > 100 || /[:@"]/u.test(q)) return undefined;
+    if (!preferences.suggestNames || !online || !searchPanelOpen || q.length < 2 || q.length > 100 || /[:@"]/u.test(q)) return undefined;
     const timer = setTimeout(() => setSuggestionText(q), 240);
     return () => clearTimeout(timer);
-  }, [searchInput, searchPanelOpen, online, accountId, workspaceId]);
+  }, [searchInput, searchPanelOpen, online, accountId, workspaceId, preferences.suggestNames]);
   const suggestView = view === 'my' && !folderId && !recursive ? 'home' : view;
   const matches = useQuery({
     queryKey: [...queryRoot, 'suggest', suggestView, folderId, peopleKey, params.get('title'), recursive, starredOnly, suggestionText, type, owner, date, fromDate, toDate, timeZone],
-    enabled: Boolean(suggestionText && online && !expiredSearch && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
+    enabled: Boolean(preferences.suggestNames && suggestionText && online && !expiredSearch && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
     staleTime: 0, retry: false, gcTime: 0, refetchOnWindowFocus: 'always', refetchInterval: 5000,
     queryFn: ({ signal }) => client.list({ view: suggestView, parentId: folderId, q: suggestionText, title: titleTerm, people, recursive, starred: starredOnly, type, date, owner, timeZone,
       from: fromDate || null, to: toDate || null, scope: 'name', sort: 'name' }, signal),
   });
-  const suggestedNames = matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
+  const suggestedNames = preferences.suggestNames && matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
     ? matches.data.items.slice(0, 4) : [];
   const storageTypes = typeOptions.filter(([value]) => ['all', 'image', 'video', 'audio', 'pdf', 'text', 'archive', 'other'].includes(value));
   const storageType = storageTypes.find(([value]) => value === type)?.[0] || 'all';
@@ -1243,7 +1262,7 @@ export default function WorkspaceFiles() {
   const quotaPercent = usage ? Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100)) : 0;
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
   const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
-  const homeSections = view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
+  const homeSections = preferences.suggestFiles && view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
   const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
   const suggestedFiles = homeSections ? items.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut') : [];
   const orderedItems = homeSections ? [...suggestedFolders, ...suggestedFiles] : items;
@@ -1272,6 +1291,7 @@ export default function WorkspaceFiles() {
 
   function announce(text, tone = 'info', action = null) { setNotice({ text, tone, action }); }
   function updatePreferences(next) {
+    if (next.suggestFiles !== preferences.suggestFiles) setSuggestionsDismissed(false);
     if (!next.rememberSearches) setRecentSearches([]);
     setPreferences(next);
   }
@@ -1445,21 +1465,26 @@ export default function WorkspaceFiles() {
     finally { setCreating(false); }
   }
   async function downloadItem(item) {
+    transferSound.prepare();
     if (item.kind === 'folder') { await downloadFolder(item); return; }
     if (item.kind === 'shortcut') { await openItem(item); return; }
     if (item.kind !== 'file') { await openItem(item); return; }
     try {
       const { blob } = await client.content(item.id, { download: true });
       triggerDownload(blob, item.name);
+      transferSound.complete();
     } catch (error) { announce(actionError(error, t), 'error'); }
   }
   async function downloadVersion(item, version) {
+    transferSound.prepare();
     try {
       const { blob } = await client.content(item.id, { version: version.revision, download: true });
       triggerDownload(blob, version.name || item.name);
+      transferSound.complete();
     } catch (error) { announce(actionError(error, t), 'error'); }
   }
   async function downloadFolder(item) {
+    transferSound.prepare();
     const id = crypto.randomUUID();
     const fileName = `${item.name}.zip`;
     const entry = { id, item, name: fileName, status: 'preparing', message: t('Preparing download…'), done: 0, total: 0 };
@@ -1475,6 +1500,7 @@ export default function WorkspaceFiles() {
       downloadsRef.current.set(id, { ...entry, url });
       update({ status: 'ready', message: t('Download ready'), url, done: result.files, total: result.files });
       triggerDownload(result.blob, result.fileName);
+      transferSound.complete();
       announce(result.skipped.length ? t('Some Visionary items are not included in ZIP downloads yet.')
         : t(result.files === 1 ? 'Downloaded 1 file' : 'Downloaded {count} files', { count: result.files }));
     } catch (error) {
@@ -1961,11 +1987,12 @@ export default function WorkspaceFiles() {
     const { rowId: id = crypto.randomUUID(), parentId = addParentId, targetItemId = null,
       expectedRevision, transfer = {}, directory, parents = [], confirmed = false } = options;
     if (uploadsRef.current.has(id)) return;
+    transferSound.prepare();
     const controller = new AbortController();
     const { signal } = controller;
     const entry = { controller, transfer };
     uploadsRef.current.set(id, entry);
-    const row = { id, name: [...parents, file.name].join(' / '), progress: 0, status: 'uploading', message: '', finishing: false,
+    const row = { id, name: [...parents, file.name].join(' / '), progress: 0, status: 'uploading', message: '', finishing: false, hashing: true,
       file, parentId, targetItemId, expectedRevision, transfer, directory, parents, confirmed };
     if (options.rowId) updateUpload(id, row);
     else setUploads(rows => [...rows, row]);
@@ -1982,11 +2009,12 @@ export default function WorkspaceFiles() {
       const result = await client.upload(file, {
         parentId: targetItemId ? null : destination, targetItemId, expectedRevision, signal, transfer,
         onProgress: ({ received, total, state }) => updateUpload(id, {
-          progress: total ? Math.min(99, Math.floor(received * 100 / total)) : 0, finishing: state === 'finishing',
+          progress: total ? Math.min(99, Math.floor(received * 100 / total)) : 0, finishing: state === 'finishing', hashing: state === 'hashing',
         }),
       });
       if (uploadsRef.current.get(id) !== entry) return;
       updateUpload(id, { status: 'uploaded', progress: 100, file: null, itemId: result.item.id });
+      if (!options.batch || options.last) transferSound.complete();
       if (!options.batch) await refresh(targetItemId);
       if (targetItemId) announce(t('A new version was added'));
       else if (!options.batch) announce(t('Uploaded to Files'), 'info', { label: t('Open preview'), onClick: () => openPreview(result.item) });
@@ -2040,7 +2068,7 @@ export default function WorkspaceFiles() {
         if (controller.signal.aborted) break;
         if (file) setRemaining(--waiting);
         if (!file) await directory(parents, controller.signal);
-        else await startUpload(file, { parents, directory, batch });
+        else await startUpload(file, { parents, directory, batch, last: waiting === 0 });
       }
       if (batch) await refresh();
     } catch (error) {

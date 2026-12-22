@@ -11,15 +11,18 @@ test('File caches display choices only, never old queries or supplied identity a
       getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key),
     } };
     assert.equal(cacheFilePreferences({ fullPdf: true, density: 'compact', startPage: 'invalid',
-      rememberSearches: false, itemId: 'secret', accountId: 'private', query: 'answer' }), true);
+      rememberSearches: false, transferSounds: true, suggestFiles: false, suggestNames: false, itemId: 'secret', accountId: 'private', query: 'answer' }), true);
     assert.deepEqual([...values.keys()], ['visionary.files.preferences.v1']);
     assert.deepEqual(JSON.parse([...values.values()][0]), {
       density: 'compact', fullPdf: true, startPage: 'home', rememberSearches: false, foldersFirst: false, previewCards: true,
+      transferSounds: true, suggestFiles: false, suggestNames: false,
     });
     assert.equal(readFilePreferences().fullPdf, true);
     globalThis.window = {};
     assert.equal(cacheFilePreferences({}), false);
     assert.equal(readFilePreferences().fullPdf, false);
+    assert.equal(readFilePreferences().transferSounds, false);
+    assert.equal(readFilePreferences().suggestNames, true);
   } finally {
     if (before === undefined) delete globalThis.window;
     else globalThis.window = before;

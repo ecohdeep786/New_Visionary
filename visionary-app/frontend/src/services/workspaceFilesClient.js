@@ -230,6 +230,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       if (file.size < 1) throw Object.assign(new Error('empty_file'), { code: 'empty_file' });
       if (file.size > maxBytes) throw Object.assign(new Error('too_large'), { code: 'too_large' });
       signal?.throwIfAborted();
+      onProgress({ received: 0, total: file.size, state: 'hashing' });
       const expectedDigest = await sha256(await file.arrayBuffer());
       signal?.throwIfAborted();
       // A network error may arrive after either write has committed. Keep both
@@ -253,6 +254,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
         method: 'POST', signal, body: command({ commandId: transfer.finishId }),
       });
       if (transfer.finishing) {
+        onProgress({ received: file.size, total: file.size, state: 'finishing' });
         const receipt = await complete();
         checkedItem(receipt?.item);
         return receipt;
