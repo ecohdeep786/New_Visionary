@@ -10,7 +10,7 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12
 
 export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view }) {
   return online && !folderId && !selectedId && !linkToken &&
-    ['home', 'recent', 'my'].includes(view) &&
+    ['home', 'my'].includes(view) &&
     error?.status === 404 && error?.code === 'files_unavailable';
 }
 

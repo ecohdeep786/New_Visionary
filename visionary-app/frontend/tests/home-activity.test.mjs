@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
+import { canReadAppWork } from '../src/lib/recentAppWork.js';
+import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
+import { activitySources, checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
 import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
 
 const id = 'bdf124f0-7785-4c2c-b6de-93c35173f1af';
@@ -80,4 +82,51 @@ test('Activity pages continue after a stable timestamp and never duplicate a rec
   assert.equal(nextActivityPage(first), [Date.parse(at), 'notes', id].join('~'));
   assert.equal(nextActivityPage(next), undefined);
   assert.deepEqual(collectActivityPages({ pages: [first, next] }), { items: [item, other], hasMore: false });
+});
+
+test('A library change by another person stays searchable and cannot suppress a real editor visit', async () => {
+  const result = await loadActivity({
+    activity: () => { throw { status: 404 }; },
+    appList: async app => ({ app, items: app === 'notes' ? [
+      { ...row, shared: true, updatedAt: at, updatedBy: 'other', ownerUid: 'teacher' },
+      { ...row, id: listId, shared: false, updatedAt: at, updatedBy: 'editor' },
+    ] : [] }),
+  }, {}, new AbortController().signal);
+  assert.deepEqual(result.items.map(entry => entry.action), ['libraryUpdate', 'libraryUpdate']);
+  assert.equal(result.items.find(entry => entry.id === id).shared, true);
+  assert.ok(result.items.every(entry => !('updatedBy' in entry) && !('ownerUid' in entry)));
+  const visits = rememberApp([], 'notes', '2026-09-24T12:09:01.000Z');
+  const file = { ...row, app: 'files', kind: 'file', action: 'opened' };
+  const rows = [...result.items, file, { ...row, action: 'available' }];
+  assert.deepEqual(recentWork(rows, visits, apps).map(item => item.action), ['visited', 'opened']);
+});
+
+test('Account and storage scopes keep unverified files out of Home during failures and transitions', () => {
+  const remote = { ...row, app: 'files', kind: 'file', name: 'Hosted' };
+  const local = { ...remote, name: 'On this computer' };
+  const ready = data => ({ isSuccess: true, data });
+  const history = ready({ items: [remote, row] });
+  const localHistory = ready({ items: [local] });
+  const inputs = { history, localHistory, storage: ready({ computer: true }) };
+  assert.deepEqual(activitySources(inputs), [row, local]);
+  assert.deepEqual(activitySources({ ...inputs, storage: {} }), [row]);
+  assert.deepEqual(activitySources({ ...inputs, storage: ready({}) }), [remote, row]);
+  assert.deepEqual(activitySources({ ...inputs, history: { isError: true } }), [local]);
+  assert.deepEqual(activitySources({ ...inputs, blocked: true }), []);
+  const error = { status: 404, code: 'files_unavailable' };
+  for (const view of ['home', 'my', 'recent', 'trash', 'shared']) {
+    assert.equal(canReadAppWork(error, { online: true, view }), ['home', 'my'].includes(view));
+  }
+});
+
+test('File and Home show the same app and change, including translations', () => {
+  for (const lang of ['en', 'hi', 'bn']) {
+    const home = homeActivityCopy(lang);
+    const file = workspaceFilesCopy(lang);
+    assert.equal(home('updates'), file('Recently updated'));
+    assert.equal(home('updatedIn', { app: 'Notes' }), file('Updated in {app}', { app: 'Notes' }));
+    assert.ok(home('openedIn', { app: 'File' }).includes('File'));
+    assert.ok(home('askVisionary').includes('Visionary'));
+  }
+  assert.equal(homeActivityCopy('en')('storage'), 'Your Storage');
 });

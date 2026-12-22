@@ -5,7 +5,7 @@ import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { hostedFileQuery } from '@/lib/fileStorageScope';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
-import { checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { activitySources, checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity, visitsKey } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
@@ -49,12 +49,10 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const blocked = [history, storage, ...(computer ? [localHistory] : [])].some(query => [401, 403, 409].includes(query.error?.status) ||
     ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
-    scope, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
+    scope, role, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
     hostedFiles: enabled && !blocked && hostedFileQuery(storage),
     history, storage, localHistory: computer && !blocked ? localHistory : null, visits: blocked ? [] : visits.data || [],
-    rows: history.isError || history.isPaused || blocked ? [] : !computer ? history.data?.items || []
-      : [...(history.data?.items || []).filter(row => row.app !== 'files'),
-        ...(localHistory.isError || localHistory.isPaused ? [] : localHistory.data?.items || [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
+    rows: activitySources({ history, storage, localHistory, blocked }),
     usage: storage.isError || storage.isPaused || blocked ? null : storage.data,
     state: { connect: { scope, pathname: '/dashboard/home', search: '' } },
   };

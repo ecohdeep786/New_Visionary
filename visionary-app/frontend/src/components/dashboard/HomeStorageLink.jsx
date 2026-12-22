@@ -17,11 +17,11 @@ export default function HomeStorageLink({ context, expanded, onNavigate }) {
   const t = homeActivityCopy(locale);
   const detail = usage ? t('used', { used: storageSize(usage.usedBytes, locale), total: storageSize(usage.limitBytes, locale) })
     : query.isPending && !query.isPaused ? t('checkStorage') : t('storageMissing');
-  const title = t(usage?.computer ? 'localStorage' : 'storage');
+  const title = t('storage');
   const state = { connect: { scope: homeScope(personId, workspaceId, role), pathname: '/dashboard/home', search: '' } };
   return <div className="home-storage" lang={locale}>
     <Link className="home-storage-link" to="/dashboard/files?view=storage" state={state} onClick={onNavigate}
-      aria-label={[expanded ? title : t('storageShort'), t('manage')].join(' · ')} aria-describedby={id} title={[title, detail, usage?.computer && t('computer')].filter(Boolean).join(' · ')}>
+      aria-label={title} aria-describedby={id} title={[title, detail, usage?.computer && t('computer')].filter(Boolean).join(' · ')}>
       <span className="home-storage-heading">
         <HardDrive size={17} strokeWidth={1.7} aria-hidden="true" />
         <span>{expanded ? title : t('storageShort')}</span>

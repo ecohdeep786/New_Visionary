@@ -85,9 +85,46 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       assert.ok(box.active && box.gap >= -1 && box.gap <= 32 && box.height >= 44 && box.height <= 100 && box.overflow <= 1, JSON.stringify(box));
     };
     await checkPosition();
+    const ask = page.getByRole('link', { name: 'Ask Visionary', exact: true });
+    await ask.locator('img').evaluate(img => img.decode());
+    assert.equal(await ask.getAttribute('href'), '/dashboard/ask');
+    assert.equal(await visibleStorage.getAttribute('aria-label'), 'Your Storage');
+    assert.match(await noteRow.innerText(), /Created in Notes/);
+    const cover = page.locator(who === 'teacher' ? '.teaching-classes .class-banner' : '.sp-class-list .class-banner').first();
+    await cover.waitFor();
+    const checkHome = async () => {
+      const metrics = await search(page).evaluate(input => {
+        const field = input.parentElement.getBoundingClientRect();
+        const bar = input.closest('.workspace-topbar');
+        const button = document.querySelector('#main .home-ask');
+        const art = button.querySelector('img');
+        const main = document.getElementById('main');
+        const collision = [...bar.children].some(el => {
+          const rect = el.getBoundingClientRect();
+          return !el.contains(input) && rect.width && rect.height &&
+            rect.right > field.left && rect.left < field.right && rect.bottom > field.top && rect.top < field.bottom;
+        });
+        const rect = button.getBoundingClientRect();
+        return { width: innerWidth, centered: Math.abs((field.left + field.right - innerWidth) / 2) <= 3,
+          collision, bot: art.naturalWidth > 0 && art.clientWidth >= 32 && rect.height >= 44 && rect.right <= innerWidth,
+          overflow: Math.max(main.scrollWidth - main.clientWidth, bar.scrollWidth - bar.clientWidth) };
+      });
+      assert.ok(metrics.centered && metrics.bot && !metrics.collision && metrics.overflow <= 1, JSON.stringify(metrics));
+      if (metrics.width >= 1200) assert.ok((await cover.boundingBox()).width <= 401);
+    };
+    await checkHome();
     await capture(page, who + '-home-desktop.png');
+    await page.locator('.hw-activity').scrollIntoViewIfNeeded();
+    await capture(page, who + '-activity-desktop.png');
+    for (const width of [1280, 1100, 1024, 820, 600, 375]) {
+      await page.setViewportSize({ width, height: 870 });
+      await checkHome();
+    }
     for (const viewport of [phone, { width: 320, height: 740 }, { width: 768, height: 900 }]) {
       await page.setViewportSize(viewport);
+      await checkHome();
+      await page.locator('#main').evaluate(main => main.scrollTop = 0);
+      await capture(page, who + '-home-' + viewport.width + '.png');
       await page.locator('.hw-activity').scrollIntoViewIfNeeded();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await capture(page, who + '-activity-' + viewport.width + '.png');
@@ -120,6 +157,17 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.locator('.files-inspector .files-preview-text').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('item'), id);
     await back(page);
+    await ask.click();
+    await page.waitForURL(url => url.pathname === '/dashboard/ask');
+    await back(page);
+    await page.locator('#main').getByRole('link', { name: 'All classes', exact: true }).first().click();
+    await page.waitForURL(url => url.pathname === '/dashboard/classes');
+    const tile = page.locator('.v-class-memberships .v-class-tasks .class-banner').first();
+    await tile.waitFor();
+    assert.ok((await tile.boundingBox()).width <= 401);
+    await capture(page, who + '-classes.png');
+    await back(page);
+    note(who + ' checked centered search, class widths and the original Ask image at ten widths, then opened Ask and Classes.');
     const homeMeter = page.locator('#dashboard-navigation .home-storage [role="meter"]');
     await homeMeter.waitFor({ state: 'attached' });
     const homeValues = await homeMeter.evaluate(el => [el.ariaValueNow, el.ariaValueMax, el.ariaValueText]);

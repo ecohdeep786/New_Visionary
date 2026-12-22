@@ -788,7 +788,7 @@ function ImportAppWork({ appsClient, accountId, workspaceId, locale, t }) {
   </>;
 }
 
-function RecentAppWork({ connected = false, ownedOnly, result, online, onOpen, retry, retrying, t, locale }) {
+function RecentlyUpdated({ connected = false, ownedOnly, result, online, onOpen, retry, retrying, t, locale }) {
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(12);
   const items = (result.data?.items || []).filter(item => !ownedOnly || !item.shared);
@@ -818,8 +818,8 @@ function RecentAppWork({ connected = false, ownedOnly, result, online, onOpen, r
       <ProductAction variant="quiet" onClick={refresh} busy={retrying || result.isRefetching} disabled={!online}>{t('Try again')}</ProductAction>
     </div>}
     <div className="files-work-heading">
-      <h2 id="files-app-work-title">{t('Recent app work')}</h2>
-      {Boolean(items.length) && !result.isError && <SearchField value={filter} label={t('Search recent work')}
+      <h2 id="files-app-work-title">{t('Recently updated')}</h2>
+      {Boolean(items.length) && !result.isError && <SearchField value={filter} label={t('Search by title or app')}
         clearLabel={t('Clear search')} onValueChange={next => { setFilter(next); setLimit(12); }} />}
     </div>
     {result.isPending ? <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
@@ -830,12 +830,12 @@ function RecentAppWork({ connected = false, ownedOnly, result, online, onOpen, r
         {matches.slice(0, limit).map(item => <li key={item.id}>
           <button type="button" onClick={() => onOpen(item)}>
             <WorkspaceAppLogo app={item.app} />
-            <span><strong dir="auto">{item.name}</strong><small>{t(nativeLabels[item.kind])}{item.shared && ' · ' + t('Shared with me')}</small></span>
+            <span><strong dir="auto">{item.name}</strong><small>{t('Updated in {app}', { app: t(nativeLabels[item.kind]) })}{item.shared && ' · ' + t('Shared with me')}</small></span>
             <time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale)}</time>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </li>)}
-      </ul> : term ? <p role="status" className="files-muted">{t('No matching work.')}</p> :
+      </ul> : term ? <p role="status" className="files-muted">{t('No matching items.')}</p> :
         <div className="files-work-empty">
           <EmptyArtwork kind="project" />
           <p>{t('Work you save in Visionary apps appears here.')}</p>
@@ -1398,7 +1398,11 @@ export default function WorkspaceFiles() {
       } catch (error) { announce(actionError(error, t), 'error'); return; }
       return;
     }
-    if (nativeRoutes[item.kind]) { if (!availableApps) void client.opened(item.id).catch(() => undefined); navigate(nativeRoutes[item.kind] + '?item=' + encodeURIComponent(item.id)); return; }
+    if (nativeRoutes[item.kind]) {
+      if (hostedFiles) void client.opened(item.id).catch(() => undefined);
+      navigate(nativeRoutes[item.kind] + '?item=' + encodeURIComponent(item.id));
+      return;
+    }
     if (item.kind === 'folder') {
       if (item.shared) updateParams({ view: 'shared', folder: item.id, item: null, q: null, type: null });
       else updateParams({ view: 'my', folder: item.id, item: null, q: null, type: 'all' });
@@ -2745,7 +2749,7 @@ export default function WorkspaceFiles() {
       {canAdd && dragOver && <div className="files-drop-overlay" aria-hidden="true"><UploadCloud size={30} /><strong>{t('Drop a file here or choose one')}</strong></div>}
 
       {!online && activeQuery.isPending ? null : availableApps ?
-        <RecentAppWork key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork} online={online} onOpen={openItem} retry={activeQuery.refetch}
+        <RecentlyUpdated key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork} online={online} onOpen={openItem} retry={activeQuery.refetch}
           retrying={activeQuery.isFetching} t={t} locale={locale} /> : expiredSearch || searchUnavailable ? <StateMessage tone="error" icon={Search}
           title={t(expiredSearch ? 'Re-enter your private search' : 'Advanced search is unavailable in this workspace.')}
           detail={t(expiredSearch ? 'For privacy, email filters stay in this tab until you reload.' : 'Your filters could not be applied. No results were shown.')}>
@@ -2839,7 +2843,7 @@ export default function WorkspaceFiles() {
             illustration={!hasActiveFilters && !folderId && ['home', 'my'].includes(view) ? 'project' : undefined}
             icon={hasActiveFilters ? Search : reviewing ? UserRoundCheck : view === 'trash' ? Trash2 : view === 'starred' ? Star : view === 'shared' ? Share2 : view === 'recent' ? Clock : FolderOpen}
             title={search ? t('No results') : hasActiveFilters ? t('No files match these filters.') : folderId ? t('This folder is empty.') : reviewing ? t('No pending requests') : view === 'shared' ? t('No shared files') : view === 'recent' ? t('No recent files') : view === 'starred' ? t('No starred items') : view === 'trash' ? t('Trash is empty') : t('No files yet')}
-            detail={hasActiveFilters ? t('Try another search, or clear filters to see everything.') : reviewing ? t('When someone asks for access to your work, you can review it here.') : view === 'shared' ? t('Files shared with you will appear here.') : view === 'recent' ? t('Files you add will appear here.') : view === 'starred' ? t('Star items to find them quickly.') : view === 'trash' ? t('Deleted items appear here.') : t('Choose New to upload a file or create a folder.')}>
+            detail={hasActiveFilters ? t('Try another search, or clear filters to see everything.') : reviewing ? t('When someone asks for access to your work, you can review it here.') : view === 'shared' ? t('Files shared with you will appear here.') : view === 'recent' ? t('Files and folders you open appear here.') : view === 'starred' ? t('Star items to find them quickly.') : view === 'trash' ? t('Deleted items appear here.') : t('Choose New to upload a file or create a folder.')}>
             {hasActiveFilters && <ProductAction variant="secondary" onClick={clearFilters}>{t('Clear filters')}</ProductAction>}
           </StateMessage>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && <>
@@ -2885,7 +2889,7 @@ export default function WorkspaceFiles() {
         </>}
       </section>}
       {alongsideApps && nativeWork.isSuccess && nativeWork.data.items.some(row => view !== 'my' || !row.shared) &&
-        <RecentAppWork connected key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork}
+        <RecentlyUpdated connected key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork}
           online={online} onOpen={openItem} retry={nativeWork.refetch} retrying={nativeWork.isFetching} t={t} locale={locale} />}
     </div>
 

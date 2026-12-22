@@ -42,18 +42,31 @@ export function checkedWork(rows = [], sortByTime = true) {
     if (!to || seen.has(to)) continue;
     seen.add(to);
     const { id, name, app, at, action, kind } = row;
-    items.push({ id, name, app, at, kind, action, to });
+    items.push({ id, name, app, at, kind, action, to, ...(row.shared === true && { shared: true }) });
   }
   return sortByTime ? items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : items;
 }
 
+// A library timestamp can belong to a collaborator. Keep it searchable without
+// attributing it to this account or hiding an actual visit to the editor.
+export function activitySources({ history, storage, localHistory, blocked }) {
+  if (blocked) return [];
+  const readable = source => source?.isSuccess && !source.isError && !source.isPaused;
+  const remote = readable(history) ? history.data.items : [];
+  if (!readable(storage)) return remote.filter(row => row.app !== 'files');
+  if (!storage.data.computer) return remote;
+  return [...remote.filter(row => row.app !== 'files'), ...(readable(localHistory) ? localHistory.data.items : [])]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 export function recentWork(items, visits, apps) {
-  const all = [...items];
+  const actions = items.filter(row => row.action !== 'libraryUpdate' && row.action !== 'available');
+  const all = [...actions];
   for (const { app, at } of visits || []) {
     const target = apps.find(row => row.key === app && row.available && row.to);
     if (!target || !Number.isFinite(Date.parse(at))) continue;
     // The opened item is a more useful destination than an adjacent app launch.
-    if (items.some(item => item.app === app && Date.parse(item.at) >= Date.parse(at) - 90000)) continue;
+    if (actions.some(item => item.app === app && Date.parse(item.at) >= Date.parse(at) - 90000)) continue;
     all.push({ app, at, to: target.to, name: target.label, kind: 'visit', action: 'visited' });
   }
   return all.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -82,7 +95,7 @@ export async function loadActivity(client, params, signal) {
     if (error?.status !== 404 || params.after || params.q || params.app || ['workspace_unavailable', 'file_unavailable'].includes(error.code)) throw error;
     const saved = await recentAppWork(client, signal);
     return { legacy: true, partial: saved.partial, items: checkedWork(saved.items.map(row => ({
-      ...row, action: 'saved', at: row.updatedAt,
+      ...row, action: 'libraryUpdate', at: row.updatedAt,
     }))) };
   }
 }

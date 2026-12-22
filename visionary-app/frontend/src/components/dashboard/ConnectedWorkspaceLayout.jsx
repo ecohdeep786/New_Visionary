@@ -8,6 +8,7 @@ import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import HomeStorageLink from "./HomeStorageLink";
 import DashboardTopbar from "./DashboardTopbar";
+import { HomeSearchHost } from "./homeSearchHost";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
 import { studyDestination } from '@/lib/curriculumLinks';
 import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
@@ -217,6 +218,7 @@ function ConnectedWorkspaceShell() {
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [searchHost, setSearchHost] = useState(null);
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
@@ -300,7 +302,8 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
+        <DashboardTopbar userName={userName} homeSearchRef={location.pathname === '/dashboard/home' && (role === 'student' || role === 'teacher') ? setSearchHost : undefined}
+          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
           <span role="status">{shell.stale} {connected.failure?.status === 429 && shell.limited}</span>
@@ -346,7 +349,7 @@ function ConnectedWorkspaceShell() {
   </div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
     {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
-      <Outlet key={roomKey} />
+      <HomeSearchHost.Provider value={searchHost}><Outlet key={roomKey} /></HomeSearchHost.Provider>
     </Suspense> : <RoleAreaUnavailable />}
     {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
