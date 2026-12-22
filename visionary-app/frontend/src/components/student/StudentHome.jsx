@@ -28,7 +28,7 @@ import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { workspaceText } from '@/lib/workspaceStrings';
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
-import { lessonDisplayTitle, lessonStepLabel } from '@/lib/learningSessionPresentation';
+import { lessonDisplayTitle, lessonStepLabel, readingContext } from '@/lib/learningSessionPresentation';
 import { learningArtworkProfile } from '@/lib/learningArtwork';
 import { dateLocale } from '@/lib/datetime';
 import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
@@ -151,7 +151,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
     : ask ? MessageCircle : isClassroom ? ClipboardList : BookOpen;
   const meta = action && !firstStep ? savedRecency(locale, t, action.updatedAt) : '';
   const context = action && !firstStep
-    ? [reading ? action.subtitle : detail, targetName ? t('Workspace: {name}', { name: targetName }) : null, meta].filter(Boolean).join(' · ')
+    ? [reading ? readingContext(action) : detail, targetName ? t('Workspace: {name}', { name: targetName }) : null, meta].filter(Boolean).join(' · ')
     : '';
   const tone = !action || firstStep ? 'neutral'
     : learningArtworkProfile([rawTitle, subject, detail].filter(Boolean).join(' ')).color;

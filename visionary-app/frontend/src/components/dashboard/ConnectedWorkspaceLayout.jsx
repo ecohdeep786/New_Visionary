@@ -6,6 +6,7 @@ import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "reac
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
+import { isHomePath } from '@/lib/homeActivity';
 import HomeStorageLink from "./HomeStorageLink";
 import DashboardTopbar from "./DashboardTopbar";
 import { HomeSearchHost } from "./homeSearchHost";
@@ -64,7 +65,7 @@ const MobileNavigationSidebar = memo(DashboardSidebar);
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
   const { ctx } = useConnectedWorkspace();
-  const showStorage = Boolean(ctx && location.pathname === '/dashboard/home');
+  const showStorage = Boolean(ctx && isHomePath(location.pathname));
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -302,7 +303,7 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} homeSearchRef={location.pathname === '/dashboard/home' && (role === 'student' || role === 'teacher') ? setSearchHost : undefined}
+        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? setSearchHost : undefined}
           sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
@@ -348,9 +349,11 @@ function ConnectedWorkspaceShell() {
     <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
   </div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
-      <HomeSearchHost.Provider value={searchHost}><Outlet key={roomKey} /></HomeSearchHost.Provider>
-    </Suspense> : <RoleAreaUnavailable />}
+    <HomeSearchHost.Provider value={searchHost}>
+      {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
+        <Outlet key={roomKey} />
+      </Suspense> : <RoleAreaUnavailable />}
+    </HomeSearchHost.Provider>
     {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
 }

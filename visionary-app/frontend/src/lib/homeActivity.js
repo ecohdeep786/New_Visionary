@@ -3,6 +3,8 @@ import { appForKind, recentAppWork } from './recentAppWork.js';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const targets = { folder: 'files', file: 'files', shortcut: 'files', tasklist: 'tasks', task: 'tasks', meeting: 'meetings', conversation: 'messages', event: 'calendar', ...appForKind };
 const learningKeys = new Set(['learn', 'ask', 'practice', 'build', 'classes', 'prepare', 'learners', 'insights', 'growth', 'library', 'career', 'progress', 'connections', 'curriculum', 'cohorts', 'analytics', 'people', 'reports', 'child']);
+// The dashboard index and the named Home route render the same role view.
+export const isHomePath = pathname => /^\/dashboard(?:\/home)?\/*$/i.test(pathname);
 export const isLearningTool = key => learningKeys.has(key);
 const validId = id => typeof id === 'string' && uuid.test(id);
 export const homeScope = (accountId, workspaceId, role) => JSON.stringify([accountId, workspaceId, role]);

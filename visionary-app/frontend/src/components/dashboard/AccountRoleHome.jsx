@@ -1,4 +1,5 @@
 import { HomeActivity, HomeSearch } from './HomeWorkspace';
+import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
 import StudyArt from '@/components/ui/StudyArt';
@@ -65,7 +66,7 @@ function TeacherTools({ locale, preparationLinked }) {
     ...preparationLinked ? [] : [{ path: 'prepare', label: t('Lesson drafts') }],
     { path: 'library', label: t('Teaching library') },
     { path: 'insights', label: primaryWorkspaceCopy(locale)('Teaching insights') },
-    { path: 'ask', label: t('Ask Guide') },
+    { path: 'ask', label: homeActivityCopy(locale)('askVisionary') },
     { path: 'growth', label: t('Teaching goals') },
   ];
   return <nav className="v-teaching-tools" aria-labelledby="teacher-tools-title">

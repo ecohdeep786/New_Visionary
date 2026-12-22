@@ -222,12 +222,9 @@
 #main .teaching-day [aria-labelledby="teacher-classes-title"]:only-child:has(.teaching-classes > :only-child) {
   max-inline-size: 25rem;
 }
-#main .teaching-day [aria-labelledby="teacher-classes-title"] { container-type: inline-size; }
 #main .teaching-day .v-home-collection { align-content: start; }
 #main .teaching-day .v-class-work-list > li:only-child { min-height: 0; }
-#main .teaching-day .v-class-work-list { margin-top: 0; }
-@container (max-width: 32rem) {
-  #main .teaching-day .teaching-class-actions { column-gap: .25rem; }
-  #main .teaching-day .teaching-class-actions > a:first-child span,
-  #main .teaching-day .teaching-calendar > button > span { display: none; }
-}
+#main .teaching-day .v-class-work-list { margin: 0; padding: 0; }
+#main .teaching-day .teaching-class-actions { column-gap: .25rem; }
+#main .teaching-day .teaching-class-actions > a:first-child span,
+#main .teaching-day .teaching-calendar > button > span { display: none; }

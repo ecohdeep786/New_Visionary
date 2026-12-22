@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canReadAppWork } from '../src/lib/recentAppWork.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
-import { activitySources, checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
+import { readingContext } from '../src/lib/learningSessionPresentation.js';
+import { isHomePath, activitySources, checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
 import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
 
 const id = 'bdf124f0-7785-4c2c-b6de-93c35173f1af';
@@ -129,4 +130,16 @@ test('File and Home show the same app and change, including translations', () =>
     assert.ok(home('askVisionary').includes('Visionary'));
   }
   assert.equal(homeActivityCopy('en')('storage'), 'Your Storage');
+});
+
+test('Every role Home address keeps the same search host and storage entry', () => {
+  for (const path of ['/dashboard', '/dashboard/', '/dashboard/home', '/dashboard/home/']) assert.ok(isHomePath(path));
+  for (const path of ['/dashboard/files', '/dashboard/home/file', '/dashboard/classes/', '/dashboards']) assert.equal(isHomePath(path), false);
+});
+
+test('A reading keeps the subject and chapter, without hiding unfamiliar source details', () => {
+  assert.equal(readingContext({ title: 'The cell', subtitle: 'Science › Book › Biology › The cell' }), 'Science › Biology');
+  assert.equal(readingContext({ title: 'Biology', subtitle: 'Science › Book › Biology' }), 'Science');
+  assert.equal(readingContext({ title: 'The cell', subtitle: 'Science › Book › Biology' }), 'Science › Book › Biology');
+  assert.equal(readingContext({ title: 'The cell' }), '');
 });

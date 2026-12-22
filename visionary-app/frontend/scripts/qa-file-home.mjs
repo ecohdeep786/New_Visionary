@@ -85,7 +85,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       assert.ok(box.active && box.gap >= -1 && box.gap <= 32 && box.height >= 44 && box.height <= 100 && box.overflow <= 1, JSON.stringify(box));
     };
     await checkPosition();
-    const ask = page.getByRole('link', { name: 'Ask Visionary', exact: true });
+    const ask = page.locator('#main header').getByRole('link', { name: 'Ask Visionary', exact: true });
     await ask.locator('img').evaluate(img => img.decode());
     assert.equal(await ask.getAttribute('href'), '/dashboard/ask');
     assert.equal(await visibleStorage.getAttribute('aria-label'), 'Your Storage');
@@ -159,6 +159,14 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await back(page);
     await ask.click();
     await page.waitForURL(url => url.pathname === '/dashboard/ask');
+    for (const path of ['/dashboard', '/dashboard/home/']) {
+      await page.goto(base + path);
+      await search(page).waitFor();
+      await page.locator('#dashboard-navigation .home-storage [role="meter"]').waitFor({ state: 'attached' });
+      await page.keyboard.press('/');
+      assert.equal(await search(page).getAttribute('aria-expanded'), 'true');
+      await search(page).press('Escape');
+    }
     await back(page);
     await page.locator('#main').getByRole('link', { name: 'All classes', exact: true }).first().click();
     await page.waitForURL(url => url.pathname === '/dashboard/classes');
@@ -167,7 +175,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     assert.ok((await tile.boundingBox()).width <= 401);
     await capture(page, who + '-classes.png');
     await back(page);
-    note(who + ' checked centered search, class widths and the original Ask image at ten widths, then opened Ask and Classes.');
+    note(who + ' checked centered search, class widths and the original Ask image at ten widths, then opened Ask and Classes and exercised search on both Home routes.');
     const homeMeter = page.locator('#dashboard-navigation .home-storage [role="meter"]');
     await homeMeter.waitFor({ state: 'attached' });
     const homeValues = await homeMeter.evaluate(el => [el.ariaValueNow, el.ariaValueMax, el.ariaValueText]);
