@@ -137,7 +137,7 @@ export function HomeSearch({ work, ...learning }) {
       for (const app of apps) add({ name: appText(app.label), detail: appText(app.description),
         app: app.key, to: app.to, icon: <WorkspaceAppLogo app={app.key} /> });
     }
-    if (q && work.usage && q.length <= 100) add({ name: t('searchMore'), detail: q, app: 'files',
+    if (q && work.usage && q.length <= 100 && (!busy || results.isSuccess)) add({ name: t('searchMore'), detail: q, app: 'files',
       to: 'search-files', inFile: true, icon: <FileSearch size={22} /> });
   }
   const selected = rows.findIndex(row => row.to === highlight);
