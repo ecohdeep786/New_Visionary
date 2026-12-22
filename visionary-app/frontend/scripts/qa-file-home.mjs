@@ -130,9 +130,13 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
         return {
           count: rects.filter(r => Math.abs(r.top - rects[0].top) < 1).length,
           fit: links.every(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height >= 44),
+          wholeTimes: links.every(link => {
+            const time = link.querySelector('time');
+            return time.getBoundingClientRect().height <= parseFloat(getComputedStyle(time).lineHeight) + 1;
+          }),
         };
       });
-      assert.ok(columns.fit && columns.count >= 2 && (metrics.width < 1280 || columns.count === 4),
+      assert.ok(columns.fit && columns.wholeTimes && columns.count >= 2 && (metrics.width < 1280 || columns.count === 4),
         JSON.stringify({ width: metrics.width, columns }));
       const sectionHeading = page.getByRole('heading', { name: 'Your classes', exact: true });
       const headingSize = el => getComputedStyle(el).fontSize;

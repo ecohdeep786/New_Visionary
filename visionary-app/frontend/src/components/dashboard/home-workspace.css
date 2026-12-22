@@ -102,7 +102,10 @@
   margin-block-start: auto; color: var(--v-muted);
   font-size: .875rem; line-height: 1.4;
 }
-#main .hw-change time { font-variant-numeric: tabular-nums; }
+#main .hw-change time {
+  display: inline-block; max-inline-size: 100%; text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
 #main .hw-update:is(:hover,:focus-visible) {
   background: color-mix(in srgb, var(--v-action) 6%, var(--v-surface));
   border-color: color-mix(in srgb, var(--v-action) 32%, var(--v-border));
