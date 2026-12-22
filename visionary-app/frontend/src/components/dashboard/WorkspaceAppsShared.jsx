@@ -9,6 +9,9 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
+import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
+import { FileGrantEditor, FileGrantField } from './FileGrantExpiry';
 import '@/styles/workspace-files.css';
 
 export function formatWhen(value, locale = 'en') {
@@ -185,7 +188,10 @@ export function EditorHeader({ item, t, onBack, onShare, onHistory, onComments, 
 
 export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, accountId, t, locale }) {
   const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId }), [accountId, workspaceId]);
+  const fileText = workspaceFilesCopy(locale);
+  const roleLabel = role => fileText(({ editor: 'Can edit', commenter: 'Can comment', viewer: 'Can view' })[role] || 'Can view');
   const [email, setEmail] = useState('');
+  const [recipientExpiry, setRecipientExpiry] = useState(null);
   const [capability, setCapability] = useState('viewer');
   const [linkCapability, setLinkCapability] = useState('viewer');
   const [linkExpiry, setLinkExpiry] = useState('never');
@@ -195,19 +201,41 @@ export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, acc
   const [notice, setNotice] = useState('');
   const sharesQuery = useQuery({
     queryKey: ['apps-share', accountId, workspaceId, item?.id, 'shares'], enabled: Boolean(open && item?.id), retry: false,
+    refetchInterval: query => query.state.data?.shares?.some(row => row.expiresAt && row.active) ? 10000 : false,
     queryFn: ({ signal }) => filesClient.shares(item.id, signal),
   });
   const linksQuery = useQuery({
     queryKey: ['apps-share', accountId, workspaceId, item?.id, 'links'], enabled: Boolean(open && item?.id), retry: false,
     queryFn: ({ signal }) => filesClient.links(item.id, signal),
   });
-  useEffect(() => { if (open) { setEmail(''); setCapability('viewer'); setLinkUrl(''); setError(''); setNotice(''); } }, [open, item?.id]);
+  useEffect(() => { if (open) { setEmail(''); setRecipientExpiry(null); setCapability('viewer'); setLinkUrl(''); setError(''); setNotice(''); } }, [open, item?.id]);
   const refresh = () => { void sharesQuery.refetch(); void linksQuery.refetch(); };
+  function permissionError(cause) {
+    if (cause?.code === 'recipient_unavailable') return t('That account is not available.');
+    if (cause?.code === 'share_changed') return fileText('This permission changed. Review the latest access.');
+    if (cause?.code === 'invalid_share_expiry') return fileText('Choose a future time within 365 days.');
+    return t('Share failed');
+  }
+  async function changeExpiry(share, expiresAt) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await filesClient.changeShare(item.id, share, { expiresAt });
+      setNotice(t('Access updated'));
+      return true;
+    } catch (cause) {
+      setError(permissionError(cause));
+      return false;
+    } finally { await sharesQuery.refetch(); setBusy(false); }
+  }
   async function addPerson(event) {
     event.preventDefault(); if (!email.trim() || busy) return;
+    const expiresAt = grantInstant(recipientExpiry);
+    if (expiresAt === undefined) { document.getElementById('apps-recipient-expiry')?.focus(); return; }
     setBusy(true); setError(''); setNotice('');
-    try { await filesClient.addShare(item.id, email.trim(), capability); setEmail(''); refresh(); setNotice(t('Access updated')); }
-    catch (cause) { setError(cause?.code === 'recipient_unavailable' ? t('That account is not available.') : t('Share failed')); }
+    try {
+      await filesClient.addShare(item.id, email.trim(), capability, undefined, expiresAt ?? undefined);
+      setEmail(''); setRecipientExpiry(null); refresh(); setNotice(t('Access updated'));
+    } catch (cause) { setError(permissionError(cause)); }
     finally { setBusy(false); }
   }
   async function removeShare(shareId) {
@@ -238,10 +266,24 @@ export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, acc
       <div className="files-share">
         <h3>{t('People with access')}</h3>
         {sharesQuery.isPending && <p className="files-muted" role="status">{t('Loading…')}</p>}
-        {sharesQuery.data?.shares?.length ? <ul className="files-share-list">
+        {sharesQuery.isError ? <p className="files-dialog-error" role="alert">{t('Share failed')}</p>
+          : sharesQuery.data?.shares?.length ? <ul className="files-share-list">
           {sharesQuery.data.shares.map(share => <li key={share.id}>
-            <div><strong>{share.recipientEmail}</strong><span>{t(share.capability === 'editor' ? 'Can edit' : 'Can view')}{share.viaLink ? ' · ' + t('Via link') : ''}</span></div>
-            {!share.viaLink && <ProductAction variant="quiet" disabled={busy} onClick={() => removeShare(share.id)}>{t('Remove access')}</ProductAction>}
+            <div>
+              <strong dir="auto">{share.recipientEmail}</strong>
+              <span>{share.expired ? fileText('Expired') : share.active === false ? fileText('Access suspended') : roleLabel(share.capability)}
+                {share.viaLink && ' · ' + t('Via link')}{share.inherited && ' · ' + fileText('Inherited access')}</span>
+              {share.expiresAt && <span><time dateTime={share.expiresAt}>{share.expired
+                ? grantTimeLabel(share.expiresAt, locale)
+                : fileText('Expires {date}', { date: grantTimeLabel(share.expiresAt, locale) })}</time></span>}
+              {share.effectiveCapability && (share.active === false || share.effectiveCapability !== share.capability)
+                && <span>{fileText('Other access · {role}', { role: roleLabel(share.effectiveCapability) })}</span>}
+            </div>
+            {!share.viaLink && !share.inherited && <>
+              <ProductAction variant="quiet" disabled={busy} onClick={() => removeShare(share.id)}>{t('Remove access')}</ProductAction>
+              {sharesQuery.data.canExpireDirectShares && <FileGrantEditor t={fileText} locale={locale}
+                share={share} busy={busy} onSave={changeExpiry} />}
+            </>}
           </li>)}
         </ul> : !sharesQuery.isPending && <p className="files-muted">{t('No one else has access yet.')}</p>}
         <section className="files-link-share" aria-labelledby="apps-link-title">
@@ -275,6 +317,9 @@ export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, acc
               <option value="viewer">{t('Can view')}</option><option value="editor">{t('Can edit')}</option>
             </select>
           </div>
+          {(sharesQuery.data?.canExpireDirectShares || recipientExpiry !== null) &&
+            <FileGrantField t={fileText} locale={locale} busy={busy} value={recipientExpiry}
+              id="apps-recipient-expiry" onChange={value => { setRecipientExpiry(value); setError(''); }} />}
           {(error || notice) && <p className={error ? 'files-dialog-error' : 'files-muted'} role={error ? 'alert' : 'status'}>{error || notice}</p>}
           <DialogFooter className="files-dialog-actions">
             <ProductAction variant="quiet" type="button" disabled={busy} onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
