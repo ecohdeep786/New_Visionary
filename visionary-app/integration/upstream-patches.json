@@ -1424,6 +1424,22 @@
           "afterSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484"
         }
       ]
+    },
+    {
+      "id": "2026-12-22-file-access-recovery",
+      "date": "2026-12-22",
+      "decision": "File review in codex/file-review. Local integration only. Hosted migration is pending approval.",
+      "reason": "Record File access, private cleanup and personal visibility in migrations 99 through 101.",
+      "diff": "integration/upstream-patches/2026-12-22-file-access-recovery.patch",
+      "diffSha256": "076fee1242bbc20b3838c9f8105f3ec72f096b3f36a2da29aad45a56682f7823",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484",
+          "afterSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c"
+        }
+      ]
     }
   ]
 }

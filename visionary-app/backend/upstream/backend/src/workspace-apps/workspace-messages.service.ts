@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { FirebaseAdminService } from '../auth/firebase/firebase-admin.service';
+import { incomingWorkspaceFiles } from '../workspace-files/workspace-files.access';
 import { WorkspaceAppsAuthority, sha, type Actor, type Tx } from './workspace-apps.authority';
 import {
   appConflict, appName, appText, invalidAppRequest, iso, isoRequired, parseCommandFlexible, resourceMissing,
@@ -214,14 +215,17 @@ export class WorkspaceMessagesService {
         WHERE message_id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))}) GROUP BY message_id, emoji` : [];
       const attachments = page.filter(row => row.attachment_item_id).map(row => row.attachment_item_id!) as string[];
       const attachmentRows = attachments.length ? await tx.$queryRaw<any[]>`
-        SELECT id, name, kind, mime_type, size_bytes, current_revision FROM workspace_items
-        WHERE id IN (${Prisma.join(attachments.map(id => Prisma.sql`${id}::uuid`))}) AND trashed_at IS NULL` : [];
+        WITH incoming AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
+        SELECT i.id, i.name, i.kind, i.mime_type, i.size_bytes FROM workspace_items i
+        LEFT JOIN incoming g ON g.item_id = i.id
+        WHERE i.id IN (${Prisma.join(attachments.map(id => Prisma.sql`${id}::uuid`))}) AND i.trashed_at IS NULL
+          AND i.kind NOT IN ('shortcut', 'folder') AND (i.workspace_id = ${actor.workspaceId} OR g.item_id IS NOT NULL)` : [];
       const attachmentMap = new Map(attachmentRows.map(row => [row.id, { id: row.id, name: row.name, kind: row.kind, mimeType: row.mime_type, sizeBytes: row.size_bytes }]));
       const replyMap = new Map(page.map(row => [row.id, row]));
       const mapped = page.map(row => mapMessage(row, {
         authorEmail: emailMap.get(row.author_uid) || '',
         reactions: reactions.filter(reaction => reaction.message_id === row.id).map(({ emoji, count, mine }) => ({ emoji, count: Number(count), mine })),
-        attachment: row.attachment_item_id ? attachmentMap.get(row.attachment_item_id) || null : null,
+        attachment: !row.deleted_at && row.attachment_item_id ? attachmentMap.get(row.attachment_item_id) || null : null,
         replyTo: row.reply_to_id && replyMap.has(row.reply_to_id) ? { id: row.reply_to_id, body: replyMap.get(row.reply_to_id)!.deleted_at ? '' : replyMap.get(row.reply_to_id)!.body.slice(0, 180), authorEmail: emailMap.get(replyMap.get(row.reply_to_id)!.author_uid) || '' } : null,
       }));
       return { conversation: await this.summary(tx, conversation, actor), messages: mapped, hasMore, nextCursor: hasMore && page.length ? isoRequired(page[0].created_at) : null };
@@ -241,16 +245,17 @@ export class WorkspaceMessagesService {
       await this.requireConversationMember(tx, actor, conversationId);
       const member = await this.member(tx, actor.uid, conversationId);
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.messages.send', payloadDigest);
-      if (replay) return replay;
-      if (command.replyToId) {
+      if (replay && !attachmentId) return replay;
+      if (!replay && command.replyToId) {
         const [reply] = await tx.$queryRaw<{ conversation_id: string }[]>`SELECT conversation_id FROM workspace_messages WHERE id = ${String(command.replyToId)}::uuid`;
         if (!reply || reply.conversation_id !== conversationId) throw invalidAppRequest('Choose a message in this conversation to reply to.');
       }
       let attachment: any = null;
       if (attachmentId) {
-        const access = await this.authority.accessToItem(tx, actor.uid, String(attachmentId));
+        const access = await this.authority.accessToItem(tx, actor, String(attachmentId));
         if (!access || access.item.trashed_at || access.item.kind === 'folder') throw resourceMissing();
         attachment = { id: access.item.id, name: access.item.name, kind: access.item.kind, mimeType: access.item.mime_type, sizeBytes: access.item.size_bytes };
+        if (replay) return { ...replay, attachment };
       }
       const id = randomUUID();
       await tx.$executeRaw`

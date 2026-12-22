@@ -263,6 +263,27 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) &&
         classroomDevice(item.device) && date(item.joinedAt));
     },
+    async fileAccess(classId, fileId, signal) {
+      if (role !== 'teacher') throw unavailable();
+      const rows = new Map();
+      let after = null;
+      do {
+        signal.throwIfAborted();
+        const params = new URLSearchParams({ file: id(fileId), ...(after && { after: id(after) }) });
+        const reply = await send(classPath(classId) + '/roster?' + params, { signal });
+        if (reply.classId !== classId || reply.fileId !== fileId) throw unconfirmed();
+        page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) &&
+          typeof item.canOpen === 'boolean');
+        for (const item of reply.items) {
+          if (rows.has(item.enrollmentId) || (after && item.enrollmentId <= after)) throw unconfirmed();
+          rows.set(item.enrollmentId, item);
+        }
+        after = reply.nextAfter;
+        if (after !== null && after !== reply.items.at(-1)?.enrollmentId) throw unconfirmed();
+      } while (after);
+      signal.throwIfAborted();
+      return [...rows.values()];
+    },
     async joinRequests(classId, after, signal) {
       const reply = await send(classPath(classId) + '/join-requests' + query(after), { signal });
       if (role !== 'teacher' || reply.classId !== classId) throw unconfirmed();

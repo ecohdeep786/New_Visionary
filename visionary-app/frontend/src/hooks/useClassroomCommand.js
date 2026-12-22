@@ -25,7 +25,8 @@ export function useClassroomCommand() {
       pending.current = null;
     } catch (error) {
       if ([400, 401, 403, 404, 409].includes(error?.status)) pending.current = null;
-      if (mounted.current) setNotice(error?.code === 'curriculum_source_changed' ? 'The curriculum source changed. Refresh to see the current material.'
+      if (mounted.current) setNotice(error?.code === 'assignment_file_unavailable' ? 'Check the original in Visionary File or remove it from the draft.'
+        : error?.code === 'curriculum_source_changed' ? 'The curriculum source changed. Refresh to see the current material.'
         : error?.status === 409 ? 'The classroom record changed. Refresh and try again.'
           : 'The classroom change could not be confirmed. Retry to check the same command.');
     } finally {

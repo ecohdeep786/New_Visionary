@@ -1,3 +1,4 @@
+import { checkedMoveReview } from '../lib/fileMoveReview.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -6,6 +7,7 @@ const maxBytes = 25 * 1024 * 1024;
 const chunkBytes = 512 * 1024;
 const allowed = {
   txt: 'text/plain', log: 'text/plain', md: 'text/markdown', markdown: 'text/markdown', csv: 'text/csv', json: 'application/json',
+  mp3: 'audio/mpeg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm',
   pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -39,6 +41,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
   };
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/files';
   const itemPath = id => root + '/items/' + encodeURIComponent(checkedId(id));
+  const batchGuard = guard => guard ? { commandId: checkedId(guard.commandId), expectedUpdatedAt: guard.expectedUpdatedAt } : {};
   const command = fields => ({ version: 1, commandId: crypto.randomUUID(), ...fields });
   return {
     async list(params = {}, signal) {
@@ -50,9 +53,20 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       return result;
     },
     async folders(signal) {
-      const result = await call(root + '/folders', { signal });
-      if (!result || !Array.isArray(result.items)) throw Error('Invalid folder response.');
-      return result.items;
+      const all = new Map();
+      let after = null;
+      const seen = new Set();
+      do {
+        const result = await call(root + '/folders' + (after ? '?after=' + encodeURIComponent(after) : ''), { signal });
+        if (!result || !Array.isArray(result.items) || seen.has(result.nextCursor)) throw Error('Invalid folder response.');
+        for (const item of result.items) all.set(checkedId(item.id), item);
+        after = result.nextCursor;
+        if (after) seen.add(after);
+      } while (after);
+      return [...all.values()];
+    },
+    async visibility(id, area, hidden, signal) {
+      return call(itemPath(id) + '/visibility', { method: 'POST', body: command({ area, hidden }), signal });
     },
     async detail(id, signal) {
       const result = await call(itemPath(id), { signal });
@@ -68,20 +82,30 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       result.items.forEach(checkedItem);
       return result;
     },
-    async createFolder({ name, parentId = null, signal }) {
-      return call(root + '/folders', { method: 'POST', body: command({ name, parentId }), signal });
+    async createFolder({ name, parentId = null, signal, commandId = crypto.randomUUID() }) {
+      return call(root + '/folders', { method: 'POST', body: command({ name, parentId, commandId }), signal });
     },
-    async rename(id, name, signal) {
-      return call(itemPath(id) + '/rename', { method: 'POST', body: command({ name }), signal });
+    async rename(id, name, signal, expectedUpdatedAt) {
+      return call(itemPath(id) + '/rename', { method: 'POST', body: command({ name, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }), signal });
     },
-    async move(id, parentId, signal) {
-      return call(itemPath(id) + '/move', { method: 'POST', body: command({ parentId }), signal });
+    async reviewMove(id, parentId, signal) {
+      const url = itemPath(id) + '/move-review' + (parentId ? '?parentId=' + checkedId(parentId) : '');
+      return checkedMoveReview(await call(url, { signal }), id, parentId);
     },
-    async duplicate(id, parentId = null, signal) {
-      return call(itemPath(id) + '/duplicate', { method: 'POST', body: command({ parentId }), signal });
+    async move(id, parentId, signal, expectedUpdatedAt, audience = null, sourceAudience, commandId) {
+      const result = await call(itemPath(id) + '/move', { method: 'POST', body: command({ parentId,
+        ...(expectedUpdatedAt ? { expectedUpdatedAt, audience } : {}),
+        ...(sourceAudience !== undefined ? { sourceAudience } : {}),
+        ...(commandId ? { commandId: checkedId(commandId) } : {}),
+      }), signal });
+      if (!result?.item || checkedItem(result.item).id !== id || result.item.parentId !== parentId) throw Error('Invalid move receipt.');
+      return result;
     },
-    async star(id, starred, signal) {
-      return call(itemPath(id) + '/star', { method: 'POST', body: command({ starred }), signal });
+    async duplicate(id, parentId = null, signal, expectedUpdatedAt, audience = null, commandId) {
+      return call(itemPath(id) + '/duplicate', { method: 'POST', body: command({ parentId, ...(expectedUpdatedAt ? { expectedUpdatedAt, audience } : {}), ...(commandId ? { commandId } : {}) }), signal });
+    },
+    async star(id, starred, signal, commandId) {
+      return call(itemPath(id) + '/star', { method: 'POST', body: command({ starred, ...(commandId ? { commandId: checkedId(commandId) } : {}) }), signal });
     },
     async shortcut(id, parentId = null, signal) {
       return call(itemPath(id) + '/shortcut', { method: 'POST', body: command({ parentId }), signal });
@@ -94,25 +118,64 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       if (!result || !Array.isArray(result.comments)) throw Error('Invalid comment response.');
       return result;
     },
-    async addComment(id, body, signal) {
-      const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body }), signal });
+    async resolveComment(id, commentId, resolved, signal) {
+      return call(itemPath(id) + '/comments/' + checkedId(commentId) + '/resolution', { method: 'POST', body: command({ resolved }), signal });
+    },
+    async addComment(id, body, signal, parentId = null) {
+      const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, ...(parentId ? { parentId } : {}) }), signal });
       if (!result?.comment?.id) throw Error('Invalid comment response.');
       return result;
     },
-    async trash(id, signal) {
-      return call(itemPath(id) + '/trash', { method: 'POST', body: command({}), signal });
+    async trash(id, signal, guard) {
+      return call(itemPath(id) + '/trash', { method: 'POST', body: command({ withUndo: true, ...batchGuard(guard) }), signal });
     },
-    async restore(id, signal) {
-      return call(itemPath(id) + '/restore', { method: 'POST', body: command({}), signal });
+    async restore(id, signal, trashToken, guard) {
+      return call(itemPath(id) + '/restore', { method: 'POST', body: command({ ...(trashToken ? { trashToken } : {}), ...batchGuard(guard) }), signal });
     },
-    async deleteForever(id, signal) {
-      return call(itemPath(id) + '/delete', { method: 'POST', body: command({}), signal });
+    async deleteForever(id, signal, guard) {
+      return call(itemPath(id) + '/delete', { method: 'POST', body: command(batchGuard(guard)), signal });
+    },
+    async opened(id, signal) {
+      return call(itemPath(id) + '/open', { method: 'POST', body: command({}), signal });
+    },
+    async describe(id, description, signal, expectedDescription) {
+      return call(itemPath(id) + '/description', { method: 'POST', body: command({ description, ...(expectedDescription === undefined ? {} : { expectedDescription }) }), signal });
+    },
+    async requestAccess(id, capability, signal) {
+      return call(itemPath(id) + '/requests', { method: 'POST', body: command({ capability }), signal });
+    },
+    async resolveAccess(id, requestId, decision, signal) {
+      return call(itemPath(id) + '/requests/' + checkedId(requestId) + '/resolve', {
+        method: 'POST', body: command({ decision }), signal,
+      });
+    },
+    async fileAssignments(id, after, signal) {
+      const query = new URLSearchParams({ file: checkedId(id) });
+      if (after) query.set('after', checkedId(after));
+      const result = await call('/workspaces/' + encodeURIComponent(workspaceId) + '/classes/file-assignments?' + query, { signal });
+      if (!result || result.uid !== getAccountId() || result.workspaceId !== workspaceId || result.fileId !== id
+        || result.role !== 'teacher' || !Array.isArray(result.items)) throw Error('Unexpected class response.');
+      return result;
     },
     async shares(id, signal) {
       return call(itemPath(id) + '/shares', { signal });
     },
     async addShare(id, email, capability, signal) {
       return call(itemPath(id) + '/shares', { method: 'POST', body: command({ email, capability }), signal });
+    },
+    async addShares(id, plan, signal) {
+      const result = await call(itemPath(id) + '/shares', { method: 'POST', signal, body: command({
+        emails: plan.emails, capability: plan.capability, commandId: checkedId(plan.commandId),
+      }) });
+      if (result?.itemId !== id || !Array.isArray(result.shares) || !Array.isArray(result.requests)) {
+        throw Error('Invalid sharing receipt.');
+      }
+      const direct = new Set(result.shares.filter(row => row?.sourceItemId === id && row.active === true &&
+        !row.inherited && !row.viaLink && row.capability === plan.capability).map(row => row.recipientEmail?.toLowerCase()));
+      if (!plan.emails.every(email => direct.has(email))) {
+        throw Object.assign(Error('Sharing changed.'), { code: 'command_conflict' });
+      }
+      return result;
     },
     async revokeShare(id, shareId, signal) {
       return call(itemPath(id) + '/shares/' + encodeURIComponent(checkedId(shareId)) + '/revoke', { method: 'POST', body: command({}), signal });
@@ -144,7 +207,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
         }),
       });
     },
-    async upload(file, { parentId = null, targetItemId = null, signal, onProgress = () => {}, onStart = () => {} }) {
+    async upload(file, { parentId = null, targetItemId = null, expectedRevision, transfer = {}, signal, onProgress = () => {}, onStart = () => {} }) {
       guard();
       const mime = fileTypeFor(file.name, file.type || '');
       if (!mime) throw Object.assign(new Error('unsupported_type'), { code: 'unsupported_type' });
@@ -153,13 +216,37 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       signal?.throwIfAborted();
       const expectedDigest = await sha256(await file.arrayBuffer());
       signal?.throwIfAborted();
-      let progress = await call(root + '/uploads', { method: 'POST', signal, body: command({
-        name: file.name, declaredType: mime, declaredSize: file.size, expectedDigest, parentId, targetItemId,
-      }) });
-      if (!progress?.uploadId) throw Error('Invalid upload response.');
-      const uploadId = checkedId(progress.uploadId);
+      // A network error may arrive after either write has committed. Keep both
+      // command IDs until a receipt arrives. Only the server knows the next offset.
+      transfer.beginId ??= crypto.randomUUID();
+      transfer.finishId ??= crypto.randomUUID();
+      const resume = Boolean(transfer.uploadId || transfer.started);
+      transfer.started = true;
+      if (!transfer.uploadId) {
+        const started = await call(root + '/uploads', { method: 'POST', signal, body: command({
+          commandId: transfer.beginId, name: file.name, declaredType: mime, declaredSize: file.size, expectedDigest, parentId, targetItemId, ...(targetItemId && expectedRevision ? { expectedRevision } : {}),
+        }) });
+        transfer.uploadId = checkedId(started?.uploadId);
+        transfer.progress = started;
+      }
+      const uploadId = checkedId(transfer.uploadId);
       onStart(uploadId);
-      onProgress({ received: 0, total: file.size, state: progress.state });
+      // Completion removes the upload row. A lost response must replay the
+      // completion receipt directly, even if GET would now return 404.
+      const complete = () => call(root + '/uploads/' + uploadId + '/complete', {
+        method: 'POST', signal, body: command({ commandId: transfer.finishId }),
+      });
+      if (transfer.finishing) {
+        const receipt = await complete();
+        checkedItem(receipt?.item);
+        return receipt;
+      }
+      let progress = resume ? await call(root + '/uploads/' + uploadId, { signal }) : transfer.progress;
+      if (progress.uploadId !== uploadId || (progress.expectedDigest && progress.expectedDigest !== expectedDigest)
+        || !Number.isSafeInteger(progress.bytesReceived) || progress.bytesReceived < 0 || progress.bytesReceived > file.size) {
+        throw Error('Unexpected upload state.');
+      }
+      onProgress({ received: progress.bytesReceived, total: file.size, state: progress.state });
       while (progress.state === 'uploading' && progress.bytesReceived < file.size) {
         signal?.throwIfAborted();
         const offset = progress.bytesReceived;
@@ -170,7 +257,10 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
         if (!progress || progress.bytesReceived !== end) throw Error('Upload progress could not be confirmed.');
         onProgress({ received: progress.bytesReceived, total: file.size, state: progress.state });
       }
-      const result = await call(root + '/uploads/' + uploadId + '/complete', { method: 'POST', signal, body: command({}) });
+      transfer.finishing = true;
+      onProgress({ received: file.size, total: file.size, state: 'finishing' });
+      const result = await complete();
+      checkedItem(result?.item);
       onProgress({ received: file.size, total: file.size, state: 'uploaded' });
       return result;
     },

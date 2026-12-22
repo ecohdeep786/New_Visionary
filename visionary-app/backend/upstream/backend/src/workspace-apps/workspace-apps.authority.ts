@@ -6,6 +6,7 @@ import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { fileId } from '../workspace-files/workspace-files.contract';
+import { incomingWorkspaceFiles, validFileOwner } from '../workspace-files/workspace-files.access';
 import {
   appConflict, appName, iso, mapNativeRow, nativeKindToApp, nativeKinds, resourceMissing, safeJson, sanitizeNativeContentForActor,
   validateNativeContent, workspaceUnavailable,
@@ -23,7 +24,9 @@ export type ItemRow = {
 export type NativeRow = {
   item_id: string; app: string; content: any; revision: number; updated_by: string; created_at: Date; updated_at: Date;
 };
-export type Access = { item: ItemRow; role: Role; workspaceAccess: boolean; shareId: string | null };
+export type Access = { item: ItemRow; role: Role | 'commenter'; workspaceAccess: boolean; shareId: string | null };
+type Incoming = { share_id: string; capability: 'editor' | 'commenter' | 'viewer'; parent_visible: boolean };
+const canEditItem = (role: Access['role']) => role === 'owner' || role === 'editor';
 export const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const commandKey = (uid: string, command: string) => `wapps-v1:${uid}:${command}`;
 const unavailable = () => new ServiceUnavailableException({ code: 'apps_unavailable', message: 'Workspace apps could not be reached. Try again.' });
@@ -94,43 +97,41 @@ export class WorkspaceAppsAuthority {
       SELECT EXISTS (SELECT 1 FROM workspace_items x JOIN chain c ON x.id = c.id WHERE x.trashed_at IS NOT NULL) AS blocked`;
     return Boolean(trashed?.blocked);
   }
-  async accessToItem(tx: Tx, uid: string, itemId: string): Promise<Access | null> {
-    const [item] = await tx.$queryRaw<ItemRow[]>`SELECT i.* FROM workspace_items i WHERE i.id = ${itemId}::uuid`;
-    if (!item) return null;
-    const membership = await this.workspaceRole(tx, uid, item.workspace_id);
-    if (membership) return { item, role: membership.role, workspaceAccess: true, shareId: null };
-    if (item.trashed_at) return null;
-    const [share] = await tx.$queryRaw<{ id: string; capability: string }[]>`
-      WITH RECURSIVE chain AS (
-        SELECT i.id, i.parent_id FROM workspace_items i WHERE i.id = ${itemId}::uuid
-        UNION ALL
-        SELECT p.id, p.parent_id FROM workspace_items p JOIN chain c ON p.id = c.parent_id
-      )
-      SELECT s.id, s.capability FROM workspace_item_shares s
-      JOIN chain c ON c.id = s.item_id
-      LEFT JOIN workspace_item_links l ON l.id = s.link_id
-      WHERE s.recipient_uid = ${uid} AND s.revoked_at IS NULL
-        AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-      ORDER BY CASE s.capability WHEN 'editor' THEN 1 ELSE 0 END DESC, s.created_at DESC LIMIT 1`;
-    if (!share) return null;
-    if (await this.treeHasTrash(tx, itemId)) return null;
-    return { item, role: share.capability === 'editor' ? 'editor' : 'viewer', workspaceAccess: false, shareId: share.id };
+  async accessToItem(tx: Tx, actor: Actor, itemId: string): Promise<Access | null> {
+    const [item] = await tx.$queryRaw<ItemRow[]>`SELECT i.* FROM workspace_items i WHERE i.id = ${fileId(itemId)}::uuid`;
+    // A shortcut conveys no authority and is resolved only by File.
+    if (!item || item.kind === 'shortcut' || item.trashed_at) return null;
+    if (item.workspace_id === actor.workspaceId) {
+      const membership = await this.workspaceRole(tx, actor.uid, actor.workspaceId);
+      return membership ? { item, role: membership.role, workspaceAccess: true, shareId: null } : null;
+    }
+    const [grant] = await tx.$queryRaw<Incoming[]>`
+      SELECT * FROM (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)}) incoming
+      WHERE incoming.item_id = ${itemId}::uuid`;
+    if (!grant || await this.treeHasTrash(tx, itemId)) return null;
+    return {
+      item: grant.parent_visible ? item : { ...item, parent_id: null },
+      role: grant.capability, workspaceAccess: false, shareId: grant.share_id,
+    };
   }
   async requireItem(tx: Tx, actor: Actor, itemId: string) {
-    const access = await this.accessToItem(tx, actor.uid, fileId(itemId));
+    const access = await this.accessToItem(tx, actor, itemId);
     if (!access) throw resourceMissing();
     return access;
   }
-  async lockItemForEdit(tx: Tx, actor: Actor, itemId: string, allowShareEditor = true) {
-    const id = fileId(itemId);
-    const initial = await this.accessToItem(tx, actor.uid, id);
-    if (!initial) throw resourceMissing();
-    if (initial.role === 'viewer' || (!allowShareEditor && !initial.workspaceAccess)) throw resourceMissing();
-    if (initial.workspaceAccess && initial.item.workspace_id !== actor.workspaceId) throw resourceMissing();
-    if (initial.workspaceAccess) await this.lockWorkspaceWrite(tx, actor);
-    else await tx.$queryRaw`SELECT id FROM workspace_items WHERE id = ${id}::uuid FOR UPDATE`;
-    const fresh = await this.accessToItem(tx, actor.uid, id);
-    if (!fresh || fresh.role === 'viewer' || fresh.item.trashed_at) throw resourceMissing();
+  async lockItemForEdit(tx: Tx, actor: Actor, itemId: string, allowShareEditor = true, allowComment = false) {
+    const allowed = (access: Access) => (canEditItem(access.role) || (allowComment && access.role === 'commenter'))
+      && (allowShareEditor || access.workspaceAccess);
+    const initial = await this.requireItem(tx, actor, itemId);
+    if (!allowed(initial)) throw resourceMissing();
+    // Match File's lock order so changes to a folder or its grants cannot
+    // interleave with an incoming edit or comment.
+    if (!initial.workspaceAccess) {
+      await tx.$queryRaw`SELECT uid FROM persons WHERE uid IN (${actor.uid}, ${initial.item.owner_uid}) ORDER BY uid FOR UPDATE`;
+    }
+    await this.lockWorkspaceWrite(tx, actor);
+    const fresh = await this.requireItem(tx, actor, itemId);
+    if (!allowed(fresh)) throw resourceMissing();
     return fresh;
   }
 
@@ -163,10 +164,15 @@ export class WorkspaceAppsAuthority {
   }
 
   async createNativeItem(tx: Tx, actor: Actor, input: {
-    app: string; kind: string; name: string; content?: Record<string, any>; originKind?: string | null; originId?: string | null;
+    app: string; kind: string; name: string; parentId?: string | null; content?: Record<string, any>; originKind?: string | null; originId?: string | null;
   }) {
     const role = await this.lockWorkspaceWrite(tx, actor);
     const name = appName(input.name);
+    if (input.parentId) {
+      const parent = await this.requireItem(tx, actor, input.parentId);
+      if (!parent.workspaceAccess || !canEditItem(parent.role) || parent.item.kind !== 'folder' ||
+          parent.item.workspace_id !== actor.workspaceId || await this.treeHasTrash(tx, input.parentId)) throw resourceMissing();
+    }
     const id = randomUUID();
     const app = input.app as any;
     const content = input.content === undefined ? undefined : validateNativeContent(app, input.content);
@@ -174,7 +180,7 @@ export class WorkspaceAppsAuthority {
     await tx.$executeRaw`
       INSERT INTO workspace_items(id, owner_uid, workspace_id, parent_id, kind, name, size_bytes, current_revision,
         origin_kind, origin_id, created_by, updated_by)
-      VALUES (${id}::uuid, ${role.ownerUid}, ${actor.workspaceId}, NULL, ${input.kind}, ${name}, 0, 1,
+      VALUES (${id}::uuid, ${role.ownerUid}, ${actor.workspaceId}, ${input.parentId || null}::uuid, ${input.kind}, ${name}, 0, 1,
         ${input.originKind || null}, ${input.originId || null}, ${actor.uid}, ${actor.uid})`;
     await tx.$executeRaw`
       INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, size_bytes, created_by)
@@ -217,42 +223,26 @@ export class WorkspaceAppsAuthority {
   async nativeList(actor: Actor, app: string, kind: string, query: Record<string, unknown>) {
     const q = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
+      const membership = await this.requireWorkspaceRead(tx, actor);
       const pattern = q ? '%' + q.replace(/[\\%_]/g, '\\$&') + '%' : null;
-      const rows = await tx.$queryRaw<ItemRow[]>`
-        SELECT i.* FROM workspace_items i JOIN workspace_native_documents d ON d.item_id = i.id
+      const rows = await tx.$queryRaw<(ItemRow & Pick<Incoming, 'capability' | 'parent_visible'> & { starred: boolean })[]>`
+        WITH incoming AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
+        SELECT i.*, g.capability, g.parent_visible, star.item_id IS NOT NULL AS starred
+        FROM workspace_items i JOIN workspace_native_documents d ON d.item_id = i.id
+        LEFT JOIN incoming g ON g.item_id = i.id
+        LEFT JOIN workspace_item_stars star ON star.item_id = i.id AND star.uid = ${actor.uid}
         WHERE d.app = ${app} AND i.kind = ${kind} AND i.trashed_at IS NULL
-          AND (
-            i.workspace_id = ${actor.workspaceId}
-            OR EXISTS (
-              SELECT 1 FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-              WHERE s.item_id = i.id AND s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-                AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-            )
-          )
+          AND (i.workspace_id = ${actor.workspaceId} OR g.item_id IS NOT NULL)
           AND (${pattern}::text IS NULL OR lower(i.name) LIKE lower(${pattern}) ESCAPE '\\')
         ORDER BY i.updated_at DESC, i.id DESC LIMIT 120`;
-      const ids = rows.map(row => row.id);
-      const stars = ids.length ? await tx.$queryRaw<{ item_id: string }[]>`
-        SELECT item_id FROM workspace_item_stars WHERE uid = ${actor.uid} AND item_id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})` : [];
-      const starred = new Set(stars.map(row => row.item_id));
-      const sharedIds = rows.filter(row => row.workspace_id !== actor.workspaceId).map(row => row.id);
-      const shareRows = sharedIds.length ? await tx.$queryRaw<{ item_id: string; capability: string }[]>`
-        SELECT s.item_id, s.capability FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-        WHERE s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-          AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-          AND s.item_id IN (${Prisma.join(sharedIds.map(id => Prisma.sql`${id}::uuid`))})` : [];
-      const caps = new Map<string, Role>();
-      for (const row of shareRows) {
-        const role: Role = row.capability === 'editor' ? 'editor' : 'viewer';
-        if (!caps.get(row.item_id) || role === 'editor') caps.set(row.item_id, role);
-      }
       return {
-        app, items: rows.map(row => mapNativeRow(row, app, {
-          starred: starred.has(row.id),
-          capability: row.workspace_id === actor.workspaceId ? 'owner' : (caps.get(row.id) || 'viewer'),
-          shared: row.workspace_id !== actor.workspaceId,
-        })),
+        app, items: rows.map(row => {
+          const shared = row.workspace_id !== actor.workspaceId;
+          const visible = shared && !row.parent_visible ? { ...row, parent_id: null } : row;
+          return mapNativeRow(visible, app, {
+            starred: row.starred, capability: shared ? row.capability : membership.role, shared,
+          });
+        }),
       };
     });
   }
@@ -260,8 +250,10 @@ export class WorkspaceAppsAuthority {
   async nativeDetailValue(tx: Tx, actor: Actor, access: Access, doc: NativeRow) {
     const [star] = await tx.$queryRaw<{ present: boolean }[]>`
       SELECT EXISTS (SELECT 1 FROM workspace_item_stars WHERE item_id = ${access.item.id}::uuid AND uid = ${actor.uid}) AS present`;
-    const canManage = access.workspaceAccess && access.role !== 'viewer';
-    const canEdit = access.role !== 'viewer' && !access.item.trashed_at;
+    const canEdit = canEditItem(access.role) && !access.item.trashed_at;
+    const canManage = access.workspaceAccess && canEdit;
+    const [shareScope] = canManage && access.role === 'owner' ? await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT ${validFileOwner(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}::text`)} AS allowed` : [];
     const app = doc.app as any;
     return {
       app: doc.app,
@@ -270,7 +262,7 @@ export class WorkspaceAppsAuthority {
       }),
       content: sanitizeNativeContentForActor(app, safeJson<Record<string, any>>(doc.content, {}), canManage),
       capabilities: {
-        edit: canEdit, comment: canEdit || access.role === 'viewer', share: canManage && !access.item.trashed_at,
+        edit: canEdit, history: canEdit, comment: canEdit || access.role === 'commenter', share: Boolean(shareScope?.allowed),
         trash: canManage && !access.item.trashed_at, restore: access.workspaceAccess && Boolean(access.item.trashed_at),
         deleteForever: access.workspaceAccess && Boolean(access.item.trashed_at), manage: canManage,
       },
@@ -289,18 +281,24 @@ export class WorkspaceAppsAuthority {
 
   async nativeCreate(actor: Actor, app: string, kind: string, input: unknown, commandFields = ['name', 'content'] as const) {
     const { parseAppCommand } = await import('./workspace-apps.contract');
-    const command = parseAppCommand(input, commandFields);
+    const scoped = Boolean(input && typeof input === 'object' && 'parentId' in input);
+    const command = parseAppCommand(input, scoped ? [...commandFields, 'parentId'] as const : commandFields);
+    const parentId = scoped ? fileId(command.parentId) : null;
     const name = appName(command.name);
     const content = command.content === undefined || command.content === null ? undefined : validateNativeContent(app as any, command.content);
-    const payloadDigest = sha(['native.create', app, kind, name, content ?? null]);
+    const payloadDigest = sha(['native.create', app, kind, name, content ?? null, ...(parentId ? [parentId] : [])]);
     return this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, `apps.${app}.create`, payloadDigest);
-      if (replay) return replay;
-      const created = await this.createNativeItem(tx, actor, { app, kind, name, content });
+      if (replay) {
+        const prior = await this.requireNative(tx, actor, replay.item.id, app);
+        if (!prior.access.workspaceAccess) throw resourceMissing();
+        return this.nativeDetailValue(tx, actor, prior.access, prior.doc);
+      }
+      const created = await this.createNativeItem(tx, actor, { app, kind, name, content, parentId });
       const fresh = await this.requireNative(tx, actor, created.id, app);
       const result = await this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
-      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${app}.create`, payloadDigest, result);
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${app}.create`, payloadDigest, { item: { id: created.id } });
       return result;
     });
   }
@@ -313,12 +311,13 @@ export class WorkspaceAppsAuthority {
     return this.transaction(async tx => {
       const id = fileId(itemId);
       const { access, doc } = await this.requireNative(tx, actor, id);
+      if (!canEditItem(access.role)) throw resourceMissing();
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, `apps.${doc.app}.save`, payloadDigest);
-      if (replay) return replay;
+      if (replay) return this.nativeDetailValue(tx, actor, access, doc);
       await this.updateNativeContent(tx, actor, id, command.content, expected);
       const fresh = await this.requireNative(tx, actor, id);
       const result = await this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
-      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.save`, payloadDigest, result);
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.save`, payloadDigest, { item: { id } });
       return result;
     });
   }
@@ -328,6 +327,7 @@ export class WorkspaceAppsAuthority {
     return this.transaction(async tx => {
       await this.requireWorkspaceRead(tx, actor);
       const { access, doc } = await this.requireNative(tx, actor, id);
+      if (!canEditItem(access.role)) throw resourceMissing();
       const rows = await tx.$queryRaw<{ revision: number; created_by: string; created_at: Date; content: any }[]>`
         SELECT revision, created_by, created_at, content FROM workspace_resource_revisions
         WHERE item_id = ${id}::uuid ORDER BY revision DESC LIMIT 80`;
@@ -335,7 +335,8 @@ export class WorkspaceAppsAuthority {
         itemId: id, app: doc.app,
         versions: rows.map(row => ({
           revision: row.revision, createdBy: row.created_by, createdAt: iso(row.created_at),
-          current: row.revision === access.item.current_revision, content: row.content,
+          current: row.revision === access.item.current_revision,
+          content: sanitizeNativeContentForActor(doc.app as any, safeJson(row.content, {}), access.workspaceAccess),
         })),
       };
     });
@@ -349,15 +350,16 @@ export class WorkspaceAppsAuthority {
     const payloadDigest = sha(['native.restore', id, revision]);
     return this.transaction(async tx => {
       const { access, doc } = await this.requireNative(tx, actor, id);
+      if (!canEditItem(access.role)) throw resourceMissing();
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, `apps.${doc.app}.restore`, payloadDigest);
-      if (replay) return replay;
+      if (replay) return this.nativeDetailValue(tx, actor, access, doc);
       const [source] = await tx.$queryRaw<{ content: any }[]>`
         SELECT content FROM workspace_resource_revisions WHERE item_id = ${id}::uuid AND revision = ${revision}`;
       if (!source) throw resourceMissing();
       await this.updateNativeContent(tx, actor, id, source.content, access.item.current_revision);
       const fresh = await this.requireNative(tx, actor, id);
       const result = await this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
-      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.restore`, payloadDigest, result);
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.restore`, payloadDigest, { item: { id } });
       return result;
     });
   }
@@ -385,7 +387,7 @@ export class WorkspaceAppsAuthority {
     const parentId = optionalUuid(command.parentId);
     const payloadDigest = sha(['native.comment', id, body, blockId, kind, parentId]);
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
+      await this.lockItemForEdit(tx, actor, id, true, true);
       const { doc } = await this.requireNative(tx, actor, id);
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'apps.comment.add', payloadDigest);
       if (replay) return replay;
@@ -410,9 +412,10 @@ export class WorkspaceAppsAuthority {
     if (typeof command.resolved !== 'boolean') throw resourceMissing();
     const payloadDigest = sha(['native.comment.resolve', commentId, command.resolved]);
     return this.transaction(async tx => {
-      const [comment] = await tx.$queryRaw<{ item_id: string }[]>`SELECT item_id FROM workspace_resource_comments WHERE id = ${commentId}::uuid`;
+      const [comment] = await tx.$queryRaw<{ item_id: string; author_uid: string }[]>`
+        SELECT item_id, author_uid FROM workspace_resource_comments WHERE id = ${commentId}::uuid`;
       if (!comment) throw resourceMissing();
-      await this.requireWorkspaceRead(tx, actor);
+      await this.lockItemForEdit(tx, actor, comment.item_id, true, comment.author_uid === actor.uid);
       const { doc } = await this.requireNative(tx, actor, comment.item_id);
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'apps.comment.resolve', payloadDigest);
       if (replay) return replay;

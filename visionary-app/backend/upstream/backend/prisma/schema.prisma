@@ -508,6 +508,9 @@ model Person {
   workspaceItems          WorkspaceItem[]           @relation("WorkspaceItemOwner")
   workspaceItemStars      WorkspaceItemStar[]
   workspaceItemShares     WorkspaceItemShare[]      @relation("WorkspaceItemShareRecipient")
+  workspaceFileRequests   WorkspaceFileRequest[]
+  workspaceFileOpens      WorkspaceFileOpen[]
+  workspaceFileDismissals WorkspaceFileDismissal[]
   workspaceFileUploads    WorkspaceFileUpload[]
 
   @@map("persons")
@@ -571,6 +574,7 @@ model Workspace {
   supportCases            SupportCase[]
   workspaceItems          WorkspaceItem[]
   workspaceFileUploads    WorkspaceFileUpload[]
+  workspaceFileDismissals WorkspaceFileDismissal[]
 
   @@index([uid])
 
@@ -3117,6 +3121,7 @@ model WorkspaceItem {
   originKind      String?                 @map("origin_kind")
   originId        String?                 @map("origin_id")
   color           String?
+  description     String                  @default("")
   createdBy       String                  @map("created_by")
   updatedBy       String                  @map("updated_by")
   createdAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
@@ -3128,6 +3133,9 @@ model WorkspaceItem {
   revisions        WorkspaceItemRevision[]
   stars            WorkspaceItemStar[]
   shares           WorkspaceItemShare[]
+  accessRequests   WorkspaceFileRequest[]
+  opens            WorkspaceFileOpen[]
+  dismissals       WorkspaceFileDismissal[]
   links            WorkspaceItemLink[]
   nativeDocument   WorkspaceNativeDocument?
   contentRevisions WorkspaceResourceRevision[]
@@ -3139,10 +3147,12 @@ model WorkspaceItem {
   @@index([workspaceId, parentId, trashedAt, kind, name], map: "workspace_items_tree_idx")
   @@index([workspaceId, updatedAt(sort: Desc), id(sort: Desc)], map: "workspace_items_recent_idx")
   @@index([ownerUid, workspaceId, trashedAt], map: "workspace_items_owner_scope_idx")
+  @@index([storageKey], map: "workspace_items_storage_key")
   @@map("workspace_items")
 }
 
 model WorkspaceItemRevision {
+  search     WorkspaceFileSearch?
   id         String        @id @db.Uuid
   itemId     String        @map("item_id") @db.Uuid
   revision   Int
@@ -3157,7 +3167,60 @@ model WorkspaceItemRevision {
   item       WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([itemId, revision], map: "workspace_item_revisions_item_revision_key")
+  @@index([storageKey], map: "workspace_item_revisions_storage_key")
   @@map("workspace_item_revisions")
+}
+
+model WorkspaceFileSearch {
+  itemId   String @id @map("item_id") @db.Uuid
+  revision Int
+  excerpt  String
+  source   WorkspaceItemRevision @relation(fields: [itemId, revision], references: [itemId, revision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, revision])
+  @@map("workspace_file_search")
+}
+
+model WorkspaceFileOpen {
+  itemId   String        @map("item_id") @db.Uuid
+  uid      String
+  openedAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("opened_at") @db.Timestamptz(6)
+  item     WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person   Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([itemId, uid])
+  @@index([uid, openedAt(sort: Desc)], map: "workspace_file_opens_actor_time")
+  @@map("workspace_file_opens")
+}
+
+model WorkspaceFileDismissal {
+  uid         String
+  workspaceId String        @map("workspace_id")
+  area        String
+  itemId      String        @map("item_id") @db.Uuid
+  createdAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  person      Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  item        WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId, area, itemId])
+  @@index([itemId], map: "workspace_file_dismissals_item")
+  @@index([workspaceId], map: "workspace_file_dismissals_workspace")
+  @@map("workspace_file_dismissals")
+}
+
+model WorkspaceFileRequest {
+  id             String        @id @db.Uuid
+  itemId         String        @map("item_id") @db.Uuid
+  recipientUid   String        @map("recipient_uid")
+  recipientEmail String        @map("recipient_email")
+  capability     String
+  createdAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  item           WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipient      Person        @relation(fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, recipientUid])
+  @@map("workspace_file_requests")
 }
 
 model WorkspaceItemStar {
@@ -3185,7 +3248,7 @@ model WorkspaceItemShare {
   revokedBy      String?            @map("revoked_by")
   item           WorkspaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   recipient      Person             @relation("WorkspaceItemShareRecipient", fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
-  link           WorkspaceItemLink? @relation(fields: [linkId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  link           WorkspaceItemLink? @relation(fields: [linkId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([itemId, revokedAt], map: "workspace_item_shares_item_idx")
   @@index([recipientUid, revokedAt], map: "workspace_item_shares_recipient_idx")
@@ -3217,6 +3280,7 @@ model WorkspaceFileUpload {
   workspaceId    String    @map("workspace_id")
   parentId       String?   @map("parent_id") @db.Uuid
   targetItemId   String?   @map("target_item_id") @db.Uuid
+  targetRevision Int?      @map("target_revision")
   name           String
   declaredType   String    @map("declared_type")
   declaredSize   Int       @map("declared_size")
@@ -3232,7 +3296,27 @@ model WorkspaceFileUpload {
 
   @@index([uid, state], map: "workspace_file_uploads_user_state_idx")
   @@index([workspaceId, expiresAt], map: "workspace_file_uploads_expiry_idx")
+  @@index([expectedDigest, state], map: "workspace_file_uploads_digest")
   @@map("workspace_file_uploads")
+}
+
+// Deliberately independent of the item and upload foreign-key cascades.
+model WorkspaceFileCleanup {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  backend     String
+  action      String
+  uploadId    String?   @map("upload_id") @db.Uuid
+  storageKey  String?   @map("storage_key")
+  digest      String?
+  mimeType    String?   @map("mime_type")
+  sizeBytes   Int       @map("size_bytes")
+  availableAt DateTime  @default(dbgenerated("clock_timestamp()")) @map("available_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  attempts    Int       @default(0)
+
+  @@unique([uploadId, action])
+  @@index([backend, action, availableAt, id], map: "workspace_file_cleanup_due")
+  @@map("workspace_file_cleanup")
 }
 
 // Workspace Apps: native content, shared revisions/comments and domain records.

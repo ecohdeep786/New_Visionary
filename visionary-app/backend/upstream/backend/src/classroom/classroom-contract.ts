@@ -415,7 +415,7 @@ export function classroomReceipt(value: unknown) {
   return { commandId };
 }
 
-export type AssignmentMaterial = { kind: 'link' | 'note'; title: string; content: string };
+export type AssignmentMaterial = { kind: 'link' | 'note' | 'file'; title: string; content: string };
 
 // Never fetch third-party content. A link is opened explicitly by the recipient.
 // Imported documents are stored and rendered as plain text, never as HTML.
@@ -426,6 +426,9 @@ export function assignmentMaterials(value: unknown): AssignmentMaterial[] {
         Object.keys(item).sort().join(',') !== 'content,kind,title') throw invalid();
     const title = text(item.title, 100, false, true);
     if (item.kind === 'note') return { kind: 'note', title, content: text(item.content, 12000, true, true) };
+    // Only the immutable ID and a public classroom label. Never accept a URL,
+    // a share token or an embedded copy for a restricted original.
+    if (item.kind === 'file') return { kind: 'file', title, content: classroomId(item.content) };
     if (item.kind !== 'link') throw invalid();
     const content = text(item.content, 2048, false, true);
     let url: URL;

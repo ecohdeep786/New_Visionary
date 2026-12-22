@@ -6,6 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { workspaceAppsCopy } from '../src/lib/workspaceAppsCopy.js';
 import { workspaceAppsRows } from '../src/lib/workspaceAppsCopyData.js';
 
+import { workspaceText } from '../src/lib/workspaceStrings.js';
+
+test('File has the same name in the launcher and workspace navigation', () => {
+  for (const locale of ['en', 'hi', 'bn']) {
+    assert.equal(workspaceAppsCopy(locale)('File'), workspaceText(locale, 'files'));
+  }
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
 const pages = [
@@ -52,6 +60,7 @@ test('all 12 approved Workspace apps have guarded routes and role policy while R
   const policy = read('src/services/organizationPolicy.js');
   const layout = read('src/components/dashboard/ConnectedWorkspaceLayout.jsx');
   const topbar = read('src/components/dashboard/DashboardTopbar.jsx');
+  const registry = read('src/components/dashboard/WorkspaceAppLauncher.jsx');
   const meta = read('src/lib/routeMeta.js');
   assert.doesNotMatch(app, /<Route path="\/published\/:slug"/);
   assert.doesNotMatch(meta, /"\/published\/:slug"/);
@@ -63,12 +72,12 @@ test('all 12 approved Workspace apps have guarded routes and role policy while R
     assert.ok(navigation.includes(`'${route}'`), `${route} is accessible to every role`);
     assert.ok(policy.includes(`'${route}'`), `${route} is allowed in organization workspaces`);
     assert.ok(layout.includes(`|${route}|`), `${route} is part of directory semantics`);
-    assert.ok(topbar.includes(`/dashboard/${route}`), `${route} is searchable from the top bar`);
+    assert.ok(registry.includes(`/dashboard/${route}`) && topbar.includes('workspaceApps.filter(app => app.available)'), `${route} is searchable from the top bar`);
   }
   for (const removed of ['research', 'sites']) {
     assert.equal(navigation.includes(`'${removed}'`), false, `${removed} removed from navigation`);
     assert.equal(policy.includes(`'${removed}'`), false, `${removed} removed from organization policy`);
-    assert.equal(topbar.includes(`/dashboard/${removed}`), false, `${removed} removed from top bar`);
+    assert.equal((topbar + registry).includes(`/dashboard/${removed}`), false, `${removed} removed from top bar`);
     assert.equal(layout.includes(`|${removed}|`), false, `${removed} removed from directory semantics`);
   }
   assert.match(policy, /const commonSections=\['ask','build','files','documents'/);
@@ -116,7 +125,9 @@ test('the app launcher uses the original Visionary icon family in a product-cons
   assert.match(launcher, /import \{ WorkspaceAppLogo \} from '@\/components\/dashboard\/WorkspaceAppLogos'/);
   assert.match(launcher, /<WorkspaceAppLogo app=\{app\.key\} className="workspace-app-logo" \/>/);
   assert.match(launcher, /sideOffset=\{8\}/);
-  assert.match(launcher, /<Link to=\{app\.to\} aria-label=\{t\(app\.label\)\} className="workspace-app-link">/);
+  assert.ok(launcher.includes('<Link to={destination(app)} state={state} aria-label={guide ? undefined : t(app.label)} aria-describedby={guide ? undefined : hint} className="workspace-app-link">'));
+  assert.ok(launcher.includes("app.key === 'files' && validId(resumeId) ? app.to + '?item=' + resumeId : app.to"));
+  assert.match(launcher, /resume\?\.scope === scope/);
   assert.doesNotMatch(launcher, /data-color=|from 'lucide-react'.*ClipboardList/);
   // Spacious app-library popover on the product's semantic surface: 23rem, 16px padding, 24px card radius, hairline border, sheet shadow and viewport-capped scroll.
   assert.match(css, /width: min\(23rem, calc\(100vw - 24px\)\);/);
@@ -154,7 +165,8 @@ test('Workspace app clients bind account, workspace and idempotent commands', ()
   assert.match(client, /const command = fields => \(\{ version: 1, commandId: crypto\.randomUUID\(\), \.\.\.fields \}\);/);
   assert.match(client, /const guard = \(\) => \{ if \(!workspaceId \|\| !getAccountId\(\)\)/);
   assert.match(client, /beforeSend: guard/);
-  assert.match(client, /appCreate\(app, name, content = null, signal\)/);
+  assert.match(client, /appCreate\(app, name, content = null, signal, parentId = null\)/);
+  assert.match(client, /command\(\{ name, content, \.\.\.\(parentId \? \{ parentId \} : \{\}\) \}\)/);
   assert.match(client, /evaluateSheets\(sheets, signal\)/);
   assert.match(client, /publishForm\(id, published, signal\)/);
   assert.match(client, /submitForm\(id, answers, signal\)/);
@@ -430,7 +442,8 @@ test('the Workspace top bar stays free of a visible search bar and keeps only th
   assert.doesNotMatch(launcherCss, /\.workspace-search-open/);
   assert.match(topbar, /shouldOpenWorkspaceSearch/);
   assert.match(topbar, /<WorkspaceAppLauncher/);
-  assert.match(topbar, /\{ label: apps\('Files'\), to: '\/dashboard\/files' \}/);
+  assert.ok(topbar.includes('workspaceApps.filter(app => app.available).map('));
+  assert.ok(topbar.includes('label: apps(app.label), to: app.to, detail: apps(app.description)'));
   assert.doesNotMatch(topbar, /Research|Sites|\/dashboard\/research|\/dashboard\/sites/);
 });
 

@@ -84,30 +84,39 @@ export function createStoredZip(entries, now = new Date()) {
   return new Blob([...locals, ...centrals, end], { type: 'application/zip' });
 }
 
-const joinPath = (parent, name) => parent ? `${parent}/${name}` : name;
+function archiveName(name, used) {
+  let safe = String(name || 'File').normalize('NFC').replace(/[\\/:*?"<>|]+/g, '-').replace(/[. ]+$/, '');
+  if (!safe || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(safe)) safe = '_' + safe;
+  const dot = safe.lastIndexOf('.');
+  const stem = dot > 0 ? safe.slice(0, dot) : safe;
+  const ext = dot > 0 ? safe.slice(dot) : '';
+  let candidate = safe;
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = stem + ' (' + n + ')' + ext;
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
 
 export async function collectFolderArchive(folder, client, onProgress = () => {}) {
-  const rootName = (folder.name || 'Files').replace(/[\\/:*?"<>|]+/g, '-');
+  const rootName = archiveName(folder.name, new Set());
   const nodes = [];
   const skipped = [];
-  const visit = async (item, path, depth) => {
-    if (depth > 24) throw Object.assign(new Error('Folder is too deep to download.'), { code: 'folder_too_large' });
-    if (nodes.length > 400) throw Object.assign(new Error('Folder is too large to download at once.'), { code: 'folder_too_large' });
+  const tooLarge = () => Object.assign(new Error('Folder is too large to download at once.'), { code: 'folder_too_large' });
+  let total = 0;
+  async function visit(item, path, depth) {
+    if (++total > 400 || depth > 24) throw tooLarge();
     if (item.kind === 'folder') {
-      nodes.push({ kind: 'folder', name: path ? path + '/' : '' });
+      nodes.push({ kind: 'folder', name: path + '/' });
+      const used = new Set();
       const response = await client.children(item.id, { sort: 'name' });
-      for (const child of response.items || []) await visit(child, joinPath(path, child.name), depth + 1);
-      return;
-    }
-    if (item.kind === 'file') {
-      nodes.push({ kind: 'file', item, name: joinPath(path, item.name) });
-      return;
-    }
-    skipped.push(item.name);
-  };
-  nodes.push({ kind: 'folder', name: rootName + '/' });
-  const response = await client.children(folder.id, { sort: 'name' });
-  for (const child of response.items || []) await visit(child, joinPath(rootName, child.name), 1);
+      if (response.nextCursor) throw tooLarge();
+      for (const child of response.items) {
+        await visit(child, path + '/' + archiveName(child.name, used), depth + 1);
+      }
+    } else if (item.kind === 'file') {
+      nodes.push({ kind: 'file', item, name: path });
+    } else skipped.push(item.name);
+  }
+  await visit(folder, rootName, 0);
   const files = nodes.filter(node => node.kind === 'file');
   const entries = [];
   let completed = 0;

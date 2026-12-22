@@ -22,8 +22,8 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
       if (params.q) query.set('q', params.q);
       return call(root + '/' + encodeURIComponent(app) + '/items' + (query.size ? '?' + query : ''), { signal });
     },
-    appCreate(app, name, content = null, signal) {
-      return call(root + '/' + encodeURIComponent(app) + '/items', { method: 'POST', body: command({ name, content }), signal });
+    appCreate(app, name, content = null, signal, parentId = null) {
+      return call(root + '/' + encodeURIComponent(app) + '/items', { method: 'POST', body: command({ name, content, ...(parentId ? { parentId } : {}) }), signal });
     },
     detail(id, signal) { return call(itemPath(id), { signal }); },
     save(id, content, expectedRevision, signal) {

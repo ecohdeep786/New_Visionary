@@ -1,3 +1,6 @@
+import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
+import { readFailure, recoveryText } from '@/lib/readRecovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useQueries, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
@@ -89,7 +92,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const [refresh, setRefresh] = useState(0);
   const [connection, setConnection] = useState({ online: true, version: 0 });
   const { online, version: connectionVersion } = connection;
-  const initial = useRef(seed?.data ? key : null);
+  const initial = useRef(seed ? key : null);
   const client = useClassroomClient(scope);
   useEffect(() => {
     const update = online => setConnection(current => current.online === online ? current
@@ -112,8 +115,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       if (!controller.signal.aborted) setState({ key, data, connectionVersion });
     }).catch(error => {
       if (controller.signal.aborted) return;
-      if (unavailable(error)) setState({ key, unavailable: true, requestId: error?.requestId });
-      else setState(current => ({ key, retry: true, requestId: error?.requestId, data: current.key === key ? current.data : undefined }));
+      const failure = readFailure(error);
+      if (unavailable(error)) setState({ key, unavailable: true, failure });
+      else setState(current => ({ key, retry: true, failure, data: current.key === key ? current.data : undefined }));
     });
     return () => controller.abort();
   }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
@@ -162,6 +166,13 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     return () => clearInterval(timer);
   }, [online, pendingClasses, reload]);
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
+  const back = classId
+    ? tab === 'review' && submissionId && role === 'teacher' && classroomId(classId)
+      ? { to: classroomLink(classId, { tab: 'review' }), label: t('Back to submissions') }
+      : { to: '/dashboard/classes', label: t('Back to classes') }
+    : role === 'student' || role === 'professional'
+      ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') }
+      : { to: '/dashboard/ask', label: workspaceText(locale, 'ask') };
   const managing = role === 'teacher' && !prepare;
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
   return <WorkspaceWriteContext.Provider value={classId || prepare || managing ? writeStatus : null}>
@@ -169,21 +180,20 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       {allowed && (classId || prepare || managing || role === 'student') && view?.data && writeStatus !== 'ready' && <div className="v-notice v-classroom-card">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save classroom changes.'
           : writeStatus === 'retry' ? 'Your classroom changes are paused. Retry to check the saved work.' : 'Checking saved classroom work…')}</p>
-        {writeStatus === 'retry' && <RequestReference id={view.requestId} locale={locale} />}
-        {writeStatus === 'retry' && <ProductAction onClick={reload}>{t('Retry')}</ProductAction>}
+        {writeStatus === 'retry' && <RequestReference id={view.failure?.requestId} locale={locale} />}
+        {writeStatus === 'retry' && <RetryRead locale={locale} error={view.failure} onRetry={reload} label={t('Retry')} />}
       </div>}
       {allowed && view?.data ? classId
         ? <ClassroomRoom scope={scope} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
-          <h1 className="v-title">{t(prepare && allowed ? 'Prepare a lesson' : role === 'student' ? 'Classes' : 'Classroom')}</h1>
-          <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
-            : !online ? 'Reconnect to check your classes.' : view?.retry ? 'The classroom could not be loaded.' : 'Opening classroom…')}</p>
-          <RequestReference id={view?.requestId} locale={locale} />
-          {view?.retry && <ProductAction disabled={!online} onClick={reload}>{t('Retry')}</ProductAction>}
-          {view?.unavailable && tab === 'review' && role === 'teacher' && classroomId(classId) &&
-            <ProductAction to={classroomLink(classId, { tab: 'review' })}>{t('Back to submissions')}</ProductAction>}
-          {classId && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
+          <h1 className="v-title">{t(prepare && allowed ? 'Prepare a lesson' : 'Classes')}</h1>
+          {!allowed || view?.unavailable || view?.retry || !online
+            ? <ReadRecovery error={view?.failure} blocked={!allowed || view?.unavailable} offline={!online}
+              item={Boolean(classId)} alternative={back} onRetry={reload} retryLabel={t('Retry')}
+              title={!classId ? recoveryText(locale, prepare ? 'teaching' : 'classes')
+                : t(view?.unavailable ? 'This classroom is unavailable.' : 'The classroom could not be loaded.')} />
+            : <WorkspaceSkeleton label={t('Opening classroom…')} />}
         </section>}
     </div>
   </WorkspaceWriteContext.Provider>;
@@ -292,16 +302,17 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     </ul>}
     {after && <ProductAction busy={action.busy} onClick={loadMore}>{t('Load more classes')}</ProductAction>}
   </div>;
+  const archives = archiveAllowed && <div className="v-classroom-actions v-class-archives">
+    <Link className="v-action-link" to={earlierClassroomStudyLink()}>{deviceTransferCopy(locale, 'Earlier private study')}</Link>
+    <Link className="v-action-link" to={earlierClassroomSubmissionLink()}>{deviceTransferCopy(locale, 'Earlier classroom submissions')}</Link>
+  </div>;
   return <>
     {!teacher && <header className={scope.role === 'student' ? 'v-class-index-heading' : 'v-classroom-actions v-classroom-between v-classroom-head'}>
       <div className="v-classroom-head-copy">
         <h1 className="v-title">{scope.role === 'student' ? t('Classes') : t('Your classes')}</h1>
         {scope.role !== 'student' && <p className="v-muted">{t('Assignments, feedback, and class updates in one place')}</p>}
       </div>
-      {archiveAllowed && <div className="v-classroom-actions">
-        <ProductAction to={earlierClassroomStudyLink()}>{deviceTransferCopy(locale, 'Earlier private study')}</ProductAction>
-        <ProductAction to={earlierClassroomSubmissionLink()}>{deviceTransferCopy(locale, 'Earlier classroom submissions')}</ProductAction>
-      </div>}
+      {scope.role !== 'student' && archives}
     </header>}
 
     {scope.role === 'student' ? <StudentClassDirectory more={Boolean(after)} {...{ rows, pending, approved, scope, client, t, locale, selectedClass }}>
@@ -347,6 +358,7 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     </div> : directory)}
     {teacher && list.classManagement && <ArchivedClasses client={client} t={t} onChange={changed} />}
     </div>}
+    {scope.role === 'student' && archives}
   </>;
 }
 
@@ -482,8 +494,9 @@ function DueClasswork({ rows, more, scope, client, t, locale }) {
     {notice && <div className="v-class-read-state">
       <p className="v-muted" role="status">{t(notice)}</p>
       <RequestReference id={failed?.error?.requestId} locale={locale} />
-      {retry.length > 0 && !paused && <ProductAction busy={retry.some(read => read.isFetching)}
-        onClick={() => retry.forEach(read => read.refetch())}>{t('Retry')}</ProductAction>}
+      {retry.length > 0 && !paused && <RetryRead busy={retry.some(read => read.isFetching)}
+        error={{ retryAt: Math.max(...retry.map(read => read.error?.retryAt || 0)) }} locale={locale}
+        onRetry={() => retry.forEach(read => read.refetch())} label={t('Retry')} />}
     </div>}
   </section>;
 }
@@ -510,13 +523,12 @@ function StudentClassDirectory({ more, rows, pending, approved, scope, selectedC
   }, [selectedId, location.key]);
 
   return <div className="v-class-directory-content">
-    {selectedClass && !selected && <div className="v-class-read-state">
-      <p role="status">{t(detail.isPaused ? 'Reconnect to check your classes.' : unavailable(detail.error)
-        ? 'This classroom is unavailable.' : detail.isError ? 'The classroom could not be loaded.' : 'Checking your classes…')}</p>
-      <RequestReference id={detail.error?.requestId} locale={locale} />
-      {(unavailable(detail.error) || detail.isPaused) && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
-      {detail.isError && !unavailable(detail.error) && <ProductAction busy={detail.isFetching} onClick={() => detail.refetch()}>{t('Retry')}</ProductAction>}
-    </div>}
+    {selectedClass && !selected && (detail.isError || detail.isPaused
+      ? <ReadRecovery error={detail.error} offline={detail.isPaused} blocked={unavailable(detail.error)} item
+        title={t(unavailable(detail.error) ? 'This classroom is unavailable.' : 'The classroom could not be loaded.')}
+        alternative={{ to: '/dashboard/classes', label: t('Back to classes') }}
+        busy={detail.isFetching} onRetry={() => detail.refetch()} retryLabel={t('Retry')} />
+      : <WorkspaceSkeleton label={t('Checking your classes…')} rows={2} />)}
     {items.length > 0 && <DueClasswork rows={items} more={more} scope={scope} client={client} t={t} locale={locale} />}
     <div className="v-class-memberships">
       {items.length > 0 && <section className="v-class-index" aria-labelledby="v-my-classrooms">
@@ -796,8 +808,8 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
       <NewAssignment classId={classroom.classId} client={client} t={t} populated={items.length > 0} />
       <section className="v-class-worklist" aria-label={t('Assignments')}>
         {(items.length > 1 || after || query || topic) && <div className="desk-controls">
-          <input type="search" className="v-field" aria-label={t('Search assignments')} placeholder={t('Search assignments')}
-            value={query} onChange={event => setQuery(event.target.value)} />
+          <SearchField label={t('Search assignments')} value={query} onValueChange={setQuery}
+            clearLabel={t('Clear search')} />
           {(topics.length > 0 || topic) && <select className="v-field" value={topic} aria-label={t('All topics')}
             onChange={event => setTopic(event.target.value)}>
             <option value="">{t('All topics')}</option>

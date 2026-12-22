@@ -34,6 +34,68 @@ export function blockPlainText(block) {
   if (Array.isArray(block.items)) return (block.items || []).map(item => typeof item === 'string' ? item : item.text || '').join('\n');
   return runsText(block.runs || []);
 }
+// Search the same editable fields we can replace. Formatting runs may split
+// a word, so replacements inherit the first character's marks and leave the
+// rest of each run intact. Never modify URL targets, IDs, or date fields.
+export function findDocumentText(content, term, replacement) {
+  let count = 0;
+  const matches = new Set();
+  if (!term || !content?.tabs) return { content, count, matches };
+  const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+  const replacing = replacement !== undefined;
+
+  function field(value) {
+    if (!value) return value;
+    return value.replace(pattern, match => {
+      count += 1;
+      return replacing ? replacement : match;
+    });
+  }
+  function richText(runs) {
+    const found = [...runsText(runs).matchAll(pattern)];
+    count += found.length;
+    if (!replacing || !found.length) return runs;
+    let start = 0, index = 0;
+    return runs.map(run => {
+      const original = run.text || '';
+      const end = start + original.length;
+      let cursor = start, text = '';
+      while (index < found.length && found[index].index < end) {
+        const match = found[index];
+        if (match.index >= start) text += original.slice(cursor - start, match.index - start) + replacement;
+        cursor = match.index + match[0].length;
+        if (cursor > end) break;
+        index += 1;
+      }
+      text += original.slice(cursor - start);
+      start = end;
+      return text === original ? run : { ...run, text };
+    });
+  }
+  function change(block) {
+    if (block.runs) return { ...block, runs: richText(block.runs) };
+    if (block.items) return { ...block, items: block.items.map(item => typeof item === 'string' ? field(item) : { ...item, text: field(item.text) }) };
+    if (block.type === 'table') return { ...block, rows: block.rows.map(row => row.map(field)) };
+    if (block.type === 'math') return { ...block, text: field(block.text) };
+    if (block.type === 'code') return { ...block, code: field(block.code) };
+    if (block.type === 'image') return { ...block, caption: field(block.caption) };
+    if (block.type === 'bookmark') return { ...block, title: field(block.title), description: field(block.description) };
+    if (block.type === 'signature') return { ...block, signer: field(block.signer), role: field(block.role), note: field(block.note) };
+    if (block.type === 'chips') return { ...block, chips: block.chips.map(chip => ({ ...chip, label: field(chip.label) })) };
+    return block;
+  }
+  const tabs = content.tabs.map(tab => ({ ...tab, blocks: tab.blocks.map(block => {
+    const previous = count;
+    const updated = change(block);
+    if (count === previous) return block;
+    matches.add(block.id);
+    return updated;
+  }) }));
+  if (!replacing || !count) return { content, count, matches };
+  const next = { ...content, tabs };
+  return { content: { ...next, blocks: activeDocumentTab(next).blocks }, count, matches };
+}
+
 export function blockLabel(block, limit = 90) {
   const text = blockPlainText(block).replace(/\s+/g, ' ').trim();
   if (!text) return '';

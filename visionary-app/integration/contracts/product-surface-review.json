@@ -170,14 +170,33 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/ProtectedRoute.jsx": {
-      "profile": "retained-source-only",
-      "state": "intentionally-unreleased",
-      "execution": "not-route-reachable",
-      "reason": "No import path from any declared route entry; retained component/source is not evidence of an exposed feature.",
+    "frontend/src/components/dashboard/AssignmentFilePicker.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "A teacher reviews a copy of a small owned text upload. The assignment editor controls publication. Reading the original requires the appropriate workspace access and configured storage.",
       "followUp": [
-        "SCOPE-01",
-        "SCOPE-06"
+        "ROLE-01",
+        "ROLE-02",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
+      ]
+    },
+    "frontend/src/components/dashboard/DeviceImport.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Documents, Sheets and the limited Files view convert small text files locally and create an editable app item after confirmation. No original file is uploaded.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/apps/:app/items"
       ]
     },
     "frontend/src/components/SocialAuthButtons.jsx": {
@@ -1821,22 +1840,6 @@
         "POST /api/account/learning/sessions/published"
       ]
     },
-    "frontend/src/pages/dashboard/AccountPreferences.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/account/preferences",
-        "PATCH /api/account/preferences",
-        "GET /api/workspaces/:workspaceId/preferences",
-        "PATCH /api/workspaces/:workspaceId/preferences"
-      ]
-    },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3029,7 +3032,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Files uses the server-authoritative workspace files API for folders, chunked uploads, previews, filters, cursor pagination, duplicate, bulk actions, signed-in sharing/links, versions and trash. It also lists native Workspace resources and routes opening them to the owning app. Production object storage remains explicitly disabled until a reviewed GCS/quarantine adapter is bound.",
+      "reason": "File uses workspace authorization for browsing, upload, recovery, permissions, comments, class materials and personal visibility. Native work opens in its editor. Production storage and scanning still require hosted verification.",
       "followUp": [
         "FILE-01",
         "FILE-02",
@@ -3039,27 +3042,38 @@
       "endpoints": [
         "GET /api/workspaces/:workspaceId/files",
         "GET /api/workspaces/:workspaceId/files/folders",
+        "POST /api/workspaces/:workspaceId/files/folders",
         "GET /api/workspaces/:workspaceId/files/items/:itemId",
         "GET /api/workspaces/:workspaceId/files/items/:itemId/children",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/color",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments/:commentId/resolution",
         "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
-        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
-        "POST /api/workspaces/:workspaceId/files/folders",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/delete",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/description",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/duplicate",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/move",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/rename",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests/:requestId/resolve",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/move-review",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/visibility",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
         "POST /api/workspaces/:workspaceId/files/uploads",
+        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
         "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
@@ -3368,6 +3382,163 @@
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/admit/:participantUid",
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/leave",
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/end"
+      ]
+    },
+    "frontend/src/components/dashboard/ReadRecovery.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Selects a retry, a session check or an alternate destination after a failed read. The caller owns the data request and permissions.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/ui/RequestReference.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Reveals a validated support reference on demand. It has no network action.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/ui/WorkspaceFeedback.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Controlled search, clear, loading and recovery presentation. The parent owns queries and actions.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/FileBatchResults.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Per-item receipts stay in this account and workspace. Retries retain the original intent and command IDs. Destructive requests are checked against the selected version on the server.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/delete"
+      ]
+    },
+    "frontend/src/components/dashboard/FileDestinationPicker.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Only the current account can review its own source and proposed destination. The server rechecks effective access, classroom references and both locations on commit.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/folders",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/move-review",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/move",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/duplicate",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut"
+      ]
+    },
+    "frontend/src/components/dashboard/FileAccess.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The authenticated item API decides access, direct and inherited grants, requests, description changes and version conflicts.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/description",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests/:requestId/resolve",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
+      ]
+    },
+    "frontend/src/components/dashboard/FileAssignments.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Teachers can locate active assignment drafts and publications that rely on an authorized File original.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/file-assignments"
+      ]
+    },
+    "frontend/src/components/dashboard/AssignmentFileAccess.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Before publication a teacher can compare the active roster and audience with the attachment access summary. The server rechecks the original at publication.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/roster"
+      ]
+    },
+    "frontend/src/components/dashboard/FilePdf.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The server authorizes access to the original before the browser can render its pages. Navigation stays in memory.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
+      ]
+    },
+    "frontend/src/components/ProtectedRoute.jsx": {
+      "profile": "retained-source-only",
+      "state": "intentionally-unreleased",
+      "execution": "not-route-reachable",
+      "reason": "No import path from any declared route entry; retained component/source is not evidence of an exposed feature.",
+      "followUp": [
+        "SCOPE-01",
+        "SCOPE-06"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountPreferences.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
+        "GET /api/workspaces/:workspaceId/preferences",
+        "PATCH /api/workspaces/:workspaceId/preferences"
       ]
     }
   },
@@ -4364,7 +4535,8 @@
         "POST /api/workspaces/:workspaceId/classes/:classId/announcements/:postId",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
-        "POST /api/workspaces/:workspaceId/classes/:classId/manage"
+        "POST /api/workspaces/:workspaceId/classes/:classId/manage",
+        "GET /api/workspaces/:workspaceId/classes/file-assignments"
       ]
     },
     {

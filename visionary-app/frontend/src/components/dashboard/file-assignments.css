@@ -1,0 +1,14 @@
+.file-assignments { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; min-width:0; color:var(--v-text); overflow-wrap:anywhere; }
+.file-assignments h3 { margin:0; font-size:1rem; line-height:1.35; font-weight:600; }
+.file-assignments p,.file-assignments small { margin:0; font-size:.875rem; line-height:1.45; color:var(--v-muted); }
+.file-assignments ul { margin:0; padding:0; list-style:none; border-radius:.875rem; overflow:auto; max-height:min(18rem,40dvh); background:var(--v-soft); }
+.file-assignments li { margin:0; padding:0; }
+.file-assignments li + li { border-block-start:1px solid var(--v-border); }
+.file-assignments li a { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:.625rem .75rem; gap:.625rem; color:var(--v-text); text-decoration:none; }
+.file-assignments li a:focus-visible { outline:2px solid var(--v-action); outline-offset:-3px; }
+.file-assignments li a:hover { background:var(--v-selection); }
+.file-assignments li a span { display:grid; min-width:0; gap:.125rem; }
+.file-assignments li a strong { font-size:.9375rem; font-weight:550; line-height:1.35; }
+.file-assignments li svg { flex:none; color:var(--v-action-on-soft); }
+.file-assignments .v-product-action { justify-self:start; }
+@media (max-height:32rem) { .file-assignments ul { max-height:none; } }

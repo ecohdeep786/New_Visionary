@@ -1,5 +1,6 @@
 // Pure calendar helpers: event colours, world clocks, switching days and duplicate timing.
-export const CALENDAR_TIMEZONES = ['UTC', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney'];
+import { CALENDAR_TIMEZONES, normalizeStoredZones } from './calendarZones.ts';
+export { CALENDAR_TIMEZONES, normalizeStoredZones };
 export const EVENT_COLORS = [
   { label: 'Blue', value: '#0071e3' },
   { label: 'Green', value: '#34a853' },
@@ -21,14 +22,6 @@ export const REMINDER_OPTIONS = [
 export function eventColorLabel(value) {
   const match = EVENT_COLORS.find(color => color.value.toLowerCase() === String(value || '').toLowerCase());
   return match ? match.label : '';
-}
-export function normalizeStoredZones(raw) {
-  let parsed;
-  try { parsed = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { parsed = null; }
-  if (!Array.isArray(parsed)) return [];
-  const out = [];
-  for (const zone of parsed) if (typeof zone === 'string' && CALENDAR_TIMEZONES.includes(zone) && !out.includes(zone)) out.push(zone);
-  return out.slice(0, 6);
 }
 export function addWorldZone(zones, zone) {
   const base = normalizeStoredZones(zones || []);

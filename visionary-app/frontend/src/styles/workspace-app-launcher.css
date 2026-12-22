@@ -47,13 +47,24 @@
   animation-duration: var(--motion-duration-fast);
   animation-timing-function: var(--ease-out-apple);
 }
-.workspace-app-launcher-heading {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 8px;
-  padding: 4px 4px 12px;
-  text-align: start;
+.workspace-connect-name { display: none; }
+@media (min-width: 48rem) {
+  .visionary-workspace .workspace-topbar .workspace-apps-trigger:not([data-active]) {
+    width: auto;
+    gap: 7px;
+    padding-inline: 12px;
+  }
+  .workspace-connect-name { display: inline; font-size: .9375rem; font-weight: 500; }
 }
+.workspace-app-launcher-heading,
+.workspace-connect-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+}
+.workspace-app-launcher-heading { margin: -4px 0 8px; }
+.workspace-app-launcher-heading .workspace-connect-title { padding: 0 4px; }
 .workspace-app-launcher-heading strong {
   color: var(--v-text);
   font-size: 1.25rem;
@@ -61,14 +72,86 @@
   line-height: 1.25;
   letter-spacing: -.014em;
 }
-.workspace-app-launcher-heading span {
+.workspace-app-launcher .workspace-connect-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--v-action);
+  text-decoration: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.workspace-app-launcher .workspace-connect-action:is([data-highlighted],:focus-visible) {
+  color: var(--v-action-on-soft);
+  background: var(--v-selection);
+}
+.workspace-connect-shortcuts {
+  margin: 10px 0 -6px;
+  padding-top: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--v-border);
+}
+.workspace-connect-shortcuts .workspace-connect-action { flex: 1 1 7rem; }
+.workspace-app-launcher .workspace-connect-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: var(--v-action-on-soft);
+  stroke-width: 2.5;
+}
+.workspace-app-grid[data-guide] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.workspace-app-grid[data-guide] .workspace-app-item.workspace-app-link {
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: 12px;
+  row-gap: 1px;
+  min-height: 60px;
+  padding: 8px;
+}
+.workspace-app-grid[data-guide] .workspace-app-icon { grid-row: 1 / 3; width: 40px; height: 40px; }
+.workspace-app-grid[data-guide] .workspace-app-label { font-size: .9375rem; text-align: start; }
+.workspace-app-grid[data-guide] .workspace-app-purpose {
   color: var(--v-muted);
   font-size: .8125rem;
-  font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.workspace-app-grid[data-guide] .workspace-app-link[aria-current] .workspace-app-purpose { color: var(--v-text); }
+.workspace-app-grid[data-guide] .workspace-connect-check { right: 10px; top: 10px; }
+.workspace-app-grid[data-guide] .workspace-app-link[aria-current] { padding-inline-end: 30px; }
+@media (min-height: 30rem) {
+  /* Keep both the view switch and the way back reachable in a long guide. */
+  .workspace-app-launcher { display: flex; flex-direction: column; }
+  .workspace-app-launcher-heading, .workspace-connect-shortcuts { flex: none; }
+  .workspace-app-launcher .workspace-app-grid {
+    flex: 0 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 360px) {
+  .workspace-app-launcher .workspace-connect-action { padding-inline: 5px; font-size: .8125rem; }
+  .workspace-connect-shortcuts .workspace-connect-action { padding-inline: 2px; gap: 4px; }
+  .workspace-app-grid[data-guide] .workspace-app-item.workspace-app-link { padding-inline-start: 4px; column-gap: 9px; }
+  .workspace-app-launcher .workspace-connect-check { right: 2px; top: 3px; }
 }
 .workspace-app-grid {
   display: grid;
+  /* Multi-line translated labels must expand the row before it scrolls. */
+  align-content: start;
+  grid-auto-rows: max-content;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px 4px;
 }
@@ -108,7 +191,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 /* Keep the shared 3px focus ring inside the tile, matching Account menu items. */
-body:has(.visionary-workspace) [role="menu"].workspace-app-launcher .workspace-app-item.workspace-app-link:focus-visible {
+body:has(.visionary-workspace) [role="menu"].workspace-app-launcher :is(.workspace-app-item.workspace-app-link, .workspace-connect-action):focus-visible {
   outline-offset: -3px;
 }
 .workspace-app-icon {
@@ -144,10 +227,6 @@ body:has(.visionary-workspace) [role="menu"].workspace-app-launcher .workspace-a
     width: min(22rem, calc(100vw - 24px));
     padding: 14px;
     border-radius: 22px;
-  }
-  .workspace-app-launcher-heading {
-    margin-bottom: 6px;
-    padding: 4px 4px 10px;
   }
   .workspace-app-launcher-heading strong {
     font-size: 1.125rem;
@@ -197,4 +276,28 @@ body:has(.visionary-workspace) [role="menu"].workspace-app-launcher .workspace-a
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+/* Keep the brand mark in reach on narrow screens, with the app name as
+   the accessible description even when only its icon fits. */
+.visionary-workspace .workspace-topbar .workspace-apps-trigger[data-active] {
+  width: auto;
+  gap: 10px;
+  padding-inline: 14px;
+  background: var(--v-selection);
+  color: var(--v-action);
+}
+.workspace-current-app { color: var(--v-text); display: inline-flex; gap: 8px; align-items: center; font-size: .9375rem; font-weight: 500; }
+.workspace-current-app .workspace-current-icon { width: 24px; height: 24px; flex: none; }
+.workspace-app-launcher .workspace-app-link[aria-current="page"] { background: var(--v-selection); color: var(--v-text); }
+@media (max-width: 56rem) {
+  .visionary-workspace .workspace-topbar .workspace-apps-trigger[data-active] { width: 44px; min-width: 44px; padding: 0; }
+  .workspace-current-app > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .workspace-apps-trigger[data-active] > svg { display: none; }
+  .workspace-current-app .workspace-current-icon { width: 28px; height: 28px; }
+}
+@media (forced-colors: active) {
+  .workspace-apps-trigger[data-active], .workspace-app-link[aria-current="page"] { outline: 2px solid Highlight; }
 }

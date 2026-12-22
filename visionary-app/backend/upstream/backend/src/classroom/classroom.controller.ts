@@ -77,6 +77,13 @@ export class ClassroomController extends ProductRequestAuthority {
     return this.classrooms.list(await this.actor(req, workspace), classroomPage(page), archived === 'true');
   }
 
+  @Get('classes/file-assignments')
+  @Header('Cache-Control', 'private, no-store')
+  async fileAssignments(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    const { file, ...page } = query;
+    return this.classrooms.fileAssignments(await this.actor(req, workspace), classroomId(file), classroomPage(page));
+  }
+
   @Get('classroom/library')
   @Header('Cache-Control', 'no-store')
   async library(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
@@ -190,7 +197,9 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async roster(@Req() req: Request, @Param('workspaceId') workspace: string,
     @Param('classId') id: string, @Query() query: Record<string, unknown>) {
-    return this.classrooms.roster(await this.actor(req, workspace), classroomId(id), classroomPage(query));
+    const { file, ...page } = query;
+    return this.classrooms.roster(await this.actor(req, workspace), classroomId(id), classroomPage(page),
+      file === undefined ? undefined : classroomId(file));
   }
 
   @Get('classes/:classId/join-requests')

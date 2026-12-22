@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Download, Globe, Plus, Search, Trash2, Users, X } from 'lucide-react';
@@ -13,8 +13,9 @@ import {
 import { downloadBlob, formatWhen } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   CALENDAR_TIMEZONES as TIMEZONES, EVENT_COLORS, REMINDER_OPTIONS, addWorldZone, availableWorldZones, dayDelta, duplicatePayload, eventMatchesSearch,
-  normalizeStoredZones, removeWorldZone, shiftIsoDays, worldClockText,
+  removeWorldZone, shiftIsoDays, worldClockText,
 } from '@/lib/calendarFormat';
+import { cacheCalendarZones, readCalendarZones } from '@/services/continuityCache';
 import '@/styles/workspace-apps.css';
 
 const DAY = 86400000;
@@ -70,15 +71,10 @@ export default function WorkspaceCalendar() {
   const [clockNow, setClockNow] = useState(null);
   const [draggedEvent, setDraggedEvent] = useState(null);
   const [dragOverDay, setDragOverDay] = useState(null);
-  const zonesFirstRender = useRef(true);
   useEffect(() => {
-    try { setExtraZones(normalizeStoredZones(window.localStorage.getItem('visionary-calendar-zones'))); } catch { /* storage unavailable */ }
+    setExtraZones(readCalendarZones());
     setClockNow(new Date());
   }, []);
-  useEffect(() => {
-    if (zonesFirstRender.current) { zonesFirstRender.current = false; return; }
-    try { window.localStorage.setItem('visionary-calendar-zones', JSON.stringify(extraZones)); } catch { /* storage unavailable */ }
-  }, [extraZones]);
   useEffect(() => { const timer = setInterval(() => setClockNow(new Date()), 60000); return () => clearInterval(timer); }, []);
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const range = useMemo(() => {
@@ -176,8 +172,12 @@ export default function WorkspaceCalendar() {
       setNotice(t('Event moved to {date}', { date: formatDay(key, locale, { month: 'short', day: 'numeric' }) }));
     } catch (cause) { setNotice(cause?.message || t('Event could not be moved.')); }
   }
-  function addZone() { if (!zoneChoice) return; setExtraZones(zones => addWorldZone(zones, zoneChoice)); setZoneChoice(''); }
-  function removeZone(zone) { setExtraZones(zones => removeWorldZone(zones, zone)); }
+  function updateZones(zones) {
+    setExtraZones(zones);
+    cacheCalendarZones(zones);
+  }
+  function addZone() { if (!zoneChoice) return; updateZones(addWorldZone(extraZones, zoneChoice)); setZoneChoice(''); }
+  function removeZone(zone) { updateZones(removeWorldZone(extraZones, zone)); }
   async function deleteThisEvent() {
     if (!form?.id || busy) return;
     setBusy(true); setError('');

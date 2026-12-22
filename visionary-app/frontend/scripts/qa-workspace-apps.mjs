@@ -24,7 +24,7 @@ const report = { commit, environment: 'disposable PostgreSQL, Firebase emulators
 const itemUrls = {};
 const loadingAudit = { apiStatusCounts: {}, apiErrors: [], apiFailures: [], pageErrors: [], consoleErrors: [] };
 function observePage(page) {
-  page.on('pageerror', error => loadingAudit.pageErrors.push(String(error).slice(0, 240)));
+  page.on('pageerror', error => loadingAudit.pageErrors.push(new URL(page.url()).pathname + ' ' + String(error).slice(0, 240)));
   page.on('response', response => {
     if (!response.url().includes('/api/')) return;
     const status = response.status();
@@ -221,12 +221,23 @@ try {
   assert.equal(launcherDesktop.iconWidth, 52, 'Every launcher logo renders at 52px.');
   assert.equal(launcherDesktop.labelSize, '15px', 'Launcher labels use the 15px app-caption role.');
   assert.ok(launcherDesktop.tileWidth >= 44 && launcherDesktop.tileHeight >= 96, 'Every desktop tile meets the 44px target with generous height.');
-  assert.match(await popup.locator('.workspace-app-launcher-heading').innerText(), /Workspace apps[\s\S]*Open an app in this workspace/);
-  for (const label of ['Files', 'Documents', 'Sheets', 'Slides', 'Notes', 'Calendar', 'Tasks', 'Forms', 'Canvas', 'Messages', 'Meetings', 'Projects']) {
-    assert.equal(await popup.locator('a').filter({ hasText: new RegExp('^' + label + '$') }).isVisible(), true, `${label} is in the launcher`);
+  assert.match(await popup.locator('.workspace-app-launcher-heading').innerText(), /Connect[\s\S]*App guide/);
+  for (const label of ['File', 'Documents', 'Sheets', 'Slides', 'Notes', 'Calendar', 'Tasks', 'Forms', 'Canvas', 'Messages', 'Meetings', 'Projects']) {
+    assert.equal(await popup.getByRole('menuitem', { name: label, exact: true }).isVisible(), true, `${label} is in the launcher`);
   }
-  assert.equal(await popup.locator('a').filter({ hasText: /^Reading$/ }).count(), 0, 'Reading stays hidden');
+  assert.equal(await popup.getByRole('menuitem', { name: 'Reading', exact: true }).count(), 0, 'Reading stays hidden');
   await capture(page, '01-launcher-all-apps.png');
+  await popup.getByRole('menuitem', { name: 'App guide' }).press('Enter');
+  await popup.getByRole('menuitem', { name: 'App grid' }).waitFor();
+  assert.equal(await popup.locator('.workspace-app-purpose:visible').count(), 12);
+  assert.ok(await popup.getByRole('menuitem', { name: /File Store, find and share your work/ }).isVisible());
+  await capture(page, '01a-connect-guide.png');
+  await popup.getByRole('menuitem', { name: 'App grid' }).press('Enter');
+  await popup.getByRole('menuitem', { name: 'File', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('.workspace-app-grid :focus').getAttribute('aria-label'), 'Notes');
+  assert.ok(await popup.getByRole('menuitem', { name: 'Recent files', exact: true }).isVisible());
   await page.keyboard.press('Escape');
   // Compact launcher: still three balanced columns, fits 390px, keeps 44px+ targets and 48px logos.
   await page.setViewportSize(phone);
@@ -326,14 +337,86 @@ try {
   await page.locator('.apps-editor-head').getByRole('button', { name: 'Star', exact: true }).click();
   await page.locator('.apps-editor-head').getByRole('button', { name: 'Starred', exact: true }).waitFor();
 
-  const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
+  async function checkEditorToolbar(toolbar) {
+    const state = await toolbar.evaluate(el => {
+      const controls = Array.from(el.querySelectorAll('button')).filter(button => button.getClientRects().length);
+      return {
+        name: el.getAttribute('aria-label'),
+        controls: controls.length,
+        grouped: controls.every(button => button.closest('[role="group"][aria-label]')),
+        stops: controls.filter(button => !button.disabled && button.tabIndex === 0).length,
+        overflow: el.scrollWidth - el.clientWidth,
+      };
+    });
+    assert.ok(state.controls > 0 && state.controls <= 7, state.name + ' fits within seven visible controls');
+    assert.ok(state.grouped, state.name + ' has named control groups');
+    assert.equal(state.stops, 1, state.name + ' has one keyboard tab stop');
+    assert.ok(state.overflow <= 1, state.name + ' fits without scrolling');
+  }
+  const toolbar = page.getByRole('toolbar', { name: 'Document tools' });
+  const toolsPanel = page.locator('.editor-tools-popover');
+  const openTools = async (bar, name) => {
+    await bar.getByRole('button', { name, exact: true }).click();
+    await toolsPanel.waitFor();
+    const counts = await toolsPanel.locator(':scope > [role="group"]').evaluateAll(groups =>
+      groups.map(group => group.querySelectorAll('button,input,select').length));
+    assert.ok(counts.length && counts.every(count => count > 0 && count <= 7), name + ' groups have up to seven controls each');
+  };
+  const closeTools = async () => {
+    await toolsPanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await toolsPanel.waitFor({ state: 'hidden' });
+  };
+  const toolAction = async (bar, group, name) => {
+    await openTools(bar, group);
+    await toolsPanel.getByRole('button', { name, exact: true }).click();
+    await toolsPanel.waitFor({ state: 'hidden' });
+  };
+  const insertBlock = async name => {
+    await toolbar.getByRole('button', { name: 'Insert', exact: true }).click();
+    await page.locator('.doc-insert-dialog').getByRole('button', { name, exact: true }).click();
+    await page.locator('.doc-insert-dialog').waitFor({ state: 'hidden' });
+  };
+  const documentCommand = async name => {
+    await toolbar.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+  };
+  await checkEditorToolbar(toolbar);
   const firstRich = page.locator('.doc-rich').first();
-  await firstRich.fill('Electric fields describe force at a distance.');
-  await waitSaved(page);
-  await toolbar.getByRole('button', { name: 'Add heading' }).click();
+  // Hold the first real acknowledgement until a newer edit exists. A user
+  // switching apps at this point must get both the destination and the edit.
+  const expectedParagraph = 'Electric fields describe force at a distance.';
+  const firstSave = Promise.withResolvers();
+  const releaseSave = Promise.withResolvers();
+  let writes = 0;
+  const interceptSave = async route => {
+    if (route.request().method() !== 'PUT' || ++writes !== 1) return route.continue();
+    const response = await route.fetch();
+    firstSave.resolve(response.status());
+    await releaseSave.promise;
+    await route.fulfill({ response });
+  };
+  await page.route('**/items/**', interceptSave);
+  try {
+    await firstRich.fill('Electric fields');
+    assert.equal(await Promise.race([firstSave.promise, delay(12000).then(() => 0)]), 200);
+    await firstRich.fill(expectedParagraph);
+    await page.locator('.workspace-apps-trigger').press('Enter');
+    await popup.getByRole('menuitem', { name: 'File', exact: true }).press('Enter');
+    releaseSave.resolve();
+    await page.waitForURL(/\/dashboard\/files$/);
+    assert.equal(writes, 2, 'The newer edit also reached the server before leaving.');
+  } finally {
+    releaseSave.resolve();
+    await page.unroute('**/items/**', interceptSave);
+  }
+  await page.goto(itemUrls.documents);
+  await firstRich.waitFor();
+  assert.equal((await firstRich.innerText()).trim(), expectedParagraph);
+  note('A second edit during a pending save survived a direct Connect switch to Files and a fresh read.');
+  await insertBlock('Add heading');
   await page.locator('.doc-rich').filter({ hasText: /^$/ }).last().fill('Key idea');
-  await toolbar.getByRole('button', { name: 'Add formula' }).click();
-  await toolbar.getByRole('button', { name: 'Add table' }).click();
+  await insertBlock('Add formula');
+  await insertBlock('Add table');
   await page.getByLabel('Cell 1, 1').fill('Quantity');
   await waitSaved(page);
 
@@ -395,7 +478,7 @@ try {
   await waitSaved(page);
 
   // Image uploaded to Files, embedded in the document with caption/alt text.
-  await toolbar.getByRole('button', { name: 'Add image', exact: true }).click();
+  await insertBlock('Add image');
   dialog = page.getByRole('dialog');
   await dialog.waitFor();
   await dialog.locator('.files-dialog-actions').getByRole('button', { name: 'Close', exact: true }).click();
@@ -414,7 +497,7 @@ try {
   assert.equal(await page.locator('.doc-tab-row').count(), 2);
   await page.locator('.doc-tab-title').nth(1).fill('Lab notes');
   await page.locator('.doc-rich').first().fill('Second tab content');
-  await toolbar.getByRole('button', { name: 'Add heading' }).click();
+  await insertBlock('Add heading');
   await page.locator('.doc-rich').filter({ hasText: /^$/ }).last().fill('Methods heading');
   await waitSaved(page);
   await rail.locator('.doc-outline button').filter({ hasText: 'Methods heading' }).waitFor();
@@ -434,7 +517,7 @@ try {
   await waitSaved(page);
 
   // Page setup: pageless with wide margins, reload, then pages with landscape Letter.
-  await toolbar.getByRole('button', { name: 'Page setup', exact: true }).click();
+  await documentCommand('Page setup');
   dialog = page.getByRole('dialog');
   await dialog.getByRole('heading', { name: 'Page setup', exact: true }).waitFor();
   await dialog.getByRole('tab', { name: 'Pageless', exact: true }).click();
@@ -444,7 +527,7 @@ try {
   assert.equal(await page.locator('.doc-paper').getAttribute('data-pageless'), 'true');
   assert.equal(await page.locator('.doc-paper').getAttribute('data-margins'), 'wide');
   await waitSaved(page);
-  await toolbar.getByRole('button', { name: 'Page setup', exact: true }).click();
+  await documentCommand('Page setup');
   dialog = page.getByRole('dialog');
   await dialog.getByRole('tab', { name: 'Pages', exact: true }).click();
   await dialog.getByRole('radio', { name: 'Landscape', exact: true }).check();
@@ -509,12 +592,14 @@ try {
   await comments.waitFor({ state: 'hidden' });
 
   // Find and replace.
-  await toolbar.getByRole('button', { name: 'Find and replace', exact: true }).click();
+  await documentCommand('Find and replace');
   const findBar = page.locator('.doc-find');
   await findBar.getByLabel('Find in document').fill('Key idea');
   await findBar.getByLabel('Replace with').fill('Core idea');
   await findBar.getByRole('button', { name: 'Replace all', exact: true }).click();
   await page.locator('.doc-rich').filter({ hasText: /^Core idea$/ }).waitFor();
+  await findBar.getByRole('button', { name: 'Clear search' }).click();
+  assert.equal(await findBar.getByLabel('Find in document').evaluate(el => !el.value && el === document.activeElement), true);
   await waitSaved(page);
   await findBar.getByRole('button', { name: 'Close', exact: true }).click();
 
@@ -530,7 +615,7 @@ try {
   await presentOverlay.waitFor({ state: 'hidden' });
 
   // Export menu and Markdown download.
-  await toolbar.getByRole('button', { name: 'Export document', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'More', exact: true }).click();
   const exportMenu = page.locator('.files-action-menu').filter({ hasText: 'Markdown' });
   for (const label of ['Plain text', 'Markdown', 'HTML', 'Print or save PDF']) await exportMenu.getByRole('menuitem', { name: label, exact: true }).waitFor();
   const [download] = await Promise.all([page.waitForEvent('download'), exportMenu.getByRole('menuitem', { name: 'Markdown', exact: true }).click()]);
@@ -576,14 +661,21 @@ try {
   assert.match(await friendPage.locator('.doc-paper').innerText(), /Electric fields describe force at a distance in a vacuum\./);
   assert.match(await friendPage.locator('.doc-paper').innerText(), /Core idea/);
   await friendPage.locator('.doc-mode-button').filter({ hasText: 'Viewing' }).waitFor();
-  assert.equal(await friendPage.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'Insert', exact: true }).isDisabled(), true);
+  assert.equal(await friendPage.getByRole('toolbar', { name: 'Document tools' }).getByRole('button', { name: 'Insert', exact: true }).isDisabled(), true);
+  const viewerHeader = friendPage.locator('.apps-editor-head');
+  assert.equal(await viewerHeader.getByRole('status').innerText(), 'Viewing');
+  assert.equal(await viewerHeader.getByRole('button', { name: 'Share', exact: true }).count(), 0);
+  await viewerHeader.getByRole('button', { name: 'Version history', exact: true }).click();
+  await friendPage.locator('.apps-history-list li').first().waitFor();
+  assert.equal(await friendPage.locator('.apps-history').getByRole('button', { name: 'Restore', exact: true }).count(), 0);
+  await friendPage.locator('.apps-history').getByRole('button', { name: 'Close', exact: true }).click();
   await capture(friendPage, '02b-documents-shared-link-viewer.png');
   note('A Documents link created through native sharing opened for a second signed-in account in read-only Viewing mode with the latest saved document.');
   report.apps.documents.linkSharedWithFriend = true;
 
   // Notes: autosave, caret stability, reminder, attachments, linked notes, export, pin, reload and convert to document.
   await page.goto(realm.base + '/dashboard/notes');
-  await page.locator('.notes-list-pane').getByRole('button', { name: 'New', exact: true }).click();
+  await page.locator('.notes-pane-head').getByRole('button', { name: 'New', exact: true }).click();
   await page.waitForURL(/[?&]item=/);
   itemUrls.notes = page.url();
   const originalNoteId = new URL(itemUrls.notes).searchParams.get('item');
@@ -597,9 +689,15 @@ try {
   await page.getByRole('button', { name: 'Add item', exact: true }).click();
   await page.getByLabel('Checklist item').fill('Label the baseline');
   await page.getByLabel('Mark item done').check();
+  await checkEditorToolbar(page.locator('.note-format-bar'));
+  const noteDetails = page.locator('.note-details summary');
+  assert.equal(await page.locator('.note-title-input').count(), 1);
+  assert.equal(await page.getByLabel('Notebook').isVisible(), false);
+  await noteDetails.click();
   await page.getByLabel('Notebook').fill('Biology');
   await page.getByLabel('Reminder').fill('2026-12-22T09:30');
-  await page.getByLabel('Tags').fill('biology, practical');
+  await page.getByLabel('Tags').pressSequentially('biology, practical');
+  await noteDetails.click();
   await page.locator('.note-format-bar').getByRole('button', { name: 'Attach file', exact: true }).click();
   dialog = page.getByRole('dialog');
   await dialog.locator('.apps-picker-list button').filter({ hasText: 'diagram.png' }).waitFor();
@@ -619,7 +717,7 @@ try {
   assert.match(noteDownload.suggestedFilename(), /Chromatography summary\.md$/);
 
   // Create a second note, link it from the first, then reload the first note.
-  await page.locator('.notes-list-pane').getByRole('button', { name: 'New', exact: true }).click();
+  await page.locator('.notes-pane-head').getByRole('button', { name: 'New', exact: true }).click();
   await page.waitForFunction(id => { const value = new URL(location.href).searchParams.get('item'); return Boolean(value) && value !== id; }, originalNoteId);
   await page.getByLabel('Note title').fill('Field observations');
   await page.getByLabel('Note title').press('Tab');
@@ -639,10 +737,12 @@ try {
   assert.match(await page.locator('.note-body-editor').innerText(), /Solvent moves up the paper/);
   assert.match(await page.locator('.note-body-editor').innerText(), /Evidence retained\./);
   assert.equal(await page.getByLabel('Checklist item').inputValue(), 'Label the baseline');
-  assert.equal(await page.locator('.apps-editor-head h1').innerText(), 'Chromatography summary');
+  assert.equal(await page.locator('.apps-editor-head .note-title-input').inputValue(), 'Chromatography summary');
+  await noteDetails.click();
   assert.equal(await page.getByLabel('Notebook').inputValue(), 'Biology');
   assert.equal(await page.getByLabel('Reminder').inputValue(), '2026-12-22T09:30');
   assert.equal(await page.getByLabel('Tags').inputValue(), 'biology, practical');
+  await noteDetails.click();
   await page.locator('.note-attachment').filter({ hasText: 'diagram.png' }).waitFor();
   await page.locator('.note-linked-list li').filter({ hasText: 'Field observations' }).waitFor();
   assert.match(await page.locator('.note-stats').innerText(), /1 of 1 done/);
@@ -658,7 +758,8 @@ try {
   await page.waitForFunction(() => document.querySelector('.note-title-input')?.value === 'Field observations');
   await page.locator('.notes-list-item').filter({ hasText: 'Chromatography summary' }).click();
   await page.waitForFunction(() => document.querySelector('.note-title-input')?.value === 'Chromatography summary');
-  await page.locator('.apps-editor-head').getByRole('button', { name: 'Convert to document' }).click();
+  await page.locator('.apps-editor-head').getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Convert to document' }).click();
   await page.waitForURL(/\/dashboard\/documents\?/);
   await page.locator('.doc-paper').waitFor();
   assert.match(await page.locator('.doc-paper').innerText(), /Chromatography summary/);
@@ -670,6 +771,19 @@ try {
   itemUrls.sheets = page.url();
   const sheetToolbar = page.locator('.sheet-toolbar');
   const sheetGrid = page.locator('.sheet-grid');
+  await checkEditorToolbar(sheetToolbar);
+  const activeGridCell = () => sheetGrid.locator(':focus').getAttribute('aria-label');
+  await sheetGrid.locator('td button[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.match(await activeGridCell(), /B1$/);
+  await page.keyboard.press('ArrowDown');
+  assert.match(await activeGridCell(), /B2$/);
+  await page.keyboard.press('Enter');
+  assert.equal(await sheetGrid.locator('input:focus').count(), 1);
+  await page.keyboard.press('Escape');
+  assert.match(await activeGridCell(), /B2$/);
+  await page.keyboard.press('Tab');
+  assert.equal(await sheetGrid.locator(':focus').count(), 0);
   await sheetGrid.waitFor();
   await page.waitForFunction(() => /2000/.test(document.querySelector('.sheet-grid')?.textContent || '') && /1000/.test(document.querySelector('.sheet-grid')?.textContent || '') && /60%/.test(document.querySelector('.sheet-grid')?.textContent || ''), null, { timeout: 15000 });
   await page.locator('.sheet-grid td button').filter({ hasText: /^1200$/ }).first().click();
@@ -678,11 +792,14 @@ try {
 
   // Number format and fill color persist in the workbook.
   await page.locator('.sheet-grid td button').filter({ hasText: /^2300$/ }).click();
-  await page.getByLabel('Number format').selectOption('currency');
+  await openTools(sheetToolbar, 'Formatting');
+  await toolsPanel.getByLabel('Number format').selectOption('currency');
+  await closeTools();
   await page.locator('.sheet-grid td button').filter({ hasText: /^\$2,300\.00$/ }).waitFor();
   await page.locator('.sheet-grid td button').filter({ hasText: /^Total$/ }).first().click();
-  await sheetToolbar.getByRole('button', { name: 'Fill color', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Orange', exact: true }).click();
+  await openTools(sheetToolbar, 'Formatting');
+  await toolsPanel.getByLabel('Fill color').selectOption({ label: 'Orange' });
+  await closeTools();
   await page.locator('.sheet-grid td[data-fill="#ffedd5"]').waitFor();
   await waitSaved(page);
 
@@ -690,11 +807,11 @@ try {
   await page.locator('.sheet-grid td button').filter({ hasText: /^1500$/ }).first().click();
   await page.locator('.sheet-grid td button').filter({ hasText: /^800$/ }).click({ modifiers: ['Shift'] });
   await page.locator('.sheet-cell-name').filter({ hasText: 'B2:B3' }).waitFor();
-  await sheetToolbar.getByRole('button', { name: 'Copy cells', exact: true }).click();
+  await toolAction(sheetToolbar, 'More', 'Copy cells');
   assert.equal((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'), '1500\n800');
   const targetD2 = page.locator('.sheet-grid tbody tr').nth(1).locator('td').nth(3).locator('button');
   await targetD2.click();
-  await sheetToolbar.getByRole('button', { name: 'Paste cells', exact: true }).click();
+  await toolAction(sheetToolbar, 'More', 'Paste cells');
   await page.waitForFunction(() => {
     const row2 = document.querySelectorAll('.sheet-grid tbody tr')[1];
     const row3 = document.querySelectorAll('.sheet-grid tbody tr')[2];
@@ -720,7 +837,7 @@ try {
 
   // Filter rows by the selected cell, then clear the filter.
   await page.locator('.sheet-grid td button').filter({ hasText: /^Books$/ }).click();
-  await sheetToolbar.getByRole('button', { name: 'Sort and filter', exact: true }).click();
+  await sheetToolbar.getByRole('button', { name: 'Data, Sort and filter', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Filter rows by this cell', exact: true }).click();
   await page.locator('.sheet-filter-bar').filter({ hasText: 'Filter: A = Books' }).waitFor();
   assert.equal(await page.locator('.sheet-grid td button').filter({ hasText: /^Transport$/ }).count(), 0, 'filtered rows are hidden');
@@ -800,7 +917,7 @@ try {
   await waitSaved(page);
   const [csvDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.sheet-toolbar').getByRole('button', { name: 'CSV', exact: true }).click(),
+    toolAction(sheetToolbar, 'More', 'CSV'),
   ]);
   assert.match(csvDownload.suggestedFilename(), /Budget 2026\.csv/i);
   report.apps.sheets = { persisted: true, formulas: true, extendedFunctions: true, currencyFormat: true, fillColor: true, clipboard: true, undoRedo: true, filter: true, formulaHelp: true, worksheets: true, crossSheetFormula: true, chart: true, pieChart: true, csvExport: true };
@@ -809,6 +926,8 @@ try {
   await newItem(page, '/dashboard/slides', 'Photosynthesis lesson', 'Lesson deck');
   itemUrls.slides = page.url();
   await page.locator('.slide-stage').waitFor();
+  const slideToolbar = page.locator('.slide-toolbar');
+  await checkEditorToolbar(slideToolbar);
   const initialSlides = await page.locator('.slide-thumb').count();
   assert.ok(initialSlides >= 3, 'lesson deck template has slides');
   await page.getByRole('button', { name: 'Add slide', exact: true }).click();
@@ -817,24 +936,24 @@ try {
   await waitSaved(page);
 
   // Chart element with pie type and duplicate.
-  await page.locator('.slide-toolbar').getByRole('button', { name: 'Chart', exact: true }).click();
+  await toolAction(slideToolbar, 'Insert', 'Chart');
   await page.locator('.slide-inspector').getByLabel('Chart type').selectOption('pie');
   await page.locator('.slide-el[data-type="chart"] svg path').first().waitFor();
 
   // Text styling, shape options and element duplication.
-  await page.locator('.slide-toolbar').getByRole('button', { name: 'Text', exact: true }).click();
+  await toolAction(slideToolbar, 'Insert', 'Text');
   await page.locator('.slide-inspector').locator('textarea').fill('Photosynthesis');
   await page.locator('.slide-inspector').getByLabel('Italic', { exact: true }).check();
   await page.locator('.slide-inspector').getByLabel('Underline', { exact: true }).check();
-  await page.locator('.slide-toolbar').getByRole('button', { name: 'Shape', exact: true }).click();
-  await page.locator('.slide-inspector').getByLabel('Shape').selectOption('star');
+  await toolAction(slideToolbar, 'Insert', 'Shape');
+  await page.locator('.slide-inspector').getByRole('combobox', { name: 'Shape', exact: true }).selectOption('star');
   assert.match(await page.locator('.slide-el[data-type="shape"]').evaluate(el => getComputedStyle(el.firstElementChild).clipPath), /polygon/);
   const elementsBeforeDuplicate = await page.locator('.slide-el').count();
   await page.locator('.slide-inspector').getByRole('button', { name: 'Duplicate', exact: true }).click();
   await page.waitForFunction(count => document.querySelectorAll('.slide-el').length === count + 1, elementsBeforeDuplicate);
 
   // Image upload and alt text.
-  await page.locator('.slide-toolbar').getByRole('button', { name: 'Image', exact: true }).click();
+  await toolAction(slideToolbar, 'Insert', 'Image');
   const [slideChooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.slide-inspector').getByRole('button', { name: 'Upload image', exact: true }).click()]);
   await slideChooser.setFiles({ name: 'chloroplast.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=', 'base64') });
   await page.locator('.slide-el[data-type="image"] img').waitFor();
@@ -843,13 +962,15 @@ try {
   await waitSaved(page);
 
   // Hide the active slide so it is skipped by the presentation.
-  await page.locator('.slide-toolbar').getByRole('button', { name: 'Hide slide', exact: true }).click();
+  await toolAction(slideToolbar, 'More', 'Hide slide');
   await page.locator('.slide-thumbs li[data-hidden]').waitFor();
   assert.equal(await page.locator('.slide-thumbs li[data-hidden]').count(), 1);
 
   // Theme, background preset, apply-to-all and undo/redo.
   await page.locator('.slide-thumb').first().click();
-  await page.locator('.slide-toolbar').getByLabel('Theme').selectOption('editorial');
+  await openTools(slideToolbar, 'More');
+  await toolsPanel.getByLabel('Theme').selectOption('editorial');
+  await closeTools();
   await page.waitForFunction(() => (getComputedStyle(document.querySelector('.slide-stage')).fontFamily || '').includes('Georgia'));
   await page.locator('.slide-stage').click({ position: { x: 4, y: 4 } });
   await page.locator('.slide-inspector').getByRole('button', { name: 'Blue', exact: true }).click();
@@ -889,7 +1010,9 @@ try {
   await page.locator('.slide-el[data-type="image"] img[alt="Chloroplast diagram"]').waitFor();
   await page.locator('.slide-el[data-type="chart"] svg path').first().waitFor();
   assert.ok(await page.locator('.slide-el').count() >= 5, 'added chart, image, text and shape elements persisted');
-  assert.equal(await page.locator('.slide-toolbar').getByLabel('Theme').inputValue(), 'editorial');
+  await openTools(slideToolbar, 'More');
+  assert.equal(await toolsPanel.getByLabel('Theme').inputValue(), 'editorial');
+  await closeTools();
   await capture(page, '05-slides-editor.png');
   report.apps.slides = { template: true, addedSlide: true, hiddenSlide: true, slideBackgrounds: true, applyBackgroundAll: true, undoRedo: true, theme: true, chartTypes: true, textStyle: true, shape: true, duplicateElement: true, imageAltText: true, presenting: true, presenterNotes: true, persisted: true };
   note('Slides created a lesson deck, added a hidden slide with notes, chart types, styled text, shapes, uploaded image alt text, theme/background and undo/redo, presented skipping hidden slides with notes, and restored everything after reload.');
@@ -998,6 +1121,7 @@ try {
   await newItem(page, '/dashboard/canvas', 'Ecosystem map', 'Mind map');
   itemUrls.canvas = page.url();
   await page.locator('.canvas-viewport').waitFor();
+  await checkEditorToolbar(page.locator('.canvas-toolbar'));
   const initialConnections = await page.locator('.canvas-connections li').count();
   assert.ok(initialConnections >= 3);
 
@@ -1011,7 +1135,7 @@ try {
 
   // Bulk sticky-note matrix dialog.
   const stickiesBefore = await page.locator('.canvas-node[data-type="sticky"]').count();
-  await page.locator('.canvas-toolbar').getByRole('button', { name: 'Note grid', exact: true }).click();
+  await toolAction(page.locator('.canvas-toolbar'), 'Insert', 'Note grid');
   dialog = page.getByRole('dialog');
   await dialog.locator('#canvas-grid-rows').fill('2');
   await dialog.locator('#canvas-grid-cols').fill('3');
@@ -1072,6 +1196,21 @@ try {
   // Calendar: color, duplicate, drag-to-move, world clocks, recurrence, views, ICS, persistence and delete.
   await page.goto(realm.base + '/dashboard/calendar');
   await page.getByRole('heading', { name: 'Calendar', exact: true }).waitFor();
+  const monthTable = page.locator('table.cal-month');
+  const dayCursor = monthTable.locator('.cal-day-number[tabindex="0"]');
+  await dayCursor.waitFor();
+  assert.equal(await monthTable.getByRole('columnheader').count(), 7);
+  assert.equal(await monthTable.getByRole('cell').count(), 42);
+  assert.ok(await monthTable.locator('.cal-day-number').evaluateAll(days => days.every(day => day.offsetWidth >= 44 && day.offsetHeight >= 44)));
+  const initialDay = await dayCursor.getAttribute('aria-label');
+  const initialDate = await dayCursor.evaluate(button => button.closest('td').dataset.date);
+  const forward = initialDate.endsWith('-01');
+  await dayCursor.press(forward ? 'ArrowRight' : 'ArrowLeft');
+  await monthTable.locator('.cal-day-number[tabindex="0"]:focus:not([aria-current])').waitFor();
+  assert.notEqual(await dayCursor.getAttribute('aria-label'), initialDay);
+  await dayCursor.press(forward ? 'ArrowLeft' : 'ArrowRight');
+  await monthTable.locator('.cal-day-number[aria-current="date"]:focus').waitFor();
+  assert.equal(await dayCursor.getAttribute('aria-label'), initialDay);
   await page.getByRole('button', { name: 'New event' }).first().click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Title').fill('Chapter 5 revision');
@@ -1118,7 +1257,7 @@ try {
   await page.getByText('Event created', { exact: true }).waitFor();
   const labChip = page.locator('.cal-day[data-today] .cal-event-chip').filter({ hasText: 'Lab prep' });
   await labChip.waitFor();
-  const nextDayCell = page.locator('.cal-day[data-today]').locator('xpath=following-sibling::div[contains(@class,"cal-day")][1]');
+  const nextDayCell = page.locator('.cal-day[data-today]').locator('xpath=following::td[contains(@class,"cal-day")][1]');
   const nextDate = await nextDayCell.getAttribute('data-date');
   await labChip.dragTo(nextDayCell);
   await page.waitForFunction(date => [...document.querySelectorAll(`.cal-day[data-date="${date}"] .cal-event-chip`)].some(el => el.textContent.includes('Lab prep')), nextDate);
@@ -1233,7 +1372,7 @@ try {
   assert.match(await reloadedQuickRow.innerText(), /Medium/);
   assert.equal(await reloadedQuickRow.locator('.tasks-star').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.getByRole('button', { name: 'Search workspace', exact: true }).count(), 0, 'The top bar stays free of a visible search bar.');
-  assert.ok(await page.getByRole('button', { name: 'Open workspace apps', exact: true }).count() > 0, 'The launcher remains available in the top bar.');
+  assert.ok(await page.getByRole('button', { name: /Open workspace apps$/ }).count() > 0, 'The launcher remains available in the top bar.');
   report.apps.tasks = { list: true, quickAdd: true, star: true, labels: true, board: true, priorityDrag: true, subtask: true, recurrence: true, persisted: true };
   note('Tasks created a second list, quick-added a labelled starred task, dragged it across board priorities, added a high-priority weekly task and subtask, created the next repeat and persisted after reload.');
   // Messages: private space, editable name/description, star, formatting, send, react, edit, search, native attachment, thread and persistence.
@@ -1249,9 +1388,15 @@ try {
   itemUrls.messages = page.url();
   const threadActions = page.locator('.messages-thread-actions');
   await threadActions.waitFor();
+  const conversationMenu = threadActions.getByRole('button', { name: 'Conversation actions' });
+  const selectMessageAction = async (trigger, name) => {
+    await trigger.click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+  };
+  await page.locator('.messages-thread-head').getByText('1 member', { exact: true }).waitFor();
 
   // Edit group name and description.
-  await threadActions.getByRole('button', { name: 'Edit conversation', exact: true }).click();
+  await selectMessageAction(conversationMenu, 'Edit conversation');
   dialog = page.getByRole('dialog');
   await dialog.locator('#messages-edit-title').fill('Revision focus');
   await dialog.locator('#messages-edit-description').fill('Key formulas and units for the electricity unit.');
@@ -1262,8 +1407,8 @@ try {
   assert.match(await page.locator('.messages-thread-description').innerText(), /Key formulas and units/);
 
   // Star the conversation from the header and confirm the list star.
-  await threadActions.getByRole('button', { name: 'Star conversation', exact: true }).click();
-  await threadActions.locator('[aria-label="Unstar conversation"][aria-pressed="true"]').waitFor();
+  await selectMessageAction(conversationMenu, 'Star conversation');
+  await page.locator('.messages-thread-head [aria-label="Starred"]').waitFor();
   await page.locator('.messages-conversation-row').filter({ hasText: 'Revision focus' }).locator('.messages-conversation-star[aria-pressed="true"]').waitFor();
 
   // Compose with the Bold formatting control and send.
@@ -1278,10 +1423,11 @@ try {
   await page.locator('.messages-body strong').filter({ hasText: /^Remember$/ }).waitFor();
 
   // React and edit.
-  await page.getByRole('button', { name: 'React', exact: true }).click();
+  const firstBubbleMenu = page.locator('.messages-bubble-row').first().getByRole('button', { name: 'Message actions' });
+  await selectMessageAction(firstBubbleMenu, 'React');
   await page.locator('.messages-emoji-picker button').first().click();
   await page.locator('.messages-reactions button').first().waitFor();
-  await page.getByRole('button', { name: 'Edit message', exact: true }).click();
+  await selectMessageAction(firstBubbleMenu, 'Edit message');
   const editBox = page.locator('.messages-edit textarea');
   await editBox.fill('Remember to revise electric fields and units.');
   await page.locator('.messages-edit').getByRole('button', { name: 'Save' }).click();
@@ -1313,18 +1459,40 @@ try {
   await page.locator('.messages-thread-pane').waitFor();
   await page.locator('.messages-body').filter({ hasText: 'Report attached.' }).waitFor();
 
-  // Thread side panel with inline code markup.
+  // Thread dialog with inline code markup.
   const rootRow = page.locator('.messages-bubble-row').filter({ hasText: 'Remember to revise electric fields and units.' });
-  await rootRow.getByRole('button', { name: 'Reply in thread', exact: true }).click();
+  await selectMessageAction(rootRow.getByRole('button', { name: 'Message actions' }), 'Reply in thread');
   const threadPanel = page.locator('.messages-thread-panel');
   await threadPanel.waitFor();
   await threadPanel.locator('.messages-thread-composer textarea').fill('Thread follow-up with `units`.');
-  await threadPanel.locator('.messages-thread-composer').getByRole('button', { name: 'Reply', exact: true }).click();
+  const threadDialog = page.getByRole('dialog', { name: 'Thread' });
+  const closeThread = threadDialog.getByRole('button', { name: 'Close', exact: true });
+  const replyStarted = Promise.withResolvers();
+  const releaseReply = Promise.withResolvers();
+  const holdReply = async route => {
+    if (route.request().method() === 'POST') {
+      replyStarted.resolve(true);
+      await releaseReply.promise;
+    }
+    await route.continue();
+  };
+  const replyEndpoint = '**/messages/conversations/*/messages';
+  await page.route(replyEndpoint, holdReply);
+  try {
+    await threadPanel.locator('.messages-thread-composer').getByRole('button', { name: 'Reply', exact: true }).click();
+    assert.ok(await Promise.race([replyStarted.promise, delay(12000).then(() => false)]), 'Reply reached the network.');
+    await page.locator('.messages-thread-dialog[aria-busy="true"]').waitFor();
+    assert.ok(await closeThread.isDisabled(), 'Close indicates when a reply is still being sent.');
+  } finally {
+    releaseReply.resolve();
+  }
   await threadPanel.locator('.messages-thread-reply').filter({ hasText: 'Thread follow-up with' }).waitFor();
   await threadPanel.locator('.messages-thread-reply code').filter({ hasText: /^units$/ }).waitFor();
   await page.locator('.messages-bubble-row').filter({ hasText: 'Thread follow-up with' }).locator('.messages-reply-preview').waitFor();
+  // Let the intercepted POST complete before removing the handler.
+  await page.unroute(replyEndpoint, holdReply);
   await capture(page, '10b-messages-thread-panel.png');
-  await threadPanel.getByRole('button', { name: 'Close thread', exact: true }).click();
+  await closeThread.click();
   await threadPanel.waitFor({ state: 'hidden' });
 
   // Reload and confirm name, description, star and thread reply persisted.
@@ -1332,31 +1500,48 @@ try {
   await page.locator('.messages-thread-pane').waitFor();
   await page.locator('.messages-thread-head h2').filter({ hasText: 'Revision focus' }).waitFor();
   assert.match(await page.locator('.messages-thread-description').innerText(), /Key formulas and units/);
-  await page.locator('.messages-thread-actions [aria-label="Unstar conversation"][aria-pressed="true"]').waitFor();
+  await page.locator('.messages-thread-head [aria-label="Starred"]').waitFor();
+  await conversationMenu.click();
+  await page.getByRole('menuitem', { name: 'Unstar conversation', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
   await page.locator('.messages-conversation-row').filter({ hasText: 'Revision focus' }).locator('.messages-conversation-star[aria-pressed="true"]').waitFor();
   await page.locator('.messages-body').filter({ hasText: 'Thread follow-up with' }).waitFor();
   await page.locator('.messages-body code').filter({ hasText: /^units$/ }).waitFor();
-  await page.getByRole('button', { name: 'Leave conversation' }).click();
+  await selectMessageAction(conversationMenu, 'Leave conversation');
+  await page.getByRole('dialog', { name: 'Leave this conversation?' }).getByRole('button', { name: 'Leave', exact: true }).click();
   await page.getByText('You left the conversation.', { exact: true }).waitFor();
   report.apps.messages = { privateSpace: true, editDetails: true, star: true, formatting: true, send: true, reaction: true, edit: true, search: true, nativeAttachment: true, thread: true, persisted: true, leave: true };
-  note('Messages created a private space, renamed and described it, starred it, sent a bold message via the format toolbar, reacted, edited, searched, attached and opened a native Document, replied in a side thread with code markup, confirmed edits/star/thread persisted after reload and left the conversation.');
+  note('Messages created a private space, renamed and described it, starred it, sent a bold message via the format toolbar, reacted, edited, searched, attached and opened a native Document, replied in a thread with code markup, confirmed edits/star/thread persisted after reload and left the conversation.');
 
   // Meetings: honest blocked media, device check, room chat, raised hand, start/leave/end and archived chat persistence.
   await page.goto(realm.base + '/dashboard/meetings');
   await page.getByRole('heading', { name: 'Meetings', exact: true }).waitFor();
   await page.getByRole('button', { name: 'New meeting' }).first().click();
   dialog = page.getByRole('dialog');
+  const inviteAccess = dialog.locator('#meeting-invite-access');
+  await inviteAccess.waitFor();
+  assert.match(await inviteAccess.innerText(), /Audio and video are unavailable/);
+  assert.match(await inviteAccess.innerText(), /Guests from other workspaces have read-only chat/);
+  assert.equal(await dialog.locator('#meeting-invitees').getAttribute('aria-describedby'), 'meeting-invite-access');
   await dialog.locator('#meeting-title').fill('Physics clinic');
   await dialog.getByLabel('Use a waiting room').check();
   await dialog.getByRole('button', { name: 'Create meeting' }).click();
   await dialog.waitFor({ state: 'hidden' });
   await page.getByText('Meeting created', { exact: true }).waitFor();
   await page.locator('.meetings-room-head h2').filter({ hasText: 'Physics clinic' }).waitFor();
+  assert.equal(await page.locator('.meetings-room-head > div > span').innerText(), 'Not started');
   itemUrls.meetings = page.url();
-  await page.getByText('Audio and video transport is blocked', { exact: true }).waitFor();
+  await page.getByText('Audio and video are unavailable', { exact: true }).waitFor();
+  const startRoom = page.getByRole('button', { name: 'Start meeting', exact: true });
+  await startRoom.waitFor();
+  assert.equal(await page.locator('.meeting-live').count(), 0);
+  await page.locator('.meeting-devices summary').press('Enter');
   await page.getByRole('button', { name: 'Test camera and microphone' }).click();
   await page.locator('.meeting-gate-card [role="alert"], .meeting-gate-card [role="status"]').filter({ hasText: /camera|microphone|Camera|Microphone/ }).first().waitFor();
-  await page.getByText(/1 people in the room/).waitFor();
+  await startRoom.press('Enter');
+  await page.locator('.meetings-room-head').filter({ hasText: /Active/ }).waitFor();
+  assert.equal(await page.locator('.meeting-devices').count(), 0);
+  await page.getByText(/1 person in the room/).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Microphone (media provider unavailable)' }).isDisabled(), true);
   assert.equal(await page.getByRole('button', { name: 'Camera (media provider unavailable)' }).isDisabled(), true);
 
@@ -1378,9 +1563,8 @@ try {
   await liveControls.getByRole('button', { name: 'Lower hand', exact: true }).click();
   await liveControls.getByRole('button', { name: 'Raise hand', exact: true }).waitFor();
   await page.locator('.meeting-control.danger').click();
-  await page.getByRole('button', { name: 'Start meeting' }).waitFor();
-  await page.getByRole('button', { name: 'Start meeting' }).click();
-  await page.getByText(/1 people in the room/).waitFor();
+  await page.getByRole('button', { name: 'Join meeting', exact: true }).click();
+  await page.getByText(/1 person in the room/).waitFor();
   await liveControls.getByRole('button', { name: 'Raise hand', exact: true }).click();
   await liveControls.getByRole('button', { name: 'Lower hand', exact: true }).waitFor();
   await liveControls.getByRole('button', { name: 'Lower hand', exact: true }).click();
@@ -1388,6 +1572,7 @@ try {
   await page.getByRole('button', { name: 'End for everyone' }).click();
   await page.getByText('Meeting ended', { exact: true }).waitFor();
   await page.getByRole('heading', { name: 'This meeting has ended' }).waitFor();
+  assert.equal(await page.locator('.meeting-gate, .meeting-live, .meeting-media-block').count(), 0);
   const archivedChat = page.locator('.meeting-chat-archived');
   await archivedChat.locator('.meeting-chat-item').filter({ hasText: 'Can everyone see the worksheet?' }).waitFor();
   assert.equal(await archivedChat.locator('.meeting-chat-composer').count(), 0);
@@ -1493,7 +1678,7 @@ try {
   await page.goto(realm.base + '/dashboard/home');
   await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Search workspace', exact: true }).count(), 0, 'The top bar contains no visible Workspace search bar.');
-  assert.ok(await page.getByRole('button', { name: 'Open workspace apps', exact: true }).count() > 0, 'The quiet launcher remains in the top bar.');
+  assert.ok(await page.getByRole('button', { name: /Open workspace apps$/ }).count() > 0, 'The quiet launcher remains in the top bar.');
   report.apps.topbar = { searchBarAbsent: true, launcherPresent: true };
   note('The top bar contains no visible Workspace search bar; the quiet launcher and account controls remain.');
 
@@ -1561,7 +1746,7 @@ try {
     await realm.admin.createUser({ email, password, emailVerified: true });
     const session = await signInRole(desktop, email, role.name, role.label);
     await session.page.getByRole('button', { name: 'Open workspace apps' }).click();
-    assert.equal(await session.page.locator('.workspace-app-launcher a').count(), 12);
+    assert.equal(await session.page.locator('.workspace-app-grid a').count(), 12);
     assert.equal(await session.page.locator('.workspace-app-launcher a').filter({ hasText: /Research|Sites/ }).count(), 0);
     await session.page.keyboard.press('Escape');
     for (const route of ['documents', 'calendar', 'projects']) {

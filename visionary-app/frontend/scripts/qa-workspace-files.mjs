@@ -4,17 +4,16 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
-import { liveIdentity, loginViaUi } from './qa-session.mjs';
+import { fileSessions } from './file-sessions.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
 assert.ok(databaseUrl, 'Use the disposable PostgreSQL test database.');
 process.env.DATA_WORKSPACE_SETTINGS_ENABLED = 'true';
-const evidence = join(root, 'artifacts/research/workspace-files-20261221');
+const evidence = join(root, 'artifacts/research/visionary-file/regression');
 const workDir = await mkdtemp(join(tmpdir(), 'visionary-workspace-files-qa-'));
 await mkdir(evidence, { recursive: true });
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -25,92 +24,6 @@ const report = { commit, environment: 'disposable PostgreSQL, Firebase emulators
 const note = message => { report.checks.push(message); console.log(message); };
 let realm, browser;
 
-async function capture(page, name) {
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: join(evidence, name) });
-  report.screenshots.push(name);
-}
-async function workspace(page) {
-  for (let attempt = 0; attempt < 48; attempt++) {
-    const identity = await liveIdentity(page);
-    if (identity?.personId && identity.workspaceId) return identity;
-    await delay(250);
-  }
-  throw Error('A test account workspace did not become available.');
-}
-async function dismissIntro(page) {
-  const close = page.getByRole('button', { name: 'Close introduction', exact: true });
-  if (await close.isVisible().catch(() => false)) {
-    await close.click();
-    await close.waitFor({ state: 'hidden' });
-  }
-}
-async function onboardStudent(page, name) {
-  const next = page.getByRole('button', { name: 'Continue', exact: true }).last();
-  await page.getByRole('button', { name: /I am a Learner/ }).click();
-  await next.click();
-  await page.getByLabel('What should we call you?').fill(name);
-  await page.getByLabel('Your age range').selectOption('adult');
-  await next.click();
-  await page.getByRole('button', { name: /^School\b/ }).click();
-  await page.getByLabel('Preferred learning language').selectOption('English');
-  await next.click();
-  await page.getByLabel('School board').selectOption('CBSE');
-  await page.getByLabel('Class', { exact: true }).selectOption('Class 9');
-  await next.click();
-  await page.getByRole('button', { name: 'Start using Visionary' }).click();
-  await page.waitForURL(/\/dashboard\/home/);
-  const identity = await workspace(page);
-  await dismissIntro(page);
-  return identity;
-}
-async function onboardRole(page, roleLabel, name) {
-  const next = page.getByRole('button', { name: 'Continue', exact: true }).last();
-  await page.getByRole('button', { name: roleLabel }).click();
-  await next.click();
-  await page.getByLabel('What should we call you?').fill(name);
-  await page.getByLabel('Your age range').selectOption('adult');
-  await next.click();
-  if (roleLabel.includes('Teacher')) {
-    await page.getByLabel('Your teaching context').selectOption('independent');
-  } else if (roleLabel.includes('Organization')) {
-    await page.getByLabel('Organization name').fill(name + ' Org');
-    await page.getByLabel('Organization type').selectOption('training');
-  }
-  await page.getByRole('button', { name: 'Continue', exact: true }).last().click();
-  const finish = page.getByRole('button', { name: 'Start using Visionary' });
-  await finish.waitFor();
-  await finish.click();
-  await page.waitForURL(/\/dashboard\/home/);
-  const identity = await workspace(page);
-  await dismissIntro(page);
-  return identity;
-}
-async function signIn(viewport, email, name) {
-  const context = await browser.newContext({ viewport, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
-  const page = await context.newPage();
-  page.setDefaultTimeout(30000);
-  await loginViaUi(page, realm.base, { email, password });
-  return { context, page, identity: await onboardStudent(page, name) };
-}
-async function signInRole(viewport, email, name, roleLabel) {
-  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  page.setDefaultTimeout(30000);
-  await loginViaUi(page, realm.base, { email, password });
-  return { context, page, identity: await onboardRole(page, roleLabel, name) };
-}
-async function measureViewport(page) {
-  return page.evaluate(() => {
-    const main = document.querySelector('#main');
-    const overflow = document.documentElement.scrollWidth > innerWidth + 1 || Boolean(main && main.scrollWidth > main.clientWidth + 1);
-    const undersized = [...document.querySelectorAll('.v-files-page button, .v-files-page select, .v-files-page input:not([type=file]):not([type=checkbox]), .v-files-page a.v-product-action, .v-files-page label.files-check')]
-      .filter(el => el.getClientRects().length && !el.closest('[aria-hidden="true"]'))
-      .filter(el => { const rect = el.getBoundingClientRect(); return rect.width < 44 || rect.height < 44; })
-      .map(el => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 48));
-    return { overflow, undersized };
-  });
-}
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 try {
@@ -125,6 +38,7 @@ try {
   const friendEmail = randomUUID() + '@example.test';
   for (const address of [ownerEmail, friendEmail]) await realm.admin.createUser({ email: address, password, emailVerified: true });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+  const { capture, signIn, signInRole, uploadFromMenu, measureViewport } = fileSessions({ evidence, report, password, browser, realm });
   const owner = await signIn(desktop, ownerEmail, 'Files owner');
   const page = owner.page;
   const friend = await signIn(desktop, friendEmail, 'Files friend');
@@ -146,17 +60,20 @@ try {
   await launcher.click();
   const popup = page.locator('.workspace-app-launcher');
   await popup.waitFor();
-  for (const label of ['Files', 'Projects']) assert.equal(await popup.locator('a').filter({ hasText: label }).isVisible(), true);
+  for (const label of ['File', 'Projects']) assert.equal(await popup.getByRole('menuitem', { name: label, exact: true }).isVisible(), true);
   assert.equal(await popup.locator('a').filter({ hasText: /Research|Sites/ }).count(), 0);
   await capture(page, '01-launcher-popup.png');
-  await popup.locator('a').filter({ hasText: 'Files' }).click();
+  await popup.getByRole('menuitem', { name: 'File', exact: true }).click();
   await page.waitForURL(/\/dashboard\/files/);
-  await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+  await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
   await page.getByText('No files yet', { exact: true }).waitFor();
+  assert.equal(await page.locator('.files-canvas .workspace-message button').count(), 0, 'The empty state does not repeat the creation menu.');
+  assert.equal(await page.locator('.files-new-button').count(), 1);
   await capture(page, '02-files-home-empty.png');
   note('The app-bar launcher lists only working in-product apps, and Files opens in the product shell.');
 
-  await page.locator('.files-header').getByRole('button', { name: 'New folder' }).click();
+  await page.locator('.files-header').getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New folder', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Folder name').fill('Physics Notes');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
@@ -170,18 +87,51 @@ try {
   let menu = await rowMenu('Physics Notes');
   await menu.getByRole('menuitem', { name: 'Folder color', exact: true }).click();
   const colorMenu = page.locator('.files-color-menu');
-  await colorMenu.getByRole('menuitem', { name: 'Teal', exact: true }).click();
+  await colorMenu.getByRole('menuitemradio', { name: 'Teal', exact: true }).click();
   await page.getByText('Folder color updated', { exact: true }).waitFor();
   await rowFor('Physics Notes').locator('.files-glyph[data-color="teal"]').waitFor();
-  await page.locator('.files-toolbar').getByRole('button', { name: 'Filter by type', exact: true }).click();
+  menu = await rowMenu('Physics Notes');
+  await menu.getByRole('menuitem', { name: 'Folder color', exact: true }).click();
+  assert.equal(await colorMenu.getByRole('menuitemradio', { name: 'Teal' }).getAttribute('aria-checked'), 'true');
+  await colorMenu.getByRole('menuitemradio', { name: 'Default color', exact: true }).click();
+  await rowFor('Physics Notes').locator('.files-glyph[data-color="teal"]').waitFor({state:'hidden'});
+  await page.reload();
+  await rowFor('Physics Notes').waitFor();
+  assert.equal(await rowFor('Physics Notes').locator('.files-glyph[data-color="teal"]').count(), 0);
+  note('A named folder color was announced as checked. Default color reset persisted on reload.');
+  await page.locator('.files-toolbar').getByRole('button', { name: /Filter by type$/ }).click();
   await page.getByRole('menuitemradio', { name: 'Folders', exact: true }).click();
   await rowFor('Physics Notes').waitFor();
-  await page.locator('.files-toolbar').getByRole('button', { name: 'Filter by type', exact: true }).click();
+  await page.locator('.files-toolbar').getByRole('button', { name: /Filter by type$/ }).click();
   await page.getByRole('menuitemradio', { name: 'All types', exact: true }).click();
-  await page.locator('.files-header').getByRole('button', { name: 'New folder', exact: true }).click();
+  await page.locator('.files-header').getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New folder', exact: true }).click();
   dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Folder name').fill('Archive');
+  const nameInput = dialog.getByLabel('Folder name');
+  const longName = 'गणित বাংলা '.padEnd(180, 'क');
+  for (const invalid of ['class/room', 'class\\room', longName + 'a', '   ']) {
+    await nameInput.fill(invalid);
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(await nameInput.inputValue(), invalid);
+    assert.equal(await nameInput.getAttribute('aria-invalid'), 'true');
+    assert.ok(await dialog.getByRole('button', { name: 'Create', exact: true }).isDisabled());
+  }
+  await nameInput.fill(longName);
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.reload();
+  await rowFor(longName).waitFor();
+  menu = await rowMenu(longName);
+  await menu.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+  const renaming = dialog.getByLabel('Name', { exact: true });
+  assert.equal(await renaming.inputValue(), longName);
+  await renaming.fill('নোট/गणित');
+  await dialog.getByRole('alert').waitFor();
+  assert.ok(await dialog.getByRole('button', { name: 'Save', exact: true }).isDisabled());
+  await capture(page, '02b-invalid-name.png');
+  await renaming.fill('Archive');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  note('Blocked both separators, a blank and a 181-unit paste without truncating input. A 180-unit Hindi and Bengali name survived reload and rename.');
   await dialog.waitFor({ state: 'hidden' });
   await rowFor('Archive').waitFor();
   await page.getByRole('button', { name: 'Grid view', exact: true }).click();
@@ -192,7 +142,9 @@ try {
   note('Folder colour, type filtering, sortable headers and grid view are wired to server-backed items.');
 
   const firstBytes = Buffer.from('Electric field lines begin on positive charges and end on negative charges.\n');
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'field-notes.txt', mimeType: 'text/plain', buffer: firstBytes });
+  assert.equal(await page.locator('main').count(), 1, 'One primary landmark');
+  assert.equal(await page.getByRole('button', { name: 'New', exact: true }).count(), 1, 'A single creation entry');
+  await uploadFromMenu(page, { name: 'field-notes.txt', mimeType: 'text/plain', buffer: firstBytes });
   await page.locator('.files-upload-panel').getByText('Uploaded', { exact: true }).waitFor();
   await page.locator('.files-row-name', { hasText: 'field-notes.txt' }).waitFor();
   await page.locator('.files-upload-panel').getByRole('button', { name: 'Done', exact: true }).click();
@@ -230,6 +182,9 @@ try {
   const uploadPanel = page.locator('.files-upload-panel');
   await uploadPanel.getByText('Uploaded', { exact: true }).waitFor();
   await dialog.locator('.files-versions-list li').filter({ hasText: 'Version 2' }).waitFor();
+  const [historic] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download version 1', exact: true }).click()]);
+  assert.deepEqual(await readFile(await historic.path()), firstBytes);
+  note('Downloaded revision 1 while revision 2 remained current. The historical download matched the initial source bytes.');
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await uploadPanel.getByRole('button', { name: 'Done', exact: true }).click();
@@ -273,13 +228,32 @@ try {
   await dialog.getByRole('button', { name: 'Move here', exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await page.getByText('Item moved', { exact: true }).waitFor();
-  const downloadPromise = page.waitForEvent('download');
+  const requestedDownloads = [];
+  const track = download => requestedDownloads.push(download);
+  page.on('download', track);
+  // The authenticated GET transport retries a transient read once automatically.
+  let failedReads = 0;
+  await page.route('**/files/items/*/content', route => { failedReads += 1; return route.abort('failed'); }, { times: 2 });
   menu = await rowMenu('Physics Notes');
   await menu.getByRole('menuitem', { name: 'Download', exact: true }).click();
-  const archiveDownload = await downloadPromise;
+  const archives = page.locator('.files-download-panel');
+  await archives.locator('header').getByText('Download failed').waitFor();
+  assert.equal(await archives.getByText('Download ready').count(), 0);
+  assert.equal(failedReads, 2);
+  assert.equal(requestedDownloads.length, 0);
+  await capture(page, '04b-failed-archive.png');
+  const [archiveDownload] = await Promise.all([page.waitForEvent('download'), archives.getByRole('button', { name: 'Try again', exact: true }).click()]);
+  page.off('download', track);
+  assert.equal(requestedDownloads.length, 1);
   assert.match(archiveDownload.suggestedFilename(), /^Physics Notes\.zip$/);
   const archiveBytes = await readFile(await archiveDownload.path());
   assert.deepEqual([...archiveBytes.subarray(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
+  assert.ok(archiveBytes.includes(Buffer.from('Physics Notes/Electric field notes')));
+  assert.ok(archiveBytes.includes(secondBytes), 'ZIP contains the entire second revision.');
+  assert.equal(archiveBytes.readUInt32LE(archiveBytes.length - 22), 0x06054b50);
+  assert.equal(archiveBytes.readUInt16LE(archiveBytes.length - 12), 2);
+  assert.equal(await archives.locator('.files-upload-row').count(), 1);
+  note('A failed archive child read produced no download. Retry returned one complete ZIP with two entries and the current bytes.');
   await page.locator('.files-download-panel').getByText('Download ready', { exact: true }).first().waitFor();
   await page.locator('.files-download-panel').getByRole('button', { name: 'Close', exact: true }).click();
   await rowFor('Physics Notes').locator('.files-row-main').click();
@@ -313,17 +287,17 @@ try {
   note('Make a copy and multi-select bulk trash/restore completed with confirmed server results.');
 
   const toolbar = page.locator('.files-toolbar');
-  await toolbar.getByRole('button', { name: 'Filter by date', exact: true }).click();
+  await toolbar.getByRole('button', { name: /Filter by date$/ }).click();
   await page.getByRole('menuitemradio', { name: 'Today', exact: true }).click();
   await rowFor('Electric field notes').waitFor();
-  await toolbar.getByRole('button', { name: 'Filter by owner', exact: true }).click();
+  await toolbar.getByRole('button', { name: /Filter by owner$/ }).click();
   await page.getByRole('menuitemradio', { name: 'Owned by others', exact: true }).click();
   await page.getByText('No files match these filters.', { exact: true }).waitFor();
   await page.getByRole('button', { name: /Remove filter: Owner/ }).click();
   await rowFor('Electric field notes').waitFor();
   await page.getByRole('button', { name: /Remove filter: Date/ }).click();
   await rowFor('Electric field notes').waitFor();
-  await toolbar.getByRole('button', { name: 'Filter by date', exact: true }).click();
+  await toolbar.getByRole('button', { name: /Filter by date$/ }).click();
   await page.getByRole('menuitem', { name: 'Custom date range', exact: true }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('From', { exact: true }).fill(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
@@ -382,16 +356,41 @@ try {
   await menu.getByRole('menuitem', { name: 'Share', exact: true }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Share with a person').waitFor();
+  // Denied clipboard is a client fault injection. Authorization and reads use the live test service.
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', {
+    configurable: true, value: () => Promise.reject(new DOMException('Clipboard unavailable', 'NotAllowedError')),
+  }));
+  await dialog.getByRole('button', { name: 'Copy restricted link', exact: true }).click();
+  const address = dialog.getByLabel('Copy this address manually.');
+  await address.waitFor();
+  const manual = new URL(await address.inputValue());
+  assert.equal(manual.pathname, '/dashboard/files');
+  assert.deepEqual([...manual.searchParams.keys()], ['item']);
+  assert.ok(manual.searchParams.get('item'));
+  assert.ok(await address.evaluate(el => el.readOnly && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  await capture(page, '05-clipboard-denied.png');
+  await page.evaluate(() => { delete navigator.clipboard.writeText; });
+  note('A simulated clipboard denial selected a manual item address containing no access grant.');
   await dialog.locator('#files-share-email').fill(friendEmail);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await friendPage.goto(realm.base + '/dashboard/files?view=shared');
+  await friendPage.getByText('No shared files', { exact: true }).waitFor();
+  note('Canceling a filled-in share dialog left the recipient without access.');
+  menu = await rowMenu('Electric field notes');
+  await menu.getByRole('menuitem', { name: 'Share', exact: true }).click();
+  await dialog.locator('#files-share-email').fill(friendEmail);
+  await dialog.getByLabel('Access', { exact: true }).selectOption('commenter');
   await dialog.locator('.files-share-form').getByRole('button', { name: 'Share', exact: true }).click();
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
+  await dialog.locator('.file-link-options summary').click();
   await dialog.getByLabel('Link expiry').selectOption('24');
   await dialog.getByRole('button', { name: 'Create link', exact: true }).click();
   const linkInput = dialog.getByLabel('Share link');
   await linkInput.waitFor();
   const shareLink = await linkInput.inputValue();
   assert.match(shareLink, /\/dashboard\/files\?link=[A-Za-z0-9_-]{43}$/);
-  await dialog.getByText('Anyone with the link', { exact: true }).waitFor();
+  await dialog.getByText('Signed-in link', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Copy link', exact: true }).click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), shareLink);
   await capture(page, '05-share-dialog.png');
@@ -427,8 +426,9 @@ try {
   await page.locator('.files-action-menu').getByRole('menuitem', { name: 'Share', exact: true }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Remove access', exact: true }).click();
-  await dialog.getByText('No one else has access yet.', { exact: true }).waitFor();
-  await dialog.getByText('Anyone with the link', { exact: true }).waitFor();
+  await dialog.getByText('No individual grants yet.', { exact: true }).waitFor();
+  await dialog.locator('.file-link-options summary').click();
+  await dialog.getByText('Signed-in link', { exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector('.files-dialog')?.hasAttribute('aria-busy'));
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await dialog.waitFor({ state: 'hidden' });
@@ -455,11 +455,12 @@ try {
   await rowMenu('Electric field notes');
   await page.locator('.files-action-menu').getByRole('menuitem', { name: 'Share', exact: true }).click();
   dialog = page.getByRole('dialog');
-  await dialog.getByText('Anyone with the link', { exact: true }).waitFor();
+  await dialog.locator('.file-link-options summary').click();
+  await dialog.getByText('Signed-in link', { exact: true }).waitFor();
   await dialog.getByText(/Via link/).waitFor();
   await dialog.getByRole('button', { name: 'Revoke link', exact: true }).click();
-  await dialog.getByText('Anyone with the link', { exact: true }).waitFor({ state: 'hidden' });
-  await dialog.getByText('No one else has access yet.', { exact: true }).waitFor();
+  await dialog.getByText('Signed-in link', { exact: true }).waitFor({ state: 'hidden' });
+  await dialog.getByText('No individual grants yet.', { exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector('.files-dialog')?.hasAttribute('aria-busy'));
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await dialog.waitFor({ state: 'hidden' });
@@ -484,15 +485,15 @@ try {
   await menu.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
   await page.getByText('Link copied', { exact: true }).waitFor();
   const copiedItemLink = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(copiedItemLink, /\/dashboard\/files\?link=[A-Za-z0-9_-]{43}$/);
+  assert.match(copiedItemLink, /\/dashboard\/files\?item=[a-f0-9-]{36}$/);
   await page.locator('.files-notice').getByRole('button', { name: 'Manage access', exact: true }).click();
   dialog = page.getByRole('dialog');
-  await dialog.getByRole('heading', { name: 'Share', exact: true }).waitFor();
-  await dialog.getByText('Anyone with the link', { exact: true }).waitFor();
-  await page.waitForFunction(() => !document.querySelector('.files-dialog')?.hasAttribute('aria-busy'));
+  await dialog.getByText('No individual grants yet.', { exact: true }).waitFor();
+  await dialog.locator('.file-link-options summary').click();
+  assert.equal(await dialog.locator('.files-link-list li').count(), 0);
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await dialog.waitFor({ state: 'hidden' });
-  note('Copy link created a signed-in share link, copied it to the clipboard and surfaced Manage access.');
+  note('Copy link copied the restricted file address without adding a grant.');
 
   await rowMenu('Electric field notes');
   await page.locator('.files-action-menu').getByRole('menuitem', { name: 'Move to trash', exact: true }).click();
@@ -525,7 +526,11 @@ try {
   // Empty bin flow with a fresh item.
   await nav('my', 'My files').click();
   await page.getByRole('heading', { name: 'My files', exact: true }).waitFor();
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'bin-note.txt', mimeType: 'text/plain', buffer: Buffer.from('Temporary bin note.\n') });
+  await uploadFromMenu(page, { name: 'earlier.txt', mimeType: 'text/plain', buffer: Buffer.from('Older note.\n') });
+  await page.locator('.files-upload-panel').getByText('Uploaded', { exact: true }).waitFor();
+  await page.locator('.files-upload-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.files-upload-panel').waitFor({ state: 'hidden' });
+  await uploadFromMenu(page, { name: 'bin-note.txt', mimeType: 'text/plain', buffer: Buffer.from('Temporary bin note.\n') });
   await page.locator('.files-upload-panel').getByText('Uploaded', { exact: true }).waitFor();
   await page.locator('.files-upload-panel').getByRole('button', { name: 'Done', exact: true }).click();
   await page.locator('.files-upload-panel').waitFor({ state: 'hidden' });
@@ -536,11 +541,35 @@ try {
   await dialog.getByRole('button', { name: 'Move to trash', exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await nav('trash', 'Trash').click();
+  await rowFor('bin-note.txt').waitFor();
+  await nav('my', 'My files').click();
+  menu = await rowMenu('earlier.txt');
+  await menu.getByRole('menuitem', { name: 'Move to trash', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Move to trash', exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  // Distinguish trash time from modified time, which normally advance together.
+  assert.equal(await realm.f.db.$executeRaw`UPDATE workspace_items SET updated_at = updated_at - interval '1 day'
+    WHERE workspace_id = ${owner.identity.workspaceId} AND name = 'earlier.txt' AND trashed_at IS NOT NULL`, 1);
+  await nav('trash', 'Trash').click();
+  const firstInBin = page.locator('.files-row-name').first();
+  await rowFor('earlier.txt').waitFor();
+  assert.equal(await firstInBin.textContent(), 'earlier.txt');
+  await page.getByRole('button', { name: 'Sort ascending', exact: true }).click();
+  await firstInBin.filter({ hasText: 'bin-note.txt' }).waitFor();
+  await page.getByRole('button', { name: 'Sort descending', exact: true }).click();
+  await firstInBin.filter({ hasText: 'earlier.txt' }).waitFor();
+  note('Both trash sort directions used disposal time with a deliberately reversed modification timestamp.');
   await page.getByRole('heading', { name: 'Trash', exact: true }).waitFor();
   await page.getByText('Items in the bin stay here until you delete them forever.', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Empty bin', exact: true }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByRole('heading', { name: 'Delete forever?', exact: true }).waitFor();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.reload();
+  await rowFor('bin-note.txt').waitFor();
+  note('Canceling the empty-bin confirmation preserved the disposable file after reload.');
+  await page.getByRole('button', { name: 'Empty bin', exact: true }).click();
   await dialog.getByRole('button', { name: 'Delete all', exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await page.getByText('Items deleted', { exact: true }).waitFor();
@@ -567,7 +596,7 @@ try {
   await searchInput.press('Escape');
   await searchInput.fill('');
   await nav('home', 'Home').click();
-  await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+  await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
   await page.locator('.files-section-title', { hasText: 'Suggested folders' }).waitFor();
   await page.locator('.files-section-title', { hasText: 'Suggested files' }).waitFor();
   await capture(page, '08-home-sections.png');
@@ -575,7 +604,7 @@ try {
   await page.getByText('Suggestion dismissed', { exact: true }).waitFor();
   await page.locator('.files-section-title', { hasText: 'Suggested folders' }).waitFor({ state: 'hidden' });
   await page.reload();
-  await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+  await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
   await page.locator('.files-section-title', { hasText: 'Suggested folders' }).waitFor();
   note('Search suggestions, quick filters and dismissible Home suggestion sections work with real server-backed items.');
 
@@ -622,10 +651,12 @@ try {
   await page.locator('.files-bulk-bar').waitFor({ state: 'hidden' });
   note('Keyboard shortcuts include searchable selection/navigation actions, and j/k/x/Escape row navigation works.');
 
-  for (const viewport of [{ width: 320, height: 740 }, phone, { width: 768, height: 900 }, { width: 1024, height: 900 }, desktop, { width: 1920, height: 1080 }]) {
+  const widths = [320, 375, 390, 430, 568, 680, 768, 820, 960, 1024, 1152, 1280, 1366, 1440, 1728, 1920];
+  for (const width of widths) {
+    const viewport = { width, height: width === 568 ? 320 : width < 768 ? 844 : 950 };
     await page.setViewportSize(viewport);
     await page.goto(realm.base + '/dashboard/files');
-    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+    await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
     await page.locator('.files-row-name', { hasText: 'Physics Notes' }).waitFor();
     await page.waitForTimeout(300);
     const check = await measureViewport(page);
@@ -633,20 +664,20 @@ try {
     assert.equal(check.overflow, false, `Files has no horizontal overflow at ${viewport.width}px.`);
     assert.deepEqual(check.undersized, [], `Files keeps 44px targets at ${viewport.width}px.`);
   }
-  note('Responsive checks passed at 320, 390, 768, 1024, 1440 and 1920 widths with no overflow and no undersized controls.');
+  note('Responsive checks passed across the recorded viewports with no overflow and no undersized controls.');
   await page.setViewportSize(phone);
   await page.goto(realm.base + '/dashboard/files');
-  await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+  await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
   await page.waitForTimeout(500);
   await capture(page, '07-files-mobile.png');
-  await page.getByRole('button', { name: 'Open workspace apps' }).click();
+  await page.getByRole('button', { name: /Open workspace apps|Workspace apps/ }).click();
   await page.locator('.workspace-app-launcher').waitFor();
   await capture(page, '08-launcher-mobile.png');
   await page.keyboard.press('Escape');
   await page.setViewportSize(desktop);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(realm.base + '/dashboard/files');
-  await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+  await page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
   await page.waitForTimeout(500);
   await capture(page, '09-files-dark.png');
   await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' });
@@ -665,8 +696,8 @@ try {
     await realm.admin.createUser({ email, password, emailVerified: true });
     const session = await signInRole(desktop, email, role.name, role.label);
     await session.page.goto(realm.base + '/dashboard/files');
-    await session.page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
-    await session.page.locator('.v-files-page input[type=file]').first().setInputFiles({
+    await session.page.locator('.files-heading').getByRole('heading', { name: 'Visionary File', exact: true }).waitFor();
+    await uploadFromMenu(session.page, {
       name: role.file, mimeType: 'text/plain', buffer: Buffer.from(role.name + ' uses the same Files tools in their own workspace.\n'),
     });
     const roleUploadPanel = session.page.locator('.files-upload-panel');
@@ -682,6 +713,40 @@ try {
     await session.context.close();
   }
   note('Teacher, Parent, Professional and Organization accounts uploaded and reopened files in their own workspaces using the same Files route and tools.');
+
+  // Each entry must navigate to the editor created for the new item.
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const [kind, path] of Object.entries({
+    document: 'documents', note: 'notes', spreadsheet: 'sheets', presentation: 'slides',
+    form: 'forms', canvas: 'canvas', project: 'projects',
+  })) {
+    await page.goto(realm.base + '/dashboard/files');
+    await page.locator('.files-row').first().waitFor();
+    await page.locator('.files-new-button').click();
+    await page.getByRole('menuitem', { name: 'New ' + kind, exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/dashboard/' + path && url.searchParams.has('item'));
+    await page.locator('.apps-editor-head').waitFor();
+  }
+  note('At 320px the New menu opens every created native item in its own editor.');
+
+  // Simulate an unavailable storage adapter in this isolated browser only.
+  const outage = route => route.fulfill({
+    status: 503, contentType: 'application/json',
+    body: JSON.stringify({ code: 'files_unavailable', message: 'Synthetic storage outage' }),
+  });
+  const listPath = /\/api\/workspaces\/[^/]+\/files\?/;
+  await page.route(listPath, outage);
+  await page.goto(realm.base + '/dashboard/files');
+  await page.getByRole('heading', { name: 'Files unavailable' }).waitFor();
+  for (const viewport of [{ width: 320, height: 740 }, desktop]) {
+    await page.setViewportSize(viewport);
+    assert.equal(await page.locator('.files-new-button, .files-toolbar, .files-header input[type="search"]').count(), 0);
+    await capture(page, '15-files-storage-unavailable-' + viewport.width + '.png');
+  }
+  await page.unroute(listPath, outage);
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await page.locator('.files-row').first().waitFor();
+  note('A simulated storage outage hid creation and filter controls. Retry recovered the persisted files.');
 
   report.passed = true;
   await writeFile(join(evidence, 'report.json'), JSON.stringify(report, null, 2));

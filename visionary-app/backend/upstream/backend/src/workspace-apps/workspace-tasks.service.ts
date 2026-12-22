@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { FirebaseAdminService } from '../auth/firebase/firebase-admin.service';
+import { incomingWorkspaceFiles } from '../workspace-files/workspace-files.access';
 import { WorkspaceAppsAuthority, sha, type Actor, type Tx } from './workspace-apps.authority';
 import {
   appConflict, appName, appText, invalidAppRequest, iso, isoRequired, parseCommandFlexible, parseDate, resourceMissing,
@@ -58,31 +59,35 @@ export class WorkspaceTasksService {
   constructor(private readonly authority: WorkspaceAppsAuthority, private readonly admin: FirebaseAdminService) {}
 
   private async listAccess(tx: Tx, actor: Actor, listId: string) {
-    const access = await this.authority.accessToItem(tx, actor.uid, listId);
-    if (!access || access.item.kind !== 'tasklist' || access.item.trashed_at) throw resourceMissing();
-    if (access.workspaceAccess && access.item.workspace_id !== actor.workspaceId) throw resourceMissing();
+    // Assignment does not bypass a revocation or turn a reader into an editor.
+    const access = await this.authority.lockItemForEdit(tx, actor, listId);
+    if (access.item.kind !== 'tasklist') throw resourceMissing();
     return access;
   }
 
+  private async lockTaskForEdit(tx: Tx, actor: Actor, taskId: string) {
+    // Lock the File grant before the task row, in the same order as a deletion.
+    const [task] = await tx.$queryRaw<{ list_item_id: string }[]>`
+      SELECT list_item_id FROM workspace_tasks WHERE id = ${taskId}::uuid AND deleted_at IS NULL`;
+    if (!task) throw resourceMissing();
+    const list = await this.listAccess(tx, actor, task.list_item_id);
+    const [current] = await tx.$queryRaw<TaskRow[]>`
+      SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid AND list_item_id = ${list.item.id}::uuid
+        AND workspace_id = ${list.item.workspace_id} AND deleted_at IS NULL FOR UPDATE`;
+    if (!current) throw resourceMissing();
+    return current;
+  }
+
   private async listRows(tx: Tx, actor: Actor) {
+    const membership = await this.authority.requireWorkspaceRead(tx, actor);
     const rows = await tx.$queryRaw<ListRow[]>`
-      SELECT i.id, i.name, i.workspace_id,
-        CASE WHEN i.workspace_id = ${actor.workspaceId} THEN 'owner'
-          ELSE COALESCE((
-            SELECT CASE WHEN bool_or(s.capability = 'editor') THEN 'editor' ELSE 'viewer' END
-            FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-            WHERE s.item_id = i.id AND s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-              AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-          ), 'viewer') END AS capability
+      WITH incoming AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
+      SELECT i.id, i.name, i.workspace_id, COALESCE(g.capability, ${membership.role}) AS capability
       FROM workspace_items i JOIN workspace_native_documents d ON d.item_id = i.id AND d.app = 'tasks'
-      WHERE i.kind = 'tasklist' AND i.trashed_at IS NULL AND (
-        i.workspace_id = ${actor.workspaceId}
-        OR EXISTS (
-          SELECT 1 FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-          WHERE s.item_id = i.id AND s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-            AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-        )
-      ) ORDER BY i.created_at ASC LIMIT 80`;
+      LEFT JOIN incoming g ON g.item_id = i.id
+      WHERE i.kind = 'tasklist' AND i.trashed_at IS NULL
+        AND (i.workspace_id = ${actor.workspaceId} OR g.item_id IS NOT NULL)
+      ORDER BY i.created_at ASC LIMIT 80`;
     return rows.map(row => ({ id: row.id, name: row.name, workspaceId: row.workspace_id, capability: row.capability, shared: row.workspace_id !== actor.workspaceId }));
   }
 
@@ -143,17 +148,12 @@ export class WorkspaceTasksService {
     return this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
       await this.ensureDefaultList(tx, actor);
-      const rows = await tx.$queryRaw<TaskRow[]>`
-        SELECT t.* FROM workspace_tasks t JOIN workspace_items li ON li.id = t.list_item_id AND li.trashed_at IS NULL
-        WHERE t.deleted_at IS NULL AND (
-          li.workspace_id = ${actor.workspaceId}
-          OR t.assigned_uid = ${actor.uid}
-          OR EXISTS (
-            SELECT 1 FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-            WHERE s.item_id = li.id AND s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-              AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-          )
-        )
+      const rows = await tx.$queryRaw<(TaskRow & { can_edit: boolean })[]>`
+        WITH incoming AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
+        SELECT t.*, (li.workspace_id = ${actor.workspaceId} OR g.capability = 'editor') AS can_edit
+        FROM workspace_tasks t JOIN workspace_items li ON li.id = t.list_item_id AND li.trashed_at IS NULL
+        LEFT JOIN incoming g ON g.item_id = li.id
+        WHERE t.deleted_at IS NULL AND (li.workspace_id = ${actor.workspaceId} OR g.item_id IS NOT NULL)
         ORDER BY t.position ASC, t.created_at ASC LIMIT 1200`;
       const now = new Date();
       const startToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -170,12 +170,7 @@ export class WorkspaceTasksService {
       else if (view === 'starred') top = top.filter(row => row.starred);
       const topIds = new Set(top.map(row => row.id));
       const selected = rows.filter(row => topIds.has(row.id) || (row.parent_id && topIds.has(row.parent_id)));
-      const listCaps = new Map((await this.listRows(tx, actor)).map(list => [list.id, list.capability]));
-      const tasks = selected.map(row => {
-        const cap = listCaps.get(row.list_item_id) || (row.assigned_uid === actor.uid ? 'viewer' : 'viewer');
-        const canEdit = cap !== 'viewer';
-        return mapTask(row, { canEdit, canComplete: canEdit || row.assigned_uid === actor.uid });
-      });
+      const tasks = selected.map(row => mapTask(row, { canEdit: row.can_edit, canComplete: row.can_edit }));
       return { view, listId, tasks };
     });
   }
@@ -197,7 +192,6 @@ export class WorkspaceTasksService {
     return this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
       const listAccess = await this.listAccess(tx, actor, String(command.listItemId));
-      if (listAccess.role === 'viewer') throw resourceMissing();
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.tasks.create', payloadDigest);
       if (replay) return replay;
       if (assignee.uid && !(await this.authority.isWorkspaceMember(tx, assignee.uid, listAccess.item.workspace_id)) && assignee.uid !== actor.uid) {
@@ -229,11 +223,7 @@ export class WorkspaceTasksService {
     const command = parseCommandFlexible(input, ['title', 'notes', 'dueAt', 'priority', 'starred', 'labels', 'assignedEmail', 'parentId', 'recurrence', 'position'] as const);
     const assignee = command.assignedEmail === undefined ? undefined : await this.resolveEmail(actor, command.assignedEmail);
     return this.authority.transaction(async tx => {
-      await this.authority.requireWorkspaceRead(tx, actor);
-      const [existing] = await tx.$queryRaw<TaskRow[]>`SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid AND deleted_at IS NULL FOR UPDATE`;
-      if (!existing) throw resourceMissing();
-      const listAccess = await this.listAccess(tx, actor, existing.list_item_id);
-      if (listAccess.role === 'viewer' && existing.assigned_uid !== actor.uid) throw resourceMissing();
+      const existing = await this.lockTaskForEdit(tx, actor, taskId);
       const payloadDigest = sha(['tasks.update', taskId, command]);
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.tasks.update', payloadDigest);
       if (replay) return replay;
@@ -247,7 +237,7 @@ export class WorkspaceTasksService {
       const labels = command.labels === undefined ? taskLabels(existing.labels) : normalizeLabels(command.labels);
       const recurrence = command.recurrence === undefined ? existing.recurrence : (command.recurrence ? String(command.recurrence) : null);
       if (recurrence && !RECURRENCES.includes(recurrence)) throw invalidAppRequest('Choose a valid repeat rule.');
-      if (assignee?.uid && !(await this.authority.isWorkspaceMember(tx, assignee.uid, listAccess.item.workspace_id)) && assignee.uid !== actor.uid) {
+      if (assignee?.uid && !(await this.authority.isWorkspaceMember(tx, assignee.uid, existing.workspace_id)) && assignee.uid !== actor.uid) {
         throw appConflict('assignee_unavailable', 'That account is not a member of this workspace.');
       }
       let parentId = command.parentId === undefined ? existing.parent_id : (command.parentId ? String(command.parentId) : null);
@@ -268,7 +258,7 @@ export class WorkspaceTasksService {
           recurrence=${recurrence}, position=${position}, updated_by=${actor.uid}, updated_at=clock_timestamp()
         WHERE id = ${taskId}::uuid`;
       const [row] = await tx.$queryRaw<TaskRow[]>`SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid`;
-      const result = mapTask(row, { canEdit: listAccess.role !== 'viewer', canComplete: listAccess.role !== 'viewer' || existing.assigned_uid === actor.uid });
+      const result = mapTask(row, { canEdit: true, canComplete: true });
       await this.authority.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'apps.tasks.update', payloadDigest, result);
       return result;
     });
@@ -281,11 +271,7 @@ export class WorkspaceTasksService {
     if (typeof command.completed !== 'boolean') throw invalidAppRequest();
     const payloadDigest = sha(['tasks.complete', taskId, command.completed]);
     return this.authority.transaction(async tx => {
-      await this.authority.requireWorkspaceRead(tx, actor);
-      const [existing] = await tx.$queryRaw<TaskRow[]>`SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid AND deleted_at IS NULL FOR UPDATE`;
-      if (!existing) throw resourceMissing();
-      const listAccess = await this.listAccess(tx, actor, existing.list_item_id);
-      if (listAccess.role === 'viewer' && existing.assigned_uid !== actor.uid) throw resourceMissing();
+      const existing = await this.lockTaskForEdit(tx, actor, taskId);
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.tasks.complete', payloadDigest);
       if (replay) return replay;
       let nextTask: any = null;
@@ -312,7 +298,7 @@ export class WorkspaceTasksService {
           WHERE id = ${taskId}::uuid`;
       }
       const [row] = await tx.$queryRaw<TaskRow[]>`SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid`;
-      const result = { task: mapTask(row, { canEdit: listAccess.role !== 'viewer', canComplete: true }), nextTask };
+      const result = { task: mapTask(row, { canEdit: true, canComplete: true }), nextTask };
       await this.authority.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'apps.tasks.complete', payloadDigest, result);
       return result;
     });
@@ -324,11 +310,7 @@ export class WorkspaceTasksService {
     const command = parseCommandFlexible(input, [] as const);
     const payloadDigest = sha(['tasks.delete', taskId]);
     return this.authority.transaction(async tx => {
-      await this.authority.requireWorkspaceRead(tx, actor);
-      const [existing] = await tx.$queryRaw<TaskRow[]>`SELECT * FROM workspace_tasks WHERE id = ${taskId}::uuid AND deleted_at IS NULL FOR UPDATE`;
-      if (!existing) throw resourceMissing();
-      const listAccess = await this.listAccess(tx, actor, existing.list_item_id);
-      if (listAccess.role === 'viewer') throw resourceMissing();
+      await this.lockTaskForEdit(tx, actor, taskId);
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.tasks.delete', payloadDigest);
       if (replay) return replay;
       await tx.$executeRaw`

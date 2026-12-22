@@ -31,8 +31,8 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
 
   @Get('folders')
   @Header('Cache-Control', 'no-store')
-  async folders(@Req() req: Request, @Param('workspaceId') workspace: string) {
-    return this.files.folders(await this.actor(req, workspace));
+  async folders(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.files.folders(await this.actor(req, workspace), query);
   }
 
   @Post('folders')
@@ -47,6 +47,18 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.detail(await this.actor(req, workspace), itemId);
   }
 
+  @Post('items/:itemId/open')
+  @Header('Cache-Control', 'no-store')
+  async open(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.files.openItem(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/visibility')
+  @Header('Cache-Control', 'no-store')
+  async visibility(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.files.setVisibility(await this.actor(req, workspace, true), itemId, input);
+  }
+
   @Get('items/:itemId/children')
   @Header('Cache-Control', 'no-store')
   async children(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
@@ -58,6 +70,19 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async rename(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
     return this.files.renameItem(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/description')
+  @Header('Cache-Control', 'no-store')
+  async description(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.files.setDescription(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Get('items/:itemId/move-review')
+  @Header('Cache-Control', 'no-store')
+  async moveReview(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Query() query: Record<string, unknown>) {
+    return this.files.moveReview(await this.actor(req, workspace), itemId, query);
   }
 
   @Post('items/:itemId/move')
@@ -102,6 +127,13 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.addComment(await this.actor(req, workspace, true), itemId, input);
   }
 
+  @Post('items/:itemId/comments/:commentId/resolution')
+  @Header('Cache-Control', 'no-store')
+  async resolveComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.files.resolveComment(await this.actor(req, workspace, true), itemId, commentId, input);
+  }
+
   @Post('items/:itemId/trash')
   @Header('Cache-Control', 'no-store')
   async trash(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
@@ -137,6 +169,19 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
   async revokeShare(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
     @Param('shareId') shareId: string, @Body() input: unknown) {
     return this.files.revokeShare(await this.actor(req, workspace, true), itemId, shareId, input);
+  }
+
+  @Post('items/:itemId/requests')
+  @Header('Cache-Control', 'no-store')
+  async requestAccess(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.files.requestAccess(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/requests/:requestId/resolve')
+  @Header('Cache-Control', 'no-store')
+  async resolveRequest(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('requestId') requestId: string, @Body() input: unknown) {
+    return this.files.resolveRequest(await this.actor(req, workspace, true), itemId, requestId, input);
   }
 
   @Get('items/:itemId/links')

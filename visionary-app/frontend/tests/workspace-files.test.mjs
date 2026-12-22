@@ -99,10 +99,12 @@ test('the app launcher sits after Invite/Join class and exposes every working in
   assert.match(launcher, /key: 'books'.*?available: false/, 'Reading stays hidden until its slice ships');
   assert.match(launcher, /workspaceApps\.filter\(app => app\.available\)/);
   assert.match(launcher, /<Grip size=\{20\}/);
-  assert.match(launcher, /aria-label=\{t\('Open workspace apps'\)\}/);
+  assert.ok(launcher.includes("t(current.label) + ' · ' + t('Open workspace apps')"));
+  assert.match(launcher, /aria-current="page"/);
   assert.ok(topbar.indexOf('<WorkspaceInvite') < topbar.indexOf('<WorkspaceAppLauncher'));
   assert.ok(topbar.indexOf('<WorkspaceAppLauncher') < topbar.indexOf('<NotificationsBell'));
-  assert.match(topbar, /\{ label: apps\('Files'\), to: '\/dashboard\/files' \}/);
+  assert.ok(topbar.includes('workspaceApps.filter(app => app.available).map('));
+  assert.ok(topbar.includes('label: apps(app.label), to: app.to, detail: apps(app.description)'));
   assert.doesNotMatch(topbar, /Research|Sites|\/dashboard\/research|\/dashboard\/sites/);
 });
 
@@ -134,14 +136,14 @@ test('Files uses the server-authoritative client for upload, preview, share, lin
   assert.match(client, /parts\/' \+ offset/);
   assert.match(client, /\/complete/);
   assert.match(client, /readResponse: async response/);
-  assert.match(client, /duplicate\(id, parentId = null, signal\)/);
+  assert.match(client, /duplicate\(id, parentId = null, signal, expectedUpdatedAt, audience = null, commandId\)/);
   assert.match(client, /\/links\/redeem/);
   assert.match(client, /createLink\(id, capability, expiresInHours, signal\)/);
   assert.match(client, /revokeLink\(id, linkId, signal\)/);
   assert.match(client, /shortcut\(id, parentId = null, signal\)/);
   assert.match(client, /color\(id, color, signal\)/);
   assert.match(client, /comments\(id, signal\)/);
-  assert.match(client, /addComment\(id, body, signal\)/);
+  assert.match(client, /addComment\(id, body, signal, parentId = null\)/);
   assert.match(page, /role="progressbar"/);
   assert.match(page, /Filter by type/);
   assert.match(page, /Filter by date/);

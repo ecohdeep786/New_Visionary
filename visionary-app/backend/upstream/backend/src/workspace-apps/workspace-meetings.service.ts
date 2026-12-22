@@ -159,7 +159,8 @@ export class WorkspaceMeetingsService {
       if (!isHost && String(command.code || '').trim().toUpperCase() !== meeting.join_code) throw resourceMissing();
       const [existing] = await tx.$queryRaw<ParticipantRow[]>`
         SELECT * FROM workspace_meeting_participants WHERE meeting_id = ${meeting.id}::uuid AND uid = ${actor.uid}`;
-      const state = isHost ? 'joined' : (meeting.waiting_room && !existing ? 'waiting' : (meeting.waiting_room && existing?.state === 'invited' ? 'waiting' : 'joined'));
+      // A refresh or a return after leaving still needs a host's admission.
+      const state = !isHost && meeting.waiting_room && existing?.state !== 'joined' ? 'waiting' : 'joined';
       if (existing) {
         await tx.$executeRaw`
           UPDATE workspace_meeting_participants SET state = ${state}, updated_at = clock_timestamp() WHERE meeting_id = ${meeting.id}::uuid AND uid = ${actor.uid}`;
@@ -182,8 +183,9 @@ export class WorkspaceMeetingsService {
     parseCommandFlexible(input, [] as const);
     return this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
-      const [meeting] = await tx.$queryRaw<MeetingRow[]>`SELECT * FROM workspace_meetings WHERE id = ${meetingId}::uuid`;
+      const [meeting] = await tx.$queryRaw<MeetingRow[]>`SELECT * FROM workspace_meetings WHERE id = ${meetingId}::uuid FOR UPDATE`;
       if (!meeting || meeting.host_uid !== actor.uid) throw resourceMissing();
+      if (meeting.status === 'ended') throw appConflict('meeting_ended', 'This meeting has ended.');
       const updated = await tx.$queryRaw<{ uid: string }[]>`
         UPDATE workspace_meeting_participants SET state = 'joined', updated_at = clock_timestamp()
         WHERE meeting_id = ${meetingId}::uuid AND uid = ${participantUid} AND state IN ('waiting', 'invited') RETURNING uid`;
