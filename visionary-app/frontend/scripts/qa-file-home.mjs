@@ -10,7 +10,11 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   const className = 'Class 9 Mathematics';
   await request(teacher, room + '/cover', { design: 'physics', tint: 'purple', expectedRevision: 0 });
   const back = async page => {
-    await page.goto(home);
+    // Return through the real navigation from an editor. Reload only to
+    // observe a change made by the fixture while the user was already home.
+    const link = page.getByRole('link', { name: 'Home', exact: true }).first();
+    if (page.url() !== home && await link.isVisible()) await link.click();
+    else await page.goto(home);
     await page.locator('#dashboard-navigation .home-storage [role="meter"]').waitFor({ state: 'attached' });
     assert.equal(await page.locator('#main .hw-storage, #main .home-storage, #main [role="meter"]').count(), 0);
     await page.locator('.hw-columns a').first().waitFor();
@@ -61,6 +65,11 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   note('Student sees expanded subjects, a teacher-selected cover, a searchable class and the same topic illustration in Learn and Home.');
   for (const [who, actor] of [['teacher', teacher], ['student', student]]) {
     const page = actor.page;
+    page.on('response', response => {
+      if (response.status() === 429 && new URL(response.url()).origin === new URL(home).origin) {
+        console.warn(who + ' received a request limit during Home checks');
+      }
+    });
     const teaching = who === 'teacher';
     const title = teaching ? 'Lab journal · teaching notes' : 'My lab journal';
     const prior = 'Earlier lab journal';
@@ -184,6 +193,13 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       } else await checkPosition();
     }
     await page.setViewportSize(desktop);
+    await page.locator('#main').getByRole('link', { name: 'All classes', exact: true }).first().click();
+    await page.waitForURL(url => url.pathname === '/dashboard/classes');
+    const tile = page.locator('.v-class-memberships .v-class-tasks .class-banner').first();
+    await tile.waitFor();
+    assert.ok((await tile.boundingBox()).width <= 401);
+    await capture(page, who + '-classes.png');
+    await back(page);
     const noteHref = new URL(await noteRow.getAttribute('href'), base);
     await noteRow.press('Enter');
     await page.getByRole('textbox', { name: 'Note title', exact: true }).waitFor();
@@ -220,14 +236,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       assert.equal(await search(page).getAttribute('aria-expanded'), 'true');
       await search(page).press('Escape');
     }
-    await back(page);
-    await page.locator('#main').getByRole('link', { name: 'All classes', exact: true }).first().click();
-    await page.waitForURL(url => url.pathname === '/dashboard/classes');
-    const tile = page.locator('.v-class-memberships .v-class-tasks .class-banner').first();
-    await tile.waitFor();
-    assert.ok((await tile.boundingBox()).width <= 401);
-    await capture(page, who + '-classes.png');
-    await back(page);
+    // The last alias is already Home. Read its meter without reloading the workspace.
     note(who + ' checked centered search, class widths and the original Ask image at ten widths, then opened Ask and Classes and exercised search on both Home routes.');
     const homeMeter = page.locator('#dashboard-navigation .home-storage [role="meter"]');
     await homeMeter.waitFor({ state: 'attached' });
