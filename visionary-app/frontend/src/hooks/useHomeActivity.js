@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
-import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { hostedFileQuery } from '@/lib/fileStorageScope';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
-import { activitySources, checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { activitySources, editorReturnKey, checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
-  const fileSearch = scopedFileSearch(useQueryClient(), scope);
+  const queryClient = useQueryClient();
+  const fileSearch = scopedFileSearch(queryClient, scope);
+  const editor = queryClient.getQueryData(editorReturnKey({ personId, workspaceId, role }));
   const tools = useMemo(() => [...navigationFor(role, locale), ...secondaryNavigation(role, locale)]
     .filter(row => isLearningTool(row.key)).map(row => ({ ...row, available: true })), [role, locale]);
   const queryKey = ['account', personId, 'home-activity', workspaceId, role];
@@ -45,14 +47,13 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
       return { items: checkedWork(page.items), hasMore: page.hasMore };
     },
   });
-  const visits = useQuery({ queryKey: visitsKey(scope), queryFn: skipToken, enabled: false, gcTime: Infinity });
   const blocked = [history, storage, ...(computer ? [localHistory] : [])].some(query => [401, 403, 409].includes(query.error?.status) ||
     ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
     scope, role, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
     hostedFiles: enabled && !blocked && hostedFileQuery(storage),
-    history, storage, localHistory: computer && !blocked ? localHistory : null, visits: blocked ? [] : visits.data || [],
-    rows: activitySources({ history, storage, localHistory, blocked }),
+    history, storage, localHistory: computer && !blocked ? localHistory : null,
+    rows: activitySources({ history, storage, localHistory, blocked, editor }),
     usage: storage.isError || storage.isPaused || blocked ? null : storage.data,
     state: { connect: { scope, pathname: '/dashboard/home', search: '' } },
   };

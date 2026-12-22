@@ -7,6 +7,8 @@ const sources = {
 export const appForKind = Object.freeze(Object.fromEntries(Object.entries(sources).map(([app, kind]) => [kind, app])));
 export const nativeLabels = Object.freeze({ document: 'Documents', note: 'Notes', sheet: 'Sheets', slide: 'Slides', form: 'Forms', canvas: 'Canvas', project: 'Projects', tasklist: 'Tasks' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+// nativeList returns the newest items first and has no next-page signal.
+const nativeListLimit = 120;
 
 export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view }) {
   return online && !folderId && !selectedId && !linkToken &&
@@ -16,8 +18,9 @@ export function canReadAppWork(error, { online, folderId, selectedId, linkToken,
 
 export const appAccessLost = error => [401, 403, 409].includes(error?.status) || error?.code === 'file_unavailable';
 
-export async function recentAppWork(client, signal) {
+export async function recentAppWork(client, signal, { reportLimits = false } = {}) {
   const items = new Map();
+  const searchLimits = {};
   const missing = [];
   const apps = Object.keys(sources);
   async function readNext() {
@@ -27,6 +30,9 @@ export async function recentAppWork(client, signal) {
       try {
         const result = await client.appList(app, {}, signal);
         if (result?.app !== app || !Array.isArray(result.items)) throw Error('Invalid app list');
+        // An entire page can be shared or filtered out by My files. The raw
+        // page size still determines how far back the local search can see.
+        if (reportLimits && result.items.length >= nativeListLimit) searchLimits[sources[app]] = result.items.length;
         for (const item of result.items) {
           if (!item || item.trashedAt || item.app !== app || item.kind !== sources[app] ||
             !uuid.test(item.id) || typeof item.name !== 'string' || !item.name.trim() ||
@@ -51,5 +57,6 @@ export async function recentAppWork(client, signal) {
   return {
     items: [...items.values()].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || a.id.localeCompare(b.id)),
     partial: missing.length > 0,
+    ...(reportLimits && { searchLimits }),
   };
 }

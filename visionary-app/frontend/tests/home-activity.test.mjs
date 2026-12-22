@@ -3,15 +3,13 @@ import test from 'node:test';
 import { canReadAppWork } from '../src/lib/recentAppWork.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
 import { readingContext } from '../src/lib/learningSessionPresentation.js';
-import { isHomePath, activitySources, checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
+import { isHomePath, activitySources, editorReturnKey, checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentUpdates, workPath } from '../src/lib/homeActivity.js';
 import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
 
 const id = 'bdf124f0-7785-4c2c-b6de-93c35173f1af';
 const listId = '53abed64-355e-4b92-b436-bb9aa9ac4076';
 const at = '2026-09-24T12:09:00.000Z';
 const row = { app: 'notes', kind: 'note', name: 'Class journal', id, at, action: 'updated' };
-const apps = [{ key: 'notes', available: true, to: '/dashboard/notes', label: 'Notes' }];
-
 test('Home constructs routes for all Connect apps and never copies API URLs, tokens, previews or recipients', () => {
   for (const [app, kind] of Object.entries({
     documents: 'document', slides: 'slide', sheets: 'sheet', files: 'file', notes: 'note', canvas: 'canvas',
@@ -29,16 +27,25 @@ test('Home constructs routes for all Connect apps and never copies API URLs, tok
   assert.equal(workPath({ app: 'calendar', kind: 'event', id }), null);
 });
 
-test('Session app visits are distinct across accounts, workspaces and roles and collapse redundant launches', () => {
+test('Update cards keep only the newest return point per app, without changing search results', () => {
+  const other = [
+    { ...row, id: listId, name: 'More recent', at: '2026-09-24T12:10:00Z' },
+    { ...row, app: 'files', kind: 'file', action: 'opened' },
+    { ...row, app: 'slides', kind: 'slide', action: 'created' },
+    { ...row, app: 'sheets', kind: 'sheet', action: 'commented' },
+    { ...row, app: 'projects', kind: 'project', action: 'completed' },
+  ];
+  const items = checkedWork([row, ...other], false);
+  const before = structuredClone(items);
+  const cards = recentUpdates(items);
+  assert.equal(cards[0].to, '/dashboard/notes?item=' + listId);
+  assert.deepEqual(cards.map(item => item.app), ['notes', 'files', 'slides', 'sheets']);
+  assert.deepEqual(items, before);
+  assert.deepEqual(recentUpdates(['available', 'visited', 'unknown', null].map(action => ({ ...row, action }))), []);
+  assert.deepEqual(recentUpdates([]), []);
   const scope = homeScope('a', 'b', 'teacher');
   for (const other of [['a', 'b', 'student'], ['a', 'c', 'teacher'], ['b', 'b', 'teacher']])
-    assert.notDeepEqual(visitsKey(scope), visitsKey(homeScope(...other)));
-  const visited = rememberApp(rememberApp([], 'notes', at), 'notes', at);
-  assert.equal(rememberApp(visited, 'unknown', at), visited);
-  assert.deepEqual(visited, [{ app: 'notes', at }]);
-  assert.equal(recentWork([], visited, apps)[0].to, apps[0].to);
-  assert.deepEqual(recentWork([row], visited, apps), [row]);
-  assert.equal(recentWork([], visited, []).length, 0);
+    assert.notEqual(scope, homeScope(...other));
 });
 
 test('Storage only reports a verified quota and handles overages without negative space', () => {
@@ -85,7 +92,7 @@ test('Activity pages continue after a stable timestamp and never duplicate a rec
   assert.deepEqual(collectActivityPages({ pages: [first, next] }), { items: [item, other], hasMore: false });
 });
 
-test('A library change by another person stays searchable and cannot suppress a real editor visit', async () => {
+test('A library change never replaces or outranks the viewer’s work', async () => {
   const result = await loadActivity({
     activity: () => { throw { status: 404 }; },
     appList: async app => ({ app, items: app === 'notes' ? [
@@ -96,10 +103,26 @@ test('A library change by another person stays searchable and cannot suppress a 
   assert.deepEqual(result.items.map(entry => entry.action), ['libraryUpdate', 'libraryUpdate']);
   assert.equal(result.items.find(entry => entry.id === id).shared, true);
   assert.ok(result.items.every(entry => !('updatedBy' in entry) && !('ownerUid' in entry)));
-  const visits = rememberApp([], 'notes', '2026-09-24T12:09:01.000Z');
-  const file = { ...row, app: 'files', kind: 'file', action: 'opened' };
+  const file = { ...row, app: 'files', kind: 'file', action: 'opened', at: '2026-09-23T11:00:00Z' };
   const rows = [...result.items, file, { ...row, action: 'available' }];
-  assert.deepEqual(recentWork(rows, visits, apps).map(item => item.action), ['visited', 'opened']);
+  assert.deepEqual(recentUpdates(rows).map(item => item.action), ['opened', 'libraryUpdate']);
+  const mine = { ...row, at: '2026-09-23T10:00:00Z' };
+  assert.deepEqual(recentUpdates([...rows, mine]), [file, mine]);
+});
+
+test('A legacy editor return needs current authorization and cannot override a newer change', () => {
+  const scope = { personId: 'p', workspaceId: 'w', role: 'teacher' };
+  for (const key of Object.keys(scope)) assert.notDeepEqual(editorReturnKey(scope), editorReturnKey({ ...scope, [key]: 'another' }));
+  const editor = { id, at: '2026-09-24T12:10:00Z', name: 'Never use this title' };
+  const item = { ...row, action: 'libraryUpdate' };
+  const history = { isSuccess: true, data: { legacy: true, items: [item] } };
+  assert.deepEqual(activitySources({ history, editor }), [{ ...item, action: 'opened', at: editor.at }]);
+  assert.deepEqual(activitySources({ history, editor: { ...editor, id: listId } }), [item]);
+  assert.deepEqual(activitySources({ history, editor: { id, at } }), [item]);
+  assert.deepEqual(activitySources({ history, editor, blocked: true }), []);
+  assert.deepEqual(activitySources({ history: { ...history, isError: true }, editor }), []);
+  assert.deepEqual(activitySources({ history: { ...history, data: { items: [row] } }, editor }), [row]);
+  assert.deepEqual(activitySources({ history: { ...history, data: { legacy: true, items: [] } }, editor }), []);
 });
 
 test('Account and storage scopes keep unverified files out of Home during failures and transitions', () => {
@@ -120,15 +143,20 @@ test('Account and storage scopes keep unverified files out of Home during failur
   }
 });
 
-test('File and Home show the same app and change, including translations', () => {
+test('Home cards and the File finder have distinct, localized labels', () => {
   for (const lang of ['en', 'hi', 'bn']) {
     const home = homeActivityCopy(lang);
     const file = workspaceFilesCopy(lang);
-    assert.equal(home('updates'), file('Recently updated'));
-    assert.equal(home('updatedIn', { app: 'Notes' }), file('Updated in {app}', { app: 'Notes' }));
+    assert.ok(home('updates') && home('libraryUpdate'));
+    assert.notEqual(home('updates'), file('Find in apps'));
+    if (lang !== 'en') {
+      assert.notEqual(home('updates'), 'Recent updates');
+      assert.notEqual(file('Find in apps'), 'Find in apps');
+    }
     assert.ok(home('openedIn', { app: 'File' }).includes('File'));
     assert.ok(home('askVisionary').includes('Visionary'));
   }
+  assert.equal(homeActivityCopy('en')('updates'), 'Recent updates');
   assert.equal(homeActivityCopy('en')('storage'), 'Your Storage');
 });
 

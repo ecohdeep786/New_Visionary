@@ -1,4 +1,4 @@
-import { HomeActivity, HomeSearch } from '@/components/dashboard/HomeWorkspace';
+import { HomeUpdates, HomeSearch } from '@/components/dashboard/HomeWorkspace';
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
@@ -39,7 +39,7 @@ const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const unavailable = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
-const activeClasswork = item => item.state !== 'submitted' && item.state !== 'graded';
+const activeClasswork = item => item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded';
 const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 const DAY = 86400000;
 
@@ -144,12 +144,12 @@ export default function StudentHome({ work, account, active, locale, recommendat
             : action?.subtitle || null;
   const kicker = !action || firstStep ? ''
     : isClassroom ? (action.dueSoon ? classes('Assignment due soon')
-      : action.queued ? classes('Awaiting review') : classes(classroomLabel(action)))
+      : action.queued && action.kind === 'CLASSROOM_REVIEW' ? classes('Awaiting review') : classes(classroomLabel(action)))
       : studentProject ? t('Project')
         : due ? t('Practice due') : t('Continue where you left off');
   const ActivityIcon = studentProject ? (action.step === 'history' ? History : action.step === 'run' ? SquareTerminal : FilePenLine)
     : ask ? MessageCircle : isClassroom ? ClipboardList : BookOpen;
-  const meta = action && !firstStep ? savedRecency(locale, t, action.updatedAt) : '';
+  const meta = action && !firstStep && !action.queued ? savedRecency(locale, t, action.updatedAt) : '';
   const context = action && !firstStep
     ? [reading ? readingContext(action) : detail, targetName ? t('Workspace: {name}', { name: targetName }) : null, meta].filter(Boolean).join(' · ')
     : '';
@@ -201,7 +201,9 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const tasks = [];
   for (const row of classRows) {
     for (const item of row.assignments ?? []) {
-      if (!activeClasswork(item) || item.assignmentId === heroAssignmentId) continue;
+      // A saved submission and an unstarted assignment have different identifiers.
+      const currentId = action?.kind === 'CLASSWORK' ? item.submissionId : item.assignmentId;
+      if (!activeClasswork(item) || (heroAssignmentId && currentId === heroAssignmentId)) continue;
       tasks.push({ ...item, row });
     }
   }
@@ -376,6 +378,8 @@ export default function StudentHome({ work, account, active, locale, recommendat
         onRetry={() => practice.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
     </section>}
 
+    <HomeUpdates work={work} />
+
     <section className="sp-section sp-subjects" aria-labelledby="student-subjects-title">
       <div className="sp-section-head">
         <div className="sp-section-heading">
@@ -509,6 +513,5 @@ export default function StudentHome({ work, account, active, locale, recommendat
             onRetry={() => place.refetch()} label={t('Refresh reading')} />} />}
       </section>}
     </div>}
-    <HomeActivity work={work} />
   </div>;
 }

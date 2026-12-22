@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { deviceImportCopy } from '@/lib/deviceImportCopy';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
-import { appAccessLost, canReadAppWork, nativeLabels, recentAppWork } from '@/lib/recentAppWork';
+import { appAccessLost, appForKind, canReadAppWork, nativeLabels, recentAppWork } from '@/lib/recentAppWork';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -788,62 +788,151 @@ function ImportAppWork({ appsClient, accountId, workspaceId, locale, t }) {
   </>;
 }
 
-function RecentlyUpdated({ connected = false, ownedOnly, result, online, onOpen, retry, retrying, t, locale }) {
-  const [filter, setFilter] = useState('');
-  const [limit, setLimit] = useState(12);
-  const items = (result.data?.items || []).filter(item => !ownedOnly || !item.shared);
-  const term = filter.trim().toLocaleLowerCase(locale);
-  const matches = term ? items.filter(item =>
-    [item.name, t(nativeLabels[item.kind])].some(label => label.toLocaleLowerCase(locale).includes(term))) : items;
-  function refresh() {
-    // Keep focus and search stable while retrying the library that failed.
-    if (result.isError || result.data?.partial) void result.refetch();
-    else void retry();
+// Keep the disclosure independent of File's search, suggestions and URL. On
+// this computer the library reader mounts only after an explicit search.
+function FileAppFinder({ children, recovery, retry, retrying, ...props }) {
+  const { t, ownedOnly } = props;
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef(null);
+  function collapse() {
+    setExpanded(false);
+    trigger.current?.focus();
   }
-  if (result.isError) {
-    const denied = appAccessLost(result.error);
-    return <section className="files-app-work">
-      <StateMessage tone="error" icon={CircleAlert} title={t('Files could not be loaded.')}
-        detail={denied ? t('Check that you’re in the right workspace and still have access.')
-          : result.error?.status === 429 ? t('Too many requests. Wait a moment and try again.') : t('Check your connection and try again.')}>
-        <ProductAction variant="secondary" onClick={refresh} busy={retrying || result.isRefetching} disabled={!online}>{t('Try again')}</ProductAction>
-        <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>
-      </StateMessage>
-    </section>;
-  }
+  const active = Boolean(recovery) || expanded;
   return <section className="files-app-work" aria-labelledby="files-app-work-title">
-    {result.isSuccess && !connected && <div className="files-storage-note">
-      <HardDrive size={19} aria-hidden="true" />
-      <p>{t(items.length ? 'Uploads and folders are unavailable. You can still open work saved in your apps.' : 'Uploads and folders are unavailable. You can import a text file or spreadsheet as an editable copy.')}</p>
-      <ProductAction variant="quiet" onClick={refresh} busy={retrying || result.isRefetching} disabled={!online}>{t('Try again')}</ProductAction>
+    {recovery ? <>
+      {recovery.isSuccess && <div className="files-storage-note">
+        <HardDrive size={19} aria-hidden="true" />
+        <p>{t(recovery.data.items.some(item => !ownedOnly || !item.shared)
+          ? 'Uploads and folders are unavailable. You can still open work saved in your apps.'
+          : 'Uploads and folders are unavailable. You can import a text file or spreadsheet as an editable copy.')}</p>
+        <ProductAction variant="quiet" onClick={() => void retry()} busy={retrying}>{t('Try again')}</ProductAction>
+      </div>}
+      <h2 className="files-section-title" id="files-app-work-title">{t('Find in apps')}</h2>
+    </> : <div className="files-work-heading">
+      {children}
+      <ProductAction variant="quiet" id="files-app-work-title" aria-expanded={expanded} ref={trigger}
+        aria-controls="files-app-finder" onClick={() => setExpanded(!expanded)}>
+        <Search size={16} aria-hidden="true" />{t('Find in apps')}<ChevronDown size={15} aria-hidden="true" />
+      </ProductAction>
     </div>}
-    <div className="files-work-heading">
-      <h2 id="files-app-work-title">{t('Recently updated')}</h2>
-      {Boolean(items.length) && !result.isError && <SearchField value={filter} label={t('Search by title or app')}
-        clearLabel={t('Clear search')} onValueChange={next => { setFilter(next); setLimit(12); }} />}
+    <div id="files-app-finder" hidden={!active}>
+      {active && <AppFinderSearch {...props} recovery={recovery} collapse={recovery ? null : collapse} />}
     </div>
-    {result.isPending ? <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
-      {[1, 2, 3].map(key => <div key={key} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}
-    </div> : <>
-      {result.data.partial && <p className="files-muted" role="status">{t('Some apps could not be checked. Try again to refresh the list.')}</p>}
-      {matches.length ? <ul className="files-work-list">
+  </section>;
+}
+
+function AppFinderSearch({ ownedOnly, recovery, collapse, t, locale, ...props }) {
+  const [filter, setFilter] = useState('');
+  const [kind, setKind] = useState('');
+  const input = useRef(null);
+  const root = useRef(null);
+  const term = filter.trim().normalize('NFKC').toLocaleLowerCase(locale);
+  const autoFocus = Boolean(collapse);
+  useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
+  function search(value, appKind = '') {
+    setFilter(value);
+    setKind(appKind);
+  }
+  function keyDown(event) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (filter) { search(''); input.current?.focus(); }
+      else collapse?.();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const stops = [input.current, ...root.current.querySelectorAll('.files-work-list button, .files-work-apps button')];
+      const index = stops.indexOf(event.target);
+      const next = stops[index + (event.key === 'ArrowDown' ? 1 : -1)];
+      if (index >= 0 && next) { event.preventDefault(); next.focus(); }
+    }
+  }
+  return <div ref={root} className="files-work-search" onKeyDown={keyDown}>
+    <SearchField inputRef={input} value={filter} label={t('Search by title or app')}
+      clearLabel={t('Clear search')} onValueChange={search}
+      inputProps={{ maxLength: 120, spellCheck: false, autoCorrect: 'off', autoCapitalize: 'none' }} />
+    {!term && <div className="files-work-apps" role="group" aria-label={t('Find in apps')}>
+      {Object.entries(appForKind).map(([key, app]) => <button type="button" key={key}
+        onClick={() => { search(t(nativeLabels[key]), key); input.current?.focus(); }}>
+        <WorkspaceAppLogo app={app} />{t(nativeLabels[key])}
+      </button>)}
+    </div>}
+    {(term || recovery) && <AppFinderMatches {...props} ownedOnly={ownedOnly} recovery={recovery}
+      t={t} locale={locale} term={term} kind={kind} />}
+  </div>;
+}
+
+function AppFinderMatches({ appsClient, queryRoot, ownedOnly, recovery, onOpen, term, kind, locale, t }) {
+  const [limit, setLimit] = useState(12);
+  useEffect(() => { setLimit(12); }, [term, kind]);
+  // Read only authorized library metadata. A title is never a remote query,
+  // cache key, analytics event or persistent recent search.
+  const libraries = useQuery({
+    queryKey: [...queryRoot, 'find-in-apps', ownedOnly],
+    queryFn: ({ signal }) => recentAppWork(appsClient, signal, { reportLimits: true }),
+    enabled: !recovery, retry: false, staleTime: 0, gcTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+  const result = recovery || libraries;
+  if (result.isError) return <StateMessage tone="error" icon={CircleAlert} title={t('Files could not be loaded.')}
+    detail={appAccessLost(result.error) ? t('Check that you’re in the right workspace and still have access.')
+      : result.error?.status === 429 ? t('Too many requests. Wait a moment and try again.') : t('Check your connection and try again.')}>
+    <ProductAction onClick={() => void result.refetch()} busy={result.isRefetching}>{t('Try again')}</ProductAction>
+    <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>
+  </StateMessage>;
+  if (!result.isSuccess || result.isFetching || result.isPaused) return <p role="status" className="files-muted">{t('Loading files…')}</p>;
+  const items = result.data.items.filter(item => !ownedOnly || !item.shared);
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  const appName = item => t(nativeLabels[item.kind]);
+  const matches = !term ? [] : items.filter(item => kind ? item.kind === kind :
+    [item.name, appName(item), nativeLabels[item.kind]].some(label => label.normalize('NFKC').toLocaleLowerCase(locale).includes(term)))
+    .sort((a, b) => collator.compare(appName(a), appName(b)) || collator.compare(a.name, b.name));
+  const limits = new Map();
+  if (term) for (const key of kind ? [kind] : Object.keys(appForKind)) {
+    const count = result.data.searchLimits?.[key];
+    if (!count) continue;
+    if (!limits.has(count)) limits.set(count, []);
+    limits.get(count).push(t(nativeLabels[key]));
+  }
+  return <>
+    {[...limits].map(([count, labels]) => <p key={count} className="files-muted" role="status">
+      {t(labels.length === 1 ? 'Search covers the latest {count} items in {apps}.'
+        : 'Search covers the latest {count} items per app in {apps}.', {
+        count: new Intl.NumberFormat(locale).format(count), apps: new Intl.ListFormat(locale).format(labels),
+      })}
+    </p>)}
+    {result.data.partial && <div className="files-work-partial">
+      <p className="files-muted" role="status">{t('Some apps could not be checked. Try again to refresh the list.')}</p>
+      <ProductAction variant="quiet" onClick={() => void result.refetch()}>{t('Try again')}</ProductAction>
+    </div>}
+    {!!matches.length && <>
+      <span className="sr-only" role="status">{t('Results ({count})', { count: new Intl.NumberFormat(locale).format(matches.length) })}</span>
+      <div className="files-work-columns" aria-hidden="true">
+        <span>{t('Name')}</span><span>{t('App')}</span><span>{t('Date modified')}</span>
+      </div>
+      <ul className="files-work-list" aria-label={t('Find in apps')}>
         {matches.slice(0, limit).map(item => <li key={item.id}>
           <button type="button" onClick={() => onOpen(item)}>
             <WorkspaceAppLogo app={item.app} />
-            <span><strong dir="auto">{item.name}</strong><small>{t('Updated in {app}', { app: t(nativeLabels[item.kind]) })}{item.shared && ' · ' + t('Shared with me')}</small></span>
+            <strong dir="auto">{item.name}</strong>
+            <span>{appName(item)}{item.shared && ' · ' + t('Shared with me')}</span>
             <time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale)}</time>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </li>)}
-      </ul> : term ? <p role="status" className="files-muted">{t('No matching items.')}</p> :
-        <div className="files-work-empty">
-          <EmptyArtwork kind="project" />
-          <p>{t('Work you save in Visionary apps appears here.')}</p>
-          <ProductAction variant="primary" to="/dashboard/documents">{t('Open Documents')}</ProductAction>
-        </div>}
+      </ul>
       {matches.length > limit && <ProductAction variant="quiet" onClick={() => setLimit(n => n + 12)}>{t('Show more')}</ProductAction>}
     </>}
-  </section>;
+    {term && !matches.length && <p role="status" className="files-muted">
+      {t(limits.size || result.data.partial ? 'No matches in the items checked.' : 'No matching items.')}
+    </p>}
+    {!term && recovery && !items.length && !result.data.partial && <div className="files-work-empty">
+      <EmptyArtwork kind="project" />
+      <p>{t('Work you save in Visionary apps appears here.')}</p>
+      <ProductAction variant="primary" to="/dashboard/documents">{t('Open Documents')}</ProductAction>
+    </div>}
+  </>;
 }
 
 export default function WorkspaceFiles() {
@@ -1290,12 +1379,11 @@ export default function WorkspaceFiles() {
   const hostedFiles = hostedFileQuery(activeQuery);
   const shareAllowed = canOfferFileShare(activeQuery);
   const onComputer = activeQuery.isSuccess && activeQuery.data?.pages[0]?.storageLocation === 'computer';
-  const alongsideApps = onComputer && online && !selectedId && !folderId && !search && !advanced &&
-    !expiredSearch && !linkToken && !openingLink && (view === 'home' || view === 'my');
+  const finderScope = [...queryRoot, ctx?.role, view];
   const nativeWork = useQuery({
-    queryKey: [...queryRoot, 'recent-app-work'],
-    queryFn: ({ signal }) => recentAppWork(appsClient, signal),
-    enabled: Boolean((availableApps || alongsideApps) && accountId && workspaceId), retry: false, gcTime: 0,
+    queryKey: [...finderScope, 'app-libraries-fallback'],
+    queryFn: ({ signal }) => recentAppWork(appsClient, signal, { reportLimits: true }),
+    enabled: Boolean(availableApps && accountId && workspaceId), retry: false, gcTime: 0,
   });
   const canBrowse = !expiredSearch && !blocked && !openingLink && !linkToken;
   const canAdd = canBrowse && online && listQuery.isSuccess && (view === 'home' || view === 'my');
@@ -1330,6 +1418,13 @@ export default function WorkspaceFiles() {
   const moveSelectionAllowed = online && !bulkBusy && !dialogBusy && view !== 'trash'
     && selectedItems.length > 0 && selectedItems.every(canMoveFile);
   const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
+  const canFindApps = onComputer && online && canBrowse && accountId && workspaceId && !listQuery.isPaused &&
+    (view === 'home' || view === 'my') && !selectedId && !selectedIds.size && !folderId && !hasActiveFilters &&
+    pages.length > 0 && pages.every(page => page.storageLocation === 'computer');
+  const computerNote = onComputer && <p className="files-computer-storage">
+    <HardDrive size={17} strokeWidth={1.75} aria-hidden="true" />
+    <span>{t('Uploads and folders stay on this computer. App documents stay in their original apps.')}</span>
+  </p>;
   const educationHome = canAdd && view === 'home' && !folderId && !hasActiveFilters && !selectedId && ['student', 'teacher'].includes(ctx?.role);
   const homeSections = preferences.suggestFiles && view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
   const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
@@ -2229,7 +2324,7 @@ export default function WorkspaceFiles() {
     function onShortcut(event) {
       if (dialog || viewerOpen || !canBrowse || event.defaultPrevented) return;
       const target = event.target;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .file-tree, .files-search-wrap')) return;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .file-tree, .files-search-wrap, .files-app-work')) return;
       const key = event.key;
       const lower = key.toLowerCase();
       const mod = event.ctrlKey || event.metaKey;
@@ -2647,10 +2742,8 @@ export default function WorkspaceFiles() {
     </aside>}
 
     <div className="files-canvas">
-      {onComputer && <p className="files-computer-storage">
-        <HardDrive size={17} strokeWidth={1.75} aria-hidden="true" />
-        <span>{t('Uploads and folders stay on this computer. App documents stay in their original apps.')}</span>
-      </p>}
+      {canFindApps ? <FileAppFinder key={JSON.stringify(finderScope)} ownedOnly={view === 'my'} queryRoot={finderScope}
+        appsClient={appsClient} onOpen={openItem} t={t} locale={locale}>{computerNote}</FileAppFinder> : computerNote}
       {canBrowse && breadcrumbs.length > 0 && (view === 'my' || view === 'shared') && <nav className="files-breadcrumbs" aria-label={t('Files')}>
         <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My files')}</button>
         {breadcrumbs.map((crumb, index) => <span key={crumb.id} className="files-crumb">
@@ -2749,7 +2842,8 @@ export default function WorkspaceFiles() {
       {canAdd && dragOver && <div className="files-drop-overlay" aria-hidden="true"><UploadCloud size={30} /><strong>{t('Drop a file here or choose one')}</strong></div>}
 
       {!online && activeQuery.isPending ? null : availableApps ?
-        <RecentlyUpdated key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork} online={online} onOpen={openItem} retry={activeQuery.refetch}
+        <FileAppFinder key={JSON.stringify(finderScope)} ownedOnly={view === 'my'} queryRoot={finderScope} appsClient={appsClient}
+          recovery={nativeWork} onOpen={openItem} retry={activeQuery.refetch}
           retrying={activeQuery.isFetching} t={t} locale={locale} /> : expiredSearch || searchUnavailable ? <StateMessage tone="error" icon={Search}
           title={t(expiredSearch ? 'Re-enter your private search' : 'Advanced search is unavailable in this workspace.')}
           detail={t(expiredSearch ? 'For privacy, email filters stay in this tab until you reload.' : 'Your filters could not be applied. No results were shown.')}>
@@ -2888,9 +2982,6 @@ export default function WorkspaceFiles() {
           </div>}
         </>}
       </section>}
-      {alongsideApps && nativeWork.isSuccess && nativeWork.data.items.some(row => view !== 'my' || !row.shared) &&
-        <RecentlyUpdated connected key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork}
-          online={online} onOpen={openItem} retry={nativeWork.refetch} retrying={nativeWork.isFetching} t={t} locale={locale} />}
     </div>
 
     {!blocked && selectedId && !viewerOpen && <Inspector hostedFiles={hostedFiles} feedback={feedback} drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview}

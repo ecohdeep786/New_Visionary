@@ -1,3 +1,4 @@
+import { HomeUpdates } from './HomeWorkspace';
 import { useSyncExternalStore } from 'react';
 import { onlineManager, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -58,7 +59,7 @@ function HomeReadError({ message, error, busy, retry, locale, t }) {
   </div>;
 }
 
-export default function ConnectedTeacherHome({ scope, recommendation, priority }) {
+export default function ConnectedTeacherHome({ work, scope, recommendation, priority }) {
   const { personId, workspaceId, locale } = scope;
   const t = classroomCopy(locale);
   const home = useClassroomHome(scope);
@@ -123,6 +124,8 @@ export default function ConnectedTeacherHome({ scope, recommendation, priority }
         </HomeRow>)}
       </ul>
     </section>}
+
+    <HomeUpdates key={work.scope} work={work} />
 
     {/* Reserve room for the assignment column while class details load.
         Otherwise Students can move under the pointer as the first result arrives. */}

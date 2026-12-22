@@ -14,6 +14,7 @@ import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { filePickerSources, pickerPageResults } from '@/lib/filePickerSources';
 import { DeviceImportError } from '@/lib/deviceImport';
 import { deviceImportCopy } from '@/lib/deviceImportCopy';
+import { editorReturnKey } from '@/lib/homeActivity';
 import { nativeLabels } from '@/lib/recentAppWork';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
@@ -39,6 +40,8 @@ export function downloadBlob(blob, filename) {
 }
 
 export function useNativeItem(client, queryRoot, itemId) {
+  const { ctx } = useWorkspace();
+  const lastOpen = useRef(null);
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [...queryRoot, 'apps', 'item', itemId],
@@ -46,6 +49,19 @@ export function useNativeItem(client, queryRoot, itemId) {
     retry: false,
     queryFn: ({ signal }) => client.detail(itemId, signal),
   });
+  // Older services only report modification times. Keep a single in-memory
+  // return point once an editor is ready, even on a cache hit. Home rechecks access.
+  const item = query.data?.item;
+  useEffect(() => {
+    if (!ctx?.role || !ctx.personId || !ctx.workspaceId || queryRoot[1] !== ctx.personId ||
+      queryRoot[3] !== ctx.workspaceId || !query.isSuccess || query.isPlaceholderData ||
+      query.isFetching || query.isPaused ||
+      !itemId || item?.id !== itemId || item.trashedAt) return;
+    const key = editorReturnKey(ctx);
+    if (lastOpen.current?.id === itemId && lastOpen.current.scope === key.at(-1)) return;
+    lastOpen.current = { id: itemId, scope: key.at(-1) };
+    queryClient.setQueryData(key, { id: itemId, at: new Date().toISOString() });
+  }, [ctx, queryRoot, queryClient, itemId, item, query.isSuccess, query.isPlaceholderData, query.isFetching, query.isPaused]);
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] });
   };

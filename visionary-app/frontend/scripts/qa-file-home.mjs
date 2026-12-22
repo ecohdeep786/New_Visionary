@@ -13,7 +13,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.goto(home);
     await page.locator('#dashboard-navigation .home-storage [role="meter"]').waitFor({ state: 'attached' });
     assert.equal(await page.locator('#main .hw-storage, #main .home-storage, #main [role="meter"]').count(), 0);
-    await page.locator('.hw-list a').first().waitFor();
+    await page.locator('.hw-columns a').first().waitFor();
   };
   await back(learner);
   await learner.locator('.sp-class-list .class-banner[data-kind="physics"][data-tint="purple"]').waitFor();
@@ -61,18 +61,30 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   note('Student sees expanded subjects, a teacher-selected cover, a searchable class and the same topic illustration in Learn and Home.');
   for (const [who, actor] of [['teacher', teacher], ['student', student]]) {
     const page = actor.page;
-    const title = who + ' lab journal';
-    await request(actor, '/apps/notes/items', { name: title, content: null }, 201);
+    const teaching = who === 'teacher';
+    const title = teaching ? 'Lab journal · teaching notes' : 'My lab journal';
+    const prior = 'Earlier lab journal';
+    for (const [app, label] of [
+      ['notes', prior],
+      ['sheets', teaching ? 'Experiment results' : 'My observations'],
+      ['documents', teaching ? 'Cell structure · lesson plan' : 'Cell structure'],
+      ['notes', title],
+    ]) await request(actor, '/apps/' + app + '/items', { name: label, content: null }, 201);
     await back(page);
-    const noteRow = page.locator('.hw-list a').filter({ hasText: title });
+    const updates = page.getByRole('region', { name: 'Recent updates', exact: true });
+    const cards = updates.getByRole('link');
+    const noteRow = cards.filter({ hasText: title });
     await noteRow.waitFor();
-    await page.locator('.hw-filter select').selectOption('files');
-    const fileLink = page.locator('.hw-list a').filter({ hasText: name });
+    const fileLink = cards.filter({ hasText: name });
     await fileLink.waitFor();
-    assert.equal(await noteRow.count(), 0);
+    assert.equal(await page.getByRole('heading', { name: /Recent activity|Recently updated/ }).count(), 0);
+    assert.equal(await page.getByLabel('Filter by app').count(), 0);
+    assert.equal(await updates.locator('ul, ol, select, button').count(), 0);
+    assert.equal(await cards.count(), 4);
+    assert.equal(await cards.filter({ hasText: prior }).count(), 0);
+    assert.deepEqual(await updates.locator('.hw-app').allTextContents(), ['Notes', 'Documents', 'Sheets', 'File']);
     assert.equal(new URL(await fileLink.getAttribute('href'), base).searchParams.get('item'), id);
-    await page.locator('.hw-filter select').selectOption('');
-    await noteRow.waitFor();
+    assert.ok(await cards.evaluateAll(links => links.every(link => link.querySelector('time')?.dateTime)));
     const visibleStorage = page.locator('.home-storage-link:visible');
     const checkPosition = async () => {
       await visibleStorage.locator('[role="meter"]').waitFor();
@@ -92,7 +104,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await ask.locator('img').evaluate(img => img.decode());
     assert.equal(await ask.getAttribute('href'), '/dashboard/ask');
     assert.equal(await visibleStorage.getAttribute('aria-label'), 'Your Storage');
-    assert.match(await noteRow.innerText(), /Created in Notes/);
+    assert.match(await noteRow.innerText(), /Created/);
     const cover = page.locator(who === 'teacher' ? '.teaching-classes .class-banner' : '.sp-class-list .class-banner').first();
     await cover.waitFor();
     const checkHome = async () => {
@@ -113,6 +125,18 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
           overflow: Math.max(main.scrollWidth - main.clientWidth, bar.scrollWidth - bar.clientWidth) };
       });
       assert.ok(metrics.centered && metrics.bot && !metrics.collision && metrics.overflow <= 1, JSON.stringify(metrics));
+      const columns = await cards.evaluateAll(links => {
+        const rects = links.map(el => el.getBoundingClientRect());
+        return {
+          count: rects.filter(r => Math.abs(r.top - rects[0].top) < 1).length,
+          fit: links.every(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height >= 44),
+        };
+      });
+      assert.ok(columns.fit && columns.count >= 2 && (metrics.width < 1280 || columns.count === 4),
+        JSON.stringify({ width: metrics.width, columns }));
+      const sectionHeading = page.getByRole('heading', { name: 'Your classes', exact: true });
+      const headingSize = el => getComputedStyle(el).fontSize;
+      assert.equal(await updates.getByRole('heading').evaluate(headingSize), await sectionHeading.evaluate(headingSize));
       if (metrics.width >= 1200) assert.ok((await cover.boundingBox()).width <= 401);
     };
     await checkHome();
@@ -123,8 +147,8 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       assert.ok(Math.abs((await cards.boundingBox()).y - (await assignments.boundingBox()).y) < 1);
     }
     await capture(page, who + '-home-desktop.png');
-    await page.locator('.hw-activity').scrollIntoViewIfNeeded();
-    await capture(page, who + '-activity-desktop.png');
+    await updates.scrollIntoViewIfNeeded();
+    await capture(page, who + '-updates-desktop.png');
     for (const width of [1280, 1100, 1024, 820, 600, 375]) {
       await page.setViewportSize({ width, height: 870 });
       await checkHome();
@@ -134,9 +158,9 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       await checkHome();
       await page.locator('#main').evaluate(main => main.scrollTop = 0);
       await capture(page, who + '-home-' + viewport.width + '.png');
-      await page.locator('.hw-activity').scrollIntoViewIfNeeded();
+      await updates.scrollIntoViewIfNeeded();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      await capture(page, who + '-activity-' + viewport.width + '.png');
+      await capture(page, who + '-updates-' + viewport.width + '.png');
       if (viewport.width < 768) {
         const more = page.locator('button[aria-controls="mobile-workspace-navigation"]');
         await more.click();
@@ -156,6 +180,22 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
       } else await checkPosition();
     }
     await page.setViewportSize(desktop);
+    const noteHref = new URL(await noteRow.getAttribute('href'), base);
+    await noteRow.press('Enter');
+    await page.getByRole('textbox', { name: 'Note title', exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/dashboard/notes');
+    assert.equal(new URL(page.url()).searchParams.get('item'), noteHref.searchParams.get('item'));
+    await back(page);
+    await fileLink.press('Enter');
+    await page.locator('.files-inspector .files-preview-text').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('item'), id);
+    await back(page);
+    await fileLink.waitFor();
+    assert.match(await cards.first().innerText(), /File/);
+    await search(page).fill(prior);
+    await page.locator('.hw-search [role="option"] b').filter({ hasText: prior }).waitFor();
+    await search(page).press('Escape');
+    note(who + ' opened the exact note and file from the update columns, saw File move first, and found an older note with search.');
     await page.keyboard.press('/');
     await search(page).fill(name);
     const hit = page.locator('.hw-search [role="option"] b').filter({ hasText: name });
@@ -206,7 +246,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     assert.equal(await details.evaluate(el => el.scrollWidth > el.clientWidth + 1), false);
     await capture(page, who + '-storage-details.png');
     await page.setViewportSize(desktop);
-    note(who + ' saw activity at full width with no main storage card, checked bottom-aligned storage on desktop, tablet and two phone widths, and opened its breakdown in File.');
+    note(who + ' saw one update per app in columns with no history controls or main storage card, checked bottom-aligned storage on desktop, tablet and two phone widths, and opened its breakdown in File.');
   }
   await teacher.page.goto(teacherUrl);
   await teacher.page.locator('.files-inspector .files-preview-text').waitFor();

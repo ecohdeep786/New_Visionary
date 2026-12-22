@@ -1,4 +1,4 @@
-import { HomeActivity, HomeSearch } from './HomeWorkspace';
+import { HomeUpdates, HomeSearch } from './HomeWorkspace';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
@@ -131,10 +131,10 @@ export default function AccountRoleHome() {
     {memberCohortsEnabled(account, active) && <ProductAction to={memberCohortLink()}>
       {cohortCopy(locale)('Open your cohorts')}
     </ProductAction>}
-    {role === 'teacher' ? <ConnectedTeacherHome scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
+    {role === 'teacher' ? <ConnectedTeacherHome work={work} scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
       <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />
     </div>}
-    <HomeActivity key={work.scope} work={work} />
+    {role !== 'teacher' && <HomeUpdates key={work.scope} work={work} />}
     {role === 'professional' && <div className="v-home-secondary-context">
       <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
       <RoleOverview role={role} locale={locale} />

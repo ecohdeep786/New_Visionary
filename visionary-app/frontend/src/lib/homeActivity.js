@@ -8,14 +8,9 @@ export const isHomePath = pathname => /^\/dashboard(?:\/home)?\/*$/i.test(pathna
 export const isLearningTool = key => learningKeys.has(key);
 const validId = id => typeof id === 'string' && uuid.test(id);
 export const homeScope = (accountId, workspaceId, role) => JSON.stringify([accountId, workspaceId, role]);
-export const visitsKey = scope => ['connect', 'visits', scope];
 
-// Only app keys and visit times are kept in the session's QueryClient.
-// Never copy titles, search text, link credentials or item IDs into this list.
-export function rememberApp(visits, app, at) {
-  if (!Object.values(targets).includes(app) && !isLearningTool(app)) return visits;
-  return [{ app, at }, ...(visits || []).filter(item => item.app !== app)].slice(0, 12 + learningKeys.size);
-}
+export const editorReturnKey = ({ personId, workspaceId, role }) =>
+  ['account', personId, 'editor-return', homeScope(personId, workspaceId, role)];
 
 export function workPath({ app, id, kind, listId, startsAt, shared }) {
   if (!validId(id) || !Object.hasOwn(targets, kind) || targets[kind] !== app) return null;
@@ -49,29 +44,37 @@ export function checkedWork(rows = [], sortByTime = true) {
   return sortByTime ? items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : items;
 }
 
-// A library timestamp can belong to a collaborator. Keep it searchable without
-// attributing it to this account or hiding an actual visit to the editor.
-export function activitySources({ history, storage, localHistory, blocked }) {
+// Keep local and hosted File records separate, including during scope changes.
+export function activitySources({ history, storage, localHistory, blocked, editor }) {
   if (blocked) return [];
   const readable = source => source?.isSuccess && !source.isError && !source.isPaused;
-  const remote = readable(history) ? history.data.items : [];
+  const items = readable(history) ? history.data.items : [];
+  // The fresh authorized response is the only source of titles and routes.
+  // An editor shortcut cannot restore a missing or revoked library item.
+  const remote = history?.data?.legacy && editor ? items.map(row =>
+    row.action === 'libraryUpdate' && row.id === editor.id && Date.parse(editor.at) > Date.parse(row.at)
+      ? { ...row, at: editor.at, action: 'opened' } : row
+  ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : items;
   if (!readable(storage)) return remote.filter(row => row.app !== 'files');
   if (!storage.data.computer) return remote;
   return [...remote.filter(row => row.app !== 'files'), ...(readable(localHistory) ? localHistory.data.items : [])]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-export function recentWork(items, visits, apps) {
-  const actions = items.filter(row => row.action !== 'libraryUpdate' && row.action !== 'available');
-  const all = [...actions];
-  for (const { app, at } of visits || []) {
-    const target = apps.find(row => row.key === app && row.available && row.to);
-    if (!target || !Number.isFinite(Date.parse(at))) continue;
-    // The opened item is a more useful destination than an adjacent app launch.
-    if (actions.some(item => item.app === app && Date.parse(item.at) >= Date.parse(at) - 90000)) continue;
-    all.push({ app, at, to: target.to, name: target.label, kind: 'visit', action: 'visited' });
+// One return point per app. A library edit can belong to a collaborator,
+// so only show it behind the viewer's own work and never as a personal action.
+const personalActions = new Set(['created', 'opened', 'updated', 'saved', 'commented',
+  'submitted', 'completed', 'joined', 'sent', 'responded', 'starred']);
+export function recentUpdates(rows) {
+  const items = rows.filter(row => row.action === 'libraryUpdate' || personalActions.has(row.action))
+    .sort((a, b) => Number(a.action === 'libraryUpdate') - Number(b.action === 'libraryUpdate') ||
+      Date.parse(b.at) - Date.parse(a.at));
+  const byApp = new Map();
+  for (const item of items) {
+    if (!byApp.has(item.app)) byApp.set(item.app, item);
+    if (byApp.size === 4) break;
   }
-  return all.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return [...byApp.values()];
 }
 
 export function matchesHome(query, ...labels) {
