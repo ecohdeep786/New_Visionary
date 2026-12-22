@@ -8,7 +8,15 @@
 
 **211 documented actions · 127 verified · 0 implemented awaiting verification · 62 partial · 17 missing · 5 blocked · 0 approved exclusions**. The [capability ledger](../../../research/VISIONARY_FILE_DRIVE_WEB.md) lists the source, outcome, baseline, owner, change or next action and current status for each of the 211 stable DR identifiers. Counts are mutually exclusive. A working path with insufficient evidence is counted as implemented. Partial includes paths where a narrower case passed. There are no approved exclusions.
 
-## Home design and activity wording · 22 December 2026
+## Recent updates on Home · 22 December 2026
+
+The Student and Teacher views now have a single **Recent updates** section. This replaces the history and the separate list of library changes described in the earlier records below. Each column opens one item in its app. It carries the original app icon, the title and a short action with its time. An app launch alone adds nothing. Empty accounts have no empty section.
+
+The next lesson, due work and queued reviews stay in their existing teaching and learning flows. The update cards open the original work without changing its status. File offers **Find in apps** on demand instead of repeating those updates. Its own Recent files view is still available.
+
+See the [Student and Teacher comparison](../../../artifacts/research/visionary-file/home-cards/overview.html) and [verification notes](../../architecture/reviews/HOME_UPDATES_2026-12-22.md). The File capability counts above remain unchanged.
+
+## Earlier Home design and activity wording · 22 December 2026
 
 This update applies to the Student and Teacher views. On Home, **Recent activity** pairs an action with the app, including “Opened in File” and “Created in Notes.” The old **Recent App Work** heading described a list ordered by modification time. A timestamp alone cannot identify the person who made the change. Home and File use **Recently updated** for those items. An update to a shared item leaves the viewer’s own visit visible.
 
