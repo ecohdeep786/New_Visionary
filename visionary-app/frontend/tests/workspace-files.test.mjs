@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
 import { checkedUsage, storagePercent, storageSize } from '../src/lib/fileStorage.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
 import { createStoredZip, crc32 } from '../src/lib/workspaceFilesZip.js';
@@ -19,7 +20,14 @@ test('File reports exact local bytes without rounding a non-empty workspace to e
     assert.equal(usage.remaining, Math.max(0, limitBytes - usedBytes));
   }
   assert.equal(storageSize(93, 'en'), '93 B');
-  assert.match(storageSize(limitBytes - 93, 'en', 'floor'), /^499[.]9/);
+  assert.match(storageSize(limitBytes - 93, 'en'), /^499[.]9/);
+  for (const language of ['en', 'hi', 'bn']) {
+    const total = storageSize(limitBytes, language);
+    const used = storageSize(limitBytes - 1, language);
+    assert.notEqual(used, total);
+    assert.equal(homeActivityCopy(language)('used', { used, total }),
+      workspaceFilesCopy(language)('{used} of {limit} used', { used, limit: total }));
+  }
   assert.match(storagePercent(0.1, 'bn'), /^<১/);
   assert.equal(checkedUsage({ usedBytes: -1, limitBytes }), null);
 });

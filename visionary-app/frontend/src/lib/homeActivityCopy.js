@@ -26,7 +26,7 @@ const labels = {
   storage: ['File storage', 'फ़ाइल स्टोरेज', 'ফাইল স্টোরেজ'],
   manage: ['Manage storage', 'स्टोरेज मैनेज करें', 'স্টোরেজ পরিচালনা করুন'],
   available: ['{size} available', '{size} उपलब्ध', '{size} খালি'],
-  used: ['{used} of {total} used', '{total} में से {used} इस्तेमाल हुआ', '{total} এর মধ্যে {used} ব্যবহার হয়েছে'],
+  used: ['{used} of {total} used', '{total} में से {used} इस्तेमाल हुआ', '{total}-এর মধ্যে {used} ব্যবহৃত'],
   current: ['Current files', 'मौजूदा फ़ाइलें', 'বর্তমান ফাইল'],
   versions: ['Earlier versions', 'पुराने वर्शन', 'আগের সংস্করণ'],
   trash: ['Trash', 'ट्रैश', 'ট্র্যাশ'],

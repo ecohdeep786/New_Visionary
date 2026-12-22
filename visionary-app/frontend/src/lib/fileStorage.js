@@ -9,12 +9,13 @@ export function checkedUsage(usage) {
     percent: Math.min(100, usedBytes / limitBytes * 100), breakdown };
 }
 
-export function storageSize(bytes, locale, roundingMode = 'halfExpand') {
+// Round down so that a partially used allowance never reads as completely used.
+export function storageSize(bytes, locale) {
   if (bytes < 1024) return new Intl.NumberFormat(dateLocale(locale)).format(bytes) + ' B';
   const index = Math.min(4, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
   return new Intl.NumberFormat(dateLocale(locale), {
     style: 'unit', unit: ['byte','kilobyte','megabyte','gigabyte','terabyte'][index], unitDisplay: 'short',
-    maximumFractionDigits: 1, roundingMode,
+    maximumFractionDigits: 1, roundingMode: 'floor',
   }).format(bytes / Math.pow(1024, index));
 }
 

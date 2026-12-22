@@ -2776,7 +2776,7 @@ export default function WorkspaceFiles() {
                 <div key={label}><dt>{label}</dt><dd>{storageSize(bytes, locale)}</dd></div>)}
             </dl>}
             <p className="file-space-remaining">
-              <span>{t('{amount} available', { amount: storageSize(usage.remaining, locale, 'floor') })}</span>
+              <span>{t('{amount} available', { amount: storageSize(usage.remaining, locale) })}</span>
               {hasTrashedBytes && t('Files in trash still use storage.')}
             </p>
             {(!onComputer || hasTrashedBytes) && <div className="files-storage-hero-actions">
