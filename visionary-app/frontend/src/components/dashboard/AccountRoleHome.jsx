@@ -94,7 +94,7 @@ function RoleOverview({ role, locale }) {
 function TeacherSearch({ work, scope }) {
   const home = useClassroomHome(scope);
   return <HomeSearch work={work} classrooms={home.classes.isSuccess && !home.paused
-    ? home.rows.filter(row => ![401, 403, 404, 409].includes(row.error?.status)) : []} />;
+    ? home.rows.filter(row => ![400, 401, 403, 404, 409, 410].includes(row.error?.status)) : []} />;
 }
 
 export default function AccountRoleHome() {
