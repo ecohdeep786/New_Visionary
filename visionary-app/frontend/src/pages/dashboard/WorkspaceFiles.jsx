@@ -21,7 +21,7 @@ import { readFilePreferences, cacheFilePreferences } from '@/services/continuity
 import { dispatchFileBatch, prepareFileBatch, restartFileBatch } from '@/lib/fileBatch';
 import { FileBatchDetail, FileBatchSummary } from '@/components/dashboard/FileBatchResults';
 import { fileRecipients, recipientError } from '@/lib/fileRecipients';
-import { fileSearchHistory, parseFileSearch, searchPeople } from '@/lib/fileSearch';
+import { scopedFileSearch, typeOptions, parseFileSearch, searchPeople } from '@/lib/fileSearch';
 import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
 import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
 import { FileGrantField } from '@/components/dashboard/FileGrantExpiry';
@@ -57,12 +57,6 @@ const views = fileLocations.map(([key]) => key);
 const sorts = ['name', 'updated', 'size', 'relevance'];
 const dates = ['any', 'today', 'yesterday', '7days', '30days', '90days', 'year', 'custom'];
 const owners = ['any', 'me', 'others'];
-const typeOptions = [
-  ['all', 'All types'], ['folder', 'Folders'], ['file', 'Files'], ['shortcut', 'Shortcuts'], ['document', 'Documents'],
-  ['sheet', 'Spreadsheets'], ['slide', 'Presentations'], ['form', 'Forms'], ['canvas', 'Canvases'], ['project', 'Projects'],
-  ['pdf', 'PDFs'], ['image', 'Images'], ['text', 'Text files'],
-  ['audio', 'Audio'], ['video', 'Videos'], ['archive', 'Archives'], ['other', 'Other files'],
-];
 const dateOptions = [['any', 'Any time'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['7days', 'Last 7 days'], ['30days', 'Last 30 days'], ['90days', 'Last 90 days'], ['year', 'This year']];
 const ownerOptions = [['any', 'Owned by anyone'], ['me', 'Owned by me'], ['others', 'Owned by others']];
 const sortOptions = [['name', 'Name'], ['updated', 'Last modified'], ['size', 'Size']];
@@ -847,7 +841,7 @@ export default function WorkspaceFiles() {
   const selectedId = params.get('item') || null;
   const workspaceId = ctx?.workspaceId;
   const accountId = account?.id;
-  const searchHistory = useMemo(() => fileSearchHistory(), [accountId, workspaceId]);
+  const searchHistory = scopedFileSearch(queryClient, JSON.stringify([accountId, workspaceId, ctx?.role]));
   const peopleKey = params.get('people');
   const privateSearch = searchHistory.read(peopleKey);
   const expiredSearch = params.has('people') && !privateSearch;
@@ -1260,7 +1254,7 @@ export default function WorkspaceFiles() {
     queryFn: ({ signal }) => recentAppWork(appsClient, signal),
     enabled: Boolean(availableApps && accountId && workspaceId), retry: false, gcTime: 0,
   });
-  const canBrowse = !blocked && !openingLink && !linkToken;
+  const canBrowse = !expiredSearch && !blocked && !openingLink && !linkToken;
   const canAdd = canBrowse && online && listQuery.isSuccess && (view === 'home' || view === 'my');
   const addParentId = view === 'my' ? folderId : null;
   const selectable = !reviewing && view !== 'shared' && view !== 'storage';

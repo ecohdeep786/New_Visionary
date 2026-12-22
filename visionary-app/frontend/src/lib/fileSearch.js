@@ -1,5 +1,12 @@
 import { fileRecipients } from './fileRecipients.js';
 
+export const typeOptions = [
+  ['all', 'All types'], ['folder', 'Folders'], ['file', 'Files'], ['shortcut', 'Shortcuts'], ['document', 'Documents'],
+  ['sheet', 'Spreadsheets'], ['slide', 'Presentations'], ['form', 'Forms'], ['canvas', 'Canvases'], ['project', 'Projects'],
+  ['pdf', 'PDFs'], ['image', 'Images'], ['text', 'Text files'],
+  ['audio', 'Audio'], ['video', 'Videos'], ['archive', 'Archives'], ['other', 'Other files'],
+];
+
 export const searchPeople = { owner: 'Owner', creator: 'Created by', from: 'Shared by', to: 'Shared with' };
 export const personIssue = 'Enter one complete email address or “me”.';
 
@@ -97,4 +104,31 @@ export function fileSearchHistory() {
     },
     read(key) { return entries.get(key); },
   };
+}
+
+// Hold addresses in the current browser session, outside the URL, persisted
+// query cache and history state. A different identity invalidates prior keys.
+const searches = new WeakMap();
+export function scopedFileSearch(session, scope) {
+  let value = searches.get(session);
+  if (!value || value.scope !== scope) {
+    value = { scope, history: fileSearchHistory() };
+    searches.set(session, value);
+  }
+  return value.history;
+}
+
+export function homeFileDestination(text, history) {
+  const parsed = parseFileSearch(text, typeOptions.map(([key]) => key));
+  if (parsed.issue) return { issue: parsed.issue };
+  const { filters, people } = parsed;
+  const fields = {
+    view: 'home', ...filters,
+    ...history.save(people, filters.q, filters.title),
+    ...(['shared', 'my'].includes(filters.view) ? { depth: 'tree' } : {}),
+    ...(filters.q ? { sort: 'relevance', direction: 'desc' } : {}),
+  };
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
+  return { to: '/dashboard/files?' + params };
 }

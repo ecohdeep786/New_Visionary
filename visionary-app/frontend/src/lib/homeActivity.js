@@ -2,6 +2,8 @@ import { appForKind, recentAppWork } from './recentAppWork.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const targets = { folder: 'files', file: 'files', shortcut: 'files', tasklist: 'tasks', task: 'tasks', meeting: 'meetings', conversation: 'messages', event: 'calendar', ...appForKind };
+const learningKeys = new Set(['learn', 'ask', 'practice', 'build', 'classes', 'prepare', 'learners', 'insights', 'growth', 'library', 'career', 'progress', 'connections', 'curriculum', 'cohorts', 'analytics', 'people', 'reports', 'child']);
+export const isLearningTool = key => learningKeys.has(key);
 const validId = id => typeof id === 'string' && uuid.test(id);
 export const homeScope = (accountId, workspaceId, role) => JSON.stringify([accountId, workspaceId, role]);
 export const visitsKey = scope => ['connect', 'visits', scope];
@@ -9,8 +11,8 @@ export const visitsKey = scope => ['connect', 'visits', scope];
 // Only app keys and visit times are kept in the session's QueryClient.
 // Never copy titles, search text, link credentials or item IDs into this list.
 export function rememberApp(visits, app, at) {
-  if (!Object.values(targets).includes(app)) return visits;
-  return [{ app, at }, ...(visits || []).filter(item => item.app !== app)].slice(0, 12);
+  if (!Object.values(targets).includes(app) && !isLearningTool(app)) return visits;
+  return [{ app, at }, ...(visits || []).filter(item => item.app !== app)].slice(0, 12 + learningKeys.size);
 }
 
 export function workPath({ app, id, kind, listId, startsAt, shared }) {

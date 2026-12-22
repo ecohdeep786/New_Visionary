@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileSearchHistory, fileSearchPerson, parseFileSearch } from '../src/lib/fileSearch.js';
+import { homeFileDestination, scopedFileSearch, fileSearchHistory, fileSearchPerson, parseFileSearch } from '../src/lib/fileSearch.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
 import { createWorkspaceFilesClient } from '../src/services/workspaceFilesClient.js';
 
@@ -81,4 +81,23 @@ test('a legacy server, unavailable route or unversioned response never falls bac
     await assert.rejects(client.list({ recursive: true, parentId: folder.id }), { code: 'file_search_unavailable' });
     assert.deepEqual(paths, ['/workspaces/class/files/search']);
   }
+});
+
+test('Home maps typed operators to File and isolates private filters across browser sessions and actors', () => {
+  const session = {};
+  const history = scopedFileSearch(session, 'A');
+  const entry = homeFileDestination('from:teacher@example.test type:pdf is:starred friction', history);
+  assert.ok(!decodeURIComponent(entry.to).includes('teacher'));
+  const query = new URL(entry.to, 'http://localhost').searchParams;
+  assert.equal(query.get('type'), 'pdf');
+  assert.equal(query.get('star'), '1');
+  assert.equal(query.get('q'), 'friction');
+  const key = query.get('people');
+  assert.equal(scopedFileSearch(session, 'A').read(key).people.from, 'teacher@example.test');
+  assert.equal(scopedFileSearch({}, 'A').read(key), undefined);
+  assert.equal(scopedFileSearch(session, 'B').read(key), undefined);
+  assert.equal(scopedFileSearch(session, 'A').read(key), undefined);
+  assert.ok(homeFileDestination('from:invalid', history).issue);
+  const literal = homeFileDestination('teacher@example.test', history);
+  assert.doesNotMatch(decodeURIComponent(literal.to), /teacher|example|@/);
 });

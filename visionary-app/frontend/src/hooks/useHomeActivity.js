@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
-import { checkedUsage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { scopedFileSearch } from '@/lib/fileSearch';
+import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
+import { checkedUsage, isLearningTool, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
+  const fileSearch = scopedFileSearch(useQueryClient(), scope);
+  const tools = useMemo(() => [...navigationFor(role, locale), ...secondaryNavigation(role, locale)]
+    .filter(row => isLearningTool(row.key)).map(row => ({ ...row, available: true })), [role, locale]);
   const queryKey = ['account', personId, 'home-activity', workspaceId, role];
   const enabled = Boolean(personId && workspaceId && role);
   const clients = useMemo(() => {
@@ -27,9 +32,10 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
     },
   });
   const visits = useQuery({ queryKey: visitsKey(scope), queryFn: skipToken, enabled: false, gcTime: Infinity });
-  const blocked = [history, storage].some(query => [401, 403, 409].includes(query.error?.status));
+  const blocked = [history, storage].some(query => [401, 403, 409].includes(query.error?.status) ||
+    ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
-    scope, locale, queryKey, client: clients.apps, enabled: enabled && !blocked,
+    scope, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
     history, storage, visits: blocked ? [] : visits.data || [],
     rows: history.isError || history.isPaused || blocked ? [] : history.data?.items || [],
     usage: storage.isError || storage.isPaused || blocked ? null : storage.data,

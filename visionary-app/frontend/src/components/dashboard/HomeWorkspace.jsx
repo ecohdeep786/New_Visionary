@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, FileSearch, HardDrive, Search, X } from 'lucide-react';
+import { homeFileDestination } from '@/lib/fileSearch';
+import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { loadActivity, matchesHome, recentWork } from '@/lib/homeActivity';
 import { dateLocale } from '@/lib/datetime';
@@ -21,7 +23,9 @@ function displayName(item, appText, text) {
   return item.name;
 }
 
-function taggedWork(item, text, appText) {
+function taggedWork(item, text, appText, tools) {
+  const local = tools.find(tool => tool.key === item.app);
+  if (local) return { to: local.to, name: local.label, app: item.app, detail: text('visited'), icon: <local.icon size={24} aria-hidden="true" /> };
   const label = appText(names[item.app]);
   const verb = item.action === 'available' ? '' : text(item.action);
   return {
@@ -88,16 +92,19 @@ export function HomeSearch({ work, ...learning }) {
   const [ready, setReady] = useState('');
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState('');
+  const [issue, setIssue] = useState('');
   const q = value.trim();
+  const localOnly = /[@:?#]/u.test(q);
   const pending = Boolean(q) && ready !== q;
   const t = homeActivityCopy(work.locale);
   const appText = workspaceAppsCopy(work.locale);
-  const results = useWorkQuery(work, ready, '', open && Boolean(ready) && !pending && Boolean(q));
+  const results = useWorkQuery(work, open && !pending && !localOnly ? ready : '', '',
+    open && !localOnly && Boolean(ready) && !pending && Boolean(q));
   const legacy = work.history.data?.legacy;
-  const busy = !legacy && (pending || results.isFetching || work.history.isLoading);
+  const busy = !localOnly && !legacy && (pending || results.isFetching || work.history.isLoading);
   // A fresh search can legitimately remove a title that is still present in
   // an older activity response (rename, revocation, trash or grant expiry).
-  const matches = !q || legacy ? work.rows : !pending && !results.isError && !results.isPaused &&
+  const matches = !q || legacy || localOnly ? work.rows : !pending && !results.isError && !results.isPaused &&
     !work.history.isPaused && work.enabled && !work.history.isError ? results.data?.items || [] : [];
   const rows = [];
   const seen = new Set();
@@ -113,10 +120,15 @@ export function HomeSearch({ work, ...learning }) {
           name: appText(app.label), detail: appText(app.description), icon: <WorkspaceAppLogo app={app.key} />, app: app.key, to: app.to,
         });
       }
+      for (const tool of work.tools) {
+        if (matchesHome(q, tool.label, tool.key)) add({
+          name: tool.label, icon: <tool.icon size={24} aria-hidden="true" />, to: tool.to,
+        });
+      }
       findLearning(learning, q, t).forEach(add);
     }
     for (const item of matches) {
-      const row = taggedWork(item, t, appText);
+      const row = taggedWork(item, t, appText, work.tools);
       if (!q || matchesHome(q, row.name, row.detail)) add(row);
       if (!q && rows.length === 5) break;
     }
@@ -125,7 +137,7 @@ export function HomeSearch({ work, ...learning }) {
         app: app.key, to: app.to, icon: <WorkspaceAppLogo app={app.key} /> });
     }
     if (q && work.usage && q.length <= 100) add({ name: t('searchMore'), detail: q, app: 'files',
-      to: '/dashboard/files?' + new URLSearchParams({ view: 'my', q }), icon: <FileSearch size={22} /> });
+      to: 'search-files', inFile: true, icon: <FileSearch size={22} /> });
   }
   const selected = rows.findIndex(row => row.to === highlight);
 
@@ -148,11 +160,13 @@ export function HomeSearch({ work, ...learning }) {
     document.addEventListener('keydown', focus);
     return () => document.removeEventListener('keydown', focus);
   }, []);
-  function close() { setOpen(false); setHighlight(''); }
+  function close() { setIssue(''); setOpen(false); setHighlight(''); }
   function choose(row) {
     if (!row) return;
+    const destination = row.inFile ? homeFileDestination(q, work.fileSearch) : row;
+    if (destination.issue) { setIssue(workspaceFilesCopy(work.locale)(destination.issue)); return; }
     close();
-    navigate(row.to, { state: row.app ? work.state : undefined });
+    navigate(destination.to, { state: row.app ? work.state : undefined });
   }
   function keyDown(event) {
     if (event.nativeEvent.isComposing) return;
@@ -170,7 +184,7 @@ export function HomeSearch({ work, ...learning }) {
       event.preventDefault();
       if (!open) setOpen(true);
       else if (selected !== -1) choose(rows[selected]);
-      else if (q && (!busy || !rows[0]?.to.startsWith('/dashboard/files?view=my&q='))) choose(rows[0]);
+      else if (q && (!busy || !rows[0]?.inFile)) choose(rows[0]);
     }
   }
   return <div role="search" className="hw-search" onBlur={event => {
@@ -182,15 +196,15 @@ export function HomeSearch({ work, ...learning }) {
         maxLength={120} value={value} autoComplete="off" spellCheck="false" enterKeyHint="search"
         aria-expanded={open} aria-controls={open ? id : undefined} aria-autocomplete="list"
         aria-activedescendant={selected >= 0 ? id + '-' + selected : undefined}
-        onChange={event => { setValue(event.target.value); setOpen(true); setHighlight(''); }}
+        onChange={event => { setIssue(''); setValue(event.target.value); setOpen(true); setHighlight(''); }}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={keyDown} />
       {value ? <button type="button" aria-label={t('clear')} onClick={() => {
-        setValue(''); setReady(''); setHighlight(''); input.current?.focus(); setOpen(true);
+        setIssue(''); setValue(''); setReady(''); setHighlight(''); input.current?.focus(); setOpen(true);
       }}><X size={17} /></button> : <kbd aria-hidden="true">/</kbd>}
     </div>
     {open && <div className="hw-popover">
       <div className="hw-search-summary" role="status">
-        {busy ? t('working') : rows.length ? (q ? t('results') : work.rows.length ? t('recent') : t('all')) : t('empty')}
+        {issue || (busy ? t('working') : rows.length ? (q ? t('results') : work.rows.length ? t('recent') : t('all')) : t('empty'))}
         {results.isError && ready === q && ' · ' + t('partial')}
       </div>
       <div id={id} role="listbox" aria-label={t('results')}>
@@ -269,10 +283,11 @@ export function HomeActivity({ work }) {
   const { history, locale, visits } = work;
   const t = homeActivityCopy(locale);
   const appText = workspaceAppsCopy(locale);
-  const filtered = useWorkQuery(work, '', filter, Boolean(filter));
-  const query = filter && !history.data?.legacy && history.data && !history.isError ? filtered : history;
+  const activeApp = Object.hasOwn(names, filter);
+  const filtered = useWorkQuery(work, '', filter, activeApp);
+  const query = activeApp && !history.data?.legacy && history.data && !history.isError ? filtered : history;
   const source = query === history ? work.rows : query.isError || query.isPaused || history.isPaused || !work.enabled ? [] : query.data?.items || [];
-  const list = recentWork(source, visits, apps).filter(row => !filter || row.app === filter);
+  const list = recentWork(source, visits, [...apps, ...work.tools]).filter(row => !filter || row.app === filter);
   const error = query.isError || query.isPaused;
   return <div className="hw-activity">
     <section aria-labelledby="hw-activity-title">
@@ -281,6 +296,7 @@ export function HomeActivity({ work }) {
         <label className="hw-filter">
           <select value={filter} aria-label={t('filter')} onChange={event => { setFilter(event.target.value); setLimit(5); }}>
             <option value="">{t('all')}</option>
+            {work.tools.map(tool => <option key={tool.key} value={tool.key}>{tool.label}</option>)}
             {apps.map(app => <option key={app.key} value={app.key}>{appText(app.label)}</option>)}
           </select>
           <ChevronDown size={15} aria-hidden="true" />
@@ -292,7 +308,7 @@ export function HomeActivity({ work }) {
       {!list.length && !error && <p role="status" className="hw-note">{t(query.isLoading ? 'loading' : filter ? 'none' : 'start')}</p>}
       {list.length > 0 && <ul className="hw-list">{list.slice(0, limit).map(item => <li key={item.to}>
         <Link className="hw-row" to={item.to} state={work.state}>
-          <Entry row={taggedWork(item, t, appText)} />
+          <Entry row={taggedWork(item, t, appText, work.tools)} />
           <time dateTime={item.at} title={new Date(item.at).toLocaleString(dateLocale(locale))}>{when(item.at, locale, t)}</time>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>

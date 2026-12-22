@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { rememberApp, visitsKey } from '@/lib/homeActivity';
+import { isLearningTool, rememberApp, visitsKey } from '@/lib/homeActivity';
 import { adjacentApp, connectActivity } from '@/lib/connectNavigation';
 import { navigationPathMatches } from '@/lib/navigationPresentation';
 import { ArrowLeft, Check, Grip, History, LayoutGrid, List } from 'lucide-react';
@@ -40,14 +40,15 @@ export default function WorkspaceAppLauncher({ navigation, scope }) {
   const location = useLocation();
   const available = workspaceApps.filter(app => app.available);
   const current = available.find(app => navigationPathMatches(app.to, location.pathname));
+  const activeKey = current?.key || navigation.find(item => isLearningTool(item.key) && navigationPathMatches(item.to, location.pathname))?.key;
   const cache = useQueryClient();
   useEffect(() => {
-    if (current && scope) {
+    if (activeKey && scope) {
       const key = visitsKey(scope);
       cache.setQueryDefaults(['connect', 'visits'], { gcTime: Infinity });
-      cache.setQueryData(key, visits => rememberApp(visits, current.key, new Date().toISOString()));
+      cache.setQueryData(key, visits => rememberApp(visits, activeKey, new Date().toISOString()));
     }
-  }, [cache, current, scope]);
+  }, [cache, activeKey, scope]);
   const [guide, setGuide] = useState(false);
   const [open, setOpen] = useState(false);
   const [origin, setOrigin] = useState(null);

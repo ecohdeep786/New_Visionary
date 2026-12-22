@@ -42,7 +42,7 @@ export async function verifyFileFinder({ teacher, student, request, name, id, de
   const created = [];
   const urlLeaks = [];
   const checkUrl = req => {
-    if (req.url().includes('/files') && decodeURIComponent(req.url()).includes('@')) urlLeaks.push(req.method());
+    if (/\/(files|apps\/activity)(?:[/?]|$)/.test(req.url()) && decodeURIComponent(req.url()).includes('@')) urlLeaks.push(req.method());
   };
   page.on('request', checkUrl);
   learner.on('request', checkUrl);
@@ -94,6 +94,13 @@ export async function verifyFileFinder({ teacher, student, request, name, id, de
     await learner.reload();
     await learner.getByText('Re-enter your private search', { exact: true }).waitFor();
     assert.equal(await learner.locator('.files-row').count(), 0);
+    assert.equal(await learner.locator('.files-active-filters button:visible').count(), 0);
+    await learner.goto(base + '/dashboard/home');
+    await learner.locator('.hw-storage [role=meter]').waitFor();
+    const finder = learner.getByRole('combobox', { name: 'Search your workspace' });
+    await finder.fill('from:' + ownerEmail + ' type:text Explain');
+    await searchResponse(learner, () => learner.getByRole('option', { name: /Search in File/ }).click(), 'Explain');
+    await row(learner, name).waitFor();
     assert.deepEqual(urlLeaks, []);
     note('Student searched by teacher, sharing source, recipient, type and body on a phone. The private folder was hidden. Reload required re-entry and addresses never entered File URLs.');
 
