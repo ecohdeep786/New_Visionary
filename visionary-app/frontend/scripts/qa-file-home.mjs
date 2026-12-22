@@ -120,6 +120,9 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.locator('.files-inspector .files-preview-text').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('item'), id);
     await back(page);
+    const homeMeter = page.locator('#dashboard-navigation .home-storage [role="meter"]');
+    await homeMeter.waitFor({ state: 'attached' });
+    const homeValues = await homeMeter.evaluate(el => [el.ariaValueNow, el.ariaValueMax, el.ariaValueText]);
     if (who === 'student') {
       await page.setViewportSize(phone);
       await page.locator('button[aria-controls="mobile-workspace-navigation"]').tap();
@@ -128,6 +131,15 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     } else await visibleStorage.press('Enter');
     await page.locator('.files-storage-hero').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('view'), 'storage');
+    const details = page.locator('.files-storage-hero');
+    const detailValues = await details.getByRole('meter').evaluate(el => [el.ariaValueNow, el.ariaValueMax, el.ariaValueText]);
+    assert.deepEqual(detailValues, homeValues);
+    assert.ok(Number(homeValues[1]) > 0 && homeValues[2]);
+    assert.equal(await page.locator('.files-storage').count(), 0, 'Do not repeat capacity beside its breakdown.');
+    assert.equal(await details.locator('.files-storage-hero-percent').innerText(), Number(homeValues[0]) ? '<1%' : '0%');
+    assert.match(await details.locator('.file-space-remaining').innerText(), /available/);
+    assert.equal(await details.evaluate(el => el.scrollWidth > el.clientWidth + 1), false);
+    await capture(page, who + '-storage-details.png');
     await page.setViewportSize(desktop);
     note(who + ' saw activity at full width with no main storage card, checked bottom-aligned storage on desktop, tablet and two phone widths, and opened its breakdown in File.');
   }

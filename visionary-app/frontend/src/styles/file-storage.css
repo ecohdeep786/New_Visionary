@@ -1,5 +1,9 @@
 .v-files-page .files-storage-bar-large { display:flex; gap:0; }
 .v-files-page .files-storage-bar-large span { border-radius:0; }
+.v-files-page .files-storage-hero-percent { font-size:clamp(1.4rem, 1rem + 1vw, 2rem); white-space:nowrap; }
+.v-files-page .files-storage-hero-head { flex-wrap:wrap; align-items:center; }
+.v-files-page .file-space-remaining { color:var(--v-text); font-variant-numeric:tabular-nums; }
+.v-files-page .file-space-remaining span { display:inline-block; color:var(--v-muted); margin-inline-end:.75rem; }
 .v-files-page .files-storage-hero { --versions:#8562cf; --bin:#ce7214; }
 .v-files-page .files-storage-bar-large span:nth-child(2),
 .v-files-page .file-usage div:nth-child(2) dt::before { background:var(--versions); }

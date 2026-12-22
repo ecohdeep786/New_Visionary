@@ -2,19 +2,10 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { ChevronRight, HardDrive } from 'lucide-react';
-import { dateLocale } from '@/lib/datetime';
+import { storageSize } from '@/lib/fileStorage';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { homeScope, homeStorageKey } from '@/lib/homeActivity';
 import './home-storage-link.css';
-
-function storageSize(bytes, locale) {
-  if (bytes < 1024) return new Intl.NumberFormat(dateLocale(locale)).format(bytes) + ' B';
-  const index = Math.min(4, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
-  return new Intl.NumberFormat(dateLocale(locale), {
-    style: 'unit', unit: ['byte','kilobyte','megabyte','gigabyte','terabyte'][index], unitDisplay: 'short',
-    maximumFractionDigits: 1,
-  }).format(bytes / Math.pow(1024, index));
-}
 
 // Home owns this read. The desktop sidebar and the phone sheet share its
 // account-scoped result without making extra requests for hidden navigation.

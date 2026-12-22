@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useSettingsAction } from '@/hooks/useSettingsAction';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
+import { checkedUsage, storagePercent, storageSize } from '@/lib/fileStorage';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { openedPeriod, suggestionReason } from '@/lib/fileRecency';
 import { useFileTransferSound } from '@/hooks/useFileTransferSound';
@@ -1305,13 +1306,26 @@ export default function WorkspaceFiles() {
   const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []).filter(item => view !== 'recent' || Boolean(item.openedAt));
   const storagePages = storageQuery.data?.pages || [];
   const storageItems = [...new Map(storagePages.flatMap(page => page.items.map(item => [item.id, item]))).values()];
-  const usage = (view === 'storage' ? storagePages[0] : firstPage)?.usage;
+  const usage = checkedUsage((view === 'storage' ? storagePages[0] : firstPage)?.usage);
+  const storageSummary = usage && t('{used} of {limit} used', {
+    used: storageSize(usage.usedBytes, locale), limit: storageSize(usage.limitBytes, locale),
+  });
+  const storageMeter = usage && {
+    role: 'meter', 'aria-label': t('Storage'), 'aria-valuetext': storageSummary,
+    'aria-valuemin': 0, 'aria-valuemax': Math.max(usage.limitBytes, usage.usedBytes), 'aria-valuenow': usage.usedBytes,
+  };
+  const categories = usage?.breakdown && [
+    [t('Current files'), usage.breakdown.currentBytes],
+    [t('Earlier versions'), usage.breakdown.historyBytes],
+    [t('Trash'), usage.breakdown.trashBytes],
+  ];
+  const hasTrashedBytes = usage?.breakdown?.trashBytes > 0;
   const breadcrumbs = firstPage?.breadcrumbs || [];
   const currentViewTitle = sharedFolder ? (breadcrumbs.at(-1)?.name || t('Shared with me'))
     : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My files'))
       : view === 'home' ? t('Visionary File') : view === 'my' ? t('My files') : view === 'shared' ? t('Shared with me')
       : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Trash'));
-  const quotaPercent = usage ? Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100)) : 0;
+  const quotaPercent = usage && storagePercent(usage.percent, locale);
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
   const moveSelectionAllowed = online && !bulkBusy && !dialogBusy && view !== 'trash'
     && selectedItems.length > 0 && selectedItems.every(canMoveFile);
@@ -2614,12 +2628,12 @@ export default function WorkspaceFiles() {
         </button>)}
       </nav>
       <FileFolderTree key={JSON.stringify([accountId, workspaceId])} {...directory} />
-      {usage && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
-        <div className="files-storage-head"><span>{t('Storage')}</span><strong>{quotaPercent}%</strong></div>
-        <div className="files-storage-bar" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}>
-          <span style={{ inlineSize: quotaPercent + '%' }} />
+      {view !== 'storage' && usage && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
+        <div className="files-storage-head"><span>{t('Storage')}</span><strong>{quotaPercent}</strong></div>
+        <div className="files-storage-bar" {...storageMeter}>
+          <span style={{ inlineSize: usage.percent + '%', minInlineSize: usage.usedBytes ? '2px' : 0 }} />
         </div>
-        <p>{t('{used} of {limit} used', { used: formatBytes(usage.usedBytes, locale), limit: formatBytes(usage.limitBytes, locale) })}</p>
+        <p>{storageSummary}</p>
       </section>}
       <div className="files-sidebar-footer">
         <button type="button" className="files-nav-item" onClick={() => openDialog({ type: 'shortcuts' })}>
@@ -2750,25 +2764,25 @@ export default function WorkspaceFiles() {
         {usage && !storageQuery.isError && <>
           <section className="files-storage-hero" aria-labelledby="files-storage-usage-title">
             <div className="files-storage-hero-head">
-              <div><h2 id="files-storage-usage-title">{t('Storage usage')}</h2><p>{t('{used} of {limit} used', { used: formatBytes(usage.usedBytes, locale), limit: formatBytes(usage.limitBytes, locale) })}</p></div>
-              <span className="files-storage-hero-percent">{quotaPercent}%</span>
+              <div><h2 id="files-storage-usage-title">{t('Storage usage')}</h2><p>{storageSummary}</p></div>
+              <span className="files-storage-hero-percent">{quotaPercent}</span>
             </div>
-            <div className="files-storage-bar files-storage-bar-large" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}
-              aria-valuetext={t('{used} of {limit} used', { used: formatBytes(usage.usedBytes, locale), limit: formatBytes(usage.limitBytes, locale) })}>
-              {[usage.currentBytes, usage.historyBytes, usage.trashBytes].every(Number.isFinite)
-                ? [usage.currentBytes, usage.historyBytes, usage.trashBytes].map((amount, index) =>
-                  <span key={index} style={{ inlineSize: Math.min(100, amount / Math.max(usage.limitBytes, usage.usedBytes, 1) * 100) + '%' }} />)
-                : <span style={{ inlineSize: quotaPercent + '%' }} />}
+            <div className="files-storage-bar files-storage-bar-large" {...storageMeter}>
+              {(categories || [[t('Storage'), usage.usedBytes]]).map(([label, amount]) =>
+                <span key={label} style={{ inlineSize: amount / Math.max(usage.limitBytes, usage.usedBytes) * 100 + '%', minInlineSize: amount ? '2px' : 0 }} />)}
             </div>
-            {[usage.currentBytes, usage.historyBytes, usage.trashBytes].every(Number.isFinite) && <dl className="file-usage">
-              {[[t('Current files'), usage.currentBytes], [t('Earlier versions'), usage.historyBytes], [t('Trash'), usage.trashBytes]].map(([label, bytes]) =>
-                <div key={label}><dt>{label}</dt><dd>{formatBytes(bytes, locale)}</dd></div>)}
+            {categories && <dl className="file-usage">
+              {categories.map(([label, bytes]) =>
+                <div key={label}><dt>{label}</dt><dd>{storageSize(bytes, locale)}</dd></div>)}
             </dl>}
-            <p className="files-muted">{t('Storage limit is set by your workspace.')}</p>
-            <div className="files-storage-hero-actions">
-              <ProductAction variant="primary" onClick={() => navigate('/dashboard/subscription')}><HardDrive size={16} aria-hidden="true" />{t('Manage storage plan')}</ProductAction>
-              <ProductAction variant="secondary" onClick={() => selectView('trash')}><Trash2 size={16} aria-hidden="true" />{t('Free up space')}</ProductAction>
-            </div>
+            <p className="file-space-remaining">
+              <span>{t('{amount} available', { amount: storageSize(usage.remaining, locale, 'floor') })}</span>
+              {hasTrashedBytes && t('Files in trash still use storage.')}
+            </p>
+            {(!onComputer || hasTrashedBytes) && <div className="files-storage-hero-actions">
+              {!onComputer && <ProductAction variant="primary" onClick={() => navigate('/dashboard/subscription')}><HardDrive size={16} aria-hidden="true" />{t('Manage storage plan')}</ProductAction>}
+              {hasTrashedBytes && <ProductAction variant="secondary" onClick={() => selectView('trash')}><Trash2 size={16} aria-hidden="true" />{t('Review trash')}</ProductAction>}
+            </div>}
           </section>
           <section className="files-storage-files" aria-labelledby="files-largest-files-title">
             <div className="file-space-head">

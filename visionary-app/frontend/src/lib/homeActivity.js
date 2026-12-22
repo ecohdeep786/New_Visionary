@@ -69,14 +69,7 @@ export function homeStorageKey({ personId, workspaceId, role }) {
   return ['account', personId, 'home-activity', workspaceId, role, 'storage'];
 }
 
-export function checkedUsage(usage) {
-  const number = value => Number.isSafeInteger(value) && value >= 0;
-  if (!usage || !number(usage.usedBytes) || !number(usage.limitBytes) || !usage.limitBytes) return null;
-  const { usedBytes, limitBytes, currentBytes, historyBytes, trashBytes } = usage;
-  const breakdown = [currentBytes, historyBytes, trashBytes].every(number) ? { currentBytes, historyBytes, trashBytes } : null;
-  return { usedBytes, limitBytes, remaining: Math.max(0, limitBytes - usedBytes),
-    percent: Math.min(100, usedBytes / limitBytes * 100), breakdown };
-}
+export { checkedUsage } from './fileStorage.js';
 
 // Older connected workspaces can expose the seven editor libraries before the
 // unified activity endpoint ships. Their timestamps describe changes, not visits.

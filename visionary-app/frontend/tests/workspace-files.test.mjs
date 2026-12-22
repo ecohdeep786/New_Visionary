@@ -3,11 +3,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkedUsage, storagePercent, storageSize } from '../src/lib/fileStorage.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
 import { createStoredZip, crc32 } from '../src/lib/workspaceFilesZip.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
+
+test('File reports exact local bytes without rounding a non-empty workspace to empty or nearly full to full', () => {
+  const limitBytes = 500 * 1024 * 1024;
+  for (const [usedBytes, label] of [[0, '0%'], [93, '<1%'], [118, '<1%'], [limitBytes / 2, '50%'],
+    [limitBytes - 1, '>99%'], [limitBytes, '100%'], [limitBytes + 1, '100%']]) {
+    const usage = checkedUsage({ usedBytes, limitBytes });
+    assert.equal(storagePercent(usage.percent, 'en'), label);
+    assert.equal(usage.remaining, Math.max(0, limitBytes - usedBytes));
+  }
+  assert.equal(storageSize(93, 'en'), '93 B');
+  assert.match(storageSize(limitBytes - 93, 'en', 'floor'), /^499[.]9/);
+  assert.match(storagePercent(0.1, 'bn'), /^<১/);
+  assert.equal(checkedUsage({ usedBytes: -1, limitBytes }), null);
+});
 
 test('Files and launcher labels have complete English, Hindi and Bengali copy', () => {
   const keys = [
@@ -33,7 +48,7 @@ test('Files and launcher labels have complete English, Hindi and Bengali copy', 
     'Manage versions', 'Manage versions for {name}', 'Upload new version', 'Download version', 'Activity', 'Version {number}',
     'Preparing download', 'Zipping {done} of {total}', 'Download ready', 'Download failed', 'Empty bin', 'Delete all', 'Date binned',
     'Show file location', 'Undo', 'Manage storage plan', 'Storage limit is set by your workspace.', 'Largest files', 'Free up space',
-    'Storage usage', 'Open preview', 'Close preview', 'Zoom in', 'Zoom out', 'Reset zoom', 'Comments', 'Add a comment…', 'Comment',
+    'Storage usage', '{amount} available', 'Review trash', 'Files in trash still use storage.', 'Open preview', 'Close preview', 'Zoom in', 'Zoom out', 'Reset zoom', 'Comments', 'Add a comment…', 'Comment',
     'Posting…', 'Comment posted', 'No comments yet. Start the conversation.', 'Anyone with access can view comments.', 'Collaborator',
     'Keyboard shortcuts', 'Search shortcuts', 'Selection', 'Navigation', 'Actions', 'Move down', 'Move up', 'Select item',
     'Extend selection down', 'Extend selection up', 'Rename item', 'Show details', 'Show shortcuts', 'Close dialogs', 'Create shortcut',
