@@ -58,7 +58,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   for (const [who, actor] of [['teacher', teacher], ['student', student]]) {
     const page = actor.page;
     const title = who + ' lab journal';
-    await request(actor, '/apps/notes/items', { name: title, content: null });
+    await request(actor, '/apps/notes/items', { name: title, content: null }, 201);
     await back(page);
     const noteRow = page.locator('.hw-list a').filter({ hasText: title });
     await noteRow.waitFor();

@@ -5,7 +5,6 @@ import { onlineManager } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, History, MessageCircle, SquareTerminal } from 'lucide-react';
 import LessonArtwork from '@/components/dashboard/LessonArtwork';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
-import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
 import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
@@ -258,7 +257,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
       error={recommendation.error} offline={!online || recommendation.isPaused} busy={recommendation.isFetching}
       onRetry={() => recommendation.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />;
     if (firstStep) return <section className="sp-start" aria-labelledby="home-next-step">
-      <EmptyArtwork kind="reading" />
+      <StudyArt activity="library" />
       <div className="sp-start-body">
         {setupContext?.length > 0 && <p className="sp-start-context">
           {(Array.isArray(setupContext) ? setupContext : [setupContext]).map(part => <span key={part}>{part}</span>)}

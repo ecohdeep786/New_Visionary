@@ -7,7 +7,7 @@
   overflow: visible;
 }
 #main .hw-search {
-  width: min(100%, 25rem);
+  width: min(100%, 28rem);
   min-width: 0;
   margin-inline-start: auto;
   position: relative;
@@ -31,12 +31,12 @@
   border-color: var(--v-action);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 18%, transparent);
 }
-#main .hw-field input {
+#main .hw-field input[role="combobox"] {
   flex: 1; width: 0; min-width: 0; border: 0; padding: 0;
   min-height: 2.75rem; line-height: 1.35; font-size: 1rem;
-  color: var(--v-text); background: transparent; box-shadow: none;
+  color: var(--v-text); background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
 }
-#main .hw-field input:focus { outline: 0; box-shadow: none; }
+#main .hw-field input[role="combobox"]:focus { outline: 0 !important; box-shadow: none !important; }
 #main .hw-field input::placeholder { opacity: 1; color: var(--v-muted); }
 #main .hw-field kbd {
   border-radius: .4rem;
@@ -162,3 +162,5 @@
   #main .hw-row[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   #main .hw-meter { border: 1px solid CanvasText; }
 }
+
+#main .sp-home:has(.hw-search) { row-gap: clamp(1.75rem, 3.25cqi, 2.5rem); }
