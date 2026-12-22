@@ -144,10 +144,28 @@ try {
   const firstBytes = Buffer.from('Electric field lines begin on positive charges and end on negative charges.\n');
   assert.equal(await page.locator('main').count(), 1, 'One primary landmark');
   assert.equal(await page.getByRole('button', { name: 'New', exact: true }).count(), 1, 'A single creation entry');
+  // Simulate a restricted audio session in this disposable browser only.
+  await page.locator('.files-header-settings').click();
+  const audioToggle = page.getByRole('checkbox', { name: 'Play a sound when an upload or download is ready' });
+  await audioToggle.check();
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.evaluate(() => {
+    window.AudioContext = class {
+      constructor() {
+        document.documentElement.dataset.audioBlocked = 'true';
+        throw new DOMException('Blocked for test', 'NotAllowedError');
+      }
+    };
+  });
   await uploadFromMenu(page, { name: 'field-notes.txt', mimeType: 'text/plain', buffer: firstBytes });
   await page.locator('.files-upload-panel').getByText('Uploaded', { exact: true }).waitFor();
   await page.locator('.files-row-name', { hasText: 'field-notes.txt' }).waitFor();
   await page.locator('.files-upload-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  assert.equal(await page.locator('html').getAttribute('data-audio-blocked'), 'true');
+  await page.locator('.files-header-settings').click();
+  await audioToggle.uncheck();
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  note('A blocked audio session did not interrupt upload, visual progress or text confirmation.');
   await rowFor('field-notes.txt').locator('.files-row-main').click();
   const inspector = page.locator('.files-inspector');
   await inspector.locator('.files-preview-text').waitFor();
@@ -643,6 +661,28 @@ try {
   assert.equal(await homes.isChecked(), false);
   assert.equal(await names.isChecked(), false);
   await sounds.uncheck(); await homes.check(); await names.check();
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'visionary.files.preferences.v1') throw new DOMException('Test only', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+    window.restoreTestPreferences = () => { Storage.prototype.setItem = original; };
+  });
+  await names.uncheck();
+  await dialog.locator('[aria-live="polite"]').filter({ hasText: 'This device could not save File preferences.' }).waitFor();
+  assert.ok(await homes.isChecked());
+  await page.evaluate(() => window.restoreTestPreferences());
+  await dialog.getByRole('button', { name: 'Try again', exact: true }).click();
+  await dialog.getByText('File preferences are saved on this device.', { exact: true }).waitFor();
+  await page.reload();
+  await page.locator('.files-header-settings').click();
+  await names.waitFor();
+  assert.equal(await names.isChecked(), false);
+  assert.equal(await homes.isChecked(), true);
+  await names.check();
+  await dialog.getByText('Appearance and language follow your account across devices.', { exact: true }).waitFor();
+  note('Isolated device write failure was announced. Retry persisted the independent File Home and name choices across reload.');
   note('Optional sound, File Home grouping and name lookup toggles retained independently after a reload.');
   const waitEnabled = selector => page.waitForFunction(sel => { const el = document.querySelector(sel); return el && !el.disabled; }, selector);
   await dialog.locator('input[name="files-theme"][value="dark"]').click();

@@ -657,7 +657,10 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
   return <>
     <DialogHeader>
       <DialogTitle>{t('Files settings')}</DialogTitle>
-      <DialogDescription>{t(cachedPreferences ? 'Files preferences are saved on this device.' : 'Applied until you reload')}</DialogDescription>
+      <DialogDescription aria-live="polite" aria-atomic="true">
+        {t(cachedPreferences ? 'File preferences are saved on this device.' : 'This device could not save File preferences. Changes last until you reload.')}
+      </DialogDescription>
+      {!cachedPreferences && <ProductAction variant="quiet" type="button" onClick={() => updateLocal({})}>{t('Try again')}</ProductAction>}
     </DialogHeader>
     <div className="files-settings">
       <section className="files-settings-group" aria-labelledby="files-settings-start-title">
@@ -715,6 +718,7 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
       </section>
       <section className="files-settings-group" aria-labelledby="files-settings-appearance-title">
         <h3 id="files-settings-appearance-title">{t('Appearance')}</h3>
+        <p className="files-muted">{t('Appearance and language follow your account across devices.')}</p>
         <div className="files-choice-row" role="radiogroup" aria-labelledby="files-settings-appearance-title">
           {[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([value, label]) => <label key={value} className="files-choice" data-checked={theme === value || undefined}>
             <input type="radio" name="files-theme" value={value} checked={theme === value} disabled={disabled || !updateDisplaySettings}
