@@ -3083,7 +3083,9 @@
         "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
         "POST /api/workspaces/:workspaceId/apps/:app/items",
         "GET /api/workspaces/:workspaceId/apps/:app/items",
-        "POST /api/workspaces/:workspaceId/files/search"
+        "POST /api/workspaces/:workspaceId/files/search",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceAppsShared.jsx": {
@@ -3626,6 +3628,66 @@
       "followUp": [
         "SCOPE-06",
         "FILE-01"
+      ]
+    },
+    "frontend/src/components/dashboard/FileVersionHistory.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "An owner reviews the retention or permanent removal of a specific version. The service checks authorization, the current revision and referenced bytes before changing storage.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
+      ]
+    },
+    "frontend/src/components/dashboard/FileFolderTree.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The keyboard and touch tree opens accessible folders and restores the current location when expanded.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
+      ]
+    },
+    "frontend/src/components/dashboard/FileHome.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "File Home resumes a recently opened original after a fresh access check or starts a new upload or folder.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open",
+        "POST /api/workspaces/:workspaceId/files/folders",
+        "POST /api/workspaces/:workspaceId/files/uploads"
+      ]
+    },
+    "frontend/src/components/dashboard/FileMoveSuggestion.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "An optional title match proposes a location. A separate review checks access before moving and before undo.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/move"
       ]
     }
   },
@@ -4954,7 +5016,11 @@
         "frontend/src/components/dashboard/FileOffice.jsx",
         "frontend/src/components/dashboard/FileGrantExpiry.jsx",
         "frontend/src/components/dashboard/FileCommentPoints.jsx",
-        "frontend/src/components/dashboard/FileMedia.jsx"
+        "frontend/src/components/dashboard/FileMedia.jsx",
+        "frontend/src/components/dashboard/FileVersionHistory.jsx",
+        "frontend/src/components/dashboard/FileFolderTree.jsx",
+        "frontend/src/components/dashboard/FileHome.jsx",
+        "frontend/src/components/dashboard/FileMoveSuggestion.jsx"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [
@@ -4993,7 +5059,10 @@
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
         "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
-        "POST /api/workspaces/:workspaceId/files/search"
+        "POST /api/workspaces/:workspaceId/files/search",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
       ]
     },
     {
