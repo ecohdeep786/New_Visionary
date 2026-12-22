@@ -4,6 +4,7 @@ import { request } from 'node:https';
 import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { mountComputerFiles } from './worktree-file-service.mjs';
 import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
@@ -142,7 +143,9 @@ function unreachable(res) {
   res.end(JSON.stringify({ message: 'The development cloud service is unavailable. Try again.' }));
 }
 
-function productCloud(host) {
+function productCloud(host, server, compiled) {
+  const handleFiles = compiled ? null : mountComputerFiles(server.config.root, host, revision,
+    cleanup => server.httpServer?.once('close', cleanup));
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403); return res.end(); }
@@ -154,6 +157,7 @@ function productCloud(host) {
       }
       headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
+      if (handleFiles && await handleFiles(req, res, headers, target)) return;
       const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
         const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
@@ -194,7 +198,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     if (host) {
       // Never let an unhandled API request fall through to the local QA proxy.
       config.proxy = undefined;
-      server.middlewares.use(productCloud(host));
+      server.middlewares.use(productCloud(host, server, compiled));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;

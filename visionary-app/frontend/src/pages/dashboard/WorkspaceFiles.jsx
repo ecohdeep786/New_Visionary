@@ -771,7 +771,7 @@ function ImportAppWork({ appsClient, accountId, workspaceId, locale, t }) {
   </>;
 }
 
-function RecentAppWork({ ownedOnly, result, online, onOpen, retry, retrying, t, locale }) {
+function RecentAppWork({ connected = false, ownedOnly, result, online, onOpen, retry, retrying, t, locale }) {
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(12);
   const items = (result.data?.items || []).filter(item => !ownedOnly || !item.shared);
@@ -795,7 +795,7 @@ function RecentAppWork({ ownedOnly, result, online, onOpen, retry, retrying, t, 
     </section>;
   }
   return <section className="files-app-work" aria-labelledby="files-app-work-title">
-    {result.isSuccess && <div className="files-storage-note">
+    {result.isSuccess && !connected && <div className="files-storage-note">
       <HardDrive size={19} aria-hidden="true" />
       <p>{t(items.length ? 'Uploads and folders are unavailable. You can still open work saved in your apps.' : 'Uploads and folders are unavailable. You can import a text file or spreadsheet as an editable copy.')}</p>
       <ProductAction variant="quiet" onClick={refresh} busy={retrying || result.isRefetching} disabled={!online}>{t('Try again')}</ProductAction>
@@ -1262,10 +1262,13 @@ export default function WorkspaceFiles() {
   const blocked = activeQuery.error?.code === 'files_unavailable';
   const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
   const availableApps = !advanced && canReadAppWork(activeQuery.error, { online, folderId, selectedId, linkToken, view });
+  const onComputer = activeQuery.isSuccess && activeQuery.data?.pages[0]?.storageLocation === 'computer';
+  const alongsideApps = onComputer && online && !selectedId && !folderId && !search && !advanced &&
+    !expiredSearch && !linkToken && !openingLink && (view === 'home' || view === 'my');
   const nativeWork = useQuery({
     queryKey: [...queryRoot, 'recent-app-work'],
     queryFn: ({ signal }) => recentAppWork(appsClient, signal),
-    enabled: Boolean(availableApps && accountId && workspaceId), retry: false, gcTime: 0,
+    enabled: Boolean((availableApps || alongsideApps) && accountId && workspaceId), retry: false, gcTime: 0,
   });
   const canBrowse = !expiredSearch && !blocked && !openingLink && !linkToken;
   const canAdd = canBrowse && online && listQuery.isSuccess && (view === 'home' || view === 'my');
@@ -2594,6 +2597,10 @@ export default function WorkspaceFiles() {
     </aside>}
 
     <div className="files-canvas">
+      {onComputer && <p className="files-computer-storage">
+        <HardDrive size={17} strokeWidth={1.75} aria-hidden="true" />
+        <span>{t('Uploads and folders stay on this computer. App documents stay in their original apps.')}</span>
+      </p>}
       {canBrowse && breadcrumbs.length > 0 && (view === 'my' || view === 'shared') && <nav className="files-breadcrumbs" aria-label={t('Files')}>
         <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My files')}</button>
         {breadcrumbs.map((crumb, index) => <span key={crumb.id} className="files-crumb">
@@ -2819,6 +2826,9 @@ export default function WorkspaceFiles() {
           </div>}
         </>}
       </section>}
+      {alongsideApps && nativeWork.isSuccess && nativeWork.data.items.some(row => view !== 'my' || !row.shared) &&
+        <RecentAppWork connected key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork}
+          online={online} onOpen={openItem} retry={nativeWork.refetch} retrying={nativeWork.isFetching} t={t} locale={locale} />}
     </div>
 
     {!blocked && selectedId && !viewerOpen && <Inspector feedback={feedback} drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview}

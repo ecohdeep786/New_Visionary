@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileIdentityInput, mountComputerFiles, verifyFileUser } from '../scripts/worktree-file-service.mjs';
+import { productHeaders } from '../scripts/worktree-rendering.mjs';
+const host = 'student.localhost:5197';
+const csrf = 'd'.repeat(64);
+const cookie = '__Host-visionary-device=device; __Host-visionary-session=session; __Host-visionary-csrf=' + csrf;
+const url = '/api/workspaces/personal/files';
+const req = () => ({ url, method: 'POST', headers: { host, origin: 'http://' + host, cookie, 'x-csrf-token': csrf,
+  'x-visionary-account': 'learner' }, socket: { remoteAddress: '127.0.0.1' } });
+const me = { id: 'learner', identity: 'student', onboarding_complete: true, email: 'a@example.test', age_band: 'adult' };
+const ws = { id: 'personal', role: 'OWNER', isPersonal: true };
+const check = (profile, member) => verifyFileUser(async path => path.startsWith('/api/auth/') ? profile : { items: [member] }, 'learner', 'personal');
+test('private File writes require both host cookies, the active account, a matching origin and CSRF token', () => {
+  assert.equal(fileIdentityInput(req(), host, cookie), 'learner');
+  for (const c of ['', cookie.split(';')[0], cookie.replace('session=', 'missed='), cookie.replace(csrf,'a'.repeat(64)),
+    cookie + '; __Host-visionary-csrf=' + csrf]) assert.throws(() => fileIdentityInput(req(), host, c));
+  for (const change of [{ host: 'localhost:5197' }, { origin: 'http://teacher.localhost:5198' },
+    { 'x-visionary-account': null }, { 'x-csrf-token': '' }]) {
+    const request = req(); Object.assign(request.headers, change);
+    assert.throws(() => fileIdentityInput(request, host, cookie));
+  }
+  const bad = req(); bad.socket.remoteAddress = '192.0.2.12';
+  assert.throws(() => fileIdentityInput(bad, host, cookie));
+});
+test('only active personal owners can use local File and uncertain age is treated conservatively', async () => {
+  assert.equal((await check(me, ws)).ageBand, 'adult');
+  for (const age_band of ['minor', undefined]) assert.equal((await check({ ...me, age_band }, ws)).ageBand, 'minor');
+  assert.equal((await check({ ...me, admission: { classification: 'minor' } }, ws)).ageBand, 'minor');
+  assert.equal((await check({ ...me, email: '' }, ws)).emailVerified, false);
+  for (const member of [{ ...ws, role: 'MEMBER' }, { ...ws, id: 'other' }, { ...ws, isPersonal: false }])
+    await assert.rejects(check(me, member), { status: 404 });
+  await assert.rejects(check({ ...me, id: 'foreign' }, ws), { status: 409 });
+  await assert.rejects(check({ ...me, onboarding_complete: false }, ws), { status: 404 });
+});
+test('File only handles an explicitly bound checkout and never forwards a failed local operation to cloud', async () => {
+  let used = 0, closed = 0, verified = 0, close;
+  const start = async () => ({ async handle(request, res, actor) { used++; assert.equal(actor.uid, me.id); res.end(); }, async close() { closed++; } });
+  const route = (configure, auth) => mountComputerFiles('serverRoot', host, 'https://example.invalid', cb => { close = cb; }, configure, auth);
+  const invoke = (middleware, path = url) => {
+    const request = { ...req(), url: path };
+    const res = { writeHead(n) { this.status = n; }, end() { this.ended = true; } };
+    return middleware(request, res, productHeaders(request, host), new URL(path, 'https://example.invalid')).then(handled => ({ handled, res }));
+  };
+  const m = route(async () => start, async () => { verified++; return check(me, ws); });
+  for (const path of ['/api/workspaces/personal/apps/notes', '/api/auth/me', '/api/workspaces/personal/files-old'])
+    assert.equal((await invoke(m, path)).handled, false);
+  assert.equal((await invoke(m, url + '/folders')).handled, true);
+  assert.equal((await invoke(m, url + '?view=storage')).handled, true);
+  assert.equal(verified, 2);
+  close(); await Promise.resolve(); assert.equal(closed, 1);
+  assert.equal((await invoke(route(async () => null))).handled, false);
+  for (const middleware of [route(async () => { throw Error(); }), route(async () => start, () => check(me, { ...ws, role: 'MEMBER' }))]) {
+    const { handled, res } = await invoke(middleware);
+    assert.equal(handled, true); assert.ok(res.ended); assert.ok([503, 404].includes(res.status));
+  }
+  assert.equal(used, 2);
+});

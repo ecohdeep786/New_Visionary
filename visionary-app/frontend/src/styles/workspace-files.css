@@ -1383,3 +1383,6 @@ body:has(.visionary-workspace) [role="dialog"].files-dialog:has(.files-share, .f
   .files-viewer .files-viewer-comment-form textarea { min-height: 58px; height: 68px; }
   .files-viewer-comment-form { padding-block: 6px 12px; gap: 4px; }
 }
+
+.v-files-page .files-computer-storage { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--v-muted); }
+.v-files-page .files-computer-storage svg { flex: none; }
