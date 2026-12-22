@@ -13,11 +13,11 @@ export function rememberApp(visits, app, at) {
   return [{ app, at }, ...(visits || []).filter(item => item.app !== app)].slice(0, 12);
 }
 
-export function workPath({ app, id, kind, listId, startsAt }) {
+export function workPath({ app, id, kind, listId, startsAt, shared }) {
   if (!validId(id) || !Object.hasOwn(targets, kind) || targets[kind] !== app) return null;
   const base = '/dashboard/' + app;
   switch (kind) {
-    case 'folder': return base + '?view=my&folder=' + id;
+    case 'folder': return base + (shared === true ? '?view=shared&folder=' : '?view=my&folder=') + id;
     case 'conversation': return base + '?c=' + id;
     case 'meeting': return base + '?meeting=' + id;
     case 'tasklist': return base + '?list=' + id;
@@ -30,7 +30,7 @@ export function workPath({ app, id, kind, listId, startsAt }) {
   }
 }
 
-export function checkedWork(rows = []) {
+export function checkedWork(rows = [], sortByTime = true) {
   if (!Array.isArray(rows)) throw Error('Invalid workspace activity');
   const seen = new Set();
   const items = [];
@@ -42,7 +42,7 @@ export function checkedWork(rows = []) {
     const { id, name, app, at, action, kind } = row;
     items.push({ id, name, app, at, kind, action, to });
   }
-  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return sortByTime ? items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : items;
 }
 
 export function recentWork(items, visits, apps) {
@@ -77,7 +77,7 @@ export function checkedUsage(usage) {
 export async function loadActivity(client, params, signal) {
   try {
     const data = await client.activity(params, signal);
-    return { items: checkedWork(data.items), hasMore: Boolean(data.hasMore) };
+    return { items: checkedWork(data.items, !params.q), hasMore: Boolean(data.hasMore) };
   } catch (error) {
     signal.throwIfAborted();
     if (error?.status !== 404 || params.q || params.app || ['workspace_unavailable', 'file_unavailable'].includes(error.code)) throw error;

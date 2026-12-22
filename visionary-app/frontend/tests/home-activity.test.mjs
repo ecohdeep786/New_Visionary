@@ -22,6 +22,7 @@ test('Home constructs routes for all Connect apps and never copies API URLs, tok
   assert.deepEqual(checkedWork([null, { ...row, id: id + '&key=secret' }, { ...row, app: 'files' }, { ...row, at: 'bad' }]), []);
   assert.equal(workPath({ app: 'tasks', kind: 'task', id, listId }), '/dashboard/tasks?list=' + listId + '&task=' + id);
   assert.equal(workPath({ app: 'files', kind: 'folder', id }), '/dashboard/files?view=my&folder=' + id);
+  assert.equal(workPath({ app: 'files', kind: 'folder', id, shared: true }), '/dashboard/files?view=shared&folder=' + id);
   assert.equal(workPath({ app: 'calendar', kind: 'event', id }), null);
 });
 

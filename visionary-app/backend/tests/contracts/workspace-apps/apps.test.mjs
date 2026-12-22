@@ -935,7 +935,10 @@ test('named expiry removes inherited rights from native editors, tasks, activity
   await tasks.completeTask(friend, task.id, command({ completed: true }));
   const recent = async () => (await native.activity(friend, {})).items.filter(row => row.name.startsWith(q));
   assert.deepEqual((await recent()).map(row => row.id).sort(), [doc.item.id, task.id].sort());
-  assert.equal((await native.activity(friend, { q })).items.length, 4);
+  const found = (await native.activity(friend, { q })).items;
+  assert.equal(found.length, 4);
+  assert.equal(found.find(row => row.id === folder.id).shared, true);
+  assert.equal((await native.activity(owner, { q })).items.find(row => row.id === folder.id).shared, undefined);
   await db.$executeRaw`UPDATE workspace_item_shares SET expires_at = clock_timestamp() - interval '1 minute'
     WHERE id = ${grant.shares[0].id}::uuid`;
   assert.deepEqual(await recent(), []);

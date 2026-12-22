@@ -36,7 +36,8 @@ function useWorkQuery(work, q, app, enabled) {
     queryKey: [...work.queryKey, 'find', q, app],
     queryFn: ({ signal }) => loadActivity(work.client, { q, app, limit: 50 }, signal),
     enabled: enabled && work.enabled && Boolean(work.history.data) && !work.history.data.legacy && !work.history.isError,
-    gcTime: 0, retry: false,
+    gcTime: 0, retry: false, staleTime: 0, refetchOnWindowFocus: 'always',
+    refetchInterval: query => query.state.error ? false : 15000,
   });
 }
 
@@ -88,14 +89,16 @@ export function HomeSearch({ work, ...learning }) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState('');
   const q = value.trim();
-  const pending = q.length >= 2 && ready !== q;
+  const pending = Boolean(q) && ready !== q;
   const t = homeActivityCopy(work.locale);
   const appText = workspaceAppsCopy(work.locale);
-  const results = useWorkQuery(work, ready, '', open && ready.length >= 2 && !pending);
+  const results = useWorkQuery(work, ready, '', open && Boolean(ready) && !pending && Boolean(q));
   const legacy = work.history.data?.legacy;
   const busy = !legacy && (pending || results.isFetching || work.history.isLoading);
-  const remote = !pending && ready.length >= 2 && !results.isError && work.enabled && !work.history.isError
-    ? results.data?.items || [] : [];
+  // A fresh search can legitimately remove a title that is still present in
+  // an older activity response (rename, revocation, trash or grant expiry).
+  const matches = !q || legacy ? work.rows : !pending && !results.isError && !results.isPaused &&
+    !work.history.isPaused && work.enabled && !work.history.isError ? results.data?.items || [] : [];
   const rows = [];
   const seen = new Set();
   const add = row => {
@@ -112,7 +115,7 @@ export function HomeSearch({ work, ...learning }) {
       }
       findLearning(learning, q, t).forEach(add);
     }
-    for (const item of [...remote, ...work.rows]) {
+    for (const item of matches) {
       const row = taggedWork(item, t, appText);
       if (!q || matchesHome(q, row.name, row.detail)) add(row);
       if (!q && rows.length === 5) break;
@@ -268,7 +271,7 @@ export function HomeActivity({ work }) {
   const appText = workspaceAppsCopy(locale);
   const filtered = useWorkQuery(work, '', filter, Boolean(filter));
   const query = filter && !history.data?.legacy && history.data && !history.isError ? filtered : history;
-  const source = query === history ? work.rows : query.isError || query.isPaused || !work.enabled ? [] : query.data?.items || [];
+  const source = query === history ? work.rows : query.isError || query.isPaused || history.isPaused || !work.enabled ? [] : query.data?.items || [];
   const list = recentWork(source, visits, apps).filter(row => !filter || row.app === filter);
   const error = query.isError || query.isPaused;
   return <div className="hw-activity">

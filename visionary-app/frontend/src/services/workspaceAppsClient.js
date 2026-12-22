@@ -28,6 +28,7 @@ function readActivity(data) {
       || (kind === 'event' && !isTimestamp(startsAt))) throw Error('Invalid app response.');
     return {
       id: checkedId(id), app, kind, name, action, at,
+      ...(kind === 'folder' && row.shared === true ? { shared: true } : {}),
       ...(kind === 'task' ? { listId: checkedId(listId) } : {}),
       ...(kind === 'event' ? { startsAt } : {}),
     };

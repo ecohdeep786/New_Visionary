@@ -11,6 +11,7 @@ import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { loginViaUi } from './qa-session.mjs';
 import { verifyFileFinder } from './qa-file-finder.mjs';
 import { verifyOfficePreview } from './qa-office-preview.mjs';
+import { verifyFileExpiry } from './qa-file-expiry.mjs';
 import { verifyFileHome } from './qa-file-home.mjs';
 import { fileSessions } from './file-sessions.mjs';
 
@@ -121,6 +122,7 @@ try {
   await button(dialog.locator('.files-share-form'), 'Share').click();
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
   await button(dialog, 'Close').last().click();
+  if (!before) await verifyFileExpiry({ page, id, friendEmail, capture, note });
   await button(learner.locator('.files-nav'), 'Shared with me').click();
   await clickItem(learner, name);
   const received = learner.locator('.files-inspector');

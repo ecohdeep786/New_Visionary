@@ -15,7 +15,7 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const shared = { enabled, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: true };
   const history = useQuery({
     ...shared, queryKey, queryFn: ({ signal }) => loadActivity(clients.apps, { limit: 50 }, signal),
-    refetchInterval: query => query.state.error || query.state.data?.legacy ? false : 60000,
+    refetchInterval: query => query.state.error || query.state.data?.legacy ? false : 15000,
   });
   const storage = useQuery({
     ...shared, queryKey: [...queryKey, 'storage'],

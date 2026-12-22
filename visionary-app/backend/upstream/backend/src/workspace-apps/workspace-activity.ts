@@ -21,7 +21,7 @@ function filters(query: Record<string, unknown>) {
 
 type ActivityRow = {
   id: string; app: string; kind: string; name: string; action: string; at: Date;
-  list_id: string | null; starts_at: Date | null;
+  list_id: string | null; starts_at: Date | null; shared_folder: boolean;
 };
 
 // Keep the newest action attributable to this account, even after collaborators
@@ -178,7 +178,8 @@ export async function workspaceActivity(
         WHERE c.workspace_id = ${workspace}
       )
       SELECT id, app, kind, name, COALESCE(action, 'available') AS action,
-        COALESCE(happened_at, changed_at) AS at, list_id, starts_at
+        COALESCE(happened_at, changed_at) AS at, list_id, starts_at,
+        kind = 'folder' AND EXISTS (SELECT 1 FROM incoming grant_path WHERE grant_path.item_id = work.id) AS shared_folder
       FROM work
       WHERE (${fileScope(uid, workspace)}) AND (${app} = '' OR app = ${app})
         AND ${q ? Prisma.sql`position(lower(${q}) in lower(name)) > 0` : Prisma.sql`happened_at IS NOT NULL`}
@@ -190,6 +191,7 @@ export async function workspaceActivity(
     return {
       items: rows.slice(0, limit).map(row => ({
         id: row.id, app: row.app, kind: row.kind, name: row.name, action: row.action, at: row.at.toISOString(),
+        ...(row.shared_folder ? { shared: true } : {}),
         ...(row.list_id ? { listId: row.list_id } : {}),
         ...(row.starts_at ? { startsAt: row.starts_at.toISOString() } : {}),
       })),
