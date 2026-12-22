@@ -9214,7 +9214,7 @@
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/calendarFormat.js",
+        "frontend/src/lib/calendarZones.ts",
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classCode.js",
         "frontend/src/lib/classCover.js",
@@ -11318,6 +11318,7 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/calendarFormat.js",
+        "frontend/src/lib/calendarZones.ts",
         "frontend/src/lib/careerCopy.js",
         "frontend/src/lib/classCode.js",
         "frontend/src/lib/classCover.js",
@@ -158366,7 +158367,11 @@
     },
     {
       "file": "frontend/src/lib/calendarFormat.js",
-      "sourceSha256": "5a0dd0e160a1b3b4dfcbb9c24ab4dd21b3fc7b0a0b49423d153001c45b2982b1"
+      "sourceSha256": "2b8cf6464f8061c2636ff838be29cdf39e4776cf99f1ce7d0cc33817fd9fde4a"
+    },
+    {
+      "file": "frontend/src/lib/calendarZones.ts",
+      "sourceSha256": "2cae79c36f24fc5f48e1906c12e7f5f597c3b5cb00924d41df46aa6825d2b480"
     },
     {
       "file": "frontend/src/lib/canvasFormat.js",
@@ -159178,7 +159183,7 @@
     },
     {
       "file": "frontend/src/services/continuityCache.ts",
-      "sourceSha256": "22bd0507e5fb4c9553c6625dbd76983e7e3e82b8e3f4c9ae49d857f5ed50a275"
+      "sourceSha256": "30d173483e3fe6e7d5f03a483984e694bf56c10e5acaddec19ef967d410f3bd5"
     },
     {
       "file": "frontend/src/services/continuityClient.js",
