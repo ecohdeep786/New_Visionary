@@ -1,5 +1,6 @@
 import { connectLocalFiles, requireBackend } from './local-files.database.mjs';
-import { ensureWorkspace, fileRequestBudget, localDirectory, verifiedActor } from './local-files.identity.mjs';
+const { ensureWorkspace, fileRequestBudget, localDirectory, verifiedActor } =
+  await import('./local-files.identity.mjs' + new URL(import.meta.url).search);
 
 export { initializeLocalFiles } from './local-files.database.mjs';
 

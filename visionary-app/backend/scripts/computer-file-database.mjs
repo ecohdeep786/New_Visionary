@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync, readFileSync, mkdirSync, writeFileSync, unlinkSync, lstatSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const product = fileURLToPath(new URL('../../', import.meta.url));
@@ -79,12 +79,30 @@ export async function configureFiles(frontend) {
   privateWrite(join(frontendRoot, '.visionary-file-computer.local'), { storage: 'computer' });
 }
 
+let runtimeModule;
+async function loadFileRuntime() {
+  const { requireBackend } = await import('./local-files.database.mjs');
+  const entry = new URL('./local-files.mjs', import.meta.url);
+  const build = new URL(import.meta.url).searchParams.get('build');
+  if (build) {
+    // The two Vite sites share this module for the lifetime of a build.
+    // Refresh only our own compiled File modules, never the Nest or Prisma runtimes.
+    const root = join(product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-files');
+    for (const path of Object.keys(requireBackend.cache)) {
+      if (path.startsWith(root + sep)) delete requireBackend.cache[path];
+    }
+    entry.searchParams.set('build', build);
+  }
+  return import(entry.href);
+}
+
 export async function openComputerFiles(frontend) {
   checkLocal();
   const config = JSON.parse(readFileSync(runtime, 'utf8'));
   if (config.version !== 1 || config.frontendRoot !== realpathSync(frontend) || config.product !== realpathSync(product)) throw Error('The configured product path changed.');
   ensureRunning();
-  const { createLocalFiles } = await import('./local-files.mjs');
+  runtimeModule ??= loadFileRuntime().catch(error => { runtimeModule = undefined; throw error; });
+  const { createLocalFiles } = await runtimeModule;
   return createLocalFiles({ databaseUrl: config.databaseUrl, storageRoot });
 }
 

@@ -107,7 +107,15 @@ async function installation(frontend) {
   const engine = join(binding.product, 'backend', 'scripts', 'computer-file-database.mjs');
   if (await realpath(engine) !== engine) fail(503);
   return async () => {
-    const module = await import(/* @vite-ignore */ pathToFileURL(engine).href);
+    // Vite can reload both development sites in one Node process. A rebuilt
+    // File service must not reuse the earlier server's route implementations.
+    const service = join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src',
+      'workspace-files', 'workspace-files.service.js');
+    const build = await Promise.all([engine, service, join(binding.product, 'backend', 'scripts', 'local-files.mjs')]
+      .map(async file => (await stat(file)).mtimeMs));
+    const entry = pathToFileURL(engine);
+    entry.searchParams.set('build', build.join('-'));
+    const module = await import(/* @vite-ignore */ entry.href);
     return module.openComputerFiles(frontend);
   };
 }
