@@ -2658,3 +2658,45 @@ test('version review keeps the search reference, serializes concurrent commands 
   assert.equal(next.versions.at(-1).protected, false);
   assert.deepEqual((await service.content(actor, item.id, '1')).bytes, bytes);
 });
+
+test('Storage reconciles paged retained sizes, equal-size ties, revisions and Trash in both directions', async () => {
+  const query = { view: 'storage', type: 'text', q: 'quota-page-' };
+  const initial = (await service.list(actor, query)).usage;
+  const folder = await service.createFolder(actor, command({ name: 'Meter pages', parentId: null }));
+  // 62 equal sizes straddle the cursor in both directions. The largest by retained size
+  // has the smallest current content. A trashed neighbor must not appear on either page.
+  const sizes = new Map();
+  for (let i = 0; i < 65; i += 1) {
+    const bytes = Buffer.alloc(i < 62 ? 12 : i === 62 ? 96 : i === 63 ? 20 : 30, 65);
+    const name = 'quota-page-' + i + '.txt';
+    const { item } = await upload(name, bytes, { parentId: folder.item.id });
+    if (i === 64) {
+      await service.trashItem(actor, item.id, command({}));
+      continue;
+    }
+    if (i === 62) await upload(name, Buffer.from('x'), { targetItemId: item.id });
+    sizes.set(item.id, bytes.length + Number(i === 62));
+  }
+  let largestFirst;
+  for (const direction of ['desc', 'asc']) {
+    const first = await service.list(actor, { ...query, direction });
+    assert.equal(first.items.length, 60);
+    assert.ok(first.nextCursor);
+    const next = await service.list(actor, { ...query, direction, after: first.nextCursor });
+    assert.equal(next.nextCursor, null);
+    assert.deepEqual(next.usage, first.usage);
+    const items = [...first.items, ...next.items];
+    const ids = items.map(row => row.id);
+    assert.equal(ids.length, sizes.size);
+    assert.deepEqual(new Set(ids), new Set(sizes.keys()));
+    const expected = [...sizes.values()].sort((a, b) => direction === 'asc' ? a - b : b - a);
+    assert.deepEqual(items.map(row => row.retainedBytes), expected);
+    if (direction === 'desc') largestFirst = ids;
+    else assert.deepEqual(ids, [...largestFirst].reverse());
+    const retained = items.reduce((total, row) => total + row.retainedBytes, 0);
+    assert.equal(first.usage.currentBytes - initial.currentBytes, 62 * 12 + 1 + 20);
+    assert.equal(first.usage.historyBytes - initial.historyBytes, 96);
+    assert.equal(first.usage.trashBytes - initial.trashBytes, 30);
+    assert.equal(first.usage.usedBytes - initial.usedBytes, retained + 30);
+  }
+});

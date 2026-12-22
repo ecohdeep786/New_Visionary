@@ -164975,7 +164975,7 @@
     },
     {
       "file": "frontend/src/lib/fileStorage.js",
-      "sourceSha256": "bd23ca168ce9cf2a92fab193ced272a41ec9823379f164e34e00f0276c68240e"
+      "sourceSha256": "7b20701a98d03c89d6f21d929e62e4a6a93d2fed9ad454a4622d39b7be4624c4"
     },
     {
       "file": "frontend/src/lib/fileStorageScope.js",
@@ -165027,7 +165027,7 @@
     },
     {
       "file": "frontend/src/lib/homeActivityCopy.js",
-      "sourceSha256": "a2f6f77ced2ba8fb8e59d31b2ba370449076409775b6e18aac7a96c172c05ce1"
+      "sourceSha256": "21d6529c0b6dc23d393f70511365335429e906acb9639cb0d056860361e0c161"
     },
     {
       "file": "frontend/src/lib/homeCopy.js",
@@ -165463,7 +165463,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceFiles.jsx",
-      "sourceSha256": "454997e59741a9c041e72bb0e5ace4455c0009ebbf9c8e0bbc6e262912426d02"
+      "sourceSha256": "1a57b9576f56a2af58ce2516373ff074433b778b6914109ef6cc8501a00cd172"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceForms.jsx",
