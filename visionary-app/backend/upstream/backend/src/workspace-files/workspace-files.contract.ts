@@ -246,6 +246,34 @@ export function parseListQuery(query: Record<string, unknown>) {
   if (!['mixed', 'first'].includes(String(folders)) || typeof folders !== 'string') throw invalid();
   return { view, parentId, search, type, sort, direction, scope, after, date, owner, from, to, timeZone, folders };
 }
+export type FilePeople = Partial<Record<'owner' | 'creator' | 'from' | 'to', string>>;
+
+// This contract stays separate from GET list. Addresses must not become
+// URL parameters or be silently ignored by a previous version of the API.
+export function parseSearchRequest(input: unknown) {
+  const fields = (value: unknown, keys?: readonly string[]) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)
+      || (keys && Object.keys(value).some(key => !keys.includes(key)))) throw invalid();
+    return value as Record<string, unknown>;
+  };
+  const body = fields(input, ['version', 'query', 'people', 'recursive', 'starred', 'paths', 'title']);
+  if (body.version !== 1) throw invalid();
+  const query = parseListQuery(fields(body.query));
+  const people: FilePeople = {};
+  for (const [key, value] of Object.entries(fields(body.people, ['owner', 'creator', 'from', 'to']))) {
+    if (typeof value !== 'string' || /[\x00-\x1f\x7f,;:<>()\u005b\u005d\\"]/u.test(value)) throw invalid();
+    const address = value.trim().toLowerCase();
+    people[key as keyof FilePeople] = address === 'me' ? 'me' : email(address);
+  }
+  const { recursive = false, starred = false, paths = false, title = '' } = body;
+  if (typeof title !== 'string' || title.length > 100 || /[ -]/u.test(title)) throw invalid();
+  if (typeof recursive !== 'boolean' || typeof starred !== 'boolean' || typeof paths !== 'boolean'
+    || (people.owner && query.owner !== 'any')
+    || ((recursive || query.parentId) && !['my', 'shared', 'home'].includes(query.view))
+    || (paths && (query.view !== 'home' || query.type !== 'folder' || query.parentId))) throw invalid();
+  return { query, people, recursive, starred, paths, title: title.trim() };
+}
+
 export function nextCursor(offset: number) {
   return Buffer.from(JSON.stringify({ v: 1, offset })).toString('base64url');
 }

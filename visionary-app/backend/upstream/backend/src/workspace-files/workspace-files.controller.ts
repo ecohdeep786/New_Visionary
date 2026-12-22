@@ -29,6 +29,12 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.list(await this.actor(req, workspace), query);
   }
 
+  @Post('search')
+  @Header('Cache-Control', 'no-store')
+  async search(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
+    return this.files.search(await this.actor(req, workspace, true), input);
+  }
+
   @Get('folders')
   @Header('Cache-Control', 'no-store')
   async folders(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {

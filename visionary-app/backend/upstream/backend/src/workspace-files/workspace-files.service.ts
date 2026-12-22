@@ -9,10 +9,11 @@ import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-
 import {
   WORKSPACE_FILE_CHUNK_BYTES,
   allowedFileType, capability, declaredSize, digest as fileDigest, email, fileDescription, fileId, folderColor, linkExpiryHours, linkToken,
-  mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, recipientEmails, revisionNumber, verifyFileBytes,
+  mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, parseSearchRequest, recipientEmails, revisionNumber, verifyFileBytes,
   workspaceFileConflict, workspaceFileMissing, workspaceFilesUnavailable, workspaceLinkUnavailable, workspaceName,
 } from './workspace-files.contract';
 import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, validFileOwner } from './workspace-files.access';
+import { descendantOf, FileSearch, folderPath, searchPredicates } from './workspace-files.search';
 import { WorkspaceFileStorage } from './workspace-files.storage';
 import {
   abandonedOriginal, expireUploads, protectOriginal, publishedOriginal, queueDeletedOriginals, recoverOne, trackParts,
@@ -54,6 +55,10 @@ type UploadRow = {
   state: string; expires_at: Date; created_at: Date; updated_at: Date;
 };
 type Access = { item: ItemRow; role: Role; workspaceAccess: boolean; source: Source };
+
+// Stop at 64 KiB without splitting the last UTF-8 code point.
+const textExcerpt = (bytes: Buffer) =>
+  new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, 65536), { stream: bytes.length > 65536 });
 
 const iso = (value: Date | string) => value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -447,7 +452,38 @@ export class WorkspaceFilesService {
   }
 
   async list(actor: Actor, rawQuery: Record<string, unknown>, childrenOnly = false) {
-    const query = parseListQuery(rawQuery);
+    return this.readList(actor, parseListQuery(rawQuery), childrenOnly);
+  }
+
+  async search(actor: Actor, input: unknown) {
+    const { query, people, recursive, starred, paths, title } = parseSearchRequest(input);
+    const addresses = [...new Set(Object.values(people).filter(value => value !== 'me'))];
+    const users = new Map([['me', actor.uid]]);
+    if (addresses.length) {
+      // No directory autocomplete. Resolve only explicit addresses, after
+      // workspace admission, outside the transaction used to read items.
+      await this.transaction(tx => this.requireWorkspaceRead(tx, actor));
+      try {
+        const records = await this.admin.getAuth().getUsers(addresses.map(email => ({ email })));
+        for (const user of records.users) {
+          const address = user.email?.toLowerCase();
+          if (!address || !addresses.includes(address) || !user.emailVerified || user.disabled || !user.uid) continue;
+          users.set(address, users.has(address) ? '' : user.uid);
+        }
+      } catch { throw unavailable(); }
+    }
+    const resolved: FileSearch['people'] = {};
+    let unresolved = false;
+    for (const [key, address] of Object.entries(people)) {
+      const uid = users.get(address);
+      if (!uid) unresolved = true;
+      else resolved[key as keyof typeof resolved] = uid;
+    }
+    const page = await this.readList(actor, query, false, { recursive, starred, paths, title, people: resolved, unresolved });
+    return { ...page, searchVersion: 1 };
+  }
+
+  private async readList(actor: Actor, query: ReturnType<typeof parseListQuery>, childrenOnly: boolean, search?: FileSearch) {
     return this.transaction(async tx => {
       const membership = await this.requireWorkspaceRead(tx, actor);
       const own = Prisma.sql`i.workspace_id = ${actor.workspaceId}`;
@@ -459,7 +495,9 @@ export class WorkspaceFilesService {
         if (folderAccess.item.kind !== 'folder' || folderAccess.item.trashed_at) throw permissionDenied();
         if (!childrenOnly && !folderAccess.workspaceAccess && query.view !== 'shared') throw permissionDenied();
         where = Prisma.sql`${visible} AND i.workspace_id = ${folderAccess.item.workspace_id}
-          AND i.trashed_at IS NULL AND i.parent_id = ${query.parentId}::uuid`;
+          AND i.trashed_at IS NULL AND ${search?.recursive
+            ? descendantOf(folderAccess.item.workspace_id, query.parentId)
+            : Prisma.sql`i.parent_id = ${query.parentId}::uuid`}`;
       } else if (query.view === 'requests') {
         // Only the owner of the active personal workspace can resolve
         // requests. No incoming grant or membership can confer this right.
@@ -467,7 +505,7 @@ export class WorkspaceFilesService {
           AND EXISTS (${actionableFileRequests(Prisma.sql`i.id`)})`;
       } else if (query.view === 'shared') {
         where = Prisma.sql`incoming.item_id IS NOT NULL AND i.trashed_at IS NULL`;
-        if (!query.search && query.type === 'all') where = Prisma.sql`${where} AND incoming.direct`;
+        if (!search && !query.search && query.type === 'all') where = Prisma.sql`${where} AND incoming.direct`;
       } else if (query.view === 'starred') {
         where = Prisma.sql`${visible} AND i.trashed_at IS NULL
           AND EXISTS (SELECT 1 FROM workspace_item_stars st WHERE st.item_id = i.id AND st.uid = ${actor.uid})`;
@@ -479,13 +517,13 @@ export class WorkspaceFilesService {
       } else if (query.view === 'home' || query.view === 'recent') {
         where = Prisma.sql`${visible} AND i.trashed_at IS NULL`;
       } else {
-        where = Prisma.sql`${own} AND i.trashed_at IS NULL AND i.parent_id IS NULL`;
+        where = Prisma.sql`${own} AND i.trashed_at IS NULL ${search?.recursive ? Prisma.empty : Prisma.sql`AND i.parent_id IS NULL`}`;
       }
       where = Prisma.sql`${where} AND i.kind NOT IN ('tasklist', 'site', 'research')`;
       // Preferences are personal and never authority. Apply them before
       // pagination in the affected root list only. Search and explicit
       // navigation always use the underlying permission checks.
-      if (!query.parentId && !query.search) {
+      if (!search && !query.parentId && !query.search) {
         const suggestions = query.view === 'home' && query.type === 'all' && query.date === 'any'
           && query.owner === 'any' && !query.from && !query.to;
         if (suggestions || query.view === 'shared') {
@@ -519,8 +557,10 @@ export class WorkspaceFilesService {
         if (query.from) where = Prisma.sql`${where} AND i.updated_at >= ${query.from}::date`;
         if (query.to) where = Prisma.sql`${where} AND i.updated_at < (${query.to}::date + interval '1 day')`;
       }
+      if (search) where = Prisma.sql`${where} ${searchPredicates(actor, membership.personalOwner, search)}`;
       if (query.owner === 'me') where = Prisma.sql`${where} AND i.owner_uid = ${actor.uid}`;
       else if (query.owner === 'others') where = Prisma.sql`${where} AND i.owner_uid <> ${actor.uid}`;
+      if (search?.title) where = Prisma.sql`${where} AND position(lower(${search.title}) in lower(i.name)) > 0`;
       if (query.search) {
         const pattern = likePattern(query.search);
         const nameMatch = Prisma.sql`lower(i.name) LIKE lower(${pattern}) ESCAPE '\\'`;
@@ -547,9 +587,10 @@ export class WorkspaceFilesService {
       // Folder archives reject more than 400 entries rather than silently
       // downloading a partial archive. Ordinary lists remain paged at 60.
       const take = childrenOnly ? 401 : 60;
-      const rows = await tx.$queryRaw<(ItemRow & Incoming & { retained_bytes: number })[]>`
+      const rows = await tx.$queryRaw<(ItemRow & Incoming & { retained_bytes: number; parent_names?: string[] })[]>`
         WITH available AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
         SELECT i.*, incoming.capability, incoming.parent_visible, o.opened_at, ${size} AS retained_bytes
+          ${search?.paths ? folderPath(actor.workspaceId) : Prisma.empty}
         FROM workspace_items i LEFT JOIN available incoming ON incoming.item_id = i.id
         ${storage ? Prisma.sql`JOIN (${retainedFiles(actor.workspaceId)}) held ON held.id = i.id` : Prisma.empty}
         LEFT JOIN workspace_file_opens o ON o.item_id = i.id AND o.uid = ${actor.uid}
@@ -564,6 +605,7 @@ export class WorkspaceFilesService {
         const mapped = mapItem(shared && !row.parent_visible ? { ...row, parent_id: null } : row, {
           starred: stars.has(row.id), capability: shared ? row.capability : membership.role, shared,
         });
+        if (search?.paths) return { ...mapped, parentNames: row.parent_names };
         return storage ? { ...mapped, retainedBytes: row.retained_bytes } : mapped;
       });
       return {
@@ -1241,8 +1283,7 @@ export class WorkspaceFilesService {
   private async indexCurrentText(tx: Tx, itemId: string, revision: number, mime: string, bytes: Buffer) {
     await tx.$executeRaw`DELETE FROM workspace_file_search WHERE item_id = ${itemId}::uuid`;
     if (mimeDetails(mime)?.preview !== 'text') return;
-    // Streaming decoding avoids splitting the last code point at the boundary.
-    const excerpt = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, 65536), { stream: true });
+    const excerpt = textExcerpt(bytes);
     await tx.$executeRaw`
       INSERT INTO workspace_file_search(item_id, revision, excerpt) VALUES (${itemId}::uuid, ${revision}, ${excerpt})`;
   }
@@ -1586,7 +1627,7 @@ export class WorkspaceFilesService {
   async content(actor: Actor, itemId: string, versionValue: unknown, download: boolean) {
     const id = fileId(itemId);
     const requested = versionValue === undefined || versionValue === null || versionValue === '' ? null : revisionNumber(versionValue);
-    const { bytes, mimeType, name } = await this.transaction(async tx => {
+    const { bytes, mimeType, name, missingIndex } = await this.transaction(async tx => {
       await this.requireWorkspaceRead(tx, actor);
       const access = await this.requireItem(tx, actor, id);
       if (access.item.kind === 'folder') throw invalidRequest('Folders do not have file contents.');
@@ -1606,8 +1647,32 @@ export class WorkspaceFilesService {
       // Downloads can outlive a grant or a version change during object I/O.
       const fresh = await this.requireItem(tx, actor, id);
       if (fresh.item.current_revision !== access.item.current_revision || (stored !== access.item && !edits(fresh.role))) throw permissionDenied();
-      return { bytes: data, mimeType: mime || 'application/octet-stream', name, download };
+      let missingIndex: number | null = null;
+      if (!download && stored === access.item && !fresh.item.trashed_at && mimeDetails(mime)?.preview === 'text') {
+        const [index] = await tx.$queryRaw<{ revision: number }[]>`
+          SELECT revision FROM workspace_file_search WHERE item_id = ${id}::uuid`;
+        if (!index) missingIndex = fresh.item.current_revision;
+      }
+      return { bytes: data, mimeType: mime || 'application/octet-stream', name, missingIndex };
     });
+    if (missingIndex) {
+      // Pre-index uploads are repaired on a permitted preview. Recheck access
+      // and lock the current revision so a replacement cannot revive old text.
+      // A failed repair must never make an otherwise valid preview unusable.
+      try {
+        const excerpt = textExcerpt(bytes);
+        if (!excerpt.includes('\0')) await this.transaction(async tx => {
+          await this.requireWorkspaceRead(tx, actor);
+          await this.requireItem(tx, actor, id);
+          await tx.$executeRaw`
+            INSERT INTO workspace_file_search(item_id, revision, excerpt)
+            SELECT id, current_revision, ${excerpt} FROM workspace_items
+            WHERE id = ${id}::uuid AND current_revision = ${missingIndex} AND trashed_at IS NULL
+              AND kind = 'file' AND mime_type = ${mimeType}
+            FOR SHARE ON CONFLICT DO NOTHING`;
+        }, 4000);
+      } catch { Logger.warn('File text indexing deferred.', WorkspaceFilesService.name); }
+    }
     const info = mimeDetails(mimeType);
     return { bytes, mimeType, name, inline: !download && info && info.preview !== 'none', preview: info?.preview || 'none' };
   }

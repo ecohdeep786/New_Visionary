@@ -20,7 +20,8 @@ import { readFilePreferences, cacheFilePreferences } from '@/services/continuity
 import { dispatchFileBatch, prepareFileBatch, restartFileBatch } from '@/lib/fileBatch';
 import { FileBatchDetail, FileBatchSummary } from '@/components/dashboard/FileBatchResults';
 import { fileRecipients, recipientError } from '@/lib/fileRecipients';
-import { fileSearch } from '@/lib/fileSearch';
+import { fileSearchHistory, parseFileSearch, searchPeople } from '@/lib/fileSearch';
+import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
 import { collectFolderArchive } from '@/lib/workspaceFilesZip';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
@@ -60,6 +61,7 @@ const typeOptions = [
 const dateOptions = [['any', 'Any time'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['7days', 'Last 7 days'], ['30days', 'Last 30 days'], ['90days', 'Last 90 days'], ['year', 'This year']];
 const ownerOptions = [['any', 'Owned by anyone'], ['me', 'Owned by me'], ['others', 'Owned by others']];
 const sortOptions = [['name', 'Name'], ['updated', 'Last modified'], ['size', 'Size']];
+const searchTypes = typeOptions.map(([id]) => id);
 const quickFilters = [['folder', 'Folders'], ['document', 'Documents'], ['image', 'Images'], ['pdf', 'PDFs'], ['sheet', 'Spreadsheets']];
 const folderColorOptions = [null, 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
 const colorLabels = { red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', blue: 'Blue', purple: 'Purple', pink: 'Pink', gray: 'Gray' };
@@ -814,7 +816,18 @@ export default function WorkspaceFiles() {
   const reviewing = view === 'requests';
   const folderId = reviewing ? null : params.get('folder') || null;
   const selectedId = params.get('item') || null;
-  const search = params.get('q') || '';
+  const workspaceId = ctx?.workspaceId;
+  const accountId = account?.id;
+  const searchHistory = useMemo(() => fileSearchHistory(), [accountId, workspaceId]);
+  const peopleKey = params.get('people');
+  const privateSearch = searchHistory.read(peopleKey);
+  const expiredSearch = params.has('people') && !privateSearch;
+  const people = privateSearch?.people || {};
+  const search = privateSearch?.q || params.get('q') || '';
+  const titleTerm = privateSearch?.title || params.get('title') || '';
+  const recursive = params.get('depth') === 'tree';
+  const starredOnly = params.get('star') === '1';
+  const advanced = Boolean(peopleKey || expiredSearch || recursive || starredOnly || titleTerm);
   const type = typeOptions.some(option => option[0] === params.get('type')) ? params.get('type') : 'all';
   const sort = params.get('sort') === 'relevance' && !search ? 'name' : sorts.includes(params.get('sort'))
     ? params.get('sort') : (view === 'home' || view === 'recent' || view === 'trash') ? 'updated' : 'name';
@@ -829,6 +842,8 @@ export default function WorkspaceFiles() {
   const display = params.get('display') === 'grid' ? 'grid' : 'list';
   const linkToken = params.get('link') || '';
   const [searchInput, setSearchInput] = useState(search);
+  const [advancedSearch, setAdvancedSearch] = useState(null);
+  const [operatorError, setOperatorError] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [searchPanelOpen, setSearchPanelOpen] = useState(false);
@@ -908,8 +923,6 @@ export default function WorkspaceFiles() {
   const requestOrigin = useRef(null);
   const keyboardFocusRef = useRef(false);
 
-  const workspaceId = ctx?.workspaceId;
-  const accountId = account?.id;
   const currentBatch = batchReport && batchReport.accountId === accountId && batchReport.workspaceId === workspaceId
     ? batchReport : null;
   useEffect(() => {
@@ -923,6 +936,9 @@ export default function WorkspaceFiles() {
     dragged.current = null;
     setStaged(null);
     setRecentSearches([]);
+    setSearchInput('');
+    setOperatorError('');
+    setAdvancedSearch(null);
     setSearchPanelOpen(false);
     setNotice(null);
     setDialog(null);
@@ -951,6 +967,11 @@ export default function WorkspaceFiles() {
   const updateParams = useCallback((changes, { replace = false } = {}) => {
     setParams(previous => {
       const next = new URLSearchParams(previous);
+      // Entering a folder from search resumes normal browsing. Explicit
+      // searches always carry their own people key, even when it is null.
+      if ('folder' in changes && !('people' in changes) && ['title', 'people', 'depth', 'star'].some(key => next.has(key))) {
+        for (const key of ['q', 'type', 'date', 'owner', 'from', 'to', 'scope', 'title', 'people', 'depth', 'star']) next.delete(key);
+      }
       for (const [key, value] of Object.entries(changes)) {
         if (value === null || value === undefined || value === '') next.delete(key);
         else next.set(key, String(value));
@@ -958,7 +979,7 @@ export default function WorkspaceFiles() {
       return next;
     }, { replace, state: routeState?.connect ? { connect: routeState.connect } : null });
   }, [setParams, routeState]);
-  useEffect(() => { setSearchInput(search); }, [search]);
+  useEffect(() => { setSearchInput(search); setOperatorError(''); }, [search, accountId, workspaceId]);
   useEffect(() => {
     function closePanel(event) {
       if (searchWrapRef.current && !searchWrapRef.current.contains(event.target)) setSearchPanelOpen(false);
@@ -967,11 +988,11 @@ export default function WorkspaceFiles() {
     return () => document.removeEventListener('mousedown', closePanel);
   }, []);
 
-  const listView = view === 'storage' || (search && view === 'my' && !folderId) ? 'home' : view;
+  const listView = view === 'storage' || ((search || advanced) && view === 'my' && !folderId && !recursive) ? 'home' : view;
   const sharedFolder = view === 'shared' && Boolean(folderId);
   const listQuery = useInfiniteQuery({
-    queryKey: [...queryRoot, 'list', listView, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, timeZone, preferences.foldersFirst],
-    enabled: Boolean(accountId && workspaceId && online && !linkToken && view !== 'storage'),
+    queryKey: [...queryRoot, 'list', listView, folderId, peopleKey, params.get('q'), params.get('title'), recursive, starredOnly, type, sort, direction, searchScope, date, owner, fromDate, toDate, timeZone, preferences.foldersFirst],
+    enabled: Boolean(accountId && workspaceId && online && !linkToken && !expiredSearch && view !== 'storage'),
     retry: false,
     staleTime: 0, gcTime: 0,
     refetchOnWindowFocus: query => query.state.error?.code !== 'files_unavailable',
@@ -980,7 +1001,7 @@ export default function WorkspaceFiles() {
     queryFn: ({ signal, pageParam }) => client.list({
       view: listView,
       parentId: ['my', 'home', 'shared'].includes(listView) ? folderId : null,
-      q: search,
+      q: search, title: titleTerm, people, recursive, starred: starredOnly,
       type,
       sort, direction, scope: searchScope, date, owner, timeZone, folders: preferences.foldersFirst ? 'first' : 'mixed',
       ...(fromDate ? { from: fromDate } : {}),
@@ -993,16 +1014,16 @@ export default function WorkspaceFiles() {
   useEffect(() => {
     setSuggestionText('');
     const q = searchInput.trim();
-    if (!online || !searchPanelOpen || q.length < 2) return undefined;
+    if (!online || !searchPanelOpen || q.length < 2 || q.length > 100 || /[:@"]/u.test(q)) return undefined;
     const timer = setTimeout(() => setSuggestionText(q), 240);
     return () => clearTimeout(timer);
   }, [searchInput, searchPanelOpen, online, accountId, workspaceId]);
-  const suggestView = view === 'my' && !folderId ? 'home' : view;
+  const suggestView = view === 'my' && !folderId && !recursive ? 'home' : view;
   const matches = useQuery({
-    queryKey: [...queryRoot, 'suggest', suggestView, folderId, suggestionText, type, owner, date, fromDate, toDate, timeZone],
-    enabled: Boolean(suggestionText && online && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
+    queryKey: [...queryRoot, 'suggest', suggestView, folderId, peopleKey, params.get('title'), recursive, starredOnly, suggestionText, type, owner, date, fromDate, toDate, timeZone],
+    enabled: Boolean(suggestionText && online && !expiredSearch && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
     staleTime: 0, retry: false, gcTime: 0, refetchOnWindowFocus: 'always', refetchInterval: 5000,
-    queryFn: ({ signal }) => client.list({ view: suggestView, parentId: folderId, q: suggestionText, type, date, owner, timeZone,
+    queryFn: ({ signal }) => client.list({ view: suggestView, parentId: folderId, q: suggestionText, title: titleTerm, people, recursive, starred: starredOnly, type, date, owner, timeZone,
       from: fromDate || null, to: toDate || null, scope: 'name', sort: 'name' }, signal),
   });
   const suggestedNames = matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
@@ -1197,7 +1218,8 @@ export default function WorkspaceFiles() {
   const activeQuery = view === 'storage' ? storageQuery : listQuery;
   const rateLimited = activeQuery.error?.status === 429;
   const blocked = activeQuery.error?.code === 'files_unavailable';
-  const availableApps = canReadAppWork(activeQuery.error, { online, folderId, selectedId, linkToken, view });
+  const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
+  const availableApps = !advanced && canReadAppWork(activeQuery.error, { online, folderId, selectedId, linkToken, view });
   const nativeWork = useQuery({
     queryKey: [...queryRoot, 'recent-app-work'],
     queryFn: ({ signal }) => recentAppWork(appsClient, signal),
@@ -1220,7 +1242,7 @@ export default function WorkspaceFiles() {
       : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Trash'));
   const quotaPercent = usage ? Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100)) : 0;
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
-  const hasActiveFilters = Boolean(search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
+  const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
   const homeSections = view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
   const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
   const suggestedFiles = homeSections ? items.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut') : [];
@@ -1233,7 +1255,7 @@ export default function WorkspaceFiles() {
   useEffect(() => {
     range.current = null;
     setSelectedIds(new Set());
-  }, [view, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, display]);
+  }, [view, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, display, peopleKey, recursive, starredOnly, titleTerm]);
   useEffect(() => {
     setActiveIndex(index => {
       if (!orderedItems.length) return -1;
@@ -1315,23 +1337,70 @@ export default function WorkspaceFiles() {
     setViewerOpen(true);
   }
   function selectView(next) {
+    setSearchInput('');
+    setOperatorError('');
     setFiltersOpen(false);
     setSearchPanelOpen(false);
     updateParams({ view: next, folder: null, item: null, q: null, type: 'all', date: null, owner: null, from: null, to: null, direction: null, scope: null, sort: ['home', 'recent', 'trash'].includes(next) ? 'updated' : 'name' });
   }
-  function runSearch(value) {
-    const term = value.trim();
-    const filters = fileSearch(term, typeOptions.map(([id]) => id));
-    setSearchInput(filters.q || '');
+  function searchChanges(fields, nextPeople = people) {
+    const q = fields.q === undefined ? search : fields.q;
+    const title = fields.title === undefined ? titleTerm : fields.title;
+    return { ...fields, ...searchHistory.save(nextPeople, q, title) };
+  }
+  function commitSearch(fields, nextPeople) {
+    setOperatorError('');
+    setSearchInput(fields.q || '');
     setSearchPanelOpen(false);
-    updateParams({ ...filters, item: null, ...(filters.q ? { sort: 'relevance', direction: 'desc' } : {}) });
-    if (term && preferences.rememberSearches) {
-      setRecentSearches(previous => {
-        const next = [term, ...previous.filter(row => row !== term)].slice(0, 5);
-
-        return next;
-      });
+    setAdvancedSearch(null);
+    updateParams({
+      ...searchChanges(fields, nextPeople), item: null,
+      ...(fields.q ? { sort: 'relevance', direction: 'desc' } : sort === 'relevance' ? { sort: null, direction: null } : {}),
+    });
+  }
+  function parseSearch(value) {
+    // Already applied literal text may contain operator-looking filenames.
+    if (value === search) return { filters: { q: search || null }, nextPeople: people };
+    const { filters, issue, people: parsedPeople } = parseFileSearch(value, searchTypes);
+    if (issue) return { issue };
+    const nextPeople = { ...people };
+    if (filters.owner) delete nextPeople.owner;
+    Object.assign(nextPeople, parsedPeople);
+    if (nextPeople.from === 'me' && nextPeople.to === 'me') return { issue: 'Choose a different sender or recipient.' };
+    if (filters.view) filters.depth = ['shared', 'my'].includes(filters.view) ? 'tree' : null;
+    return { filters, nextPeople };
+  }
+  function runSearch(value, everywhere = false) {
+    const term = value.trim();
+    const { filters, nextPeople, issue } = parseSearch(term);
+    if (issue) {
+      setOperatorError(issue);
+      setSearchPanelOpen(true);
+      searchWrapRef.current?.querySelector('input')?.focus();
+      return;
     }
+    if (everywhere) Object.assign(filters, { view: 'home', folder: null, depth: null });
+    commitSearch(filters, nextPeople);
+    if (term && !term.includes('@') && preferences.rememberSearches) {
+      setRecentSearches(previous => [term, ...previous.filter(row => row !== term)].slice(0, 5));
+    }
+  }
+  function openAdvancedSearch(trigger, focus) {
+    const { filters, nextPeople, issue } = parseSearch(searchInput);
+    if (issue) { runSearch(searchInput); return; }
+    const target = filters.view || view;
+    const ownerValue = filters.owner === undefined ? owner : filters.owner;
+    setAdvancedSearch({
+      trigger, focus, client,
+      values: {
+        q: filters.q || '', title: filters.title || titleTerm, type: filters.type || type, scope: searchScope,
+        view: target === 'starred' ? 'home' : target, folder: filters.view ? null : folderId,
+        folderName: breadcrumbs.at(-1)?.name, starred: Boolean(filters.star || starredOnly || target === 'starred'),
+        recursive, owner: focus === 'owner' || nextPeople.owner ? 'person' : ownerValue || 'any', people: nextPeople,
+        date: filters.date || date, from: filters.date ? filters.from || '' : fromDate, to: filters.date ? filters.to || '' : toDate,
+      },
+    });
+    setSearchPanelOpen(false);
   }
   function submitSearch(event) {
     event.preventDefault();
@@ -1339,15 +1408,27 @@ export default function WorkspaceFiles() {
   }
   function clearFilters() {
     setSearchInput('');
-    updateParams({ q: null, type: null, date: null, owner: null, from: null, to: null, scope: null, ...(sort === 'relevance' ? { sort: null, direction: null } : {}) });
+    setOperatorError('');
+    setSearchPanelOpen(false);
+    updateParams({ q: null, type: null, date: null, owner: null, from: null, to: null, scope: null, people: null, star: null, depth: null, title: null,
+      ...(recursive ? { folder: null, view: 'home' } : {}), ...(sort === 'relevance' ? { sort: null, direction: null } : {}) });
   }
   function updateType(value) { updateParams({ type: value === 'all' ? null : value }); }
   function updateDate(value) { updateParams({ date: value === 'any' ? null : value, from: null, to: null }); }
-  function updateOwner(value) { updateParams({ owner: value === 'any' ? null : value }); }
+  function updateOwner(value) {
+    const remaining = { ...people };
+    delete remaining.owner;
+    updateParams(searchChanges({ owner: value === 'any' ? null : value }, remaining));
+  }
   function updateSort(value) {
     updateParams({ sort: value, direction: value === sort ? (direction === 'asc' ? 'desc' : 'asc') : null });
   }
-  function removeFilter(changes) { updateParams(changes); if (changes.q !== undefined) setSearchInput(''); }
+  function removeFilter({ person, ...fields }) {
+    const remaining = { ...people };
+    if (person) delete remaining[person];
+    updateParams(searchChanges(fields, remaining));
+    if (fields.q !== undefined) setSearchInput('');
+  }
 
   async function createNativeResource(app) {
     if (!canAdd || creating) return;
@@ -2205,6 +2286,16 @@ export default function WorkspaceFiles() {
     clear: { date: null, from: null, to: null },
   });
   if (owner !== 'any') activeFilters.push({ key: 'owner', label: t('Owner: {value}', { value: t(ownerOptions.find(option => option[0] === owner)?.[1] || 'Owned by anyone') }), clear: { owner: null } });
+  if (titleTerm) activeFilters.push({ key: 'title', label: t('Item name') + ' · ' + titleTerm, clear: { title: null } });
+  if (searchScope === 'name') activeFilters.push({ key: 'scope', label: t('Search names only'), clear: { scope: null } });
+  if (starredOnly) activeFilters.push({ key: 'star', label: t('Starred'), clear: { star: null } });
+  if (recursive) activeFilters.push({
+    key: 'depth', label: folderId ? t('Include subfolders') : t(view === 'shared' ? 'Shared with me' : 'My files'),
+    clear: folderId ? { depth: null } : { depth: null, view: 'home' },
+  });
+  for (const [field, value] of Object.entries(people)) {
+    activeFilters.push({ key: 'person-' + field, label: t(searchPeople[field]) + ' · ' + (value === 'me' ? t('Me') : value), clear: { person: field } });
+  }
   const currentDateLabel = date === 'custom' ? t('Custom range') : t(dateOptions.find(option => option[0] === date)?.[1] || 'Any time');
   const recentGroups = [];
   if (view === 'recent' && items.length) {
@@ -2226,6 +2317,9 @@ export default function WorkspaceFiles() {
     <input ref={folderInput} type="file" webkitdirectory="" multiple hidden tabIndex={-1} aria-hidden="true" onChange={onFileInput} />
     <input ref={versionInput} type="file" hidden tabIndex={-1} aria-hidden="true"
       accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.zip,.mp3,.wav,.mp4,.webm" onChange={onVersionInput} />
+    {advancedSearch?.client === client && <FileAdvancedSearch client={client} seed={advancedSearch}
+      queryRoot={queryRoot} t={t} locale={locale} typeOptions={typeOptions} dateOptions={dateOptions} ownerOptions={ownerOptions}
+      onClose={() => setAdvancedSearch(null)} onApply={commitSearch} />}
     <header className="files-header">
       <div className="files-heading">
         {canBrowse && sharedFolder && <button type="button" className="files-back" onClick={() => updateParams({ folder: null, item: null })} aria-label={t('Back')}><ArrowLeft size={18} aria-hidden="true" /></button>}
@@ -2251,6 +2345,15 @@ export default function WorkspaceFiles() {
         {canBrowse && view !== 'storage' && <div className="files-search-wrap" ref={searchWrapRef}
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchPanelOpen(false); }}
           onKeyDown={event => {
+            if (searchPanelOpen && ['ArrowDown', 'ArrowUp'].includes(event.key) && !event.nativeEvent.isComposing) {
+              const rows = [...event.currentTarget.querySelectorAll('.files-search-panel button, .files-search-panel input')];
+              const index = rows.indexOf(event.target);
+              if (rows.length) {
+                event.preventDefault();
+                const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : index + (event.key === 'ArrowDown' ? 1 : -1);
+                (rows[next] || searchWrapRef.current?.querySelector('input'))?.focus();
+              }
+            }
             if (event.key === 'Escape' && searchPanelOpen) {
               event.preventDefault();
               searchWrapRef.current?.querySelector('input')?.focus();
@@ -2259,11 +2362,19 @@ export default function WorkspaceFiles() {
           }}>
           <form role="search" onSubmit={submitSearch}>
             <SearchField value={searchInput} label={t('Search files and folders')} clearLabel={t('Clear search')}
-              onValueChange={value => { setSearchInput(value); setSearchPanelOpen(true); }}
-              onClear={() => { setSearchPanelOpen(false); if (search) updateParams({ q: null }); }}
-              inputProps={{ maxLength: 100, onFocus: () => setSearchPanelOpen(true) }} />
+              onValueChange={value => { setSearchInput(value); setOperatorError(''); setSearchPanelOpen(true); }}
+              onClear={() => { setSearchPanelOpen(false); if (search) removeFilter({ q: null }); }}
+              inputProps={{ maxLength: 1280, onFocus: () => setSearchPanelOpen(true),
+                'aria-invalid': operatorError ? true : undefined, 'aria-controls': searchPanelOpen ? 'files-search-suggestions' : undefined,
+                'aria-describedby': operatorError && searchPanelOpen ? 'files-operator-error' : undefined }}>
+              <button type="button" aria-haspopup="dialog" className="files-icon-button file-advanced-button"
+                aria-label={t('Advanced search')} title={t('Advanced search')} onClick={event => openAdvancedSearch(event.currentTarget)}>
+                <SlidersHorizontal size={17} aria-hidden="true" />
+              </button>
+            </SearchField>
           </form>
           {searchPanelOpen && <section id="files-search-suggestions" className="files-search-panel" aria-label={t('Search suggestions')}>
+            {operatorError && <p id="files-operator-error" className="files-dialog-error" role="alert">{t(operatorError)}</p>}
             {searchInput.trim() && <button type="button" className="files-suggestion files-suggestion-primary" onMouseDown={event => event.preventDefault()} onClick={() => runSearch(searchInput)}>
               <Search size={16} aria-hidden="true" /><span>{t('Search for {query}', { query: searchInput.trim() })}</span>
             </button>}
@@ -2285,13 +2396,25 @@ export default function WorkspaceFiles() {
                   onClick={() => { updateParams({ type: value }); setSearchPanelOpen(false); }}>{t(label)}</button>)}
               </div>
             </div>
-            <p className="file-search-example">{t('Try type:pdf owner:me or is:starred')}</p>
+            <div className="files-suggestion-group">
+              <span className="files-suggestion-label">{t('Search operators')}</span>
+              <div className="files-suggestion-chips">
+                {['owner:', 'from:', 'to:', 'title:', 'after:', 'is:starred'].map(token =>
+                  <button key={token} type="button" dir="ltr" className="files-suggestion-chip" onMouseDown={event => event.preventDefault()}
+                    onClick={() => {
+                      setOperatorError('');
+                      setSearchInput(value => (value.trim() ? value.trim() + ' ' : '') + token);
+                      searchWrapRef.current?.querySelector('input')?.focus();
+                    }}>{token}</button>)}
+              </div>
+              <p className="file-search-example">{t('Try type:pdf owner:me or is:starred')}</p>
+            </div>
             <label className="file-search-scope">
               <input type="checkbox" checked={searchScope === 'name'} onChange={event => updateParams({ scope: event.target.checked ? 'name' : null })} />
               {t('Search names only')}
             </label>
             {folderId && <button type="button" className="files-suggestion" onClick={() => {
-              updateParams({ view: 'home', folder: null, item: null, q: searchInput.trim() || null }); setSearchPanelOpen(false);
+              runSearch(searchInput, true);
             }}>{t('Search everywhere')}</button>}
             {recentSearches.length > 0 && <div className="files-suggestion-group">
               <span className="files-suggestion-label">{t('Recent searches')}</span>
@@ -2396,7 +2519,12 @@ export default function WorkspaceFiles() {
                 <DropdownMenuItem onSelect={() => openDialog({ type: 'date' })} className="files-filter-item"><CalendarDays size={16} aria-hidden="true" />{t('Custom date range')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <FilterMenu label={t('Filter by owner')} value={owner} options={ownerOptions} onChange={updateOwner} t={t} />
+            <FilterMenu label={t('Filter by owner')} value={people.owner ? 'person' : owner}
+              options={[...ownerOptions, ['person', 'Specific person']]} t={t}
+              onChange={value => value === 'person' ? openAdvancedSearch(searchWrapRef.current?.querySelector('.file-advanced-button'), 'owner') : updateOwner(value)} />
+            <button type="button" className="files-filter-chip" aria-haspopup="dialog" onClick={event => openAdvancedSearch(event.currentTarget, 'location')}>
+              <FolderOpen size={15} aria-hidden="true" /><span>{t('Location')}</span>
+            </button>
             <FilterMenu label={t('Sort by')} value={sort} options={search ? [...locationSorts, ['relevance', 'Relevance']] : locationSorts} onChange={updateSort} t={t} />
             <button className="files-icon-button file-sort-order" type="button" aria-label={t(direction === 'asc' ? 'Sort descending' : 'Sort ascending')}
               onClick={() => updateSort(sort)}>
@@ -2454,7 +2582,12 @@ export default function WorkspaceFiles() {
 
       {!online && activeQuery.isPending ? null : availableApps ?
         <RecentAppWork key={accountId + '/' + workspaceId} ownedOnly={view === 'my'} result={nativeWork} online={online} onOpen={openItem} retry={activeQuery.refetch}
-          retrying={activeQuery.isFetching} t={t} locale={locale} /> : activeQuery.isError ? <StateMessage
+          retrying={activeQuery.isFetching} t={t} locale={locale} /> : expiredSearch || searchUnavailable ? <StateMessage tone="error" icon={Search}
+          title={t(expiredSearch ? 'Re-enter your private search' : 'Advanced search is unavailable in this workspace.')}
+          detail={t(expiredSearch ? 'For privacy, email filters stay in this tab until you reload.' : 'Your filters could not be applied. No results were shown.')}>
+          <ProductAction onClick={clearFilters}>{t('Clear filters')}</ProductAction>
+          {!expiredSearch && <ProductAction onClick={() => activeQuery.refetch()} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>}
+        </StateMessage> : activeQuery.isError ? <StateMessage
         tone={blocked ? 'blocked' : 'error'} icon={CircleAlert}
         title={blocked ? t('Files unavailable') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
         detail={rateLimited ? t('Too many requests. Wait a moment and try again.') : blocked ? t('File storage is not connected in this workspace yet.') : t('Check your connection and try again.')}>

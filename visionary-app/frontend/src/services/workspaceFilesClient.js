@@ -45,9 +45,25 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
   const command = fields => ({ version: 1, commandId: crypto.randomUUID(), ...fields });
   return {
     async list(params = {}, signal) {
+      const { people = {}, recursive = false, starred = false, paths = false, title = '', ...fields } = params;
       const query = new URLSearchParams();
-      for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
-      const result = await call(root + (query.size ? '?' + query : ''), { signal });
+      for (const [key, value] of Object.entries(fields)) if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
+      let result;
+      if (Object.keys(people).length || recursive || starred || paths || title || String(fields.q || '').includes('@')) {
+        const unsupported = () => Object.assign(Error('Search unavailable.'), { code: 'file_search_unavailable' });
+        try {
+          result = await call(root + '/search', {
+            method: 'POST', signal, body: { version: 1, query: Object.fromEntries(query), people, recursive, starred, paths, title },
+          });
+        } catch (error) {
+          if (([404, 405, 501].includes(error.status) && error.code !== 'file_unavailable') || error.code === 'files_unavailable') throw unsupported();
+          throw error;
+        }
+        // Fail closed on older servers. Never retry this as a broad list.
+        if (result?.searchVersion !== 1) throw unsupported();
+      } else result = await call(root + (query.size ? '?' + query : ''), { signal });
+      if (paths && (!Array.isArray(result.items) || !result.items.every(item => item?.kind === 'folder' && typeof item.shared === 'boolean'
+        && Array.isArray(item.parentNames) && item.parentNames.every(name => typeof name === 'string')))) throw Error('Invalid folder response.');
       if (!result || !Array.isArray(result.items) || !result.usage) throw Error('Invalid file response.');
       result.items.forEach(checkedItem);
       return result;

@@ -2324,3 +2324,88 @@ test('search ranking prefers names, grouping controls global ordering and inferr
   assert.deepEqual((await service.list(recipient, search)).items, []);
   await assert.rejects(service.list(actor, { ...search, folders: ['first'] }), e => e.getStatus() === 400);
 });
+
+test('advanced search intersects live people, recursive folder, private stars and scope before returning items', async () => {
+  const identities = withBatchLookup(async request => ({
+    users: request.toReversed().filter(({ email }) => !email.startsWith('missing')).map(({ email }) => ({
+      uid: email.split('@')[0], email, emailVerified: !email.startsWith('unverified'), disabled: email.startsWith('disabled'),
+    })),
+  }));
+  const folder = async (name, parentId = null) => (await service.createFolder(actor, command({ name, parentId }))).item;
+  const secret = await folder('Private exam draft');
+  const shared = await folder('Biology examination', secret.id);
+  const inner = await folder('Biology methods', shared.id);
+  const leaf = (await upload('chromosome.md', Buffer.from('maskedtelomere'), { parentId: inner.id })).item;
+  const outside = (await upload('another.md', Buffer.from('maskedtelomere'), { parentId: secret.id })).item;
+  const share = await grant(shared.id, 'editor');
+  await service.starItem(recipient, leaf.id, command({ starred: true }));
+  const search = (who, people = {}, query = {}, extra = {}) => identities.search(who, {
+    version: 1, query: { view: 'home', q: 'maskedtelomere', ...query }, people, ...extra,
+  });
+  const ids = async (...args) => (await search(...args)).items.map(row => row.id);
+  const byOwner = { owner: ' OWNER@example.test ', from: 'owner@example.test', to: 'me', creator: 'owner@example.test' };
+  const browse = { view: 'shared', parentId: shared.id };
+  const deep = { recursive: true, starred: true };
+  const result = await search(recipient, byOwner, browse, deep);
+  assert.equal(result.searchVersion, 1);
+  assert.deepEqual(result.items.map(row => row.id), [leaf.id]);
+  assert.deepEqual(result.breadcrumbs.map(row => row.id), [shared.id]);
+  assert.doesNotMatch(JSON.stringify(result), /example\.test|Private exam draft/);
+  assert.deepEqual(await ids(recipient, byOwner, browse), []);
+  assert.deepEqual(await ids(recipient, byOwner, browse, { ...deep, title: 'CHRomo' }), [leaf.id]);
+  assert.deepEqual(await ids(recipient, byOwner, browse, { ...deep, title: '%' }), []);
+  assert.deepEqual(await ids(recipient, byOwner, { scope: 'name' }), []);
+  assert.deepEqual(await ids(actor, { owner: 'me' }, { view: 'my' }, deep), []);
+  assert.deepEqual((await ids(actor, { owner: 'me' }, { view: 'my' }, { recursive: true })).sort(), [leaf.id, outside.id].sort());
+  assert.deepEqual(await ids(actor, { from: 'me', to: 'friend@example.test' }), [leaf.id]);
+  assert.deepEqual(await ids(actor, { to: 'friend@example.test' }), [leaf.id]);
+  assert.deepEqual(await ids(recipient, { to: 'friend@example.test' }), [leaf.id]);
+  assert.deepEqual(await ids(recipient, { to: 'owner@example.test' }), []);
+  assert.deepEqual(await ids(recipient, { creator: 'me' }), []);
+  assert.deepEqual(await ids(recipient, { owner: 'me' }), []);
+  assert.deepEqual(await ids(recipient, { from: 'me' }), []);
+  for (const name of ['missing', 'disabled', 'unverified', 'ineligible']) {
+    assert.deepEqual(await ids(recipient, { owner: name + '@example.test' }), []);
+  }
+  const paths = await search(recipient, {}, { q: 'Biology', type: 'folder', sort: 'name' }, { paths: true });
+  assert.deepEqual(paths.items.map(row => row.parentNames), [[], [shared.name]]);
+  assert.doesNotMatch(JSON.stringify(paths), /Private exam draft/);
+  assert.deepEqual((await search(actor, {}, { q: 'Biology methods', type: 'folder' }, { paths: true })).items[0].parentNames,
+    [secret.name, shared.name]);
+  await assert.rejects(search(recipient, byOwner, { ...browse, parentId: secret.id }, deep));
+  await service.revokeShare(actor, shared.id, share.shares[0].id, command({}));
+  assert.deepEqual(await ids(actor, { to: 'friend@example.test' }), []);
+  assert.deepEqual(await ids(recipient, byOwner), []);
+  await assert.rejects(search(recipient, byOwner, browse, deep));
+});
+
+test('advanced search rejects malformed constraints and never broadens on identity failure', async () => {
+  const valid = { version: 1, query: { view: 'home' }, people: { owner: 'owner@example.test' } };
+  let lookups = 0;
+  const unavailable = withBatchLookup(async () => { lookups++; throw Error('directory unavailable'); });
+  for (const patch of [{ version: 2 }, { ignored: true }, { people: null }, { people: { creator: ['me'] } },
+    { people: { from: 'part' } }, { people: { unrelated: 'owner@example.test' } }, { people: { to: 'x\0@example.test' } },
+    { query: { owner: 'others' } }, { query: { view: 'trash' }, recursive: true }, { recursive: 'yes' },
+    { title: [1] }, { title: "x".repeat(101) }, { paths: true }, { starred: 'no' }]) {
+    await assert.rejects(unavailable.search(actor, { ...valid, ...patch }), error => error.getStatus() === 400);
+  }
+  await assert.rejects(unavailable.search({ ...recipient, workspaceId: actor.workspaceId }, valid));
+  assert.equal(lookups, 0);
+  await assert.rejects(unavailable.search(actor, valid), error => error.getStatus() === 503);
+  assert.equal(lookups, 1);
+});
+
+test('preview indexes older current text without indexing downloads or historical revisions', async () => {
+  const file = (await upload('old-text.md', Buffer.from('storedlegendold'))).item;
+  await upload('old-text.md', Buffer.from('storedlegendnew' + 'a'.repeat(65530) + 'beyondindexlimit'), { targetItemId: file.id });
+  await db.$executeRaw`DELETE FROM workspace_file_search WHERE item_id = ${file.id}::uuid`;
+  const matches = async q => (await service.list(actor, { view: 'home', q })).items.map(row => row.id);
+  await service.content(actor, file.id, '1');
+  await service.content(actor, file.id, undefined, true);
+  assert.deepEqual(await matches('storedlegend'), []);
+  await service.content(actor, file.id);
+  assert.deepEqual(await matches('storedlegendnew'), [file.id]);
+  assert.deepEqual(await matches('storedlegendold'), []);
+  assert.deepEqual(await matches('beyondindexlimit'), []);
+  assert.deepEqual((await service.list(recipient, { view: 'home', q: 'storedlegendnew' })).items, []);
+});
