@@ -10,11 +10,12 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   const className = 'Class 9 Mathematics';
   await request(teacher, room + '/cover', { design: 'physics', tint: 'purple', expectedRevision: 0 });
   const back = async page => {
-    // Return through the real navigation from an editor. Reload only to
-    // observe a change made by the fixture while the user was already home.
-    const link = page.getByRole('link', { name: 'Home', exact: true }).first();
-    if (page.url() !== home && await link.isVisible()) await link.click();
-    else await page.goto(home);
+    // Fixtures can leave a full-screen File preview open. Start those
+    // checks at Home, then follow the actual Home link out of each editor.
+    const from = new URL(page.url()).pathname;
+    if (from === '/dashboard/notes' || from === '/dashboard/classes') {
+      await page.getByRole('link', { name: 'Home', exact: true }).first().click();
+    } else await page.goto(home);
     await page.locator('#dashboard-navigation .home-storage [role="meter"]').waitFor({ state: 'attached' });
     assert.equal(await page.locator('#main .hw-storage, #main .home-storage, #main [role="meter"]').count(), 0);
     await page.locator('.hw-columns a').first().waitFor();
