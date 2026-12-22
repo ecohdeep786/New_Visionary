@@ -11,6 +11,14 @@ This adapter runs the compiled Visionary File services on the developer's comput
 
 Setup creates an isolated schema, applies the canonical migration registry in dependency order and creates separate local runtime grants and row policies. A private marker binds the database to its directory. Setup rejects occupied databases and nonempty storage. If interrupted, inspect the dedicated local instance before proceeding. The script has no reset or automatic repair operation.
 
+## Two-port Windows development
+
+The installed Student and Teacher checkouts use the same server-side product path. Build the backend from the product root with `npm run build --prefix backend/upstream/backend`. A new Windows development installation can be configured once with `node backend/scripts/computer-file-database.mjs configure "<absolute frontend directory>"`. Do not run configuration again on an existing installation. Normal requests open the bound installation and start its loopback PostgreSQL cluster if needed.
+
+The private data directory under LocalAppData contains the originals, database and credentials. Keep all of it outside the web root and Git. Never copy the credential files into frontend configuration. The ignored frontend marker `.visionary-file-computer.local` contains only a storage choice. It prevents a lost configuration or compiled preview from forwarding File traffic to the hosted service. Keep the marker in place. An older configured checkout must have the same marker containing `{"storage":"computer"}` before switching servers.
+
+The development server loads the current File build when its middleware starts. Restart the development process after changing standalone helpers, once the ordinary development readiness check passes. Keep protected-version command records for the lifetime of their files. Every writer must enforce the same rules. A hosted rollout would need the reviewed database permissions, private buckets and inspection path.
+
 ## Serve requests
 
 `createLocalFiles({ databaseUrl, storageRoot })` takes the generated runtime connection and the same directory on every start. Both exports accept only development, test or unset `NODE_ENV`. No database environment variables are read by the adapter. Resolve this module on the server, using a file URL if the host dynamically imports it. The compiled backend is resolved relative to this module.
