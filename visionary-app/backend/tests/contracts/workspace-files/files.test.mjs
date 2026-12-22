@@ -1677,6 +1677,43 @@ test('Storage includes nested originals and retained history exactly once per it
   assert.deepEqual(await usage(), before);
 });
 
+test('two ready uploads compete for one remaining slot, retry after freeing space commits exactly once', async () => {
+  const usage = async () => (await service.list(actor, { view: 'storage' })).usage;
+  const initial = await usage();
+  const drafts = [Buffer.from('sample A'), Buffer.from('sample B')];
+  const handles = await Promise.all(drafts.map(async (bytes, i) => {
+    const { uploadId } = await service.beginUpload(actor, draft('slot-' + i + '.txt', bytes));
+    await service.appendUpload(actor, uploadId, 0, bytes);
+    const finish = command({});
+    return () => service.completeUpload(actor, uploadId, finish);
+  }));
+  const padding = randomUUID();
+  const size = initial.limitBytes - initial.usedBytes - drafts[0].length;
+  await db.$executeRaw`INSERT INTO workspace_items(id, owner_uid, workspace_id, kind, name, size_bytes, created_by, updated_by)
+    VALUES (${padding}::uuid, ${actor.uid}, ${actor.workspaceId}, 'file', 'concurrent-meter-padding', ${size}, ${actor.uid}, ${actor.uid})`;
+  let loser;
+  try {
+    const results = await Promise.allSettled(handles.map(commit => commit()));
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+    loser = results.findIndex(r => r.status === 'rejected');
+    assert.equal(results[loser].reason.getStatus(), 409);
+    assert.equal(results[loser].reason.getResponse().code, 'storage_quota');
+    assert.equal((await usage()).usedBytes, initial.limitBytes);
+    const id = results[1 - loser].value.item.id;
+    assert.deepEqual((await service.content(actor, id)).bytes, drafts[1 - loser]);
+    assert.equal((await handles[1 - loser]()).item.id, id);
+    assert.equal((await usage()).usedBytes, initial.limitBytes);
+  } finally {
+    await db.$executeRaw`DELETE FROM workspace_items WHERE id = ${padding}::uuid`;
+  }
+  // A terminal rejection has released its parts. Retry uses a fresh session.
+  await assert.rejects(handles[loser](), error => error.getResponse().code === 'upload_state');
+  const retried = await upload('slot-' + loser + '.txt', drafts[loser]);
+  assert.deepEqual((await service.content(actor, retried.item.id)).bytes, drafts[loser]);
+  assert.equal((await usage()).currentBytes, initial.currentBytes + drafts[0].length + drafts[1].length);
+  assert.equal((await usage()).usedBytes, initial.usedBytes + drafts[0].length + drafts[1].length);
+});
+
 test('replacing an owned or shared file cannot subtract bytes still retained by an earlier version', async () => {
   const bytes = Buffer.from('old version near quota');
   const item = (await upload('storage-limit.txt', bytes)).item;

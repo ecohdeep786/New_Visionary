@@ -1,4 +1,6 @@
 const rows = [
+  ['There is not enough space. Free up storage, then try again.', 'जगह कम है। स्टोरेज खाली करके फिर कोशिश करें।', 'জায়গা যথেষ্ট নেই। কিছু স্টোরেজ খালি করে আবার চেষ্টা করুন।'],
+  ['This file is empty. Add some content and choose it again.', 'फ़ाइल खाली है। कुछ जोड़कर फ़ाइल दोबारा चुनें।', 'ফাইলটি খালি। কিছু যোগ করে ফাইলটি আবার বেছে নিন।'],
   ['Create in the original app', 'मूल ऐप में बनाएँ', 'মূল অ্যাপে তৈরি করুন'],
   ['Uploads and folders stay on this computer. App documents stay in their original apps.', 'अपलोड और फ़ोल्डर इसी कंप्यूटर पर रहते हैं। दस्तावेज़ अपने मूल ऐप में रहते हैं।', 'আপলোড এবং ফোল্ডার এই কম্পিউটারেই থাকে। নথিগুলো তাদের নিজস্ব অ্যাপে থাকে।'],
   ['Use arrow keys to browse folders and Enter to open one.', 'फ़ोल्डर देखने के लिए तीर वाली कुंजियों का इस्तेमाल करें। खोलने के लिए Enter दबाएँ।', 'ফোল্ডার দেখতে তীরচিহ্নের কী ব্যবহার করুন। খুলতে Enter চাপুন।'],

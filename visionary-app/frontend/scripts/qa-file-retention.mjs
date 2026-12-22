@@ -28,8 +28,30 @@ export async function verifyFileRetention({ actor, request, uploadFromMenu, desk
     await button(panel, 'Done').click();
     await panel.waitFor({ state: 'hidden' });
   };
+  // A final quota rejection destroys its private upload session. A manual
+  // retry must start a new one. Leave all other calls on the real API.
+  const attempts = [];
+  const commits = /\/files\/uploads\/[^/]+\/complete$/;
+  const quota = async route => {
+    attempts.push(route.request().url());
+    if (attempts.length === 1) {
+      await route.fulfill({ status: 409, json: { code: 'storage_quota', message: 'Insufficient space.' } });
+    } else await route.continue();
+  };
+  if (role === 'student') await page.route(commits, quota);
   await uploadFromMenu(page, file);
+  if (role === 'student') {
+    await panel.getByRole('alert').filter({ hasText: 'Free up storage' }).waitFor();
+    assert.equal((await storage()).usedBytes, baseline.usedBytes);
+    await button(panel, 'Try again').click();
+  }
   await finish();
+  if (role === 'student') {
+    await page.unroute(commits, quota);
+    assert.equal(attempts.length, 2);
+    assert.notEqual(attempts[0], attempts[1]);
+    note('A simulated quota refusal left the meter unchanged. Student retried without picking the source again and used a fresh upload session.');
+  }
   await page.locator('.files-row-name').filter({ hasText: name }).click();
   await button(inspector, 'Manage versions').click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(dialog, 'Upload new version').click()]);

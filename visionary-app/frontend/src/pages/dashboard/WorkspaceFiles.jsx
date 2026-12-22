@@ -98,7 +98,8 @@ function uploadError(error, t) {
   if (error?.code === 'file_not_cleared') return t('The file did not pass inspection. Choose another file.');
   if (error?.code === 'unsupported_type') return t('This file type is not supported yet.');
   if (error?.code === 'too_large') return t('Files must be 25 MB or smaller.');
-  if (error?.code === 'storage_quota') return t('Storage is full.');
+  if (error?.code === 'empty_file') return t('This file is empty. Add some content and choose it again.');
+  if (error?.code === 'storage_quota') return t('There is not enough space. Free up storage, then try again.');
   if (error?.code === 'version_conflict') return t('A newer version exists. Review it before replacing this file.');
   if (error?.code === 'upload_changed' || error?.code === 'upload_expired') return t('Upload failed.');
   if (error?.status === 413) return t('Files must be 25 MB or smaller.');
@@ -2122,7 +2123,12 @@ export default function WorkspaceFiles() {
       else if (!options.batch) announce(t('Uploaded to Files'), 'info', { label: t('Open preview'), onClick: () => openPreview(result.item) });
     } catch (error) {
       if (signal.aborted || error?.name === 'AbortError') return;
-      if (error?.code === 'upload_expired') updateUpload(id, { transfer: {} });
+      // A full workspace releases this session's parts. Keep the local File
+      // and destination for a deliberate retry, with fresh command IDs.
+      // An ambiguous transport failure still needs the original receipt.
+      if (['upload_expired', 'storage_quota', 'upload_state'].includes(error?.code)) {
+        updateUpload(id, { transfer: {}, finishing: false, hashing: false });
+      }
       updateUpload(id, { status: error?.code === 'version_conflict' ? 'conflict' : 'error', message: uploadError(error, t) });
     } finally {
       if (uploadsRef.current.get(id) === entry) uploadsRef.current.delete(id);
