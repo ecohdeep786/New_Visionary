@@ -12,6 +12,7 @@ import { loginViaUi } from './qa-session.mjs';
 import { verifyFileFinder } from './qa-file-finder.mjs';
 import { verifyOfficePreview } from './qa-office-preview.mjs';
 import { verifyFileExpiry } from './qa-file-expiry.mjs';
+import { verifyFileAnchors } from './qa-file-anchors.mjs';
 import { verifyFileHome } from './qa-file-home.mjs';
 import { fileSessions } from './file-sessions.mjs';
 
@@ -281,6 +282,7 @@ try {
     await capture(page, 'teacher-restored.png');
     note('Moved using the context menu, found by body text, trashed using Shift+F10, restored, signed out and back in, verified identity, metadata and identical downloaded bytes.');
 
+    await verifyFileAnchors({ page, uploadFromMenu, capture, note });
     await verifyOfficePreview({ page, uploadFromMenu, capture, note });
     await verifyOfficePreview({ page: learner, uploadFromMenu, capture, note });
   }

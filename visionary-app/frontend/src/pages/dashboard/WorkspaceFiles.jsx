@@ -25,6 +25,7 @@ import { scopedFileSearch, typeOptions, parseFileSearch, searchPeople } from '@/
 import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
 import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
 import { FileGrantField } from '@/components/dashboard/FileGrantExpiry';
+import { AddPoint, CommentPoint, ImageWithPoints, useCommentPoints } from '@/components/dashboard/FileCommentPoints';
 import { collectFolderArchive } from '@/lib/workspaceFilesZip';
 import { officePreviewType, prepareOfficePreview } from '@/lib/officePreviewClient';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -462,15 +463,15 @@ function PreviewViewer({
 }) {
   const [zoom, setZoom] = useState(1);
   const [message, setMessage] = useState(() => feedback.get(item.id) || { text: '', replyId: null });
-  const { text: commentValue, replyId } = message;
-  function updateMessage(text, target) {
-    const next = { text, replyId: target };
-    if (text || target) feedback.set(item.id, next);
+  const { text: commentValue, replyId, anchor } = message;
+  function updateMessage(text, target, point = null) {
+    const next = { text, replyId: target, anchor: point };
+    if (text || target || point) feedback.set(item.id, next);
     else feedback.delete(item.id);
     setMessage(next);
   }
   const setReplyId = target => updateMessage(commentValue, target);
-  const setCommentValue = text => updateMessage(text, replyId);
+  const setCommentValue = text => updateMessage(text, replyId, anchor);
   const [feedbackError, setFeedbackError] = useState(false);
   useEffect(() => { if (!detail?.capabilities?.comment) updateMessage('', null); }, [detail?.capabilities?.comment]);
   const composer = useRef(null);
@@ -480,6 +481,20 @@ function PreviewViewer({
   const canComment = Boolean(detail?.capabilities?.comment && online);
   const media = ['audio', 'video'].includes(preview.kind);
   const replyTo = comments.find(comment => comment.id === replyId);
+  const readyToPin = canComment && commentsQuery.isSuccess && commentsQuery.data?.itemId === item.id
+    && commentsQuery.data.anchorRevision === item.revision;
+  const review = useCommentPoints({
+    kind: preview.kind, revision: item.revision, comments, draft: anchor, t,
+    enabled: readyToPin && !commentBusy && !replyId,
+    onPlace(point) {
+      updateMessage(commentValue, null, point);
+      setFeedbackError(false);
+      composer.current?.focus({ preventScroll: true });
+      requestAnimationFrame(showComposer);
+    },
+  });
+  const stalePoint = Boolean(anchor && anchor.revision !== item.revision);
+  const blockPoint = review.placing || Boolean(anchor && (!readyToPin || stalePoint));
   function showComposer() {
     const field = composer.current;
     if (field && window.matchMedia('(max-width: 900px), (max-height: 520px)').matches) {
@@ -493,6 +508,7 @@ function PreviewViewer({
   }
   const commentBody = comment => <>
     <header><strong>{comment.authorUid === accountId ? t('You') : t('Collaborator')}</strong><time dateTime={comment.createdAt}>{formatDate(comment.createdAt, locale, true)}</time></header>
+    {comment.anchor && <CommentPoint review={review} anchor={comment.anchor} id={comment.id} />}
     <p dir="auto">{comment.body}</p>
   </>;
   useEffect(() => {
@@ -507,7 +523,7 @@ function PreviewViewer({
           (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
         }
       }
-      if (event.target.closest('textarea,video,audio,input,select,.file-office,.file-media')) return;
+      if (event.target.closest('textarea,video,audio,input,select,.file-office,.file-media,[data-file-point-control]')) return;
       if (event.key === 'ArrowLeft' && previous) onStep(previous);
       if (event.key === 'ArrowRight' && next) onStep(next);
     }
@@ -543,9 +559,10 @@ function PreviewViewer({
         {!preview.loading && !preview.error && preview.kind === 'text' && <pre className="files-viewer-text" style={{ fontSize: `${Math.round(14 * zoom)}px` }} tabIndex={0}>{preview.text}</pre>}
         {media && preview.blob &&
           <FileMedia key={preview.key + item.capability} file={preview.blob} kind={preview.kind} name={item.name} locale={locale} t={t} />}
-            {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <img className="files-viewer-image" src={preview.url} alt={item?.name || ''} style={{ transform: `scale(${zoom})` }} />}
+        {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <ImageWithPoints
+          key={preview.key} review={review} src={preview.url} name={item?.name || ''} zoom={zoom} />}
         {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
-          <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} />
+          <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} review={review} />
         </Suspense>}
         {preview.kind === 'office' && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
           <FileOffice key={preview.key} document={preview.document} name={item.name} t={t} locale={locale} zoom={zoom} />
@@ -553,17 +570,20 @@ function PreviewViewer({
         {!preview.loading && !preview.error && !preview.kind && <div className="files-viewer-placeholder"><FileText size={36} aria-hidden="true" /><strong>{t('Preview unavailable')}</strong><span>{t('Download to view this file.')}</span></div>}
       </section>
       {item?.kind === 'file' && <aside className="files-viewer-comments" aria-label={t('Comments')}>
-        <header><h2>{t('Comments')}</h2><span>{t('Anyone with access can view comments.')}</span></header>
+        <header><h2>{t('Comments')}</h2><span>{t('Anyone with access can view comments.')}</span>
+          <AddPoint review={review} />
+        </header>
         <div className="files-viewer-comment-list">
           {commentsQuery?.isPending && <WorkspaceSkeleton label={t('Loading files…')} variant="compact" rows={3} />}
           {commentsQuery?.isError && <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>}
           {!commentsQuery?.isPending && !commentsQuery?.isError && comments.length === 0 && <p className="files-muted">{t(canComment ? 'No comments yet. Start the conversation.' : 'View only')}</p>}
-          {comments.filter(comment => !comment.parentId).map(comment => <article key={comment.id} className="files-viewer-comment">
+          {comments.filter(comment => !comment.parentId).map(comment => <article key={comment.id} className="files-viewer-comment"
+            id={'file-comment-' + comment.id} tabIndex={-1} data-highlight={review.selection?.id === comment.id || undefined}>
             {commentBody(comment)}
             {comments.filter(row => row.parentId === comment.id).map(reply => <div key={reply.id} className="file-reply">{commentBody(reply)}</div>)}
             <div className="file-discussion-actions">
               {comment.resolvedBy && <span>{t('Resolved')}</span>}
-              {canComment && !comment.resolvedBy && <button type="button" disabled={commentBusy} onClick={() => replyToComment(comment)}>{t('Reply')}</button>}
+              {canComment && !comment.resolvedBy && <button type="button" disabled={commentBusy || Boolean(anchor) || review.placing} onClick={() => replyToComment(comment)}>{t('Reply')}</button>}
               {canComment && (detail.capabilities.edit || comment.authorUid === accountId) &&
                 <button type="button" disabled={commentBusy} onClick={async () => setFeedbackError(!await onResolve(comment))}>
                   {t(comment.resolvedBy ? 'Reopen' : 'Resolve')}
@@ -574,11 +594,13 @@ function PreviewViewer({
         {feedbackError && <p className="files-dialog-error" role="alert">{t('Your changes could not be saved. Try again.')}</p>}
         {canComment && <form className="files-viewer-comment-form" onSubmit={async event => {
           event.preventDefault();
-          if (commentBusy || !commentValue.trim() || !online || (replyId && (!replyTo || replyTo.resolvedBy))) return;
-          const saved = await onComment(replyId, commentValue);
+          if (commentBusy || blockPoint || !commentValue.trim() || !online || (replyId && (!replyTo || replyTo.resolvedBy))) return;
+          const saved = await onComment(replyId, commentValue, anchor);
           setFeedbackError(!saved);
           if (saved) updateMessage('', null);
         }}>
+          {anchor && <CommentPoint review={review} anchor={anchor} remove={() => updateMessage(commentValue, null)} />}
+          {stalePoint && <p role="alert" className="files-dialog-error">{t('The file changed. Pick a new point or remove the location.')}</p>}
           {replyId && <div className="file-reply-context">
             <span>{replyTo?.resolvedBy ? t('Resolved') : t('Reply')} · {replyTo?.body}</span>
             <button type="button" onClick={() => setReplyId(null)} aria-label={t('Cancel reply')}><X size={16} aria-hidden="true" /></button>
@@ -587,8 +609,8 @@ function PreviewViewer({
           <textarea ref={composer} onFocus={showComposer} id="files-viewer-comment" rows={3} maxLength={2000} value={commentValue} disabled={commentBusy}
             onChange={event => setCommentValue(event.target.value)} placeholder={t('Add a comment…')} />
           <div className="files-viewer-comment-actions">
-            <ProductAction variant="quiet" type="button" disabled={commentBusy || !commentValue} onClick={() => updateMessage('', null)}>{t('Cancel')}</ProductAction>
-            <ProductAction variant="primary" type="submit" disabled={!commentValue.trim() || !online || Boolean(replyId && (!replyTo || replyTo.resolvedBy))} busy={commentBusy}>{commentBusy ? t('Posting…') : t('Comment')}</ProductAction>
+            <ProductAction variant="quiet" type="button" disabled={commentBusy || (!commentValue && !anchor)} onClick={() => updateMessage('', null)}>{t('Cancel')}</ProductAction>
+            <ProductAction variant="primary" type="submit" disabled={blockPoint || !commentValue.trim() || !online || Boolean(replyId && (!replyTo || replyTo.resolvedBy))} busy={commentBusy}>{commentBusy ? t('Posting…') : t('Comment')}</ProductAction>
           </div>
         </form>}
       </aside>}
@@ -1200,7 +1222,8 @@ export default function WorkspaceFiles() {
     if (!online) { setPreview({ loading: false, error: t('Reconnect to load your files.'), kind: null, url: null, text: null }); return undefined; }
     const controller = new AbortController();
     setPreview({ loading: true, error: null, kind: null, url: null, text: null });
-    client.content(detail.id, { signal: controller.signal }).then(async ({ blob }) => {
+    const version = ['image', 'pdf'].includes(detail.previewKind) ? detail.revision : null;
+    client.content(detail.id, { version, signal: controller.signal }).then(async ({ blob }) => {
       if (!mounted) return;
       if (office) {
         const document = await prepareOfficePreview(detail, blob, controller.signal);
@@ -2009,16 +2032,23 @@ export default function WorkspaceFiles() {
     } catch { return false; }
     finally { setCommentBusy(false); }
   }
-  async function submitComment(parentId, commentValue) {
+  async function submitComment(parentId, commentValue, anchor) {
     if (!selectedId || !commentValue.trim() || commentBusy) return;
     setCommentBusy(true);
     try {
-      await client.addComment(selectedId, commentValue.trim(), undefined, parentId);
+      if (anchor) await client.addAnchoredComment(selectedId, commentValue.trim(), anchor);
+      else await client.addComment(selectedId, commentValue.trim(), undefined, parentId);
       feedback.delete(selectedId);
       await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'comments', selectedId] });
       announce(t('Comment posted'));
       return true;
-    } catch { announce(t('Comment could not be posted.'), 'error'); return false; }
+    } catch (error) {
+      if (error?.code === 'anchor_version_changed') {
+        await refresh(selectedId);
+        announce(t('The file changed. Pick a new point or remove the location.'), 'error');
+      } else announce(t('Comment could not be posted.'), 'error');
+      return false;
+    }
     finally { setCommentBusy(false); }
   }
 
@@ -2806,7 +2836,7 @@ export default function WorkspaceFiles() {
     {!blocked && viewerOpen && selectedId && detail?.kind === 'file' && <PreviewViewer
       previous={previewIndex > 0 ? previewItems[previewIndex - 1] : null} next={previewIndex >= 0 ? previewItems[previewIndex + 1] : null} onStep={openPreview}
       item={detail} detail={detailQuery.data} preview={preview} commentsQuery={commentsQuery}
-      key={selectedId} feedback={feedback} commentBusy={commentBusy} onComment={submitComment} onResolve={resolveComment}
+      key={selectedId + '/' + detail.revision} feedback={feedback} commentBusy={commentBusy} onComment={submitComment} onResolve={resolveComment}
       onClose={() => setViewerOpen(false)} onDownload={downloadItem} onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
       t={t} locale={locale} accountId={accountId} online={online} />}
 

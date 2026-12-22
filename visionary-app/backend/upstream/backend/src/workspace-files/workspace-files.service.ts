@@ -15,6 +15,7 @@ import {
 import { descendantOf, FileSearch, folderPath, searchPredicates } from './workspace-files.search';
 import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, managedFileShare, validFileOwner } from './workspace-files.access';
 import { WorkspaceFileStorage } from './workspace-files.storage';
+import { fileAnchorBlock, parseFileAnchor, readFileAnchor } from './workspace-files.anchor';
 import {
   abandonedOriginal, expireUploads, protectOriginal, publishedOriginal, queueDeletedOriginals, recoverOne, trackParts,
 } from './workspace-files.cleanup';
@@ -199,8 +200,10 @@ function copyName(name: string) {
   return prefix + name.slice(0, 180 - prefix.length);
 }
 function mapFileComment(row: any) {
+  const anchor = row.parent_id ? null : readFileAnchor(row.block_id);
   return {
     id: row.id, itemId: row.item_id, authorUid: row.author_uid, kind: row.kind, body: row.body,
+    ...(anchor && { anchor }),
     parentId: row.parent_id || null, resolvedBy: row.resolved_by || null,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : new Date(row.created_at).toISOString(),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : new Date(row.updated_at).toISOString(),
@@ -1079,9 +1082,14 @@ export class WorkspaceFilesService {
       await this.requireWorkspaceRead(tx, actor);
       const access = await this.requireItem(tx, actor, id);
       const rows = await tx.$queryRaw<any[]>`
-        SELECT id, item_id, author_uid, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
+        SELECT id, item_id, author_uid, CASE WHEN ${access.item.kind} = 'file' THEN block_id END AS block_id,
+          kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
         FROM workspace_resource_comments WHERE item_id = ${id}::uuid ORDER BY created_at ASC LIMIT 200`;
-      return { itemId: id, canComment: !access.item.trashed_at && access.role !== 'viewer', comments: rows.map(mapFileComment) };
+      const canComment = !access.item.trashed_at && access.role !== 'viewer';
+      const preview = mimeDetails(access.item.mime_type || '')?.preview;
+      return { itemId: id, canComment, comments: rows.map(mapFileComment),
+        ...(canComment && access.item.kind === 'file' && (preview === 'image' || preview === 'pdf')
+          && { anchorRevision: access.item.current_revision }) };
     });
     return result;
   }
@@ -1089,15 +1097,32 @@ export class WorkspaceFilesService {
   async addComment(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
     const replying = Boolean(input && typeof input === 'object' && 'parentId' in input);
-    const command = parseCommand(input, replying ? ['body', 'parentId'] as const : ['body'] as const);
+    const anchored = Boolean(input && typeof input === 'object' && 'anchor' in input);
+    const command = parseCommand(input, replying ? ['body', 'parentId'] as const
+      : anchored ? ['body', 'anchor'] as const : ['body'] as const);
+    const anchor = anchored ? parseFileAnchor(command.anchor) : null;
+    const block = anchor && fileAnchorBlock(anchor);
     const parentId = replying ? fileId(command.parentId) : null;
     const body = typeof command.body === 'string' ? command.body.trim() : '';
     if (!body || body.length > 2000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u.test(body)) throw invalidRequest('Write a comment before posting.');
-    const payloadDigest = sha(['item.comment', id, body, ...(parentId ? [parentId] : [])]);
+    const payloadDigest = sha(['item.comment', id, body, ...(parentId ? [parentId] : []), ...(block ? [block] : [])]);
     return this.transaction(async tx => {
-      await this.lockItemForEdit(tx, actor, id, true, true);
+      const { item } = await this.lockItemForEdit(tx, actor, id, true, true);
       const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.comment', payloadDigest);
       if (replay) return replay;
+      if (anchor) {
+        if (anchor.revision !== item.current_revision) {
+          throw conflict('anchor_version_changed', 'This version changed. Choose a point on the new version.');
+        }
+        const preview = mimeDetails(item.mime_type || '')?.preview;
+        if (item.kind !== 'file' || preview !== (anchor.page === null ? 'image' : 'pdf')) throw invalidRequest();
+        // The File lock serializes replacements and restores. Only pin to a
+        // concrete stored version matching the currently authorized original.
+        const [revision] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM workspace_item_revisions WHERE item_id = ${id}::uuid AND revision = ${anchor.revision}
+            AND mime_type = ${item.mime_type} AND digest = ${item.digest} AND storage_key = ${item.storage_key}`;
+        if (!revision) throw workspaceFileMissing();
+      }
       if (parentId) {
         const [thread] = await tx.$queryRaw<{ resolved_by: string | null }[]>`
           SELECT resolved_by FROM workspace_resource_comments WHERE id = ${parentId}::uuid
@@ -1107,10 +1132,10 @@ export class WorkspaceFilesService {
       }
       const commentId = randomUUID();
       await tx.$executeRaw`
-        INSERT INTO workspace_resource_comments(id, item_id, author_uid, kind, body, parent_id)
-        VALUES (${commentId}::uuid, ${id}::uuid, ${actor.uid}, 'comment', ${body}, ${parentId}::uuid)`;
+        INSERT INTO workspace_resource_comments(id, item_id, author_uid, kind, body, parent_id, block_id)
+        VALUES (${commentId}::uuid, ${id}::uuid, ${actor.uid}, 'comment', ${body}, ${parentId}::uuid, ${block})`;
       const [row] = await tx.$queryRaw<any[]>`
-        SELECT id, item_id, author_uid, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
+        SELECT id, item_id, author_uid, block_id, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
         FROM workspace_resource_comments WHERE id = ${commentId}::uuid`;
       const result = { itemId: id, comment: mapFileComment(row) };
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.comment', payloadDigest, result);

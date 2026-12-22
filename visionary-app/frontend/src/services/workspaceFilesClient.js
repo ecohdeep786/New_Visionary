@@ -1,4 +1,5 @@
 import { checkedMoveReview } from '../lib/fileMoveReview.js';
+import { sameCommentPoint, validCommentPoint } from '../lib/fileCommentPoints.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -136,6 +137,14 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     },
     async resolveComment(id, commentId, resolved, signal) {
       return call(itemPath(id) + '/comments/' + checkedId(commentId) + '/resolution', { method: 'POST', body: command({ resolved }), signal });
+    },
+    async addAnchoredComment(id, body, anchor, signal) {
+      if (!validCommentPoint(anchor)) throw Error('Invalid comment location.');
+      const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, anchor }), signal });
+      if (result?.itemId !== id || result.comment?.itemId !== id || result.comment.parentId != null ||
+        !sameCommentPoint(anchor, result.comment.anchor)) throw Error('Invalid comment response.');
+      checkedId(result.comment.id);
+      return result;
     },
     async addComment(id, body, signal, parentId = null) {
       const result = await call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, ...(parentId ? { parentId } : {}) }), signal });

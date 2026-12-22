@@ -626,6 +626,68 @@ test('idempotent receipts survive terminal transitions, interrupted uploads fail
 const denied = e => e.getStatus() === 404;
 const grant = (id, capability = 'viewer') => service.addShare(actor, id, command({ email: 'friend@example.test', capability }));
 const shareToken = result => new URL(result.url, 'http://localhost').searchParams.get('link');
+
+test('File anchors bind the exact immutable image revision, preserve discussions and enforce live roles', async () => {
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRvkAAAAASUVORK5CYII=', 'base64');
+  const { item } = await upload('Marked solution.png', image);
+  const anchor = { revision: item.revision, page: null, x: 0.125, y: 0.75 };
+  const pin = command({ body: 'Explain the shaded part.', anchor });
+  const comment = input => service.addComment(recipient, item.id, input);
+  const viewer = (await grant(item.id)).shares[0];
+  await assert.rejects(comment(pin), denied);
+  assert.equal((await service.comments(recipient, item.id)).anchorRevision, undefined);
+  await grant(item.id, 'commenter');
+  assert.equal((await service.comments(recipient, item.id)).anchorRevision, item.revision);
+  const saved = await comment(pin);
+  assert.deepEqual(saved.comment.anchor, anchor);
+  assert.equal(saved.comment.authorUid, recipient.uid);
+  assert.deepEqual(await comment(pin), saved);
+  await assert.rejects(comment({ ...pin, anchor: { ...anchor, x: 0.4 } }), e => e.getResponse().code === 'command_conflict');
+  await assert.rejects(comment(command({ body: 'Reply', parentId: saved.comment.id, anchor })), e => e.getStatus() === 400);
+  const reply = await service.addComment(actor, item.id, command({ body: 'Here is why.', parentId: saved.comment.id }));
+  assert.equal('anchor' in reply.comment, false);
+  const general = await comment(command({ body: 'General feedback' }));
+  assert.equal('anchor' in general.comment, false);
+  await grant(item.id, 'viewer');
+  assert.deepEqual((await service.comments(recipient, item.id)).comments[0].anchor, anchor);
+  await assert.rejects(comment(pin), denied);
+  await grant(item.id, 'commenter');
+  const replaced = await upload('Updated.png', Buffer.concat([image, Buffer.from('v2')]), { targetItemId: item.id });
+  assert.equal(replaced.item.revision, 2);
+  await assert.rejects(comment(command({ body: 'Stale point', anchor })), e => e.getResponse().code === 'anchor_version_changed');
+  assert.deepEqual(await comment(pin), saved);
+  const next = await comment(command({ body: 'New point', anchor: { ...anchor, revision: 2, x: 1, y: 0 } }));
+  assert.equal(next.comment.anchor.revision, 2);
+  await service.restoreVersion(actor, item.id, 1, command({}));
+  const history = await service.comments(recipient, item.id);
+  assert.equal(history.anchorRevision, 3);
+  assert.deepEqual(history.comments.filter(row => row.anchor).map(row => row.anchor.revision), [1, 2]);
+  assert.equal(history.comments.every(row => !('blockId' in row)), true);
+  await service.revokeShare(actor, item.id, viewer.id, command({}));
+  await assert.rejects(comment(pin), denied);
+  await assert.rejects(service.comments(recipient, item.id), denied);
+});
+
+test('File anchors reject nonvisual items, out-of-range or ambiguous points, and invalid page formats', async () => {
+  const document = await upload('Page exercise.pdf', Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Pages /Count 2 >>\nendobj\n%%EOF\n'));
+  const text = await upload('Plain.txt', Buffer.from('Plain notes'));
+  const anchor = { revision: 1, page: 2, x: 0.123456, y: 0.99 };
+  const add = (id, point) => service.addComment(actor, id, command({ body: 'Review this graph', anchor: point }));
+  const invalid = e => e.getStatus() === 400;
+  for (const point of [
+    null, [], {}, { ...anchor, x: Infinity }, { ...anchor, x: -0.01 }, { ...anchor, y: 1.001 }, { ...anchor, y: '0.6' },
+    { ...anchor, revision: '1' }, { ...anchor, revision: 0 }, { ...anchor, revision: 1.1 }, { ...anchor, page: 10001 },
+    { ...anchor, page: 0 }, { ...anchor, page: 1.5 }, { ...anchor, page: null }, { ...anchor, page: '1' },
+    { ...anchor, authorUid: recipient.uid },
+  ]) await assert.rejects(add(document.item.id, point), invalid);
+  await assert.rejects(add(text.item.id, anchor), invalid);
+  await assert.rejects(add(text.item.id, { ...anchor, page: null }), invalid);
+  assert.deepEqual((await service.comments(actor, document.item.id)).comments, []);
+  const pinned = await add(document.item.id, anchor);
+  assert.deepEqual(pinned.comment.anchor, { ...anchor, x: 0.12346 });
+  assert.deepEqual((await service.comments(actor, document.item.id)).comments[0], pinned.comment);
+});
+
 const moveCommand = ({ parentId, expectedUpdatedAt, audience, sourceAudience }) =>
   command({ parentId, expectedUpdatedAt, audience, sourceAudience });
 const changedAudience = error => error.getStatus() === 409 && error.getResponse().code === 'audience_changed';

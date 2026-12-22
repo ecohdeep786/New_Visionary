@@ -422,6 +422,18 @@ const rows = [
   ['Other access through folders or links stays in place.', 'फ़ोल्डर या लिंक से मिला दूसरा ऐक्सेस बना रहेगा।', 'ফোল্ডার বা লিঙ্ক থেকে পাওয়া অন্য অ্যাক্সেস বজায় থাকবে।'],
   ['Choose a future time within 365 days.', 'अगले 365 दिनों का कोई समय चुनें।', 'আগামী ৩৬৫ দিনের মধ্যে একটি সময় বেছে নিন।'],
   ['This permission changed. Review the latest access.', 'यह अनुमति बदल गई है। नया ऐक्सेस जाँचें।', 'এই অনুমতি বদলেছে। বর্তমান অ্যাক্সেস যাচাই করুন।'],
+  ['Pin a comment', 'टिप्पणी पिन करें', 'মন্তব্য পিন করুন'],
+  ['Cancel placement', 'पिन लगाना रद्द करें', 'পিন বসানো বাতিল করুন'],
+  ['Tap a point, or move with the arrow keys and press Enter.', 'किसी जगह टैप करें या तीर वाली कुंजियों से जगह चुनकर Enter दबाएँ।', 'কোনো জায়গায় ট্যাপ করুন অথবা তীরচিহ্নের কী দিয়ে জায়গা বেছে Enter চাপুন।'],
+  ['Choose comment location', 'टिप्पणी की जगह चुनें', 'মন্তব্যের জায়গা বেছে নিন'],
+  ['Page {page}', 'पेज {page}', 'পৃষ্ঠা {page}'],
+  ['{x}% across, {y}% down', 'बाएँ से {x}%, ऊपर से {y}%', 'বাঁ দিক থেকে {x}%, ওপর থেকে {y}%'],
+  ['Comment {number}', 'टिप्पणी {number}', 'মন্তব্য {number}'],
+  ['New comment', 'नई टिप्पणी', 'নতুন মন্তব্য'],
+  ['Remove location', 'जगह हटाएँ', 'জায়গা সরান'],
+  ['Earlier version {version}', 'पुराना संस्करण {version}', 'আগের সংস্করণ {version}'],
+  ['Page unavailable', 'पेज उपलब्ध नहीं है', 'পৃষ্ঠা পাওয়া যাচ্ছে না'],
+  ['The file changed. Pick a new point or remove the location.', 'फ़ाइल बदल गई है। नई जगह चुनें या पुरानी जगह हटाएँ।', 'ফাইল বদলেছে। নতুন জায়গা বেছে নিন বা আগের জায়গা সরান।'],
 ];
 const build = index => Object.fromEntries(rows.map(row => [row[0], row[index]]));
 export const filesCopyExtra = {
