@@ -334,8 +334,9 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   const selected = libraryPath + '?' + new URLSearchParams({ release: release.id });
   const source = (await request(teacher, selected)).topics[0];
   const material = (await request(teacher, selected + '&' + new URLSearchParams({ topic: source.id }))).material;
+  const lessonTitle = 'Discussion plan';
   const lesson = await request(teacher, '/classroom/preparations', {
-    title: 'Discussion plan', instructions: 'Start with a question.', curriculum: material.reference, editorPosition: null,
+    title: lessonTitle, instructions: 'Start with a question.', curriculum: material.reference, editorPosition: null,
   });
   for (const subject of ['Art', 'History']) {
     await request(teacher, '/classes', { name: 'Class 9 ' + subject, subject });
@@ -352,6 +353,13 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   assert.ok(available >= 3);
   assert.equal(await subjectCards.count(), 2);
   assert.equal(await subjectCards.first().getAttribute('href'), await linked.getAttribute('href'));
+  const resume = teacherPage.locator('.v-home-task').filter({ hasText: lessonTitle });
+  const edit = resume.getByRole('link', { name: 'Edit lesson' });
+  await edit.waitFor();
+  const titleBox = await resume.getByRole('heading').boundingBox();
+  const editBox = await edit.boundingBox();
+  assert.ok(editBox.x >= titleBox.x + titleBox.width && editBox.y < titleBox.y + titleBox.height &&
+    editBox.y + editBox.height > titleBox.y, 'The desktop lesson action should sit alongside its title');
   await expand.press('Enter');
   const collapse = teachingShelf.getByRole('button', { name: 'Show fewer', exact: true });
   await collapse.waitFor();
