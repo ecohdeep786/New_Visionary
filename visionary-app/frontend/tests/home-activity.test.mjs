@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkedUsage, checkedWork, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
+import { checkedUsage, checkedWork, collectActivityPages, nextActivityPage, homeScope, loadActivity, matchesHome, recentWork, rememberApp, visitsKey, workPath } from '../src/lib/homeActivity.js';
 import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
 
 const id = 'bdf124f0-7785-4c2c-b6de-93c35173f1af';
@@ -70,4 +70,14 @@ test('A missing legacy endpoint permits a limited editor read. Access failures a
   await assert.rejects(loadActivity(legacy, { q: 'private' }, signal));
   await assert.rejects(loadActivity(legacy, {}, AbortSignal.abort()));
   assert.equal(reads, 7);
+});
+
+test('Activity pages continue after a stable timestamp and never duplicate a record changed between requests', () => {
+  const [item] = checkedWork([row]);
+  const [other] = checkedWork([{ ...row, id: listId }]);
+  const first = { items: [item], hasMore: true };
+  const next = { items: [item, other], hasMore: false };
+  assert.equal(nextActivityPage(first), [Date.parse(at), 'notes', id].join('~'));
+  assert.equal(nextActivityPage(next), undefined);
+  assert.deepEqual(collectActivityPages({ pages: [first, next] }), { items: [item, other], hasMore: false });
 });

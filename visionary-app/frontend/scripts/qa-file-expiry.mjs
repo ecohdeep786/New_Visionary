@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-// Called by the disposable File journey with the original selected and Share closed.
+// Called by the disposable File journey with the original selected and Share open.
 export async function verifyFileExpiry({ page, id, friendEmail, capture, note }) {
   const location = new URL(page.url());
   assert.ok(['127.0.0.1', 'localhost', 'teacher.localhost'].includes(location.hostname));
@@ -14,7 +14,7 @@ export async function verifyFileExpiry({ page, id, friendEmail, capture, note })
   const field = row.getByLabel('Direct access expires', { exact: true });
   const editor = row.locator('.file-grant-editor');
   async function close() {
-    await button(dialog, 'Close').last().click();
+    await dialog.locator('.files-dialog-actions').getByRole('button', { name: 'Close', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
   }
   async function save() {
@@ -34,7 +34,7 @@ export async function verifyFileExpiry({ page, id, friendEmail, capture, note })
     return permission;
   }
 
-  await opener.click();
+  await dialog.waitFor();
   assert.equal(await role.inputValue(), 'viewer');
   assert.equal(await row.locator('time').count(), 0);
   await button(row, label).click();

@@ -121,8 +121,8 @@ try {
   await dialog.locator('#files-share-email').fill(friendEmail);
   await button(dialog.locator('.files-share-form'), 'Share').click();
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
-  await button(dialog, 'Close').last().click();
   if (!before) await verifyFileExpiry({ page, id, friendEmail, capture, note });
+  else await button(dialog, 'Close').last().click();
   await button(learner.locator('.files-nav'), 'Shared with me').click();
   await clickItem(learner, name);
   const received = learner.locator('.files-inspector');

@@ -778,6 +778,13 @@ test('Home activity spans all twelve apps with a bounded, title-only projection 
   const recent = await native.activity(teamOwner, { limit: '13' });
   assert.deepEqual(recent.items.filter(x => x.name.includes(tag)), snapshot.items);
   assert.equal(recent.items.find(x => x.id === list.id).kind, 'tasklist');
+  const first = await native.activity(teamOwner, { limit: '6' });
+  const last = first.items.at(-1);
+  const cursor = [Date.parse(last.at), last.app, last.id].join('~');
+  const rest = await native.activity(teamOwner, { limit: '7', after: cursor });
+  assert.deepEqual([...first.items, ...rest.items], recent.items);
+  assert.equal(first.hasMore, true);
+  assert.deepEqual((await native.activity(outsider, { after: cursor })).items, []);
   assert.deepEqual(await search(teamOwner, { limit: '1' }), { items: snapshot.items.slice(0, 1), hasMore: true });
   assert.deepEqual((await search(teamOwner, { app: 'forms' })).items.map(x => x.id), [expected.get('forms')]);
   assert.deepEqual((await search(teamOwner, { q: 'Hidden details' })).items, []);
@@ -893,7 +900,7 @@ test('Home activity rejects account overrides, bad filters and unauthorized work
   for (const options of [
     { uid: 'friend' }, { workspaceId: friend.workspaceId }, { app: 'unknown' }, { app: ['files'] },
     { q: ['a'] }, { q: 'a'.repeat(121) }, { q: 'a\u0000b' }, { q: '\ud800' },
-    { limit: '0' }, { limit: '51' }, { limit: '1.5' }, { limit: '1e1' }, { limit: ' 1' },
+    { after: 'bad' }, { after: ['1'] }, { limit: '0' }, { limit: '51' }, { limit: '1.5' }, { limit: '1e1' }, { limit: ' 1' },
   ]) await assert.rejects(native.activity(owner, options), error => error.getStatus() === 400);
   await assert.rejects(native.activity({ ...outsider, workspaceId: teamOwner.workspaceId }, {}), error => error.getStatus() === 404);
   const { WorkspaceNativeService } = req('./dist/src/workspace-apps/workspace-native.service.js');

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
-import { checkedUsage, isLearningTool, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
@@ -18,9 +18,10 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
     return { apps: createWorkspaceAppsClient(options), files: createWorkspaceFilesClient(options) };
   }, [personId, workspaceId]);
   const shared = { enabled, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: true };
-  const history = useQuery({
-    ...shared, queryKey, queryFn: ({ signal }) => loadActivity(clients.apps, { limit: 50 }, signal),
-    refetchInterval: query => query.state.error || query.state.data?.legacy ? false : 15000,
+  const history = useInfiniteQuery({
+    ...shared, queryKey, initialPageParam: undefined, getNextPageParam: nextActivityPage, select: collectActivityPages,
+    queryFn: ({ signal, pageParam }) => loadActivity(clients.apps, { limit: 50, after: pageParam }, signal),
+    refetchInterval: query => query.state.error || query.state.data?.pages[0]?.legacy ? false : 15000,
   });
   const storage = useQuery({
     ...shared, queryKey: [...queryKey, 'storage'],

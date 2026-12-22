@@ -82,10 +82,25 @@ export async function loadActivity(client, params, signal) {
     return { items: checkedWork(data.items, !params.q), hasMore: Boolean(data.hasMore) };
   } catch (error) {
     signal.throwIfAborted();
-    if (error?.status !== 404 || params.q || params.app || ['workspace_unavailable', 'file_unavailable'].includes(error.code)) throw error;
+    if (error?.status !== 404 || params.after || params.q || params.app || ['workspace_unavailable', 'file_unavailable'].includes(error.code)) throw error;
     const saved = await recentAppWork(client, signal);
     return { legacy: true, partial: saved.partial, items: checkedWork(saved.items.map(row => ({
       ...row, action: 'saved', at: row.updatedAt,
     }))) };
   }
+}
+
+export function nextActivityPage(page) {
+  const last = page.items.at(-1);
+  return page.hasMore && last ? [Date.parse(last.at), last.app, last.id].join('~') : undefined;
+}
+
+export function collectActivityPages({ pages }) {
+  const seen = new Set();
+  const items = pages.flatMap(page => page.items).filter(row => {
+    if (seen.has(row.to)) return false;
+    seen.add(row.to);
+    return true;
+  });
+  return { ...pages[0], items, hasMore: pages.at(-1)?.hasMore };
 }

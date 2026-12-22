@@ -48,7 +48,7 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
   const itemPath = id => root + '/items/' + encodeURIComponent(checkedId(id));
 
   const client = {
-    async activity({ q, app, limit } = {}, signal) {
+    async activity({ q, app, limit, after } = {}, signal) {
       const accountId = getAccountId();
       const beforeSend = () => {
         guard();
@@ -60,6 +60,7 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
       if (q) query.set('q', q);
       if (app) query.set('app', app);
       if (limit != null) query.set('limit', String(limit));
+      if (after) query.set('after', after);
       const path = root + '/activity' + (query.size ? '?' + query : '');
       const result = await request(path, { accountId, beforeSend, signal });
       beforeSend();

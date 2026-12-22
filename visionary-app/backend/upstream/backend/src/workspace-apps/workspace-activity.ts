@@ -10,13 +10,21 @@ const itemKinds = Prisma.join(Object.entries(itemApps).map(([app, kind]) => Pris
 
 function filters(query: Record<string, unknown>) {
   const { q = '', app = '', limit = '24' } = query;
-  if (Object.keys(query).some(key => !['q', 'app', 'limit'].includes(key))
+  if (Object.keys(query).some(key => !['q', 'app', 'limit', 'after'].includes(key))
     || typeof q !== 'string' || q.length > 120 || /[\x00-\x1f\x7f\ud800-\udfff]/u.test(q)
     || typeof app !== 'string' || (app && !apps.has(app))
     || typeof limit !== 'string' || !/^(?:[1-9]|[1-4][0-9]|50)$/.test(limit)) {
     throw invalidAppRequest();
   }
-  return { q: q.trim(), app, limit: Number(limit) };
+  let after: { at: Date; app: string; id: string } | null = null;
+  if (query.after !== undefined) {
+    if (typeof query.after !== 'string' || query.after.length > 100 || q) throw invalidAppRequest();
+    const [time, source, id, ...extra] = query.after.split('~');
+    if (extra.length || !/^\d{13}$/.test(time) || !apps.has(source) || (app && source !== app)
+      || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) throw invalidAppRequest();
+    after = { at: new Date(Number(time)), app: source, id };
+  }
+  return { q: q.trim(), app, limit: Number(limit), after };
 }
 
 type ActivityRow = {
@@ -36,7 +44,7 @@ const latest = (actions: Prisma.Sql) => Prisma.sql`
 export async function workspaceActivity(
   authority: WorkspaceAppsAuthority, actor: Actor, query: Record<string, unknown>, filesEnabled: boolean,
 ) {
-  const { q, app, limit } = filters(query);
+  const { q, app, limit, after } = filters(query);
   const uid = Prisma.sql`${actor.uid}::text`;
   const workspace = Prisma.sql`${actor.workspaceId}::text`;
   const personal = validFileOwner(uid, workspace);
@@ -183,9 +191,14 @@ export async function workspaceActivity(
       FROM work
       WHERE (${fileScope(uid, workspace)}) AND (${app} = '' OR app = ${app})
         AND ${q ? Prisma.sql`position(lower(${q}) in lower(name)) > 0` : Prisma.sql`happened_at IS NOT NULL`}
+        ${after ? Prisma.sql`AND (
+          date_trunc('milliseconds', happened_at) < ${after.at}
+          OR (date_trunc('milliseconds', happened_at) = ${after.at}
+            AND (app, id) > (${after.app}::text, ${after.id}::uuid))
+        )` : Prisma.empty}
       ORDER BY ${q ? Prisma.sql`CASE WHEN lower(name) = lower(${q}) THEN 0
         WHEN position(lower(${q}) in lower(name)) = 1 THEN 1 ELSE 2 END,` : Prisma.empty}
-        COALESCE(happened_at, changed_at) DESC, app, id
+        date_trunc('milliseconds', COALESCE(happened_at, changed_at)) DESC, app, id
       LIMIT ${limit + 1}`;
 
     return {

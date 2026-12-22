@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, FileSearch, HardDrive, Search, X } from 'lucide-react';
 import { homeFileDestination } from '@/lib/fileSearch';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
-import { loadActivity, matchesHome, recentWork } from '@/lib/homeActivity';
+import { collectActivityPages, loadActivity, matchesHome, nextActivityPage, recentWork } from '@/lib/homeActivity';
 import { dateLocale } from '@/lib/datetime';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { classroomLink } from '@/services/classroomClient';
@@ -36,9 +36,10 @@ function taggedWork(item, text, appText, tools) {
 }
 
 function useWorkQuery(work, q, app, enabled) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: [...work.queryKey, 'find', q, app],
-    queryFn: ({ signal }) => loadActivity(work.client, { q, app, limit: 50 }, signal),
+    initialPageParam: undefined, getNextPageParam: q ? () => undefined : nextActivityPage, select: collectActivityPages,
+    queryFn: ({ signal, pageParam }) => loadActivity(work.client, { q, app, limit: 50, after: pageParam }, signal),
     enabled: enabled && work.enabled && Boolean(work.history.data) && !work.history.data.legacy && !work.history.isError,
     gcTime: 0, retry: false, staleTime: 0, refetchOnWindowFocus: 'always',
     refetchInterval: query => query.state.error ? false : 15000,
@@ -289,6 +290,13 @@ export function HomeActivity({ work }) {
   const source = query === history ? work.rows : query.isError || query.isPaused || history.isPaused || !work.enabled ? [] : query.data?.items || [];
   const list = recentWork(source, visits, [...apps, ...work.tools]).filter(row => !filter || row.app === filter);
   const error = query.isError || query.isPaused;
+  const more = query.hasNextPage && (!filter || activeApp);
+  const fold = limit >= list.length && !more;
+  function changeLimit() {
+    if (fold) { setLimit(5); return; }
+    if (more && limit + 10 > list.length) void query.fetchNextPage({ cancelRefetch: false });
+    setLimit(value => value + 10);
+  }
   return <div className="hw-activity">
     <section aria-labelledby="hw-activity-title">
       <div className="hw-head">
@@ -313,8 +321,8 @@ export function HomeActivity({ work }) {
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </li>)}</ul>}
-      {list.length > 5 && <button type="button" className="hw-action" onClick={() => setLimit(limit < list.length ? limit + 10 : 5)}>
-        {t(limit < list.length ? 'more' : 'less')} <ChevronDown size={16} aria-hidden="true" className={limit >= list.length ? 'hw-fold' : ''} />
+      {(list.length > 5 || more) && !error && <button type="button" className="hw-action" disabled={query.isFetchingNextPage} onClick={changeLimit}>
+        {t(query.isFetchingNextPage ? 'loading' : fold ? 'less' : 'more')} <ChevronDown size={16} aria-hidden="true" className={fold ? 'hw-fold' : ''} />
       </button>}
     </section>
     <Storage work={work} t={t} appText={appText} />

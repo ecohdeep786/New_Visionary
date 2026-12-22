@@ -53,3 +53,10 @@
 @media (forced-colors: active) {
   .file-grant-icon, .file-grant-trigger, .file-grant-editor { border: 1px solid ButtonText; }
 }
+
+/* Let an account address use the entire first row even on compact dialogs. */
+.files-share .files-share-list:has(.file-grant-icon) { max-height: min(44dvh, 20rem); overscroll-behavior: contain; }
+.files-share .files-share-list li:has(.file-grant-icon) { justify-content: start; padding-block: .75rem; row-gap: .625rem; }
+.files-share .files-share-list li:has(.file-grant-icon) > div { flex: 1 1 calc(100% - 2rem); min-width: 0; }
+.files-share .files-share-list li:has(.file-grant-icon) > select { margin-inline-end: auto; }
+.files-share .files-share-list .file-grant-editor { flex: 1 0 100%; }
