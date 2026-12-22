@@ -3574,6 +3574,34 @@
         "GET /api/workspaces/:workspaceId/apps/activity",
         "GET /api/workspaces/:workspaceId/files"
       ]
+    },
+    "frontend/src/components/dashboard/FileOffice.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "An isolated worker prepares bounded local previews from authorized originals. It ignores active content and external references.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
+    },
+    "frontend/src/components/dashboard/FileGrantExpiry.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Owners choose an expiration on a named share. The server evaluates active grants again at each read and mutation.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/description",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/requests/:requestId/resolve",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
+      ]
     }
   },
   "operations": [
@@ -4897,7 +4925,9 @@
         "frontend/src/lib/workspaceFilesCopy.js",
         "frontend/src/lib/workspaceFilesCopyExtra.js",
         "frontend/src/lib/workspaceFilesZip.js",
-        "frontend/src/components/dashboard/FileAdvancedSearch.jsx"
+        "frontend/src/components/dashboard/FileAdvancedSearch.jsx",
+        "frontend/src/components/dashboard/FileOffice.jsx",
+        "frontend/src/components/dashboard/FileGrantExpiry.jsx"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [

@@ -1440,6 +1440,22 @@
           "afterSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c"
         }
       ]
+    },
+    {
+      "id": "2026-12-22-file-grant-expiry",
+      "date": "2026-12-22",
+      "decision": "File grant review in codex/file-home. Additive local schema only. Hosted migration remains subject to approval.",
+      "reason": "Represent the optional named File share deadline in migration 102. Direct grants, inherited access and signed-in links retain independent effective rights.",
+      "diff": "integration/upstream-patches/2026-12-22-file-grant-expiry.patch",
+      "diffSha256": "0bcb95617fcce98336749d86daea2581b8c06422c0d9ad5f9852b2c31cd0f144",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c",
+          "afterSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23"
+        }
+      ]
     }
   ]
 }

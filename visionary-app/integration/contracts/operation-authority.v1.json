@@ -6428,7 +6428,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
-      "sha256Lf": "2b0eb89c9f3660aed1747dc94a629dafcd8e26bcdf0187ea7aea39920bc38b3e"
+      "sha256Lf": "25ffbd0fcbed044626ccfdd47e1a5103fe7262144258eb0b203d1650e006981f"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.cleanup.ts",
@@ -6440,7 +6440,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.move.ts",
-      "sha256Lf": "6b9135c3f56d354014315d8d1a7d9da764654f7d6d5fea0796bba53c03ab6010"
+      "sha256Lf": "c410db8b5e2a68c9934af5e567390336487095105094c165a1cc38955816a058"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.retirement.ts",
@@ -6468,11 +6468,11 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.service.ts",
-      "sha256Lf": "f4956fafe397b46fdb00de810f704cf842bcab9f9689cbfbf54e1edff91f9a00"
+      "sha256Lf": "ad4f1fc039843ddbb91d1190f5e4b44642678a1325fad7539ed8ceffa4a06969"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-activity.ts",
-      "sha256Lf": "8b99659a5e644624622507083ba6d005940a3902e4e2c2362a5080a57409679f"
+      "sha256Lf": "61b41cb358ec716bee38f4960b052b5cd60813908ec001b738171c95b367c5bc"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts",
@@ -6508,7 +6508,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "8f56a35849a6d3713463c6c8eed24db90e95e244e1cc95d42f012e74d05322d9"
+      "sha256Lf": "779737974f0ab11f99d4938cff917c558ad916663a7f0056353bc0382bea791b"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
