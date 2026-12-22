@@ -121,7 +121,7 @@ export function HomeSearch({ work, ...learning }) {
       for (const app of apps) add({ name: appText(app.label), detail: appText(app.description),
         app: app.key, to: app.to, icon: <WorkspaceAppLogo app={app.key} /> });
     }
-    if (q && work.usage) add({ name: t('searchMore'), detail: q, app: 'files',
+    if (q && work.usage && q.length <= 100) add({ name: t('searchMore'), detail: q, app: 'files',
       to: '/dashboard/files?' + new URLSearchParams({ view: 'my', q }), icon: <FileSearch size={22} /> });
   }
   const selected = rows.findIndex(row => row.to === highlight);
@@ -166,7 +166,8 @@ export function HomeSearch({ work, ...learning }) {
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (!open) setOpen(true);
-      else if (selected !== -1 || q) choose(rows[Math.max(0, selected)]);
+      else if (selected !== -1) choose(rows[selected]);
+      else if (q && (!busy || !rows[0]?.to.startsWith('/dashboard/files?view=my&q='))) choose(rows[0]);
     }
   }
   return <div role="search" className="hw-search" onBlur={event => {
@@ -212,6 +213,7 @@ function when(iso, locale, text) {
 }
 
 function storageSize(bytes, locale) {
+  if (bytes < 1024) return new Intl.NumberFormat(dateLocale(locale)).format(bytes) + ' B';
   const index = Math.min(4, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
   return new Intl.NumberFormat(dateLocale(locale), {
     style: 'unit', unit: ['byte','kilobyte','megabyte','gigabyte','terabyte'][index], unitDisplay: 'short',

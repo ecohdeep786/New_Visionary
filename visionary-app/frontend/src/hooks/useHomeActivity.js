@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { checkedUsage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
@@ -26,7 +26,7 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
       return usage;
     },
   });
-  const visits = useQuery({ queryKey: visitsKey(scope), enabled: false, gcTime: Infinity });
+  const visits = useQuery({ queryKey: visitsKey(scope), queryFn: skipToken, enabled: false, gcTime: Infinity });
   const blocked = [history, storage].some(query => [401, 403, 409].includes(query.error?.status));
   return {
     scope, locale, queryKey, client: clients.apps, enabled: enabled && !blocked,

@@ -75,7 +75,7 @@
   border-bottom: 1px solid color-mix(in srgb, var(--v-border) 62%, transparent);
 }
 #main .hw-head h2 {
-  font-size: clamp(1.25rem, 2.2cqi, 1.5rem); letter-spacing: -.025em;
+  font-size: clamp(1.2rem, 2cqi, 1.375rem) !important; letter-spacing: -.025em;
   line-height: 1.25; font-weight: 640; color: var(--v-text); margin: 0;
 }
 #main .hw-filter { max-width: 100%; display: inline-flex; align-items: center; position: relative; }

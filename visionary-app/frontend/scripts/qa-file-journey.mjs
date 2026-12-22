@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { loginViaUi } from './qa-session.mjs';
+import { verifyFileFinder } from './qa-file-finder.mjs';
+import { verifyOfficePreview } from './qa-office-preview.mjs';
 import { verifyFileHome } from './qa-file-home.mjs';
 import { fileSessions } from './file-sessions.mjs';
 
@@ -158,6 +160,7 @@ try {
     assert.equal(draft.materials[0].content, id);
     await request(teacher, assignment + '/publish', { expectedRevision: draft.revision });
     await verifyFileHome({ teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note });
+    await verifyFileFinder({teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note, ownerEmail, friendEmail});
     const roomUrl = realm.base + '/dashboard/class/' + room.split('/').at(-1) + '?tab=assignments&assignment=' + assignment.split('/').at(-1);
     await learner.setViewportSize(phone);
     await learner.goto(roomUrl);
@@ -276,6 +279,8 @@ try {
     await capture(page, 'teacher-restored.png');
     note('Moved using the context menu, found by body text, trashed using Shift+F10, restored, signed out and back in, verified identity, metadata and identical downloaded bytes.');
 
+    await verifyOfficePreview({ page, uploadFromMenu, capture, note });
+    await verifyOfficePreview({ page: learner, uploadFromMenu, capture, note });
   }
   report.passed = true;
 } catch (error) {
