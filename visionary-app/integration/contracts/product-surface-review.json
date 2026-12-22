@@ -3602,6 +3602,31 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
       ]
+    },
+    "frontend/src/components/dashboard/FileCommentPoints.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Image locations and PDF page coordinates apply only to the version being viewed. File authorization is checked again when a comment is saved.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments/:commentId/resolution"
+      ]
+    },
+    "frontend/src/components/dashboard/FileMedia.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Native playback and optional local WebVTT captions use a private preview session. No transcript is uploaded.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
     }
   },
   "operations": [
@@ -4927,7 +4952,9 @@
         "frontend/src/lib/workspaceFilesZip.js",
         "frontend/src/components/dashboard/FileAdvancedSearch.jsx",
         "frontend/src/components/dashboard/FileOffice.jsx",
-        "frontend/src/components/dashboard/FileGrantExpiry.jsx"
+        "frontend/src/components/dashboard/FileGrantExpiry.jsx",
+        "frontend/src/components/dashboard/FileCommentPoints.jsx",
+        "frontend/src/components/dashboard/FileMedia.jsx"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [

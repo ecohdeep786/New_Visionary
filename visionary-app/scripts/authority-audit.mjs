@@ -92,7 +92,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'main-product.ts', 'platform/production-http.ts', 'platform/production-readiness.ts', 'platform/product-page.ts',
   'workspace-files/workspace-files.access.ts', 'workspace-files/workspace-files.cleanup.ts', 'workspace-files/workspace-files.media.ts', 'workspace-files/workspace-files.move.ts',
   'workspace-files/workspace-files.retirement.ts', 'workspace-files/workspace-files.usage.ts',
-  'workspace-files/workspace-files.search.ts', 'workspace-files/workspace-files.contract.ts', 'workspace-files/workspace-files.storage.ts', 'workspace-files/workspace-files.gcs.ts', 'workspace-files/workspace-files.service.ts',
+  'workspace-files/workspace-files.anchor.ts', 'workspace-files/workspace-files.search.ts', 'workspace-files/workspace-files.contract.ts', 'workspace-files/workspace-files.storage.ts', 'workspace-files/workspace-files.gcs.ts', 'workspace-files/workspace-files.service.ts',
   'workspace-apps/workspace-activity.ts', 'workspace-apps/workspace-apps.contract.ts', 'workspace-apps/workspace-apps.authority.ts', 'workspace-apps/workspace-sheet-formula.ts', 'workspace-apps/workspace-native.service.ts',
   'workspace-apps/workspace-calendar.service.ts', 'workspace-apps/workspace-tasks.service.ts', 'workspace-apps/workspace-messages.service.ts', 'workspace-apps/workspace-meetings.service.ts',
 ].map(file => backend + file), 'integration/contracts/product-surface-review.json',
