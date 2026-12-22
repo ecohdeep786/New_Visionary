@@ -1203,16 +1203,6 @@ body:has(.visionary-workspace) [role="dialog"].files-dialog.file-advanced-search
 .v-files-page .files-rail .file-tree { border-block-start: 1px solid var(--v-border); padding-block-start: 8px; }
 .file-tree .files-nav-item[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 .file-tree .files-nav-item svg:last-child { margin-inline-start: auto; }
-.file-tree-branches ul { padding: 0; margin: 0; list-style: none; }
-.file-tree-branches :is(button,summary) {
-  cursor: pointer; min-height: 44px; min-width: 44px; font-size: .875rem;
-  text-align: start; color: var(--v-text); overflow-wrap: anywhere; border-radius: 9px; padding: 10px;
-}
-.file-tree-branches button { width: 100%; display: flex; align-items: center; gap: 8px; }
-.file-tree-branches :is(button,summary):hover, .file-tree-branches button[aria-current] { background: var(--v-soft); }
-.file-tree-branches details { margin-inline-start: 8px; border-inline-start: 1px solid var(--v-border); }
-.file-tree-branches svg { flex: none; color: var(--v-action); }
-.file-tree-branches p { padding: 8px 12px; font-size: .8125rem; color: var(--v-muted); }
 .files-inspector { width: min(416px, 100vw); }
 .files-inspector .files-inspector-scroll { padding-bottom: max(28px, env(safe-area-inset-bottom)); gap: 16px; }
 .files-inspector .files-inspector-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

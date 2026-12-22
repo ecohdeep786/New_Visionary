@@ -40,6 +40,7 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
+import FileFolderTree, { FileFolderDialog } from '@/components/dashboard/FileFolderTree';
 import FileMoveSuggestion from '@/components/dashboard/FileMoveSuggestion';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
@@ -271,19 +272,24 @@ function FilterMenu({ label, value, options, onChange, t }) {
   </DropdownMenu>;
 }
 
-function FolderBranch({ folders, parent, crumbs, current, onOpen }) {
-  return <ul>{folders.filter(folder => folder.parentId === parent).map(folder => {
-    const children = folders.some(item => item.parentId === folder.id);
-    return <li key={folder.id}>
-      {children ? <details open={crumbs.some(crumb => crumb.id === folder.id) || undefined}>
-        <summary><span dir="auto">{folder.name}</span></summary>
-        <button type="button" aria-current={folder.id === current ? 'location' : undefined} onClick={() => onOpen(folder)}><FolderOpen size={16} aria-hidden="true" />{folder.name}</button>
-        <FolderBranch folders={folders} parent={folder.id} crumbs={crumbs} current={current} onOpen={onOpen} />
-      </details> : <button type="button" aria-current={folder.id === current ? 'location' : undefined} onClick={() => onOpen(folder)}>
-        <FolderOpen size={16} aria-hidden="true" /><span dir="auto">{folder.name}</span>
-      </button>}
-    </li>;
-  })}</ul>;
+function FolderColorMenu({ item, onChange, t }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  return <DropdownMenuSub open={open} onOpenChange={setOpen}>
+    <DropdownMenuSubTrigger ref={trigger} className="files-action-subtrigger"><span className="files-color-dot" data-color={item.color || 'default'} aria-hidden="true" />{t('Folder color')}</DropdownMenuSubTrigger>
+    <DropdownMenuSubContent className="files-action-menu files-color-menu" onEscapeKeyDown={event => {
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+    }}>
+      <DropdownMenuLabel className="files-action-menu-label">{t('Folder color')}</DropdownMenuLabel>
+      {folderColorOptions.map(color => <DropdownMenuItem role="menuitemradio" aria-checked={item.color === color} key={color || 'default'} onSelect={() => void onChange(item, color)} className="files-color-item">
+        <span className="files-color-swatch" data-color={color || 'default'} aria-hidden="true" />
+        <span>{color ? t(colorLabels[color]) : t('Default color')}</span>
+        {item.color === color && <Check size={15} aria-hidden="true" />}
+      </DropdownMenuItem>)}
+    </DropdownMenuSubContent>
+  </DropdownMenuSub>;
 }
 
 function ManualAddress({ address, t }) {
@@ -921,7 +927,11 @@ export default function WorkspaceFiles() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [batchReport, setBatchReport] = useState(null);
   const bulkRequest = useRef(null);
-  const batchFocus = useRef(null);
+  const dialogTrigger = useRef(null);
+  const newTrigger = useRef(null), locationTrigger = useRef(null), nameInput = useRef(null);
+  useBrowserLayoutEffect(() => {
+    if (naming && !dialogBusy && dialogError) nameInput.current?.focus();
+  }, [naming, dialogBusy, dialogError]);
   const [uploads, setUploads] = useState([]);
   const uploadsRef = useRef(new Map());
   const fileInput = useRef(null);
@@ -948,7 +958,7 @@ export default function WorkspaceFiles() {
   const moveAttempt = useRef(null);
   const [recentDestinations, setRecentDestinations] = useState([]);
   const [rowMenu, setRowMenu] = useState(null);
-  const [directoryOpen, setDirectoryOpen] = useState(false);
+  const escapeRow = useRef(null);
   const versionInput = useRef(null);
   const versionTarget = useRef(null);
   const [dragOver, setDragOver] = useState(false);
@@ -974,7 +984,9 @@ export default function WorkspaceFiles() {
     setRecentDestinations([]);
     setBatchReport(null);
     setBulkBusy(false);
-    batchFocus.current = null;
+    dialogTrigger.current = null;
+    escapeRow.current = null;
+    setRowMenu(null);
     dragged.current = null;
     setStaged(null);
     setRecentSearches([]);
@@ -1097,7 +1109,7 @@ export default function WorkspaceFiles() {
   });
   const moveFolders = useQuery({
     queryKey: [...queryRoot, 'folders'],
-    enabled: Boolean(accountId && workspaceId && (directoryOpen || ['move', 'copy', 'shortcut'].includes(dialog?.type)) && online),
+    enabled: Boolean(accountId && workspaceId && ['move', 'copy', 'shortcut'].includes(dialog?.type) && online),
     retry: false,
     staleTime: 0,
     queryFn: ({ signal }) => client.folders(signal),
@@ -1340,9 +1352,9 @@ export default function WorkspaceFiles() {
     } else void openItem(item);
   }
   function restoreReviewFocus(event) {
-    if (batchFocus.current) {
-      const origin = batchFocus.current;
-      batchFocus.current = null;
+    if (dialogTrigger.current) {
+      const origin = dialogTrigger.current;
+      dialogTrigger.current = null;
       const button = origin?.isConnected ? origin : document.querySelector('.v-files-page .file-batch-review');
       if (button) { event.preventDefault(); button.focus(); return; }
     }
@@ -1394,13 +1406,22 @@ export default function WorkspaceFiles() {
     if (selectedId !== item.id) updateParams({ item: item.id });
     setViewerOpen(true);
   }
-  function selectView(next) {
+  function selectView(next, folder = null) {
     setSearchInput('');
     setOperatorError('');
     setFiltersOpen(false);
     setSearchPanelOpen(false);
-    updateParams({ view: next, folder: null, item: null, q: null, type: 'all', date: null, owner: null, from: null, to: null, direction: null, scope: null, sort: ['home', 'recent', 'trash'].includes(next) ? 'updated' : 'name' });
+    updateParams({ view: next, folder, item: null, q: null, type: 'all', date: null, owner: null, from: null, to: null, direction: null, scope: null, sort: ['home', 'recent', 'trash'].includes(next) ? 'updated' : 'name' });
   }
+  const directory = {
+    t, online, workspaceId, client, queryRoot, current: view === 'my' ? folderId : null,
+    available: Boolean(canBrowse && accountId && workspaceId && !activeQuery.isError),
+    onOpen(id) {
+      if (dialog?.type === 'directory') setDialog(null);
+      selectView('my', id);
+      void client.opened(id).catch(() => undefined);
+    },
+  };
   function searchChanges(fields, nextPeople = people) {
     const q = fields.q === undefined ? search : fields.q;
     const title = fields.title === undefined ? titleTerm : fields.title;
@@ -2179,7 +2200,7 @@ export default function WorkspaceFiles() {
     function onShortcut(event) {
       if (dialog || viewerOpen || !canBrowse || event.defaultPrevented) return;
       const target = event.target;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .files-search-wrap')) return;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .file-tree, .files-search-wrap')) return;
       const key = event.key;
       const lower = key.toLowerCase();
       const mod = event.ctrlKey || event.metaKey;
@@ -2212,8 +2233,8 @@ export default function WorkspaceFiles() {
         reviewMoveSelection(selectedItems);
         return;
       }
-      if (key === 'F10' && event.shiftKey && activeItem) {
-        event.preventDefault(); setRowMenu(activeItem.id); return;
+      if ((key === 'ContextMenu' || (key === 'F10' && event.shiftKey)) && activeItem) {
+        event.preventDefault(); setRowMenu({ id: activeItem.id, context: true }); return;
       }
       const move = delta => {
         if (!orderedItems.length) return;
@@ -2260,11 +2281,19 @@ export default function WorkspaceFiles() {
         : itemSubtitle(item, locale, t);
     const canEdit = item.capability === 'owner' || item.capability === 'editor';
     const canOrganize = canEdit && !item.shared && !trashed;
-    const menu = <DropdownMenu modal={false} open={rowMenu === item.id} onOpenChange={value => setRowMenu(value ? item.id : null)}>
+    const menu = <DropdownMenu modal={false} open={rowMenu?.id === item.id} onOpenChange={value =>
+      setRowMenu(previous => value ? { id: item.id } : previous?.id === item.id ? null : previous)}>
       <DropdownMenuTrigger asChild>
         <button type="button" className="files-icon-button" aria-label={`${t('More actions')} — ${item.name}`}><MoreHorizontal size={18} aria-hidden="true" /></button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
+      <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu"
+        onEscapeKeyDown={() => { escapeRow.current = rowMenu?.context ? item.id : null; }}
+        onCloseAutoFocus={event => {
+          if (escapeRow.current !== item.id) return;
+          escapeRow.current = null;
+          const origin = rowRefs.current.get(item.id);
+          if (origin?.isConnected) { event.preventDefault(); origin.focus(); }
+        }}>
         <DropdownMenuLabel className="files-action-menu-label">{item.name}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => void openItem(item)}><FolderOpen size={16} aria-hidden="true" />{t('Open')}{!reviewing && <span className="files-menu-shortcut" aria-hidden="true">Enter</span>}</DropdownMenuItem>
         {item.kind === 'file' && <DropdownMenuItem onSelect={() => openPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</DropdownMenuItem>}
@@ -2279,17 +2308,7 @@ export default function WorkspaceFiles() {
         {canOrganize && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'move', item })}><FolderInput size={16} aria-hidden="true" />{t('Move')}</DropdownMenuItem>}
         {canOrganize && item.kind !== 'shortcut' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'shortcut', item })}><CornerUpRight size={16} aria-hidden="true" />{t('Add shortcut')}</DropdownMenuItem>}
         {!trashed && <DropdownMenuItem onSelect={() => void toggleStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove star' : 'Star')}</DropdownMenuItem>}
-        {canOrganize && item.kind === 'folder' && !trashed && <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="files-action-subtrigger"><span className="files-color-dot" data-color={item.color || 'default'} aria-hidden="true" />{t('Folder color')}</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="files-action-menu files-color-menu">
-            <DropdownMenuLabel className="files-action-menu-label">{t('Folder color')}</DropdownMenuLabel>
-            {folderColorOptions.map(color => <DropdownMenuItem role="menuitemradio" aria-checked={item.color === color} key={color || 'default'} onSelect={() => void updateColor(item, color)} className="files-color-item">
-              <span className="files-color-swatch" data-color={color || 'default'} aria-hidden="true" />
-              <span>{color ? t(colorLabels[color]) : t('Default color')}</span>
-              {item.color === color && <Check size={15} aria-hidden="true" />}
-            </DropdownMenuItem>)}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>}
+        {canOrganize && item.kind === 'folder' && <FolderColorMenu item={item} onChange={updateColor} t={t} />}
         <DropdownMenuItem disabled={!canOrganize || !['file', 'folder'].includes(item.kind)} onSelect={() => void duplicateItem(item, item.shared ? null : item.parentId || null)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>
         {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'share', item })}><Share2 size={16} aria-hidden="true" />{t('Share')}</DropdownMenuItem>}
         {canEdit && item.kind === 'file' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'versions', item })}><History size={16} aria-hidden="true" />{t('Manage versions')}</DropdownMenuItem>}
@@ -2319,7 +2338,7 @@ export default function WorkspaceFiles() {
         reviewMoveSelection(dragged.current.items, item.id);
         dragged.current = null;
       }}
-      onContextMenu={event => { event.preventDefault(); setActiveIndex(index); setRowMenu(item.id); }}
+      onContextMenu={event => { event.preventDefault(); setActiveIndex(index); setRowMenu({ id: item.id, context: true }); }}
       onPointerDown={event => {
         clearTimeout(longPress.current);
         heldRow.current = null;
@@ -2329,7 +2348,7 @@ export default function WorkspaceFiles() {
           if (!row.isConnected) return;
           heldRow.current = row;
           setActiveIndex(index);
-          setRowMenu(item.id);
+          setRowMenu({ id: item.id, context: true });
         }, 550);
       }}
       onPointerMove={() => clearTimeout(longPress.current)}
@@ -2446,7 +2465,7 @@ export default function WorkspaceFiles() {
         <h1>{blocked ? t('Visionary File') : currentViewTitle}</h1>
         {canBrowse && <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="files-icon-button files-location-toggle" aria-label={t('All locations')} title={t('All locations')}>
+            <button ref={locationTrigger} type="button" className="files-icon-button files-location-toggle" aria-label={t('All locations')} title={t('All locations')}>
               <ChevronDown size={18} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
@@ -2455,6 +2474,10 @@ export default function WorkspaceFiles() {
             <DropdownMenuRadioGroup value={view} onValueChange={selectView}>
               {fileLocations.map(([key, label]) => <DropdownMenuRadioItem key={key} value={key}>{t(label)}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => { dialogTrigger.current = locationTrigger.current; openDialog({ type: 'directory' }); }}>
+              <FolderTree size={16} aria-hidden="true" />{t('Folders')}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>}
       </div>
@@ -2546,13 +2569,13 @@ export default function WorkspaceFiles() {
         </div>}
         {canAdd && <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="files-new-button" disabled={creating} aria-busy={creating || undefined}>
+            <button ref={newTrigger} type="button" className="files-new-button" disabled={creating} aria-busy={creating || undefined}>
               <Plus size={18} strokeWidth={2} aria-hidden="true" />{t('New')}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
             {staged?.client === client && <DropdownMenuItem onSelect={() => void pasteItem()}><ClipboardPaste size={16} aria-hidden="true" />{t('Paste')}</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => openDialog({ type: 'folder' })}><FolderPlus size={16} aria-hidden="true" />{t('New folder')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { dialogTrigger.current = newTrigger.current; openDialog({ type: 'folder' }); }}><FolderPlus size={16} aria-hidden="true" />{t('New folder')}</DropdownMenuItem>
             <DropdownMenuItem disabled={batchActive} onSelect={chooseFiles}><UploadCloud size={16} aria-hidden="true" />{t('Upload file')}</DropdownMenuItem>
             <DropdownMenuItem disabled={batchActive} onSelect={() => folderInput.current?.click()}><FolderInput size={16} aria-hidden="true" />{t('Upload folder')}</DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -2579,19 +2602,7 @@ export default function WorkspaceFiles() {
           <Icon size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t(label)}</span>
         </button>)}
       </nav>
-      <div className="file-tree">
-        <button type="button" className="files-nav-item" aria-expanded={directoryOpen} onClick={() => setDirectoryOpen(value => !value)}>
-          <FolderTree size={18} aria-hidden="true" />{t('Folders')}<ChevronDown size={15} aria-hidden="true" />
-        </button>
-        {directoryOpen && <div className="file-tree-branches">
-          {moveFolders.isPending && <p role="status">{t('Loading files…')}</p>}
-          {moveFolders.isError && <ProductAction onClick={() => moveFolders.refetch()}>{t('Try again')}</ProductAction>}
-          {moveFolders.isSuccess && (moveFolders.data.length
-            ? <FolderBranch folders={moveFolders.data} parent={null} crumbs={breadcrumbs} current={folderId}
-                onOpen={folder => openItem({ ...folder, kind: 'folder' })} />
-            : <p>{t('No files yet')}</p>)}
-        </div>}
-      </div>
+      <FileFolderTree key={JSON.stringify([accountId, workspaceId])} {...directory} />
       {usage && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
         <div className="files-storage-head"><span>{t('Storage')}</span><strong>{quotaPercent}%</strong></div>
         <div className="files-storage-bar" role="progressbar" aria-label={t('Storage')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={quotaPercent}>
@@ -2688,7 +2699,7 @@ export default function WorkspaceFiles() {
             {view !== 'trash' && selectedItems.every(item => !item.shared && item.capability !== 'viewer' && item.capability !== 'commenter') && <ProductAction variant="quiet" disabled={bulkBusy} onClick={() => runBulk('trash')}>
               <Trash2 size={16} aria-hidden="true" />{t('Move to trash')}
             </ProductAction>}
-            {view === 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={event => { batchFocus.current = event.currentTarget; openDialog({ type: 'bulkDelete', batch: prepareFileBatch('delete', selectedItems) }); }}>
+            {view === 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={event => { dialogTrigger.current = event.currentTarget; openDialog({ type: 'bulkDelete', batch: prepareFileBatch('delete', selectedItems) }); }}>
               <Trash2 size={16} aria-hidden="true" />{t('Delete forever')}
             </ProductAction>}
             <button type="button" className="files-bulk-clear" onClick={() => setSelectedIds(new Set())}>{t('Clear selection')}</button>
@@ -2698,7 +2709,7 @@ export default function WorkspaceFiles() {
 
       {currentBatch && <FileBatchSummary batch={currentBatch} busy={bulkBusy} t={t}
         onDismiss={() => setBatchReport(null)}
-        onReview={() => { batchFocus.current = document.querySelector('.v-files-page .file-batch-review'); openDialog({ type: 'batchDetail' }); }} />}
+        onReview={() => { dialogTrigger.current = document.querySelector('.v-files-page .file-batch-review'); openDialog({ type: 'batchDetail' }); }} />}
       {notice && <div className="files-notice" data-tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
         {notice.tone === 'error' ? <CircleAlert size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
         <span><span>{notice.text}</span>{notice.action?.detail && <small className="file-notice-detail" dir="auto">{notice.action.detail}</small>}</span>
@@ -2812,7 +2823,7 @@ export default function WorkspaceFiles() {
               <FileMoveSuggestion items={items} accountId={accountId} workspaceId={workspaceId} parentId={folderId}
                 recent={recentDestinations} disabled={bulkBusy || dialogBusy} announce={announce} t={t}
                 onReview={(item, destination, trigger) => {
-                  batchFocus.current = trigger;
+                  dialogTrigger.current = trigger;
                   openDialog({ type: 'move', item, destination, suggested: true });
                 }} />}
             {display === 'list' && !homeSections && <div className="files-list-columns" data-selectable={selectable || undefined}>
@@ -2882,6 +2893,7 @@ export default function WorkspaceFiles() {
           <ManualAddress address={dialog.manualAddress} t={t} />
           <DialogFooter><ProductAction variant="secondary" onClick={() => setDialog(null)}>{t('Done')}</ProductAction></DialogFooter>
         </>}
+        {dialog?.type === 'directory' && <FileFolderDialog {...directory} onClose={() => setDialog(null)} />}
         {naming && <>
           <DialogHeader>
             <DialogTitle>{dialog.type === 'folder' ? t('New folder') : t('Rename this item')}</DialogTitle>
@@ -2889,8 +2901,14 @@ export default function WorkspaceFiles() {
           </DialogHeader>
           <form className="files-dialog-form" onSubmit={dialog.type === 'folder' ? submitFolder : submitRename}>
             <label htmlFor={dialog.type === 'folder' ? 'files-folder-name' : 'files-rename-name'}>{dialog.type === 'folder' ? t('Folder name') : t('Name')}</label>
-            <input id={dialog.type === 'folder' ? 'files-folder-name' : 'files-rename-name'} autoFocus className="v-field" value={dialogValue} disabled={dialogBusy}
-              aria-invalid={Boolean(nameProblem)} aria-describedby={nameProblem || dialogError ? 'files-name-problem' : undefined}
+            <input ref={nameInput} id={dialog.type === 'folder' ? 'files-folder-name' : 'files-rename-name'} autoFocus className="v-field" value={dialogValue} disabled={dialogBusy}
+              aria-invalid={Boolean(nameProblem || (!dialogValue.trim() && dialogError))} aria-describedby={nameProblem || dialogError ? 'files-name-problem' : undefined}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing && !dialogValue.trim()) {
+                  event.preventDefault();
+                  setDialogError(t('Enter a name.'));
+                }
+              }}
               onChange={event => { setDialogValue(event.target.value); setDialogError(''); }} required />
             {(nameProblem || dialogError) && <p id="files-name-problem" className="files-dialog-error" role="alert">{nameProblem || dialogError}</p>}
             <DialogFooter className="files-dialog-actions">

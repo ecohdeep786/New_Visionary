@@ -140,7 +140,7 @@ try {
   note('The move dialog disabled self and current, found folder 240 from Starred, announced no results, accepted keyboard selection and left all items in place on Cancel.');
   const treeStart = Date.now();
   await button(page.locator('.file-tree'), 'Folders').click();
-  const last = button(page.locator('.file-tree-branches'), 'Unit 240');
+  const last = page.locator('.file-tree-branches').getByRole('treeitem', { name: 'Unit 240', exact: true });
   await last.waitFor({ state: 'attached' });
   report.twoTreePagesMs = Date.now() - treeStart;
   await last.press('Enter');
