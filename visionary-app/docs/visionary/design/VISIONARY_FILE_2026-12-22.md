@@ -8,6 +8,14 @@
 
 **211 documented actions · 127 verified · 0 implemented awaiting verification · 62 partial · 17 missing · 5 blocked · 0 approved exclusions**. The [capability ledger](../../../research/VISIONARY_FILE_DRIVE_WEB.md) lists the source, outcome, baseline, owner, change or next action and current status for each of the 211 stable DR identifiers. Counts are mutually exclusive. A working path with insufficient evidence is counted as implemented. Partial includes paths where a narrower case passed. There are no approved exclusions.
 
+## Home design and activity wording · 22 December 2026
+
+This update applies to the Student and Teacher views. On Home, **Recent activity** pairs an action with the app, including “Opened in File” and “Created in Notes.” The old **Recent App Work** heading described a list ordered by modification time. A timestamp alone cannot identify the person who made the change. Home and File use **Recently updated** for those items. An update to a shared item leaves the viewer’s own visit visible.
+
+Search is centered in the Home app bar and uses a second row on small screens. The original bot marks **Ask Visionary** beside the Home heading. Class cards keep their teacher-selected covers and stop growing at 25 rem on desktop. **Your Storage** stays at the foot of the navigation. In these two development sites the bytes stay on this computer. The File breakdown explains that limit.
+
+The [before-and-after comparison](../../../artifacts/research/visionary-file/home-design/overview.html) covers Home, search, activity, Classes and narrow screens using only test accounts. The [review](../../architecture/reviews/HOME_DESIGN_2026-12-22.md) distinguishes the two connected sites from the isolated browser checks. This change leaves Subjects and the File capability counts above unchanged. The following sections describe earlier iterations.
+
 ## File and Home follow-up · 22 December 2026
 
 ### The two development sites
