@@ -6,6 +6,7 @@ const copy = {
   choose: ['Choose a curriculum', 'पाठ्यक्रम चुनें', 'পাঠ্যক্রম বেছে নিন'],
   plan: ['Save a lesson from the teaching library to see its subject here.', 'विषय यहाँ देखने के लिए शिक्षण लाइब्रेरी से पाठ सहेजें।', 'বিষয় এখানে দেখতে শিক্ষণ লাইব্রেরি থেকে একটি পাঠ সংরক্ষণ করুন।'],
   recent: ['From your lessons and classes', 'आपके पाठों और कक्षाओं से', 'আপনার পাঠ ও ক্লাস থেকে'],
+  limited: ['Only recent lessons were checked. You can also look in Lesson drafts.', 'सिर्फ़ हाल के पाठ देखे गए। आप पाठ के ड्राफ़्ट में भी देख सकते हैं।', 'শুধু সাম্প্রতিক পাঠ দেখা হয়েছে। পাঠের খসড়াতেও দেখতে পারেন।'],
   loading: ['Checking lessons…', 'पाठ देख रहे हैं…', 'পাঠ দেখা হচ্ছে…'],
   partial: ['Showing subjects from the lessons and classes loaded so far.', 'अभी तक खुले पाठों और कक्षाओं के विषय दिख रहे हैं।', 'এখন পর্যন্ত লোড হওয়া পাঠ ও ক্লাসের বিষয় দেখানো হচ্ছে।'],
   failed: ['Some lessons couldn’t be checked.', 'कुछ पाठ नहीं देख पाए।', 'কিছু পাঠ দেখা যায়নি।'],

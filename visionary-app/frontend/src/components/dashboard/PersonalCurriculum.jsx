@@ -582,11 +582,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
                 <CourseArtwork subject={item.id} title={item.title} />
                 <span className="pc-subject-copy">
                   <strong lang={item.source.medium}>{item.title}</strong>
-                  <SubjectProgress subject={item} progress={progress} locale={locale} fallback={[
-                    repeatedTitles.has(item.title) ? item.source.provider : null,
-                    item.bookCount > 1 ? count('subject', item.bookCount) : null,
-                    count('book', item.chapterCount),
-                  ].filter(Boolean).join(' · ')} />
+                  <SubjectProgress subject={item} progress={progress} locale={locale}
+                    provider={repeatedTitles.has(item.title) ? item.source.provider : null}
+                    fallback={[item.bookCount > 1 ? count('subject', item.bookCount) : null,
+                      count('book', item.chapterCount)].filter(Boolean).join(' · ')} />
                 </span>
                 <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </Link>

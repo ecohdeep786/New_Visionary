@@ -216,7 +216,9 @@ try {
   await first.waitForURL(/\?session=/);
   const lessonPath = new URL(first.url()).pathname + new URL(first.url()).search;
   const sessionId = new URLSearchParams(lessonPath.split('?')[1]).get('session');
+  await first.locator('.lesson-position[value="1"]').waitFor();
   await button(first, 'Check').click();
+  await first.locator('.lesson-position[value="2"]').waitFor();
   await first.getByRole('group', { name: question }).waitFor();
   await first.getByRole('radio', { name: '3/4', exact: true }).check();
   await first.getByText('Saved to your account', { exact: true }).waitFor();
@@ -254,6 +256,22 @@ try {
   assert.match(await document(reopened, path), /Practice set finished/);
   assert.match(await document(reopened, nodeRoute(topic.chapterId)), /Practice set finished/);
   note('The topic displayed the server-confirmed completed practice set after assessment.');
+  await second.goto(base + '/dashboard/home');
+  const subject = second.locator('.sp-subject-card').filter({ hasText: 'Mathematics' });
+  const value = el => [el.value, el.max];
+  const homeProgress = subject.locator('progress[value="1"]');
+  await homeProgress.waitFor();
+  const homeRatio = await homeProgress.evaluate(value);
+  assert.ok(homeRatio[1] >= 1);
+  await second.screenshot({ path: join(evidence, 'home-practice-phone.png'), animations: 'disabled' });
+  await subject.click();
+  const learnProgress = second.locator('.pc-header progress[value="1"]');
+  await learnProgress.waitFor();
+  assert.deepEqual(await learnProgress.evaluate(value), homeRatio);
+  await second.goto(base + path);
+  const topicProgress = second.locator('#published-study-position progress');
+  assert.deepEqual(await topicProgress.evaluate(value), [1, 1]);
+  note('One answered practice question appeared on Home, its Learn subject and the completed topic on a phone.');
 
   const other = await signedIn(otherEmail);
   assert.equal((await expectStatus(await readPosition(other, topic))).saved, null);

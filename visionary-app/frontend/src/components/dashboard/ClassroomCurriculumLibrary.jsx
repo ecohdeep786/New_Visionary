@@ -1,3 +1,4 @@
+import { subjectCopy } from '@/lib/subjectCopy';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
 import { TeachingTopicProgress } from './SubjectProgress';
 import { TeachingLine } from './TeachingSubjects';
@@ -214,6 +215,8 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const view = read.key === key ? read : null;
   const catalog = view?.data;
   const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
+  const text = teaching && subjectCopy(teaching.locale);
+  const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {
@@ -243,9 +246,11 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
       <CurriculumDetails material={catalog.material} t={t}>
         {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={catalog.material.topic} />}
         {standalone && <div className="lesson-plan-action">
-          <ProductAction variant="primary" to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
+          {lookup && <p className="v-muted" role="status">{text(lookup)}</p>}
+          {!teaching?.pending && <ProductAction variant="primary"
+            to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
             {t(draftId ? 'Edit lesson' : 'Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
-          </ProductAction>
+          </ProductAction>}
         </div>}
       </CurriculumDetails>
       {onAttach && <div className="v-classroom-actions">
@@ -264,6 +269,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
           name="q" maxLength={100} defaultValue={query} /></label>
         <ProductAction type="submit" aria-label={t('Search topics')}><Search size={20} aria-hidden="true"/><span className="sr-only">{t('Search topics')}</span></ProductAction>
       </form>
+      {lookup && <p role="status" className="v-muted">{text(lookup)}</p>}
       {catalog.topics.length ? <TopicList teaching={teaching} topics={catalog.topics} go={go} releaseId={releaseId} browse={standalone && !query} t={t} />
         : <p role="status" className="v-muted">{t('No published topics match this search.')}</p>}
     </> : catalog.releases.length ? <BoardShelf catalog={catalog} client={client} go={go} t={t}

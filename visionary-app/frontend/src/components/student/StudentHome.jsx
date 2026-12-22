@@ -231,6 +231,8 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const subjectList = subjectData?.status === 'ready'
     ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred))
     : [];
+  const repeatedTitles = new Set(subjectList.filter((item, index) =>
+    subjectList.findIndex(row => row.title === item.title) !== index).map(item => item.title));
   const selection = subjectData?.selection;
   const classMatch = /^(?:class-|Class\s+)(\d+)$/i.exec(selection?.classLevel || '');
   const grade = classMatch ? curriculum('Class {number}', { number: classMatch[1] }) : selection?.exam;
@@ -417,6 +419,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
                           <ChevronRight className="sp-subject-chevron" size={18} strokeWidth={1.9} aria-hidden="true" />
                         </span>
                         <SubjectProgress locale={locale} subject={item} progress={progress}
+                          provider={repeatedTitles.has(item.title) ? item.source.provider : null}
                           fallback={curriculum(item.chapterCount === 1 ? '{count} chapter' : '{count} chapters', { count: item.chapterCount })} />
                       </span>
                       <span className="sr-only">{home('Open subject')}</span>
