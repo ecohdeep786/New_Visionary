@@ -36,7 +36,7 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
-import { moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
+import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
@@ -607,7 +607,7 @@ const shortcutGroups = [
     ['Select item', 'X / Space'], ['Select all', 'Ctrl / ⌘ + A'], ['Extend selection down', 'Shift + ↓'], ['Extend selection up', 'Shift + ↑'], ['Clear selection', 'Esc'],
   ]],
   ['Actions', [
-    ['Cut', 'Ctrl / ⌘ + X'], ['Copy', 'Ctrl / ⌘ + C'], ['Paste', 'Ctrl / ⌘ + V'], ['Rename item', 'F2'], ['Move to trash', 'Delete'], ['Upload file', 'Ctrl / ⌘ + U'], ['Search files', 'Ctrl / ⌘ + F'],
+    ['Cut', 'Ctrl / ⌘ + X'], ['Copy', 'Ctrl / ⌘ + C'], ['Paste', 'Ctrl / ⌘ + V'], ['Move selected items', 'M'], ['Rename item', 'F2'], ['Move to trash', 'Delete'], ['Upload file', 'Ctrl / ⌘ + U'], ['Search files', 'Ctrl / ⌘ + F'],
   ]],
 ];
 
@@ -1274,6 +1274,8 @@ export default function WorkspaceFiles() {
       : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Trash'));
   const quotaPercent = usage ? Math.min(100, Math.round((usage.usedBytes / Math.max(1, usage.limitBytes)) * 100)) : 0;
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
+  const moveSelectionAllowed = online && !bulkBusy && !dialogBusy && view !== 'trash'
+    && selectedItems.length > 0 && selectedItems.every(canMoveFile);
   const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
   const homeSections = preferences.suggestFiles && view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
   const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
@@ -1642,11 +1644,15 @@ export default function WorkspaceFiles() {
     range.current = null;
     setSelectedIds(previous => previous.size >= items.length ? new Set() : new Set(items.map(item => item.id)));
   }
-  async function runBulk(action, retry = false) {
+  function reviewMoveSelection(selection, destination) {
+    if (!online || bulkBusy || dialogBusy || !selection.length || !selection.every(canMoveFile)) return;
+    openDialog({ type: 'move', item: selection[0], selection, destination });
+  }
+  async function runBulk(action, retry = false, movePlan) {
     if (!online || bulkRequest.current || bulkBusy) return;
     if (!retry && !selectedItems.length) return;
     if (action === 'trash' && !retry && selectedItems.some(item => item.shared || !['owner', 'editor'].includes(item.capability))) return;
-    const planned = retry ? restartFileBatch(currentBatch) : action === 'delete'
+    const planned = retry ? restartFileBatch(currentBatch) : action === 'move' ? movePlan : action === 'delete'
       ? dialog.batch : prepareFileBatch(action, selectedItems);
     if (!planned || !planned.rows.some(row => row.status === 'pending')) return;
     const controller = new AbortController();
@@ -1655,15 +1661,19 @@ export default function WorkspaceFiles() {
     setNotice(null);
     const publish = result => setBatchReport({ ...result, accountId, workspaceId });
     publish(planned);
+    if (action === 'move' && !retry) setDialog(null);
     try {
       const result = await dispatchFileBatch(client, planned, controller.signal, publish);
       if (!result || controller.signal.aborted) return;
-      const affected = new Set(result.rows.map(row => row.id));
+      if (action === 'move' && result.rows.some(row => row.status === 'complete')) {
+        setRecentDestinations(previous => rememberDestination(previous, result.parentId));
+      }
+      const affected = new Set(action === 'move' && !retry ? dialog.selection.map(row => row.id) : result.rows.map(row => row.id));
       if (!retry) setSelectedIds(previous => new Set([...previous].filter(id => !affected.has(id))));
       if (action === 'delete' && !retry) setDialog(null);
       await refresh(selectedId && affected.has(selectedId) && action !== 'delete' ? selectedId : null);
       if (controller.signal.aborted) return;
-      if (!retry && result.rows.length === 1 && result.rows[0].status === 'complete') {
+      if (action !== 'move' && !retry && result.rows.length === 1 && result.rows[0].status === 'complete') {
         setBatchReport(null);
         announce(t(action === 'star' ? 'Favorites updated' : action === 'trash' ? 'Items moved to trash'
           : action === 'restore' ? 'Items restored' : 'Items deleted'));
@@ -2144,6 +2154,11 @@ export default function WorkspaceFiles() {
       if (mod || event.altKey) return;
       if (target instanceof Element && target.closest('button, a') && !target.closest('.files-row-main')) return;
       const activeItem = orderedItems[activeIndex];
+      if (lower === 'm' && !event.shiftKey && moveSelectionAllowed && target instanceof Element && target.closest('.files-row-main')) {
+        event.preventDefault();
+        reviewMoveSelection(selectedItems);
+        return;
+      }
       if (key === 'F10' && event.shiftKey && activeItem) {
         event.preventDefault(); setRowMenu(activeItem.id); return;
       }
@@ -2181,7 +2196,7 @@ export default function WorkspaceFiles() {
     }
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [dialog, viewerOpen, orderedItems, activeIndex, selectedIds, selectedItems, selectable, canAdd, canBrowse, view, staged, client, addParentId, online, selectedId, rowMenu]);
+  }, [dialog, viewerOpen, orderedItems, activeIndex, selectedIds, selectedItems, selectable, moveSelectionAllowed, canAdd, canBrowse, view, staged, client, addParentId, online, selectedId, rowMenu]);
 
   function renderItemRow(item, index, asGrid = display === 'grid') {
     const trashed = Boolean(item.trashedAt) || view === 'trash';
@@ -2227,8 +2242,10 @@ export default function WorkspaceFiles() {
         {trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'delete', item })}><Trash2 size={16} aria-hidden="true" />{t('Delete forever')}</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>;
-    const acceptsDrop = event => dragged.current?.client === client && dragged.current.item.id !== item.id &&
-      canOrganize && online && item.kind === 'folder' && event.dataTransfer.types.includes('application/x-visionary-file');
+    const inSelection = selectedIds.has(item.id);
+    const draggable = canOrganize && online && !bulkBusy && !dialogBusy && (!inSelection || moveSelectionAllowed);
+    const acceptsDrop = event => dragged.current?.client === client && !dragged.current.ids.has(item.id) &&
+      item.kind === 'folder' && canOrganize && online && !bulkBusy && !dialogBusy && event.dataTransfer.types.includes('application/x-visionary-file');
     return <li key={item.id} className="files-row"
       onDragOver={event => {
         if (!acceptsDrop(event)) return;
@@ -2241,7 +2258,7 @@ export default function WorkspaceFiles() {
         delete event.currentTarget.dataset.drop;
         if (!acceptsDrop(event)) return;
         event.stopPropagation(); event.preventDefault();
-        openDialog({ type: 'move', item: dragged.current.item, destination: item.id });
+        reviewMoveSelection(dragged.current.items, item.id);
         dragged.current = null;
       }}
       onContextMenu={event => { event.preventDefault(); setActiveIndex(index); setRowMenu(item.id); }}
@@ -2265,10 +2282,12 @@ export default function WorkspaceFiles() {
         <input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => toggleSelected(item.id)} aria-label={t('Select {name}', { name: item.name })} />
       </label>}
       <button ref={node => { if (node) rowRefs.current.set(item.id, node); else rowRefs.current.delete(item.id); }} type="button" className="files-row-main"
-        draggable={canOrganize && online && selectedItems.length < 2}
+        draggable={draggable}
         onDragStart={event => {
-          if (!canOrganize || !online || selectedItems.length > 1) { event.preventDefault(); return; }
-          dragged.current = { item, client };
+          if (!draggable) { event.preventDefault(); return; }
+          const moving = inSelection ? selectedItems : [item];
+          if (!inSelection && selectedItems.length) setSelectedIds(new Set());
+          dragged.current = { items: moving, ids: new Set(moving.map(row => row.id)), client };
           event.dataTransfer.effectAllowed = 'move';
           event.dataTransfer.setData('application/x-visionary-file', 'move');
         }}
@@ -2591,6 +2610,10 @@ export default function WorkspaceFiles() {
         {selectable && selectedItems.length > 0 && <div className="files-bulk-bar" role="region" aria-label={t('Selected items')}>
           <strong>{t('{count} selected', { count: selectedItems.length })}</strong>
           <div className="files-bulk-actions">
+            {view !== 'trash' && selectedItems.every(canMoveFile) && <ProductAction variant="quiet" disabled={!moveSelectionAllowed}
+              aria-label={t('Move selected items')} aria-keyshortcuts="M" onClick={() => reviewMoveSelection(selectedItems)}>
+              <FolderInput size={16} aria-hidden="true" />{t('Move')}
+            </ProductAction>}
             {view !== 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={() => runBulk('star')}>
               <Star size={16} fill={selectedItems.every(item => item.starred) ? 'currentColor' : 'none'} aria-hidden="true" />
               {t(selectedItems.every(item => item.starred) ? 'Remove star' : 'Star')}
@@ -2806,10 +2829,10 @@ export default function WorkspaceFiles() {
             <p className="files-dialog-error" role="alert">{t('No folders available.')}</p>
             <DialogFooter className="files-dialog-actions"><ProductAction variant="quiet" onClick={() => setDialog(null)}>{t('Close')}</ProductAction></DialogFooter>
           </div>}
-          {moveFolders.isSuccess && <FileDestinationPicker key={dialog.item?.id + dialog.type} folders={moveFolders.data || []} destination={dialog.destination} mode={dialog.type} item={dialog.item}
+          {moveFolders.isSuccess && <FileDestinationPicker key={dialog.item?.id + dialog.type} folders={moveFolders.data || []} destination={dialog.destination} mode={dialog.type} item={dialog.item} selection={dialog.selection}
             queryRoot={queryRoot} client={client} online={online} canReviewMoves={firstPage?.canReviewMoves}
             recent={recentDestinations} onChoose={() => setDialogError('')}
-            busy={dialogBusy} error={dialogError} onSubmit={dialog.type === 'move' ? submitMove : dialog.type === 'copy' ? submitCopy : submitShortcut} onCancel={() => setDialog(null)} t={t} />}
+            busy={dialogBusy || bulkBusy} error={dialogError} onSubmit={dialog.selection?.length > 1 ? plan => runBulk('move', false, plan) : dialog.type === 'move' ? submitMove : dialog.type === 'copy' ? submitCopy : submitShortcut} onCancel={() => setDialog(null)} t={t} />}
         </>}
         {dialog?.type === 'date' && <>
           <DialogHeader>

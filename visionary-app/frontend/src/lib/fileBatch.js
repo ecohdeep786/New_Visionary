@@ -13,7 +13,7 @@ export function prepareFileBatch(action, items) {
   };
 }
 
-const conflicts = new Set(['item_changed', 'command_conflict', 'file_unavailable', 'access_denied', 'forbidden']);
+const conflicts = new Set(['item_changed', 'command_conflict', 'file_unavailable', 'access_denied', 'forbidden', 'folder_cycle', 'audience_changed']);
 export const retryableRow = row => row.status === 'failed' && !conflicts.has(row.code);
 
 export function restartFileBatch(batch) {
@@ -31,6 +31,11 @@ async function executeRow(client, batch, row, signal) {
     case 'star': {
       const { item } = await client.star(id, batch.starred, signal, commandId);
       if (item?.id === id && item.starred === batch.starred) return;
+      break;
+    }
+    case 'move': {
+      const { item } = await client.move(id, batch.parentId, signal, expectedUpdatedAt, row.audience, row.sourceAudience, commandId);
+      if (item?.id === id && item.parentId === batch.parentId) return;
       break;
     }
     case 'trash': {

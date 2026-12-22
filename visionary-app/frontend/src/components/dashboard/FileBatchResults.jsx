@@ -13,12 +13,14 @@ function summary(batch, t) {
 
 function operation(batch, t) {
   if (batch.action === 'star') return t(batch.starred ? 'Star' : 'Remove star');
-  return t({ trash: 'Move to trash', restore: 'Restore', delete: 'Delete forever' }[batch.action]);
+  return t({ move: 'Move', trash: 'Move to trash', restore: 'Restore', delete: 'Delete forever' }[batch.action]);
 }
 
 function resultLabel(row, t) {
   if (row.status === 'pending') return t('Waiting');
   if (row.status === 'complete') return t('Complete');
+  if (row.code === 'audience_changed') return t('Access changed. Review the move again.');
+  if (row.code === 'folder_cycle') return t('A folder cannot be moved inside itself.');
   if (row.code === 'item_changed' || row.code === 'command_conflict') return t('Item changed. Review it again.');
   return retryableRow(row) ? t('Could not confirm. Retry to check.') : t('This item is no longer available.');
 }

@@ -60,13 +60,15 @@ export function folderPath(folder, byId) {
 }
 
 export function forbiddenDestinations(folders, item, mode) {
-  if (mode === 'shortcut' || item?.kind !== 'folder') return new Set();
+  const selection = Array.isArray(item) ? item : [item];
+  const roots = selection.filter(row => row?.kind === 'folder');
+  if (mode === 'shortcut' || !roots.length) return new Set();
   const children = new Map();
   for (const { id, parentId } of folders) {
     if (!children.has(parentId)) children.set(parentId, []);
     children.get(parentId).push(id);
   }
-  const blocked = new Set([item.id]);
+  const blocked = new Set(roots.map(row => row.id));
   for (const parent of blocked) {
     for (const id of children.get(parent) || []) blocked.add(id);
   }
@@ -87,4 +89,58 @@ export function folderChoices({ folders, byId, blocked, tab, query, recent }) {
   }
   const rank = row => tab === 'suggested' && !term && row.recent ? ranks.get(row.id) : Infinity;
   return results.sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path) || a.id.localeCompare(b.id));
+}
+
+export const canMoveFile = item => Boolean(item?.id && !item.shared && !item.trashedAt && ['owner', 'editor'].includes(item.capability));
+
+// A selected descendant stays in its selected ancestor. Never flatten a
+// hierarchy when the current search results happen to include both.
+export function planFileMoves(selection, byId, destination) {
+  const sources = new Map(selection.map(item => [item.id, item]));
+  const targets = [], included = [], unchanged = [];
+  for (const item of sources.values()) {
+    let parent = item.parentId;
+    const visited = new Set();
+    while (parent && !sources.has(parent)) {
+      if (!byId.has(parent) || visited.has(parent)) return null;
+      visited.add(parent);
+      parent = byId.get(parent).parentId;
+    }
+    if (parent) included.push(item);
+    else if ((item.parentId || null) === destination) unchanged.push(item);
+    else targets.push(item);
+  }
+  return { targets, included, unchanged };
+}
+
+export async function reviewFileMoves(client, targets, parentId, signal) {
+  const reviews = [];
+  // Bound concurrent permission reads, cancel when the destination changes,
+  // and keep review order independent of network delivery order.
+  for (let index = 0; index < targets.length; index += 3) {
+    signal.throwIfAborted();
+    reviews.push(...await Promise.all(targets.slice(index, index + 3).map(item =>
+      client.reviewMove(item.id, parentId, signal))));
+  }
+  signal.throwIfAborted();
+  return reviews;
+}
+
+export function prepareFileMoves(targets, parentId, reviews, canReviewMoves) {
+  if (!targets.length || !targets.every(canMoveFile) || new Set(targets.map(row => row.id)).size !== targets.length
+    || typeof canReviewMoves !== 'boolean' || (canReviewMoves && reviews?.length !== targets.length)) {
+    throw Error('Incomplete move selection.');
+  }
+  const rows = targets.map((item, index) => {
+    const review = canReviewMoves ? checkedMoveReview(reviews[index], item.id, parentId) : null;
+    if (!Number.isFinite(Date.parse(item.updatedAt)) || (review && review.expectedUpdatedAt !== item.updatedAt)
+        || item.id === parentId || (item.parentId || null) === parentId) throw Error('Invalid move selection.');
+    // Keep only write fences in the retry log, never the private audience.
+    return {
+      id: item.id, name: item.name, expectedUpdatedAt: item.updatedAt,
+      commandId: crypto.randomUUID(), status: 'pending',
+      audience: review?.audience || null, sourceAudience: review?.sourceAudience,
+    };
+  });
+  return { action: 'move', rows, parentId };
 }

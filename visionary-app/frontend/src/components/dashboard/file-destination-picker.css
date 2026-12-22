@@ -143,3 +143,13 @@
   .file-move-review, .file-accept-access input { border: 1px solid CanvasText; }
   .file-move-person .file-move-state { color: CanvasText; }
 }
+
+.file-selection-review { min-width: 0; display: grid; gap: 8px; font-size: .875rem; }
+.file-selection-review h3 { margin: 0; font-size: .9375rem; font-weight: 600; }
+.file-selection-review > ul { display: grid; min-width: 0; list-style: none; margin: 0; padding: 0; }
+.file-selection-review > ul > li {
+  display: grid; min-width: 0; gap: 8px; padding-block: 12px; border-top: 1px solid var(--v-border);
+}
+.file-selection-review > p, .file-move-source span { margin: 0; font-size: .8125rem; color: var(--v-muted); overflow-wrap: anywhere; }
+.file-move-source { display: grid; min-width: 0; gap: 4px; line-height: 1.4; overflow-wrap: anywhere; }
+.file-move-source strong { color: var(--v-text); font-weight: 600; }
