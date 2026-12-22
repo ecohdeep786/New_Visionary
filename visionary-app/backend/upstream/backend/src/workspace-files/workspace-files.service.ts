@@ -20,6 +20,7 @@ import {
   abandonedOriginal, expireUploads, protectOriginal, publishedOriginal, queueDeletedOriginals, recoverOne, trackParts,
 } from './workspace-files.cleanup';
 import { fileUsage, reserveFileBytes, retainedFiles } from './workspace-files.usage';
+import { checkProtectedBranch, historyChanged, parseVersionChange, protectionKind, removeVersion, reviewVersions } from './workspace-files.history';
 import { destinationFingerprint, inspectMove } from './workspace-files.move';
 
 type Tx = Prisma.TransactionClient;
@@ -466,6 +467,7 @@ export class WorkspaceFilesService {
       ...(canShare ? await this.sharingState(tx, access.item.id) : {}),
       capabilities: {
         edit: canEdit && !access.item.trashed_at, share: canShare,
+        ...(this.ownsFileHistory(actor, access) && { manageVersions: true }),
         comment: access.role !== 'viewer' && !access.item.trashed_at, history: canEdit,
         trash: access.workspaceAccess && canEdit && !access.item.trashed_at, restore: access.workspaceAccess && Boolean(access.item.trashed_at),
         deleteForever: canManage && Boolean(access.item.trashed_at),
@@ -1297,6 +1299,7 @@ export class WorkspaceFilesService {
         )
         UPDATE workspace_items SET parent_id = NULL, updated_by = ${actor.uid}, updated_at = ${nextTrashChange}
           WHERE parent_id IN (SELECT id FROM removing) AND id NOT IN (SELECT id FROM removing)`;
+      await checkProtectedBranch(tx, actor.workspaceId, id);
       await queueDeletedOriginals(tx, id, actor.workspaceId);
       await tx.$executeRaw`DELETE FROM workspace_items WHERE id = ${id}::uuid AND workspace_id = ${actor.workspaceId}`;
       const result = { id, deleted: true };
@@ -1304,6 +1307,53 @@ export class WorkspaceFilesService {
       return result;
     });
     await this.recoverStorage();
+    return receipt;
+  }
+
+  private ownsFileHistory(actor: Actor, { item, role, workspaceAccess }: Access) {
+    return workspaceAccess && role === 'owner' && item.owner_uid === actor.uid && item.workspace_id === actor.workspaceId &&
+      item.kind === 'file' && !item.trashed_at;
+  }
+
+  async versionHistory(actor: Actor, itemId: string, query: Record<string, unknown> = {}) {
+    const id = fileId(itemId);
+    if (Object.keys(query).some(key => key !== 'before')) throw invalidRequest();
+    const before = query.before === undefined ? undefined : revisionNumber(query.before);
+    return this.transaction(async tx => {
+      await this.requireWorkspaceRead(tx, actor);
+      const access = await this.requireItem(tx, actor, id);
+      if (!this.ownsFileHistory(actor, access)) throw permissionDenied();
+      return reviewVersions(tx, access.item, { before });
+    });
+  }
+
+  async manageVersion(actor: Actor, itemId: string, revisionValue: unknown, input: unknown) {
+    const id = fileId(itemId), revision = revisionNumber(revisionValue);
+    const command = parseVersionChange(input);
+    const { revisionId, action, expectedHead, expectedGeneration, expectedSavings } = command;
+    const kind = action === 'delete' ? 'files.item.version.delete' : protectionKind;
+    const digest = sha([kind, id, revision, revisionId, action, expectedHead, expectedGeneration, expectedSavings]);
+    const receipt = await this.transaction(async tx => {
+      const access = await this.lockItemForEdit(tx, actor, id, false);
+      if (!this.ownsFileHistory(actor, access)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, kind, digest);
+      if (replay) return replay;
+      const { item } = access;
+      if (item.current_revision !== expectedHead) throw historyChanged();
+      const [version] = (await reviewVersions(tx, item, { exact: revision })).versions;
+      if (version?.id !== revisionId || version.generation !== expectedGeneration ||
+        version.savings !== expectedSavings || version.blocked === 'unavailable') throw historyChanged();
+      if (action === 'delete') {
+        if (version.blocked || revision >= item.current_revision) throw historyChanged();
+        // Never remove a recoverable earlier copy if the current original is damaged.
+        await this.storage.read(item.storage_key, item);
+        await removeVersion(tx, item, revision, revisionId);
+      } else if ((action === 'protect') === version.protected) throw historyChanged();
+      const result = { itemId: id, revisionId, revision, action, generation: expectedGeneration + (action === 'delete' ? 0 : 1) };
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, kind, digest, result);
+      return result;
+    });
+    if (action === 'delete') await this.recoverStorage();
     return receipt;
   }
 

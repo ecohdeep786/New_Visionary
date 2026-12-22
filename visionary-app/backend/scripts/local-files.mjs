@@ -31,6 +31,8 @@ const routes = new Map([
   ['POST files/items/:id/shares/:value/revoke', 'revokeShare'],
   ['POST files/items/:id/requests/:value/resolve', 'resolveRequest'],
   ['POST files/items/:id/links/:value/revoke', 'revokeLink'],
+  ['GET files/items/:id/versions', 'versionHistory'],
+  ['POST files/items/:id/versions/:value/manage', 'manageVersion'],
   ['POST files/items/:id/versions/:value/restore', 'restoreVersion'],
   ['POST files/uploads', 'beginUpload'], ['GET files/uploads/:id', 'uploadProgress'],
   ['PUT files/uploads/:id/parts/:value', 'appendUpload'],
@@ -44,7 +46,7 @@ const routes = new Map([
 ]);
 const sharing = new Set(['shares', 'addShare', 'revokeShare', 'resolveRequest', 'requestAccess',
   'links', 'createLink', 'revokeLink', 'redeemLink']);
-const withQuery = new Set(['list', 'folders', 'children', 'moveReview']);
+const withQuery = new Set(['list', 'folders', 'children', 'moveReview', 'versionHistory']);
 
 function route(req) {
   if (typeof req.url !== 'string' || req.url.length > 8192) throw malformed();

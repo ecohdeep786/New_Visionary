@@ -24,6 +24,14 @@ node --test backend/tests/contracts/workspace-files/*.test.mjs backend/tests/con
 - Supported text uploads index at most the first 64 KiB of current UTF-8 contents in the private database. The extract never appears in a list result. Replacement and restore update it transactionally. Existing items created before migration are searchable by name and description until reindexed through a new version. No bulk read of existing private records is performed.
 - Per-user opens are independent of modification time. Recent uses modified time for items that have not yet been opened. The local audio/video checks validate container headers and download integrity. Real codec playback and hosted media inspection require separate validation. The hosted scanner's existing allowlist still excludes these formats.
 
+## Reviewing retained versions
+
+Only a signed-in file owner in the owning workspace can protect, release or permanently delete a revision. Editors retain their existing download and restore rights. An owner can protect a current version before uploading its replacement. Protection adds no duplicate object. Unprotected versions have no automatic expiry in this implementation. Moving the file or its parent to Trash is reversible. Permanent removal of the affected branch fails until the owner restores the item and explicitly releases protection.
+
+Review uses the immutable revision ID, current head, protection generation and expected quota savings. The owner lock serializes changes with upload, restore, comment and trash operations. A superseded revision remains ineligible while protected, needed by a pinned comment (including a resolved discussion), referenced by the search index or targeted by an active upload. Deletion also checks the integrity of the current original. Numbering remains stable across gaps. The transaction captures the removed key in the existing cleanup queue. A shared key stays available until all references are gone.
+
+The durable, append-only `files.item.version.protection` outcomes in `command_results` hold the ordered protection transitions for each immutable revision. They must remain available for the file's lifetime. Preserve those outcomes in any future receipt retention or migration work. Readers reject broken sequences. Upgrade all File writers together before enabling protection because older writers cannot enforce the parent trash check. Deleting superseded revisions requires `DELETE` on `workspace_item_revisions`. The service checks that grant before offering deletion.
+
 ## Storage accounting and cleanup
 
 `view=storage` includes original files in every folder of the active workspace, with incoming shares excluded. The default order is descending by `retainedBytes`. Downloads use `sizeBytes`. Each logical copy counts toward its own workspace's quota. Within one file, each distinct storage key counts once. Restoring a previous original does not add bytes.

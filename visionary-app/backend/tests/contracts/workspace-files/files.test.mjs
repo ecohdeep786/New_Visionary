@@ -2582,3 +2582,42 @@ test('preview indexes older current text without indexing downloads or historica
   assert.deepEqual(await matches('beyondindexlimit'), []);
   assert.deepEqual((await service.list(recipient, { view: 'home', q: 'storedlegendnew' })).items, []);
 });
+
+test('version review keeps the search reference, serializes concurrent commands and pages through superseded rows', async () => {
+  const bytes = Buffer.from('Version review fixture');
+  const { item } = await upload('Version review.txt', bytes);
+  await upload(item.name, Buffer.from('Current text'), { targetItemId: item.id });
+  const review = () => service.versionHistory(actor, item.id);
+  const change = (row, action) => command({ reviewed: true, action, expectedHead: 2, revisionId: row.id,
+    expectedGeneration: row.generation, expectedSavings: row.savings });
+  const row = (await review()).versions[1];
+  const remove = change(row, 'delete');
+  await db.$executeRaw`UPDATE workspace_file_search SET revision = 1 WHERE item_id = ${item.id}::uuid`;
+  assert.equal((await review()).versions[1].blocked, 'referenced');
+  await assert.rejects(service.manageVersion(actor, item.id, '1', remove), error => error.getStatus() === 409);
+  await db.$executeRaw`UPDATE workspace_file_search SET revision = 2 WHERE item_id = ${item.id}::uuid`;
+  const transitions = await Promise.allSettled(['protect', 'protect'].map(action =>
+    service.manageVersion(actor, item.id, '1', change(row, action))));
+  assert.equal(transitions.filter(t => t.status === 'fulfilled').length, 1);
+  assert.equal(transitions.find(t => t.status === 'rejected').reason.getStatus(), 409);
+  const protectedRow = (await review()).versions[1];
+  assert.equal(protectedRow.generation, 1);
+  await service.manageVersion(actor, item.id, '1', change(protectedRow, 'release'));
+  // A prior unprotected review must fail even after protection is removed.
+  await assert.rejects(service.manageVersion(actor, item.id, '1', remove), error => error.getStatus() === 409);
+  await db.$executeRaw`
+    INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, mime_type, size_bytes, digest, storage_key, created_by)
+    SELECT gen_random_uuid(), item_id, n, kind, name, mime_type, size_bytes, digest, storage_key, created_by
+    FROM workspace_item_revisions CROSS JOIN generate_series(3, 72) n WHERE item_id = ${item.id}::uuid AND revision = 2`;
+  await db.$executeRaw`UPDATE workspace_items SET current_revision = 72 WHERE id = ${item.id}::uuid`;
+  await db.$executeRaw`UPDATE workspace_file_search SET revision = 72 WHERE item_id = ${item.id}::uuid`;
+  const first = await review();
+  assert.equal(first.versions.length, 40);
+  assert.equal(first.before, 33);
+  const next = await service.versionHistory(actor, item.id, { before: String(first.before) });
+  assert.equal(next.versions.length, 32);
+  assert.equal(next.before, null);
+  assert.equal(next.versions.at(-1).generation, 2);
+  assert.equal(next.versions.at(-1).protected, false);
+  assert.deepEqual((await service.content(actor, item.id, '1')).bytes, bytes);
+});

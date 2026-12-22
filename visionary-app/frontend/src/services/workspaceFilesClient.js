@@ -1,4 +1,5 @@
 import { checkedMoveReview } from '../lib/fileMoveReview.js';
+import { checkedVersionHistory, checkedVersionChange } from '../lib/fileVersionHistory.js';
 import { sameCommentPoint, validCommentPoint } from '../lib/fileCommentPoints.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
@@ -235,6 +236,19 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     },
     async redeemLink(token, signal) {
       return call(root + '/links/redeem', { method: 'POST', body: command({ token }), signal });
+    },
+    async versionHistory(id, before = null, signal) {
+      if (before !== null && (!Number.isSafeInteger(before) || before < 1)) throw Error('Invalid version.');
+      const reply = await call(itemPath(id) + '/versions' + (before ? '?before=' + before : ''), { signal });
+      return checkedVersionHistory(reply, id, before);
+    },
+    async manageVersion(review, signal) {
+      const { itemId, revision, command: change } = review;
+      if (!Number.isSafeInteger(revision) || revision < 1) throw Error('Invalid version.');
+      const reply = await call(itemPath(itemId) + '/versions/' + revision + '/manage', {
+        method: 'POST', signal, body: { version: 1, ...change, reviewed: true },
+      });
+      return checkedVersionChange(reply, review);
     },
     async restoreVersion(id, revision, signal) {
       return call(itemPath(id) + '/versions/' + encodeURIComponent(revision) + '/restore', { method: 'POST', body: command({}), signal });

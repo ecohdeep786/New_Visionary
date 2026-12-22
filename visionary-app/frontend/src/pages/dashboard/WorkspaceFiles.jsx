@@ -45,6 +45,7 @@ import FileMoveSuggestion from '@/components/dashboard/FileMoveSuggestion';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
 import { FileHomeContinuation, FileHomeStart } from '@/components/dashboard/FileHome';
+import FileVersionHistory from '@/components/dashboard/FileVersionHistory';
 import FileMedia from '@/components/dashboard/FileMedia';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
@@ -112,6 +113,7 @@ function fileNameProblem(value, t) {
   return '';
 }
 function actionError(error, t) {
+  if (error?.code === 'protected_history') return t('Restore this item and remove version protection before deleting it forever.');
   if (error?.code === 'item_changed') return t('The item changed. Reopen it to review the latest version.');
   if (error?.code === 'audience_changed') return t('Folder access changed. Review who can open the folder before moving.');
   if (error?.code === 'recipient_unavailable') return t('That account is not available.');
@@ -2992,31 +2994,14 @@ export default function WorkspaceFiles() {
         </>}
         {dialog?.type === 'versions' && <>
           <DialogHeader><DialogTitle>{t('Manage versions')}</DialogTitle><DialogDescription>{t('Manage versions for {name}', { name: dialog.item?.name || '' })}</DialogDescription></DialogHeader>
-          <FileAssignments item={dialog.item} client={client} t={t} online={online} />
-          <p className="files-muted">{t('Versions are kept in the order they were uploaded. Restoring an older version creates a new current version.')}</p>
           {detailQuery.isPending && <div className="files-dialog-loading" role="status"><Loader2 size={20} className="files-spin" aria-hidden="true" />{t('Loading files…')}</div>}
           {detailQuery.isError && <p className="files-dialog-error" role="alert">{t('This item is no longer available.')}</p>}
-          {readable && detailQuery.data.capabilities.history && <>
-            <div className="files-versions-toolbar">
-              <ProductAction variant="secondary" type="button" disabled={dialogBusy} onClick={() => openVersionPicker(detailQuery.data.item)}><UploadCloud size={16} aria-hidden="true" />{t('Upload new version')}</ProductAction>
-            </div>
-            {detailQuery.data.versions?.length ? <ol className="files-versions-list">
-              {detailQuery.data.versions.map(version => <li key={version.revision} data-current={version.current || undefined}>
-                <div className="files-version-copy">
-                  <strong>{t('Version {number}', { number: version.revision })}{version.current ? <span className="files-current-badge"><Check size={13} aria-hidden="true" />{t('Current')}</span> : null}</strong>
-                  <span>{formatDate(version.createdAt, locale, true)} · {formatBytes(version.sizeBytes, locale)}</span>
-                </div>
-                <div className="files-version-actions">
-                  <button type="button" className="files-icon-button" aria-label={`${t('Download version')} ${version.revision}`} onClick={() => void downloadVersion(detailQuery.data.item, version)}><Download size={17} aria-hidden="true" /></button>
-                  {!version.current && detailQuery.data.capabilities?.edit && <ProductAction variant="quiet" disabled={dialogBusy} onClick={() => restoreVersion(detailQuery.data.item, version)}><RotateCcw size={15} aria-hidden="true" />{t('Restore')}</ProductAction>}
-                </div>
-              </li>)}
-            </ol> : <p className="files-muted">{t('There are no versions yet.')}</p>}
-          </>}
-          {dialogError && <p className="files-dialog-error" role="alert">{dialogError}</p>}
-          <DialogFooter className="files-dialog-actions">
-            <ProductAction variant="primary" type="button" disabled={dialogBusy} onClick={() => setDialog(null)}>{t('Done')}</ProductAction>
-          </DialogFooter>
+          {readable && detailQuery.data.capabilities.history && <FileVersionHistory key={JSON.stringify([...queryRoot, dialog.item.id])}
+            detail={detailQuery.data} queryRoot={queryRoot} client={client} busy={dialogBusy} setBusy={setDialogBusy}
+            date={value => formatDate(value, locale, true)} bytes={value => formatBytes(value, locale)} t={t}
+            refresh={refresh} onUpload={openVersionPicker} onDownload={downloadVersion} onRestore={restoreVersion} onClose={() => setDialog(null)}>
+            <FileAssignments item={dialog.item} client={client} t={t} online={online} />
+          </FileVersionHistory>}
         </>}
         {dialog?.type === 'requests' && <>
           <DialogHeader>

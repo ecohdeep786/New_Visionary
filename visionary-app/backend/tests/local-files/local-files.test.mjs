@@ -54,9 +54,10 @@ async function call(user, suffix = '', data, expected, { headers, workspace, act
   return result;
 }
 
-async function upload(owner, name, bytes, parentId = null) {
+async function upload(owner, name, bytes, parentId = null, targetItemId = null) {
   const info = await call(owner, '/uploads', command({
-    name, parentId, targetItemId: null, declaredType: 'text/plain', declaredSize: bytes.length, expectedDigest: hash(bytes),
+    name, parentId, targetItemId, declaredType: name.endsWith('.pdf') ? 'application/pdf' : 'text/plain',
+    declaredSize: bytes.length, expectedDigest: hash(bytes),
   }));
   const route = '/uploads/' + info.uploadId;
   await call(owner, route + '/parts/1', bytes, 409);
@@ -192,6 +193,113 @@ test('verified adult sharing, stale grants, local directory and unknown-age isol
   assert.equal((await call(student, path)).item.capability, 'viewer');
   await call(teacher, path + '/links/' + link.link.id + '/revoke', command({}));
   await call(student, path, undefined, 404);
+});
+
+const revisionCommand = (history, revision, action) => {
+  const version = history.versions.find(row => row.revision === revision);
+  return command({ action, revisionId: version.id, reviewed: true, expectedHead: history.head,
+    expectedSavings: version.savings, expectedGeneration: version.generation });
+};
+
+test('only the owner can manage a reviewed revision and protection survives restart and reversible parent trash', async () => {
+  const folder = (await call(teacher, '/folders', command({ name: 'Notes', parentId: null }))).item;
+  const first = Buffer.from('Section one'), second = Buffer.from('Section two');
+  const file = await upload(teacher, 'Outline.txt', first, folder.id);
+  const path = '/items/' + file.id;
+  const versions = path + '/versions';
+  const change = versions + '/1/manage';
+  const review = () => call(teacher, versions);
+  const original = await review();
+  const staleDelete = revisionCommand(original, 1, 'delete');
+  await call(teacher, change, staleDelete, 409);
+  const protect = revisionCommand(original, 1, 'protect');
+  await call(teacher, change, { ...protect, reviewed: false }, 400);
+  await call(teacher, path + '/shares', command({ email: student.email, capability: 'editor' }));
+  assert.equal((await call(student, path)).capabilities.manageVersions, undefined);
+  await call(student, versions, undefined, 404);
+  await call(student, change, protect, 404);
+  const result = await call(teacher, change, protect);
+  assert.equal(result.generation, 1);
+  assert.deepEqual(await call(teacher, change, protect), result);
+  await call(teacher, change, { ...protect, action: 'release' }, 409);
+  await upload(teacher, file.name, second, null, file.id);
+  await files.close();
+  files = await createLocalFiles(fixture.config);
+  const history = await review();
+  assert.equal(history.versions[1].blocked, 'protected');
+  assert.equal(history.versions[1].savings, first.length);
+  await call(teacher, change, revisionCommand(history, 1, 'delete'), 409);
+  const parent = '/items/' + folder.id;
+  await call(teacher, parent + '/trash', command({}));
+  const blocked = await call(teacher, parent + '/delete', command({}), 409);
+  assert.equal(blocked.code, 'protected_history');
+  await call(teacher, change, revisionCommand(history, 1, 'release'), 404);
+  await call(teacher, parent + '/restore', command({}));
+  await call(teacher, change, revisionCommand(history, 1, 'release'));
+  await call(teacher, change, protect); // An old retry cannot re-protect.
+  assert.equal((await review()).versions[1].protected, false);
+  await call(teacher, change, staleDelete, 409);
+  const remove = revisionCommand(await review(), 1, 'delete');
+  const before = (await call(teacher, '/usage')).usage;
+  await call(student, change, remove, 404);
+  await call(teacher, change, remove);
+  await call(teacher, change, remove);
+  assert.equal((await call(teacher, '/usage')).usage.historyBytes, before.historyBytes - first.length);
+  assert.ok((await call(teacher, path + '/content')).equals(second));
+  await call(teacher, path + '/content?version=1', undefined, 404);
+  await call(teacher, versions + '/1/restore', command({}), 404);
+  await upload(teacher, file.name, Buffer.from('Third draft'), null, file.id);
+  assert.deepEqual((await review()).versions.map(row => row.revision), [3, 2]);
+  assert.deepEqual((await call(teacher, versions + '?before=3')).versions.map(row => row.revision), [2]);
+  await call(teacher, parent + '/trash', command({}));
+  await call(teacher, parent + '/delete', command({}));
+  await call(teacher, path, undefined, 404);
+});
+
+test('deleting superseded revisions preserves shared bytes, validates the head and checks reviewed savings again', async () => {
+  const original = Buffer.from('The same bytes in both accounts');
+  const current = Buffer.from('A different current file');
+  const copy = await upload(student, 'Copy.txt', original);
+  const file = await upload(teacher, 'Shared.txt', original);
+  const path = '/items/' + file.id;
+  const history = path + '/versions';
+  await upload(teacher, file.name, original, null, file.id);
+  await upload(teacher, file.name, current, null, file.id);
+  const versionThree = await call(teacher, history);
+  const removeFirst = revisionCommand(versionThree, 1, 'delete');
+  const removeSecond = revisionCommand(versionThree, 2, 'delete');
+  assert.equal(removeFirst.expectedSavings, 0);
+  const used = (await call(teacher, '/usage')).usage.usedBytes;
+  await call(teacher, history + '/1/manage', removeFirst);
+  assert.equal((await call(teacher, '/usage')).usage.usedBytes, used);
+  assert.ok((await call(teacher, path + '/content?version=2')).equals(original));
+  // Same head revision, but the last logical reference within this file changed.
+  await call(teacher, history + '/2/manage', removeSecond, 409);
+  const latest = revisionCommand(await call(teacher, history), 2, 'delete');
+  assert.equal(latest.expectedSavings, original.length);
+  const key = hash(current);
+  const object = join(fixture.config.storageRoot, 'objects', key.slice(0, 2), key);
+  await writeFile(object, Buffer.from('corrupted'));
+  await call(teacher, history + '/2/manage', latest, 503);
+  assert.ok((await call(teacher, path + '/content?version=2')).equals(original));
+  await writeFile(object, current);
+  await call(teacher, history + '/2/manage', latest);
+  assert.equal((await call(teacher, '/usage')).usage.usedBytes, used - original.length);
+  assert.ok((await call(student, '/items/' + copy.id + '/content')).equals(original));
+  assert.ok((await call(teacher, path + '/content')).equals(current));
+});
+
+test('anchored feedback blocks revision deletion even after resolution and upload', async () => {
+  const item = await upload(student, 'Diagram.pdf', Buffer.from('%PDF-1.7\n%%EOF'));
+  const path = '/items/' + item.id;
+  const comment = await call(student, path + '/comments', command({ body: 'Check this point',
+    anchor: { revision: 1, page: 1, x: 0.2, y: 0.3 } }));
+  await call(student, path + '/comments/' + comment.comment.id + '/resolution', command({ resolved: true }));
+  await upload(student, item.name, Buffer.from('%PDF-1.7\n% two\n%%EOF'), null, item.id);
+  const history = await call(student, path + '/versions');
+  assert.equal(history.versions[1].blocked, 'comment');
+  await call(student, path + '/versions/1/manage', revisionCommand(history, 1, 'delete'), 409);
+  assert.equal((await call(student, path + '/comments')).comments[0].anchor.revision, 1);
 });
 
 test('refuses mismatched storage, admin credentials, a reused database, remote hosts and production mode', async () => {

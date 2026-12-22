@@ -215,6 +215,20 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.redeemLink(await this.actor(req, workspace, true), input);
   }
 
+  @Get('items/:itemId/versions')
+  @Header('Cache-Control', 'no-store')
+  async versionHistory(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Query() query: Record<string, unknown>) {
+    return this.files.versionHistory(await this.actor(req, workspace), itemId, query);
+  }
+
+  @Post('items/:itemId/versions/:revision/manage')
+  @Header('Cache-Control', 'no-store')
+  async manageVersion(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('revision') revision: string, @Body() input: unknown) {
+    return this.files.manageVersion(await this.actor(req, workspace, true), itemId, revision, input);
+  }
+
   @Post('items/:itemId/versions/:revision/restore')
   @Header('Cache-Control', 'no-store')
   async restoreVersion(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
