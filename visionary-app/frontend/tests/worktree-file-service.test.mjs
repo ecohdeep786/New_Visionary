@@ -72,3 +72,32 @@ test('a lost binding never reroutes file bytes and an unknown age never exposes 
   assert.equal(await run(), true);
   assert.equal(response.status, 503);
 });
+
+test('all valid File workspace IDs stay local and malformed segments never fall through', async () => {
+  const visited = [];
+  const handler = mountComputerFiles('serverRoot', host, 'https://example.invalid', () => {},
+    async () => async () => ({ handle: async (_req, res, actor) => { visited.push(actor.workspaceId); res.end(); } }),
+    async (_uid, workspaceId) => ({ workspaceId }));
+  for (const id of ['team%3Aone~2', 'x'.repeat(160), '%', '', 'a%2Fb', 'a%20b', 'y'.repeat(161)]) {
+    const request = { ...req(), url: '/api/workspaces/' + id + '/files/uploads' };
+    const res = { writeHead(status) { this.status = status; }, end() {} };
+    assert.equal(await handler(request, res, productHeaders(request, host), new URL(request.url, 'https://example.invalid')), true);
+    if (!['team%3Aone~2', 'x'.repeat(160)].includes(id)) assert.equal(res.status, 404);
+  }
+  assert.deepEqual(visited, ['team:one~2', 'x'.repeat(160)]);
+});
+
+test('a pinned checkout cannot silently switch storage on cold start', async () => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const directory = await mkdtemp(join(tmpdir(), 'file-test-checkout-'));
+  try {
+    await writeFile(join(directory, '.visionary-file-computer.local'), '{}');
+    const middleware = mountComputerFiles(directory, host, 'https://example.invalid', () => {});
+    const request = req();
+    const response = { writeHead(status) { this.status = status; }, end() {} };
+    assert.equal(await middleware(request, response, productHeaders(request, host), new URL(url, 'https://example.invalid')), true);
+    assert.equal(response.status, 503);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});

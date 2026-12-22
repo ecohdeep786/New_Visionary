@@ -2,7 +2,7 @@
 // validate the person and personal workspace before the private File module sees
 // any bytes. Neither file bodies nor search terms belong in the identity calls.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readFile, realpath } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -86,12 +86,22 @@ export function accountReader() {
 }
 
 async function installation(frontend) {
-  if (!process.env.LOCALAPPDATA || process.platform !== 'win32' || process.env.NODE_ENV === 'production' || process.env.CI) return null;
+  // A non-secret, ignored file records this checkout's explicit choice even
+  // when the private runtime configuration has moved or is temporarily missing.
+  let pinned = false;
+  try {
+    await stat(join(frontend, '.visionary-file-computer.local'));
+    pinned = true;
+  } catch (error) { if (error?.code !== 'ENOENT') throw error; }
+  if (!process.env.LOCALAPPDATA || process.platform !== 'win32' || process.env.NODE_ENV === 'production' || process.env.CI) {
+    if (pinned) fail(503);
+    return null;
+  }
   const directory = resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment');
   let binding;
   try { binding = JSON.parse(await readFile(join(directory, 'runtime.json'), 'utf8')); }
-  catch (error) { if (error?.code === 'ENOENT') return null; throw error; }
-  if (binding.frontendRoot !== await realpath(frontend)) return null;
+  catch (error) { if (!pinned && error?.code === 'ENOENT') return null; throw error; }
+  if (binding.frontendRoot !== await realpath(frontend)) { if (pinned) fail(503); return null; }
   if (binding.version !== 1 || !isAbsolute(binding.product) || basename(binding.product) !== 'visionary-app'
     || await realpath(binding.product) !== binding.product || await realpath(directory) !== directory) fail(503);
   const engine = join(binding.product, 'backend', 'scripts', 'computer-file-database.mjs');
@@ -107,7 +117,7 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
   let opening;
   onClose(() => { opening?.then(service => service.close()).catch(() => {}); });
   return async (req, res, headers, target) => {
-    const scope = /^\/api\/workspaces\/([A-Za-z0-9_-]{1,128})\/files(?:\/|$)/.exec(target.pathname);
+    const scope = /^\/api\/workspaces\/([^/]*)\/files(?:\/|$)/.exec(target.pathname);
     if (!scope) return false;
     try {
       const start = await configuration(frontend);
@@ -118,8 +128,11 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
       }
       bound = true;
       if (target.pathname !== req.url.split('?')[0]) fail(404);
+      let workspaceId;
+      try { workspaceId = decodeURIComponent(scope[1]); } catch { fail(404); }
+      if (!/^[A-Za-z0-9_:~-]{1,160}$/.test(workspaceId)) fail(404);
       const accountId = fileIdentityInput(req, host, headers.cookie);
-      const principal = await lookup(accountId, scope[1], headers, revision);
+      const principal = await lookup(accountId, workspaceId, headers, revision);
       if (res.destroyed) return true;
       if (!opening) opening = start().catch(error => { opening = undefined; throw error; });
       const service = await opening;

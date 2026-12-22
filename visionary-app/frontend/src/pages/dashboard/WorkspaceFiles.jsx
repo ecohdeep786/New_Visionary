@@ -43,6 +43,7 @@ import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker'
 import FileFolderTree, { FileFolderDialog } from '@/components/dashboard/FileFolderTree';
 import FileMoveSuggestion from '@/components/dashboard/FileMoveSuggestion';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
+import { canOfferFileShare, hostedFileQuery } from '@/lib/fileStorageScope';
 import FileAssignments from '@/components/dashboard/FileAssignments';
 import { FileHomeContinuation, FileHomeStart } from '@/components/dashboard/FileHome';
 import FileVersionHistory from '@/components/dashboard/FileVersionHistory';
@@ -304,7 +305,7 @@ function ManualAddress({ address, t }) {
 }
 
 function Inspector({
-  detail, query, preview, tab, onTab, onClose, onRename, onShare, onTrash, onRestore, onDelete, onDownload, onPreview, onOpenItem, onStar,
+  hostedFiles, detail, query, preview, tab, onTab, onClose, onRename, onShare, onTrash, onRestore, onDelete, onDownload, onPreview, onOpenItem, onStar,
   onManageVersions, onDuplicate, client, drafts, feedback, onSaved, onLocation, selectedId, t, locale, online,
 }) {
   const item = !query.isError && detail?.item;
@@ -418,7 +419,7 @@ function Inspector({
             {detail.capabilities.deleteForever && <ProductAction variant="quiet" onClick={() => onDelete(item)}><Trash2 size={16} aria-hidden="true" />{t('Delete forever')}</ProductAction>}
           </div>
           <FileInformation client={client} drafts={drafts} detail={detail} key={item.id} onSaved={onSaved} onLocation={onLocation} t={t} locale={locale} online={online} />
-          <FileAssignments item={item} client={client} t={t} online={online} />
+          {hostedFiles && <FileAssignments item={item} client={client} t={t} online={online} />}
           <section className="files-info" aria-labelledby="files-info-title">
             <h3 id="files-info-title">{t('Information')}</h3>
             <dl>
@@ -1284,6 +1285,8 @@ export default function WorkspaceFiles() {
   const blocked = activeQuery.error?.code === 'files_unavailable';
   const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
   const availableApps = !advanced && canReadAppWork(activeQuery.error, { online, folderId, selectedId, linkToken, view });
+  const hostedFiles = hostedFileQuery(activeQuery);
+  const shareAllowed = canOfferFileShare(activeQuery);
   const onComputer = activeQuery.isSuccess && activeQuery.data?.pages[0]?.storageLocation === 'computer';
   const alongsideApps = onComputer && online && !selectedId && !folderId && !search && !advanced &&
     !expiredSearch && !linkToken && !openingLink && (view === 'home' || view === 'my');
@@ -1516,7 +1519,7 @@ export default function WorkspaceFiles() {
     setCreating(true);
     try {
       const name = `${t('Untitled')} ${t(nativeSingular[app] || nativeLabels[app])}`;
-      const created = await appsClient.appCreate(app, name, null, undefined, onComputer ? null : addParentId);
+      const created = await appsClient.appCreate(app, name, null, undefined, hostedFiles ? addParentId : null);
       // The create endpoint returns a full item, including its singular kind.
       // The application key ('documents') differs from the item kind ('document').
       queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
@@ -1589,7 +1592,7 @@ export default function WorkspaceFiles() {
     try {
       await navigator.clipboard.writeText(address.href);
       if (dialog?.type === 'share') setShareStatus(t('Link copied'));
-      announce(t('Link copied'), 'info', item.shared ? null : { label: t('Manage access'), onClick: () => openDialog({ type: 'share', item }) });
+      announce(t('Link copied'), 'info', item.shared || !shareAllowed ? null : { label: t('Manage access'), onClick: () => openDialog({ type: 'share', item }) });
     } catch {
       // An ordinary route contains no grant. Never create a bearer link as a fallback.
       setDialog(current => {
@@ -2312,7 +2315,7 @@ export default function WorkspaceFiles() {
         {!trashed && <DropdownMenuItem onSelect={() => void toggleStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove star' : 'Star')}</DropdownMenuItem>}
         {canOrganize && item.kind === 'folder' && <FolderColorMenu item={item} onChange={updateColor} t={t} />}
         <DropdownMenuItem disabled={!canOrganize || !['file', 'folder'].includes(item.kind)} onSelect={() => void duplicateItem(item, item.shared ? null : item.parentId || null)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>
-        {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'share', item })}><Share2 size={16} aria-hidden="true" />{t('Share')}</DropdownMenuItem>}
+        {canOrganize && shareAllowed && <DropdownMenuItem onSelect={() => openDialog({ type: 'share', item })}><Share2 size={16} aria-hidden="true" />{t('Share')}</DropdownMenuItem>}
         {canEdit && item.kind === 'file' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'versions', item })}><History size={16} aria-hidden="true" />{t('Manage versions')}</DropdownMenuItem>}
         <DropdownMenuSeparator />
         {!trashed && <DropdownMenuItem onSelect={() => { updateParams({ item: item.id }); setInspectorTab('details'); }}><Info size={16} aria-hidden="true" />{t('Details')}</DropdownMenuItem>}
@@ -2866,7 +2869,7 @@ export default function WorkspaceFiles() {
           online={online} onOpen={openItem} retry={nativeWork.refetch} retrying={nativeWork.isFetching} t={t} locale={locale} />}
     </div>
 
-    {!blocked && selectedId && !viewerOpen && <Inspector feedback={feedback} drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview}
+    {!blocked && selectedId && !viewerOpen && <Inspector hostedFiles={hostedFiles} feedback={feedback} drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview}
       tab={inspectorTab} onTab={setInspectorTab}
       onClose={() => updateParams({ item: null })} onRename={item => openDialog({ type: 'rename', item })}
       onShare={item => openDialog({ type: 'share', item })} onTrash={item => openDialog({ type: 'trash', item })}
@@ -2958,7 +2961,7 @@ export default function WorkspaceFiles() {
         </>}
         {dialog?.type === 'trash' && <>
           <DialogHeader><DialogTitle>{t('Move to trash')}</DialogTitle><DialogDescription>{dialog.item?.name}</DialogDescription></DialogHeader>
-          <FileAssignments item={dialog.item} client={client} t={t} online={online} />
+          {hostedFiles && <FileAssignments item={dialog.item} client={client} t={t} online={online} />}
           {dialogError && <p className="files-dialog-error" role="alert">{dialogError}</p>}
           <DialogFooter className="files-dialog-actions">
             <ProductAction variant="quiet" disabled={dialogBusy} onClick={() => setDialog(null)}>{t('Cancel')}</ProductAction>
@@ -3000,7 +3003,7 @@ export default function WorkspaceFiles() {
             detail={detailQuery.data} queryRoot={queryRoot} client={client} busy={dialogBusy} setBusy={setDialogBusy}
             date={value => formatDate(value, locale, true)} bytes={value => formatBytes(value, locale)} t={t}
             refresh={refresh} onUpload={openVersionPicker} onDownload={downloadVersion} onRestore={restoreVersion} onClose={() => setDialog(null)}>
-            <FileAssignments item={dialog.item} client={client} t={t} online={online} />
+            {hostedFiles && <FileAssignments item={dialog.item} client={client} t={t} online={online} />}
           </FileVersionHistory>}
         </>}
         {dialog?.type === 'requests' && <>

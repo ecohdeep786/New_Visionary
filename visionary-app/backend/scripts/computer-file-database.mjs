@@ -76,6 +76,7 @@ export async function configureFiles(frontend) {
     throw Error('Expected a limited local runtime role.');
   }
   privateWrite(runtime, { version: 1, frontendRoot, product: realpathSync(product), databaseUrl });
+  privateWrite(join(frontendRoot, '.visionary-file-computer.local'), { storage: 'computer' });
 }
 
 export async function openComputerFiles(frontend) {

@@ -44,7 +44,7 @@ const en = {
   'Modified by you': 'Modified by you', 'Clear search': 'Clear search', 'Searching…': 'Searching…', 'This workspace is unavailable.': 'This workspace is unavailable.',
   'Files is not available in this workspace yet.': 'Files is not available in this workspace yet.', 'Uploaded to Files': 'Uploaded to Files',
   'A new version was added': 'A new version was added', 'Version restored': 'Version restored', 'Item renamed': 'Item renamed', 'Item moved': 'Item moved',
-  'Folder created': 'Folder created', 'Folder could not be moved.': 'Folder could not be moved.', 'A folder cannot be moved inside itself.': 'A folder cannot be moved inside itself.',
+  'Folder could not be moved.': 'Folder could not be moved.', 'A folder cannot be moved inside itself.': 'A folder cannot be moved inside itself.',
   'Move failed': 'Move failed', 'Rename failed': 'Rename failed', 'Share failed': 'Share failed', 'Restore failed': 'Restore failed', 'Delete failed': 'Delete failed',
   'Star update failed': 'Star update failed', 'Version could not be restored.': 'Version could not be restored.',
   'View': 'View', 'Open folder': 'Open folder', 'Upload version': 'Upload version',

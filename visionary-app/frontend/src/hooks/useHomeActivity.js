@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { hostedFileQuery } from '@/lib/fileStorageScope';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
 import { checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
@@ -29,6 +30,7 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
       const result = await clients.files.list({ view: 'storage', type: 'file', sort: 'size' }, signal);
       const usage = checkedUsage(result.usage);
       if (!usage) throw Error('Storage usage unavailable');
+      if (result.storageLocation && !['hosted', 'computer'].includes(result.storageLocation)) throw Error('Unknown storage location');
       return result.storageLocation === 'computer' ? { ...usage, computer: true } : usage;
     },
   });
@@ -48,6 +50,7 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
     ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
     scope, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
+    hostedFiles: enabled && !blocked && hostedFileQuery(storage),
     history, storage, localHistory: computer && !blocked ? localHistory : null, visits: blocked ? [] : visits.data || [],
     rows: history.isError || history.isPaused || blocked ? [] : !computer ? history.data?.items || []
       : [...(history.data?.items || []).filter(row => row.app !== 'files'),

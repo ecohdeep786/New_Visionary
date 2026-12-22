@@ -40,7 +40,7 @@ function useWorkQuery(work, q, app, enabled) {
     queryKey: [...work.queryKey, 'find', q, app],
     initialPageParam: undefined, getNextPageParam: q ? () => undefined : nextActivityPage, select: collectActivityPages,
     queryFn: ({ signal, pageParam }) => loadActivity(work.client, { q, app, limit: 50, after: pageParam }, signal),
-    enabled: enabled && work.enabled && !work.localHistory && Boolean(work.history.data) && !work.history.data.legacy && !work.history.isError,
+    enabled: enabled && work.enabled && work.hostedFiles && Boolean(work.history.data) && !work.history.data.legacy && !work.history.isError,
     gcTime: 0, retry: false, staleTime: 0, refetchOnWindowFocus: 'always',
     refetchInterval: query => query.state.error ? false : 15000,
   });
@@ -101,7 +101,7 @@ export function HomeSearch({ work, ...learning }) {
   const appText = workspaceAppsCopy(work.locale);
   const results = useWorkQuery(work, open && !pending && !localOnly ? ready : '', '',
     open && !localOnly && Boolean(ready) && !pending && Boolean(q));
-  const legacy = work.history.data?.legacy || Boolean(work.localHistory);
+  const legacy = work.history.data?.legacy || !work.hostedFiles;
   const busy = !localOnly && !legacy && (pending || results.isFetching || work.history.isLoading);
   // A fresh search can legitimately remove a title that is still present in
   // an older activity response (rename, revocation, trash or grant expiry).
@@ -287,7 +287,7 @@ export function HomeActivity({ work }) {
   const appText = workspaceAppsCopy(locale);
   const activeApp = Object.hasOwn(names, filter);
   const filtered = useWorkQuery(work, '', filter, activeApp);
-  const query = activeApp && !work.localHistory && !history.data?.legacy && history.data && !history.isError ? filtered : history;
+  const query = activeApp && work.hostedFiles && !history.data?.legacy && history.data && !history.isError ? filtered : history;
   const source = query === history ? work.rows : query.isError || query.isPaused || history.isPaused || !work.enabled ? [] : query.data?.items || [];
   const list = recentWork(source, visits, [...apps, ...work.tools]).filter(row => !filter || row.app === filter);
   const error = query.isError || query.isPaused;
