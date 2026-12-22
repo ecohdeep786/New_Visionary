@@ -1348,6 +1348,7 @@ test('search text and descriptions follow the current revision after replacement
   assert.equal((await service.list(actor, { view: 'recent' })).items[0].id, item.id);
   await grant(item.id);
   assert.equal((await service.detail(recipient, item.id)).item.openedAt, null);
+  assert.equal((await service.list(recipient, { view: 'recent' })).items.some(row => row.id === item.id), false);
   await service.openItem(recipient, item.id, command({}));
   assert.equal((await service.detail(actor, item.id)).item.openedAt, read.item.openedAt);
   assert.equal((await service.list(recipient, { view: 'recent' })).items[0].id, item.id);

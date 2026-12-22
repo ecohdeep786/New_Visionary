@@ -16,6 +16,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { useSettingsAction } from '@/hooks/useSettingsAction';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { openedPeriod, suggestionReason } from '@/lib/fileRecency';
 import { useFileTransferSound } from '@/hooks/useFileTransferSound';
 import { readFilePreferences, cacheFilePreferences } from '@/services/continuityCache';
 import { dispatchFileBatch, prepareFileBatch, restartFileBatch } from '@/lib/fileBatch';
@@ -157,18 +158,6 @@ function triggerDownload(blob, fileName) {
   link.href = url; link.download = fileName; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
-function recentGroup(value, locale, t) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return t('Older');
-  const now = new Date();
-  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const stamp = date.getTime();
-  if (stamp >= startToday) return t('Today');
-  if (stamp >= startToday - 24 * 60 * 60 * 1000) return t('Yesterday');
-  if (stamp >= startToday - 7 * 24 * 60 * 60 * 1000) return t('Earlier this week');
-  return t('Older');
-}
-
 function FileGlyph({ item, size = 20 }) {
   const Icon = itemIcon(item);
   return <span className="files-glyph" data-kind={item.kind} data-preview={item.previewKind || 'none'} data-color={item.color || undefined} aria-hidden="true"><Icon size={size} strokeWidth={1.75} /></span>;
@@ -1284,7 +1273,7 @@ export default function WorkspaceFiles() {
   const selectable = !reviewing && view !== 'shared' && view !== 'storage';
   const pages = listQuery.data?.pages || [];
   const firstPage = pages[0];
-  const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []);
+  const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []).filter(item => view !== 'recent' || Boolean(item.openedAt));
   const storagePages = storageQuery.data?.pages || [];
   const storageItems = [...new Map(storagePages.flatMap(page => page.items.map(item => [item.id, item]))).values()];
   const usage = (view === 'storage' ? storagePages[0] : firstPage)?.usage;
@@ -1364,7 +1353,7 @@ export default function WorkspaceFiles() {
       } catch (error) { announce(actionError(error, t), 'error'); return; }
       return;
     }
-    if (nativeRoutes[item.kind]) { navigate(nativeRoutes[item.kind] + '?item=' + encodeURIComponent(item.id)); return; }
+    if (nativeRoutes[item.kind]) { if (!availableApps) void client.opened(item.id).catch(() => undefined); navigate(nativeRoutes[item.kind] + '?item=' + encodeURIComponent(item.id)); return; }
     if (item.kind === 'folder') {
       if (item.shared) updateParams({ view: 'shared', folder: item.id, item: null, q: null, type: null });
       else updateParams({ view: 'my', folder: item.id, item: null, q: null, type: 'all' });
@@ -2250,6 +2239,11 @@ export default function WorkspaceFiles() {
 
   function renderItemRow(item, index, asGrid = display === 'grid') {
     const trashed = Boolean(item.trashedAt) || view === 'trash';
+    const when = trashed ? item.trashedAt || item.updatedAt : view === 'recent' ? item.openedAt : item.updatedAt;
+    const subtitle = homeSections
+      ? [t(suggestionReason(item)), formatDate(suggestionReason(item) === 'You opened this' ? item.openedAt : item.updatedAt, locale)].join(' · ')
+      : view === 'recent' ? [typeLabel(item, t), t('Date opened'), formatDate(when, locale)].join(' · ')
+        : itemSubtitle(item, locale, t);
     const canEdit = item.capability === 'owner' || item.capability === 'editor';
     const canOrganize = canEdit && !item.shared && !trashed;
     const menu = <DropdownMenu modal={false} open={rowMenu === item.id} onOpenChange={value => setRowMenu(value ? item.id : null)}>
@@ -2350,10 +2344,10 @@ export default function WorkspaceFiles() {
         {asGrid ? <FileCover item={item} client={client} enabled={preferences.previewCards} online={online} /> : <FileGlyph item={item} />}
         <span className="files-row-copy">
           <span className="files-row-name" dir="auto">{item.name}</span>
-          <span className="files-row-sub">{reviewing ? <em>{t('Review requests')}</em> : itemSubtitle(item, locale, t)}{item.shared && <> · <em>{t('Shared')}</em></>}</span>
+          <span className="files-row-sub">{reviewing ? <em>{t('Review requests')}</em> : subtitle}{item.shared && !homeSections && <> · <em>{t('Shared')}</em></>}</span>
         </span>
       </button>
-      <time className="files-row-date" dateTime={trashed ? item.trashedAt || item.updatedAt : item.updatedAt}>{formatDate(trashed ? item.trashedAt || item.updatedAt : item.updatedAt, locale)}</time>
+      <time className="files-row-date" dateTime={when}>{formatDate(when, locale)}</time>
       <span className="files-row-size">{item.kind === 'folder' || item.kind === 'shortcut' ? '—' : formatBytes(item.sizeBytes, locale)}</span>
       <span className="files-row-actions">
         {!trashed && <button type="button" className="files-icon-button files-star" aria-label={`${t(item.starred ? 'Remove star' : 'Star')} ${item.name}`}
@@ -2407,10 +2401,11 @@ export default function WorkspaceFiles() {
     activeFilters.push({ key: 'person-' + field, label: t(searchPeople[field]) + ' · ' + (value === 'me' ? t('Me') : value), clear: { person: field } });
   }
   const currentDateLabel = date === 'custom' ? t('Custom range') : t(dateOptions.find(option => option[0] === date)?.[1] || 'Any time');
+  const groupByOpen = view === 'recent' && sort === 'updated' && !preferences.foldersFirst;
   const recentGroups = [];
-  if (view === 'recent' && items.length) {
+  if (groupByOpen && items.length) {
     for (const item of items) {
-      const label = recentGroup(item.openedAt || item.updatedAt, locale, t);
+      const label = t(openedPeriod(item.openedAt) || 'Older');
       const last = recentGroups.at(-1);
       if (last && last.label === label) last.items.push(item); else recentGroups.push({ label, items: [item] });
     }
@@ -2806,14 +2801,14 @@ export default function WorkspaceFiles() {
               {suggestedFolders.length > 0 && renderItemList(suggestedFolders, t('Suggested folders'), { grid: true, heading: t('Suggested folders'), headingAction: <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
               {suggestedFiles.length > 0 && renderItemList(suggestedFiles, t('Suggested files'), { grid: display === 'grid', heading: t('Suggested files'), headingAction: suggestedFolders.length ? null : <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
             </>}
-            {!homeSections && view === 'recent' && recentGroups.map(group => <div key={group.label} className="files-recent-group">
+            {!homeSections && groupByOpen && recentGroups.map(group => <div key={group.label} className="files-recent-group">
               <h2 className="files-section-title">{group.label}</h2>
               <ul className="files-list" data-display={display} data-selectable={selectable || undefined} aria-label={group.label}>
                 {group.items.map(item => renderItemRow(item, order.get(item.id)))}
               </ul>
             </div>)}
-            {!homeSections && !(view === 'recent') && renderItemList(items, currentViewTitle)}
-            {!homeSections && view === 'recent' && items.length === 0 && renderItemList(items, currentViewTitle)}
+            {!homeSections && !groupByOpen && renderItemList(items, currentViewTitle)}
+            {!homeSections && groupByOpen && items.length === 0 && renderItemList(items, currentViewTitle)}
           </>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && listQuery.hasNextPage && <div className="files-load-more">
             <ProductAction variant="secondary" disabled={!online} busy={listQuery.isFetchingNextPage} onClick={() => listQuery.fetchNextPage()}>

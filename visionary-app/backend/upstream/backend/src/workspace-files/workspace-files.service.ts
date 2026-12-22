@@ -570,6 +570,7 @@ export class WorkspaceFilesService {
               AND d.area = ${area} AND d.item_id = i.id)`;
         }
       }
+      if (query.view === 'recent') where = Prisma.sql`${where} AND o.opened_at IS NOT NULL`;
       if (query.view !== 'trash') where = Prisma.sql`${where} AND (i.kind <> 'shortcut' OR EXISTS (
         SELECT 1 FROM workspace_items t WHERE t.id::text = i.origin_id AND t.trashed_at IS NULL AND
           (t.workspace_id = ${actor.workspaceId} OR EXISTS (SELECT 1 FROM available target WHERE target.item_id = t.id))))`;
@@ -607,7 +608,7 @@ export class WorkspaceFilesService {
         where = Prisma.sql`${where} AND (${match})`;
       }
       const storage = query.view === 'storage';
-      const lastEvent = query.view === 'recent' ? Prisma.sql`coalesce(o.opened_at, i.updated_at)`
+      const lastEvent = query.view === 'recent' ? Prisma.sql`o.opened_at`
         : query.view === 'trash' ? Prisma.sql`i.trashed_at` : Prisma.sql`i.updated_at`;
       const size = storage ? Prisma.sql`i.size_bytes + held.history_bytes` : Prisma.sql`i.size_bytes`;
       // Rank a literal title above a prefix, then any title match, then body matches.
