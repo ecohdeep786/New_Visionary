@@ -242,7 +242,9 @@ try {
     assert.equal(await received.locator('.files-preview-text').count(), 0);
     await request(student, itemPath + '/content', undefined, 404);
     await capture(learner, 'student-after-revoke.png');
-    await button(dialog, 'Close').last().click();
+    await page.bringToFront();
+    await button(dialog.locator('.files-dialog-actions'), 'Close').click();
+    await dialog.waitFor({ state: 'hidden' });
     await button(inspector, 'Close').click();
     note('Commenter posted a comment. Editor controls appeared after promotion. Revocation closed the open preview and blocked the next read.');
     await row(name).locator('.files-row-main').click({ button: 'right' });
