@@ -114,8 +114,8 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   assert.match(studentHome, /className="sp-start"/);
   assert.match(studentHome, /planReminders/);
   assert.match(studentHome, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
-  assert.match(studentHome, /<SubjectCover subject=\{activityClass\?\.subject\}/);
-  assert.match(studentHome, /<SubjectCover subject=\{item\.id\}/);
+  assert.match(studentHome, /<HomeClassArtwork room=\{activityClass\}/);
+  assert.match(studentHome, /<HomeSubjectArtwork subject=\{item\}/);
   const styling = read('styles/student-experience.css');
   assert.match(styling, /\.sp-continue \{[\s\S]*?grid-template-columns: auto minmax\(0, 1fr\) fit-content\(35%\);/);
   assert.match(styling, /@container student-home \(max-width: 44rem\)[\s\S]*?\.sp-continue-actions \{ grid-column: 1 \/ -1;/);

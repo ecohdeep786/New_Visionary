@@ -1,14 +1,16 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, History, MessageCircle, RotateCcw, SquareTerminal } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, History, MessageCircle, SquareTerminal } from 'lucide-react';
 import LessonArtwork from '@/components/dashboard/LessonArtwork';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
-import ClassBanner from '@/components/ui/ClassBanner';
-import SubjectCover from '@/components/ui/SubjectCover';
+import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
 import ProductAction from '@/components/ui/ProductAction';
-import ProductState from '@/components/ui/ProductState';
+import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
 import RequestReference from '@/components/ui/RequestReference';
 import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
@@ -36,6 +38,7 @@ import { classroomLink } from '@/services/classroomClient';
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
+const unavailable = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
 const activeClasswork = item => item.state !== 'submitted' && item.state !== 'graded';
 const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 const DAY = 86400000;
@@ -192,9 +195,9 @@ export default function StudentHome({ account, active, locale, recommendation, s
   /* ── Due next (real due work only) ───────────────────────────────────── */
   const local = !action?.targetWorkspaceId || action.targetWorkspaceId === active.id;
   const heroAssignmentId = local && classroomHomeKinds.includes(action?.kind) ? action?.activityId : null;
-  const classDenied = [400, 401, 403, 404, 409].includes(classroom.classes.error?.status);
-  const classRows = classDenied ? [] : classroom.rows;
-  const activityClass = heroAssignmentId && classRows.find(row => action.route.startsWith(classroomLink(row.classId)));
+  const classDenied = unavailable(classroom.classes.error);
+  const classRows = classDenied ? [] : classroom.rows.filter(row => !unavailable(row.error));
+  const activityClass = heroAssignmentId && classRows.find(row => action.route.split('?')[0] === classroomLink(row.classId));
   const tasks = [];
   for (const row of classRows) {
     for (const item of row.assignments ?? []) {
@@ -214,12 +217,12 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const practiceSummary = practiceSummaryFor(practice, t);
 
   /* ── Your subjects ───────────────────────────────────────────────────── */
-  const subjectData = subjectsQuery.data;
-  const subjectDenied = [401, 403, 404, 409].includes(subjectsQuery.error?.status);
+  const subjectDenied = unavailable(subjectsQuery.error);
+  const subjectData = subjectDenied ? null : subjectsQuery.data;
   const subjectStale = Boolean(subjectData) && (subjectsQuery.isError || subjectsQuery.isPaused) && !subjectDenied;
   const subjectTotal = subjectData?.status === 'ready' ? subjectData.subjects.length : 0;
   const subjectList = subjectData?.status === 'ready'
-    ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred)).slice(0, 4)
+    ? [...subjectData.subjects].sort((left, right) => Number(right.preferred) - Number(left.preferred))
     : [];
   const selection = subjectData?.selection;
   const classMatch = /^(?:class-|Class\s+)(\d+)$/i.exec(selection?.classLevel || '');
@@ -228,15 +231,18 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const subjectContext = [...new Set([grade, board, subjectData?.release?.academicYear].filter(Boolean))].join(' · ');
 
   /* ── Your classes (confirmed memberships only) ───────────────────────── */
-  const classFailed = classDenied || (classroom.classes.isError && !classroom.classes.data);
+  const classFailed = classDenied || (classroom.classes.isError && !classroom.classes.data) ||
+    (classroom.rows.length > 0 && !classRows.length);
   const classPaused = classroom.classes.isPaused && !classroom.classes.data;
   const checkingClasses = classroom.classes.isPending && !classPaused;
   const pendingClasses = classroom.classes.isSuccess ? classroom.classes.data.pending ?? [] : [];
-  const showInvite = classroom.classes.isSuccess && !classRows.length && !pendingClasses.length && !classroom.paused;
+  const showInvite = classroom.classes.isSuccess && !classFailed && !classRows.length && !pendingClasses.length && !classroom.paused;
   const showClasses = checkingClasses || classRows.length > 0 || classFailed || classPaused || pendingClasses.length > 0 || showInvite;
 
-  /* ── Recent quiet strip (real saved place only) ──────────────────────── */
-  const recentSaved = place.data?.progress || (place.data?.previous || [])[0] || null;
+  const readingDenied = unavailable(place.error);
+  const recentReadings = readingDenied ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
+  const readingStale = !readingDenied && (place.isError || place.isPaused);
+  const showRecent = recentReadings.length > 0 || readingStale;
 
   /* ── Render ──────────────────────────────────────────────────────────── */
   function renderContinue() {
@@ -247,17 +253,11 @@ export default function StudentHome({ account, active, locale, recommendation, s
         <span className="sp-lines" aria-hidden="true"><span /><span /><span /><span /></span>
       </div>
     </section>;
-    if (!action) return <section className="sp-continue sp-continue-error" data-state="error" aria-labelledby="home-next-step">
-      <ProductState icon={RotateCcw} titleId="home-next-step"
-        title={t('Learning state could not be checked.')}
-        description={recommendation.isPaused ? classes('Reconnect to check your saved activity.') : t('Try again to check your saved activity.')}
-        live="alert" actions={<>
-          <ProductAction variant="primary" disabled={!online} busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction>
-          <Link className="v-action-link" to="/dashboard/learn">{t('Browse curriculum')}</Link>
-        </>} />
-    </section>;
+    if (!action) return <ReadRecovery title={t('Learning state could not be checked.')}
+      error={recommendation.error} offline={!online || recommendation.isPaused} busy={recommendation.isFetching}
+      onRetry={() => recommendation.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />;
     if (firstStep) return <section className="sp-start" aria-labelledby="home-next-step">
-      <StudyArt activity="library" featured />
+      <EmptyArtwork kind="reading" />
       <div className="sp-start-body">
         {setupContext?.length > 0 && <p className="sp-start-context">
           {(Array.isArray(setupContext) ? setupContext : [setupContext]).map(part => <span key={part}>{part}</span>)}
@@ -270,7 +270,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
       </div>
     </section>;
     return <section className="sp-continue" data-color={tone} aria-labelledby="home-next-step">
-      {isClassroom ? <SubjectCover subject={activityClass?.subject} title={activityClass?.name || rawTitle} cover={activityClass?.cover} landscape />
+      {isClassroom ? (activityClass ? <HomeClassArtwork room={activityClass} /> : <StudyArt activity="classes" />)
         : <StudyArt title={rawTitle} subject={subject} featured
           activity={studentProject ? 'build' : ask ? 'ask' : due ? 'practice' : 'library'}>
           <div className="sp-continue-art">
@@ -345,7 +345,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
           const urgent = daysUntil(item.dueDate) <= 1;
           return <li key={item.assignmentId}>
             <Link className="sp-row" to={classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId })}>
-              <span className="sp-row-glyph"><SubjectGlyph subject={item.row.subject || item.row.name} /></span>
+              <HomeClassArtwork room={item.row} />
               <span className="sp-row-main">
                 <span className="sp-row-title">{item.title}</span>
                 {metaText && <span className="sp-row-meta">{metaText}</span>}
@@ -369,10 +369,9 @@ export default function StudentHome({ account, active, locale, recommendation, s
         </li>}
       </ul>}
       {partialDue && <HomeState tone="info" message={classes('Open each class to check for more work.')} locale={locale} />}
-      {practiceUnavailable && <HomeState tone={practice.isError ? 'error' : 'offline'}
-        message={t('Your unfinished practice could not be checked.')} locale={locale}
-        actions={practice.isError && !practice.isPaused ? <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
-          onClick={() => practice.refetch()}>{t('Try again')}</ProductAction> : null} />}
+      {practiceUnavailable && <ReadRecovery title={t('Your unfinished practice could not be checked.')}
+        error={practice.error} offline={!online || practice.isPaused} busy={practice.isFetching}
+        onRetry={() => practice.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
     </section>}
 
     <section className="sp-section sp-subjects" aria-labelledby="student-subjects-title">
@@ -387,11 +386,9 @@ export default function StudentHome({ account, active, locale, recommendation, s
         </Link>
       </div>
       {subjectDenied || ((subjectsQuery.isError || subjectsQuery.isPaused) && !subjectData)
-        ? <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
-          message={curriculum(subjectsQuery.isPaused ? 'Reconnect to check your curriculum.' : 'Your curriculum could not be checked. Your saved work is unaffected.')}
-          referenceId={subjectsQuery.error?.requestId} locale={locale}
-          actions={<ProductAction variant="quiet" disabled={!online} busy={subjectsQuery.isFetching}
-            onClick={() => subjectsQuery.refetch()}>{curriculum('Try again')}</ProductAction>} />
+        ? <ReadRecovery title={curriculum('Your curriculum could not be checked. Your saved work is unaffected.')}
+          error={subjectsQuery.error} blocked={subjectDenied} offline={!online || subjectsQuery.isPaused}
+          busy={subjectsQuery.isFetching} onRetry={() => subjectsQuery.refetch()} />
         : subjectsQuery.isPending && !subjectData
           ? <div className="sp-skeleton-grid" role="status">
             <span className="sr-only">{curriculum('Checking your curriculum…')}</span>
@@ -404,10 +401,10 @@ export default function StudentHome({ account, active, locale, recommendation, s
                   {subjectList.map(item => <li key={item.id}>
                     <Link className="sp-subject-card"
                       to={'/dashboard/learn?' + new URLSearchParams({ node: item.id })}>
-                      <SubjectCover subject={item.id} title={item.title} course />
+                      <HomeSubjectArtwork subject={item} />
                       <span className="sp-subject-copy">
                         <span className="sp-subject-title-row">
-                          <span className="sp-subject-name" lang={item.source?.medium || undefined}>{item.title}</span>
+                          <span className="sp-subject-name" dir="auto" lang={item.source?.medium || undefined}>{item.title}</span>
                           <ChevronRight className="sp-subject-chevron" size={18} strokeWidth={1.9} aria-hidden="true" />
                         </span>
                         <span className="sp-subject-meta">
@@ -426,15 +423,15 @@ export default function StudentHome({ account, active, locale, recommendation, s
       {subjectStale && <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
         message={t('Could not refresh. The latest confirmed content is still shown.')}
         referenceId={subjectsQuery.error?.requestId} locale={locale}
-        actions={<ProductAction variant="quiet" disabled={!online} busy={subjectsQuery.isFetching}
-          onClick={() => subjectsQuery.refetch()}>{t('Try again')}</ProductAction>} />}
+        actions={online && <RetryRead variant="quiet" error={subjectsQuery.error} locale={locale} busy={subjectsQuery.isFetching}
+          onRetry={() => subjectsQuery.refetch()} label={t('Try again')} />} />}
     </section>
 
-    {(showClasses || recentSaved) && <div className="sp-home-lower">
+    {(showClasses || showRecent) && <div className="sp-home-lower">
       {showClasses && <section className="sp-section sp-classes" aria-labelledby="student-classes-title">
         <div className="sp-section-head">
           <h2 id="student-classes-title" className="sp-section-title">{primary('Your classes')}</h2>
-          {!showInvite && <Link className="sp-section-link" to="/dashboard/classes">
+          {!showInvite && !classFailed && !classPaused && <Link className="sp-section-link" to="/dashboard/classes">
             {primary('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </Link>}
         </div>
@@ -445,7 +442,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
         {pendingClasses.length > 0 && <ul className="sp-group">
           {pendingClasses.map(row => <li key={row.classId}>
             <Link className="sp-row sp-class-row" to="/dashboard/classes">
-              <SubjectCover subject={row.subject} title={row.name} cover={row.cover} landscape />
+              <HomeClassArtwork room={row} />
               <span className="sp-row-main">
                 <span className="sp-row-title" dir="auto">{row.name}</span>
                 <span className="sp-row-meta">{classes('Waiting for approval')}</span>
@@ -454,51 +451,60 @@ export default function StudentHome({ account, active, locale, recommendation, s
             </Link>
           </li>)}
         </ul>}
-        {checkingClasses && <p role="status" className="sp-row-meta">{classes('Checking your classes…')}</p>}
-        {classRows.length > 0 && <ul className="sp-group sp-class-list">
-          {classRows.slice(0, 4).map(row => {
+        {checkingClasses && <WorkspaceSkeleton label={classes('Checking your classes…')} rows={2} />}
+        {classRows.length > 0 && <ul className="sp-class-list">
+          {classRows.map(row => {
             const workState = row.failed ? classes("Classwork couldn't be checked. Open the class to try again.")
               : classroom.paused && !row.assignments ? classes('Reconnect to check classwork.')
                 : row.pending && !row.assignments ? classes('Checking classwork…') : null;
-            const metaText = [row.subject, workState].filter(Boolean).join(' · ');
             return <li key={row.classId}>
-              <Link className="sp-row sp-class-row" to={classroomLink(row.classId)}>
-                <span className="class-thumbnail" aria-hidden="true"><ClassBanner room={row} /></span>
-                <span className="sp-row-main">
-                  <span className="sp-row-title" dir="auto">{row.name}</span>
-                  {metaText && <span className="sp-row-meta">{metaText}</span>}
+              <Link className="v-class-task v-class-link" to={classroomLink(row.classId)}>
+                <HomeClassArtwork room={row} banner />
+                <span className="v-class-task-copy">
+                  <strong dir="auto">{row.name}</strong>
+                  {row.subject && row.subject !== row.name && <span className="v-muted" dir="auto">{row.subject}</span>}
+                  {row.teacherName && <span className="v-muted" dir="auto">{row.teacherName}</span>}
+                  {workState && <span className="v-muted">{workState}</span>}
                 </span>
-                <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </li>;
           })}
         </ul>}
-        {classFailed && <HomeState tone="error" message={primary('We couldn’t load your classes. Please try again.')}
-          referenceId={classroom.classes.error?.requestId} locale={locale}
-          actions={<ProductAction variant="quiet" disabled={!online} busy={classroom.classes.isFetching || classroom.pending}
-            onClick={() => classroom.refetch()}>{primary('Try again')}</ProductAction>} />}
-        {classPaused && <HomeState tone="offline" message={classes('Reconnect to check your classes.')} />}
+        {(classFailed || classPaused) && <ReadRecovery title={recoveryText(locale, 'classes')} headingLevel={3}
+          error={classroom.classes.error} blocked={classDenied} offline={!online || classPaused}
+          busy={classroom.classes.isFetching || classroom.pending} onRetry={() => classroom.refetch()}
+          alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
       </section>}
 
-      {recentSaved && <section className="sp-section sp-recent-section" aria-labelledby="home-recent-title">
+      {showRecent && <section className="sp-section sp-recent-section" aria-labelledby="home-recent-title">
         <div className="sp-section-head">
           <h2 id="home-recent-title" className="sp-section-title">{t('Recent learning')}</h2>
           <Link className="sp-section-link" to="/dashboard/progress">
             {t('Saved learning')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </Link>
         </div>
-        <div className="sp-recent">
-          <Link className="sp-recent-card" to={'/dashboard/learn?' + new URLSearchParams({ node: recentSaved.nodeId })}>
-            <StudyArt title={recentSaved.title} subject={recentSaved.trail?.[0]?.title} />
-            <span className="sp-recent-copy">
-              <span className="sp-recent-title">{recentSaved.title}</span>
-              <span className="sp-recent-meta">{t('Curriculum reading')}</span>
-            </span>
-            <span className="sp-recent-arrow" aria-hidden="true">
-              <ChevronRight size={18} strokeWidth={1.9} />
-            </span>
-          </Link>
-        </div>
+        {recentReadings.length > 0 && <ul className="sp-recent">
+          {recentReadings.map(saved => <li key={saved.nodeId}>
+            <Link className="sp-recent-card" to={'/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId })}>
+              <HomeReadingArtwork reading={saved} />
+              <span className="sp-recent-copy">
+                <span className="sp-recent-title" dir="auto">{saved.title}</span>
+                <span className="sp-recent-meta">
+                  <bdi>{saved.trail?.[0]?.title || t('Curriculum reading')}</bdi>
+                  {' · '}<time dateTime={saved.updatedAt}>{savedRecency(locale, t, saved.updatedAt)}</time>
+                </span>
+              </span>
+              <span className="sp-recent-arrow" aria-hidden="true">
+                <ChevronRight size={18} strokeWidth={1.9} />
+              </span>
+            </Link>
+          </li>)}
+        </ul>}
+        {readingStale && <HomeState tone={place.isPaused ? 'offline' : 'error'}
+          message={recentReadings.length ? t('Showing the last saved reading places.') : t('Recent reading could not be checked.')}
+          referenceId={place.error?.requestId} locale={locale}
+          actions={online && <RetryRead variant="quiet" error={place.error} locale={locale} busy={place.isFetching}
+            onRetry={() => place.refetch()} label={t('Refresh reading')} />} />}
       </section>}
     </div>}
   </div>;

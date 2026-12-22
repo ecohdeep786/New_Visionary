@@ -13,6 +13,11 @@ const validRevision = value => Number.isSafeInteger(value) && value >= 0;
 
 function text(value, maximum = 2000) { return typeof value === 'string' && value.trim().length > 0 && value.length <= maximum; }
 function id(value) { return typeof value === 'string' && nodeReference.test(value); }
+function validReadingTrail({ kind, trail, nodeId, title }) {
+  return ['chapter', 'topic', 'concept'].includes(kind) && Array.isArray(trail) &&
+    trail.length === kinds.indexOf(kind) + 1 && trail.every(item => id(item?.id) && text(item.title)) &&
+    unique(trail) && trail.at(-1).id === nodeId && trail.at(-1).title === title;
+}
 function child(value) {
   if (!value || !id(value.id) || !kinds.includes(value.kind) || !text(value.title) ||
       value.pointNumber !== undefined && !text(value.pointNumber, 40) ||
@@ -111,10 +116,7 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     const saved = result.progress;
     // No saved place is a complete answer, not an error.
     if (saved === null) return result;
-    if (!saved || !['chapter', 'topic', 'concept'].includes(saved.kind) || !id(saved.nodeId) || !text(saved.title) ||
-        !Array.isArray(saved.trail) || saved.trail.length !== kinds.indexOf(saved.kind) + 1 ||
-        saved.trail.some(item => !id(item.id) || !text(item.title)) ||
-        !unique(saved.trail) || saved.trail.at(-1).id !== saved.nodeId ||
+    if (!saved || !id(saved.nodeId) || !text(saved.title) || !validReadingTrail(saved) ||
         typeof saved.startedAt !== 'string' || !Number.isFinite(Date.parse(saved.startedAt)) ||
         typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) throw invalid();
     return result;
@@ -129,7 +131,9 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
       if (!Array.isArray(confirmed.previous) || confirmed.previous.length > 3) throw invalid();
       const ids = new Set(confirmed.progress ? [confirmed.progress.nodeId] : []);
       for (const row of confirmed.previous) {
+        // Earlier server versions returned only the reference, title and time.
         if (!row || !id(row.nodeId) || ids.has(row.nodeId) || !text(row.title) ||
+            ((row.kind !== undefined || row.trail !== undefined) && !validReadingTrail(row)) ||
             typeof row.updatedAt !== 'string' || !Number.isFinite(Date.parse(row.updatedAt))) throw invalid();
         ids.add(row.nodeId);
       }
