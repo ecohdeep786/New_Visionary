@@ -140,6 +140,16 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     { version: 89, name: 'assignment-distribution', directory: '20261220000089_assignment_distribution' },
     { version: 90, name: 'unsubmitted-work-marks', directory: '20261220000090_unsubmitted_work_marks' },
     { version: 91, name: 'classroom-management', directory: '20261220000091_classroom_management' },
+    { version: 92, name: 'workspace-files', directory: '20261221000092_workspace_files' },
+    { version: 93, name: 'workspace-apps', directory: '20261221000093_workspace_apps' },
+    { version: 94, name: 'workspace-file-flows', directory: '20261221000094_workspace_file_flows' },
+    { version: 95, name: 'calendar-flows', directory: '20261221000095_calendar_flows' },
+    { version: 96, name: 'task-flows', directory: '20261221000096_task_flows' },
+    { version: 97, name: 'message-flows', directory: '20261221000097_message_flows' },
+    { version: 98, name: 'meeting-flows', directory: '20261221000098_meeting_flows' },
+    { version: 99, name: 'workspace-file-access', directory: '20261222000099_workspace_file_access' },
+    { version: 100, name: 'workspace-file-cleanup', directory: '20261222000100_workspace_file_cleanup' },
+    { version: 101, name: 'workspace-file-visibility', directory: '20261222000101_workspace_file_visibility' },
   ].map(({ version, name, directory }) => {
     const statements = splitSql(readFileSync(resolve(backendRoot, 'prisma/migrations', directory, 'migration.sql'), 'utf8'));
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');

@@ -13,7 +13,12 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:285, infrastructure:8, proposed:12, future:15, productGroups:51 });
+  assert.deepEqual(verifyMapping(mapping), { registered:374, infrastructure:8, proposed:12, future:15, productGroups:53 });
+  assert.equal(route('GET /api/workspaces/:workspaceId/files/items/:itemId/move-review').profile, 'workspaceFilesRead');
+  assert.equal(route('GET /api/workspaces/:workspaceId/classes/file-assignments').profile, 'classroomTeachingRead');
+  for (const suffix of ['open', 'visibility', 'description', 'requests', 'requests/:requestId/resolve', 'comments/:commentId/resolution']) {
+    assert.equal(route('POST /api/workspaces/:workspaceId/files/items/:itemId/' + suffix).profile, 'workspaceFilesWrite');
+  }
   assert.equal(mapping.registeredUpgrades[0].route, 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId');
   assert.equal(mapping.registeredUpgrades[0].profile, 'liveVoice');
   assert.equal(route('POST /api/auth/admission/command').profile, 'studentAdmission');

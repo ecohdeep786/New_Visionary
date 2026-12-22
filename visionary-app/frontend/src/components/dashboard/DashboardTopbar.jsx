@@ -1,3 +1,4 @@
+import { accountContact } from '@/lib/accountContact';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from '@tanstack/react-query';
@@ -8,12 +9,16 @@ import VisionaryLogo from "@/components/VisionaryLogo";
 import { navigationFor,secondaryNavigation } from "@/lib/dashboardNavigation";
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 import WorkspaceInvite from './WorkspaceInvite';
+import WorkspaceAppLauncher, { workspaceApps } from './WorkspaceAppLauncher';
+import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { shellCopy } from './shellCopy';
 import { toast } from '@/components/ui/use-toast';
 import ConnectedPlanBadge from './ConnectedPlanBadge';
+import { SearchField } from '@/components/ui/WorkspaceFeedback';
+import { profileInitials, validProfilePhoto } from '@/lib/profilePhoto';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import { shouldOpenWorkspaceSearch } from '@/lib/workspaceCommands';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -37,7 +42,7 @@ function NotificationsBell({ uid, locale, workspaceId, organization }) {
   return <NavLink to="/dashboard/notifications" aria-label={label} title={label}
     className="workspace-notification-bell relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--v-text)] hover:bg-[var(--v-selection)]">
     <Bell size={20} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
-    {unread > 0 && <span className="absolute end-0 top-0 min-w-4 tabular-nums rounded-full bg-[var(--v-action)] px-1 text-center text-[10px] leading-4 text-[var(--v-on-action)]"
+    {unread > 0 && <span className="absolute end-0 top-0 min-w-4 tabular-nums rounded-full bg-[var(--v-action)] px-1 text-center text-xs leading-4 text-[var(--v-on-action)]"
       aria-hidden="true">{unread > 99 ? new Intl.NumberFormat(locale).format(99) + '+' : count}</span>}
   </NavLink>;
 }
@@ -52,6 +57,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const resultsRef = useRef(null);
   const searchInput = useRef(null);
   const { user, logout } = useAuth();
+  const contact = accountContact(user?.email, user?.phone_number);
   const globalSignOut = user?.auth_features?.global_sign_out === true;
   const navigate = useNavigate();
   const { data: workspaceData, ctx, active } = useWorkspace();
@@ -63,8 +69,13 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
   const connectionsInMenu = !nav.some(item => item.key === 'connections');
   const notifications = organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true;
+  const apps = workspaceAppsCopy(locale);
+  const appScope = ctx && JSON.stringify([ctx.personId, ctx.workspaceId, role]);
   const destinations = [
     ...nav,
+    ...workspaceApps.filter(app => app.available).map(app => ({
+      label: apps(app.label), to: app.to, detail: apps(app.description),
+    })),
     ...(connectionsInMenu ? [{ label: t('connectionRequests'), to: '/dashboard/connections' }] : []),
     { label: t('profile'), to: '/dashboard/profile' },
     { label: t('settings'), to: '/dashboard/settings' },
@@ -102,15 +113,16 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     <WorkspaceSwitcher />
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
+    {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}
     {ctx && notifications && <NotificationsBell
       key={ctx.personId + ':' + (organizationNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
       workspaceId={organizationNotifications && organizationInboxAccess(active) ? active.id : null} organization={organizationNotifications} />}
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><button aria-label={t("accountMenu")} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><button aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu">
         <DropdownMenuLabel className="workspace-account-identity">
           <strong>{userName}</strong>
-          <bdi className="workspace-account-email" title={user?.email || user?.phone_number}>{user?.email || user?.phone_number}</bdi>
+          {contact && <bdi className="workspace-account-email" title={contact}>{contact}</bdi>}
           <span className="workspace-account-meta">{t('role_' + role)} · <ConnectedPlanBadge key={user?.id} locale={locale} /></span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -133,12 +145,14 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
           <DialogTitle lang={locale}>{copy.findPage}</DialogTitle>
           <DialogDescription className="sr-only">{copy.searchHelp}</DialogDescription>
         </DialogHeader>
-        <input ref={searchInput} autoFocus value={query} onChange={e => setQuery(e.target.value)} onKeyDown={event => {
+        <SearchField inputRef={searchInput} label={copy.findPage} value={query} onValueChange={setQuery}
+          clearLabel={apps('Clear search')} inputProps={{ autoFocus: true, autoComplete: 'off', placeholder: copy.pageName,
+            lang: locale, 'aria-controls': 'workspace-search-results', onKeyDown: event => {
           if (event.nativeEvent.isComposing) return;
           if (event.key === 'ArrowDown') { event.preventDefault(); resultsRef.current?.querySelector('button')?.focus(); }
           if (event.key === 'ArrowUp') { event.preventDefault(); resultsRef.current?.querySelector('button:last-of-type')?.focus(); }
           if (event.key === 'Enter' && results.length === 1) { event.preventDefault(); openResult(results[0].to); }
-        }} type="search" autoComplete="off" placeholder={copy.pageName} lang={locale} aria-label={copy.findPage} aria-controls="workspace-search-results" className="v-field" />
+        } }} />
         {searchError&&<p lang={searchError === shellCopy(locale).permissionDenied ? locale : 'en'} className="v-notice v-error" role="alert">{searchError}</p>}
         <p role="status" aria-atomic="true" className="sr-only">{results.length ? copy.results(results.length) : copy.noPages}</p>
         <div ref={resultsRef} id="workspace-search-results" onKeyDown={event => {

@@ -1,3 +1,5 @@
+import { dateLocale } from '../lib/datetime.js';
+
 const enrollment = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const validInstant = value => typeof value === 'string' && value.length === 24 &&
   /^[1-9]\d{3}-/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
@@ -27,6 +29,19 @@ export function releaseInstant(local) {
   if (!local || !Number.isFinite(Date.parse(local))) return null;
   const value = new Date(local).toISOString();
   return localRelease(value) === local ? value : null;
+}
+
+// An expired first schedule is invalid. Later versions of an assignment
+// already visible to students take effect on publication.
+export function scheduledRelease(plan, published, now = Date.now()) {
+  if (!plan?.releaseAt || (published && Date.parse(plan.releaseAt) <= now)) return null;
+  return plan.releaseAt;
+}
+
+export function publicationTime(instant, locale, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'longOffset',
+  }).format(new Date(instant));
 }
 
 export function deliveryIssue(plan, dueDate, published, now = Date.now()) {

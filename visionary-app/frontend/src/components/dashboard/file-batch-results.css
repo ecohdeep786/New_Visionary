@@ -1,0 +1,37 @@
+.file-batch-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+  padding: 8px 10px 8px 16px; margin-block: 8px;
+  color: var(--v-text); background: var(--v-soft); border-radius: 16px;
+  font-size: 14px; line-height: 1.4;
+}
+.file-batch-summary > div { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.file-batch-summary strong, .file-batch-item bdi { font-weight: 600; }
+.file-batch-summary span, .file-batch-item span, .file-batch-item code {
+  display: block; font-size: 13px; color: var(--v-muted); line-height: 1.45;
+}
+.file-batch-summary button {
+  min-height: 44px; background: transparent; color: var(--v-action-on-soft, var(--v-text)); font: inherit;
+  font-weight: 600; border-radius: 22px; border: 0; cursor: pointer; padding: 0 8px;
+}
+.file-batch-summary .file-batch-dismiss {
+  display: grid; place-items: center; width: 44px; color: var(--v-text);
+}
+.file-batch-summary button:hover { background: var(--v-surface); }
+.file-batch-summary button:focus-visible, .file-batch-list:focus-visible, .file-batch-ids input:focus-visible {
+  outline: 2px solid var(--v-action); outline-offset: 2px;
+}
+.file-batch-list { margin: 0; padding: 0; max-height: min(42dvh, 396px); overflow-y: auto; list-style: none; }
+.file-batch-item { display: flex; gap: 10px; padding: 10px 2px; font-size: 14px; line-height: 1.5; color: var(--v-text); }
+.file-batch-item + .file-batch-item { border-top: 1px solid var(--v-line); }
+.file-batch-item div { min-width: 0; overflow-wrap: anywhere; }
+.file-batch-icon { color: var(--v-action); flex: none; }
+.file-batch-item .file-batch-icon { margin-top: 2px; }
+.file-batch-summary[data-failed] .file-batch-icon, .file-batch-item[data-status="failed"] .file-batch-icon { color: var(--v-error, #b3261e); }
+.file-batch-ids { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; cursor: pointer; }
+.file-batch-ids input { margin: 0; width: 20px; height: 20px; accent-color: var(--v-action); }
+@media (max-width: 540px) {
+  .file-batch-summary > div { flex-basis: calc(100% - 38px); }
+  .file-batch-review { flex: 1; }
+  .files-dialog:has(.file-batch-list) .files-dialog-actions { flex-direction: column-reverse; }
+  .files-dialog:has(.file-batch-list) .files-dialog-actions button { width: 100%; }
+}

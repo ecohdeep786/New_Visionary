@@ -92,6 +92,10 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   });
   delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
   if (config.syntheticGuideClips) Object.assign(process.env, { DATA_GUIDE_ENABLED: 'true', DATA_GUIDE_CLIPS_ENABLED: 'true' });
+  if (config.syntheticFiles) Object.assign(process.env, {
+    DATA_WORKSPACE_FILES_ENABLED: 'true', DATA_WORKSPACE_FILES_STORAGE_MODE: 'local',
+    DATA_WORKSPACE_FILES_STORAGE_ROOT: path.join(workDir, 'files-objects'),
+  });
   req('reflect-metadata');
   const { NestFactory } = req('@nestjs/core');
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');

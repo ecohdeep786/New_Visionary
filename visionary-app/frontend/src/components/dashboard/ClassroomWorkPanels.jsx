@@ -9,8 +9,9 @@ import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import TeacherCommentBank from './TeacherCommentBank';
 import { AudiencePicker, DeliveryControls, audienceLabel, releaseLabel } from './AssignmentPlan';
-import { deliveryIssue, planValues, validPlan } from '@/services/assignmentPlan';
+import { deliveryIssue, planValues, publicationTime, scheduledRelease, validPlan } from '@/services/assignmentPlan';
 import AssignmentMaterials, { MaterialList } from './AssignmentMaterials';
+import AssignmentFileAccess from './AssignmentFileAccess';
 import { materialValues, validMaterials } from '@/services/assignmentMaterials';
 import InstructionEditor, { Instructions } from './AssignmentInstructions';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
@@ -20,7 +21,7 @@ import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibra
 import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
 import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
-import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
+import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
@@ -52,23 +53,47 @@ function ResultNotice({ action, t }) {
   return action.notice && <p role="alert" className="v-notice">{t(action.notice)}</p>;
 }
 
-function ConfirmClassroomAction({ label, confirmation, detail, disabled, busy, onConfirm, variant = 'primary', t }) {
+// Only move focus for a command from this editor, after the refreshed page
+// agrees with its receipt. Background refreshes must not interrupt typing.
+function useConfirmedStatus(value, reload) {
+  const status = useRef(null);
+  const expected = useRef(null);
+  useEffect(() => {
+    if (expected.current == null || expected.current !== value || !status.current) return;
+    expected.current = null;
+    status.current.focus({ preventScroll: true });
+    status.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [value]);
+  function refresh(confirmed) {
+    expected.current = confirmed;
+    reload();
+  }
+  return [status, refresh];
+}
+
+function ConfirmClassroomAction({ label, confirmation, confirmLabel, detail, review = undefined, disabled, busy, onConfirm, variant = 'primary', t }) {
   const prompt = useRef(null);
+  const [open, setOpen] = useState(false);
   const headingId = useId();
   const descriptionId = useId();
   return <>
-    <ProductAction variant={variant} disabled={disabled} busy={busy} onClick={() => prompt.current?.showModal()}>
+    <ProductAction variant={variant} disabled={disabled} busy={busy} onClick={() => {
+      setOpen(true);
+      prompt.current?.showModal();
+    }}>
       {label}
     </ProductAction>
-    <dialog ref={prompt} className="v-card v-classroom-dialog" aria-labelledby={headingId} aria-describedby={descriptionId}>
+    <dialog ref={prompt} className="v-card v-classroom-dialog" aria-labelledby={headingId} aria-describedby={descriptionId}
+      onClose={() => setOpen(false)}>
       <h2 id={headingId}>{confirmation}</h2>
       <p id={descriptionId}>{detail}</p>
+      {open && review}
       <div className="v-classroom-actions">
         <ProductAction autoFocus onClick={() => prompt.current?.close()}>{t('Cancel')}</ProductAction>
         <ProductAction variant="primary" disabled={disabled || busy} onClick={() => {
           prompt.current?.close();
           void onConfirm();
-        }}>{t('Confirm')}</ProductAction>
+        }}>{confirmLabel ?? t('Confirm')}</ProductAction>
       </div>
     </dialog>
   </>;
@@ -77,6 +102,7 @@ function ConfirmClassroomAction({ label, confirmation, detail, disabled, busy, o
 export function AssignmentDraftPanel({ scope, assignment, client, locale, t, reload }) {
   const restoring = useIsRestoring();
   const id = assignment.assignmentId;
+  const [publicationStatus, refresh] = useConfirmedStatus(assignment.published?.version, reload);
   const instructionsId = useId();
   const [schedule, setSchedule] = useState(false);
   const [storedCurriculum, setStoredCurriculum] = useState(assignment.draft.curriculum ?? null);
@@ -120,24 +146,28 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
           !same(normalizeRubric(stored.published.rubric), editor.saved.value.rubric) ||
           !same(writtenQuestionValues(stored.published.checks), editor.saved.value.checks) ||
           !sameCurriculum(stored.published.curriculum?.reference ?? null, editor.saved.value.curriculum)) throw Error();
-      reload();
+      refresh(receipt.assignmentVersion);
     });
   }
   const published = assignment.published;
+  const currentVersion = published && !editor.unsettled && published.draftRevision === editor.saved.revision;
+  const heading = currentVersion ? t('Edit assignment') : t('Assignment draft');
   const plan = editor.value.plan;
   const updatePlan = patch => editor.setValue(current => ({ ...current, plan: { ...current.plan, ...patch } }));
   const deliveryWarning = deliveryIssue(plan, editor.value.dueDate, published);
-  const scheduled = plan?.releaseAt && (!published || Date.parse(plan.releaseAt) > Date.now());
+  const scheduled = scheduledRelease(editor.saved.value.plan, published);
+  const originals = editor.saved.value.materials?.filter(item => item.kind === 'file') ?? [];
+  const otherMaterials = editor.saved.value.materials?.filter(item => item.kind !== 'file') ?? [];
   const dateChange = dueDate => editor.setValue(current => ({ ...current, dueDate,
     ...(!dueDate && current.plan && { plan: { ...current.plan, dueTime: null } }) }));
-  return <section className="v-classroom-card v-class-author" aria-label={t('Assignment draft')}>
+  return <section className="v-classroom-card v-class-author" aria-label={heading}>
     <header className="v-classroom-actions v-classroom-between">
-      <h2>{t('Assignment draft')}</h2>
+      <h2>{heading}</h2>
       {!published && <p className="v-muted">{t('This draft is private until you publish it.')}</p>}
       {published && <div className="v-classroom-actions">
-        <p role="status" className="v-muted">
-          {scheduled ? t('Scheduled') + ' · ' + releaseLabel(plan.releaseAt, locale) : t('Published version {number}', { number: published.version })}
-          {(editor.unsettled || published.draftRevision !== editor.saved.revision) && <> · {t('Unpublished changes')}</>}
+        <p ref={publicationStatus} tabIndex={-1} role="status" className="v-muted">
+          {scheduled ? t('Scheduled') + ' · ' + releaseLabel(scheduled, locale) : t('Published version {number}', { number: published.version })}
+          {!currentVersion && <> · {t('Unpublished changes')}</>}
         </p>
         <ProductAction to={classroomLink(assignment.classroom.classId, { tab: 'review', filterAssignment: id })}>
           {t('Review submissions')}
@@ -149,10 +179,11 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
         <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy} readOnly={editor.readOnly}
           onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>
         <InstructionEditor locale={locale} id={instructionsId} editor={editor} disabled={action.busy} t={t} />
-        {editor.value.materials && <AssignmentMaterials editor={editor} disabled={action.busy} t={t} />}
+        {editor.value.materials && <AssignmentMaterials scope={scope} editor={editor} disabled={action.busy}
+          client={client} classId={assignment.classroom.classId} t={t} />}
         <div className="v-classroom-card">
           <h3>{t('Curriculum attachment')}</h3>
-          <AssignedCurriculum curriculum={material} t={t} />
+          <AssignedCurriculum compact curriculum={material} t={t} />
           <div className="v-classroom-actions">
             <CurriculumPicker client={client} disabled={action.busy || editor.readOnly} onAttach={attach} t={t} />
             {editor.value.curriculum && <ConfirmClassroomAction variant="secondary" label={t('Remove curriculum topic')}
@@ -203,20 +234,31 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
     <ClassroomDraftStatus draft={editor} copy={t} />
     <ConfirmClassroomAction label={scheduled ? t('Schedule assignment') : t('Publish version')}
       confirmation={scheduled ? t('Schedule assignment?') : t('Publish assignment version?')}
+      confirmLabel={scheduled ? t('Schedule') : t('Publish')}
       detail={<>
         <strong className="v-submit-title" dir="auto">{editor.saved.value.title}</strong>
         <bdi>{assignment.classroom.name}</bdi>
         <span className="v-submit-note">{t('{total} points', { total: editor.saved.value.maxPoints })}
           {editor.saved.value.dueDate && <> · <AssignmentDueDate dueTime={editor.saved.value.plan?.dueTime} dueDate={editor.saved.value.dueDate} locale={locale} t={t} /></>}
         </span>
-        {editor.saved.value.materials?.length > 0 && <span className="v-submit-note">
-          {t('Attachments')} · {editor.saved.value.materials.map(item => item.title).join(', ')}
+        {otherMaterials.length > 0 && <span className="v-submit-note">
+          {t('Attachments')} · {otherMaterials.map(item => item.title).join(', ')}
+        </span>}
+        {originals.length > 0 && <span className="v-submit-note">
+          {t('Publishing does not grant access to the original files.')}
         </span>}
         <span className="v-submit-note">{audienceLabel(editor.saved.value.plan, t)}</span>
-        {scheduled && <span className="v-submit-note">{t('Release date and time')} · {releaseLabel(plan.releaseAt, locale)}</span>}
+        <span className="v-submit-note">{scheduled
+          ? <>{t('Release date and time')} · <time dateTime={scheduled}>{publicationTime(scheduled, locale)}</time></>
+          : t('Release immediately')}</span>
         {plan && !published ? <span className="v-submit-note">{t('The audience and release time will be fixed when you confirm.')}</span> :
           !plan && <span className="v-submit-note">{t('Students in this class will be able to open this version.')}</span>}
       </>}
+      review={originals.map(item => <section className="v-confirm-original" key={item.content}>
+        <strong dir="auto">{item.title}</strong>
+        <AssignmentFileAccess client={client} classId={assignment.classroom.classId} scope={scope}
+          recipients={editor.saved.value.plan?.recipients} fileId={item.content} t={t} />
+      </section>)}
       busy={action.busy} t={t}
       disabled={editor.readOnly || !!deliveryWarning || (!published && schedule && !plan?.releaseAt) ||
         !valid || !readyToPublish || !rubricReady || !questionsReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
@@ -258,10 +300,10 @@ export function PublishedClasswork({ student, assignment, client, locale, t, onO
     <MaterialList items={version.materials} t={t} />
     {version.checks?.length > 0 && <ol>{version.checks.map(check => <li key={check.id} className="break-words">{check.prompt}</li>)}</ol>}
     <ScoringRubric rubric={version.rubric} t={t} />
-    <AssignedCurriculum curriculum={version.curriculum} t={t} />
+    <AssignedCurriculum compact={student} curriculum={version.curriculum} t={t} />
     </div>
     <div className="v-assignment-start">
-      {student && <><h2>{t('Your work')}</h2><p className="v-muted">{t('Write a response and review it before you submit.')}</p></>}
+      {student && <h2>{t('Your work')}</h2>}
       <ProductAction variant="primary" disabled={action.readOnly} busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
       <ResultNotice action={action} t={t} />
     </div>
@@ -332,7 +374,7 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
           current.history[0]?.answer !== (checks.length ? '' : editor.saved.value.answer) ||
           !same(writtenResponseValues(current.history[0]?.responses), editor.saved.value.responses) ||
           current.history[0]?.assignmentVersion !== assignment.version) throw Error();
-      reload();
+      reload('submitted');
     });
   }
   async function adopt() {
@@ -439,7 +481,7 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
           check?.feedback !== editor.saved.value.feedback ||
           check.points !== (decision === 'graded' ? gradePoints : null) ||
           !same(normalizeScores(check.rubricScores), decision === 'graded' ? savedScores : [])) throw Error();
-      reload();
+      reload(decision);
     });
   }
   const blocked = editor.readOnly || editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
@@ -489,23 +531,27 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
   </section>;
 }
 
-function SubmittedWork({ item, assignment, t }) {
+function ReleasedFeedback({ review, current = false, t }) {
+  const Heading = current ? 'h2' : 'h5';
+  return <div className="v-classroom-feedback">
+    <Heading>{t('Teacher feedback')}</Heading>
+    {review.feedback && <p className="v-classroom-prose" dir="auto">{review.feedback}</p>}
+    {review.points !== null && <p className="v-classroom-feedback-score">
+      <WorkRing value={review.points} total={review.maxPoints} />
+      {t('{points} of {total} points', { points: review.points, total: review.maxPoints })}
+    </p>}
+    {review.rubricScores.length > 0 && <dl className="v-classroom-score-results">
+      {review.rubricScores.map(score => <div key={score.criterionId}>
+        <dt>{score.label}</dt><dd>{t('{points} of {total} points', { points: score.points, total: score.maxPoints })}</dd>
+      </div>)}
+    </dl>}
+  </div>;
+}
+
+function SubmittedWork({ item, assignment, t, showReview = true }) {
   return <>
     {item.responses ? <WrittenAnswers checks={assignment.checks} responses={item.responses} /> : <p className="v-classroom-prose">{item.answer}</p>}
-    {item.review && <div className="v-classroom-feedback">
-      <h5>{t('Teacher feedback')}</h5>
-      <p className="v-classroom-prose">{item.review.feedback}</p>
-      {item.review.points !== null && <p className="v-classroom-feedback-score">
-        <WorkRing value={item.review.points} total={item.review.maxPoints} />
-        {t('{points} of {total} points', { points: item.review.points, total: item.review.maxPoints })}
-      </p>}
-      {item.review.rubricScores.length > 0 && <dl className="v-classroom-score-results">
-        {item.review.rubricScores.map(score => <div key={score.criterionId}>
-          <dt>{score.label}</dt><dd>{t('{points} of {total} points', { points: score.points, total: score.maxPoints })}</dd>
-        </div>)}
-      </dl>}
-    </div>}
-
+    {showReview && item.review && <ReleasedFeedback review={item.review} t={t} />}
   </>;
 }
 
@@ -517,6 +563,8 @@ function submissionDraftKey(view) {
 
 export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep }) {
   const { submission, assignment, history, role } = view;
+  const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
+  const latestReview = student && currentSubmissionReview(submission, history);
   const sharedBrief = student || role === 'teacher';
   const writeStatus = useContext(WorkspaceWriteContext);
   const [draftView, setDraftView] = useState(view);
@@ -531,11 +579,11 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
     <header className={sharedBrief ? 'v-class-brief' : 'v-card v-classroom-card v-classroom-work'}>
       {role === 'teacher' ? <h2 className="sr-only">{t('Classwork')}</h2> : !student && <h2>{assignment.title}</h2>}
       <div className={sharedBrief ? 'v-class-attributes' : 'v-classroom-meta'}>
-        <span role="status" className={`v-classroom-state is-${submission.state}`}>
+        <span ref={submissionStatus} tabIndex={-1} role="status" className={`v-classroom-state is-${submission.state}`}>
           {t((role === 'learner' ? learnerClassworkStateName : classroomStateName)[submission.state])}
         </span>
         <span className={sharedBrief ? undefined : 'v-classroom-chip'}>{t('Published version {number}', { number: assignment.version })}</span>
-        {student && assignment.maxPoints != null && <span>{t('{total} points', { total: assignment.maxPoints })}</span>}
+        {student && latestReview?.points == null && assignment.maxPoints != null && <span>{t('{total} points', { total: assignment.maxPoints })}</span>}
         {assignment.topic && <span dir="auto">{assignment.topic}</span>}
         <AssignmentDueDate dueTime={assignment.dueTime} dueDate={assignment.dueDate} locale={locale} t={t} />
         {!student && view.learnerName && <span className={sharedBrief ? 'v-class-person' : 'v-classroom-chip v-classroom-chip-person'}>
@@ -545,10 +593,11 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
           {view.learnerName}
         </span>}
       </div>
+      {latestReview && <ReleasedFeedback review={latestReview} current t={t} />}
       <WorkMark mark={view.workMark} t={t} />
       <Instructions text={assignment.instructions} />
       <MaterialList items={assignment.materials} t={t} />
-      <AssignedCurriculum curriculum={assignment.curriculum} t={t} />
+      <AssignedCurriculum compact={sharedBrief} curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
       {role === 'learner' && <ProductAction to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
         submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
@@ -557,7 +606,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       {history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>
         <h3 className={role === 'teacher' && history.length === 1 ? 'sr-only' : undefined}>{t('Submission history')}</h3>
         <h4>{t('Submission {number}', { number: history[0].revision })}</h4>
-        <SubmittedWork item={history[0]} assignment={assignment} t={t} />
+        <SubmittedWork item={history[0]} assignment={assignment} showReview={!latestReview} t={t} />
         {history.length > 1 && <details className="v-details">
           <summary>{t('Earlier submissions ({count})', { count: history.length - 1 })}</summary>
           {history.slice(1).map(item => <article className="v-classroom-history" key={item.revision}>
@@ -574,9 +623,9 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       </div>}
       <WorkspaceWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
         {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t}
-          reload={reload} onStep={onStep} onPending={setDraftPending} />}
+          reload={refresh} onStep={onStep} onPending={setDraftPending} />}
         {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
-          reload={reload} onPending={setDraftPending} />}
+          reload={refresh} onPending={setDraftPending} />}
       </WorkspaceWriteContext.Provider>
     </div>
   </section>;

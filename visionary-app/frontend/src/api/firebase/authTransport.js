@@ -1,4 +1,5 @@
 import { requestReference } from '../../lib/requestReference.js';
+import { retryDeadline } from '../../lib/readRecovery.js';
 
 const delay = (milliseconds, signal) => new Promise((resolve, reject) => {
   signal.throwIfAborted();
@@ -23,7 +24,8 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
       return data;
     }
     const requestId = requestReference(response.headers?.get?.('X-Request-Id'));
-    const reference = requestId ? { requestId } : {};
+    const retryAt = response.status === 429 ? retryDeadline(response.headers?.get?.('Retry-After')) : undefined;
+    const reference = { ...(requestId && { requestId }), ...(retryAt && { retryAt }) };
     let result;
     try { result = await response.json(); }
     catch {

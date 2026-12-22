@@ -44,7 +44,7 @@
   background: var(--v-soft) !important;
 }
 .visionary-workspace.workspace-shell .workspace-sidebar {
-  width: clamp(220px, 19vw, 264px) !important;
+  width: max(clamp(220px, 19vw, 264px), min(12rem, 32vw)) !important;
   padding: 18px 16px 16px !important;
   background: var(--v-surface) !important;
   border-inline-end: 1px solid var(--workspace-seam) !important;
@@ -101,7 +101,7 @@
 .visionary-workspace.workspace-shell .workspace-nav-link[aria-current="page"],
 .visionary-workspace.workspace-shell .workspace-nav-more[data-active="true"] {
   background: var(--workspace-tint) !important;
-  color: var(--v-action) !important;
+  color: var(--hig-link, var(--v-action-on-soft)) !important;
 }
 .visionary-workspace.workspace-shell .workspace-nav-link .workspace-nav-icon,
 .visionary-workspace.workspace-shell .workspace-nav-link svg,
@@ -256,7 +256,8 @@
     flex-grow: 1.35;
   }
   .visionary-workspace.workspace-shell :is(.workspace-bottom-link, .workspace-bottom-more) > span:last-child {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
     white-space: normal;
     text-align: center;
     line-height: 1.25;
@@ -274,6 +275,7 @@
   .visionary-workspace.workspace-shell :is(.workspace-nav-link, .workspace-nav-more, .workspace-bottom-icon) { transition: none; }
 }
 @media (forced-colors: active) {
+  .visionary-workspace.workspace-shell .workspace-nav-more[data-active="true"],
   .visionary-workspace.workspace-shell :is(.workspace-nav-link,.workspace-bottom-link)[aria-current="page"] {
     outline: 2px solid Highlight;
     outline-offset: -3px;

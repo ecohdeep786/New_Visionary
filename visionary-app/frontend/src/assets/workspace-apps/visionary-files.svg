@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Visionary Files</title>
+  <rect x="0" y="0" width="128" height="128" rx="30" fill="#f5f5f7"/>
+  <path fill="#0071e3" d="M18 39Q18 25 32 25H50Q55 25 59 29L66 36H88Q100 36 100 47V80Q100 94 86 94H30Q18 94 18 82Z"/>
+  <path fill="#121317" stroke="#f5f5f7" stroke-width="11" paint-order="stroke" d="M21 91L32 62Q35 53 45 53H102Q114 53 110 65L101 91Q98 100 88 100H30C24 100 19 96 21 91Z"/>
+</svg>
