@@ -124,7 +124,10 @@ try {
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
   if (!before) await verifyFileExpiry({ page, id, friendEmail, capture, note });
   else await button(dialog, 'Close').last().click();
-  const studentView = label => button(learner.locator('.files-nav'), label).click();
+  async function studentView(label) {
+    await button(learner.locator('.files-nav'), label).click();
+    if (!before) await learner.getByRole('heading', { name: label === 'Home' ? 'Visionary File' : label, exact: true }).waitFor();
+  }
   const personalRow = inFile(learner, name);
   if (!before) {
     await studentView('Recent');
@@ -146,6 +149,7 @@ try {
     };
     await clickStar('Star', 'Added to Starred');
     await studentView('Starred');
+    await personalRow.waitFor();
     await learner.reload();
     await personalRow.waitFor();
     assert.equal(await personalRow.locator('.files-star').getAttribute('aria-pressed'), 'true');
