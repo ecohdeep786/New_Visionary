@@ -1297,9 +1297,10 @@ export default function WorkspaceFiles() {
   const previewIndex = previewItems.findIndex(item => item.id === selectedId);
 
   useEffect(() => {
+    // List and grid project the same records. Reset only when their scope or ordering changes.
     range.current = null;
     setSelectedIds(new Set());
-  }, [view, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, display, peopleKey, recursive, starredOnly, titleTerm]);
+  }, [view, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, peopleKey, recursive, starredOnly, titleTerm]);
   useEffect(() => {
     setActiveIndex(index => {
       if (!orderedItems.length) return -1;
@@ -1579,6 +1580,7 @@ export default function WorkspaceFiles() {
     try {
       await client.star(item.id, !item.starred);
       await refresh(item.id);
+      announce(t(item.starred ? 'Removed from Starred' : 'Added to Starred'));
     } catch (error) { announce(actionError(error, t), 'error'); }
   }
   async function updateColor(item, color) {

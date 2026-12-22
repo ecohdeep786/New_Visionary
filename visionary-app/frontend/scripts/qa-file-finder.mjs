@@ -126,6 +126,13 @@ export async function verifyFileFinder({ teacher, student, request, name, id, de
         const source = row(current, first.name).locator('.files-row-main');
         const dialog = moveDialog(current);
         if (actor === teacher) {
+          for (const view of ['Grid view', 'List view']) {
+            await button(current, view).click();
+            await current.locator('.files-list[data-display="' + (view === 'Grid view' ? 'grid' : 'list') + '"]').first().waitFor();
+            for (const folder of [first, second]) assert.equal(await checkbox(current, 'Select ' + folder.name).isChecked(), true);
+            assert.equal(await checkbox(current, 'Select ' + target.name).isChecked(), false);
+          }
+          note('Teacher kept both selected folders and the unselected destination through list, grid and list again.');
           assert.equal(await source.getAttribute('draggable'), 'true');
           await source.dragTo(row(current, second.name).locator('.files-row-main'));
           assert.equal(await dialog.count(), 0, 'A selected target cannot receive itself.');

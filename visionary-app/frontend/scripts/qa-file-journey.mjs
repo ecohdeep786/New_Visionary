@@ -124,13 +124,53 @@ try {
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
   if (!before) await verifyFileExpiry({ page, id, friendEmail, capture, note });
   else await button(dialog, 'Close').last().click();
-  await button(learner.locator('.files-nav'), 'Shared with me').click();
+  const studentView = label => button(learner.locator('.files-nav'), label).click();
+  const personalRow = inFile(learner, name);
+  if (!before) {
+    await studentView('Recent');
+    await learner.locator('.files-empty').waitFor();
+    assert.equal(await personalRow.count(), 0);
+    await studentView('Home');
+    await personalRow.locator('.files-row-sub').filter({ hasText: 'Shared with you' }).waitFor();
+    assert.equal(await personalRow.locator('.files-star').getAttribute('aria-pressed'), 'false');
+    await capture(learner, 'student-suggestion.png');
+    note('Shared worksheet explained its origin on File Home. The teacher’s star and open did not transfer to the recipient.');
+  }
+  await studentView('Shared with me');
+  if (!before) {
+    await personalRow.waitFor();
+    assert.equal(await personalRow.count(), 1);
+    const clickStar = async (label, confirmation) => {
+      await button(personalRow, label + ' ' + name).press('Enter');
+      await learner.locator('.files-notice[role=status]').getByText(confirmation, { exact: true }).waitFor();
+    };
+    await clickStar('Star', 'Added to Starred');
+    await studentView('Starred');
+    await learner.reload();
+    await personalRow.waitFor();
+    assert.equal(await personalRow.locator('.files-star').getAttribute('aria-pressed'), 'true');
+    await clickStar('Remove star', 'Removed from Starred');
+    await learner.locator('.files-empty').waitFor();
+    await studentView('Shared with me');
+    await clickStar('Star', 'Added to Starred');
+    note('Student starred by keyboard, reopened Starred after reload, removed and reinstated the star. A status region confirmed both changes.');
+  }
   await clickItem(learner, name);
   const received = learner.locator('.files-inspector');
   await received.locator('.files-preview-text').waitFor();
   assert.equal(await received.locator('.files-preview-text').textContent(), bytes.toString());
   assert.equal(await button(received, 'Rename').count(), 0);
   await capture(learner, 'student-worksheet.png');
+  if (!before) {
+    await button(received, 'Close').click();
+    await studentView('Recent');
+    await learner.locator('.files-recent-group').getByRole('heading', { name: 'Today', exact: true }).waitFor();
+    await personalRow.waitFor();
+    await capture(learner, 'student-recent.png');
+    await clickItem(learner, name);
+    await received.locator('.files-preview-text').waitFor();
+    note('Student opened a shared file and found it under Today in Recent.');
+  }
   await button(received, 'Preview').click();
   const viewer = learner.locator('.files-viewer');
   await viewer.locator('.files-viewer-text').waitFor();
@@ -242,6 +282,13 @@ try {
     assert.equal(await received.locator('.files-preview-text').count(), 0);
     await request(student, itemPath + '/content', undefined, 404);
     await capture(learner, 'student-after-revoke.png');
+    const learnerFiles = new URL(learner.url());
+    for (const view of ['recent', 'starred']) {
+      await learner.goto(learnerFiles.origin + learnerFiles.pathname + '?view=' + view);
+      await learner.locator('.files-empty').waitFor();
+      assert.equal(await personalRow.count(), 0);
+    }
+    note('A revoked worksheet was absent from the recipient’s Recent and Starred lists.');
     await page.bringToFront();
     await button(dialog.locator('.files-dialog-actions'), 'Close').click();
     await dialog.waitFor({ state: 'hidden' });
