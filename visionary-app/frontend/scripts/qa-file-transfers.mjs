@@ -122,7 +122,7 @@ try {
       ${500 * 1024 * 1024}, 1, ${identity.personId}, ${identity.personId})`;
   try {
     await send('Quota.txt');
-    await panel.getByText('Storage is full.', { exact: true }).waitFor();
+    await panel.getByText('There is not enough space. Free up storage, then try again.', { exact: true }).waitFor();
     await capture(page, '03-full.png');
   } finally {
     await db.$executeRaw`DELETE FROM workspace_items WHERE id = ${quotaId}::uuid`;
