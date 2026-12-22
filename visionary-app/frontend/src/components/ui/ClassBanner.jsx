@@ -1,4 +1,4 @@
-import { coverFor } from './SubjectCover';
+import { ClassQuill, coverFor } from './SubjectCover';
 import { coverDesigns, coverImage } from '@/lib/classCover';
 
 // These diagrams sit in a separate region from the editable title. The photo
@@ -37,6 +37,9 @@ function Diagram({ kind, electric }) {
   if (kind === 'biology') return <g transform="translate(52 -6)">
     <path d="M36 180Q3 50 227 16Q233 201 36 180" fill="#8de3aa" />
     <path d="M8 201 218 28M38 177 49 97M83 140 104 58M131 100 151 41M43 173 163 164M91 134 198 116M149 87 216 73" fill="none" stroke="#12644e" strokeWidth="4"/>
+  </g>;
+  if (kind === 'language' || kind === 'reading') return <g transform="translate(55 -32) scale(2.14)">
+    <ClassQuill />
   </g>;
   if (kind === 'chemistry') return <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round">
     <path d="M140 24H210M154 24V87L103 160Q93 179 123 179H229Q259 179 249 160L198 87V24"/>
