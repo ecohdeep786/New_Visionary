@@ -1,3 +1,4 @@
+import { HomeActivity, HomeSearch } from '@/components/dashboard/HomeWorkspace';
 import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
@@ -92,7 +93,7 @@ function HomeState({ tone = 'info', message, referenceId, locale, actions }) {
   </div>;
 }
 
-export default function StudentHome({ account, active, locale, recommendation, setupContext = [] }) {
+export default function StudentHome({ work, account, active, locale, recommendation, setupContext = [] }) {
   const navigate = useNavigate();
   const { workspaces, selectWorkspace } = useConnectedWorkspace();
   const [switching, setSwitching] = useState(false);
@@ -299,6 +300,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
     <header className="sp-home-header">
       <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
       <time className="sp-date" dateTime={todayValue} suppressHydrationWarning>{todayLabel}</time>
+      <HomeSearch work={work} classrooms={classroom.classes.isSuccess && !classroom.paused ? classRows : []}
+        subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
     </header>
 
     {renderContinue()}
@@ -507,5 +510,6 @@ export default function StudentHome({ account, active, locale, recommendation, s
             onRetry={() => place.refetch()} label={t('Refresh reading')} />} />}
       </section>}
     </div>}
+    <HomeActivity work={work} />
   </div>;
 }

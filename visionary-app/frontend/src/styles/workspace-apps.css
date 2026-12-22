@@ -2242,3 +2242,5 @@ body:has(.visionary-workspace) [role="dialog"] .files-dialog-error { color: var(
 @media (forced-colors: active) {
   .v-sites-page .sites-draft-dot { border: 1px solid CanvasText; }
 }
+
+.cal-day-agenda #calendar-linked-event { outline: 2px solid var(--v-accent, #2563eb); outline-offset: 3px; border-radius: 8px; }

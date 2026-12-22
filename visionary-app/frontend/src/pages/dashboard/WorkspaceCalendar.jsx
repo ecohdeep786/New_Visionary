@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Download, Globe, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -55,9 +55,13 @@ export default function WorkspaceCalendar() {
   const { ctx } = useWorkspace(); const { account } = useAuth(); const locale = ctx?.locale || 'en'; const navigate = useNavigate();
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const queryClient = useQueryClient();
-  const [view, setView] = useState('month');
+  const [params] = useSearchParams();
+  const eventTime = params.get('date');
+  const target = /^[\da-f-]{36}$/i.test(params.get('event') || '') && /^\d{4}-/.test(eventTime) && Number.isFinite(Date.parse(eventTime))
+    ? params.get('event') : null;
+  const [view, setView] = useState(target ? 'day' : 'month');
   const [timezone, setTimezone] = useState(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } });
-  const [anchor, setAnchor] = useState(() => localDateKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
+  const [anchor, setAnchor] = useState(() => localDateKey(target ? new Date(eventTime) : new Date(), timezone));
   const [selectedDay, setSelectedDay] = useState(anchor);
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState(null);
@@ -99,6 +103,17 @@ export default function WorkspaceCalendar() {
     const next = view === 'month' ? addMonths(anchor, direction) : view === 'week' ? addDays(anchor, 7 * direction) : view === 'day' ? addDays(anchor, direction) : addDays(anchor, 30 * direction);
     setAnchor(next); setSelectedDay(next);
   }
+  // A Home link may only focus an occurrence returned to the active account.
+  const focused = useRef(null);
+  const linkedOccurrence = target && view === 'day' && eventsQuery.isSuccess &&
+    eventsQuery.data.events.find(event => !event.readOnly && (event.id === target || event.seriesId === target) &&
+      Date.parse(eventStart(event)) === Date.parse(eventTime));
+  useEffect(() => {
+    if (linkedOccurrence && focused.current !== target && !eventsQuery.isFetching) {
+      focused.current = target;
+      document.getElementById('calendar-linked-event')?.focus();
+    }
+  }, [target, linkedOccurrence, eventsQuery.isFetching]);
   function openNew(dateKey = selectedDay) { setError(''); setForm(blankForm(dateKey, timezone)); setDialog('edit'); }
   function openEvent(event) {
     const tz = event.timezone || timezone; const start = new Date(eventStart(event)), end = new Date(eventEnd(event));
@@ -287,10 +302,13 @@ export default function WorkspaceCalendar() {
         </div>}
         {!eventsQuery.isPending && !eventsQuery.isError && view === 'day' && <div className="cal-day-view">
           <header><h3>{formatDay(anchor, locale, { weekday: 'long', month: 'long', day: 'numeric' })}</h3><ProductAction variant="secondary" onClick={() => openNew(anchor)}><Plus size={15} aria-hidden="true" />{t('New event')}</ProductAction></header>
+          {target && !search && !eventsQuery.isFetching && !linkedOccurrence && localDateKey(new Date(eventTime), timezone) === anchor &&
+            <p role="status">{t('This event is no longer available.')}</p>}
           {(eventsByDay.get(anchor) || []).length === 0 && <div className="apps-library-empty compact"><h2>{t('No events on this day')}</h2><p>{t('Choose a time and add an event.')}</p></div>}
           <ul className="cal-day-agenda">{(eventsByDay.get(anchor) || []).map(event => <li key={event.id + (event.instanceDate || '')}>
             <time>{event.allDay ? t('All day') : `${formatTime(eventStart(event), timezone, locale)} - ${formatTime(eventEnd(event), timezone, locale)}`}</time>
-            <button type="button" onClick={() => openEvent(event)}><strong>{event.title}</strong><span>{event.location || event.description || (event.readOnly ? t(event.sourceKind === 'task' ? 'Task deadline' : 'Meeting') : '')}</span></button>
+            <button type="button" id={linkedOccurrence === event ? 'calendar-linked-event' : undefined}
+              aria-current={linkedOccurrence === event ? 'true' : undefined} onClick={() => openEvent(event)}><strong>{event.title}</strong><span>{event.location || event.description || (event.readOnly ? t(event.sourceKind === 'task' ? 'Task deadline' : 'Meeting') : '')}</span></button>
           </li>)}</ul>
         </div>}
         {!eventsQuery.isPending && !eventsQuery.isError && view === 'agenda' && <div className="cal-agenda">

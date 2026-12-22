@@ -1,6 +1,7 @@
 // Rows are `English|??????|?????`. Keep this module data-only so both the
 // browser and node:test can load the translations without a bundler.
 export const workspaceAppsRows = String.raw`
+This event is no longer available.|अब यह इवेंट उपलब्ध नहीं है।|এই ইভেন্টটি আর উপলব্ধ নেই।
 Keep editing|संपादन जारी रखें|সম্পাদনা চালিয়ে যান
 Leave without saving|बिना सहेजे बाहर जाएँ|সংরক্ষণ না করেই চলে যান
 Leaving now will discard your unsaved changes.|अभी बाहर निकलने पर बिना सहेजे गए बदलाव खो जाएँगे।|এখন চলে গেলে অসংরক্ষিত পরিবর্তন হারিয়ে যাবে।

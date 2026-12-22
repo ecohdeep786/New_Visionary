@@ -1,0 +1,89 @@
+import { appForKind, recentAppWork } from './recentAppWork.js';
+
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const targets = { folder: 'files', file: 'files', shortcut: 'files', tasklist: 'tasks', task: 'tasks', meeting: 'meetings', conversation: 'messages', event: 'calendar', ...appForKind };
+const validId = id => typeof id === 'string' && uuid.test(id);
+export const homeScope = (accountId, workspaceId, role) => JSON.stringify([accountId, workspaceId, role]);
+export const visitsKey = scope => ['connect', 'visits', scope];
+
+// Only app keys and visit times are kept in the session's QueryClient.
+// Never copy titles, search text, link credentials or item IDs into this list.
+export function rememberApp(visits, app, at) {
+  if (!Object.values(targets).includes(app)) return visits;
+  return [{ app, at }, ...(visits || []).filter(item => item.app !== app)].slice(0, 12);
+}
+
+export function workPath({ app, id, kind, listId, startsAt }) {
+  if (!validId(id) || !Object.hasOwn(targets, kind) || targets[kind] !== app) return null;
+  const base = '/dashboard/' + app;
+  switch (kind) {
+    case 'folder': return base + '?view=my&folder=' + id;
+    case 'conversation': return base + '?c=' + id;
+    case 'meeting': return base + '?meeting=' + id;
+    case 'tasklist': return base + '?list=' + id;
+    case 'task': return base + '?' + (validId(listId) ? 'list=' + listId + '&' : 'view=all&') + 'task=' + id;
+    case 'event': {
+      if (!Number.isFinite(Date.parse(startsAt))) return null;
+      return base + '?' + new URLSearchParams({ event: id, date: new Date(startsAt).toISOString() });
+    }
+    default: return base + '?item=' + id;
+  }
+}
+
+export function checkedWork(rows = []) {
+  if (!Array.isArray(rows)) throw Error('Invalid workspace activity');
+  const seen = new Set();
+  const items = [];
+  for (const row of rows) {
+    if (!row || typeof row.name !== 'string' || !row.name.trim() || !Number.isFinite(Date.parse(row.at))) continue;
+    const to = workPath(row);
+    if (!to || seen.has(to)) continue;
+    seen.add(to);
+    const { id, name, app, at, action, kind } = row;
+    items.push({ id, name, app, at, kind, action, to });
+  }
+  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+export function recentWork(items, visits, apps) {
+  const all = [...items];
+  for (const { app, at } of visits || []) {
+    const target = apps.find(row => row.key === app && row.available && row.to);
+    if (!target || !Number.isFinite(Date.parse(at))) continue;
+    // The opened item is a more useful destination than an adjacent app launch.
+    if (items.some(item => item.app === app && Date.parse(item.at) >= Date.parse(at) - 90000)) continue;
+    all.push({ app, at, to: target.to, name: target.label, kind: 'visit', action: 'visited' });
+  }
+  return all.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+export function matchesHome(query, ...labels) {
+  const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
+  const text = labels.map(normalize).join(' ');
+  return normalize(query).split(' ').every(word => text.includes(word));
+}
+
+export function checkedUsage(usage) {
+  const number = value => Number.isSafeInteger(value) && value >= 0;
+  if (!usage || !number(usage.usedBytes) || !number(usage.limitBytes) || !usage.limitBytes) return null;
+  const { usedBytes, limitBytes, currentBytes, historyBytes, trashBytes } = usage;
+  const breakdown = [currentBytes, historyBytes, trashBytes].every(number) ? { currentBytes, historyBytes, trashBytes } : null;
+  return { usedBytes, limitBytes, remaining: Math.max(0, limitBytes - usedBytes),
+    percent: Math.min(100, usedBytes / limitBytes * 100), breakdown };
+}
+
+// Older connected workspaces can expose the seven editor libraries before the
+// unified activity endpoint ships. Their timestamps describe changes, not visits.
+export async function loadActivity(client, params, signal) {
+  try {
+    const data = await client.activity(params, signal);
+    return { items: checkedWork(data.items), hasMore: Boolean(data.hasMore) };
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error?.status !== 404 || params.q || params.app || ['workspace_unavailable', 'file_unavailable'].includes(error.code)) throw error;
+    const saved = await recentAppWork(client, signal);
+    return { legacy: true, partial: saved.partial, items: checkedWork(saved.items.map(row => ({
+      ...row, action: 'saved', at: row.updatedAt,
+    }))) };
+  }
+}
