@@ -133,6 +133,18 @@ const LearningLibrary = page(import.meta.glob('/src/components/dashboard/Learnin
 const AccountProjects = page(import.meta.glob('/src/pages/dashboard/AccountProjects.jsx'))
 const AccountBuildRelease = page(import.meta.glob('/src/pages/dashboard/AccountBuildRelease.jsx'))
 const AccountGuide = page(import.meta.glob('/src/pages/dashboard/AccountGuide.jsx'))
+const WorkspaceFiles = page(import.meta.glob('/src/pages/dashboard/WorkspaceFiles.jsx'))
+const WorkspaceDocuments = page(import.meta.glob('/src/pages/dashboard/WorkspaceDocuments.jsx'))
+const WorkspaceNotes = page(import.meta.glob('/src/pages/dashboard/WorkspaceNotes.jsx'))
+const WorkspaceSheets = page(import.meta.glob('/src/pages/dashboard/WorkspaceSheets.jsx'))
+const WorkspaceSlides = page(import.meta.glob('/src/pages/dashboard/WorkspaceSlides.jsx'))
+const WorkspaceCalendar = page(import.meta.glob('/src/pages/dashboard/WorkspaceCalendar.jsx'))
+const WorkspaceTasks = page(import.meta.glob('/src/pages/dashboard/WorkspaceTasks.jsx'))
+const WorkspaceForms = page(import.meta.glob('/src/pages/dashboard/WorkspaceForms.jsx'))
+const WorkspaceCanvas = page(import.meta.glob('/src/pages/dashboard/WorkspaceCanvas.jsx'))
+const WorkspaceMessages = page(import.meta.glob('/src/pages/dashboard/WorkspaceMessages.jsx'))
+const WorkspaceMeetings = page(import.meta.glob('/src/pages/dashboard/WorkspaceMeetings.jsx'))
+const WorkspaceProjects = page(import.meta.glob('/src/pages/dashboard/WorkspaceProjects.jsx'))
 const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
 const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
 const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
@@ -245,6 +257,18 @@ export const productRoutes = createRoutesFromElements(
           <Route path="build" element={<AccountProjects />} />
           <Route path="build/release" element={<AccountBuildRelease />} />
           <Route path="ask" element={<AccountGuide />} />
+          <Route path="files" element={<WorkspaceFiles />} />
+          <Route path="documents" element={<WorkspaceDocuments />} />
+          <Route path="notes" element={<WorkspaceNotes />} />
+          <Route path="sheets" element={<WorkspaceSheets />} />
+          <Route path="slides" element={<WorkspaceSlides />} />
+          <Route path="calendar" element={<WorkspaceCalendar />} />
+          <Route path="tasks" element={<WorkspaceTasks />} />
+          <Route path="forms" element={<WorkspaceForms />} />
+          <Route path="canvas" element={<WorkspaceCanvas />} />
+          <Route path="messages" element={<WorkspaceMessages />} />
+          <Route path="meetings" element={<WorkspaceMeetings />} />
+          <Route path="projects" element={<WorkspaceProjects />} />
           <Route path="subscription" element={<Subscription />} />
           <Route path="class/:classId" element={<AccountClassroom />} />
           <Route path="profile" element={<Profile />} />

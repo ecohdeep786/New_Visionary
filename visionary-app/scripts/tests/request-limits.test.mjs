@@ -43,6 +43,7 @@ const controllerPaths = [
   'learning/tutor.controller.ts',
   'overview/overview.controller.ts',
   'guardian/guardian.controller.ts',
+  'workspace-files/workspace-files.controller.ts', 'workspace-apps/workspace-apps.controller.ts',
 ];
 
 test('policy proposals remain distinct from observed enforcement and cover registered controllers', () => {

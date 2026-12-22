@@ -1328,6 +1328,102 @@
           "afterSha256": "6f3375cbd0c73a0cd0db787e947429d9d4865bdcc26376f2376efcb12259802d"
         }
       ]
+    },
+    {
+      "id": "2026-12-21-workspace-files",
+      "date": "2026-12-21",
+      "decision": "Founder-authorized Workspace Files slice, native Workspace Apps foundation and additive PostgreSQL/Prisma migrations (21 December 2026).",
+      "reason": "Add Workspace Files and Workspace Apps models for files, native resources, revisions, comments, calendar, tasks, form responses, messaging, meetings and site publications; register the new controllers and additive migrations 20261221000092_workspace_files and 20261221000093_workspace_apps. Existing tables remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-workspace-files.patch",
+      "diffSha256": "7dc329925fae15a235d6fc5140af11fb11aac45892347ba1bec294bab601b5ea",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "6f3375cbd0c73a0cd0db787e947429d9d4865bdcc26376f2376efcb12259802d",
+          "afterSha256": "2046ce4fc132a84e4f05e0f8ee4f774383c9f2fa4cb1f9fe4817658676cfb19e"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-workspace-file-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Files slice with the end-to-end Mobile/Web flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add the nullable folder colour column to WorkspaceItem for the folder colour flow, paired with the additive canonical migration 20261221000094_workspace_file_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-workspace-file-flows.patch",
+      "diffSha256": "a0487c209500de6a304bcbba43dd26a2827128a898eb424a452977379cca400b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2046ce4fc132a84e4f05e0f8ee4f774383c9f2fa4cb1f9fe4817658676cfb19e",
+          "afterSha256": "9aa012b64268a9b7fe9cd360a97483b29bd4dba335ef7f78cddec0b103b867bb"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-calendar-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add the nullable event color column to WorkspaceCalendarEvent for custom event colors, paired with additive canonical migration 20261221000095_calendar_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-calendar-flows.patch",
+      "diffSha256": "7295681cbf9ce6ff2cbe156a01213681d9f27c5ffdb3a9109a59ff21e3aeb350",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "9aa012b64268a9b7fe9cd360a97483b29bd4dba335ef7f78cddec0b103b867bb",
+          "afterSha256": "e5dfb92bb8123602a6241c819dcd1d52cf9514e038382f248f0a08b40bd29723"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-task-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add nullable/defaulted starred boolean and labels jsonb columns to WorkspaceTask for stars and labels, paired with additive canonical migration 20261221000096_task_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-task-flows.patch",
+      "diffSha256": "ebc52f62adf1c91180c8bafb8bf3415accd0d3d743a51ef8b17ef5abf208e0d7",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "e5dfb92bb8123602a6241c819dcd1d52cf9514e038382f248f0a08b40bd29723",
+          "afterSha256": "15c5ffb3060a7232aa6af8c2668f2469e02e9b5297a6abea1702d0ae2bc118b7"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-message-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add defaulted description text to WorkspaceConversation and starred boolean to WorkspaceConversationMember for Messages conversation descriptions and per-member stars, paired with additive canonical migration 20261221000097_message_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-message-flows.patch",
+      "diffSha256": "9b844e24dc4793f3652b1c0903886e3cfa6a0ead19c20de858ab63fd897427b3",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "15c5ffb3060a7232aa6af8c2668f2469e02e9b5297a6abea1702d0ae2bc118b7",
+          "afterSha256": "8741c062196013860506698d53c9595200d3244912b59af0321a21fbf838f675"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-meeting-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add handRaised boolean to WorkspaceMeetingParticipant and WorkspaceMeetingMessage model for room chat while media transport remains blocked, paired with additive canonical migration 20261221000098_meeting_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-meeting-flows.patch",
+      "diffSha256": "983e2cd425ebca6802798e46e76dade030913921e9ba9a0df118d0b013819367",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8741c062196013860506698d53c9595200d3244912b59af0321a21fbf838f675",
+          "afterSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484"
+        }
+      ]
     }
   ]
 }

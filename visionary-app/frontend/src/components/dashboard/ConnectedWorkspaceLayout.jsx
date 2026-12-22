@@ -17,6 +17,7 @@ import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { navigationPathMatches, presentNavigation } from '@/lib/navigationPresentation';
 import { useWorkspaceScroll } from '@/hooks/useWorkspaceScroll';
 import { workspaceText } from '@/lib/workspaceStrings';
+import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
@@ -198,7 +199,7 @@ function ConnectedWorkspaceShell() {
   const roomKey = matchPath('/dashboard/workspaces', location.pathname) ? 'workspaces:' + user?.id : active?.id;
   // A new visit starts at the heading. Back returns to the same item in the
   // previous list, even when the class data has to load again.
-  const directory = /^\/dashboard\/(home|classes|class\/[^/]+|learn|learners|prepare|insights|library|notifications|connections|progress|growth|settings|personalization|profile|privacy|subscription|practice|support|help|workspaces)$/.test(location.pathname) ||
+  const directory = /^\/dashboard\/(home|classes|class\/[^/]+|learn|learners|prepare|insights|library|files|documents|notes|sheets|slides|calendar|tasks|forms|canvas|messages|meetings|projects|notifications|connections|progress|growth|settings|personalization|profile|privacy|subscription|practice|support|help|workspaces)$/.test(location.pathname) ||
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
@@ -229,7 +230,12 @@ function ConnectedWorkspaceShell() {
     const section = location.pathname.split('/')[2] || 'home';
     const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
     const labelFor = key => nav.find(item => item.key === key)?.label;
-    const extra = { profile: t('profile'), settings: t('settings'), support: t('support'), career: 'Career', connections: 'Connections', explore: t('library') };
+    const apps = workspaceAppsCopy(locale);
+    const extra = {
+      profile: t('profile'), settings: t('settings'), support: t('support'), career: 'Career', connections: 'Connections', explore: t('library'), files: t('files'),
+      documents: apps('Documents'), notes: apps('Notes'), sheets: apps('Sheets'), slides: apps('Slides'), calendar: apps('Calendar'), tasks: apps('Tasks'),
+      forms: apps('Forms'), canvas: apps('Canvas'), messages: apps('Messages'), meetings: apps('Meetings'), projects: apps('Projects'),
+    };
     let label;
     if (section === 'class') label = labelFor('classes');
     else if (section === 'learn' && location.pathname.startsWith('/dashboard/learn/sources')) label = t('library');

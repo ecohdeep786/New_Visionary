@@ -8,6 +8,8 @@ import VisionaryLogo from "@/components/VisionaryLogo";
 import { navigationFor,secondaryNavigation } from "@/lib/dashboardNavigation";
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 import WorkspaceInvite from './WorkspaceInvite';
+import WorkspaceAppLauncher from './WorkspaceAppLauncher';
+import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -63,8 +65,21 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
   const connectionsInMenu = !nav.some(item => item.key === 'connections');
   const notifications = organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true;
+  const apps = workspaceAppsCopy(locale);
   const destinations = [
     ...nav,
+    { label: apps('Files'), to: '/dashboard/files' },
+    { label: apps('Documents'), to: '/dashboard/documents' },
+    { label: apps('Notes'), to: '/dashboard/notes' },
+    { label: apps('Sheets'), to: '/dashboard/sheets' },
+    { label: apps('Slides'), to: '/dashboard/slides' },
+    { label: apps('Calendar'), to: '/dashboard/calendar' },
+    { label: apps('Tasks'), to: '/dashboard/tasks' },
+    { label: apps('Forms'), to: '/dashboard/forms' },
+    { label: apps('Canvas'), to: '/dashboard/canvas' },
+    { label: apps('Messages'), to: '/dashboard/messages' },
+    { label: apps('Meetings'), to: '/dashboard/meetings' },
+    { label: apps('Projects'), to: '/dashboard/projects' },
     ...(connectionsInMenu ? [{ label: t('connectionRequests'), to: '/dashboard/connections' }] : []),
     { label: t('profile'), to: '/dashboard/profile' },
     { label: t('settings'), to: '/dashboard/settings' },
@@ -102,6 +117,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     <WorkspaceSwitcher />
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
+    {ctx && <WorkspaceAppLauncher key={ctx.workspaceId + ':' + locale} />}
     {ctx && notifications && <NotificationsBell
       key={ctx.personId + ':' + (organizationNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
       workspaceId={organizationNotifications && organizationInboxAccess(active) ? active.id : null} organization={organizationNotifications} />}

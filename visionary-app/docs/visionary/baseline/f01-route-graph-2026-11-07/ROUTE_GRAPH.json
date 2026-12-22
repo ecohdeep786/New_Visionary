@@ -564,6 +564,186 @@
       "environment": "production-source"
     },
     {
+      "id": "/dashboard/files",
+      "path": "/dashboard/files",
+      "index": false,
+      "component": "WorkspaceFiles",
+      "componentImport": "@/pages/dashboard/WorkspaceFiles",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/documents",
+      "path": "/dashboard/documents",
+      "index": false,
+      "component": "WorkspaceDocuments",
+      "componentImport": "@/pages/dashboard/WorkspaceDocuments",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/notes",
+      "path": "/dashboard/notes",
+      "index": false,
+      "component": "WorkspaceNotes",
+      "componentImport": "@/pages/dashboard/WorkspaceNotes",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/sheets",
+      "path": "/dashboard/sheets",
+      "index": false,
+      "component": "WorkspaceSheets",
+      "componentImport": "@/pages/dashboard/WorkspaceSheets",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/slides",
+      "path": "/dashboard/slides",
+      "index": false,
+      "component": "WorkspaceSlides",
+      "componentImport": "@/pages/dashboard/WorkspaceSlides",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/calendar",
+      "path": "/dashboard/calendar",
+      "index": false,
+      "component": "WorkspaceCalendar",
+      "componentImport": "@/pages/dashboard/WorkspaceCalendar",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/tasks",
+      "path": "/dashboard/tasks",
+      "index": false,
+      "component": "WorkspaceTasks",
+      "componentImport": "@/pages/dashboard/WorkspaceTasks",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/forms",
+      "path": "/dashboard/forms",
+      "index": false,
+      "component": "WorkspaceForms",
+      "componentImport": "@/pages/dashboard/WorkspaceForms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/canvas",
+      "path": "/dashboard/canvas",
+      "index": false,
+      "component": "WorkspaceCanvas",
+      "componentImport": "@/pages/dashboard/WorkspaceCanvas",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/messages",
+      "path": "/dashboard/messages",
+      "index": false,
+      "component": "WorkspaceMessages",
+      "componentImport": "@/pages/dashboard/WorkspaceMessages",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/meetings",
+      "path": "/dashboard/meetings",
+      "index": false,
+      "component": "WorkspaceMeetings",
+      "componentImport": "@/pages/dashboard/WorkspaceMeetings",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/projects",
+      "path": "/dashboard/projects",
+      "index": false,
+      "component": "WorkspaceProjects",
+      "componentImport": "@/pages/dashboard/WorkspaceProjects",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
       "id": "/dashboard/subscription",
       "path": "/dashboard/subscription",
       "index": false,
@@ -992,10 +1172,10 @@
     }
   ],
   "summary": {
-    "total": 72,
+    "total": 84,
     "public": 24,
     "auth": 6,
-    "protected": 38,
+    "protected": 50,
     "redirects": 2,
     "catchAll": "*",
     "siteOrigin": "https://visionary.org.in"

@@ -712,7 +712,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The signed-in shell reads unread counts from the account or authorized organization inbox and keeps Settings in the account menu.",
+      "reason": "The signed-in shell keeps the top bar quiet with workspace switching, role-appropriate Join/Invite, the Workspace app launcher, notifications when authorized and account access; keyboard-only page finder remains available without a visible search bar.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -721,7 +721,10 @@
       ],
       "endpoints": [
         "GET /api/account/notifications/summary",
-        "GET /api/workspaces/:workspaceId/organization/notifications/summary"
+        "GET /api/workspaces/:workspaceId/organization/notifications/summary",
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/apps/tasks",
+        "GET /api/workspaces/:workspaceId/apps/messages/search"
       ]
     },
     "frontend/src/components/dashboard/FeedbackPrompt.jsx": {
@@ -3011,6 +3014,361 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
         "GET /api/workspaces/:workspaceId/classes/:classId/gradebook"
       ]
+    },
+    "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "The top-bar nine-dot launcher opens the 14 working in-product Workspace apps (Files, Documents, Sheets, Slides, Notes, Calendar, Tasks, Forms, Canvas, Messages, Meetings, Research, Projects, Sites) and keeps Reading hidden until its real slice ships. It is navigation only and performs no server write itself.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceFiles.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Files uses the server-authoritative workspace files API for folders, chunked uploads, previews, filters, cursor pagination, duplicate, bulk actions, signed-in sharing/links, versions and trash. It also lists native Workspace resources and routes opening them to the owning app. Production object storage remains explicitly disabled until a reviewed GCS/quarantine adapter is bound.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/files/folders",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/children",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/files/folders",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/delete",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/duplicate",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/move",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/rename",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "POST /api/workspaces/:workspaceId/files/links/redeem",
+        "POST /api/workspaces/:workspaceId/files/uploads",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/:app/items"
+      ]
+    },
+    "frontend/src/components/dashboard/WorkspaceAppsShared.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shared Workspace app library, editor header, share dialog, comments panel, version history and Files picker. Every command uses the caller-scoped server client, workspace/account guards and signed-in Visionary sharing; controls delegate authority to the owning app and files endpoints.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
+        "POST /api/workspaces/:workspaceId/files/links/redeem",
+        "GET /api/workspaces/:workspaceId/files"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceDocuments.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Documents edits structured document blocks with autosave, word processing tools, images from Files, comments, revisions, sharing and server-authoritative native resources.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceNotes.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Notes captures rich notes, checklists, tags, pin state and Files attachments; renaming updates the native Files item and conversion creates a real server Documents item.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/rename",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceSheets.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Sheets edits workbooks, worksheets, cell styles, charts, CSV import/export and evaluates formulas through the server formula engine before saving native content.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve",
+        "POST /api/workspaces/:workspaceId/apps/sheets/evaluate"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceSlides.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Slides edits slide decks, objects, themes, speaker notes, present mode and Files images; saves and revisions are server-authoritative with sharing and comments.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceForms.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Forms builds accessible questions, branching, grading settings and publishing, accepts real server-validated responses, releases scores only when configured and exports CSV. Viewer payloads omit answer keys server-side.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/publish",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/responses",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/responses/mine",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/responses",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/export.csv"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceCanvas.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Canvas edits visual boards with sticky notes, shapes, text, image nodes from Files, frames, connectors, grouping, comments, history and saving through native resources.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceProjects.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Projects tracks native project milestones, progress, links, working notes and attached Files or Workspace artifacts, with sharing, comments and history. Existing Build studio remains separate and linked.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceCalendar.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Calendar creates, edits and deletes events with time zones, recurrence, reminders, attendees and RSVP, shows task and meeting deadlines, and exports ICS from server-generated data.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/calendar/events",
+        "POST /api/workspaces/:workspaceId/apps/calendar/events",
+        "PATCH /api/workspaces/:workspaceId/apps/calendar/events/:eventId",
+        "DELETE /api/workspaces/:workspaceId/apps/calendar/events/:eventId",
+        "POST /api/workspaces/:workspaceId/apps/calendar/events/:eventId/rsvp",
+        "GET /api/workspaces/:workspaceId/apps/calendar/export.ics"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceTasks.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Tasks manages lists, tasks, subtasks, priorities, due dates, assignment to current workspace members, completion/reopen and recurring tasks with server-created next occurrences.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/tasks/lists",
+        "POST /api/workspaces/:workspaceId/apps/tasks/lists",
+        "GET /api/workspaces/:workspaceId/apps/tasks",
+        "POST /api/workspaces/:workspaceId/apps/tasks",
+        "PATCH /api/workspaces/:workspaceId/apps/tasks/:taskId",
+        "POST /api/workspaces/:workspaceId/apps/tasks/:taskId/complete",
+        "DELETE /api/workspaces/:workspaceId/apps/tasks/:taskId"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceMessages.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Messages keeps eligible workspace-member or private-space conversations server-authoritative: send, edit, delete, reply, attachment from Files, reactions, report, mute, read state, search and leave are persisted with membership checks.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/messages/contacts",
+        "GET /api/workspaces/:workspaceId/apps/messages/search",
+        "GET /api/workspaces/:workspaceId/apps/messages/conversations",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations",
+        "GET /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/messages",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/messages",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/mute",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/read",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/leave",
+        "PATCH /api/workspaces/:workspaceId/apps/messages/messages/:messageId",
+        "DELETE /api/workspaces/:workspaceId/apps/messages/messages/:messageId",
+        "POST /api/workspaces/:workspaceId/apps/messages/messages/:messageId/reactions",
+        "POST /api/workspaces/:workspaceId/apps/messages/messages/:messageId/report",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceMeetings.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Meetings creates rooms with join codes, invitations, waiting rooms, host admission, presence, leave and end controls. Pre-call camera/microphone checks are real, while audio/video transport stays honestly blocked until an approved WebRTC/SFU provider with TURN, consent and moderation is configured.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/meetings",
+        "POST /api/workspaces/:workspaceId/apps/meetings",
+        "GET /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/join",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/admit/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/leave",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/end"
+      ]
     }
   },
   "operations": [
@@ -4318,6 +4676,163 @@
         "POST /api/account/learning/curriculum/preparation",
         "GET /api/account/learning/curriculum/progress",
         "POST /api/account/learning/curriculum/progress"
+      ]
+    },
+    {
+      "id": "workspace-files",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/files"
+      ],
+      "files": [
+        "frontend/src/pages/dashboard/WorkspaceFiles.jsx",
+        "frontend/src/services/workspaceFilesClient.js",
+        "frontend/src/lib/workspaceFilesCopy.js",
+        "frontend/src/lib/workspaceFilesCopyExtra.js",
+        "frontend/src/lib/workspaceFilesZip.js"
+      ],
+      "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/files/folders",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/children",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/files/folders",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/color",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/delete",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/duplicate",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/move",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/rename",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "POST /api/workspaces/:workspaceId/files/links/redeem",
+        "POST /api/workspaces/:workspaceId/files/uploads",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
+      ]
+    },
+    {
+      "id": "workspace-native-apps",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/documents",
+        "/dashboard/notes",
+        "/dashboard/sheets",
+        "/dashboard/slides",
+        "/dashboard/calendar",
+        "/dashboard/tasks",
+        "/dashboard/forms",
+        "/dashboard/canvas",
+        "/dashboard/messages",
+        "/dashboard/meetings",
+        "/dashboard/projects"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/WorkspaceAppsShared.jsx",
+        "frontend/src/services/workspaceAppsClient.js",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
+        "frontend/src/pages/dashboard/WorkspaceNotes.jsx",
+        "frontend/src/pages/dashboard/WorkspaceSheets.jsx",
+        "frontend/src/pages/dashboard/WorkspaceSlides.jsx",
+        "frontend/src/pages/dashboard/WorkspaceForms.jsx",
+        "frontend/src/pages/dashboard/WorkspaceCanvas.jsx",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
+        "frontend/src/pages/dashboard/WorkspaceCalendar.jsx",
+        "frontend/src/pages/dashboard/WorkspaceTasks.jsx",
+        "frontend/src/pages/dashboard/WorkspaceMessages.jsx",
+        "frontend/src/pages/dashboard/WorkspaceMeetings.jsx",
+        "frontend/src/lib/workspaceAppsCopy.js",
+        "frontend/src/lib/workspaceAppsCopyData.js",
+        "frontend/src/styles/workspace-apps.css"
+      ],
+      "reason": "All 12 approved Workspace apps share server-authoritative native resources, domain services, membership/workspace guards, idempotent commands and signed-in sharing. Browser QA verified persistence, comments, revisions, forms/scoring, formulas, calendar ICS, tasks, messages, meeting waiting rooms with honestly blocked media and room chat/hand raise, plus project updates/roadmap. Research and Sites were removed from the product. Hosted object storage and media transport remain explicit follow-ups.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03",
+        "SCOPE-06",
+        "SYNC-02",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
+        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/rename",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
+        "POST /api/workspaces/:workspaceId/apps/sheets/evaluate",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/publish",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/responses",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/responses/mine",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/responses",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/export.csv",
+        "GET /api/workspaces/:workspaceId/apps/calendar/events",
+        "POST /api/workspaces/:workspaceId/apps/calendar/events",
+        "PATCH /api/workspaces/:workspaceId/apps/calendar/events/:eventId",
+        "DELETE /api/workspaces/:workspaceId/apps/calendar/events/:eventId",
+        "POST /api/workspaces/:workspaceId/apps/calendar/events/:eventId/rsvp",
+        "GET /api/workspaces/:workspaceId/apps/calendar/export.ics",
+        "GET /api/workspaces/:workspaceId/apps/tasks/lists",
+        "POST /api/workspaces/:workspaceId/apps/tasks/lists",
+        "GET /api/workspaces/:workspaceId/apps/tasks",
+        "POST /api/workspaces/:workspaceId/apps/tasks",
+        "PATCH /api/workspaces/:workspaceId/apps/tasks/:taskId",
+        "POST /api/workspaces/:workspaceId/apps/tasks/:taskId/complete",
+        "DELETE /api/workspaces/:workspaceId/apps/tasks/:taskId",
+        "GET /api/workspaces/:workspaceId/apps/messages/contacts",
+        "GET /api/workspaces/:workspaceId/apps/messages/search",
+        "GET /api/workspaces/:workspaceId/apps/messages/conversations",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations",
+        "GET /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/messages",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/messages",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/mute",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/read",
+        "POST /api/workspaces/:workspaceId/apps/messages/conversations/:conversationId/leave",
+        "PATCH /api/workspaces/:workspaceId/apps/messages/messages/:messageId",
+        "DELETE /api/workspaces/:workspaceId/apps/messages/messages/:messageId",
+        "POST /api/workspaces/:workspaceId/apps/messages/messages/:messageId/reactions",
+        "POST /api/workspaces/:workspaceId/apps/messages/messages/:messageId/report",
+        "GET /api/workspaces/:workspaceId/apps/meetings",
+        "POST /api/workspaces/:workspaceId/apps/meetings",
+        "GET /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/join",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/admit/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/leave",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/end",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke"
       ]
     }
   ],

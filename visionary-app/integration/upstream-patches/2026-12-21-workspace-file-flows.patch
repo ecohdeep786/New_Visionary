@@ -1,0 +1,12 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3115,6 +3115,7 @@ model WorkspaceItem {
+   trashedBy       String?                 @map("trashed_by")
+   trashToken      String?                 @map("trash_token") @db.Uuid
+   originKind      String?                 @map("origin_kind")
+   originId        String?                 @map("origin_id")
++  color           String?
+   createdBy       String                  @map("created_by")
+   updatedBy       String                  @map("updated_by")
+   createdAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
