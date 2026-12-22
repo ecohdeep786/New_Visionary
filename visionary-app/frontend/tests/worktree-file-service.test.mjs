@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileIdentityInput, mountComputerFiles, verifyFileUser } from '../scripts/worktree-file-service.mjs';
+import { fileIdentityInput, mountComputerFiles, previewFilePolicy, verifyFileUser } from '../scripts/worktree-file-service.mjs';
 import { productHeaders } from '../scripts/worktree-rendering.mjs';
 const host = 'student.localhost:5197';
 const csrf = 'd'.repeat(64);
@@ -93,11 +93,17 @@ test('a pinned checkout cannot silently switch storage on cold start', async () 
   const { tmpdir } = await import('node:os');
   const directory = await mkdtemp(join(tmpdir(), 'file-test-checkout-'));
   try {
+    assert.equal(await previewFilePolicy(directory), null);
     await writeFile(join(directory, '.visionary-file-computer.local'), '{}');
+    await assert.rejects(previewFilePolicy(directory), { status: 503 });
     const middleware = mountComputerFiles(directory, host, 'https://example.invalid', () => {});
     const request = req();
     const response = { writeHead(status) { this.status = status; }, end() {} };
     assert.equal(await middleware(request, response, productHeaders(request, host), new URL(url, 'https://example.invalid')), true);
+    assert.equal(response.status, 503);
+    const preview = mountComputerFiles(directory, host, 'https://example.invalid', () => {}, previewFilePolicy);
+    response.status = null;
+    assert.equal(await preview(request, response, productHeaders(request, host), new URL(url, 'https://example.invalid')), true);
     assert.equal(response.status, 503);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

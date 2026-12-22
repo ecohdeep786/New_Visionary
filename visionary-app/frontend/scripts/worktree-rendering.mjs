@@ -4,7 +4,7 @@ import { request } from 'node:https';
 import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { mountComputerFiles } from './worktree-file-service.mjs';
+import { mountComputerFiles, previewFilePolicy } from './worktree-file-service.mjs';
 import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
@@ -144,8 +144,8 @@ function unreachable(res) {
 }
 
 function productCloud(host, server, compiled) {
-  const handleFiles = compiled ? null : mountComputerFiles(server.config.root, host, revision,
-    cleanup => server.httpServer?.once('close', cleanup));
+  const handleFiles = mountComputerFiles(server.config.root, host, revision,
+    cleanup => server.httpServer?.once('close', cleanup), compiled ? previewFilePolicy : undefined);
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403); return res.end(); }
@@ -157,7 +157,7 @@ function productCloud(host, server, compiled) {
       }
       headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
-      if (handleFiles && await handleFiles(req, res, headers, target)) return;
+      if (await handleFiles(req, res, headers, target)) return;
       const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
         const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
@@ -238,12 +238,12 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         try {
           result = await renderer.renderPage(template, url, read, manifest);
         } catch (error) {
-          // The first dev render can outrun Vite's cold transform of the File viewers.
+          // The first dev render can outrun Vite's first transformation of Home or File.
           // Serve the ordinary empty app shell. Client auth is still mandatory and
           // no server state or document bytes are serialized on this path.
           const timeout = error?.message === 'Page rendering timed out.' ||
             error?.message === 'The render was aborted by the server without a reason.';
-          if (!host || compiled || !timeout || url.pathname !== '/dashboard/files') throw error;
+          if (!host || compiled || !timeout || !['/dashboard/files', '/dashboard/home'].includes(url.pathname)) throw error;
           result = { status: 200, html: template };
         }
         res.setHeader('Cache-Control', 'private, no-store');

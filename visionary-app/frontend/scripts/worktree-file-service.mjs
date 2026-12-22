@@ -85,14 +85,25 @@ export function accountReader() {
   };
 }
 
-async function installation(frontend) {
+async function computerPinned(frontend) {
   // A non-secret, ignored file records this checkout's explicit choice even
   // when the private runtime configuration has moved or is temporarily missing.
-  let pinned = false;
   try {
     await stat(join(frontend, '.visionary-file-computer.local'));
-    pinned = true;
+    return true;
   } catch (error) { if (error?.code !== 'ENOENT') throw error; }
+  return false;
+}
+
+// A compiled preview can use the same origin but cannot open the development
+// database. Check the non-secret pin before allowing any hosted File traffic.
+export async function previewFilePolicy(frontend) {
+  if (await computerPinned(frontend)) fail(503);
+  return null;
+}
+
+async function installation(frontend) {
+  const pinned = await computerPinned(frontend);
   if (!process.env.LOCALAPPDATA || process.platform !== 'win32' || process.env.NODE_ENV === 'production' || process.env.CI) {
     if (pinned) fail(503);
     return null;
