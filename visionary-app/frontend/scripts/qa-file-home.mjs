@@ -79,7 +79,7 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.setViewportSize(desktop);
     await page.keyboard.press('/');
     await search(page).fill(name);
-    const hit = page.locator('.hw-search [role="option"]').getByText(name, { exact: true });
+    const hit = page.locator('.hw-search [role="option"] b').filter({ hasText: name });
     await hit.waitFor();
     await search(page).press('ArrowDown');
     assert.equal(await page.locator('.hw-search [aria-selected="true"] b').innerText(), name);
