@@ -474,7 +474,9 @@
         "PLAT-01"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "GET /api/workspaces/:workspaceId/apps/activity",
+        "GET /api/workspaces/:workspaceId/files"
       ]
     },
     "frontend/src/components/continuity/ContinueCard.jsx": {
@@ -2796,7 +2798,9 @@
         "GET /api/account/learning/curriculum",
         "GET /api/account/learning/curriculum/progress",
         "GET /api/account/learning/history",
-        "GET /api/account/learning/practice"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/apps/activity",
+        "GET /api/workspaces/:workspaceId/files"
       ]
     },
     "frontend/src/components/dashboard/ClassCodePanel.jsx": {
@@ -3022,7 +3026,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "client",
-      "reason": "The top-bar nine-dot launcher opens the 14 working in-product Workspace apps (Files, Documents, Sheets, Slides, Notes, Calendar, Tasks, Forms, Canvas, Messages, Meetings, Research, Projects, Sites) and keeps Reading hidden until its real slice ships. It is navigation only and performs no server write itself.",
+      "reason": "Connect opens twelve integrated applications. The session remembers an app key and timestamp per account, workspace and role, with no content or search terms.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
@@ -3078,7 +3082,8 @@
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
         "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
         "POST /api/workspaces/:workspaceId/apps/:app/items",
-        "GET /api/workspaces/:workspaceId/apps/:app/items"
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "POST /api/workspaces/:workspaceId/files/search"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceAppsShared.jsx": {
@@ -3539,6 +3544,35 @@
         "PATCH /api/account/preferences",
         "GET /api/workspaces/:workspaceId/preferences",
         "PATCH /api/workspaces/:workspaceId/preferences"
+      ]
+    },
+    "frontend/src/components/dashboard/FileAdvancedSearch.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Advanced search uses verified account and workspace membership. Recipient filters are submitted in the request body and remain in memory for this tab.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/files/search",
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/files/folders"
+      ]
+    },
+    "frontend/src/components/dashboard/HomeWorkspace.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Home searches accessible items by title and shows the active account’s recent work. The quota comes from File. Opening a result rechecks authorization.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/activity",
+        "GET /api/workspaces/:workspaceId/files"
       ]
     }
   },
@@ -4862,7 +4896,8 @@
         "frontend/src/services/workspaceFilesClient.js",
         "frontend/src/lib/workspaceFilesCopy.js",
         "frontend/src/lib/workspaceFilesCopyExtra.js",
-        "frontend/src/lib/workspaceFilesZip.js"
+        "frontend/src/lib/workspaceFilesZip.js",
+        "frontend/src/components/dashboard/FileAdvancedSearch.jsx"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [
@@ -4900,7 +4935,8 @@
         "POST /api/workspaces/:workspaceId/files/uploads",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
-        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/files/search"
       ]
     },
     {
@@ -4936,7 +4972,8 @@
         "frontend/src/pages/dashboard/WorkspaceMeetings.jsx",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
-        "frontend/src/styles/workspace-apps.css"
+        "frontend/src/styles/workspace-apps.css",
+        "frontend/src/components/dashboard/HomeWorkspace.jsx"
       ],
       "reason": "All 12 approved Workspace apps share server-authoritative native resources, domain services, membership/workspace guards, idempotent commands and signed-in sharing. Browser QA verified persistence, comments, revisions, forms/scoring, formulas, calendar ICS, tasks, messages, meeting waiting rooms with honestly blocked media and room chat/hand raise, plus project updates/roadmap. Research and Sites were removed from the product. Hosted object storage and media transport remain explicit follow-ups.",
       "followUp": [
@@ -5004,7 +5041,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke",
         "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke"
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
+        "GET /api/workspaces/:workspaceId/apps/activity"
       ]
     }
   ],
