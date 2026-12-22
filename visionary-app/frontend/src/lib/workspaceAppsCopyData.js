@@ -461,6 +461,9 @@ Files on this computer cannot be linked here. Choose an item from your online wo
 The original stays on this computer. Importing saves a separate copy in your online workspace.|मूल फ़ाइल इसी कंप्यूटर पर रहेगी। आयात करने पर आपके ऑनलाइन वर्कस्पेस में एक अलग प्रति सेव होगी।|মূল ফাইল এই কম্পিউটারেই থাকবে। ইমপোর্ট করলে আপনার অনলাইন ওয়ার্কস্পেসে একটি আলাদা কপি সংরক্ষিত হবে।
 Some workspace items could not be loaded.|वर्कस्पेस के कुछ आइटम लोड नहीं हो सके।|ওয়ার্কস্পেসের কিছু আইটেম লোড করা যায়নি।
 Import copy|प्रति आयात करें|কপি ইমপোর্ট করুন
+Load more files to continue searching.|खोज जारी रखने के लिए और फ़ाइलें लोड करें।|খোঁজা চালিয়ে যেতে আরও ফাইল লোড করুন।
+Refresh files|फ़ाइलें फिर से लोड करें|ফাইল আবার লোড করুন
+The selected version could not be verified. Refresh files and choose a version again.|चुने गए संस्करण की पुष्टि नहीं हो सकी। फ़ाइलें फिर से लोड करके संस्करण चुनें।|বেছে নেওয়া সংস্করণটি যাচাই করা যায়নি। ফাইল আবার লোড করে সংস্করণ বেছে নিন।
 Only http, https and mailto links are allowed.|केवल http, https और mailto लिंक की अनुमति है।|শুধু http, https ও mailto লিঙ্ক অনুমোদিত।
 Only me and workspace managers|केवल मैं और वर्कस्पेस प्रबंधक|শুধু আমি ও ওয়ার্কস্পেস ম্যানেজার
 Open Ask|‘पूछें’ खोलें|‘জিজ্ঞাসা’ খুলুন

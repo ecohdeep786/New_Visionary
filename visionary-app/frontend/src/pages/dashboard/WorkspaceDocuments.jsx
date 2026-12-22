@@ -11,6 +11,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { createComputerCopy } from '@/lib/filePickerImport';
 import ProductAction from '@/components/ui/ProductAction';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -200,31 +201,26 @@ function PresentBlock({ block, filesClient, t }) {
 function DocumentsLibrary({ client, queryRoot, locale, t, templates, description, filesClient }) {
   const navigate = useNavigate();
   const [importOpen, setImportOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState('');
-  async function importFile(file) {
-    if (importing) return;
-    setImporting(true); setImportError('');
-    try {
-      const { blob } = await filesClient.content(file.id);
+  async function importFile(file, { computer, signal }) {
+    let created;
+    if (computer) {
+      created = await createComputerCopy('documents', file, filesClient, client, signal);
+    } else {
+      const { blob } = await filesClient.content(file.id, { version: file.revision, signal });
       const text = await blob.text();
       const content = parseImportedDocument(file.name, text);
-      const created = await client.appCreate('documents', (content.title || file.name.replace(/\.[^.]+$/, '') || 'Imported document').slice(0, 180), content);
-      setImportOpen(false);
-      navigate('?item=' + encodeURIComponent(created.item.id));
-    } catch (cause) { setImportError(cause?.message || t('Import failed.')); }
-    finally { setImporting(false); }
+      signal.throwIfAborted();
+      created = await client.appCreate('documents', (content.title || file.name.replace(/\.[^.]+$/, '') || 'Imported document').slice(0, 180), content, signal);
+    }
+    if (!signal.aborted) navigate('?item=' + encodeURIComponent(created.item.id));
   }
   return <>
     <NativeAppLibrary app="documents" title={t('Documents')} Icon={FileText} t={t} client={client} queryRoot={queryRoot} locale={locale}
       description={description} templates={templates}
-      extraActions={<ProductAction variant="secondary" onClick={() => { setImportError(''); setImportOpen(true); }} disabled={importing}>
-        <FileUp size={17} aria-hidden="true" />{importing ? t('Importing…') : t('Import from Files')}
+      extraActions={<ProductAction variant="secondary" onClick={() => setImportOpen(true)}>
+        <FileUp size={17} aria-hidden="true" />{t('Import from Files')}
       </ProductAction>} />
-    {importError && <div className="files-notice v-doc-import-notice" role="alert" style={{ margin: '0 auto 24px', maxWidth: 1080 }}>
-      <span>{importError}</span><button type="button" className="files-icon-button" aria-label={t('Close')} onClick={() => setImportError('')}><X size={15} aria-hidden="true" /></button>
-    </div>}
-    <FilesPickerDialog importText open={importOpen} onOpenChange={open => { if (!importing) setImportOpen(open); }} onPick={file => void importFile(file)} t={t}
+    <FilesPickerDialog importText open={importOpen} onOpenChange={setImportOpen} onPick={importFile} t={t}
       workspaceId={client.workspaceId} accountId={client.accountId} title={t('Import text or Markdown from Files')}
       filter={file => ['text/plain', 'text/markdown', 'text/csv', 'application/json'].includes(file.mimeType)} />
   </>;

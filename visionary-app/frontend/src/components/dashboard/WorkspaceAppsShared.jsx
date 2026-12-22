@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Check, CheckCircle2, Copy, History, Link2, LoaderCircle, MessageSquare, Plus, RotateCcw, Search, Send, Share2, X,
 } from 'lucide-react';
@@ -11,7 +11,9 @@ import {
 } from '@/components/ui/dialog';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
-import { filePickerSources } from '@/lib/filePickerSources';
+import { filePickerSources, pickerPageResults } from '@/lib/filePickerSources';
+import { DeviceImportError } from '@/lib/deviceImport';
+import { deviceImportCopy } from '@/lib/deviceImportCopy';
 import { nativeLabels } from '@/lib/recentAppWork';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
@@ -153,19 +155,31 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
   const locale = useWorkspace().ctx?.locale || 'en';
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const acceptsNative = kinds.some(kind => kind !== 'file');
   const allowedKinds = useMemo(() => new Set(kinds), [kinds]);
-  const list = useQuery({
+  const list = useInfiniteQuery({
     queryKey: ['apps-file-picker', accountId, workspaceId, acceptsNative ? 'all' : 'file', importText],
-    enabled: Boolean(accountId && workspaceId), gcTime: 0, staleTime: 0, retry: false,
-    queryFn: async ({ signal }) => {
+    enabled: Boolean(accountId && workspaceId), gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false,
+    initialPageParam: null,
+    getNextPageParam: (_, pages) => pickerPageResults(pages)?.nextCursor || undefined,
+    queryFn: async ({ signal, pageParam }) => {
       const scope = { getAccountId: () => accountId, workspaceId };
-      const page = await createWorkspaceFilesClient(scope).list({ view: 'my', type: acceptsNative ? 'all' : 'file', sort: 'updated' }, signal);
-      return filePickerSources({ page, apps: createWorkspaceAppsClient(scope),
+      const page = await createWorkspaceFilesClient(scope).list({
+        view: importText ? 'home' : 'my', owner: importText ? 'me' : undefined,
+        type: acceptsNative ? 'all' : 'file', sort: 'updated', after: pageParam,
+      }, signal);
+      const source = await filePickerSources({ page, apps: createWorkspaceAppsClient(scope),
         workspaceId, accountId, acceptsNative, importText }, signal);
+      return { ...source, nextCursor: ['copy', 'original'].includes(source.mode) ? page.nextCursor : null };
     },
   });
-  const result = list.isSuccess && !list.isFetching ? list.data : null;
+  const result = list.isSuccess ? pickerPageResults(list.data.pages) : null;
+  const invalid = list.isError || (list.isSuccess && !result);
+  const blocked = busy || list.isFetching || failure === 'uncertain';
   const files = (result?.items || []).filter(item => allowedKinds.has(item.kind) && (!filter || filter(item)) && (!query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase())));
   const copy = result?.mode === 'copy';
   const device = result?.mode === 'device';
@@ -174,29 +188,56 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
     : native ? t('Files on this computer cannot be linked here. Choose an item from your online workspace.')
       : copy ? t('The original stays on this computer. Importing saves a separate copy in your online workspace.')
         : t('Only files you can open in this workspace are shown.');
-  function pick(file) {
-    if (!files.includes(file)) return;
-    onPick(file);
-    onOpenChange(false);
+  async function pick(file) {
+    if (blocked || pending.current || !files.includes(file)) return;
+    if (!importText) { onPick(file); onOpenChange(false); return; }
+    const request = pending.current = new AbortController();
+    setBusy(true);
+    setFailure('');
+    try {
+      await onPick(file, { computer: copy, signal: request.signal });
+      if (!request.signal.aborted) onOpenChange(false);
+    } catch (error) {
+      if (!request.signal.aborted) setFailure(error instanceof DeviceImportError ? error.message : 'failed');
+    } finally {
+      if (!request.signal.aborted) { pending.current = null; setBusy(false); }
+    }
+  }
+  function refresh() {
+    setFailure('');
+    setSelected(null);
+    void list.refetch();
   }
   return <DialogContent className="files-dialog apps-picker-dialog" lang={locale}>
       <DialogHeader><DialogTitle>{title || t('Choose from Files')}</DialogTitle><DialogDescription aria-live="polite">{description}</DialogDescription></DialogHeader>
-      {!device && <label className="apps-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); setSelected(null); }} placeholder={t('Search Files')} aria-label={t('Search Files')} /></label>}
+      {!device && <label className="apps-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} readOnly={busy || failure === 'uncertain'}
+        onChange={event => { setQuery(event.target.value); setSelected(null); setFailure(''); }} placeholder={t('Search Files')} aria-label={t('Search Files')} /></label>}
       {(list.isPending || list.isFetching) && <p className="apps-muted" role="status">{t('Loading…')}</p>}
-      {list.isError && <p className="files-dialog-error" role="alert">{t('Files could not be loaded.')}</p>}
+      {invalid && <p className="files-dialog-error" role="alert">{t('Files could not be loaded.')}</p>}
       {result?.partial && <p className="apps-muted" role="status">{t('Some workspace items could not be loaded.')}</p>}
-      {result && !device && !files.length && <p className="apps-muted" role="status">{t('No matching files.')}</p>}
+      {result && !device && !files.length && !list.isFetching && <p className="apps-muted" role="status">
+        {list.hasNextPage ? t('Load more files to continue searching.') : t('No matching files.')}
+      </p>}
       {!!files.length && <ul className="apps-picker-list">
         {files.map(file => <li key={file.id}>
-          <button type="button" aria-pressed={copy ? selected === file : undefined} onClick={() => copy ? setSelected(selected === file ? null : file) : pick(file)}>
+          <button type="button" disabled={blocked} aria-pressed={copy ? selected === file : undefined}
+            onClick={() => { if (copy) { setSelected(selected === file ? null : file); setFailure(''); } else void pick(file); }}>
             <strong dir="auto">{copy && selected === file && <Check size={16} aria-hidden="true" />}{file.name}</strong>
             <span>{file.mimeType || t(nativeLabels[file.kind] || 'File')} · {formatWhen(file.updatedAt, locale)}</span>
           </button>
         </li>)}
       </ul>}
+      {result && list.hasNextPage && <ProductAction variant="quiet" disabled={blocked}
+        onClick={() => void list.fetchNextPage({ cancelRefetch: false })}>{t('Load more')}</ProductAction>}
+      {busy && <p className="apps-muted" role="status">{t('Importing…')}</p>}
+      {failure && <p className="files-dialog-error" role="alert">{failure === 'unreadable'
+        ? t('The selected version could not be verified. Refresh files and choose a version again.')
+        : deviceImportCopy(locale)[failure] || t('Import failed.')}</p>}
+      {(invalid || failure === 'unreadable' || failure === 'denied') &&
+        <ProductAction variant="quiet" disabled={blocked} onClick={refresh}>{t('Refresh files')}</ProductAction>}
       <DialogFooter className="files-dialog-actions">
         <ProductAction variant="quiet" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
-        {copy && <ProductAction variant="primary" disabled={!files.includes(selected)} onClick={() => pick(selected)}>{t('Import copy')}</ProductAction>}
+        {copy && <ProductAction variant="primary" busy={busy} disabled={blocked || !files.includes(selected)} onClick={() => void pick(selected)}>{t('Import copy')}</ProductAction>}
       </DialogFooter>
     </DialogContent>;
 }

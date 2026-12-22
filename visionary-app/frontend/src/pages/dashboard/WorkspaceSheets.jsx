@@ -9,6 +9,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
+import { createComputerCopy } from '@/lib/filePickerImport';
 import ProductAction from '@/components/ui/ProductAction';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -140,13 +141,12 @@ function gradebookTemplate(name) {
 function SheetsLibrary({ client, queryRoot, locale, t, filesClient }) {
   const navigate = useNavigate();
   const [importOpen, setImportOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState('');
-  async function importFile(file) {
-    if (importing) return;
-    setImporting(true); setImportError('');
-    try {
-      const { blob } = await filesClient.content(file.id);
+  async function importFile(file, { computer, signal }) {
+    let created;
+    if (computer) {
+      created = await createComputerCopy('sheets', file, filesClient, client, signal);
+    } else {
+      const { blob } = await filesClient.content(file.id, { version: file.revision, signal });
       const text = await blob.text();
       const rows = parseCsv(text);
       const cells = {};
@@ -160,11 +160,10 @@ function SheetsLibrary({ client, queryRoot, locale, t, filesClient }) {
           cells, frozenRows: rows.length > 1 ? 1 : 0, frozenCols: 0, charts: [],
         }],
       };
-      const created = await client.appCreate('sheets', title, content);
-      setImportOpen(false);
-      navigate('?item=' + encodeURIComponent(created.item.id));
-    } catch (cause) { setImportError(cause?.message || t('Import failed.')); }
-    finally { setImporting(false); }
+      signal.throwIfAborted();
+      created = await client.appCreate('sheets', title, content, signal);
+    }
+    if (!signal.aborted) navigate('?item=' + encodeURIComponent(created.item.id));
   }
   return <>
     <NativeAppLibrary app="sheets" title={t('Sheets')} Icon={Table2} t={t} client={client} queryRoot={queryRoot} locale={locale}
@@ -175,13 +174,10 @@ function SheetsLibrary({ client, queryRoot, locale, t, filesClient }) {
         { id: 'tracker', label: t('Project tracker'), description: t('Tasks, owners, status, days and COUNTIF summaries'), content: name => trackerTemplate(name) },
         { id: 'gradebook', label: t('Gradebook'), description: t('Quiz and exam totals with averages and pass count'), content: name => gradebookTemplate(name) },
       ]}
-      extraActions={<ProductAction variant="secondary" onClick={() => { setImportError(''); setImportOpen(true); }} disabled={importing}>
-        <FileUp size={17} aria-hidden="true" />{importing ? t('Importing…') : t('Import from Files')}
+      extraActions={<ProductAction variant="secondary" onClick={() => setImportOpen(true)}>
+        <FileUp size={17} aria-hidden="true" />{t('Import from Files')}
       </ProductAction>} />
-    {importError && <div className="files-notice v-sheet-import-notice" role="alert" style={{ margin: '0 auto 24px', maxWidth: 1080 }}>
-      <span>{importError}</span><button type="button" className="files-icon-button" aria-label={t('Close')} onClick={() => setImportError('')}><X size={15} aria-hidden="true" /></button>
-    </div>}
-    <FilesPickerDialog importText open={importOpen} onOpenChange={open => { if (!importing) setImportOpen(open); }} onPick={file => void importFile(file)} t={t}
+    <FilesPickerDialog importText open={importOpen} onOpenChange={setImportOpen} onPick={importFile} t={t}
       workspaceId={client.workspaceId} accountId={client.accountId} title={t('Import CSV from Files')}
       filter={file => ['text/csv', 'text/plain'].includes(file.mimeType)} />
   </>;
