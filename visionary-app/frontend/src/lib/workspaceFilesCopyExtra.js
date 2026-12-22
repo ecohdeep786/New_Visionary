@@ -412,6 +412,15 @@ const rows = [
   ['New project', 'नया प्रोजेक्ट', 'নতুন প্রকল্প'],
   ['New site', 'नई साइट', 'নতুন সাইট'],
   ['File storage is not connected in this workspace yet.', 'इस वर्कस्पेस में फ़ाइल स्टोरेज अभी कनेक्ट नहीं है।', 'এই ওয়ার্কস্পেসে ফাইল স্টোরেজ এখনও সংযুক্ত হয়নি।'],
+  ['Add expiration', 'समाप्ति का समय जोड़ें', 'মেয়াদ শেষ হওয়ার সময় যোগ করুন'],
+  ['Remove expiration', 'समाप्ति का समय हटाएँ', 'মেয়াদ শেষ হওয়ার সময় সরান'],
+  ['Direct access expires', 'सीधे ऐक्सेस की समय सीमा', 'সরাসরি অ্যাক্সেসের মেয়াদ শেষ হবে'],
+  ['Expiration for {email}', '{email} के ऐक्सेस की समय सीमा', '{email} এর অ্যাক্সেসের মেয়াদ'],
+  ['Renew access', 'ऐक्सेस फिर से दें', 'আবার অ্যাক্সেস দিন'],
+  ['Other access · {role}', 'दूसरा ऐक्सेस · {role}', 'অন্য অ্যাক্সেস · {role}'],
+  ['Other access through folders or links stays in place.', 'फ़ोल्डर या लिंक से मिला दूसरा ऐक्सेस बना रहेगा।', 'ফোল্ডার বা লিঙ্ক থেকে পাওয়া অন্য অ্যাক্সেস বজায় থাকবে।'],
+  ['Choose a future time within 365 days.', 'अगले 365 दिनों का कोई समय चुनें।', 'আগামী ৩৬৫ দিনের মধ্যে একটি সময় বেছে নিন।'],
+  ['This permission changed. Review the latest access.', 'यह अनुमति बदल गई है। नया ऐक्सेस जाँचें।', 'এই অনুমতি বদলেছে। বর্তমান অ্যাক্সেস যাচাই করুন।'],
 ];
 const build = index => Object.fromEntries(rows.map(row => [row[0], row[index]]));
 export const filesCopyExtra = {

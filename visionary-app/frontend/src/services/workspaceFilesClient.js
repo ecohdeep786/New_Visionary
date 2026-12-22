@@ -176,17 +176,36 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     async shares(id, signal) {
       return call(itemPath(id) + '/shares', { signal });
     },
-    async addShare(id, email, capability, signal) {
-      return call(itemPath(id) + '/shares', { method: 'POST', body: command({ email, capability }), signal });
+    async addShare(id, email, capability, signal, expiresAt) {
+      const result = await call(itemPath(id) + '/shares', { method: 'POST', signal,
+        body: command({ email, capability, ...(expiresAt !== undefined && { expiresAt }) }) });
+      if (expiresAt !== undefined && (result?.itemId !== id || !result.shares?.some(row =>
+        row.sourceItemId === id && !row.inherited && !row.viaLink && row.active === true &&
+        row.recipientEmail?.toLowerCase() === email.toLowerCase() && row.expiresAt === expiresAt &&
+        row.capability === capability))) throw Object.assign(Error('Sharing changed.'), { code: 'share_changed' });
+      return result;
+    },
+    async changeShare(id, share, { expiresAt = share.expiresAt, capability = share.capability }, signal) {
+      if (share.sourceItemId !== id || share.inherited || share.viaLink) throw Error('Invalid direct permission.');
+      const result = await call(itemPath(id) + '/shares', { method: 'POST', signal, body: command({
+        shareId: checkedId(share.id), expectedCapability: share.capability, expectedExpiresAt: share.expiresAt, capability, expiresAt,
+      }) });
+      if (result?.itemId !== id || !result.shares?.some(row => row.id === share.id && row.sourceItemId === id &&
+        !row.inherited && !row.viaLink && row.active === true && row.capability === capability && row.expiresAt === expiresAt)) {
+        throw Object.assign(Error('Sharing changed.'), { code: 'share_changed' });
+      }
+      return result;
     },
     async addShares(id, plan, signal) {
       const result = await call(itemPath(id) + '/shares', { method: 'POST', signal, body: command({
         emails: plan.emails, capability: plan.capability, commandId: checkedId(plan.commandId),
+        ...(plan.expiresAt !== undefined && { expiresAt: plan.expiresAt }),
       }) });
       if (result?.itemId !== id || !Array.isArray(result.shares) || !Array.isArray(result.requests)) {
         throw Error('Invalid sharing receipt.');
       }
       const direct = new Set(result.shares.filter(row => row?.sourceItemId === id && row.active === true &&
+        (plan.expiresAt === undefined || row.expiresAt === plan.expiresAt) &&
         !row.inherited && !row.viaLink && row.capability === plan.capability).map(row => row.recipientEmail?.toLowerCase()));
       if (!plan.emails.every(email => direct.has(email))) {
         throw Object.assign(Error('Sharing changed.'), { code: 'command_conflict' });

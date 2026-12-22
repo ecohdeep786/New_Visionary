@@ -23,6 +23,8 @@ import { FileBatchDetail, FileBatchSummary } from '@/components/dashboard/FileBa
 import { fileRecipients, recipientError } from '@/lib/fileRecipients';
 import { fileSearchHistory, parseFileSearch, searchPeople } from '@/lib/fileSearch';
 import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
+import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
+import { FileGrantField } from '@/components/dashboard/FileGrantExpiry';
 import { collectFolderArchive } from '@/lib/workspaceFilesZip';
 import { officePreviewType, prepareOfficePreview } from '@/lib/officePreviewClient';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -420,7 +422,7 @@ function Inspector({
             {detail.capabilities.restore && <ProductAction variant="quiet" onClick={() => onRestore(item)}><RotateCcw size={16} aria-hidden="true" />{t('Restore')}</ProductAction>}
             {detail.capabilities.deleteForever && <ProductAction variant="quiet" onClick={() => onDelete(item)}><Trash2 size={16} aria-hidden="true" />{t('Delete forever')}</ProductAction>}
           </div>
-          <FileInformation client={client} drafts={drafts} detail={detail} key={item.id} onSaved={onSaved} onLocation={onLocation} t={t} online={online} />
+          <FileInformation client={client} drafts={drafts} detail={detail} key={item.id} onSaved={onSaved} onLocation={onLocation} t={t} locale={locale} online={online} />
           <FileAssignments item={item} client={client} t={t} online={online} />
           <section className="files-info" aria-labelledby="files-info-title">
             <h3 id="files-info-title">{t('Information')}</h3>
@@ -884,6 +886,7 @@ export default function WorkspaceFiles() {
   const naming = dialog?.type === 'rename' || dialog?.type === 'folder';
   const nameProblem = naming ? fileNameProblem(dialogValue, t) : '';
   const [dialogCapability, setDialogCapability] = useState('viewer');
+  const [recipientExpiry, setRecipientExpiry] = useState(null);
   const [linkCapability, setLinkCapability] = useState('viewer');
   const [linkExpiry, setLinkExpiry] = useState('24');
   const [shareStatus, setShareStatus] = useState('');
@@ -1766,6 +1769,7 @@ export default function WorkspaceFiles() {
     else if (next.type === 'date') setDateDraft({ from: fromDate, to: toDate });
     if (next.type === 'share' || next.type === 'requests') {
       setDialogCapability('viewer');
+      setRecipientExpiry(null);
       setShareStatus('');
       setLinkCapability('viewer');
       setLinkExpiry('24');
@@ -1877,6 +1881,11 @@ export default function WorkspaceFiles() {
     updateParams({ date: hasRange ? 'custom' : null, from: dateDraft.from || null, to: dateDraft.to || null });
     setDialog(null); setDialogError('');
   }
+  function shareError(error) {
+    if (error?.code === 'invalid_share_expiry') return t('Choose a future time within 365 days.');
+    if (error?.code === 'share_changed') return t('This permission changed. Review the latest access.');
+    return recipientPlan ? t(recipientError(error?.code)) : actionError(error, t);
+  }
   async function submitShare(event) {
     event.preventDefault();
     if (dialogBusy || !dialog?.item || !dialogValue.trim()) return;
@@ -1887,16 +1896,25 @@ export default function WorkspaceFiles() {
       document.getElementById('files-share-email')?.focus();
       return;
     }
+    const expiresAt = grantInstant(recipientExpiry);
+    if (!recipientPlan && expiresAt === undefined) {
+      document.getElementById('file-recipient-expiry')?.focus();
+      return;
+    }
     if (!recipientPlan && recipients.multiple) {
-      setDialog({ ...dialog, recipientPlan: { commandId: crypto.randomUUID(), emails: recipients.emails, capability: dialogCapability } });
+      setDialog({ ...dialog, recipientPlan: {
+        commandId: crypto.randomUUID(), emails: recipients.emails, capability: dialogCapability,
+        ...(expiresAt && { expiresAt }),
+      } });
       return;
     }
     setDialogBusy(true);
     try {
       if (recipientPlan) await client.addShares(dialog.item.id, recipientPlan);
-      else await client.addShare(dialog.item.id, recipients.emails[0], dialogCapability);
+      else await client.addShare(dialog.item.id, recipients.emails[0], dialogCapability, undefined, expiresAt ?? undefined);
       setDialogValue('');
       setDialogCapability('viewer');
+      setRecipientExpiry(null);
       await sharesQuery.refetch();
       await refresh(dialog.item.id);
       if (recipientPlan) {
@@ -1905,7 +1923,8 @@ export default function WorkspaceFiles() {
       }
       announce(t('Access updated'));
     } catch (error) {
-      setDialogError(recipientPlan ? t(recipientError(error?.code)) : actionError(error, t));
+      if (error?.code === 'share_changed') await sharesQuery.refetch();
+      setDialogError(shareError(error));
     } finally { setDialogBusy(false); }
   }
   async function decideRequest(request, decision) {
@@ -1928,11 +1947,17 @@ export default function WorkspaceFiles() {
   async function changeAccess(action) {
     setDialogBusy(true);
     setDialogError('');
+    setShareStatus('');
     try {
       await action();
       await refresh(dialog.item.id);
       announce(t('Access updated'));
-    } catch (error) { setDialogError(actionError(error, t)); }
+      return true;
+    } catch (error) {
+      await sharesQuery.refetch();
+      setDialogError(shareError(error));
+      return false;
+    }
     finally { setDialogBusy(false); }
   }
   async function revokeShare(share) {
@@ -2948,10 +2973,15 @@ export default function WorkspaceFiles() {
             {!recipientPlan && <>
             {sharesQuery.isPending && <WorkspaceSkeleton label={t('Loading files…')} variant="compact" rows={3} />}
             {sharesQuery.isError && <p className="files-dialog-error" role="alert">{t('Share failed')}</p>}
-            {sharesQuery.isSuccess && <FilePeople t={t} busy={dialogBusy} shares={sharesQuery.data.shares || []}
+            {sharesQuery.isSuccess && <FilePeople t={t} locale={locale} busy={dialogBusy || !online} shares={sharesQuery.data.shares || []}
               requests={sharesQuery.data.requests || []}
               onSource={share => openDialog({ type: 'share', item: { id: share.sourceItemId, name: share.sourceName } })}
-              onRole={(share, role) => changeAccess(() => client.addShare(dialog.item.id, share.recipientEmail, role))}
+              onRole={(share, capability) => changeAccess(() => sharesQuery.data.canExpireDirectShares
+                ? client.changeShare(dialog.item.id, share, { capability })
+                : client.addShare(dialog.item.id, share.recipientEmail, capability))}
+              onExpiry={sharesQuery.data.canExpireDirectShares
+                ? (share, expiresAt) => changeAccess(() => client.changeShare(dialog.item.id, share, { expiresAt }))
+                : undefined}
               onResolve={decideRequest}
               onRemove={revokeShare} />}
             <div className="file-restricted">
@@ -3006,6 +3036,9 @@ export default function WorkspaceFiles() {
               {recipientPlan ? <>
                 <h3 className="file-share-plan-title" tabIndex={-1} ref={reviewHeading}>{t('Review access')}</h3>
                 <p className="files-muted">{t('Everyone listed will get the same role. No email will be sent.')}</p>
+                {recipientPlan.expiresAt && <p className="files-muted">
+                  {t('Expires {date}', { date: grantTimeLabel(recipientPlan.expiresAt, locale) })}
+                </p>}
                 {dialog.item.kind === 'folder' && <p className="files-muted">{t('This includes files and folders inside.')}</p>}
                 <ul className="file-share-plan" tabIndex={0} aria-label={t('People to add')}>
                   {recipientPlan.emails.map(email => <li key={email}>
@@ -3031,6 +3064,9 @@ export default function WorkspaceFiles() {
                     onChange={event => setDialogCapability(event.target.value)} />
                 </div>
                 <p className="files-muted" id="file-recipient-hint">{t('Separate up to 20 email addresses with commas.')}</p>
+                {(sharesQuery.data?.canExpireDirectShares || recipientExpiry !== null) &&
+                  <FileGrantField id="file-recipient-expiry" t={t} locale={locale} value={recipientExpiry}
+                    busy={dialogBusy || !online} onChange={value => { setDialogError(''); setRecipientExpiry(value); }} />}
               </>}
               {dialogError && <p className="files-dialog-error" id="file-recipient-error" ref={recipientAlert} tabIndex={-1} role="alert">{dialogError}</p>}
               <DialogFooter className="files-dialog-actions">

@@ -12,8 +12,8 @@ import {
   mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, parseSearchRequest, recipientEmails, revisionNumber, verifyFileBytes,
   workspaceFileConflict, workspaceFileMissing, workspaceFilesUnavailable, workspaceLinkUnavailable, workspaceName,
 } from './workspace-files.contract';
-import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, validFileOwner } from './workspace-files.access';
 import { descendantOf, FileSearch, folderPath, searchPredicates } from './workspace-files.search';
+import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, managedFileShare, validFileOwner } from './workspace-files.access';
 import { WorkspaceFileStorage } from './workspace-files.storage';
 import {
   abandonedOriginal, expireUploads, protectOriginal, publishedOriginal, queueDeletedOriginals, recoverOne, trackParts,
@@ -27,8 +27,8 @@ type Grant = ReturnType<typeof capability>;
 type Role = 'owner' | Grant;
 const strength = { viewer: 1, commenter: 2, editor: 3, owner: 4 } as const;
 const edits = (role: Role) => strength[role] >= strength.editor;
-type Source = { kind: 'workspace' | 'direct' | 'folder' | 'link'; itemId: string; name: string; viaLink: boolean };
-type Incoming = { capability: Grant; source_id: string; source_name: string; via_link: boolean; parent_visible: boolean };
+type Source = { kind: 'workspace' | 'direct' | 'folder' | 'link'; itemId: string; name: string; viaLink: boolean; expiresAt?: string };
+type Incoming = { capability: Grant; source_id: string; source_name: string; via_link: boolean; parent_visible: boolean; expires_at: Date | null };
 type Recipient = { uid: string; email: string };
 type PendingRequest = { id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: Grant; created_at: Date };
 type ItemRow = {
@@ -43,7 +43,7 @@ type RevisionRow = {
 };
 type ShareRow = {
   id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: Grant; source_name: string; active: boolean;
-  link_id: string | null; created_by: string; created_at: Date; revoked_at: Date | null;
+  link_id: string | null; created_by: string; created_at: Date; revoked_at: Date | null; deadline: Date | null; expired: boolean;
 };
 type LinkRow = {
   id: string; item_id: string; token_hash: string; capability: string; expires_at: Date | null;
@@ -69,6 +69,34 @@ const recipientsUnavailable = () => new NotFoundException({
 });
 const invalidRequest = (message = 'Check the file details and try again.') => new BadRequestException(message);
 const conflict = (code: string, message: string) => workspaceFileConflict(code, message);
+
+const invalidExpiry = () => new BadRequestException({
+  code: 'invalid_share_expiry', message: 'Choose a future time within 365 days.',
+});
+const shareChanged = () => conflict('share_changed', 'This permission has changed. Review the latest access.');
+
+// The wire value is an absolute instant. Keep it fixed across time zones and
+// retries, including a replay after the original grant has already expired.
+function shareExpiry(value: unknown): Date | null {
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.length !== 24 || !Number.isFinite(Date.parse(value))
+    || new Date(value).toISOString() !== value) throw invalidExpiry();
+  return new Date(value);
+}
+function namedShare<T extends 'email' | 'emails'>(input: unknown, key: T) {
+  const timed = Boolean(input && typeof input === 'object' && 'expiresAt' in input);
+  const fields: (T | 'capability' | 'expiresAt')[] = [key, 'capability'];
+  if (timed) fields.push('expiresAt');
+  const command = parseCommand(input, fields);
+  return { ...command, expiry: timed ? shareExpiry(command.expiresAt) : undefined };
+}
+async function requireFutureExpiry(tx: Tx, expiry: Date | null | undefined) {
+  if (!expiry) return;
+  const [check] = await tx.$queryRaw<{ valid: boolean }[]>`
+    SELECT ${expiry}::timestamptz > clock_timestamp()
+      AND ${expiry}::timestamptz <= clock_timestamp() + interval '8760 hours' AS valid`;
+  if (!check.valid) throw invalidExpiry();
+}
 
 // Lists expose millisecond timestamps. A restore and a second trip to Trash
 // must never reuse the same public version, even within one clock tick.
@@ -148,6 +176,7 @@ function mapShare(row: ShareRow, itemId: string, effectiveCapability: Grant | nu
     id: row.id, recipientUid: row.recipient_uid, recipientEmail: row.recipient_email, capability: row.capability,
     inherited: row.item_id !== itemId, sourceItemId: row.item_id, sourceName: row.source_name, effectiveCapability, active: row.active,
     viaLink: Boolean(row.link_id), createdBy: row.created_by, createdAt: iso(row.created_at),
+    expiresAt: row.deadline ? iso(row.deadline) : null, expired: row.expired,
   };
 }
 function mapLink(row: LinkRow) {
@@ -309,7 +338,8 @@ export class WorkspaceFilesService {
     return {
       item: grant.parent_visible ? item : { ...item, parent_id: null }, role: grant.capability, workspaceAccess: false,
       source: { kind: grant.source_id !== itemId ? 'folder' : grant.via_link ? 'link' : 'direct',
-        itemId: grant.source_id, name: grant.source_name, viaLink: grant.via_link },
+        itemId: grant.source_id, name: grant.source_name, viaLink: grant.via_link,
+        ...(grant.expires_at && { expiresAt: iso(grant.expires_at) }) },
     };
   }
   private async requireItem(tx: Tx, actor: Actor, itemId: string) {
@@ -390,13 +420,16 @@ export class WorkspaceFilesService {
         JOIN chain c ON p.id = c.parent_id AND p.workspace_id = c.workspace_id
       )
       SELECT s.*, c.name AS source_name,
+        COALESCE(s.expires_at, l.expires_at) AS deadline,
+        COALESCE(s.expires_at <= clock_timestamp(), FALSE) AS expired,
         (${eligibleRecipient(Prisma.sql`c.owner_uid`, Prisma.sql`s.recipient_uid`, Prisma.sql`s.link_id IS NOT NULL`)}) AS active
       FROM chain c JOIN workspace_item_shares s ON s.item_id = c.id
       LEFT JOIN workspace_item_links l ON l.id = s.link_id
-      WHERE ${liveFileShare}
+      WHERE ${managedFileShare}
       ORDER BY (s.item_id = ${itemId}::uuid) DESC, s.created_at ASC, s.id ASC`;
     const strongest = new Map<string, Grant>();
     for (const row of rows) {
+      if (row.expired) row.active = false;
       if (!row.active) continue;
       const previous = strongest.get(row.recipient_uid);
       if (!previous || strength[row.capability] > strength[previous]) strongest.set(row.recipient_uid, row.capability);
@@ -406,7 +439,7 @@ export class WorkspaceFilesService {
   private async sharingState(tx: Tx, itemId: string) {
     const requests = await tx.$queryRaw<PendingRequest[]>`
       SELECT * FROM (${actionableFileRequests(Prisma.sql`${itemId}::uuid`)}) pending ORDER BY created_at, id`;
-    return { itemId, shares: await this.activeShares(tx, itemId),
+    return { itemId, canExpireDirectShares: true, shares: await this.activeShares(tx, itemId),
       requests: requests.map(row => ({ id: row.id, recipientEmail: row.recipient_email,
         capability: row.capability, createdAt: iso(row.created_at) })) };
   }
@@ -712,14 +745,14 @@ export class WorkspaceFilesService {
         SELECT c.root, p.id, p.parent_id FROM chain c JOIN workspace_items p ON p.id = c.parent_id
         WHERE p.workspace_id = ${workspaceId} AND p.trashed_at IS NULL
       ), access_paths AS (
-        SELECT c.root, s.id, s.recipient_uid AS who, s.capability FROM chain c
+        SELECT c.root, s.id, s.recipient_uid AS who, s.capability, s.expires_at FROM chain c
         JOIN workspace_item_shares s ON s.item_id = c.id LEFT JOIN workspace_item_links l ON l.id = s.link_id
         WHERE ${liveFileShare}
         UNION ALL
-        SELECT c.root, l.id, NULL, l.capability FROM chain c JOIN workspace_item_links l ON l.item_id = c.id
+        SELECT c.root, l.id, NULL, l.capability, NULL FROM chain c JOIN workspace_item_links l ON l.item_id = c.id
         WHERE l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())
       )
-      SELECT root, jsonb_agg(jsonb_build_object('id',id,'who',who,'role',capability) ORDER BY id) AS grants
+      SELECT root, jsonb_agg(jsonb_build_object('id',id,'who',who,'role',capability,'expiry',expires_at) ORDER BY id) AS grants
       FROM access_paths GROUP BY root`;
     for (const { root, grants } of rows) {
       const role = grants.reduce<Grant>((max, grant) => strength[max] > strength[grant.role] ? max : grant.role, 'viewer');
@@ -1313,18 +1346,35 @@ export class WorkspaceFilesService {
     return result?.allowed === true;
   }
 
-  private async grantDirect(tx: Tx, actor: Actor, itemId: string, recipient: Recipient, permission: Grant) {
+  private async grantDirect(tx: Tx, actor: Actor, itemId: string, recipient: Recipient, permission: Grant,
+    expiry?: Date | null, approval = false) {
     if (actor.uid === recipient.uid) throw invalidRequest('You already own this item.');
     if (!await this.eligible(tx, actor.uid, recipient.uid)) {
       throw new NotFoundException({ code: 'recipient_unavailable', message: 'Choose a verified Visionary account eligible for sharing.' });
     }
-    // A link and an explicit grant must remain independently revocable.
-    const changed = await tx.$executeRaw`
-      UPDATE workspace_item_shares SET capability = ${permission}, recipient_email = ${recipient.email}
-      WHERE item_id = ${itemId}::uuid AND recipient_uid = ${recipient.uid} AND link_id IS NULL AND revoked_at IS NULL`;
-    if (!changed) await tx.$executeRaw`
-      INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by)
-      VALUES (${randomUUID()}::uuid, ${itemId}::uuid, ${recipient.uid}, ${recipient.email}, ${permission}, ${actor.uid})`;
+    await requireFutureExpiry(tx, expiry);
+    const [prior] = await tx.$queryRaw<{ id: string; expired: boolean }[]>`
+      SELECT id, COALESCE(expires_at <= clock_timestamp(), FALSE) AS expired FROM workspace_item_shares
+      WHERE item_id = ${itemId}::uuid AND recipient_uid = ${recipient.uid} AND link_id IS NULL AND revoked_at IS NULL
+      FOR UPDATE`;
+    // Legacy role edits never remove a deadline. Changing a deadline requires
+    // the exact live grant id and prior values, not just a recipient address.
+    if (prior && (expiry !== undefined || (prior.expired && !approval))) throw shareChanged();
+    if (prior && !prior.expired) {
+      const changed = await tx.$executeRaw`
+        UPDATE workspace_item_shares SET capability = ${permission}, recipient_email = ${recipient.email}
+        WHERE id = ${prior.id}::uuid AND (expires_at IS NULL OR expires_at > clock_timestamp())`;
+      if (!changed) throw shareChanged();
+    } else {
+      // Explicit approval after expiration is a fresh grant. Don't reactivate
+      // the expired grant id or touch any inherited or redeemed link access.
+      if (prior) await tx.$executeRaw`
+        UPDATE workspace_item_shares SET revoked_at = clock_timestamp(), revoked_by = ${actor.uid}
+        WHERE id = ${prior.id}::uuid`;
+      await tx.$executeRaw`
+        INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by, expires_at)
+        VALUES (${randomUUID()}::uuid, ${itemId}::uuid, ${recipient.uid}, ${recipient.email}, ${permission}, ${actor.uid}, ${expiry ?? null})`;
+    }
     await tx.$executeRaw`
       DELETE FROM workspace_file_requests WHERE item_id = ${itemId}::uuid AND recipient_uid = ${recipient.uid}`;
   }
@@ -1356,10 +1406,10 @@ export class WorkspaceFilesService {
   }
 
   private async addDirectShares(actor: Actor, id: string, input: unknown) {
-    const command = parseCommand(input, ['emails', 'capability'] as const);
+    const command = namedShare(input, 'emails');
     const addresses = recipientEmails(command.emails);
     const permission = capability(command.capability);
-    const digest = sha(['item.share.bulk', id, addresses, permission]);
+    const digest = sha(['item.share.bulk', id, addresses, permission, ...(command.expiry === undefined ? [] : [command.expiry])]);
     const replay = (tx: Tx) => this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.share', digest);
     // Do not require another directory lookup to recover a lost response.
     // Release the database transaction before calling Firebase.
@@ -1375,6 +1425,7 @@ export class WorkspaceFilesService {
       await tx.$queryRaw`SELECT uid FROM persons WHERE uid = ANY(${people}::text[]) ORDER BY uid FOR UPDATE`;
       await this.sharingManager(tx, actor, id, true);
       if (await replay(tx)) return this.sharingState(tx, id);
+      await requireFutureExpiry(tx, command.expiry);
       // Recheck all eligibility and all existing direct grants against the
       // same snapshot. An inherited or redeemed link grant stays independent.
       const values = Prisma.join(recipients.map(recipient =>
@@ -1387,8 +1438,8 @@ export class WorkspaceFilesService {
               WHERE s.item_id = ${id}::uuid AND s.link_id IS NULL AND s.revoked_at IS NULL) AS existing
           FROM requested r
         ), created AS (
-          INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by)
-          SELECT r.id, ${id}::uuid, r.uid, r.email, ${permission}, ${actor.uid}
+          INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by, expires_at)
+          SELECT r.id, ${id}::uuid, r.uid, r.email, ${permission}, ${actor.uid}, ${command.expiry ?? null}
           FROM requested r CROSS JOIN checks c WHERE c.allowed AND NOT c.existing RETURNING recipient_uid
         ), resolved AS (
           DELETE FROM workspace_file_requests WHERE item_id = ${id}::uuid
@@ -1406,11 +1457,12 @@ export class WorkspaceFilesService {
 
   async addShare(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
+    if (input && typeof input === 'object' && 'shareId' in input) return this.changeDirectShare(actor, id, input);
     if (input && typeof input === 'object' && 'emails' in input) return this.addDirectShares(actor, id, input);
-    const command = parseCommand(input, ['email', 'capability'] as const);
+    const command = namedShare(input, 'email');
     const recipientEmail = email(command.email);
     const permission = capability(command.capability);
-    const payloadDigest = sha(['item.share', id, recipientEmail, permission]);
+    const payloadDigest = sha(['item.share', id, recipientEmail, permission, ...(command.expiry === undefined ? [] : [command.expiry])]);
     await this.transaction(tx => this.sharingManager(tx, actor, id, false));
     const recipient = await this.verifiedRecipient({ email: recipientEmail });
     return this.transaction(async tx => {
@@ -1418,9 +1470,51 @@ export class WorkspaceFilesService {
       await this.sharingManager(tx, actor, id, true);
       const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.share', payloadDigest);
       if (!replay) {
-        await this.grantDirect(tx, actor, id, recipient, permission);
+        await this.grantDirect(tx, actor, id, recipient, permission, command.expiry);
         await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.share', payloadDigest, { itemId: id });
       }
+      return this.sharingState(tx, id);
+    });
+  }
+
+  private async changeDirectShare(actor: Actor, id: string, input: unknown) {
+    const command = parseCommand(input, ['shareId', 'expectedCapability', 'expectedExpiresAt', 'capability', 'expiresAt'] as const);
+    const shareId = fileId(command.shareId);
+    const previous = capability(command.expectedCapability), permission = capability(command.capability);
+    const expected = shareExpiry(command.expectedExpiresAt), expiry = shareExpiry(command.expiresAt);
+    const kind = 'files.item.share.change';
+    const digest = sha([kind, id, shareId, previous, expected, permission, expiry]);
+    const replay = (tx: Tx) => this.replayCommand(tx, actor, actor.workspaceId, command.commandId, kind, digest);
+    // A name, an email or an inherited grant does not identify an editable
+    // permission. Check its source before any directory lookup.
+    const target = await this.transaction(async tx => {
+      await this.sharingManager(tx, actor, id, false);
+      if (await replay(tx)) return { prior: await this.sharingState(tx, id) };
+      const [share] = await tx.$queryRaw<{ uid: string }[]>`
+        SELECT recipient_uid AS uid FROM workspace_item_shares
+        WHERE id = ${shareId}::uuid AND item_id = ${id}::uuid AND link_id IS NULL AND revoked_at IS NULL`;
+      if (!share) throw shareChanged();
+      return { uid: share.uid };
+    });
+    if (target.prior) return target.prior;
+    const recipient = await this.verifiedRecipient({ uid: target.uid });
+    return this.transaction(async tx => {
+      await this.lockPeople(tx, actor.uid, recipient.uid);
+      await this.sharingManager(tx, actor, id, true);
+      if (await replay(tx)) return this.sharingState(tx, id);
+      if (!await this.eligible(tx, actor.uid, recipient.uid)) throw recipientsUnavailable();
+      await requireFutureExpiry(tx, expiry);
+      const changed = await tx.$executeRaw`
+        UPDATE workspace_item_shares SET expires_at = ${expiry}, capability = ${permission}
+        WHERE item_id = ${id}::uuid AND id = ${shareId}::uuid AND recipient_uid = ${recipient.uid}
+          AND lower(recipient_email) = ${recipient.email} AND link_id IS NULL AND revoked_at IS NULL
+          AND capability = ${previous} AND expires_at IS NOT DISTINCT FROM ${expected}::timestamptz`;
+      if (!changed) throw shareChanged();
+      await tx.$executeRaw`
+        DELETE FROM workspace_file_requests WHERE item_id = ${id}::uuid AND recipient_uid = ${recipient.uid}
+          AND array_position(ARRAY['viewer','commenter','editor'], capability)
+            <= array_position(ARRAY['viewer','commenter','editor'], ${permission}::text)`;
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, kind, digest, { itemId: id });
       return this.sharingState(tx, id);
     });
   }
@@ -1489,7 +1583,7 @@ export class WorkspaceFilesService {
         if (command.decision === 'approve') {
           if (!recipient || recipient.uid !== row.recipient_uid || recipient.email !== row.recipient_email)
             throw conflict('request_changed', 'This access request has changed. Refresh and try again.');
-          await this.grantDirect(tx, actor, id, recipient, row.capability);
+          await this.grantDirect(tx, actor, id, recipient, row.capability, undefined, true);
         }
         await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.resolve', payloadDigest, { itemId: id });
       }

@@ -661,6 +661,116 @@ async function batchFixture(size = 2) {
   return { actors, users, emails, calls, lookup, files: withBatchLookup(lookup) };
 }
 
+const inDays = n => new Date(Date.now() + n * 86400000).toISOString();
+const expireDirect = id => db.$executeRaw`
+  UPDATE workspace_item_shares SET expires_at = clock_timestamp() - interval '1 minute' WHERE id = ${id}::uuid`;
+const changeGrant = (row, expiresAt, capability = row.capability) => command({
+  shareId: row.id, expectedCapability: row.capability, expectedExpiresAt: row.expiresAt, capability, expiresAt,
+});
+const staleGrant = e => e.getStatus() === 409 && e.getResponse().code === 'share_changed';
+
+test('named expiry is absolute, revokes content, search, shortcuts, Classroom and stale retries, and permits explicit renewal', async () => {
+  const { item } = await upload('Fjord expiry.txt', Buffer.from('Fjord note'));
+  const expiresAt = inDays(1);
+  const grantCommand = command({ email: 'friend@example.test', capability: 'editor', expiresAt });
+  const add = payload => service.addShare(actor, item.id, payload);
+  const row = (await add(grantCommand)).shares[0];
+  assert.equal(row.expiresAt, expiresAt);
+  assert.equal(row.expired, false);
+  assert.equal((await service.detail(recipient, item.id)).accessSource.expiresAt, expiresAt);
+  assert.equal(await readable(recipient, item.id), true);
+  const search = async () => (await service.list(recipient, { view: 'shared', q: 'Fjord' })).items.map(x => x.id);
+  assert.deepEqual(await search(), [item.id]);
+  const shortcut = await service.createShortcut(recipient, item.id, command({ parentId: null }));
+  const edit = command({ name: 'Fjord notes.txt' });
+  await service.renameItem(recipient, item.id, edit);
+  assert.equal((await grant(item.id, 'commenter')).shares[0].expiresAt, expiresAt);
+  await assert.rejects(add(changeGrant(row, null)), staleGrant);
+  await grant(item.id, 'editor');
+  const extension = changeGrant(row, inDays(5));
+  const updated = (await add(extension)).shares[0];
+  assert.equal(updated.expiresAt, extension.expiresAt);
+  await assert.rejects(add(changeGrant(row, null)), staleGrant);
+  await assert.rejects(service.addShare(recipient, item.id, changeGrant(updated, null)), denied);
+  await assert.rejects(add({ ...extension, expiresAt: null }), e => e.getResponse().code === 'command_conflict');
+  await expireDirect(row.id);
+  const expired = (await add(extension)).shares[0];
+  assert.equal(expired.active, false);
+  assert.equal(expired.expired, true);
+  assert.equal(expired.effectiveCapability, null);
+  assert.deepEqual(await search(), []);
+  assert.equal(await readable(recipient, item.id), false);
+  await assert.rejects(service.detail(recipient, item.id), denied);
+  await assert.rejects(service.detail(recipient, shortcut.item.id), denied);
+  await assert.rejects(service.content(recipient, item.id), denied);
+  await assert.rejects(service.renameItem(recipient, item.id, edit), denied);
+  await assert.rejects(grant(item.id, 'viewer'), staleGrant);
+  assert.equal((await add(grantCommand)).shares[0].active, false);
+  const renewed = (await add(changeGrant(expired, inDays(7), 'viewer'))).shares[0];
+  assert.equal(renewed.id, row.id);
+  assert.equal((await service.detail(recipient, item.id)).item.capability, 'viewer');
+  await assert.rejects(service.renameItem(recipient, item.id, edit), denied);
+  const permanent = (await add(changeGrant(renewed, null))).shares[0];
+  assert.equal(permanent.expiresAt, null);
+  assert.equal(permanent.active, true);
+  await service.revokeShare(actor, item.id, permanent.id, command({}));
+  await assert.rejects(add(changeGrant(permanent, inDays(1))), staleGrant);
+  await assert.rejects(service.content(recipient, item.id), denied);
+});
+
+test('named expiry preserves independent inherited and link grants and invalidates reviewed destinations', async () => {
+  const parent = (await service.createFolder(actor, command({ name: 'Timed folder', parentId: null }))).item;
+  const { item } = await upload('Backup path.txt', Buffer.from('paths'), { parentId: parent.id });
+  const { item: other } = await upload('Candidate.txt', Buffer.from('move'));
+  const folderGrant = (await grant(parent.id, 'editor')).shares[0];
+  const move = await service.moveReview(actor, other.id, { parentId: parent.id });
+  const update = changeGrant(folderGrant, inDays(4));
+  await assert.rejects(service.addShare(actor, item.id, update), staleGrant);
+  await service.addShare(actor, parent.id, update);
+  await assert.rejects(service.moveItem(actor, other.id, moveCommand(move)), changedAudience);
+  assert.equal((await service.detail(recipient, item.id)).accessSource.expiresAt, update.expiresAt);
+  const direct = await grant(item.id, 'viewer');
+  const directRow = direct.shares.find(row => !row.inherited);
+  const link = await service.createLink(actor, item.id, command({ capability: 'commenter', expiresInHours: 24 }));
+  await service.redeemLink(recipient, command({ token: shareToken(link) }));
+  const via = (await service.shares(actor, item.id)).shares.find(row => row.viaLink);
+  await assert.rejects(service.addShare(actor, item.id, changeGrant(via, inDays(3))), staleGrant);
+  assert.equal((await service.detail(recipient, item.id)).item.capability, 'editor');
+  await expireDirect(folderGrant.id);
+  assert.equal((await service.detail(recipient, item.id)).item.capability, 'commenter');
+  await service.revokeLink(actor, item.id, link.link.id, command({}));
+  assert.equal((await service.detail(recipient, item.id)).item.capability, 'viewer');
+  const inactive = (await service.shares(actor, item.id)).shares.find(row => row.inherited);
+  assert.equal(inactive.expired, true);
+  assert.equal(inactive.effectiveCapability, 'viewer');
+  await expireDirect(directRow.id);
+  await assert.rejects(service.content(recipient, item.id), denied);
+  await service.requestAccess(recipient, item.id, command({ capability: 'commenter' }));
+  const pending = (await service.shares(actor, item.id)).requests[0];
+  await service.resolveRequest(actor, item.id, pending.id, command({ decision: 'approve' }));
+  assert.equal((await service.detail(recipient, item.id)).item.capability, 'commenter');
+  await assert.rejects(service.addShare(actor, item.id, changeGrant(directRow, inDays(3))), staleGrant);
+});
+
+test('named expiry rejects ambiguous or out-of-range dates and batch deadlines apply independently', async () => {
+  const { files, emails, actors } = await batchFixture();
+  const { item } = await upload('Recipient timings.txt', Buffer.from('Class'));
+  for (const expiresAt of [true, '', '2027-01-01', '2027-02-29T09:00:00.000Z', inDays(-1), inDays(366)]) {
+    await assert.rejects(files.addShare(actor, item.id, command({ emails, capability: 'editor', expiresAt })),
+      e => e.getStatus() === 400 && e.getResponse().code === 'invalid_share_expiry');
+  }
+  assert.deepEqual((await service.shares(actor, item.id)).shares, []);
+  const expiresAt = inDays(6);
+  const payload = command({ emails, capability: 'viewer', expiresAt });
+  const batch = await files.addShare(actor, item.id, payload);
+  assert.equal(batch.shares.length, 2);
+  assert.ok(batch.shares.every(row => row.expiresAt === expiresAt && row.active));
+  await expireDirect(batch.shares.find(row => row.recipientUid === recipient.uid).id);
+  assert.equal(await readable(recipient, item.id), false);
+  assert.equal(await readable(actors[1], item.id), true);
+  assert.equal((await files.addShare(actor, item.id, payload)).shares.filter(row => row.active).length, 1);
+});
+
 test('bulk sharing creates one direct grant per verified address, consumes requests and replays without another lookup or regrant', async () => {
   const { files, actors, emails, calls } = await batchFixture(20);
   const { item } = await upload('bulk-class.txt', Buffer.from('class'));

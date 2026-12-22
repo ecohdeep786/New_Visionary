@@ -916,3 +916,33 @@ test('Home activity cannot reuse a past action after losing workspace membership
   await assert.rejects(native.activity(actor, { q: name }), error => error.getStatus() === 404);
   assert.deepEqual((await native.activity(outsider, { q: name })).items, []);
 });
+
+test('named expiry removes inherited rights from native editors, tasks, activity and search', async () => {
+  const q = 'Jade practicum';
+  const folder = (await files.createFolder(owner, command({ name: q + ' folder', parentId: null }))).item;
+  const doc = await native.create(owner, 'documents', command({ name: q, parentId: folder.id, content: null }));
+  const list = await tasks.createList(owner, command({ name: q + ' list' }));
+  await files.moveItem(owner, list.id, command({ parentId: folder.id }));
+  const task = await tasks.createTask(owner, command({
+    listItemId: list.id, title: q + ' task', notes: '', dueAt: null, priority: 1, starred: false, labels: [],
+    assignedEmail: null, parentId: null, recurrence: null,
+  }));
+  const grant = await files.addShare(owner, folder.id, command({
+    email: 'friend@example.test', capability: 'editor', expiresAt: start(2).toISOString(),
+  }));
+  const save = command({ content: doc.content, expectedRevision: 1 });
+  await native.save(friend, doc.item.id, save);
+  await tasks.completeTask(friend, task.id, command({ completed: true }));
+  const recent = async () => (await native.activity(friend, {})).items.filter(row => row.name.startsWith(q));
+  assert.deepEqual((await recent()).map(row => row.id).sort(), [doc.item.id, task.id].sort());
+  assert.equal((await native.activity(friend, { q })).items.length, 4);
+  await db.$executeRaw`UPDATE workspace_item_shares SET expires_at = clock_timestamp() - interval '1 minute'
+    WHERE id = ${grant.shares[0].id}::uuid`;
+  assert.deepEqual(await recent(), []);
+  assert.deepEqual((await native.activity(friend, { q })).items, []);
+  assert.deepEqual((await native.list(friend, 'documents', { q })).items, []);
+  const denied = e => e.getStatus() === 404;
+  await assert.rejects(native.detail(friend, doc.item.id), denied);
+  await assert.rejects(native.save(friend, doc.item.id, save), denied);
+  await assert.rejects(tasks.completeTask(friend, task.id, command({ completed: false })), denied);
+});
