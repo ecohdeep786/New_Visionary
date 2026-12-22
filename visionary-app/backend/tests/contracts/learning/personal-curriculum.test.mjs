@@ -125,7 +125,11 @@ test('a failed quota reservation does not substitute for the next read authoriza
 test('onboarding resolves canonical school, state, exam, higher-education and independent contexts', () => {
   assert.deepEqual(canonicalCurriculumSelection(profile()), {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']});
   assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'West Bengal'})).board, 'WBBSE');
-  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'Odisha'})).board, 'State');
+  // The Odisha release and publisher use the board code for secondary school.
+  const odisha = canonicalCurriculumSelection(profile({board: 'State', state: 'Odisha'}));
+  assert.equal(odisha.board, 'OD-BSE');
+  assert.equal(odisha.state, 'Odisha');
+  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'Unmapped region'})).board, 'State');
   assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: undefined})), null);
   assert.equal(canonicalCurriculumSelection(profile({board: 'CBSE', grade_level: 'Grade 9'})), null);
   assert.deepEqual(canonicalCurriculumSelection(profile({education_stage: 'competitive', target_exam: 'JEE Main', preferred_language: 'Hindi'})), {kind: 'exam', exam: 'JEE Main', medium: 'en', subjectInterests: ['Science']});
@@ -215,7 +219,8 @@ test('preparation requests are idempotent and contain no placeholder chapters', 
   const {service, calls} = serviceFor(account, {release: false});
   const first = await service.overview('uid', 'personal');
   assert.equal(first.status, 'preparing'); assert.deepEqual(first.subjects, []);
-  assert.equal(first.selection.board, 'State');
+  assert.equal(first.selection.board, 'OD-BSE');
+  assert.equal(first.selection.state, 'Odisha');
   const one = await service.prepare('uid', 'personal'), two = await service.prepare('uid', 'personal');
   assert.equal(one.preparation.status, 'open'); assert.equal(two.preparation.status, 'open');
   const writes = calls.filter(([kind]) => kind === 'prepare');
