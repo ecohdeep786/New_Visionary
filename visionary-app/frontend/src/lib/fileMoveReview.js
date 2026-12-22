@@ -75,19 +75,21 @@ export function forbiddenDestinations(folders, item, mode) {
   return blocked;
 }
 
-export function folderChoices({ folders, byId, blocked, tab, query, recent }) {
+export function folderChoices({ folders, byId, blocked, tab, query, recent, destination }) {
   const term = query.trim().toLowerCase();
   const ranks = new Map(recent.map((id, i) => [id, i]));
   const results = [];
   for (const folder of folders) {
     const suggested = ranks.has(folder.id) && !blocked.has(folder.id);
-    if (!term && tab === 'suggested' && folder.parentId && !folder.starred && !suggested) continue;
+    if (!term && tab === 'suggested' && folder.parentId && !folder.starred && !suggested && folder.id !== destination) continue;
     if (!term && tab === 'starred' && !folder.starred) continue;
     const path = folderPath(folder, byId);
     if (term && !path.toLowerCase().includes(term)) continue;
     results.push({ ...folder, path, blocked: blocked.has(folder.id), recent: suggested });
   }
-  const rank = row => tab === 'suggested' && !term && row.recent ? ranks.get(row.id) : Infinity;
+  const rank = row => tab === 'suggested' && !term
+    ? row.id === destination ? -1 : row.recent ? ranks.get(row.id) : Infinity
+    : Infinity;
   return results.sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path) || a.id.localeCompare(b.id));
 }
 

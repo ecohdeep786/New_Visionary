@@ -89,8 +89,8 @@ export default function FileDestinationPicker({ folders, mode, item, selection, 
   const multiple = moving && selection?.length > 1;
   const plan = useMemo(() => multiple ? planFileMoves(selection, byId, selected || null) : null, [multiple, selection, byId, selected]);
   const blocked = useMemo(() => forbiddenDestinations(folders, multiple ? selection : item, mode), [folders, multiple, selection, item, mode]);
-  const choices = useMemo(() => folderChoices({ folders, byId, blocked, tab, query, recent }),
-    [folders, byId, blocked, tab, query, recent]);
+  const choices = useMemo(() => folderChoices({ folders, byId, blocked, tab, query, recent, destination }),
+    [folders, byId, blocked, tab, query, recent, destination]);
   const source = item.parentId && byId.get(item.parentId);
   const target = selected && byId.get(selected);
   const destinationPath = target ? folderPath(target, byId) : selected ? t('Folder unavailable') : t('My files');

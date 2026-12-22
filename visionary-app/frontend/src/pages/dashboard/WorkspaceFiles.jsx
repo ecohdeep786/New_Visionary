@@ -40,6 +40,7 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
+import FileMoveSuggestion from '@/components/dashboard/FileMoveSuggestion';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import FileAssignments from '@/components/dashboard/FileAssignments';
 import { FileHomeContinuation, FileHomeStart } from '@/components/dashboard/FileHome';
@@ -1848,7 +1849,7 @@ export default function WorkspaceFiles() {
     if (!dialog?.item || dialogBusy) return;
     const item = dialog.item;
     const previousParent = item.parentId || null;
-    if (previousParent === parentId || (firstPage?.canReviewMoves && !review)) return;
+    if (previousParent === parentId || ((dialog.suggested || firstPage?.canReviewMoves) && !review)) return;
     const destination = parentId ? moveFolders.data?.find(folder => folder.id === parentId)?.name : t('My files');
     const key = review ? reviewIdentity(review) : JSON.stringify([item.id, item.updatedAt, parentId, audience]);
     if (moveAttempt.current?.key !== key) moveAttempt.current = { key, id: crypto.randomUUID() };
@@ -2801,6 +2802,14 @@ export default function WorkspaceFiles() {
             {hasActiveFilters && <ProductAction variant="secondary" onClick={clearFilters}>{t('Clear filters')}</ProductAction>}
           </StateMessage>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && <>
+            {view === 'my' && canAdd && preferences.suggestFiles && firstPage?.canReviewMoves === true &&
+              !listQuery.hasNextPage && !hasActiveFilters && !selectedId && !selectedItems.length &&
+              <FileMoveSuggestion items={items} accountId={accountId} workspaceId={workspaceId} parentId={folderId}
+                recent={recentDestinations} disabled={bulkBusy || dialogBusy} announce={announce} t={t}
+                onReview={(item, destination, trigger) => {
+                  batchFocus.current = trigger;
+                  openDialog({ type: 'move', item, destination, suggested: true });
+                }} />}
             {display === 'list' && !homeSections && <div className="files-list-columns" data-selectable={selectable || undefined}>
               {selectable && <span className="files-col-spacer" />}
               <span className="files-col-name"><button type="button" aria-pressed={sort === 'name'} onClick={() => updateSort('name')}>{t('Name')}</button></span>
@@ -2895,7 +2904,7 @@ export default function WorkspaceFiles() {
             <DialogFooter className="files-dialog-actions"><ProductAction variant="quiet" onClick={() => setDialog(null)}>{t('Close')}</ProductAction></DialogFooter>
           </div>}
           {moveFolders.isSuccess && <FileDestinationPicker key={dialog.item?.id + dialog.type} folders={moveFolders.data || []} destination={dialog.destination} mode={dialog.type} item={dialog.item} selection={dialog.selection}
-            queryRoot={queryRoot} client={client} online={online} canReviewMoves={firstPage?.canReviewMoves}
+            queryRoot={queryRoot} client={client} online={online} canReviewMoves={dialog.suggested || firstPage?.canReviewMoves}
             recent={recentDestinations} onChoose={() => setDialogError('')}
             busy={dialogBusy || bulkBusy} error={dialogError} onSubmit={dialog.selection?.length > 1 ? plan => runBulk('move', false, plan) : dialog.type === 'move' ? submitMove : dialog.type === 'copy' ? submitCopy : submitShortcut} onCancel={() => setDialog(null)} t={t} />}
         </>}
