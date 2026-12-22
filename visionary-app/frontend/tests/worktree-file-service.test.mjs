@@ -56,3 +56,19 @@ test('File only handles an explicitly bound checkout and never forwards a failed
   }
   assert.equal(used, 2);
 });
+
+test('a lost binding never reroutes file bytes and an unknown age never exposes a directory address', async () => {
+  const person = await check({ ...me, age_band: 'minor' }, ws);
+  assert.equal(person.email, null);
+  assert.equal(person.emailVerified, false);
+  let configured = true;
+  const middleware = mountComputerFiles('serverRoot', host, 'https://example.invalid', () => {},
+    async () => configured ? async () => ({ handle: async (_request, res) => res.end() }) : null, async () => check(me, ws));
+  const request = req();
+  const response = { writeHead(status) { this.status = status; }, end() {} };
+  const run = () => middleware(request, response, productHeaders(request, host), new URL(url, 'https://example.invalid'));
+  assert.equal(await run(), true);
+  configured = false;
+  assert.equal(await run(), true);
+  assert.equal(response.status, 503);
+});

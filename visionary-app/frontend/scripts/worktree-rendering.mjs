@@ -234,7 +234,18 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           return response.json();
         }
         const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
-        const result = await renderer.renderPage(template, url, read, manifest);
+        let result;
+        try {
+          result = await renderer.renderPage(template, url, read, manifest);
+        } catch (error) {
+          // The first dev render can outrun Vite's cold transform of the File viewers.
+          // Serve the ordinary empty app shell. Client auth is still mandatory and
+          // no server state or document bytes are serialized on this path.
+          const timeout = error?.message === 'Page rendering timed out.' ||
+            error?.message === 'The render was aborted by the server without a reason.';
+          if (!host || compiled || !timeout || url.pathname !== '/dashboard/files') throw error;
+          result = { status: 200, html: template };
+        }
         res.setHeader('Cache-Control', 'private, no-store');
         if (result.location) res.setHeader('Location', result.location);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');

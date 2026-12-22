@@ -53,11 +53,11 @@ export async function verifyFileUser(read, uid, workspaceId) {
   if (profile.onboarding_complete !== true || !['student', 'teacher'].includes(profile.identity)) fail(404);
   if (!Array.isArray(page?.items) || page.items.length > 20) fail(503);
   const membership = page.items.find(row => row.id === workspaceId);
-  if (!membership || !membership.isPersonal || membership.isPersonal !== true || membership.role !== 'OWNER') fail(404);
+  if (!membership || membership.isPersonal !== true || membership.role !== 'OWNER') fail(404);
   const email = typeof profile.email === 'string' && profile.email.includes('@') ? profile.email : null;
   const adult = profile.age_band === 'adult' && (!profile.admission || profile.admission.classification === 'adult');
   return {
-    uid, workspaceId, isPersonal: true, role: profile.identity, email, emailVerified: Boolean(email),
+    uid, workspaceId, isPersonal: true, role: profile.identity, email: adult ? email : null, emailVerified: adult && Boolean(email),
     ageBand: adult ? 'adult' : 'minor', csrfVerified: true,
   };
 }
@@ -103,6 +103,7 @@ async function installation(frontend) {
 }
 
 export function mountComputerFiles(frontend, host, revision, onClose, configuration = installation, lookup = accountReader()) {
+  let bound = false;
   let opening;
   onClose(() => { opening?.then(service => service.close()).catch(() => {}); });
   return async (req, res, headers, target) => {
@@ -110,7 +111,12 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
     if (!scope) return false;
     try {
       const start = await configuration(frontend);
-      if (!start) return false;
+      if (!start) {
+        // Never send a local write to a different storage provider during a restart.
+        if (bound) fail(503);
+        return false;
+      }
+      bound = true;
       if (target.pathname !== req.url.split('?')[0]) fail(404);
       const accountId = fileIdentityInput(req, host, headers.cookie);
       const principal = await lookup(accountId, scope[1], headers, revision);
