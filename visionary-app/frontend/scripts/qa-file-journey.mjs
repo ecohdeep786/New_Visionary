@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { loginViaUi } from './qa-session.mjs';
+import { verifyFileNavigation } from './qa-file-navigation.mjs';
 import { verifyFileMoveSuggestion } from './qa-file-suggestion.mjs';
 import { verifyFileFinder } from './qa-file-finder.mjs';
+import { verifyFileRetention } from './qa-file-retention.mjs';
 import { verifyOfficePreview } from './qa-office-preview.mjs';
 import { verifyFileExpiry } from './qa-file-expiry.mjs';
 import { verifyFileAnchors } from './qa-file-anchors.mjs';
@@ -220,6 +222,7 @@ try {
     await verifyFileHome({ teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note });
     await verifyFileFinder({teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note, ownerEmail, friendEmail});
     await verifyFileMoveSuggestion({teacher, student, request, desktop, phone, base: realm.base, capture, note, friendEmail});
+    await verifyFileNavigation({ teacher, student, request, desktop, phone, base: realm.base, capture, note });
     const roomUrl = realm.base + '/dashboard/class/' + room.split('/').at(-1) + '?tab=assignments&assignment=' + assignment.split('/').at(-1);
     await learner.setViewportSize(phone);
     await learner.goto(roomUrl);
@@ -347,6 +350,9 @@ try {
     await capture(page, 'teacher-restored.png');
     note('Moved using the context menu, found by body text, trashed using Shift+F10, restored, signed out and back in, verified identity, metadata and identical downloaded bytes.');
 
+    for (const actor of [teacher, student]) {
+      await verifyFileRetention({ actor, request, uploadFromMenu, desktop, phone, capture, note });
+    }
     await verifyFileAnchors({ page, uploadFromMenu, capture, note });
     await verifyOfficePreview({ page, uploadFromMenu, capture, note });
     await verifyOfficePreview({ page: learner, uploadFromMenu, capture, note });
