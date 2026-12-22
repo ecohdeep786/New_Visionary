@@ -5,7 +5,7 @@ import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { hostedFileQuery } from '@/lib/fileStorageScope';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
-import { checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, loadActivity, visitsKey } from '@/lib/homeActivity';
+import { checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity, visitsKey } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
   const scope = homeScope(personId, workspaceId, role);
@@ -25,7 +25,7 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
     refetchInterval: query => query.state.error || query.state.data?.pages[0]?.legacy ? false : 15000,
   });
   const storage = useQuery({
-    ...shared, queryKey: [...queryKey, 'storage'],
+    ...shared, queryKey: homeStorageKey({ personId, workspaceId, role }),
     queryFn: async ({ signal }) => {
       const result = await clients.files.list({ view: 'storage', type: 'file', sort: 'size' }, signal);
       const usage = checkedUsage(result.usage);

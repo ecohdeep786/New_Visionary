@@ -96,7 +96,7 @@ export async function verifyFileFinder({ teacher, student, request, name, id, de
     assert.equal(await learner.locator('.files-row').count(), 0);
     assert.equal(await learner.locator('.files-active-filters button:visible').count(), 0);
     await learner.goto(base + '/dashboard/home');
-    await learner.locator('.hw-storage [role=meter]').waitFor();
+    await learner.locator('#dashboard-navigation .home-storage [role=meter]').waitFor({ state: 'attached' });
     const finder = learner.getByRole('combobox', { name: 'Search your workspace' });
     await finder.fill('from:' + ownerEmail + ' type:text Explain');
     await searchResponse(learner, () => learner.getByRole('option', { name: /Search in File/ }).click(), 'Explain');

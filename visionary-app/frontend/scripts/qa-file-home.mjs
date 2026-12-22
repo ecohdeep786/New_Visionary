@@ -11,7 +11,8 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await request(teacher, room + '/cover', { design: 'physics', tint: 'purple', expectedRevision: 0 });
   const back = async page => {
     await page.goto(home);
-    await page.locator('.hw-storage [role="meter"]').waitFor();
+    await page.locator('#dashboard-navigation .home-storage [role="meter"]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#main .hw-storage, #main .home-storage, #main [role="meter"]').count(), 0);
     await page.locator('.hw-list a').first().waitFor();
   };
   await back(learner);
@@ -69,12 +70,34 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     assert.equal(new URL(await fileLink.getAttribute('href'), base).searchParams.get('item'), id);
     await page.locator('.hw-filter select').selectOption('');
     await noteRow.waitFor();
+    const visibleStorage = page.locator('.workspace-sidebar .home-storage-link:visible');
+    const checkPosition = async () => {
+      await visibleStorage.locator('[role="meter"]').waitFor();
+      const box = await visibleStorage.evaluate(link => {
+        const side = link.closest('aside').getBoundingClientRect();
+        const rect = link.getBoundingClientRect();
+        return { gap: side.bottom - rect.bottom, height: rect.height, overflow: link.scrollWidth - link.clientWidth,
+          active: rect.top > 0 && rect.bottom <= innerHeight, href: link.getAttribute('href') };
+      });
+      assert.equal(box.href, '/dashboard/files?view=storage');
+      assert.ok(box.active && box.gap >= -1 && box.gap <= 32 && box.height >= 44 && box.height <= 100 && box.overflow <= 1, JSON.stringify(box));
+    };
+    await checkPosition();
     await capture(page, who + '-home-desktop.png');
     for (const viewport of [phone, { width: 320, height: 740 }, { width: 768, height: 900 }]) {
       await page.setViewportSize(viewport);
-      await page.locator('.hw-storage').scrollIntoViewIfNeeded();
+      await page.locator('.hw-activity').scrollIntoViewIfNeeded();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await capture(page, who + '-activity-' + viewport.width + '.png');
+      if (viewport.width < 768) {
+        const more = page.locator('button[aria-controls="mobile-workspace-navigation"]');
+        await more.click();
+        await page.locator('#mobile-workspace-navigation[open]').waitFor();
+        await checkPosition();
+        await capture(page, who + '-sidebar-' + viewport.width + '.png');
+        await page.keyboard.press('Escape');
+        await page.locator('#mobile-workspace-navigation').waitFor({ state: 'hidden' });
+      } else await checkPosition();
     }
     await page.setViewportSize(desktop);
     await page.keyboard.press('/');
@@ -87,10 +110,16 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
     await page.locator('.files-inspector .files-preview-text').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('item'), id);
     await back(page);
-    await page.getByRole('link', { name: 'Manage storage', exact: true }).click();
+    if (who === 'student') {
+      await page.setViewportSize(phone);
+      await page.locator('button[aria-controls="mobile-workspace-navigation"]').tap();
+      await checkPosition();
+      await visibleStorage.tap();
+    } else await visibleStorage.press('Enter');
     await page.locator('.files-storage-hero').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('view'), 'storage');
-    note(who + ' checked Home, filtered File activity, reopened an original with the keyboard and reached storage at four viewport sizes.');
+    await page.setViewportSize(desktop);
+    note(who + ' saw activity at full width with no main storage card, checked bottom-aligned storage on desktop, tablet and two phone widths, and opened its breakdown in File.');
   }
   await teacher.page.goto(teacherUrl);
   await teacher.page.locator('.files-inspector .files-preview-text').waitFor();

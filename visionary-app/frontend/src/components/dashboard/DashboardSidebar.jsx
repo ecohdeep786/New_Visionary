@@ -6,6 +6,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceText } from '@/lib/workspaceStrings';
 import { Ellipsis } from 'lucide-react';
 import { navigationPathMatches, presentNavigation } from '@/lib/navigationPresentation';
+import HomeStorageLink from './HomeStorageLink';
 import VisionaryLogo from '@/components/VisionaryLogo';
 
 // Primary tasks stay first; workspace tools and account preferences have separate
@@ -17,7 +18,7 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
   const { user } = useAuth();
   const location = useLocation();
   const { pathname } = location;
-  const { presentation, data } = useWorkspace();
+  const { ctx, presentation, data } = useWorkspace();
   const locale = data?.preferences.interfaceLocale || 'en';
   const t = key => workspaceText(locale, key);
   const tier = presentation?.tier || 'higher';
@@ -52,5 +53,6 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
         {account.length > 0 && <div className="workspace-nav-section workspace-nav-account" role="group" aria-label={t('preferencesAndAccount')}><p className="workspace-nav-section-label" aria-hidden="true">{t('preferencesAndAccount')}</p><div className="workspace-nav-group">{account.map(renderItem)}</div></div>}
       </> : <button className="workspace-nav-more" onClick={onExpand} data-active={moreActive} aria-current={moreActive ? 'true' : undefined} aria-expanded={false} aria-controls={id} aria-label={t('moreNavigation')}><span className="workspace-nav-more-icon"><Ellipsis aria-hidden="true" size={20} strokeWidth={1.75} className="shrink-0" /></span><span>{t('more')}</span></button>}
     </nav>
+    {ctx && pathname === '/dashboard/home' && <HomeStorageLink context={ctx} expanded={expanded} onNavigate={onNavigate} />}
   </aside>;
 }

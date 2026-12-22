@@ -1,0 +1,60 @@
+.workspace-sidebar .home-storage {
+  flex: none;
+  min-inline-size: 0;
+  padding-block-start: 5px;
+  margin-inline: 4px;
+  border-block-start: 1px solid var(--hig-hairline, var(--v-border));
+}
+.workspace-sidebar .home-storage-link {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  align-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: var(--hig-control-radius, 12px);
+  text-decoration: none;
+  color: var(--hig-text, var(--v-text));
+  font-variant-numeric: tabular-nums;
+}
+.home-storage-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+  line-height: 1.3;
+  font-weight: 540;
+}
+.home-storage-heading svg { flex: none; color: var(--hig-secondary, var(--v-muted)); }
+.home-storage-heading svg:last-child { margin-inline-start: auto; }
+.home-storage-heading span, .home-storage-caption { min-inline-size: 0; overflow-wrap: anywhere; }
+.home-storage-caption { font-size: .8125rem; line-height: 1.3; color: var(--hig-secondary, var(--v-muted)); }
+.home-storage-track {
+  display: block;
+  block-size: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--v-text) 11%, transparent);
+}
+.home-storage-track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--v-action);
+}
+.home-storage-track > [data-full] { background: var(--v-error); }
+.workspace-sidebar .home-storage-link:hover { background: var(--hig-row-hover, var(--v-soft)); }
+.workspace-sidebar .home-storage-link:focus-visible { outline: 2px solid var(--hig-focus, var(--v-action)); outline-offset: -2px; }
+.workspace-sidebar[data-expanded="false"] .home-storage { margin-inline: 0; }
+.workspace-sidebar[data-expanded="false"] .home-storage-link { padding: 8px 4px; }
+.workspace-sidebar[data-expanded="false"] .home-storage-heading {
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  font-size: .8125rem;
+}
+.workspace-sidebar[data-expanded="false"] .home-storage-track { margin-inline: 6px; }
+@media (forced-colors: active) {
+  .home-storage-track { outline: 1px solid CanvasText; }
+  .home-storage-track > span { background: Highlight; forced-color-adjust: none; }
+}

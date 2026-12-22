@@ -65,6 +65,10 @@ export function matchesHome(query, ...labels) {
   return normalize(query).split(' ').every(word => text.includes(word));
 }
 
+export function homeStorageKey({ personId, workspaceId, role }) {
+  return ['account', personId, 'home-activity', workspaceId, role, 'storage'];
+}
+
 export function checkedUsage(usage) {
   const number = value => Number.isSafeInteger(value) && value >= 0;
   if (!usage || !number(usage.usedBytes) || !number(usage.limitBytes) || !usage.limitBytes) return null;

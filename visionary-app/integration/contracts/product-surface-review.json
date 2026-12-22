@@ -3689,6 +3689,19 @@
         "GET /api/workspaces/:workspaceId/files",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/move"
       ]
+    },
+    "frontend/src/components/dashboard/HomeStorageLink.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The Home navigation footer reuses the active account and workspace storage total. The link opens the full File breakdown without forwarding a file identifier.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files"
+      ]
     }
   },
   "operations": [
@@ -5020,7 +5033,8 @@
         "frontend/src/components/dashboard/FileVersionHistory.jsx",
         "frontend/src/components/dashboard/FileFolderTree.jsx",
         "frontend/src/components/dashboard/FileHome.jsx",
-        "frontend/src/components/dashboard/FileMoveSuggestion.jsx"
+        "frontend/src/components/dashboard/FileMoveSuggestion.jsx",
+        "frontend/src/components/dashboard/HomeStorageLink.jsx"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [

@@ -1,4 +1,7 @@
 const labels = {
+  storageShort: ['Storage', 'स्टोरेज', 'স্টোরেজ'],
+  localStorage: ['Local storage', 'स्थानीय स्टोरेज', 'স্থানীয় স্টোরেজ'],
+  checkStorage: ['Checking storage…', 'स्टोरेज जाँच रहे हैं…', 'স্টোরেজ দেখা হচ্ছে…'],
   search: ['Search your workspace', 'अपने कार्यक्षेत्र में खोजें', 'আপনার কর্মক্ষেত্রে খুঁজুন'],
   prompt: ['Search files, apps and classes', 'फ़ाइलें, ऐप और कक्षाएँ खोजें', 'ফাইল, অ্যাপ ও ক্লাস খুঁজুন'],
   results: ['Search results', 'खोज के नतीजे', 'অনুসন্ধানের ফলাফল'],

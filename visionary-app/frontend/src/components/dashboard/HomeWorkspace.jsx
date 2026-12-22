@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, FileSearch, HardDrive, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileSearch, Search, X } from 'lucide-react';
 import { homeFileDestination } from '@/lib/fileSearch';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
@@ -230,55 +230,6 @@ function when(iso, locale, text) {
   return fmt({ day: 'numeric', month: 'short', ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
 }
 
-function storageSize(bytes, locale) {
-  if (bytes < 1024) return new Intl.NumberFormat(dateLocale(locale)).format(bytes) + ' B';
-  const index = Math.min(4, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
-  return new Intl.NumberFormat(dateLocale(locale), {
-    style: 'unit', unit: ['byte','kilobyte','megabyte','gigabyte','terabyte'][index], unitDisplay: 'short',
-    maximumFractionDigits: 1,
-  }).format(bytes / Math.pow(1024, index));
-}
-
-function Storage({ work, t, appText }) {
-  const { storage, usage, rows, locale, state } = work;
-  const size = value => storageSize(value, locale);
-  const saved = new Map();
-  if (work.history.data?.legacy && !usage) {
-    for (const row of rows) saved.set(row.app, (saved.get(row.app) || 0) + 1);
-  }
-  const stored = saved.size > 0;
-  const groups = [['current', 'currentBytes'], ['versions', 'historyBytes'], ['trash', 'trashBytes']];
-  return <section aria-labelledby="hw-storage-title" className="hw-storage">
-    <div className="hw-head">
-      <h2 id="hw-storage-title">{t(stored ? 'stored' : 'storage')}</h2>
-      <HardDrive size={20} aria-hidden="true" />
-    </div>
-    {usage ? <>
-      {usage.computer && <p className="hw-note">{t('computer')}</p>}
-      <strong className="hw-remaining">{t('available', { size: size(usage.remaining) })}</strong>
-      <div className="hw-meter" role="meter" aria-label={t('storage')} aria-valuenow={usage.usedBytes}
-        aria-valuemin={0} aria-valuemax={Math.max(usage.limitBytes, usage.usedBytes)}
-        aria-valuetext={t('used', { used: size(usage.usedBytes), total: size(usage.limitBytes) })}>
-        {usage.breakdown ? groups.map(([label, key]) => <span key={label} data-usage={label}
-          style={{ width: Math.min(100, usage.breakdown[key] / usage.limitBytes * 100) + '%' }} />)
-          : <span data-usage="current" style={{ width: usage.percent + '%' }} />}
-      </div>
-      <p className="hw-note">{t('used', { used: size(usage.usedBytes), total: size(usage.limitBytes) })}</p>
-      {usage.breakdown && <dl>{groups.map(([label, key]) => <div key={label} data-usage={label}>
-        <dt>{t(label)}</dt><dd>{size(usage.breakdown[key])}</dd>
-      </div>)}</dl>}
-      <Link to="/dashboard/files?view=storage" state={state} className="hw-action">{t('manage')} <ChevronRight size={16} aria-hidden="true" /></Link>
-    </> : <>{stored && <ul className="hw-saved">{[...saved].map(([app, count]) => <li key={app}>
-      <Link to={'/dashboard/' + app} state={state}><WorkspaceAppLogo app={app} />{appText(names[app])}
-        <span>{count.toLocaleString(dateLocale(locale))}</span><ChevronRight size={16} aria-hidden="true" /></Link>
-    </li>)}</ul>}
-      <p className="hw-note">{storage.isLoading ? t('loading') : t('storageMissing')}</p>
-      {(storage.isError || storage.isPaused) && storage.error?.status !== 404 && <button type="button" className="hw-action"
-        disabled={storage.isFetching} onClick={() => storage.refetch()}>{t('retry')}</button>}
-    </>}
-  </section>;
-}
-
 export function HomeActivity({ work }) {
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(5);
@@ -332,6 +283,5 @@ export function HomeActivity({ work }) {
         {t(query.isFetchingNextPage || local?.isFetchingNextPage ? 'loading' : fold ? 'less' : 'more')} <ChevronDown size={16} aria-hidden="true" className={fold ? 'hw-fold' : ''} />
       </button>}
     </section>
-    <Storage work={work} t={t} appText={appText} />
   </div>;
 }
