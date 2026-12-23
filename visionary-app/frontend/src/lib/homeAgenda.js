@@ -10,7 +10,11 @@ export const isDraft = item => item.version === null || item.draftChanged;
 export function assignmentPreview(items, today) {
   const sorted = [...items].sort((a, b) => Number(Boolean(isDraft(b))) - Number(Boolean(isDraft(a))) ||
     String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999')));
-  const next = sorted.findIndex(item => !isDraft(item) && item.dueDate && item.dueDate >= today);
-  if (next > 0) sorted.unshift(...sorted.splice(next, 1));
+  // A published version retains its deadline while its author edits a draft.
+  const next = sorted.reduce((best, item) => {
+    if (item.version == null || !item.dueDate || item.dueDate < today) return best;
+    return !best || item.dueDate < best.dueDate ? item : best;
+  }, null);
+  if (next) return [next, ...sorted.filter(item => item !== next).slice(0, 5)];
   return sorted.slice(0, 6);
 }

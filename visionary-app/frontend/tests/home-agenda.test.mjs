@@ -16,11 +16,15 @@ test('the nearest published deadline appears once before drafts and old work', (
   assert.equal(list[0], drafts[0]);
 });
 
-test('draft changes stay distinct from published deadlines', () => {
+test('a published deadline remains active while a teacher edits a new draft', () => {
   const changed = { version: 2, draftChanged: true, dueDate: '2026-01-04' };
   const next = { version: 1, dueDate: '2026-01-06' };
   const open = { version: 2 };
-  assert.deepEqual(assignmentPreview([open, next, changed], '2026-01-04'), [next, changed, open]);
+  const oldDrafts = Array.from({ length: 6 }, () => ({ version: null, dueDate: '2026-01-02' }));
+  assert.deepEqual(assignmentPreview([open, next, changed], '2026-01-04'), [changed, next, open]);
+  assert.deepEqual(assignmentPreview([...oldDrafts, next, changed], '2026-01-04'), [changed, ...oldDrafts.slice(0, 5)]);
+  const earlier = { version: 1, dueDate: '2026-01-03' };
+  assert.deepEqual(assignmentPreview([changed, earlier], '2026-01-03'), [earlier, changed]);
   assert.deepEqual(assignmentPreview([open, next, changed], '2026-01-07'), [changed, next, open]);
   assert.deepEqual(assignmentPreview([], '2026-01-04'), []);
 });
