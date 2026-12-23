@@ -72,7 +72,7 @@ try {
     'personalization', 'profile', 'privacy', 'subscription', 'support', 'workspaces', 'learn/sources'];
   const classroom = room.replace('/classes/', 'class/');
   const task = classroom + '?assignment=' + assignment.split('/').at(-1);
-  const layouts = [1440, 1024, 768, 600, 390, 320];
+  const layouts = [1440, 1280, 1024, 768, 600, 390, 320];
   async function run({ page }, role, extra) {
     page.setDefaultTimeout(10000);
     let current;
@@ -92,15 +92,26 @@ try {
           const overflow = boxes.flatMap(el => el.scrollWidth > el.clientWidth + 1
             ? [[el.classList[0] || el.tagName, el.scrollWidth - el.clientWidth]] : []);
           const rect = sheet?.getBoundingClientRect();
+          // Ask renders edge to edge, with the common inset on its header.
+          const frame = page.querySelector('.v-ask-header') || page;
+          const style = getComputedStyle(frame);
+          const inset = [parseFloat(style.paddingInlineStart), parseFloat(style.paddingInlineEnd)];
+          const art = page.querySelector('.class-context-heading .class-context-art');
+          const banner = art?.querySelector('.class-banner');
+          const classCover = banner && art.getBoundingClientRect().width > 0 &&
+            Math.abs(banner.getBoundingClientRect().width - art.getBoundingClientRect().width) <= 1 &&
+            Math.abs(banner.getBoundingClientRect().left - art.getBoundingClientRect().left) <= 1;
           return {
-            area: shell.dataset.area, root: page?.classList[0], overflow,
+            inset, classCover, area: shell.dataset.area, root: page?.classList[0], overflow,
             gutter: getComputedStyle(shell).getPropertyValue('--space-gutter').trim(),
             sheet: rect && [Math.round(rect.x), Math.round(innerWidth - rect.right), Math.round(innerHeight - rect.bottom)],
           };
         });
         report.viewports.push({ role, name, width, ...measurement });
-        const expected = width >= 1440 ? '3rem' : width >= 960 ? '2rem' : width >= 640 ? '1.5rem' : width >= 384 ? '1.25rem' : '1rem';
+        const expected = width >= 1440 ? '3rem' : width >= 1200 ? '2.5rem' : width >= 960 ? '2rem' : width >= 640 ? '1.5rem' : width >= 384 ? '1.25rem' : '1rem';
         if (measurement.overflow.length || measurement.gutter !== expected ||
+            measurement.inset.some(px => Math.abs(px - parseFloat(expected) * 16) > 1) ||
+            (name === 'assignment' && !measurement.classCover) ||
             (name === 'preview' && width <= 600 && !measurement.sheet?.every(gap => Math.abs(gap) <= 1))) {
           report.issues.push([role, name, width, measurement]);
         }
@@ -114,7 +125,10 @@ try {
         current = name;
         await page.goto(realm.base + '/dashboard/' + route);
         await page.locator('#main .workspace-surface :is(h1, .v-ask, .v-class-main):visible').first().waitFor();
-        if (route === 'home') await page.locator(role === 'student' ? '.sp-subject-card' : '.teaching-subject-card').first().waitFor();
+        if (route === 'home') {
+          await page.locator(role === 'student' ? '.sp-subject-card' : '.teaching-subject-card').first().waitFor();
+          await page.locator('#workspace-home-search input').waitFor();
+        }
         if (route === task) await page.getByRole('heading', { name: 'Linear Equations', exact: true }).waitFor();
         if (route === classroom) await page.locator('a').filter({ hasText: 'Linear Equations' }).first().waitFor();
         await delay(200);
@@ -128,7 +142,11 @@ try {
         }
         if (route === task && role === 'student') {
           await page.getByRole('button', { name: 'Open classwork' }).click();
-          await page.locator('main textarea').first().waitFor();
+          const write = page.getByRole('button', { name: 'Write a response', exact: true });
+          await write.waitFor();
+          await check('understand');
+          await write.click();
+          await page.locator('.v-response-editor textarea').first().waitFor();
           await check('classwork');
         }
         if (route === 'prepare') {

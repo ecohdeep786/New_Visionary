@@ -1,7 +1,7 @@
 import { useWorkspaceDestination } from '@/hooks/useWorkspaceDestination';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { accountContact } from '@/lib/accountContact';
-import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
@@ -220,6 +220,11 @@ function ConnectedWorkspaceShell() {
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [searchHost, setSearchHost] = useState(null);
+  // Mounting the Home search portal changes the context above the route.
+  // Let the server-rendered page finish hydrating before updating it.
+  const attachHomeSearch = useCallback(node => {
+    startTransition(() => setSearchHost(node));
+  }, []);
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
@@ -303,7 +308,7 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? setSearchHost : undefined}
+        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
           sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">

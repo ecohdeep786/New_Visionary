@@ -248,7 +248,7 @@
         row-gap: var(--space-group);
       }
       & :is(.v-inbox-row,.v-list-row) { padding-block: var(--space-row); }
-      & .v-enrollments tbody tr > * { padding-block: var(--space-inline); }
+      & .v-enrollments tbody tr { padding-block: var(--space-inline); }
       & :is(.v-inbox-copy,.v-career-form label,.v-connection-state,.billing-details) { row-gap: var(--space-field); }
       & :is(.v-support-start,.billing-plan,.billing-review,.v-connection-state) {
         padding: var(--space-panel);

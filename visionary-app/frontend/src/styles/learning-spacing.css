@@ -116,7 +116,18 @@
     row-gap: var(--space-group);
     padding: var(--space-panel);
   }
-  & .v-lesson-editor .v-lesson-handoff .v-lesson-create { row-gap: var(--space-inline); }
+  /* The handoff panel already supplies the frame. The embedded form is
+     part of it, separate from the standalone new-lesson form. */
+  & .v-lesson-editor .v-lesson-handoff {
+    row-gap: var(--space-inline);
+    & .v-lesson-create {
+      margin-block-start: var(--space-field);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      row-gap: var(--space-inline);
+    }
+  }
   & .v-lesson-editor .v-lesson-field,
   & .v-lesson-editor .v-lesson-field:has(#preparation-instructions),
   & .v-lesson-create .v-lesson-field {
