@@ -70,11 +70,8 @@
     &:hover { background: color-mix(in srgb, var(--v-text) 4%, var(--v-soft)); }
   }
   & :is(.sp-continue,.sp-start,.v-home-task)[data-feature] {
-    --wash: #4085ed;
-    --edge: #55bbd7;
-    --paper: color-mix(in srgb, var(--wash) 8%, var(--v-surface));
-    --inset: clamp(1.625rem, 3.1cqi, 2.625rem);
-    --cover: clamp(7.5rem, 13cqi, 9.5rem);
+    --inset: clamp(1.5rem, 2.75cqi, 2.125rem);
+    --cover: clamp(6.5rem, 11.75cqi, 8.25rem);
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -84,19 +81,15 @@
     justify-content: center;
     gap: 1.25rem;
     min-width: 0;
-    min-block-size: clamp(14.5rem, 20cqi, 16.25rem);
+    min-block-size: clamp(13.75rem, 19cqi, 14.5rem);
     padding: var(--inset);
-    padding-inline-end: 34%;
+    padding-inline-end: calc(var(--cover) + 3 * var(--inset));
     margin: 0;
-    border-radius: clamp(1.25rem, 2.2cqi, 1.875rem);
+    border-radius: clamp(1.125rem, 2cqi, 1.5rem);
     border: 0;
     color: var(--v-text);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wash) 6%, transparent);
-    background:
-      radial-gradient(ellipse 38% 120% at 97% 0%, color-mix(in srgb, var(--edge) 29%, transparent), transparent),
-      radial-gradient(ellipse 40% 150% at 83% 111%, color-mix(in srgb, var(--wash) 27%, transparent), transparent),
-      linear-gradient(108deg, var(--paper), color-mix(in srgb, var(--wash) 5%, var(--v-surface)) 40%, var(--paper));
-    &[data-role="teacher"] { --wash: #e36870; --edge: #f7ab52; }
+    box-shadow: none;
+    background: var(--v-soft);
     & :is(.sp-continue-body,.v-home-priority-copy,.sp-start-body) {
       display: flex;
       flex-flow: column;
@@ -179,70 +172,23 @@
   }
 }
 
-.home-cover {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  user-select: none;
-  & .home-contours {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: 49%;
-    height: 100%;
-    stroke: var(--v-surface);
-    stroke-width: 1.25;
-    fill: none;
-    opacity: .56;
-    mask-image: linear-gradient(90deg, transparent, black 46%);
-  }
-  & .home-still {
-    position: absolute;
-    inset-inline-end: 18%;
-    inset-block-start: 50%;
-    translate: 50% -50%;
-    width: var(--cover);
-    aspect-ratio: .84;
-    filter: drop-shadow(0 14px 11px #212e5626);
-  }
-  & .home-paper, & .home-book {
-    display: block;
-    position: absolute;
-    inset: 0;
-    border-radius: 4% 8% 8% 4%;
-  }
-  & .home-paper {
-    transform: translate(-17%, 1%) rotate(-12deg);
-    background: repeating-linear-gradient(0deg, transparent 0 8%, #95a9ce57 8% 8.55%), #fffefa;
-    box-shadow: 0 1px 2px #2f44633b, 0 3px 0 -1px #fffcf6, 0 4px 3px #1e35523d;
-  }
-  & .home-book {
-    transform: rotate(8deg);
-    background: #285ba4;
-    box-shadow: 0 1px 2px #13244996, 0 4px #fffefa, 0 5px #c7ccd3, 0 6px #fffcf9, 0 8px #263954, -4px 10px 12px #1d325333;
-    overflow: hidden;
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, #0002, #fff2 3%, #0003 5%, #fff3 6.25%, transparent 8%),
-        linear-gradient(130deg, #fff2, transparent 65%, #0001);
-      border-radius: inherit;
-      box-shadow: inset 0 0 0 1px #fff3;
-    }
-  }
-  & .home-pencil {
-    position: absolute;
-    width: 10%;
-    height: 102%;
-    inset-inline-end: -15%;
-    top: 8%;
-    transform: rotate(20deg);
-    filter: drop-shadow(2px 4px 2px #43240d4d);
-  }
-}
 .visionary-workspace #main .v-page [data-feature] .home-book {
+  position: absolute;
+  inset-inline-end: calc(1.5 * var(--inset));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: var(--cover);
+  aspect-ratio: .82;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 4% 8% 8% 4%;
+  box-shadow: 0 1px 2px #13244926, 0 5px 14px -4px #16264138;
+  &:has(> .study-art:not(.course-feature)) {
+    aspect-ratio: 1;
+    border-radius: 21%;
+    box-shadow: none;
+  }
+
   & > *, & > .course-feature > .course-plate, & > .sp-continue-art > * {
     display: grid;
     place-items: center;
@@ -276,21 +222,19 @@
       padding: var(--inset);
       min-height: 0;
       gap: 1rem;
-      background: radial-gradient(ellipse 62% 100% at 100% 0%,color-mix(in srgb, var(--edge) 27%, transparent),transparent),var(--paper);
-      & .home-still {
+      & .home-book {
         inset-block-start: var(--inset);
-        inset-inline-end: calc(var(--inset) + var(--cover) * .25);
+        inset-inline-end: var(--inset);
         translate: none;
       }
-      & .home-contours { height: calc(var(--cover) * 2.3); opacity: .35; }
       & :is(#home-next-step, .v-home-priority-label, .sp-start-context,.sp-kicker,.v-home-source) {
-        max-inline-size: calc(100% - var(--cover) * 1.7);
+        max-inline-size: calc(100% - var(--cover) - 1rem);
       }
       & #home-next-step {
-        min-height: calc(1.36 * var(--cover));
+        min-height: calc(1.22 * var(--cover));
       }
       & :is(.sp-kicker,.v-home-priority-label,.sp-start-context,.v-home-source) + #home-next-step {
-        min-height: max(1.2em, calc(1.36 * var(--cover) - 1.75rem));
+        min-height: max(1.2em, calc(1.22 * var(--cover) - 1.75rem));
       }
       & :is(.sp-kicker,.v-home-priority-label,.sp-start-context) { font-size: .875rem; }
       & :is(.sp-continue-context,.sp-start-text,.v-muted) { font-size: .9375rem; }
@@ -312,7 +256,7 @@
 }
 @media (forced-colors: active) {
   #main .v-page [data-feature] { outline: 1px solid CanvasText; }
-  #main .home-cover { visibility: hidden; }
+  #main .home-book { visibility: hidden; }
 }
 
 /* Keep both roles on the same Home scale inside the existing type layer. */
