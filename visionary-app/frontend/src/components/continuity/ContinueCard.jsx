@@ -1,3 +1,4 @@
+import { HomeCover } from '@/components/dashboard/HomeFeature';
 import { useState, useSyncExternalStore } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
@@ -320,8 +321,8 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
     </>;
   }
   return <>
-    <ProductPanel variant="soft" className={teaching ? 'v-home-task' : 'v-home-priority v-student-hero'} aria-labelledby="home-next-step" data-role={role} data-intro={firstStep && student || undefined} data-state={student ? panelState : undefined}>
-      {teaching && action && !checking && cover}
+    <ProductPanel variant="soft" className={teaching ? 'v-home-task' : 'v-home-priority v-student-hero'} aria-labelledby="home-next-step" data-role={role} data-feature={teaching && action && !checking ? '' : undefined} data-intro={firstStep && student || undefined} data-state={student ? panelState : undefined}>
+      {teaching && action && !checking && <HomeCover>{cover}</HomeCover>}
       <div className="v-home-priority-copy">
         {checking ? <>
           <p className="v-home-priority-label"><CueIcon size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{copy('Next for you')}</p>
@@ -362,6 +363,8 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
               onClick={targetWorkspace ? openInWorkspace : undefined} busy={switching}>
               <span className="v-home-primary-label">{primaryLabel}{role !== 'student' && <ArrowRight className="v-home-cta-arrow shrink-0" size={18} strokeWidth={1.75} aria-hidden="true" />}</span>
             </ProductAction>
+            {teaching && !firstStep && !action.reminder && !targetWorkspace && action.route !== '/dashboard/prepare' &&
+              <Link className="v-home-secondary" to="/dashboard/prepare">{classes('Prepare a lesson')}</Link>}
             {showAlternative && <Link className="v-home-secondary" to={alternative.path}>{alternative.label}</Link>}
             {action.reminder && <ProductAction variant="quiet" disabled={deferralDisabled}
               onClick={() => defer(action.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>}

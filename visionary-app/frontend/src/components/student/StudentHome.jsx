@@ -1,3 +1,4 @@
+import { HomeHeading, HomeCover } from '@/components/dashboard/HomeFeature';
 import { homeSubjects } from '@/lib/subjectProgress';
 import { useSubjectProgress } from '@/hooks/useSubjectProgress';
 import { subjectCopy } from '@/lib/subjectCopy';
@@ -118,10 +119,6 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const practice = usePracticeQueue();
   const subjectsQuery = useCurriculumOutline(account.id, active.id);
   const place = useCurriculumProgress(account.id, active.id, true, { includeRecent: true });
-
-  const today = new Date();
-  const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const todayLabel = new Intl.DateTimeFormat(dateLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(today);
 
   /* ── Continuation object ─────────────────────────────────────────────── */
   const checking = recommendation.isPending && !recommendation.isPaused;
@@ -267,8 +264,8 @@ export default function StudentHome({ work, account, active, locale, recommendat
     if (!action) return <ReadRecovery title={t('Learning state could not be checked.')}
       error={recommendation.error} offline={!online || recommendation.isPaused} busy={recommendation.isFetching}
       onRetry={() => recommendation.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />;
-    if (firstStep) return <section className="sp-start" aria-labelledby="home-next-step">
-      <StudyArt activity="library" />
+    if (firstStep) return <section className="sp-start" data-feature="" aria-labelledby="home-next-step">
+      <HomeCover><StudyArt activity="library" /></HomeCover>
       <div className="sp-start-body">
         {setupContext?.length > 0 && <p className="sp-start-context">
           {(Array.isArray(setupContext) ? setupContext : [setupContext]).map(part => <span key={part}>{part}</span>)}
@@ -280,14 +277,16 @@ export default function StudentHome({ work, account, active, locale, recommendat
         </ProductAction>
       </div>
     </section>;
-    return <section className="sp-continue" data-color={tone} aria-labelledby="home-next-step">
-      {isClassroom ? (activityClass ? <HomeClassArtwork room={activityClass} /> : <StudyArt activity="classes" />)
-        : <StudyArt title={rawTitle} subject={subject} featured
-          activity={studentProject ? 'build' : ask ? 'ask' : due ? 'practice' : 'library'}>
-          <div className="sp-continue-art">
-            {reading ? <LessonArtwork title={rawTitle} subject={subject} /> : <LessonArtwork title={rawTitle} />}
-          </div>
-        </StudyArt>}
+    return <section className="sp-continue" data-color={tone} data-feature="" aria-labelledby="home-next-step">
+      <HomeCover>
+        {isClassroom ? (activityClass ? <HomeClassArtwork room={activityClass} /> : <StudyArt activity="classes" />)
+          : <StudyArt title={rawTitle} subject={subject} featured
+            activity={studentProject ? 'build' : ask ? 'ask' : due ? 'practice' : 'library'}>
+            <div className="sp-continue-art">
+              {reading ? <LessonArtwork title={rawTitle} subject={subject} /> : <LessonArtwork title={rawTitle} />}
+            </div>
+          </StudyArt>}
+      </HomeCover>
       <div className="sp-continue-body">
         <p className="sp-kicker sp-eyebrow"><ActivityIcon size={16} strokeWidth={1.75} aria-hidden="true" /><span>{kicker}</span></p>
         <h2 id="home-next-step" className="sp-continue-title" aria-label={displayTitle !== rawTitle ? rawTitle : undefined}>{displayTitle}</h2>
@@ -308,8 +307,9 @@ export default function StudentHome({ work, account, active, locale, recommendat
 
   return <div className="v-page sp-home" lang={locale}>
     <header className="sp-home-header">
-      <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
-      <time className="sp-date" dateTime={todayValue} suppressHydrationWarning>{todayLabel}</time>
+      <HomeHeading locale={locale}>
+        <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
+      </HomeHeading>
       <HomeSearch work={work} classrooms={classroom.classes.isSuccess && !classroom.paused ? classRows : []}
         subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
     </header>
@@ -474,7 +474,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
               <Link className="v-class-task v-class-link" to={classroomLink(row.classId)}>
                 <HomeClassArtwork room={row} banner />
                 <span className="v-class-task-copy">
-                  <strong dir="auto">{row.name}</strong>
+                  <strong dir="auto">{row.name.replaceAll(' · ', '\u00a0· ')}</strong>
                   {row.subject && row.subject !== row.name && <span className="v-muted" dir="auto">{row.subject}</span>}
                   {row.teacherName && <span className="v-muted" dir="auto">{row.teacherName}</span>}
                   {workState && <span className="v-muted">{workState}</span>}

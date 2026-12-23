@@ -194,25 +194,6 @@
   #main :is(.teaching-subject-card > .course-plate,.sp-subject-card > .home-thumbnail) { transition: transform var(--motion-duration-fast) var(--ease-out-apple); }
   #main :is(.teaching-subject-card:hover > .course-plate,.sp-subject-card:hover > .home-thumbnail) { transform: translateY(-3px); }
 }
-/* Give a single lesson action the same reading order as a saved project.
-   Multi-action reminders keep their stacked controls. */
-@container (min-width: 52rem) {
-  .visionary-workspace #main .v-page .v-home-agenda .v-home-task[data-role="teacher"]:has(> .study-art):has(.v-home-actions > :only-child) {
-    --reading-pad: 1.75rem;
-    grid-template-columns: clamp(6.5rem, 9cqi, 7.25rem) minmax(0, 1fr);
-    column-gap: 2rem;
-    & > .study-art { width: 100%; }
-    & > .v-home-priority-copy {
-      grid-template-columns: minmax(0, 1fr) fit-content(35%);
-      column-gap: 1.5rem;
-      & > .v-home-actions {
-        grid-area: 1 / 2 / 4;
-        align-self: center;
-        margin: 0;
-      }
-    }
-  }
-}
 /* Keep the preview balanced at intermediate widths instead of wrapping
    a fourth subject onto a row of its own. Learn retains its full grid. */
 @container student-home (max-width: 65rem) {

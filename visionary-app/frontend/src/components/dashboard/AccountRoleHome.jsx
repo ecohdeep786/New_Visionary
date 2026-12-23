@@ -1,3 +1,4 @@
+import { HomeHeading } from './HomeFeature';
 import { HomeUpdates, HomeSearch } from './HomeWorkspace';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
@@ -120,9 +121,11 @@ export default function AccountRoleHome() {
   if (role === 'student') {
     return <StudentHome key={work.scope} work={work} account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
   }
-  return <div className={'v-page v-home stage-' + presentation.tier} lang={locale}>
+  return <div className={'v-page v-home stage-' + presentation.tier} data-home={role === 'teacher' ? role : undefined} lang={locale}>
     <header className="v-home-header">
-      <h1 className="v-title">{workspaceText(locale, 'home')}</h1>
+      {role === 'teacher'
+        ? <HomeHeading locale={locale}><h1 className="v-title">{workspaceText(locale, 'home')}</h1></HomeHeading>
+        : <h1 className="v-title">{workspaceText(locale, 'home')}</h1>}
       {role === 'teacher' ? <TeacherSearch key={work.scope} work={work} scope={ctx} /> : <HomeSearch key={work.scope} work={work} />}
       <div className="v-home-header-tools">
         <GettingStarted />

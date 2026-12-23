@@ -5294,6 +5294,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/HomeFeature.jsx",
         "frontend/src/components/dashboard/HomeStorageLink.jsx",
         "frontend/src/components/dashboard/HomeWorkspace.jsx",
         "frontend/src/components/dashboard/LessonArtwork.jsx",
@@ -5387,6 +5388,7 @@
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeActivity.js",
         "frontend/src/lib/homeActivityCopy.js",
+        "frontend/src/lib/homeAgenda.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/homeEngagement.js",
         "frontend/src/lib/learningArtwork.js",
@@ -5485,30 +5487,31 @@
         "frontend/src/components/auth/AuthUI.jsx:166:7",
         "frontend/src/components/auth/AuthUI.jsx:171:9",
         "frontend/src/components/auth/AuthUI.jsx:213:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:68:26",
-        "frontend/src/components/continuity/ContinueCard.jsx:78:18",
-        "frontend/src/components/continuity/ContinueCard.jsx:88:27",
-        "frontend/src/components/continuity/ContinueCard.jsx:103:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:110:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:253:31",
-        "frontend/src/components/continuity/ContinueCard.jsx:259:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:276:11",
-        "frontend/src/components/continuity/ContinueCard.jsx:296:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:69:26",
+        "frontend/src/components/continuity/ContinueCard.jsx:79:18",
+        "frontend/src/components/continuity/ContinueCard.jsx:89:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:104:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:111:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:254:31",
+        "frontend/src/components/continuity/ContinueCard.jsx:260:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:277:11",
         "frontend/src/components/continuity/ContinueCard.jsx:297:15",
-        "frontend/src/components/continuity/ContinueCard.jsx:310:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:314:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:339:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:340:27",
-        "frontend/src/components/continuity/ContinueCard.jsx:343:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:361:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:365:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:366:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:372:50",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:39",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:86:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:90:9",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:131:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:143:77",
+        "frontend/src/components/continuity/ContinueCard.jsx:298:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:311:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:315:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:340:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:341:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:344:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:362:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:367:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:368:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:369:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:375:50",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:39",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:87:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:91:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:134:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:146:77",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:45:5",
@@ -5527,14 +5530,14 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:130:11",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:39:5",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:59:24",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:115:9",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:116:9",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:138:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:142:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:152:11",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:156:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:168:15",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:172:15",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:137:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:141:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:151:11",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:155:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:167:15",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:171:15",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:150:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:154:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:162:9",
@@ -5662,10 +5665,10 @@
         "frontend/src/components/onboarding/GettingStarted.jsx:62:7",
         "frontend/src/components/onboarding/GettingStarted.jsx:72:11",
         "frontend/src/components/onboarding/GettingStarted.jsx:116:11",
-        "frontend/src/components/student/StudentHome.jsx:267:25",
-        "frontend/src/components/student/StudentHome.jsx:278:9",
-        "frontend/src/components/student/StudentHome.jsx:299:11",
-        "frontend/src/components/student/StudentHome.jsx:303:31",
+        "frontend/src/components/student/StudentHome.jsx:264:25",
+        "frontend/src/components/student/StudentHome.jsx:275:9",
+        "frontend/src/components/student/StudentHome.jsx:298:11",
+        "frontend/src/components/student/StudentHome.jsx:302:31",
         "frontend/src/components/student/StudentHome.jsx:326:11",
         "frontend/src/components/student/StudentHome.jsx:340:11",
         "frontend/src/components/student/StudentHome.jsx:350:46",
@@ -5747,6 +5750,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/HomeFeature.jsx",
         "frontend/src/components/dashboard/HomeStorageLink.jsx",
         "frontend/src/components/dashboard/HomeWorkspace.jsx",
         "frontend/src/components/dashboard/LessonArtwork.jsx",
@@ -5840,6 +5844,7 @@
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeActivity.js",
         "frontend/src/lib/homeActivityCopy.js",
+        "frontend/src/lib/homeAgenda.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/homeEngagement.js",
         "frontend/src/lib/learningArtwork.js",
@@ -5938,30 +5943,31 @@
         "frontend/src/components/auth/AuthUI.jsx:166:7",
         "frontend/src/components/auth/AuthUI.jsx:171:9",
         "frontend/src/components/auth/AuthUI.jsx:213:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:68:26",
-        "frontend/src/components/continuity/ContinueCard.jsx:78:18",
-        "frontend/src/components/continuity/ContinueCard.jsx:88:27",
-        "frontend/src/components/continuity/ContinueCard.jsx:103:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:110:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:253:31",
-        "frontend/src/components/continuity/ContinueCard.jsx:259:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:276:11",
-        "frontend/src/components/continuity/ContinueCard.jsx:296:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:69:26",
+        "frontend/src/components/continuity/ContinueCard.jsx:79:18",
+        "frontend/src/components/continuity/ContinueCard.jsx:89:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:104:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:111:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:254:31",
+        "frontend/src/components/continuity/ContinueCard.jsx:260:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:277:11",
         "frontend/src/components/continuity/ContinueCard.jsx:297:15",
-        "frontend/src/components/continuity/ContinueCard.jsx:310:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:314:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:339:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:340:27",
-        "frontend/src/components/continuity/ContinueCard.jsx:343:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:361:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:365:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:366:33",
-        "frontend/src/components/continuity/ContinueCard.jsx:372:50",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:39",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:86:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:90:9",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:131:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:143:77",
+        "frontend/src/components/continuity/ContinueCard.jsx:298:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:311:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:315:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:340:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:341:27",
+        "frontend/src/components/continuity/ContinueCard.jsx:344:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:362:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:367:15",
+        "frontend/src/components/continuity/ContinueCard.jsx:368:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:369:33",
+        "frontend/src/components/continuity/ContinueCard.jsx:375:50",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:39",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:87:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:91:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:134:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:146:77",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:45:5",
@@ -5980,14 +5986,14 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:130:11",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:39:5",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:59:24",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:115:9",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:116:9",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:138:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:142:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:152:11",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:156:13",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:168:15",
-        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:172:15",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:137:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:141:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:151:11",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:155:13",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:167:15",
+        "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:171:15",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:150:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:154:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:162:9",
@@ -6115,10 +6121,10 @@
         "frontend/src/components/onboarding/GettingStarted.jsx:62:7",
         "frontend/src/components/onboarding/GettingStarted.jsx:72:11",
         "frontend/src/components/onboarding/GettingStarted.jsx:116:11",
-        "frontend/src/components/student/StudentHome.jsx:267:25",
-        "frontend/src/components/student/StudentHome.jsx:278:9",
-        "frontend/src/components/student/StudentHome.jsx:299:11",
-        "frontend/src/components/student/StudentHome.jsx:303:31",
+        "frontend/src/components/student/StudentHome.jsx:264:25",
+        "frontend/src/components/student/StudentHome.jsx:275:9",
+        "frontend/src/components/student/StudentHome.jsx:298:11",
+        "frontend/src/components/student/StudentHome.jsx:302:31",
         "frontend/src/components/student/StudentHome.jsx:326:11",
         "frontend/src/components/student/StudentHome.jsx:340:11",
         "frontend/src/components/student/StudentHome.jsx:350:46",
@@ -30986,9 +30992,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:68:26",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:69:26",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 68,
+      "line": 69,
       "column": 26,
       "tag": "Link",
       "events": [],
@@ -31015,9 +31021,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:78:18",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:79:18",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 78,
+      "line": 79,
       "column": 18,
       "tag": "Link",
       "events": [],
@@ -31043,9 +31049,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:88:27",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:89:27",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 88,
+      "line": 89,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -31078,9 +31084,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:103:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:104:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 103,
+      "line": 104,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -31106,9 +31112,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:110:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:111:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 110,
+      "line": 111,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -31134,9 +31140,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:253:31",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:254:31",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 253,
+      "line": 254,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -31169,9 +31175,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:259:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:260:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 259,
+      "line": 260,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -31197,9 +31203,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:276:11",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:277:11",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 276,
+      "line": 277,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -31225,9 +31231,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:296:15",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:297:15",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 296,
+      "line": 297,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -31260,9 +31266,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:297:15",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:298:15",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 297,
+      "line": 298,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -31288,9 +31294,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:310:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:311:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 310,
+      "line": 311,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -31321,9 +31327,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:314:33",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:315:33",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 314,
+      "line": 315,
       "column": 33,
       "tag": "ProductAction",
       "events": [
@@ -31356,9 +31362,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:339:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:340:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 339,
+      "line": 340,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -31391,9 +31397,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:340:27",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:341:27",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 340,
+      "line": 341,
       "column": 27,
       "tag": "Link",
       "events": [],
@@ -31419,9 +31425,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:343:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:344:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 343,
+      "line": 344,
       "column": 13,
       "tag": "summary",
       "events": [],
@@ -31447,9 +31453,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:361:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:362:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 361,
+      "line": 362,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -31480,9 +31486,38 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:365:33",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:367:15",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 365,
+      "line": 367,
+      "column": 15,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/prepare",
+      "disabled": null,
+      "declarationSha256": "41368f4af391172833fa45f82baf675eb0dc9300fde79455002a30a9cfae91ad",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. Personal reminders use a day-scoped command and confirmed Home readback. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next",
+        "POST /api/workspaces/:workspaceId/continuity/deferrals"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:368:33",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 368,
       "column": 33,
       "tag": "Link",
       "events": [],
@@ -31508,9 +31543,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:366:33",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:369:33",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 366,
+      "line": 369,
       "column": 33,
       "tag": "ProductAction",
       "events": [
@@ -31543,9 +31578,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:372:50",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:375:50",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 372,
+      "line": 375,
       "column": 50,
       "tag": "summary",
       "events": [],
@@ -38563,9 +38598,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:75:39",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:76:39",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 75,
+      "line": 76,
       "column": 39,
       "tag": "Link",
       "events": [],
@@ -38592,9 +38627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:86:47",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:87:47",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 86,
+      "line": 87,
       "column": 47,
       "tag": "summary",
       "events": [],
@@ -38621,9 +38656,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:90:9",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:91:9",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 90,
+      "line": 91,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -38650,9 +38685,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:131:47",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:134:47",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 131,
+      "line": 134,
       "column": 47,
       "tag": "ProductAction",
       "events": [],
@@ -38679,9 +38714,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:143:77",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:146:77",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 143,
+      "line": 146,
       "column": 77,
       "tag": "Link",
       "events": [],
@@ -56726,9 +56761,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:115:9",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:114:9",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 115,
+      "line": 114,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -56755,9 +56790,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:116:9",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:115:9",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 116,
+      "line": 115,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -56784,9 +56819,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:138:13",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:137:13",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 138,
+      "line": 137,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -56813,9 +56848,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:142:13",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:141:13",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 142,
+      "line": 141,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -56842,9 +56877,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:152:11",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:151:11",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 152,
+      "line": 151,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -56871,9 +56906,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:156:13",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:155:13",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 156,
+      "line": 155,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -56899,9 +56934,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:168:15",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:167:15",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 168,
+      "line": 167,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -56927,9 +56962,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:172:15",
+      "id": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx:171:15",
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "line": 172,
+      "line": 171,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -99795,9 +99830,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:267:25",
+      "id": "frontend/src/components/student/StudentHome.jsx:264:25",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 267,
+      "line": 264,
       "column": 25,
       "tag": "ReadRecovery",
       "events": [
@@ -99838,9 +99873,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:278:9",
+      "id": "frontend/src/components/student/StudentHome.jsx:275:9",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 278,
+      "line": 275,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -99874,9 +99909,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:299:11",
+      "id": "frontend/src/components/student/StudentHome.jsx:298:11",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 299,
+      "line": 298,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -99915,9 +99950,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/StudentHome.jsx:303:31",
+      "id": "frontend/src/components/student/StudentHome.jsx:302:31",
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "line": 303,
+      "line": 302,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -164245,7 +164280,7 @@
     },
     {
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "sourceSha256": "5f4b63d94b68eea383e9fe84e4931a11b14ca29c6c83b8ca070446a2ef322d8d"
+      "sourceSha256": "45f5c8bf41cd1d72de5f7ddaaac38152da5ea73c2598d11337c69375c73112f5"
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
@@ -164285,7 +164320,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "9d56fc0dbaf0009ebe7cf097ded28edfda89642793107ccb1737b3c1e4923751"
+      "sourceSha256": "28b3939a97bb1739a194d73f2d64db47900f1141184aa1f51e8888220955efe4"
     },
     {
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
@@ -164465,7 +164500,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedTeacherHome.jsx",
-      "sourceSha256": "5feacf4936c5bebda5e2eebd6567043c90d68232ded7b3a49e32fee325824d47"
+      "sourceSha256": "8bf984290d048bd292eb9b7ae79434a5d4728229ca83a093029e010d71d7b21f"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -164618,6 +164653,10 @@
     {
       "file": "frontend/src/components/dashboard/GuideMark.jsx",
       "sourceSha256": "7ce70733d1e1d56b77ee35bae13d17aeb72e3918929e63520e345f83e966b179"
+    },
+    {
+      "file": "frontend/src/components/dashboard/HomeFeature.jsx",
+      "sourceSha256": "b263b0dbc68056fb6ec2412178148cb574d77f53d10e969cd7b3fde95d8d29ed"
     },
     {
       "file": "frontend/src/components/dashboard/HomePriority.jsx",
@@ -165233,7 +165272,7 @@
     },
     {
       "file": "frontend/src/components/student/StudentHome.jsx",
-      "sourceSha256": "5144b9686cd6c1381285e613cc27adc047e8ae35f0ec6881bee9550050dfddb4"
+      "sourceSha256": "7c5b53b01fe801c24cac7fbc2c98bd94bf70464f535062fc3b0abc73441ebf83"
     },
     {
       "file": "frontend/src/components/ui/ChapterPlate.jsx",
@@ -165798,6 +165837,10 @@
     {
       "file": "frontend/src/lib/homeActivityCopy.js",
       "sourceSha256": "b72a8dd512efb7203ec8f6fd6cc712e28343a36f460ae8a59c5616f47efbf886"
+    },
+    {
+      "file": "frontend/src/lib/homeAgenda.js",
+      "sourceSha256": "852d6b837ccbf590d0b952613716c75cfe6f103f112384956a035c6b6fdccda4"
     },
     {
       "file": "frontend/src/lib/homeCopy.js",
@@ -172163,11 +172206,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 378,
-    "controlDeclarations": 3146,
-    "routeReachableDeclarations": 3086,
+    "controlDeclarations": 3147,
+    "routeReachableDeclarations": 3087,
     "controlFiles": 269,
     "states": {
-      "connected": 2972,
+      "connected": 2973,
       "preview": 53,
       "missing": 58,
       "intentionally-unreleased": 63

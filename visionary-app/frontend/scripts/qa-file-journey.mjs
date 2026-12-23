@@ -25,7 +25,7 @@ assert.ok(databaseUrl && ['127.0.0.1', 'localhost'].includes(new URL(databaseUrl
 process.env.DATA_WORKSPACE_SETTINGS_ENABLED = 'true';
 process.env.DATA_CLASSROOM_ENABLED = 'true';
 const before = process.env.FILE_BASELINE === '1';
-const evidence = join(root, 'artifacts/research/visionary-file', before ? 'before' : process.env.FILE_HOME_PREVIEW === '1' ? 'home-preview' : process.env.FILE_HOME_SUBJECTS === '1' ? 'home-subjects' : process.env.FILE_HOME_UPDATES === '1' ? 'home-cards' : process.env.FILE_HOME_DESIGN === '1' ? 'home-design' : 'after');
+const evidence = join(root, 'artifacts/research/visionary-file', before ? 'before' : process.env.FILE_HOME_FINISH === '1' ? 'home-finish' : process.env.FILE_HOME_PREVIEW === '1' ? 'home-preview' : process.env.FILE_HOME_SUBJECTS === '1' ? 'home-subjects' : process.env.FILE_HOME_UPDATES === '1' ? 'home-cards' : process.env.FILE_HOME_DESIGN === '1' ? 'home-design' : 'after');
 const workDir = await mkdtemp(join(tmpdir(), 'visionary-workspace-files-qa-'));
 await mkdir(evidence, { recursive: true });
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();

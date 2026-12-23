@@ -106,8 +106,12 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   const studentHome = read('components/student/StudentHome.jsx');
   assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome key=\{work\.scope\} work=\{work\} account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
   assert.match(studentHome, /className="sp-home-title">\{workspaceText\(locale, 'home'\)\}/);
-  assert.match(studentHome, /<time className="sp-date" dateTime=\{todayValue\} suppressHydrationWarning>\{todayLabel\}<\/time>/);
-  assert.match(studentHome, /weekday: 'long', day: 'numeric', month: 'long'/);
+  const feature = read('components/dashboard/HomeFeature.jsx');
+  assert.match(studentHome, /<HomeHeading locale=\{locale\}>/);
+  assert.match(accountHome, /<HomeHeading locale=\{locale\}>/);
+  assert.match(feature, /<time className="sp-date" dateTime=\{date\} suppressHydrationWarning>/);
+  assert.match(feature, /weekday: 'long', day: 'numeric', month: 'long'/);
+  assert.match(feature, /weekday: 'short', day: 'numeric', month: 'short'/);
   assert.match(studentHome, /className="sp-continue" data-color=\{tone\}/);
   assert.match(studentHome, /className="sp-subject-grid"/);
   assert.match(studentHome, /className="sp-group"/);

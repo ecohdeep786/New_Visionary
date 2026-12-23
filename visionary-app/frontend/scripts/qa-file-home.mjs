@@ -187,6 +187,18 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
           overflow: Math.max(main.scrollWidth - main.clientWidth, bar.scrollWidth - bar.clientWidth) };
       });
       assert.ok(metrics.centered && metrics.bot && !metrics.collision && metrics.overflow <= 1, JSON.stringify(metrics));
+      const feature = page.locator('main [data-feature]');
+      await feature.waitFor();
+      const geometry = await feature.evaluate(panel => {
+        const title = panel.querySelector('h2').getBoundingClientRect();
+        const cover = panel.querySelector('.home-book').getBoundingClientRect();
+        const action = panel.querySelector('.v-product-action-primary').getBoundingClientRect();
+        const bounds = panel.getBoundingClientRect();
+        return { separated: title.right <= cover.left || title.top >= cover.bottom,
+          inside: action.right <= bounds.right + 1 && action.left >= bounds.left - 1 && action.bottom <= bounds.bottom + 1,
+          usable: action.height >= 44 && action.y >= title.bottom && cover.height > 44 };
+      });
+      assert.ok(geometry.separated && geometry.inside && geometry.usable, JSON.stringify({ geometry, metrics }));
       assert.equal(await shelf.count(), 1);
       const visible = shelf.locator('li > a:visible');
       const count = await visible.count();
@@ -358,8 +370,9 @@ export async function verifyFileHome({ teacher, student, request, room, name, id
   await edit.waitFor();
   const titleBox = await resume.getByRole('heading').boundingBox();
   const editBox = await edit.boundingBox();
-  assert.ok(editBox.x >= titleBox.x + titleBox.width && editBox.y < titleBox.y + titleBox.height &&
-    editBox.y + editBox.height > titleBox.y, 'The desktop lesson action should sit alongside its title');
+  assert.ok(Math.abs(editBox.x - titleBox.x) < 2 && editBox.y >= titleBox.y + titleBox.height &&
+    editBox.height >= 44, 'The lesson action should align beneath the title and retain its touch target');
+  await resume.getByRole('link', { name: 'Prepare a lesson' }).waitFor();
   await expand.press('Enter');
   const collapse = teachingShelf.getByRole('button', { name: 'Show fewer', exact: true });
   await collapse.waitFor();

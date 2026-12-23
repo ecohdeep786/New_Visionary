@@ -1,3 +1,4 @@
+import { assignmentPreview, homeDate, isDraft } from '@/lib/homeAgenda';
 import TeachingSubjects from './TeachingSubjects';
 import { HomeUpdates } from './HomeWorkspace';
 import { useSyncExternalStore } from 'react';
@@ -23,7 +24,6 @@ const subscribe = listener => onlineManager.subscribe(listener);
 const isOnline = () => onlineManager.isOnline();
 const serverOnline = () => true;
 const denied = error => [400, 401, 403, 404, 409].includes(error?.status);
-const isDraft = item => item.version === null || item.draftChanged;
 
 function DateMark({ dueDate, locale }) {
   const date = new Date(dueDate + 'T00:00:00Z');
@@ -93,10 +93,9 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
     activity.route === '/dashboard/prepare' && !activity.secondary.length && !drafts.length;
   // An active preparation has a more specific route than its assignment.
   // Never render the same piece of work a second time in the list below.
-  const assignments = !classesDenied ? home.assignments.filter(item =>
+  const assignments = !classesDenied ? assignmentPreview(home.assignments.filter(item =>
     activity?.kind !== 'CLASSROOM_PREPARATION' || activity.activityId !== item.assignmentId
-  ).sort((a, b) => Number(isDraft(b)) - Number(isDraft(a)) ||
-    String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999'))).slice(0, 6) : [];
+  ), homeDate(new Date())) : [];
 
   const current = activity && !classesDenied && rows.find(row =>
     activity.route.startsWith(classroomLink(row.classId)) && !denied(row.error));
