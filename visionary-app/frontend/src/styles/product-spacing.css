@@ -1,0 +1,233 @@
+/* Spacing for the signed-in Student and Teacher product. The shell supplies
+   the current route, so this never changes an editor or library in Connect.
+   Sizes follow the default rem and compact mode keeps the same touch targets. */
+@import "./learning-spacing.css";
+
+.visionary-workspace.workspace-shell:is([data-role="student"], [data-role="teacher"]):is(
+  [data-area="home"], [data-area="learn"], [data-area="practice"], [data-area="ask"],
+  [data-area="build"], [data-area="class"], [data-area="classes"], [data-area="connections"],
+  [data-area="progress"], [data-area="prepare"], [data-area="learners"], [data-area="insights"],
+  [data-area="growth"], [data-area="library"], [data-area="notifications"], [data-area="profile"],
+  [data-area="settings"], [data-area="personalization"], [data-area="privacy"], [data-area="support"],
+  [data-area="subscription"], [data-area="workspaces"], [data-area="explore"], [data-area="portfolio"]
+) {
+  --space-field: .5rem;
+  --space-inline: .75rem;
+  --space-row: .75rem;
+  --space-group: 1rem;
+  --space-panel: 1rem;
+  --space-section: 1.5rem;
+  --space-gutter: 1rem;
+  --page-start: 1.25rem;
+  --page-gutter: var(--space-gutter);
+  --page-end: calc(var(--space-section) + env(safe-area-inset-bottom, 0px));
+
+  @media (min-width: 24rem) {
+    --space-gutter: 1.25rem;
+    --space-panel: 1.25rem;
+    --space-group: 1.25rem;
+    --space-section: 1.75rem;
+    --page-start: 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    --space-gutter: 1.5rem;
+    --space-section: 2rem;
+    --space-row: 1rem;
+    --page-start: 1.75rem;
+  }
+  @media (min-width: 60rem) {
+    --space-gutter: 2rem;
+    --space-panel: 1.5rem;
+    --space-group: 1.5rem;
+    --space-section: 2.25rem;
+    --page-start: 2rem;
+  }
+  @media (min-width: 75rem) {
+    --space-gutter: 2.5rem;
+    --space-section: 2.5rem;
+    --page-start: 2.25rem;
+  }
+  @media (min-width: 90rem) {
+    --space-gutter: 3rem;
+    --page-start: 2.5rem;
+  }
+  &[data-density="compact"] {
+    --space-section: 1.25rem;
+    --space-group: 1rem;
+    --space-panel: 1rem;
+    --space-row: .75rem;
+  }
+
+  /* One outer inset per page. Use the same measurements for subviews that
+     already consume a shared variable, including the chapter reader. */
+  & #main {
+    --v-copy-gap: var(--space-field);
+    --v-group-gap: var(--space-group);
+    --v-section-gap: var(--space-section);
+    --v-content-inset: var(--space-panel);
+    --journey-space: var(--space-section);
+    --journey-inset: var(--space-panel);
+    & > .workspace-surface > .v-page:not(.v-ask,.settings-page,.v-classroom,.v-learn-page,.v-home,.sp-home) {
+      row-gap: var(--space-section);
+    }
+    & :is(.v-workspace-intro,.v-project-heading,.v-class-hub-heading,.v-preparation-heading,
+          .v-saved-learning-heading,.v-inbox-head,.billing-heading,.settings-heading) {
+      gap: var(--space-inline) var(--space-group);
+      min-inline-size: 0;
+    }
+    & :is(.v-workspace-intro-actions,.v-product-state-actions,.v-classroom-actions,
+          .v-inbox-actions,.v-trust-actions,.settings-form-actions,.v-study-actions) {
+      gap: var(--space-field) var(--space-inline);
+      flex-wrap: wrap;
+    }
+    & :is(.v-workspace-intro-copy,.v-product-state-copy,.v-class-context,.settings-group header) > :is(h1,h2,h3) + p {
+      margin-block-start: var(--space-field) !important;
+      max-inline-size: 60ch;
+    }
+    & :is(.v-product-state-copy,.v-details-body,.settings-field,.v-grouped-row-main) {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    & .v-product-state-copy > .v-product-state-actions { margin-block-start: var(--space-group); }
+    & .v-grouped-list .v-grouped-row[data-two-line="true"] { padding-block: var(--space-row); }
+    & .v-grouped-list .v-grouped-row-main { gap: .25rem; }
+    & .v-details[open] > .v-details-body { padding-block: var(--space-inline) var(--space-group); }
+    & .v-details-body > p + p { margin-block-start: var(--space-inline); }
+    & .workspace-feedback-footer { padding-block: 0 var(--space-group); }
+
+    /* The page grid supplies the interval before each shelf. Header text,
+       subject metadata and actions stay together at each breakpoint. */
+    & :is(.v-page.sp-home,.v-page.v-home[data-home="teacher"]) {
+      row-gap: var(--space-section);
+      & > :is(.sp-home-header,.v-home-header) {
+        margin-block: 0 calc(var(--space-group) - var(--space-section));
+      }
+      & :is(.sp-subjects,.teaching-subjects) { row-gap: var(--space-group); }
+      & .sp-section-heading { row-gap: .25rem; }
+      & .sp-home-lower :is(.sp-class-list,.sp-recent) { margin-block-start: var(--space-inline); }
+      & .hw-updates > h2 { margin-block-end: var(--space-group); }
+    }
+
+    /* An unbroken column of text needs a shorter measure than a list of
+       records. Never constrain tables, equations or an editing canvas. */
+    & :is(.v-lesson-reading-pane,.v-assignment-instructions,.v-review-response,.guide-thread-turns,
+          .v-support-page .v-details-body,.privacy-center .v-details-body) {
+      & :is(p,li) { max-inline-size: 68ch; overflow-wrap: anywhere; }
+      & p + p { margin-block-start: 1em; }
+      & :is(h2,h3,h4) + :is(p,ul,ol) { margin-block-start: var(--space-inline); }
+      & p + :is(h2,h3,h4) { margin-block-start: var(--space-group); }
+    }
+
+    /* Private projects and lesson examples are siblings in a stack. Do not
+       add section margins and top padding on top of the parent's row gap. */
+    & :is(.v-build-page,.v-preparation-list,.v-prepare-page,.v-learn-page) > .example-library {
+      margin-block: 0;
+      padding-block-start: 0;
+      border-block-start: 0;
+      & > header { margin-block-end: var(--space-inline); }
+    }
+    & .v-build-page {
+      & .v-project-collection { gap: var(--space-group); }
+      & .v-project-collection-body .project-index-link { padding-block: var(--space-row); }
+      & :is(.v-project-create-card,.v-project-form-copy) {
+        row-gap: var(--space-group);
+      }
+      & :is(.v-project-canvas-toolbar,.project-index-actions) {
+        row-gap: var(--space-inline);
+      }
+    }
+    & .v-ask {
+      & .v-ask-header { padding-block-end: var(--space-inline); }
+      & :is(.guide-account-history,.guide-history-form,.guide-thread-turns,.guide-draft-panel) {
+        row-gap: var(--space-group);
+      }
+      & :is(.guide-history-result,.guide-history-links) { row-gap: var(--space-field); }
+      & .guide-account-history-list > li { padding-block: var(--space-inline); }
+      & .guide-draft-actions { gap: var(--space-field) var(--space-inline); }
+    }
+    & .v-practice-page {
+      & :is(.v-practice-panel,.v-practice-tracks,.v-practice-question) { row-gap: var(--space-group); }
+      & .v-practice-row { padding-block: var(--space-row); }
+      & .v-practice-due > .v-product-action { margin-block-start: var(--space-group); }
+      & .v-practice-question fieldset { min-width: 0; }
+      & .v-practice-question label { padding-block: var(--space-inline); }
+    }
+    & :is(.v-progress-page,.v-learning-evidence,.teacher-insights,.learner-index) {
+      & :is(.v-progress-history,.v-learning-milestone,.v-insight-list,.v-saved-learning-list,
+            .v-learning-milestone-evidence,.v-enrollments) { row-gap: var(--space-group); }
+      & :is(.v-saved-learning-tools,.v-evidence-metrics,.learner-find,.v-progress-sources) {
+        row-gap: var(--space-inline);
+      }
+      & :is(.v-saved-learning-row,.v-learning-milestone-item) { padding-block: var(--space-row); }
+      & :is(.v-progress-item,.v-saved-learning-body,.v-saved-learning-title) { row-gap: var(--space-field); }
+    }
+
+    /* Disclosure rows and the controls revealed underneath have different
+       spacing. Keep help and error text attached to their own field. */
+    & .settings-page {
+      & .settings-groups {
+        gap: var(--space-group);
+        & > .settings-group {
+          padding: var(--space-panel) !important;
+          gap: var(--space-inline) var(--space-group);
+          scroll-margin-block: var(--space-group);
+        }
+      }
+      & :is(.settings-profile-form,.settings-field-label,.settings-field,.settings-session-name) {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+      & :is(.settings-profile-form,.settings-session-name) { row-gap: var(--space-field); }
+      & .settings-session-row { padding-block: var(--space-row); }
+      & .settings-form-actions { margin-block-start: var(--space-inline); }
+      @container preferences (width >= 51rem) {
+        & .settings-groups > #settings-language > select.v-field {
+          grid-row: 1 / span 2;
+          align-self: center;
+        }
+      }
+    }
+    & .settings-page:has(.settings-jump) {
+      row-gap: var(--space-group) !important;
+      column-gap: var(--space-section) !important;
+    }
+    @container preferences (width < 51rem) {
+      & .settings-page .settings-jump { margin-block: 0; }
+    }
+    & :is(.v-record-page,.v-connections-page,.privacy-center,.v-trust,.v-inbox-page,
+          .v-support-page,.billing-page,.learner-index,.teacher-insights) {
+      & :is(.v-record-workspace,.v-career-form,.v-inbox-toolbar,.billing-review-facts,.billing-plan-grid,
+            .v-support-topics,.v-trust-actions,.v-connections-share) {
+        row-gap: var(--space-group);
+      }
+      & :is(.v-inbox-row,.v-list-row) { padding-block: var(--space-row); }
+      & .v-enrollments tbody tr > * { padding-block: var(--space-inline); }
+      & :is(.v-inbox-copy,.v-career-form label,.v-connection-state,.billing-details) { row-gap: var(--space-field); }
+      & :is(.v-support-start,.billing-plan,.billing-review,.v-connection-state) {
+        padding: var(--space-panel);
+      }
+      & :is(.v-support-start,.billing-plan,.v-record-workspace,.v-trust) :is(p,li) {
+        max-inline-size: 60ch;
+        overflow-wrap: anywhere;
+      }
+    }
+    & :is(.v-support-topics,.privacy-center,.v-project-editor-page,.v-record-workspace,.v-learning-evidence) summary {
+      min-block-size: 44px;
+      padding-block: var(--space-inline);
+    }
+
+    /* Use the same inset for typed answers, invitations and confirmations.
+       Leave class artwork, calendars and full-screen previews in their own frame. */
+    & dialog:is(.v-classroom-dialog,.v-connection-dialog):not(.v-lesson-preview,.v-classroom-picker) {
+      max-block-size: calc(100dvh - var(--space-group) * 2);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-padding-block: var(--space-panel);
+      overflow-wrap: anywhere;
+      padding: var(--space-panel);
+      & form { row-gap: var(--space-group); min-inline-size: 0; }
+      & :is(.v-classroom-field,.v-lesson-field) { row-gap: var(--space-field); }
+      & .v-classroom-actions { margin-block-start: var(--space-group); }
+    }
+  }
+}

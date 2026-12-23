@@ -1,3 +1,5 @@
+@import "./product-spacing.css" screen;
+
 /* All destinations use the same leading edge. Only open editing stages
    expand past the library frame. Reading columns keep their own measure. */
 .visionary-workspace.workspace-shell {
