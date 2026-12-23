@@ -136,6 +136,13 @@ export class ProductProjects implements OnModuleDestroy {
     return new PrivateProjectService(db, new GcsQuarantineStorage(bucket, () => auth.getAccessToken()),
       inspectionWakeup(target, this.config.get<string>('DATA_PROJECT_UPLOAD_WORKER')));
   }
+  // open() owns the connection promise and disconnects the client on failure.
+  // Both environments validate their own target before creating this one pool.
+  private createClient(url: URL): PrismaClient {
+    this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } });
+    return this.client;
+  }
+
   private async connect() {
     if (this.config.get('DATA_PROJECTS_DATABASE_MODE') === 'synthetic') return this.connectSynthetic();
     const target = workspaceCloudSqlTarget(this.config);
@@ -151,7 +158,7 @@ export class ProductProjects implements OnModuleDestroy {
       const n = Number(url.searchParams.get(key));
       if (!Number.isSafeInteger(n) || n < 1 || n > max) throw Error('Project pool configuration unavailable');
     }
-    const db = (this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } }));
+    const db = this.createClient(url);
     await verifyProjectAuthority(db, user, target.database, 'product');
     const sources = this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? new ProjectSources() : undefined;
     if (sources) await db.$transaction(verifyProjectSourceAccess, { maxWait: 1500, timeout: 3000 });
@@ -206,7 +213,7 @@ export class ProductProjects implements OnModuleDestroy {
 
   private async connectSynthetic() {
     const { url, role, schema } = this.syntheticTarget();
-    const db = (this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } }));
+    const db = this.createClient(url);
     await verifySyntheticProjectAuthority(db, role, url.pathname.slice(1), schema);
     const sources = this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? new ProjectSources() : undefined;
     const interactive = buildAppsEnabled(this.config);

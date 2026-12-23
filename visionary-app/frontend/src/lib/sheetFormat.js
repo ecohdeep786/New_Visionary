@@ -25,7 +25,13 @@ export function parseRaw(raw) {
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) return { v: Number(trimmed) };
   return { v: text.slice(0, 1000) };
 }
-export const rawOf = cell => cell ? (cell.f !== undefined ? cell.f : cell.v !== undefined && cell.v !== null ? String(cell.v) : '') : '';
+export function rawOf(cell) {
+  if (cell?.f !== undefined) return cell.f;
+  const value = cell?.v;
+  // Keep literal values literal when the user edits or copies a cell.
+  if (typeof value === 'string' && (/^['=]/.test(value) || /^-?\d+(\.\d+)?%?$/.test(value.trim()))) return "'" + value;
+  return String(value ?? '');
+}
 export function parseRange(range) {
   const parts = String(range || '').toUpperCase().split(':');
   const start = cellRef(parts[0] || ''), end = cellRef(parts[1] || parts[0] || '');
@@ -117,20 +123,36 @@ export function applyFunctionSuggestion(text, name) {
   return String(text || '').replace(/([A-Za-z][A-Za-z0-9_.]*)$/, name + '(');
 }
 
-export function parseCsv(text) {
-  const rows = []; let row = [], field = '', quoted = false;
+export function parseCsv(text, { strict = false } = {}) {
+  const rows = []; let row = [], field = '', quoted = false, closed = false;
+  function endField() {
+    if (strict && (row.length >= 26 || field.length > 1000)) throw new RangeError('CSV cell limit');
+    row.push(field); field = ''; closed = false;
+  }
+  function endRow() {
+    endField();
+    if (strict && rows.length >= 200) throw new RangeError('CSV row limit');
+    if (strict && rows.length && row.length !== rows[0].length) throw new SyntaxError('CSV column count');
+    rows.push(row); row = [];
+  }
+  if (strict) text = text.replace(/\r\n?/g, '\n');
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (ch === '"') quoted = false; else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else if (ch === '"') { quoted = false; closed = true; } else field += ch;
+    } else if (ch === ',') endField();
+    else if (ch === '\n') endRow();
+    else if (strict && closed) throw new SyntaxError('Unexpected text after CSV quote');
+    else if (ch === '"') {
+      if (strict && field) throw new SyntaxError('Unexpected CSV quote');
+      quoted = true;
+    }
     else if (ch !== '\r') field += ch;
   }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  return rows.slice(0, 200);
+  if (strict && quoted) throw new SyntaxError('Unclosed CSV quote');
+  if (field || row.length || (strict && closed)) endRow();
+  return strict ? rows : rows.slice(0, 200);
 }
 export function csvEscape(value) {
   const text = value === null || value === undefined ? '' : String(value);
@@ -156,7 +178,10 @@ export function csvRowsFromSheet(sheet, values, limitRows = 200, limitCols = 26)
       const key = cellKey(r, c);
       if (sheet.cells?.[key]) has = true;
       const value = values[key];
-      row.push(csvEscape(value === undefined || value === null ? sheet.cells?.[key]?.v ?? '' : value));
+      const data = value ?? sheet.cells?.[key]?.v ?? '';
+      // A literal string must not become an expression in another spreadsheet.
+      const literal = typeof data === 'string' && /^\s*[=+@-]/.test(data);
+      row.push(csvEscape(literal ? "'" + data : data));
     }
     if (has) lines.push(row.join(','));
   }

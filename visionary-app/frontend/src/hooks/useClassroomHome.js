@@ -4,11 +4,12 @@ import { useClassroomClient } from './useClassroomClient';
 
 const homeQuery = {
   retry: false,
+  retryOnMount: false,
   gcTime: 0,
   staleTime: 30_000,
-  refetchOnWindowFocus: true,
-  refetchOnReconnect: 'always',
-  refetchInterval: 30_000,
+  refetchOnWindowFocus: query => !query.state.error,
+  refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
+  refetchInterval: query => query.state.error ? false : 30_000,
 };
 
 /**
@@ -27,7 +28,8 @@ export function useClassroomHome(scope) {
     enabled,
     ...homeQuery,
   });
-  const rows = enabled && classes.data ? classes.data.items.slice(0, detailLimit) : [];
+  const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
+  const rows = enabled && classes.data && !restricted(classes.error) ? classes.data.items.slice(0, detailLimit) : [];
   const details = useQueries({
     queries: rows.map(row => ({
       queryKey: ['account', personId, 'classroom-home-class', workspaceId, row.classId],
@@ -43,14 +45,14 @@ export function useClassroomHome(scope) {
   });
   const loaded = rows.map((row, index) => {
     const detail = details[index];
-    const restricted = role === 'teacher' && [400, 401, 403, 404, 409].includes(detail?.error?.status);
-    const count = insights.data?.items.find(item => item.classId === row.classId);
+    const denied = restricted(detail?.error);
+    const count = restricted(insights.error) ? null : insights.data?.items.find(item => item.classId === row.classId);
     return {
       ...row,
-      detail: detail?.data ?? null,
+      detail: denied ? null : detail?.data ?? null,
       pendingReviews: count?.pendingReviews ?? null,
-      learners: restricted || insights.isError && !detail?.data ? null : detail?.data?.learnerCount ?? count?.learners ?? null,
-      assignments: restricted ? null : detail?.data?.assignments ?? null,
+      learners: denied || insights.isError && !detail?.data ? null : detail?.data?.learnerCount ?? count?.learners ?? null,
+      assignments: denied ? null : detail?.data?.assignments ?? null,
       error: detail?.error,
       pending: Boolean(detail?.isPending),
       failed: Boolean(detail?.isError),
@@ -62,14 +64,12 @@ export function useClassroomHome(scope) {
   const failed = classes.isError || details.some(query => query.isError);
   const pending = classes.isPending || details.some(query => query.isPending);
   const paused = classes.isPaused || details.some(query => query.isPaused);
-  const refetch = () => Promise.all([
-    classes.refetch(),
-    ...details.map(query => query.refetch()),
-    ...(role === 'teacher' ? [insights.refetch()] : []),
-  ]);
+  const refetch = () => Promise.all([classes, ...details, ...(role === 'teacher' ? [insights] : [])]
+    .filter(query => !restricted(query.error) && !(query.error?.retryAt > Date.now()))
+    .map(query => query.refetch()));
   return {
     classes, rows: loaded, assignments, insights,
-    totals: insights.data?.totals ?? null,
+    totals: restricted(insights.error) ? null : insights.data?.totals ?? null,
     more: Boolean(classes.data?.nextAfter),
     failed, pending, paused, refetch,
     refreshing: classes.isFetching || details.some(query => query.isFetching) || insights.isFetching,

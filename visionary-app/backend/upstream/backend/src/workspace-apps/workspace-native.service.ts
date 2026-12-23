@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { FirebaseAdminService } from '../auth/firebase/firebase-admin.service';
 import { WorkspaceFilesService } from '../workspace-files/workspace-files.service';
+import { workspaceActivity } from './workspace-activity';
 import { WorkspaceAppsAuthority, sha, type Actor, type Tx } from './workspace-apps.authority';
 import {
   appConflict, boundedInteger, escapeCsv, invalidAppRequest, nativeApps, nativeKindToApp,
@@ -19,6 +20,10 @@ export class WorkspaceNativeService {
     private readonly admin: FirebaseAdminService,
     private readonly files: WorkspaceFilesService,
   ) {}
+
+  async activity(actor: Actor, query: Record<string, unknown>) {
+    return workspaceActivity(this.authority, actor, query, this.files.enabled());
+  }
 
   private requireApp(appValue: string) {
     const app = appValue as NativeApp;

@@ -1,3 +1,4 @@
+import { cacheCalendarZones, readCalendarZones } from '../src/services/continuityCache.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -52,4 +53,23 @@ test('calendar search checks title, description and location', () => {
   assert.equal(eventMatchesSearch(event, 'room 4'), true);
   assert.equal(eventMatchesSearch(event, 'chemistry'), false);
   assert.equal(eventMatchesSearch(event, '   '), true);
+});
+
+test('world clocks keep only supported display zones and tolerate disabled device storage', () => {
+  const before = globalThis.window;
+  try {
+    const values = new Map([['visionary-calendar-zones', '["UTC","UTC","unsupported"]']]);
+    globalThis.window = { localStorage: {
+      getItem: name => values.get(name), setItem: (name, value) => values.set(name, value),
+    } };
+    assert.deepEqual(readCalendarZones(), ['UTC']);
+    assert.equal(cacheCalendarZones(['Europe/London', 'private', { title: 'event' }]), true);
+    assert.deepEqual([...values], [['visionary-calendar-zones', '["Europe/London"]']]);
+    globalThis.window = { get localStorage() { throw new Error('blocked'); } };
+    assert.deepEqual(readCalendarZones(), []);
+    assert.equal(cacheCalendarZones(['UTC']), false);
+  } finally {
+    if (before === undefined) delete globalThis.window;
+    else globalThis.window = before;
+  }
 });

@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react'
+import { NavigationRouter } from '@/hooks/useWorkspaceDestination'
 import { useHydrated } from '@/hooks/useHydrated'
 import { authLink } from '@/lib/authReturnTo'
 import AuthAction from '@/pages/AuthAction'
@@ -185,8 +186,11 @@ const AccessibilityPage = page(import.meta.glob('/src/pages/landing/Accessibilit
 const CookiesPage = page(import.meta.glob('/src/pages/landing/CookiesPage.jsx'))
 
 const RouteFallback = () => (
-  <main data-font-surface={fontSurfaceForPath(useLocation().pathname)} className="flex min-h-screen items-center justify-center bg-[var(--product-canvas)]" aria-busy="true">
-    <span className="text-sm text-[var(--product-muted)]">Loading...</span>
+  <main data-font-surface={fontSurfaceForPath(useLocation().pathname)} className="route-opening" aria-busy="true">
+    <div role="status">
+      <span className="sr-only">Loading…</span>
+      <div aria-hidden="true"><span /><span /><span /><span /></div>
+    </div>
   </main>
 )
 
@@ -340,7 +344,7 @@ function App({ children, initialSession, router }) {
   }, [router, initialSession]);
   return (
     <AuthProvider initialSession={documentSession}>
-      {children}
+      <NavigationRouter.Provider value={router}>{children}</NavigationRouter.Provider>
       <AppNotifications />
     </AuthProvider>
   )

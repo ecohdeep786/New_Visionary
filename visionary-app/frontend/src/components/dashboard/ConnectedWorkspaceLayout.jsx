@@ -1,9 +1,15 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useWorkspaceDestination } from '@/hooks/useWorkspaceDestination';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import { accountContact } from '@/lib/accountContact';
+import { Suspense, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
+import { isHomePath } from '@/lib/homeActivity';
+import HomeStorageLink from "./HomeStorageLink";
 import DashboardTopbar from "./DashboardTopbar";
+import { HomeSearchHost } from "./homeSearchHost";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
 import { studyDestination } from '@/lib/curriculumLinks';
 import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
@@ -21,12 +27,11 @@ import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
-import ProductAction from '@/components/ui/ProductAction';
-import ProductPanel from '@/components/ui/ProductPanel';
-import ProductState from '@/components/ui/ProductState';
+import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
 import RequestReference from '@/components/ui/RequestReference';
 import { feedbackSurface } from '@/services/feedbackClient';
-import { CloudOff, Ellipsis, HelpCircle, LogOut, UserCircle, X } from "lucide-react";
+import { Ellipsis, HelpCircle, LogOut, UserCircle, X } from "lucide-react";
 import ProfileAvatar from '@/components/ProfileAvatar';
 import './workspace.css';
 import './workspace-design.css';
@@ -40,6 +45,7 @@ import '@/styles/classroom-workspace.css';
 import '@/styles/account-workflows.css';
 import '@/styles/illustrated-states.css';
 import '@/styles/reading-and-work.css';
+import '@/styles/workspace-layout.css';
 
 /**
  * FHE-05 — the production composition root. The optimized build hosts the
@@ -58,13 +64,16 @@ const MobileNavigationSidebar = memo(DashboardSidebar);
 
 function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   const location = useLocation();
+  const { ctx } = useConnectedWorkspace();
+  const showStorage = Boolean(ctx && isHomePath(location.pathname));
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const globalSignOut = user?.auth_features?.global_sign_out === true;
   const copy = shellCopy(locale);
-  const userName = user?.full_name || user?.email?.split('@')[0] || 'Learner';
+  const contact = accountContact(user?.email, user?.phone_number);
+  const userName = user?.full_name || contact.split('@')[0] || workspaceText(locale, 'role_' + user?.identity);
   const [open, setOpen] = useState(false);
   /* Phase 0 shell: five primary destinations stay in the phone tab bar when
      the available width allows it (Learn > Ask > Practice > Build stays visible);
@@ -80,7 +89,9 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
     const adapt = () => {
       const textSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const availableWidth = window.innerWidth - 32; // Insets and padding around the phone bar.
-      const itemWidth = Math.max(60, textSize * (locale === 'en' ? 3.75 : 4.25));
+      // Longer labels must fit as words, even after text enlargement.
+      const longLabels = role === 'parent' || role === 'organization';
+      const itemWidth = Math.max(64, textSize * (locale !== 'en' ? 5.75 : longLabels ? 5.25 : 4));
       setMobileLimit(Math.max(2, Math.min(5, Math.floor(availableWidth / itemWidth) - 1)));
     };
     adapt();
@@ -90,7 +101,7 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
     fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', adapt);
     return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
-  }, [activeId, locale]);
+  }, [activeId, locale, role]);
   useEffect(() => { dialog.current?.close(); }, [location.key]);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
@@ -147,22 +158,25 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
       </button>
       <h2 id="mobile-workspace-navigation-title" className="sr-only">{t("workspaceNavigation")}</h2>
       <p id="mobile-workspace-navigation-description" className="sr-only">{t("navigationDescription")}</p>
-      <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded onNavigate={selectDestination} />
-      <div className="workspace-mobile-account" lang={locale}>
-        <div className="workspace-mobile-identity">
-          <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
-          <div className="workspace-mobile-identity-copy">
-            <strong>{userName}</strong>
-            <span>{user?.email || user?.phone_number}</span>
+      <div className="workspace-mobile-scroll">
+        <MobileNavigationSidebar id="mobile-dashboard-navigation" expanded showStorage={false} onNavigate={selectDestination} />
+        <div className="workspace-mobile-account" lang={locale}>
+          <div className="workspace-mobile-identity">
+            <ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} />
+            <div className="workspace-mobile-identity-copy">
+              <strong>{userName}</strong>
+              {contact && <span>{contact}</span>}
+            </div>
+          </div>
+          {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
+          <div className="workspace-mobile-account-actions">
+            <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
+            <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
+            <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
           </div>
         </div>
-        {signOutFailed && <p role="alert" className="px-3 py-1 text-sm">{copy.signOutError}</p>}
-        <div className="workspace-mobile-account-actions">
-          <NavLink to="/dashboard/profile" onClick={selectDestination} className="workspace-mobile-account-item"><UserCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('yourProfile')}</span></NavLink>
-          <NavLink to="/dashboard/support" onClick={selectDestination} className="workspace-mobile-account-item"><HelpCircle size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('support')}</span></NavLink>
-          <button type="button" className="workspace-mobile-account-item" disabled={signingOut} onClick={signOut}><LogOut size={20} strokeWidth={1.75} aria-hidden="true" /><span>{globalSignOut ? copy.signOutAll : t('signOut')}</span></button>
-        </div>
       </div>
+      {showStorage && <HomeStorageLink context={ctx} expanded onNavigate={selectDestination} />}
     </dialog>
     <nav ref={navigation} lang={locale} aria-label={t("mobileNavigation")}
       className="workspace-bottom-nav z-30 flex shrink-0 items-stretch border-t md:hidden">
@@ -193,9 +207,11 @@ function ConnectedWorkspaceShell() {
   const density = !connected.workspaceOptions.error && connected.workspaceOptions.data?.settings.density;
   const t = key => workspaceText(locale, key);
   const shell = shellCopy(locale);
-  const userName = user?.full_name || user?.email?.split("@")[0] || "Learner";
+  const contact = accountContact(user?.email, user?.phone_number);
+  const userName = user?.full_name || contact.split('@')[0] || workspaceText(locale, 'role_' + user?.identity);
   const role = user?.identity;
   const location = useLocation();
+  const destination = useWorkspaceDestination(location.pathname);
   const roomKey = matchPath('/dashboard/workspaces', location.pathname) ? 'workspaces:' + user?.id : active?.id;
   // A new visit starts at the heading. Back returns to the same item in the
   // previous list, even when the class data has to load again.
@@ -203,6 +219,12 @@ function ConnectedWorkspaceShell() {
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [searchHost, setSearchHost] = useState(null);
+  // Mounting the Home search portal changes the context above the route.
+  // Let the server-rendered page finish hydrating before updating it.
+  const attachHomeSearch = useCallback(node => {
+    startTransition(() => setSearchHost(node));
+  }, []);
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
@@ -286,12 +308,13 @@ function ConnectedWorkspaceShell() {
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
+        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
+          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
-          <span role="status">{shell.stale}</span>
+          <span role="status">{shell.stale} {connected.failure?.status === 429 && shell.limited}</span>
           <RequestReference id={connected.requestId} locale={locale} />
-          <ProductAction busy={refreshing} onClick={retryRefresh}>{shell.retryRefresh}</ProductAction>
+          <RetryRead locale={locale} error={connected.failure} busy={refreshing} onRetry={retryRefresh} label={shell.retryRefresh} />
         </div>}
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={expandSidebar} /></div>
@@ -304,13 +327,10 @@ function ConnectedWorkspaceShell() {
   const recoveryCopy = privacyCopy(locale);
   function unavailable(message, onRetry) {
     return shellFor(<div className="workspace-surface min-h-full flex items-center justify-center p-4" lang={locale}>
-      <ProductPanel variant="plain" className="w-full max-w-md">
-        <ProductState icon={CloudOff} headingLevel={1} title={recoveryCopy('Workspace unavailable')}
-          actions={onRetry && <ProductAction variant="primary" disabled={offline} onClick={onRetry}>{recoveryCopy('Retry workspace')}</ProductAction>}>
-          <p className="v-muted" role="alert">{shell[connected.errorKey] || message}</p>
-          <RequestReference id={connected.requestId} locale={locale} />
-        </ProductState>
-      </ProductPanel>
+      <ReadRecovery className="w-full max-w-md" headingLevel={1} offline={offline} error={connected.failure}
+        title={recoveryCopy('Workspace unavailable')} detail={shell[connected.errorKey] || message}
+        onRetry={onRetry} retryLabel={recoveryCopy('Retry workspace')}
+        alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
     </div>);
   }
   if (status === 'loading') {
@@ -329,8 +349,16 @@ function ConnectedWorkspaceShell() {
   const sharedCohorts = location.pathname === '/dashboard/cohorts' && memberCohortsEnabled(user, active);
   const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
+  const route = destination || location.pathname;
+  const placeholder = <div className="v-page">
+    <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
+  </div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    {permitted ? <Outlet key={roomKey} /> : <RoleAreaUnavailable />}
+    <HomeSearchHost.Provider value={searchHost}>
+      {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
+        <Outlet key={roomKey} />
+      </Suspense> : <RoleAreaUnavailable />}
+    </HomeSearchHost.Provider>
     {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
 }

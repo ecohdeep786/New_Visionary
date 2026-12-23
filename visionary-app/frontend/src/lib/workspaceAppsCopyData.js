@@ -1,6 +1,49 @@
 // Rows are `English|??????|?????`. Keep this module data-only so both the
 // browser and node:test can load the translations without a bundler.
 export const workspaceAppsRows = String.raw`
+This event is no longer available.|अब यह इवेंट उपलब्ध नहीं है।|এই ইভেন্টটি আর উপলব্ধ নেই।
+Keep editing|संपादन जारी रखें|সম্পাদনা চালিয়ে যান
+Leave without saving|बिना सहेजे बाहर जाएँ|সংরক্ষণ না করেই চলে যান
+Leaving now will discard your unsaved changes.|अभी बाहर निकलने पर बिना सहेजे गए बदलाव खो जाएँगे।|এখন চলে গেলে অসংরক্ষিত পরিবর্তন হারিয়ে যাবে।
+Your destination will open when your changes are saved.|बदलाव सहेजने के बाद चुना हुआ पेज खुलेगा।|পরিবর্তন সংরক্ষণের পর নির্বাচিত পাতা খুলবে।
+App guide|ऐप गाइड|অ্যাপ পরিচিতি
+App grid|ऐप ग्रिड|অ্যাপ গ্রিড
+Recent files|हाल की फ़ाइलें|সাম্প্রতিক ফাইল
+Back to {page}|{page} पर लौटें|{page}-এ ফিরুন
+Store, organize and share files|फ़ाइलें रखें, छाँटें और साझा करें|ফাইল রাখুন, সাজান ও শেয়ার করুন
+Write and edit documents|दस्तावेज़ लिखें और संपादित करें|নথি লিখুন ও সম্পাদনা করুন
+Analyze data with formulas|फ़ॉर्मूलों से डेटा का विश्लेषण करें|সূত্র দিয়ে ডেটা বিশ্লেষণ করুন
+Create and present slides|स्लाइड बनाएँ और प्रस्तुत करें|স্লাইড তৈরি ও উপস্থাপন করুন
+Jot down ideas and lists|विचार और सूचियाँ लिखें|ভাবনা আর তালিকা লিখে রাখুন
+Schedule events and plan your week|इवेंट जोड़ें और हफ़्ते की योजना बनाएँ|ইভেন্ট যোগ করুন ও সপ্তাহের পরিকল্পনা করুন
+Track tasks and due dates|काम और उनकी समय-सीमा देखें|কাজ ও জমা দেওয়ার তারিখ দেখুন
+Ask questions and collect responses|सवाल पूछें और जवाब इकट्ठा करें|প্রশ্ন করুন ও উত্তর সংগ্রহ করুন
+Sketch ideas and draw diagrams|विचारों के स्केच और आरेख बनाएँ|ভাবনা আঁকুন ও চিত্র তৈরি করুন
+Chat and share attachments|बात करें और फ़ाइलें भेजें|চ্যাট করুন ও ফাইল পাঠান
+Create or join a room to chat|बात करने के लिए कमरा बनाएँ या उससे जुड़ें|চ্যাট করতে রুম তৈরি করুন বা যোগ দিন
+Plan milestones and track progress|पड़ाव तय करें और प्रगति देखें|লক্ষ্য ঠিক করুন ও অগ্রগতি দেখুন
+Note could not be created.|नोट नहीं बन सका।|নোট তৈরি করা যায়নি।
+1 word|1 शब्द|১টি শব্দ
+More|और|আরও
+{count} member|{count} सदस्य|{count} জন সদস্য
+Conversation actions|बातचीत के विकल्प|কথোপকথনের বিকল্প
+Message actions|संदेश के विकल्प|বার্তার বিকল্প
+{count} event|{count} इवेंट|{count}টি ইভেন্ট
+{count} events|{count} इवेंट|{count}টি ইভেন্ট
+Use the arrow keys to move between dates.|तारीख बदलने के लिए तीर वाली कुंजियाँ इस्तेमाल करें।|তারিখ বদলাতে তীরচিহ্নের কীগুলি ব্যবহার করুন।
+No matching events|कोई इवेंट नहीं मिला|কোনো মিল থাকা ইভেন্ট নেই
+People could not be loaded.|लोगों की सूची लोड नहीं हुई।|সদস্যদের তালিকা লোড করা যায়নি।
+Conversation unavailable|बातचीत उपलब्ध नहीं है|কথোপকথন পাওয়া যাচ্ছে না
+Check the name and try again.|नाम जाँचकर फिर कोशिश करें।|নাম দেখে আবার চেষ্টা করুন।
+Leave this conversation?|यह बातचीत छोड़ें?|কথোপকথন ছেড়ে যাবেন?
+Delete this message?|यह संदेश हटाएँ?|বার্তাটি মুছবেন?
+This action can’t be undone.|यह बदलाव वापस नहीं लिया जा सकता।|এই পরিবর্তন ফেরানো যাবে না।
+form|फ़ॉर्म|ফর্ম
+Start writing…|लिखना शुरू करें…|লেখা শুরু করুন…
+1 person in the room|कक्ष में 1 व्यक्ति|রুমে ১ জন
+Select a meeting to see its details.|जानकारी देखने के लिए मीटिंग चुनें।|বিস্তারিত দেখতে একটি মিটিং বেছে নিন।
+Schedule a meeting or start one now.|मीटिंग का समय तय करें या अभी शुरू करें।|মিটিংয়ের সময় ঠিক করুন বা এখনই শুরু করুন।
+Insert block|ब्लॉक डालें|ব্লক সন্নিবেশ করুন
 1 hour before|1 घंटा पहले|১ ঘণ্টা আগে
 15 minutes before|15 मिनट पहले|১৫ মিনিট আগে
 30 days|30 दिन|৩০ দিন
@@ -54,7 +97,7 @@ Answers|उत्तर|উত্তর
 Apply to|लागू करें|প্রযোজ্য করুন
 Article or notes title|लेख या नोट्स का शीर्षक|নিবন্ধ বা নোটের শিরোনাম
 Artifacts|कलाकृतियाँ|আর্টিফ্যাক্ট
-Ask|पूछें|জিজ্ঞাসা করুন
+Ask|पूछें|জিজ্ঞাসা
 Ask a question about the sources above…|ऊपर दिए गए स्रोतों के बारे में प्रश्न पूछें…|উপরের উৎস সম্পর্কে প্রশ্ন করুন…
 Ask about the selected sources|चयनित स्रोतों के बारे में पूछें|নির্বাচিত উৎস সম্পর্কে জিজ্ঞাসা করুন
 Ask selected sources|चयनित स्रोतों से पूछें|নির্বাচিত উৎসকে জিজ্ঞাসা করুন
@@ -69,7 +112,8 @@ Attach from Files|फ़ाइलों से संलग्न करें|�
 Attached image|संलग्न छवि|সংযুক্ত ছবি
 Attachment|संलग्नक|সংযুক্তি
 Attachment is unavailable.|संलग्नक उपलब्ध नहीं है।|সংযুক্তি উপলব্ধ নয়।
-Audio and video transport is blocked|ऑडियो और वीडियो ट्रांसपोर्ट अवरुद्ध है|অডিও ও ভিডিও ট্রান্সপোর্ট অবরুদ্ধ
+Audio and video are unavailable|ऑडियो और वीडियो उपलब्ध नहीं हैं|অডিও ও ভিডিও উপলভ্য নেই
+This workspace has no calling service. You can still use meeting chat.|इस कार्यक्षेत्र में कॉल की सुविधा नहीं है। आप मीटिंग की चैट का उपयोग कर सकते हैं।|এই কর্মক্ষেত্রে কলের সুবিধা নেই। আপনি এখনও মিটিং চ্যাট ব্যবহার করতে পারেন।
 Average|औसत|গড়
 Back to conversations|बातचीत पर वापस जाएँ|কথোপকথনে ফিরুন
 Back to list|सूची पर वापस जाएँ|তালিকায় ফিরুন
@@ -371,6 +415,12 @@ No comments yet. Select text or add a note for collaborators.|अभी को�
 No conversations yet|अभी कोई बातचीत नहीं|এখনও কোনো কথোপকথন নেই
 No events on this day|इस दिन कोई ईवेंट नहीं|এই দিনে কোনো ইভেন্ট নেই
 No extracted text|कोई निकाला गया टेक्स्ट नहीं|কোনো নিষ্কাশিত লেখা নেই
+No documents yet|अभी कोई दस्तावेज़ नहीं|এখনও কোনো নথি নেই
+No spreadsheets yet|अभी कोई स्प्रेडशीट नहीं|এখনও কোনো স্প্রেডশিট নেই
+No presentations yet|अभी कोई प्रस्तुति नहीं|এখনও কোনো উপস্থাপনা নেই
+No forms yet|अभी कोई फ़ॉर्म नहीं|এখনও কোনো ফর্ম নেই
+No canvases yet|अभी कोई कैनवास नहीं|এখনও কোনো ক্যানভাস নেই
+No projects yet|अभी कोई प्रोजेक्ट नहीं|এখনও কোনো প্রকল্প নেই
 No items yet|अभी कोई आइटम नहीं|এখনও কোনো আইটেম নেই
 No matching files.|कोई मेल खाती फ़ाइल नहीं।|কোনো মিলে যাওয়া ফাইল নেই।
 No matching messages in your conversations.|आपकी बातचीत में कोई मेल खाता संदेश नहीं।|আপনার কথোপকথনে কোনো মিলে যাওয়া বার্তা নেই।
@@ -406,9 +456,17 @@ Object|वस्तु|বস্তু
 Objectives, materials, activities and reflection|उद्देश्य, सामग्री, गतिविधियाँ और चिंतन|উদ্দেশ্য, উপকরণ, কার্যক্রম ও প্রতিফলন
 Only current members of this workspace can be added.|केवल इस वर्कस्पेस के वर्तमान सदस्य जोड़े जा सकते हैं।|শুধু এই ওয়ার্কস্পেসের বর্তমান সদস্যদের যোগ করা যায়।
 Only files you can open in this workspace are shown.|केवल वे फ़ाइलें दिखाई जाती हैं जिन्हें आप इस वर्कस्पेस में खोल सकते हैं।|শুধু সেই ফাইলগুলো দেখানো হয় যেগুলো আপনি এই ওয়ার্কস্পেসে খুলতে পারেন।
+Files on this computer cannot be linked here. To save a copy, choose Download in Visionary File.|इस कंप्यूटर की फ़ाइलों के लिंक यहाँ नहीं जोड़ सकते। प्रति सेव करने के लिए Visionary File में डाउनलोड चुनें।|এই কম্পিউটারের ফাইলের লিঙ্ক এখানে যোগ করা যাবে না। কপি সংরক্ষণ করতে Visionary File-এ ডাউনলোড বেছে নিন।
+Files on this computer cannot be linked here. Choose an item from your online workspace.|इस कंप्यूटर की फ़ाइलों के लिंक यहाँ नहीं जोड़ सकते। अपने ऑनलाइन वर्कस्पेस से कोई आइटम चुनें।|এই কম্পিউটারের ফাইলের লিঙ্ক এখানে যোগ করা যাবে না। অনলাইন ওয়ার্কস্পেস থেকে একটি আইটেম বেছে নিন।
+The original stays on this computer. Importing saves a separate copy in your online workspace.|मूल फ़ाइल इसी कंप्यूटर पर रहेगी। आयात करने पर आपके ऑनलाइन वर्कस्पेस में एक अलग प्रति सेव होगी।|মূল ফাইল এই কম্পিউটারেই থাকবে। ইমপোর্ট করলে আপনার অনলাইন ওয়ার্কস্পেসে একটি আলাদা কপি সংরক্ষিত হবে।
+Some workspace items could not be loaded.|वर्कस्पेस के कुछ आइटम लोड नहीं हो सके।|ওয়ার্কস্পেসের কিছু আইটেম লোড করা যায়নি।
+Import copy|प्रति आयात करें|কপি ইমপোর্ট করুন
+Load more files to continue searching.|खोज जारी रखने के लिए और फ़ाइलें लोड करें।|খোঁজা চালিয়ে যেতে আরও ফাইল লোড করুন।
+Refresh files|फ़ाइलें फिर से लोड करें|ফাইল আবার লোড করুন
+The selected version could not be verified. Refresh files and choose a version again.|चुने गए संस्करण की पुष्टि नहीं हो सकी। फ़ाइलें फिर से लोड करके संस्करण चुनें।|বেছে নেওয়া সংস্করণটি যাচাই করা যায়নি। ফাইল আবার লোড করে সংস্করণ বেছে নিন।
 Only http, https and mailto links are allowed.|केवल http, https और mailto लिंक की अनुमति है।|শুধু http, https ও mailto লিঙ্ক অনুমোদিত।
 Only me and workspace managers|केवल मैं और वर्कस्पेस प्रबंधक|শুধু আমি ও ওয়ার্কস্পেস ম্যানেজার
-Open Ask|Ask खोलें|Ask খুলুন
+Open Ask|‘पूछें’ खोलें|‘জিজ্ঞাসা’ খুলুন
 Open Build studio|Build स्टूडियो खोलें|Build স্টুডিও খুলুন
 Open file|फ़ाइल खोलें|ফাইল খুলুন
 Open link|लिंक खोलें|লিঙ্ক খুলুন
@@ -596,7 +654,7 @@ Spending|खर्च|ব্যয়
 Spreadsheet tools|स्प्रेडशीट उपकरण|স্প্রেডশিট টুল
 Start|शुरू करें|শুরু করুন
 Start a conversation with a workspace member.|वर्कस्पेस सदस्य के साथ बातचीत शुरू करें।|ওয়ার্কস্পেস সদস্যের সাথে কথোপকথন শুরু করুন।
-Start with an empty canvas|खाली कैनवास से शुरू करें|খালি ক্যানভাস দিয়ে শুরু করুন
+Start with a blank {app}|खाली {app} से शुरू करें|খালি {app} দিয়ে শুরু করুন
 Starts|शुरू|শুরু
 Status|स्थिति|অবস্থা
 Sticky note|स्टिकी नोट|স্টিকি নোট
@@ -712,13 +770,16 @@ revision {number}|संशोधन {number}|সংশোধন {number}
 yourself|स्वयं|নিজে
 {count} answered|{count} ने उत्तर दिया|{count} জন উত্তর দিয়েছেন
 {count} characters|{count} अक्षर|{count} অক্ষর
+1 match|1 मिलान|১টি মিল
 {count} matches|{count} मिलान|{count}টি মিল
 {count} matching passages in {sources} sources|{sources} स्रोतों में {count} मेल खाते अंश|{sources}টি উৎসে {count}টি মিলে যাওয়া অনুচ্ছেদ
 {count} members|{count} सदस्य|{count} জন সদস্য
 {count} objects selected|{count} वस्तुएँ चयनित|{count}টি বস্তু নির্বাচিত
 {count} people in the room|कक्ष में {count} लोग|রুমে {count} জন মানুষ
+1 response|1 उत्तर|১টি উত্তর
 {count} responses|{count} उत्तर|{count}টি উত্তর
 {count} unread|{count} अपठित|{count}টি অপঠিত
+{done} of 1 milestone complete|1 में से {done} माइलस्टोन पूरा|১টির মধ্যে {done}টি মাইলস্টোন সম্পন্ন
 {done} of {total} milestones complete|{total} में से {done} माइलस्टोन पूर्ण|{total}-এর মধ্যে {done}টি মাইলস্টোন সম্পন্ন
 {title} starts {when}|{title} {when} को शुरू होता है|{title} {when}-এ শুরু হয়
 Accepted|स्वीकृत|গৃহীত
@@ -897,6 +958,13 @@ Viewing|देखना|দেখা
 Suggesting: select a block, then add a suggested replacement in Comments.|सुझाव: एक ब्लॉक चुनें, फिर टिप्पणियों में सुझाया गया प्रतिस्थापन जोड़ें।|প্রস্তাব: একটি ব্লক নির্বাচন করুন, তারপর মন্তব্যে প্রস্তাবিত প্রতিস্থাপন যোগ করুন।
 Start with a building block|बिल्डिंग ब्लॉक से शुरू करें|একটি বিল্ডিং ব্লক দিয়ে শুরু করুন
 More building blocks|अधिक बिल्डिंग ब्लॉक|আরও বিল্ডিং ব্লক
+Undo and redo|पहले जैसा करें या दोहराएँ|পূর্বাবস্থায় ফেরান বা পুনরায় করুন
+Position and size|स्थिति और आकार|অবস্থান ও আকার
+Zoom|ज़ूम|জুম
+Clipboard|क्लिपबोर्ड|ক্লিপবোর্ড
+Export|निर्यात करें|রপ্তানি করুন
+More colors|और रंग|আরও রং
+Document tools|दस्तावेज़ के उपकरण|নথির সরঞ্জাম
 Document tabs|दस्तावेज़ टैब|নথির ট্যাব
 Add tab|टैब जोड़ें|ট্যাব যোগ করুন
 Tab name|टैब नाम|ট্যাবের নাম
@@ -1118,6 +1186,9 @@ What is this conversation about?|यह वार्तालाप किस �
 Star conversation|वार्तालाप स्टार करें|কথোপকথন স্টার করুন
 Unstar conversation|वार्तालाप से स्टार हटाएँ|কথোপকথন থেকে স্টার সরান
 Meeting chat|मीटिंग चैट|মিটিং চ্যাট
+Optional device check|डिवाइस की वैकल्पिक जाँच|ঐচ্ছিক ডিভাইস পরীক্ষা
+Guests from other workspaces have read-only chat and can’t raise a hand.|दूसरे वर्कस्पेस से जुड़ने वाले मेहमान चैट सिर्फ़ पढ़ सकते हैं और हाथ नहीं उठा सकते।|অন্য ওয়ার্কস্পেস থেকে যোগ দেওয়া অতিথিরা শুধু চ্যাট পড়তে পারবেন এবং হাত তুলতে পারবেন না।
+Chat is read-only here. Send messages and raise a hand in the host’s workspace.|यहाँ आप चैट सिर्फ़ पढ़ सकते हैं। संदेश भेजने और हाथ उठाने की सुविधा सिर्फ़ होस्ट के वर्कस्पेस में है।|এখানে আপনি শুধু চ্যাট পড়তে পারবেন। শুধু হোস্টের ওয়ার্কস্পেস থেকে বার্তা পাঠানো ও হাত তোলা যায়।
 Messages stay with this meeting room.|संदेश इस मीटिंग रूम के साथ रहते हैं।|বার্তাগুলো এই মিটিং রুমের সঙ্গে থাকে।
 No messages yet. Say hello.|अभी कोई संदेश नहीं। नमस्ते कहें।|এখনও কোনো বার্তা নেই। হ্যালো বলুন।
 Write to the room…|कमरे में लिखें…|রুমে লিখুন…

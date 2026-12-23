@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { recognizedWorkspaceMedia } from './workspace-files.media';
 
 export const workspaceFilesUnavailable = () => new NotFoundException({
   code: 'files_unavailable',
@@ -46,9 +47,32 @@ export function email(value: unknown): string {
   if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test(address) || address.length > 254) throw invalid();
   return address;
 }
-export function capability(value: unknown): 'viewer' | 'editor' {
-  if (value !== 'viewer' && value !== 'editor') throw invalid();
+export function recipientEmails(value: unknown): string[] {
+  const malformed = () => new BadRequestException({
+    code: 'invalid_recipients', message: 'Enter 2 to 20 different email addresses.',
+  });
+  if (!Array.isArray(value) || value.length < 2 || value.length > 20) throw malformed();
+  const addresses = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== 'string' || /[\x00-\x1f\x7f,;:<>()\u005b\u005d\\"]/u.test(entry)) throw malformed();
+    let address: string;
+    try { address = email(entry); } catch { throw malformed(); }
+    const [local, domain] = address.split('@');
+    if (local.startsWith('.') || local.endsWith('.') || address.includes('..') ||
+        domain.split('.').some(label => !/^[\p{Letter}\p{Number}](?:[\p{Letter}\p{Number}-]{0,61}[\p{Letter}\p{Number}])?$/u.test(label)) ||
+        addresses.has(address)) throw malformed();
+    addresses.add(address);
+  }
+  return [...addresses];
+}
+
+export function capability(value: unknown): 'viewer' | 'commenter' | 'editor' {
+  if (value !== 'viewer' && value !== 'commenter' && value !== 'editor') throw invalid();
   return value;
+}
+export function fileDescription(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 1000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(value)) throw invalid();
+  return value.trim();
 }
 export function linkExpiryHours(value: unknown): number | null {
   if (value === null || value === undefined) return null;
@@ -68,7 +92,7 @@ export function revisionNumber(value: unknown): number {
 export type FileMime = {
   mime: string;
   extension: string;
-  preview: 'text' | 'image' | 'pdf' | 'none';
+  preview: 'text' | 'image' | 'pdf' | 'audio' | 'video' | 'none';
   binary?: boolean;
 };
 const types: Record<string, FileMime> = {
@@ -89,6 +113,10 @@ const types: Record<string, FileMime> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
     mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', extension: 'pptx', preview: 'none', binary: true,
   },
+  'audio/mpeg': { mime: 'audio/mpeg', extension: 'mp3', preview: 'audio', binary: true },
+  'audio/wav': { mime: 'audio/wav', extension: 'wav', preview: 'audio', binary: true },
+  'video/mp4': { mime: 'video/mp4', extension: 'mp4', preview: 'video', binary: true },
+  'video/webm': { mime: 'video/webm', extension: 'webm', preview: 'video', binary: true },
   'application/zip': { mime: 'application/zip', extension: 'zip', preview: 'none', binary: true },
 };
 const byExtension: Record<string, FileMime> = {
@@ -98,17 +126,19 @@ const byExtension: Record<string, FileMime> = {
   docx: types['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   xlsx: types['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
   pptx: types['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  mp3: types['audio/mpeg'], wav: types['audio/wav'], mp4: types['video/mp4'], webm: types['video/webm'],
   zip: types['application/zip'],
 };
 export function allowedFileType(name: string, declaredType: unknown): FileMime | null {
   const extension = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
-  const inferred = byExtension[extension] || null;
+  const inferred = Object.prototype.hasOwnProperty.call(byExtension, extension) ? byExtension[extension] : null;
   if (!inferred) return null;
   const declared = typeof declaredType === 'string' ? declaredType.split(';')[0].trim().toLowerCase() : '';
   if (declared && declared !== 'application/octet-stream' && declared !== inferred.mime) {
     // Browsers disagree about CSV/JSON and markdown; the extension is canonical
     // for the small explicit allowlist, while a conflicting binary type is rejected.
-    if (inferred.binary) return null;
+    if (inferred.binary && !(inferred.mime === 'audio/wav' && ['audio/x-wav','audio/wave'].includes(declared)) &&
+        !(inferred.mime === 'audio/mpeg' && declared === 'audio/mp3')) return null;
   }
   return inferred;
 }
@@ -129,7 +159,7 @@ export function verifyFileBytes(mime: string, bytes: Buffer) {
           'application/vnd.openxmlformats-officedocument.presentationml.presentation',
           'application/zip'].includes(info.mime)
         ? bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05)/* ZIP local / empty archive */
-        : true;
+        : recognizedWorkspaceMedia(mime, bytes);
     if (!ok) throw new BadRequestException('The file contents do not match its type.');
     return;
   }
@@ -138,17 +168,17 @@ export function verifyFileBytes(mime: string, bytes: Buffer) {
   catch { throw new BadRequestException('This text file is not valid UTF-8.'); }
 }
 
-export const listViews = ['home', 'my', 'shared', 'recent', 'starred', 'trash'] as const;
+export const listViews = ['home', 'my', 'shared', 'recent', 'starred', 'trash', 'storage', 'requests'] as const;
 export type ListView = typeof listViews[number];
-export const listSorts = ['name', 'updated', 'size'] as const;
+export const listSorts = ['name', 'updated', 'size', 'relevance'] as const;
 export type ListSort = typeof listSorts[number];
-export const listDates = ['any', 'today', '7days', '30days', 'year', 'custom'] as const;
+export const listDates = ['any', 'today', 'yesterday', '7days', '30days', '90days', 'year', 'custom'] as const;
 export type ListDate = typeof listDates[number];
 export const listOwners = ['any', 'me', 'others'] as const;
 export type ListOwner = typeof listOwners[number];
 export const listTypes = [
   'all', 'folder', 'file', 'shortcut', 'document', 'sheet', 'slide', 'form', 'canvas',
-  'project', 'pdf', 'image', 'text', 'archive', 'other',
+  'project', 'pdf', 'image', 'text', 'audio', 'video', 'archive', 'other',
 ] as const;
 export type ListType = typeof listTypes[number];
 export const folderColors = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'] as const;
@@ -158,32 +188,52 @@ export function folderColor(value: unknown): FolderColor | null {
   if (typeof value !== 'string' || !folderColors.includes(value as FolderColor)) throw invalid();
   return value as FolderColor;
 }
-function dateBound(value: unknown, field: string) {
+function dateBound(value: unknown) {
   if (value === undefined || value === null || value === '') return null;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw invalid();
+  // PostgreSQL has no year zero. The ISO round trip also rejects rollover
+  // dates such as February 29 in a non-leap year.
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) throw invalid();
   const parsed = new Date(value + 'T00:00:00.000Z');
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw invalid();
   return value;
 }
+function listTimeZone(value: unknown) {
+  if (value === undefined) return null;
+  // Intl can accept numeric offsets and ambiguous abbreviations. The list
+  // accepts only UTC and named IANA regions, including browser aliases.
+  if (typeof value !== 'string' || value.length > 100 ||
+      !/^(?:UTC|[A-Za-z]+(?:\/[A-Za-z][A-Za-z0-9_+-]*)+)$/.test(value)) throw invalid();
+  try {
+    const canonical = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+    return { name: value, canonical };
+  } catch { throw invalid(); }
+}
 export function parseListQuery(query: Record<string, unknown>) {
-  const allowed = ['view', 'parentId', 'q', 'type', 'sort', 'after', 'date', 'owner', 'from', 'to'];
+  const allowed = ['view', 'parentId', 'q', 'type', 'sort', 'direction', 'scope', 'after', 'date', 'owner', 'from', 'to', 'timeZone', 'folders'];
   if (Object.keys(query).some(key => !allowed.includes(key))) throw invalid();
   const view = (query.view ?? 'my') as ListView;
   if (!listViews.includes(view)) throw invalid();
   const type = (query.type ?? 'all') as ListType;
   if (!listTypes.includes(type)) throw invalid();
-  const sort = (query.sort ?? (view === 'recent' || view === 'home' ? 'updated' : 'name')) as ListSort;
+  const sort = (query.sort ?? (view === 'storage' ? 'size' : ['recent', 'home', 'trash'].includes(view) ? 'updated' : 'name')) as ListSort;
   if (!listSorts.includes(sort)) throw invalid();
+  const direction = query.direction ?? (sort === 'name' ? 'asc' : 'desc');
+  if (direction !== 'asc' && direction !== 'desc') throw invalid();
+  const scope = query.scope ?? 'all';
+  if (scope !== 'name' && scope !== 'all') throw invalid();
   const date = (query.date ?? 'any') as ListDate;
   if (!listDates.includes(date)) throw invalid();
   const owner = (query.owner ?? 'any') as ListOwner;
   if (!listOwners.includes(owner)) throw invalid();
-  const from = dateBound(query.from, 'from');
-  const to = dateBound(query.to, 'to');
+  const from = dateBound(query.from);
+  const to = dateBound(query.to);
+  const timeZone = listTimeZone(query.timeZone);
   if (from && to && from > to) throw invalid();
-  const search = query.q === undefined ? '' : String(query.q).trim();
+  if (query.q !== undefined && typeof query.q !== 'string') throw invalid();
+  const search = typeof query.q === 'string' ? query.q.trim() : '';
   if (search.length > 100 || /[\x00-\x1f\x7f]/u.test(search)) throw invalid();
   const parentId = query.parentId === undefined || query.parentId === '' ? null : fileId(query.parentId);
+  if ((view === 'storage' || view === 'requests') && parentId) throw invalid();
   let after = 0;
   if (query.after !== undefined && query.after !== '') {
     if (typeof query.after !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(query.after)) throw invalid();
@@ -192,8 +242,38 @@ export function parseListQuery(query: Record<string, unknown>) {
     if (!decoded || decoded.v !== 1 || !Number.isSafeInteger(decoded.offset) || decoded.offset < 0 || decoded.offset > 100000) throw invalid();
     after = decoded.offset;
   }
-  return { view, parentId, search, type, sort, after, date, owner, from, to };
+  const folders = query.folders ?? 'mixed';
+  if (!['mixed', 'first'].includes(String(folders)) || typeof folders !== 'string') throw invalid();
+  return { view, parentId, search, type, sort, direction, scope, after, date, owner, from, to, timeZone, folders };
 }
+export type FilePeople = Partial<Record<'owner' | 'creator' | 'from' | 'to', string>>;
+
+// This contract stays separate from GET list. Addresses must not become
+// URL parameters or be silently ignored by a previous version of the API.
+export function parseSearchRequest(input: unknown) {
+  const fields = (value: unknown, keys?: readonly string[]) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)
+      || (keys && Object.keys(value).some(key => !keys.includes(key)))) throw invalid();
+    return value as Record<string, unknown>;
+  };
+  const body = fields(input, ['version', 'query', 'people', 'recursive', 'starred', 'paths', 'title']);
+  if (body.version !== 1) throw invalid();
+  const query = parseListQuery(fields(body.query));
+  const people: FilePeople = {};
+  for (const [key, value] of Object.entries(fields(body.people, ['owner', 'creator', 'from', 'to']))) {
+    if (typeof value !== 'string' || /[\x00-\x1f\x7f,;:<>()\u005b\u005d\\"]/u.test(value)) throw invalid();
+    const address = value.trim().toLowerCase();
+    people[key as keyof FilePeople] = address === 'me' ? 'me' : email(address);
+  }
+  const { recursive = false, starred = false, paths = false, title = '' } = body;
+  if (typeof title !== 'string' || title.length > 100 || /[ -]/u.test(title)) throw invalid();
+  if (typeof recursive !== 'boolean' || typeof starred !== 'boolean' || typeof paths !== 'boolean'
+    || (people.owner && query.owner !== 'any')
+    || ((recursive || query.parentId) && !['my', 'shared', 'home'].includes(query.view))
+    || (paths && (query.view !== 'home' || query.type !== 'folder' || query.parentId))) throw invalid();
+  return { query, people, recursive, starred, paths, title: title.trim() };
+}
+
 export function nextCursor(offset: number) {
   return Buffer.from(JSON.stringify({ v: 1, offset })).toString('base64url');
 }

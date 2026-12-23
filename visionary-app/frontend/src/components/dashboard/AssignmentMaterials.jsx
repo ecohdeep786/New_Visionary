@@ -1,10 +1,33 @@
 import { useId, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, FileText, Link2, NotebookPen, Play, Upload, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowUpRight, ChevronDown, ChevronRight, FileText, FolderOpen, Link2, LockKeyhole, NotebookPen, Play, Upload, X } from 'lucide-react';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { connectActivity } from '@/lib/connectNavigation';
 import ProductAction from '@/components/ui/ProductAction';
-import { materialLimit, materialLink, readMaterial, validMaterials, validNote } from '@/services/assignmentMaterials';
+import { materialLimit, materialLink, originalFilePath, readMaterial, validMaterials, validNote } from '@/services/assignmentMaterials';
+import AssignmentFilePicker from './AssignmentFilePicker';
+import AssignmentFileAccess from './AssignmentFileAccess';
 import './assignment-materials.css';
 
+function Original({ item, t }) {
+  const { ctx } = useWorkspace();
+  const location = useLocation();
+  const origin = connectActivity([{ to: '/dashboard/classes' }], location);
+  const [pathname, search] = (origin?.to ?? '').split('?');
+  const state = ctx && origin ? { connect: {
+    scope: JSON.stringify([ctx.personId, ctx.workspaceId, ctx.role]), pathname, search,
+  } } : undefined;
+  return <Link to={originalFilePath(item.content)} state={state} className="v-material-row">
+    <span className="v-material-icon"><LockKeyhole size={18} aria-hidden="true" /></span>
+    <span className="v-material-detail">
+      <strong dir="auto">{item.title}</strong><span>{t('Open original in Visionary File')}</span>
+    </span>
+    <ChevronRight size={18} aria-hidden="true" />
+  </Link>;
+}
+
 function Item({ item, t }) {
+  if (item.kind === 'file') return <Original item={item} t={t} />;
   const link = item.kind === 'link' ? materialLink(item.content) : null;
   const Icon = link ? (link.service === 'YouTube' ? Play : Link2) : FileText;
   const label = <>
@@ -22,18 +45,19 @@ function Item({ item, t }) {
   </details>;
 }
 
-export function MaterialList({ items, t, remove = undefined, disabled = false }) {
+export function MaterialList({ items, t, remove = undefined, disabled = false, audience = undefined }) {
   if (!items?.length || !validMaterials(items)) return null;
   return <ul className="v-material-list" aria-label={t('Attachments')}>
-    {items.map((item, index) => <li key={item.kind + index + item.title}>
+    {items.map((item, index) => <li key={item.kind + index + item.title} data-original={item.kind === 'file' || undefined}>
       <Item item={item} t={t} />
       {remove && <button type="button" disabled={disabled} aria-label={t('Remove {title}', { title: item.title })}
         className="v-remove-material" onClick={() => remove(index)}><X size={18} aria-hidden="true" /></button>}
+      {audience && !disabled && item.kind === 'file' && <AssignmentFileAccess {...audience} fileId={item.content} t={t} />}
     </li>)}
   </ul>;
 }
 
-export default function AssignmentMaterials({ editor, disabled, t }) {
+export default function AssignmentMaterials({ scope, editor, disabled, client, classId, t }) {
   const [kind, setKind] = useState('link');
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
@@ -42,6 +66,7 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
   const [reading, setReading] = useState(false);
   const modal = useRef(null), fileInput = useRef(null), task = useRef(0), heading = useId();
   const items = editor.value.materials;
+  const audience = { client, scope, classId, recipients: editor.value.plan?.recipients };
   const blocked = disabled || editor.readOnly;
   const full = items.length >= materialLimit;
   const link = kind === 'link' ? materialLink(content) : null;
@@ -51,7 +76,7 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
   function open(mode) {
     setKind(mode); setTitle(''); setContent(''); setError(''); setReading(false);
     modal.current.showModal();
-    requestAnimationFrame(() => modal.current?.querySelector('input:not([type="file"])')?.focus());
+    if (mode !== 'files') requestAnimationFrame(() => modal.current?.querySelector('input:not([type="file"])')?.focus());
   }
   async function importText(file) {
     if (!file || blocked) return;
@@ -63,13 +88,17 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
     if (!value) { setError(t('Choose a UTF-8 text, Markdown or CSV file up to 12 KB.')); return; }
     setTitle(value.title); setContent(value.content); setError('');
   }
+  function attach(item) {
+    if (!modal.current?.open || blocked) return '';
+    if (items.some(row => row.content === item.content)) return t('Already attached.');
+    if (!validMaterials([...items, item])) return t('Shorten the title or remove another attachment.');
+    setItems([...items, item]); setUndo(null); modal.current.close();
+    return '';
+  }
   function add(event) {
     event.preventDefault();
     if (blocked || !ready || reading) return;
-    const item = { kind, title: title.trim() || link?.service || link?.site, content: link?.href || content };
-    if (items.some(row => row.content === item.content)) { setError(t('Already attached.')); return; }
-    if (!validMaterials([...items, item])) { setError(t('Shorten the title or remove another attachment.')); return; }
-    setItems([...items, item]); setUndo(null); modal.current.close();
+    setError(attach({ kind, title: title.trim() || link?.service || link?.site, content: link?.href || content }));
   }
   function remove(index) {
     const next = items.filter((_, i) => i !== index);
@@ -77,19 +106,38 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
   }
   return <section className="v-materials">
     <h3>{t('Attachments')}</h3>
-    <MaterialList items={items} remove={remove} disabled={blocked} t={t} />
-    <div className="v-classroom-actions">
+    <MaterialList items={items} remove={remove} disabled={blocked} audience={audience} t={t} />
+    <div className="v-material-sources">
+      {scope?.role === 'teacher' && <ProductAction disabled={blocked || full} onClick={() => open('files')}>
+        <FolderOpen size={18} aria-hidden="true" />{t('From File')}
+      </ProductAction>}
       <ProductAction disabled={blocked || full} onClick={() => open('link')}><Link2 size={18} aria-hidden="true" />{t('Add link')}</ProductAction>
       <ProductAction disabled={blocked || full} onClick={() => open('note')}><NotebookPen size={18} aria-hidden="true" />{t('New document')}</ProductAction>
+      <ProductAction disabled={blocked || full} onClick={() => { open('note'); fileInput.current?.click(); }}>
+        <Upload size={18} aria-hidden="true" />{t('Import text file')}
+      </ProductAction>
     </div>
     <p className="v-muted">{full ? t('Six attachments added. Remove one to add another.') :
-      t('Link to Drive, YouTube or a website, or write or import a text document.')}</p>
+      t('Choose from Visionary File, add a link or create a text document.')}</p>
     {removed && <div className="v-classroom-actions" role="status">
       <span className="v-muted">{t('Removed from this draft. Published versions are unchanged.')}</span>
       <ProductAction variant="quiet" disabled={blocked} onClick={() => { setItems(undo.previous); setUndo(null); }}>{t('Undo')}</ProductAction>
     </div>}
     <dialog ref={modal} className="v-card v-classroom-dialog v-material-sheet" aria-labelledby={heading}
-      onClose={() => { ++task.current; setContent(''); setError(''); setTitle(''); }}>
+      onClose={() => { ++task.current; setKind('link'); setContent(''); setError(''); setTitle(''); }}>
+      <input type="file" hidden accept=".txt,.md,.csv" ref={fileInput} onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file || blocked || full || !modal.current?.open) return;
+        if (kind === 'files') {
+          setKind('note');
+          requestAnimationFrame(() => modal.current?.querySelector('input:not([type="file"])')?.focus());
+        }
+        void importText(file);
+      }} />
+      {kind === 'files' ? <AssignmentFilePicker key={JSON.stringify([scope.personId, scope.workspaceId, scope.role])}
+        scope={scope} items={items} disabled={blocked || full} t={t} audience={audience}
+        heading={heading} onAttach={attach} onImport={() => fileInput.current?.click()} onCancel={() => modal.current.close()} /> :
       <form onSubmit={add} className="v-materials">
         <h2 id={heading}>{kind === 'link' ? t('Add link') : t('New document')}</h2>
         {kind === 'link' && <label>{t('Web address')}
@@ -98,18 +146,15 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
         </label>}
         {kind === 'link' && content && !link && <p className="v-muted">{t('Enter a complete HTTPS address without sign-in details.')}</p>}
         <label>{kind === 'link' ? t('Title (optional)') : t('Document title')}
-          <input className="v-field" maxLength={100} required={kind === 'note'} value={title}
+          <input className="v-field" maxLength={100} required={kind === 'note'} value={title} readOnly={reading}
             onChange={event => { setTitle(event.target.value); setError(''); }} />
         </label>
         {kind === 'note' ? <>
           <label>{t('Document text')}
-            <textarea className="v-field" rows={6} maxLength={12000} required value={content}
+            <textarea className="v-field" rows={6} maxLength={12000} required value={content} readOnly={reading}
               onChange={event => { setContent(event.target.value); setError(''); }} />
           </label>
           {content && !validNote(content) && <p className="v-muted">{t('Enter up to 12 KB of plain text.')}</p>}
-          <input type="file" hidden accept=".txt,.md,.csv" ref={fileInput} onChange={event => {
-            void importText(event.target.files?.[0]); event.target.value = '';
-          }} />
           <div className="v-classroom-actions">
             <ProductAction disabled={blocked || reading || !!content} onClick={() => fileInput.current?.click()}>
               <Upload size={17} aria-hidden="true" />{t('Import text file')}
@@ -126,7 +171,7 @@ export default function AssignmentMaterials({ editor, disabled, t }) {
           <ProductAction onClick={() => modal.current.close()}>{t('Cancel')}</ProductAction>
           <ProductAction type="submit" variant="primary" disabled={blocked || full || reading || !ready}>{t('Attach')}</ProductAction>
         </div>
-      </form>
+      </form>}
     </dialog>
   </section>;
 }

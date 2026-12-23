@@ -1,0 +1,62 @@
+.file-grant-field, .file-grant-editor {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: .8125rem;
+}
+.file-grant-editor {
+  flex: 1 0 100%;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 14px;
+  background-color: color-mix(in srgb, var(--v-text) 4%, transparent);
+}
+.file-grant-input, .file-grant-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.file-grant-actions { flex-wrap: wrap; }
+.file-grant-input .v-field { flex: 1; width: 100%; min-width: 0; min-height: 44px; font: inherit; }
+.file-grant-trigger, .file-grant-icon {
+  display: inline-flex;
+  flex: none;
+  justify-self: start;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--v-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  gap: 6px;
+}
+.file-grant-icon[aria-expanded="true"], .file-grant-trigger:hover, .file-grant-icon:hover {
+  color: var(--v-text);
+  background-color: color-mix(in srgb, currentColor 7%, transparent);
+}
+.file-grant-icon:focus-visible, .file-grant-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.file-grant-icon:disabled, .file-grant-trigger:disabled { opacity: .55; }
+.file-grant-editor p, .file-grant-field p { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .file-grant-input .v-field { font-size: 1rem; }
+  .file-grant-editor { padding: 8px; }
+  .file-grant-editor .file-grant-input { flex-wrap: wrap; }
+}
+@media (forced-colors: active) {
+  .file-grant-icon, .file-grant-trigger, .file-grant-editor { border: 1px solid ButtonText; }
+}
+
+/* Let an account address use the entire first row even on compact dialogs. */
+.files-share .files-share-list:has(.file-grant-icon) { max-height: min(44dvh, 20rem); overscroll-behavior: contain; }
+.files-share .files-share-list li:has(.file-grant-icon) { justify-content: start; padding-block: .75rem; row-gap: .625rem; }
+.files-share .files-share-list li:has(.file-grant-icon) > div { flex: 1 1 calc(100% - 2rem); min-width: 0; }
+.files-share .files-share-list li:has(.file-grant-icon) > select { margin-inline-end: auto; }
+.files-share .files-share-list .file-grant-editor { flex: 1 0 100%; }

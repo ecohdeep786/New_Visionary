@@ -101,6 +101,6 @@ test("authenticated role routes use the server shell in development and producti
   }
   assert.doesNotMatch(routes, /import\.meta\.env|Preview|base44|workspaceService/);
   assert.match(shell, /const roomKey = matchPath\('\/dashboard\/workspaces', location.pathname\) \? 'workspaces:' \+ user\?\.id : active\?\.id/);
-  assert.match(shell, /permitted \? <Outlet key=\{roomKey\}/);
+  assert.match(shell, /destination \? placeholder : permitted \? <Suspense fallback=\{placeholder\}>\s*<Outlet key=\{roomKey\} \/>\s*<\/Suspense> : <RoleAreaUnavailable \/>/);
   assert.match(shell, /status === 'unavailable'[\s\S]+return unavailable\(error, connected.retry\)/);
 });

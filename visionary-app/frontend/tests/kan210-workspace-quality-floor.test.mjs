@@ -114,7 +114,9 @@ test("KAN-210 shell law: the connected production composition keeps the full she
   assert.ok(unavailableStart > -1, "the connected error state renders through shellFor");
   const unavailable = connected.slice(unavailableStart, unavailableStart + 1200);
   assert.match(unavailable, /return shellFor\(/, "the connected error state renders through shellFor");
-  assert.match(unavailable, /role="alert"/, "the connected failure message stays a live-region alert");
+  assert.match(unavailable, /<ReadRecovery[\s\S]*?error=\{connected.failure\}/, "the failure reaches the shared recovery component");
+  assert.match(read("src/components/dashboard/ReadRecovery.jsx"), /<StateMessage tone=\{expired \? 'blocked' : state\}/, "the shared message receives the recovery state");
+  assert.match(read("src/components/ui/WorkspaceFeedback.jsx"), /live=\{failed \? 'alert' : undefined\}/, "the connected failure message stays a live-region alert");
   assert.match(unavailable, /recoveryCopy\('Retry workspace'\)/, "the connected panel offers the real retry action");
   assert.doesNotMatch(unavailable, /remain on this device/, "the connected panel never claims device-local records");
   assert.match(connected, /<DashboardTopbar userName=\{userName\}/, "the connected shell keeps the topbar");

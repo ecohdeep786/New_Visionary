@@ -675,3 +675,12 @@ h3[id] {
 :where(.g-card) {
   background-color: #f5f5f7;
 }
+
+/* Keep the top-level route placeholder in the entry stylesheet. Dashboard
+   navigations use an inner boundary so the current shell stays interactive. */
+.route-opening { min-height: 100svh; padding: clamp(1rem, 4vw, 4rem); background: var(--product-canvas); }
+.route-opening > div { max-width: 78rem; margin: auto; }
+.route-opening [aria-hidden] { display: grid; gap: 1.25rem; }
+.route-opening [aria-hidden] > span { display: block; background: currentColor; opacity: .075; height: 2.75rem; border-radius: .75rem; }
+.route-opening [aria-hidden] > span:first-child { width: 30%; height: 2rem; margin-bottom: .75rem; }
+.route-opening [aria-hidden] > span:last-child { width: 68%; }

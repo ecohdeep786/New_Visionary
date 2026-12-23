@@ -1,0 +1,209 @@
+@import "./product-spacing.css" screen;
+
+/* All destinations use the same leading edge. Only open editing stages
+   expand past the library frame. Reading columns keep their own measure. */
+.visionary-workspace.workspace-shell {
+  --page-standard: 82.5rem;
+  --page-frame: var(--page-standard);
+  --page-gutter: clamp(1rem, 3vw, 2rem);
+  --page-start: clamp(1.25rem, 2.5vw, 2rem);
+  --page-end: 2rem;
+}
+.visionary-workspace.workspace-shell #main { padding: 0 !important; scroll-padding-block: 20px var(--page-end); }
+.visionary-workspace.workspace-shell #main > .workspace-surface {
+  min-width: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+#main > .workspace-surface:has(> .v-apps-editor-page:not(.v-notes-page, .v-messages-page)) {
+  --page-frame: 100%;
+}
+
+/* Keep the shared frame independent of route load order. Only the outer
+   page owns the gutter. Nested reading and inspector columns size themselves. */
+.visionary-workspace.workspace-shell #main > .workspace-surface > :is(.v-page, .personal-curriculum, .membership-page, .learning-library):not(.v-ask) {
+  width: 100% !important;
+  max-width: var(--page-frame) !important;
+  margin-inline: auto !important;
+  padding: var(--page-start) var(--page-gutter) var(--page-end) !important;
+  min-width: 0;
+}
+.visionary-workspace.workspace-shell #main .v-page.v-ask .v-ask-header {
+  padding-inline: max(var(--page-gutter), calc((100% - var(--page-standard)) / 2 + var(--page-gutter))) !important;
+  padding-block: var(--page-start) 12px;
+  align-items: start;
+  flex-wrap: wrap;
+  background: var(--v-surface);
+  border: none;
+}
+.visionary-workspace #main .v-ask .ask-opening {
+  width: min(100%, var(--page-frame));
+  margin-inline: auto;
+  padding: var(--page-start) var(--page-gutter);
+}
+.visionary-workspace.workspace-shell #main .v-ask .v-ask-heading { min-height: auto; padding-block: 0; }
+.visionary-workspace.workspace-shell #main .workspace-surface > .workspace-feedback-footer {
+  width: 100%;
+  max-width: var(--page-frame);
+  margin: auto auto 0;
+  padding: 8px var(--page-gutter) 16px;
+  background: transparent;
+  border-block-start: 0;
+}
+.visionary-workspace #main .workspace-feedback { margin: 0; padding: 0; max-width: 100%; }
+.visionary-workspace #main .v-apps-page > .apps-library-header { align-items: start; gap: 16px; padding-bottom: 8px; }
+.visionary-workspace #main .v-apps-page > .apps-library-header .apps-app-icon { display: none; }
+.visionary-workspace #main .v-apps-page > .apps-library-header p { margin-top: 6px; font-size: var(--v-type-body); line-height: 1.5; }
+.visionary-workspace #main .v-apps-page .apps-library-actions { max-width: 100%; }
+.visionary-workspace #main .v-apps-page .apps-library-actions .workspace-search { flex: 1 1 13rem; }
+@media (min-width: 768px) {
+  /* Let actions wrap before the search label is cut off at larger text sizes. */
+  .visionary-workspace #main .v-apps-library .apps-library-actions { flex-wrap: wrap; }
+  .visionary-workspace #main .v-apps-library .apps-library-actions .workspace-search {
+    min-width: min(100%, 13rem);
+  }
+}
+.visionary-workspace #main .v-page.sp-home { flex: none; }
+.visionary-workspace #main .v-page.sp-home .sp-home-header {
+  justify-content: flex-start;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+.visionary-workspace #main .sp-home .sp-subject-shelf { border-top: 1px solid var(--v-border); padding-top: 12px; }
+.sp-subject-shelf > summary {
+  display: flex;
+  list-style: none;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  min-height: 52px;
+}
+.sp-subject-shelf > summary::-webkit-details-marker { display: none; }
+.sp-shelf-heading { display: flex; gap: 4px 14px; align-items: baseline; flex-wrap: wrap; }
+.sp-shelf-chevron { flex: none; color: var(--v-muted); }
+.sp-subject-shelf[open] .sp-shelf-chevron { transform: rotate(90deg); }
+.sp-subject-shelf .sp-section-head { justify-content: end; }
+
+@layer product-typography {
+  .workspace-shell #main > .workspace-surface h1 {
+    font-family: var(--font-public);
+    font-size: var(--v-type-page) !important;
+    font-weight: 600 !important;
+    line-height: var(--v-page-leading) !important;
+    letter-spacing: -.022em !important;
+    overflow-wrap: anywhere;
+  }
+  .workspace-shell #main .workspace-message .v-product-state-copy > :is(h2,h3) { font-size: 1.25rem !important; }
+  .workspace-shell #main .sp-home-header .sp-date { font-size: .9375rem !important; }
+  .workspace-shell #main :is(h1,h2,h3):is(:lang(bn),:lang(hi)) {
+    line-height: 1.45 !important;
+    letter-spacing: normal !important;
+  }
+  .workspace-shell #dashboard-navigation[data-expanded="false"] :is(.workspace-nav-label,.workspace-nav-more > span:last-child),
+  .workspace-shell .workspace-bottom-nav :is(.workspace-bottom-link,.workspace-bottom-more) > span:last-child {
+    font-size: var(--v-type-meta) !important;
+    line-height: 1.32 !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .visionary-workspace.workspace-shell[data-role] #dashboard-navigation[data-expanded="false"] {
+    width: max(6.5rem, 104px) !important;
+    padding-inline: 6px !important;
+  }
+  .visionary-workspace.workspace-shell #dashboard-navigation[data-expanded="false"] :is(.workspace-nav-link,.workspace-nav-more) {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 2px !important;
+    gap: 4px !important;
+  }
+  .visionary-workspace.workspace-shell #dashboard-navigation[data-expanded="false"] :is(.workspace-nav-label,.workspace-nav-more > span:last-child) {
+    display: block !important;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 767px) {
+  .visionary-workspace.workspace-shell {
+    --page-end: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .visionary-workspace.workspace-shell #main { scroll-padding-bottom: calc(5rem + var(--page-end)); }
+  .visionary-workspace.workspace-shell #main .apps-library-actions { width: 100%; justify-content: flex-start; }
+  .visionary-workspace.workspace-shell #main .v-apps-page .apps-library-actions .workspace-search { flex: 1 1 9rem; }
+  .visionary-workspace.workspace-shell #main .workspace-search > input[type="search"] { min-height: 44px; }
+}
+
+/* The page heading belongs above the list and detail, including on tablets. */
+.visionary-workspace #main .v-notes-page > .notes-pane-head {
+  align-items: start;
+  padding: 0;
+  gap: 12px;
+}
+.visionary-workspace #main .notes-layout.is-starting {
+  grid-template-columns: minmax(0,1fr);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.visionary-workspace #main .notes-layout.is-starting .notes-list-pane {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.visionary-workspace #main .notes-layout.is-starting .notes-filters { width: min(100%, 24rem); }
+.visionary-workspace #main .notes-layout.is-starting .notes-editor-pane { display: none; }
+.visionary-workspace #main .v-notes-page .notes-layout.is-starting .workspace-search {
+  background: var(--v-soft);
+  max-width: 24rem;
+}
+.visionary-workspace #main .v-notes-page .notes-layout { min-height: min(36rem, calc(100dvh - 14rem)); }
+.visionary-workspace #main .v-notes-page .notes-layout.is-starting { min-height: 0; }
+.visionary-workspace #main .v-notes-page .notes-editor-pane:has(> .notes-empty) {
+  display: grid;
+  align-content: center;
+}
+.visionary-workspace #main .v-workspace-intro { align-items: start; padding-block-start: 0; }
+.visionary-workspace #main .v-page > :is(.v-class-context,.billing-heading) { align-items: start; }
+.visionary-workspace #main .v-page > .files-header .files-heading { align-items: start; }
+.visionary-workspace #main .v-tasks-page .tasks-rail-head h2 { margin: 0; }
+@layer product-typography {
+  .workspace-shell #main .v-tasks-page .tasks-rail-head h2 { font-size: var(--v-type-section) !important; }
+}
+.visionary-workspace #main .billing-heading .v-title { margin-top: 0; }
+.visionary-workspace #main .v-record-page[data-teaching] > header { align-items: start; }
+.visionary-workspace #main .v-workspace-intro > .v-page-symbol { display: none; }
+.visionary-workspace #main .v-deployment-status { display: grid; gap: 12px; justify-items: start; }
+@media (max-width: 767px) {
+  .visionary-workspace #main .v-notes-page.has-selection > .notes-pane-head,
+  .visionary-workspace #main .v-notes-page:not(.has-selection) .notes-editor-pane { display: none; }
+  .visionary-workspace #main .v-notes-page .notes-layout { min-height: 0; }
+}
+
+/* When the list is the only pane it can use the standard page gutter.
+   Keep a visible search surface inside the tinted desktop Notes rail. */
+.visionary-workspace #main .v-notes-page .notes-list-pane .workspace-search { background: var(--v-surface); }
+.visionary-workspace #main :is(.v-project-heading, .cal-header, .files-header) > :is(h1,.files-heading) { align-self: start; }
+@media (max-width: 767px) {
+  .visionary-workspace #main .v-notes-page:not(.has-selection) {
+    & .notes-layout { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+    & .notes-list-pane { padding: 0; border: 0; background: none; }
+    & .notes-list { max-height: none; }
+    & .notes-list-pane .workspace-search { background: var(--v-soft); }
+  }
+  .visionary-workspace.workspace-shell #main .v-apps-library .apps-library-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    & .workspace-search { max-width: none; width: 100%; }
+    & .v-product-action { padding-inline: 14px !important; white-space: normal; }
+    &:has(.v-product-action-secondary) .workspace-search { grid-column: 1 / -1; }
+    & .v-product-action-secondary { justify-self: start; }
+    & svg { flex-shrink: 0; }
+  }
+}

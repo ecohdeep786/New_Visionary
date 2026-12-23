@@ -59,3 +59,11 @@ export function confirmedReleasedGrade(review) {
     unique(rubricScores, score => score.criterionId) && rubricTotal(rubricScores) === maxPoints &&
     rubricScores.reduce((total, score) => total + score.points, 0) === points;
 }
+
+// A revision can still have an earlier teacher response in its history.
+// Promote only the released decision for the current submission.
+export function currentSubmissionReview(submission, history) {
+  const latest = history[0];
+  if (!latest?.review || latest.revision !== submission.revision || latest.review.decision !== submission.state) return null;
+  return confirmedReleasedGrade(latest.review) ? latest.review : null;
+}

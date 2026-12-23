@@ -1,3 +1,12 @@
+// Leave unfamiliar trails intact. For a known reading, show the subject and
+// chapter alongside the current title without repeating the book and topic.
+export function readingContext({ title, subtitle }) {
+  if (!subtitle) return '';
+  const path = subtitle.split(' › ');
+  if (path.length < 3 || path.length > 5 || path.at(-1) !== title) return subtitle;
+  return [path[0], ...path.slice(2, -1)].join(' › ');
+}
+
 /** Human presentation for the server-owned learning-session receipt.
  *
  *  The connected API deliberately returns only a concept reference, not a

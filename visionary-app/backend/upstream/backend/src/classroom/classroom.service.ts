@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInt, randomUUID } from 'node:crypto';
+import { canReadWorkspaceFile } from '../workspace-files/workspace-files.access';
+import { WorkspaceFilesService } from '../workspace-files/workspace-files.service';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
   type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
@@ -33,6 +35,8 @@ async function checkDistribution(tx: ClassroomTx, classId: string, plan: Assignm
 }
 
 type AssignmentContent = Omit<ReturnType<typeof assignmentDraft>, 'commandId' | 'expectedRevision'>;
+const originalIds = (materials: AssignmentContent['materials'] = []) =>
+  materials.filter(item => item.kind === 'file').map(item => item.content);
 
 export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, input: AssignmentContent) {
   await requireCurriculum(tx, input.curriculum ?? null, true);
@@ -48,7 +52,57 @@ export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, in
 
 @Injectable()
 export class ClassroomService {
-  constructor(private readonly db: ClassroomDatabase) {}
+  constructor(private readonly db: ClassroomDatabase, private readonly files: WorkspaceFilesService) {}
+
+  // Called inside the classroom transaction after locking the teacher's scope.
+  // An attachment does not create a grant, a version or a classroom copy.
+  private async requireOriginals(tx: ClassroomTx, actor: ClassroomActor, ids: string[],
+    unavailable: () => Error = () => classroomConflict('assignment_file_unavailable', 'Check the original in Visionary File or remove it from the draft.')) {
+    if (!ids.length) return;
+    if (!this.files.enabled()) throw unavailable();
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT original.id FROM workspace_items original
+      JOIN workspaces origin ON origin.id=original.workspace_id AND origin.uid=${actor.uid}
+      WHERE original.id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})
+        AND original.workspace_id=${actor.workspaceId} AND original.owner_uid=${actor.uid}
+        AND original.created_by=${actor.uid} AND original.kind='file'
+        AND original.origin_kind IS NULL AND original.origin_id IS NULL AND original.trashed_at IS NULL
+        AND (${canReadWorkspaceFile(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}::text`, Prisma.sql`original.id`)})
+      ORDER BY original.id FOR SHARE OF original`;
+    if (rows.length !== ids.length) throw unavailable();
+  }
+
+  // A File link can survive removal from a draft until its replacement is
+  // published. Match both current versions by ID, never by title or note text.
+  fileAssignments(actor: ClassroomActor, fileId: string, after: string | null) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      await this.requireOriginals(tx, actor, [fileId], classroomUnavailable);
+      const link = JSON.stringify([{ kind: 'file', content: fileId }]);
+      const rows = await tx.$queryRaw<{
+        assignmentId: string; classId: string; className: string; title: string;
+        draft: boolean; published: boolean; scheduled: boolean;
+      }[]>`
+        WITH uses AS (
+          SELECT a.id AS "assignmentId", c.id AS "classId", c.name AS "className",
+            a.title AS draft_title, v.title AS published_title,
+            (a.draft_revision IS DISTINCT FROM v.draft_revision AND a.materials @> ${link}::jsonb) AS draft,
+            COALESCE(v.materials @> ${link}::jsonb, false) AS published,
+            COALESCE((a.plan->>'releaseAt')::timestamptz > statement_timestamp(), false) AS future
+          FROM classrooms c JOIN assignments a ON a.classroom_id=c.id
+          LEFT JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
+          WHERE c.teacher_uid=${actor.uid} AND c.workspace_id=${actor.workspaceId}
+            AND (${classHostAuthority}) AND a.id>${cursor(after)}::uuid
+        )
+        SELECT "assignmentId", "classId", "className",
+          CASE WHEN draft THEN draft_title ELSE published_title END AS title,
+          draft, published, (published AND future) AS scheduled
+        FROM uses WHERE draft OR published ORDER BY "assignmentId" LIMIT ${pageSize + 1}`;
+      return { ...classEnvelope(actor), fileId, items: rows.slice(0, pageSize),
+        nextAfter: rows.length > pageSize ? rows[pageSize - 1].assignmentId : null };
+    });
+  }
 
   list(actor: ClassroomActor, after: string | null, archived = false) {
     if (archived) classRole(actor, 'teacher');
@@ -245,10 +299,24 @@ export class ClassroomService {
     });
   }
 
-  roster(actor: ClassroomActor, classId: string, after: string | null) {
+  roster(actor: ClassroomActor, classId: string, after: string | null, fileId?: string) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, false);
+      if (fileId) {
+        await this.requireOriginals(tx, actor, [fileId]);
+        // File makes the same live decision on open. Only the classroom identity
+        // and a yes/no result are visible in this teacher-only read.
+        const rows = await tx.$queryRaw<{ id: string; learner_name: string; can_open: boolean }[]>`
+          SELECT e.id,e.learner_name,
+            (${canReadWorkspaceFile(Prisma.sql`e.learner_uid`, Prisma.sql`e.learner_workspace_id`, Prisma.sql`${fileId}::uuid`)}) AS can_open
+          FROM classroom_enrollments e WHERE e.classroom_id=${classId}::uuid AND e.status='active'
+            AND e.revoked_at IS NULL AND (${enrollmentAuthority}) AND e.id>${cursor(after)}::uuid
+          ORDER BY e.id LIMIT ${pageSize + 1}`;
+        return { ...classEnvelope(actor), classId, fileId, items: rows.slice(0, pageSize).map(row => ({
+          enrollmentId: row.id, name: row.learner_name, canOpen: row.can_open })),
+          nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
+      }
       const rows = await tx.$queryRaw<{ id: string; learner_name: string; learner_photo: string; device: string; joined_at: Date }[]>`
         SELECT e.id,e.learner_name,e.learner_photo,e.device,e.joined_at FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
@@ -323,7 +391,10 @@ export class ClassroomService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, true);
-      return classroomCommand(tx, actor, 'create_assignment', classId, input, () => insertAssignmentDraft(tx, classId, input));
+      return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
+        await this.requireOriginals(tx, actor, originalIds(input.materials));
+        return insertAssignmentDraft(tx, classId, input);
+      });
     });
   }
 
@@ -343,6 +414,7 @@ export class ClassroomService {
         if (!assignment.current_version) await checkDistribution(tx, assignment.classroom_id, plan, dueDate);
         if (plan.dueTime && !dueDate) throw classroomConflict('due_date_required', 'Choose a date before adding a time.');
         if (!sameCurriculumReference(curriculum, assignment.curriculum_link)) await requireCurriculum(tx, curriculum, true);
+        await this.requireOriginals(tx, actor, originalIds(input.materials ?? assignment.materials));
         const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
           UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
             practice_questions=${JSON.stringify(input.practice ?? assignment.practice_questions)}::jsonb,
@@ -375,6 +447,7 @@ export class ClassroomService {
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
+        await this.requireOriginals(tx, actor, originalIds(assignment.materials));
         await requireCurriculum(tx, assignment.curriculum_link, false);
         const { topic, dueTime, releaseAt } = assignment.plan;
         if (!assignment.current_version) {

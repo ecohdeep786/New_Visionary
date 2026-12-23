@@ -1,0 +1,137 @@
+/* Use a single vertical interval between adjacent reading surfaces. Keep
+   the reader's split column widths, sticky chapter index and card artwork. */
+.visionary-workspace[data-role="student"] #main .v-learn-page .personal-curriculum {
+  row-gap: var(--space-group);
+
+  & > .pc-trail,
+  & > .pc-continue,
+  & > .pc-release-note {
+    margin-block-end: 0;
+  }
+
+  & .pc-layout { row-gap: var(--space-section); }
+  & .pc-pane { row-gap: var(--space-group); }
+
+  /* These are direct grid children. Standalone versions keep their margins. */
+  & .pc-layout .pc-pane > :is(.pc-level, .pc-start, .pc-study-tools, .pc-prerequisites, .v-study-entry) {
+    margin-block: 0;
+  }
+
+  & .pc-header.pc-header-root { margin-block: 0; }
+  & .pc-header > div:not(.outline-search) { row-gap: var(--space-field); }
+  & :is(.pc-level, .pc-chapter-list, .pc-chapter-nav) { row-gap: var(--space-inline); }
+  & .pc-prerequisites > h2 { margin-block-end: var(--space-inline); }
+  & .pc-subject-grid { row-gap: var(--space-group); }
+
+  & .pc-layout .pc-rows li > a { padding-block: var(--space-row); }
+  & .pc-layout .pc-rows .pc-item-copy { row-gap: var(--space-field); }
+  & .pc-layout .pc-study-tools { row-gap: var(--space-field); }
+  & .pc-layout .v-study-entry { padding: var(--space-panel); row-gap: var(--space-group); }
+  & .pc-layout .pc-start { row-gap: var(--space-group); }
+}
+
+.visionary-workspace[data-role="student"] #main .v-learn-page .v-study-lesson {
+  row-gap: var(--space-group);
+
+  & > :is(.v-lesson-reading-pane, .v-study-actions, .v-study-voice) {
+    margin-block-start: 0;
+  }
+  & > .v-lesson-reading-pane { padding-block: var(--space-panel); }
+  & .v-study-actions { gap: var(--space-field) var(--space-inline); }
+}
+
+/* Class detail, assignment, and feedback. Only the vertical axis changes
+   on layouts that split into writing and review columns. */
+.visionary-workspace:is([data-role="student"], [data-role="teacher"]) #main .v-class-main.v-classroom {
+  & :is(.v-class-worklist, .v-assignment-plan, .v-classroom-submission-layout, .desk-reviews) {
+    row-gap: var(--space-section);
+  }
+
+  & :is(.v-class-overview, .v-class-brief, .v-class-library, .v-class-register,
+        .v-class-author, .v-assignment-writing, .v-response-editor, .v-review-writing, .v-review-index) {
+    row-gap: var(--space-group);
+  }
+
+  & :is(.v-class-group, .v-assignment-instructions, .v-assignment-start, .desk-review-room) {
+    row-gap: var(--space-inline);
+  }
+
+  & .v-class-worklist .v-class-tasks > li > .v-class-task,
+  & .v-classroom-roster-list .v-classroom-roster-person,
+  & .desk-review-room .desk-work :is(summary, li > a) {
+    padding-block: var(--space-row);
+  }
+  & :is(.v-class-worklist, .teaching-work) .v-class-task-copy { row-gap: var(--space-field); }
+
+  & .v-assignment-plan > .v-assignment-criteria,
+  & .v-classroom-submission-layout > .v-review-response {
+    padding: var(--space-panel);
+    row-gap: var(--space-group);
+  }
+  & :is(.v-review-index, .v-gradebook) .v-class-filters,
+  & .desk-reviews > .desk-controls,
+  & .v-assignment-criteria .v-classroom-fields {
+    row-gap: var(--space-inline);
+  }
+  & :is(.v-class-author, .v-response-editor, .v-review-writing) :is(.v-classroom-field, .v-lesson-question label) {
+    row-gap: var(--space-field);
+  }
+}
+
+/* The banner is absolutely positioned. Give it the same bounded artwork
+   slot on student assignments that teacher assignments already provide. */
+.visionary-workspace[data-role="student"][data-area="class"] #main .class-context-heading .class-context-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  & .class-banner { justify-content: center; }
+  & .class-banner svg { width: 95%; max-height: 100%; margin: 0; }
+  & .class-banner img { width: 100%; mask-image: none; }
+}
+
+/* The full teaching library has space for groups of books and chapters.
+   The compact picker inside an assignment keeps its own measurements. */
+.visionary-workspace[data-role="teacher"] #main .v-library-page .v-curriculum-catalog {
+  & :is(.board-shelf, .teacher-topics) { row-gap: var(--space-section); }
+  & .board-group { row-gap: var(--space-group); }
+  & .teacher-topics section { row-gap: var(--space-inline); }
+  & .teacher-topic-head { margin-block-end: 0; column-gap: var(--space-group); }
+  & .teacher-topic-head p { margin-block-start: var(--space-field); }
+  & .teacher-topic-fold > summary,
+  & .teacher-topic-list li .v-product-action {
+    padding-block: var(--space-row);
+  }
+  & .teacher-topic-list li .v-product-action > span:first-child { row-gap: var(--space-field); }
+}
+
+/* The editor keeps the title, instructions, and checks in reading order.
+   The handoff form may sit alongside the draft or stack underneath it. */
+.visionary-workspace[data-role="teacher"] #main .v-prepare-page {
+  & :is(.v-preparation-list, .v-lesson-editor) { row-gap: var(--space-section); }
+  & :is(.v-lesson-content, .v-preparation-detail) { row-gap: var(--space-group); }
+  & .v-preparation-list > .v-lesson-create { padding-block: var(--space-panel); }
+  & .v-preparation-list .v-lesson-index .v-preparation-row { padding-block: var(--space-group); }
+
+  & .v-lesson-editor > :is(.v-lesson-checks, .v-lesson-source, .v-lesson-handoff) {
+    row-gap: var(--space-group);
+    padding: var(--space-panel);
+  }
+  /* The handoff panel already supplies the frame. The embedded form is
+     part of it, separate from the standalone new-lesson form. */
+  & .v-lesson-editor .v-lesson-handoff {
+    row-gap: var(--space-inline);
+    & .v-lesson-create {
+      margin-block-start: var(--space-field);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      row-gap: var(--space-inline);
+    }
+  }
+  & .v-lesson-editor .v-lesson-field,
+  & .v-lesson-editor .v-lesson-field:has(#preparation-instructions),
+  & .v-lesson-create .v-lesson-field {
+    row-gap: var(--space-field);
+  }
+  & .v-lesson-field #lesson-purpose { margin-block: 0; }
+}

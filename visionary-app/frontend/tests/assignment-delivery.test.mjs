@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { materialLink, validMaterials, materialValues, readMaterial } from '../src/services/assignmentMaterials.js';
-import { deliveryIssue, validPlan, planValues, releaseInstant, localRelease } from '../src/services/assignmentPlan.js';
+import { deliveryIssue, validPlan, planValues, publicationTime, releaseInstant, localRelease, scheduledRelease } from '../src/services/assignmentPlan.js';
+import { classroomCopy } from '../src/lib/classroomCopy.js';
 
 test('link cards name the actual destination and only accept canonical HTTPS links', () => {
   for (const bad of ['http://docs.google.com/', 'javascript:alert(1)', 'data:text/plain,sample',
@@ -53,4 +54,31 @@ test('local release times round trip and invalid order is blocked before publica
   assert.ok(deliveryIssue(overnight, '2027-05-10', false, 0));
   assert.ok(deliveryIssue(overnight, '2027-05-10', true, 0));
   assert.equal(deliveryIssue({ ...overnight, dueTime: '01:31 Asia/Kolkata' }, '2027-05-10', false, 0), '');
+});
+
+test('publication review distinguishes immediate release, a scheduled revision and an invalid past first release', () => {
+  const plan = { releaseAt: '2028-01-01T09:00:00.000Z' };
+  const now = Date.parse(plan.releaseAt);
+  assert.equal(scheduledRelease(null, null, now), null);
+  assert.equal(scheduledRelease({ releaseAt: null }, null, now), null);
+  assert.equal(scheduledRelease(plan, null, now - 1), plan.releaseAt);
+  assert.equal(scheduledRelease(plan, { version: 1 }, now - 1), plan.releaseAt);
+  assert.equal(scheduledRelease(plan, null, now), plan.releaseAt);
+  assert.ok(deliveryIssue(plan, null, null, now));
+  assert.equal(scheduledRelease(plan, { version: 1 }, now), null);
+  assert.equal(deliveryIssue(plan, null, { version: 1 }, now), '');
+});
+
+test('publication review uses the offset at the release instant and translated action labels', () => {
+  const instant = '2028-01-01T09:00:00.000Z';
+  const india = publicationTime(instant, 'en', 'Asia/Kolkata');
+  assert.match(india, /2:30|14:30/);
+  assert.match(india, /GMT\+05:30/);
+  assert.match(publicationTime(instant, 'en', 'America/New_York'), /GMT-05:00/);
+  assert.match(publicationTime('2028-07-01T09:00:00.000Z', 'en', 'America/New_York'), /GMT-04:00/);
+  for (const label of ['Release immediately', 'Publish', 'Schedule', 'Release date and time']) {
+    assert.equal(classroomCopy('en')(label), label);
+    assert.match(classroomCopy('hi')(label), /\p{Script=Devanagari}/u);
+    assert.match(classroomCopy('bn')(label), /\p{Script=Bengali}/u);
+  }
 });

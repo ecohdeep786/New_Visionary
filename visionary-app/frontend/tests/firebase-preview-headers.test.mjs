@@ -13,6 +13,9 @@ test("the local account preview permits only its emulator callback frame", () =>
     delete process.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED;
     const published = headers();
     assert.ok(!published.includes(emulator));
+    assert.match(published, /img-src 'self' data: blob: /);
+    assert.match(published, /media-src 'self' blob:;/);
+    assert.doesNotMatch(published, /(?:frame|script|object)-src[^;]*blob:/);
     process.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED = "true";
     const frames = headers().split("; ").find(directive => directive.startsWith("frame-src ")).split(" ");
     assert.ok(frames.includes(emulator + "/emulator/auth/iframe"));

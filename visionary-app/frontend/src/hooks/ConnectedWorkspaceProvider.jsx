@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { createConnectedWorkspaceContext } from '@/services/connectedWorkspaceContext';
 import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
 import { workspaceSettingsKey } from '@/services/settingsPreferences';
+import { readFailure } from '@/lib/readRecovery';
 
 /**
  * Production workspace context (FHE-05). Mounted by the connected composition
@@ -25,7 +26,7 @@ export function accountLocale(account, preference) {
 
 const initial = { status: 'loading', workspaces: [], activeId: null, error: '' };
 
-function workspaceErrorKey(status) {
+export function workspaceErrorKey(status) {
   if (status === 401) return 'expired';
   if (status === 403) return 'denied';
   if (status === 409) return 'changed';
@@ -52,13 +53,14 @@ function AccountWorkspaces({ children }) {
 	const accountId = isAuthenticated && account?.id ? account.id : null;
 	const [state, setState] = useState(serverSession?.workspace ?? initial);
 	const revision = useRef(0);
+	const limitedUntil = useRef(state.failure?.retryAt);
 	const selecting = useRef(false);
 	const getAccountId = useCallback(() => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null, [accountId]);
 	const workspacesClient = useMemo(() => createConnectedWorkspaces(getAccountId), [getAccountId]);
 	const context = useMemo(() => accountId ? createConnectedWorkspaceContext({ getAccountId, workspaces: workspacesClient }) : null,
 		[accountId, getAccountId, workspacesClient]);
 	const load = useCallback(async (requestedId, quiet = false, expectedRevision) => {
-		if (!context || selecting.current) return null;
+		if (!context || selecting.current || (!requestedId && limitedUntil.current > Date.now())) return null;
 		if (requestedId) selecting.current = true;
 		const request = ++revision.current;
 		if (!quiet) setState(current => ({ ...current, status: 'loading', error: '' }));
@@ -66,6 +68,7 @@ function AccountWorkspaces({ children }) {
 			const { workspaces, personal, preference } = requestedId
 				? await context.choose(requestedId, expectedRevision) : await context.load();
 			if (request !== revision.current) return null;
+			limitedUntil.current = undefined;
 			setState(current => {
 				const latest = (current.preference?.revision ?? -1) > preference.revision ? current.preference : preference;
 				const preferred = requestedId || current.activeId || latest.lastWorkspaceId;
@@ -76,15 +79,17 @@ function AccountWorkspaces({ children }) {
 			return !requestedId || workspaces.some(row => row.id === requestedId) ? workspaces : null;
 		} catch (error) {
 			if (request !== revision.current) return null;
+			const failure = readFailure(error);
+			limitedUntil.current = failure.retryAt;
 			// A failed passive read must not discard an already confirmed view.
 			// Explicit switches, changed membership and authorization failures fail closed.
 			const transient = error instanceof TypeError || [429, 502, 503, 504].includes(error?.status);
 			setState(current => {
 				if (quiet && !requestedId && transient && current.status === 'ready') {
-					return { ...current, stale: true, requestId: error?.requestId };
+					return { ...current, stale: true, failure, requestId: failure.requestId };
 				}
 				return { ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
-					preference: current.preference, errorKey: workspaceErrorKey(error?.status), requestId: error?.requestId,
+					preference: current.preference, failure, errorKey: workspaceErrorKey(error?.status), requestId: failure.requestId,
 					activeId: [401, 403].includes(error?.status) ? null : current.activeId };
 			});
 			return null;
@@ -97,7 +102,7 @@ function AccountWorkspaces({ children }) {
 	useEffect(() => {
 		// The initial document already completed the authenticated membership read.
 		// Every later mount, explicit retry, workspace switch and return from a hidden tab rechecks it.
-		if (serverSession?.workspace?.status !== 'ready') load(null);
+		if (!serverSession?.workspace) load(null);
 		// Recheck membership on return to this tab. Popup/window focus changes
 		// alone do not interrupt the open workspace controls.
 		const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
@@ -112,9 +117,14 @@ function AccountWorkspaces({ children }) {
 	}, [context, load, refresh]);
 	const active = useMemo(() => state.workspaces.find(row => row.id === state.activeId) || null, [state.workspaces, state.activeId]);
 	const preference = state.preference;
-	const locale = accountLocale(account, preference);
 	const settingFeature = account?.account_features?.workspace_settings === true;
-	const appearance = preference?.settings;
+	// Some servers expose only workspace selection. Keep their display choices
+	// in this keyed provider, separate from durable preferences and membership.
+	const [temporaryDisplay, setTemporaryDisplay] = useState({});
+	const appearance = useMemo(() => ({
+		theme: 'system', reducedMotion: false, ...(preference?.settings ?? temporaryDisplay),
+	}), [preference?.settings, temporaryDisplay]);
+	const locale = appearance.interfaceLocale ?? accountLocale(account, preference);
 	const workspaceOptions = useQuery({ queryKey: workspaceSettingsKey(accountId, active?.id ?? null),
 		enabled: Boolean(settingFeature && accountId && active?.id), staleTime: 15000, retry: false, retryOnMount: false,
 		queryFn: ({ signal }) => workspacesClient.workspaceSettings(accountId, active.id, signal) });
@@ -140,6 +150,19 @@ function AccountWorkspaces({ children }) {
 			throw failure;
 		}
 	}, [workspacesClient, accountId, refreshPreference]);
+	const updateDisplaySettings = useCallback(async command => {
+		if (preference?.settings) return saveAccountSettings(command);
+		if (!accountId || getAccountId() !== accountId || state.status !== 'ready') {
+			throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
+		}
+		const { theme, reducedMotion, interfaceLocale } = command.payload;
+		setTemporaryDisplay(current => ({
+			...current,
+			...(theme !== undefined && { theme }),
+			...(interfaceLocale !== undefined && { interfaceLocale }),
+			...(reducedMotion !== undefined && { reducedMotion }),
+		}));
+	}, [accountId, getAccountId, preference?.settings, saveAccountSettings, state.status]);
 	const selectWorkspace = useCallback(id => state.status === 'ready'
 		? load(id, true, preference?.revision).then(Boolean) : Promise.resolve(false), [load, state.status, preference?.revision]);
 	const value = useMemo(() => {
@@ -157,11 +180,14 @@ function AccountWorkspaces({ children }) {
 			refreshMemberships,
 			preference,
 			saveAccountSettings,
+			displaySettings: appearance,
+			updateDisplaySettings,
 			workspaceOptions,
 			workspaceSettingsClient: workspacesClient,
 			selectionLost: state.selectionLost,
 			error: state.error,
 			stale: state.stale,
+			failure: state.failure,
 			errorKey: state.errorKey,
 			requestId: state.requestId,
 			// useWorkspace projection (same shape as the development preview)
@@ -172,7 +198,7 @@ function AccountWorkspaces({ children }) {
 			presentation: ctx ? presentationForPerson(ctx.role, { ageBand: account.age_band, learningContext: onboardingLearningContext(account) }) : null,
 			workspace: active,
 		};
-	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh, refreshMemberships, preference, appearance, saveAccountSettings, workspaceOptions, workspacesClient]);
+	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh, refreshMemberships, preference, appearance, saveAccountSettings, updateDisplaySettings, workspaceOptions, workspacesClient]);
 	return <ConnectedWorkspaceContext.Provider value={value}>{children}</ConnectedWorkspaceContext.Provider>;
 }
 

@@ -93,6 +93,17 @@ COPY backend/upstream/backend/prisma/migrations/20261220000088_classroom_assignm
 COPY backend/upstream/backend/prisma/migrations/20261220000089_assignment_distribution/ ./prisma/migrations/20261220000089_assignment_distribution/
 COPY backend/upstream/backend/prisma/migrations/20261220000090_unsubmitted_work_marks/ ./prisma/migrations/20261220000090_unsubmitted_work_marks/
 COPY backend/upstream/backend/prisma/migrations/20261220000091_classroom_management/ ./prisma/migrations/20261220000091_classroom_management/
+COPY backend/upstream/backend/prisma/migrations/20261221000092_workspace_files/ ./prisma/migrations/20261221000092_workspace_files/
+COPY backend/upstream/backend/prisma/migrations/20261221000093_workspace_apps/ ./prisma/migrations/20261221000093_workspace_apps/
+COPY backend/upstream/backend/prisma/migrations/20261221000094_workspace_file_flows/ ./prisma/migrations/20261221000094_workspace_file_flows/
+COPY backend/upstream/backend/prisma/migrations/20261221000095_calendar_flows/ ./prisma/migrations/20261221000095_calendar_flows/
+COPY backend/upstream/backend/prisma/migrations/20261221000096_task_flows/ ./prisma/migrations/20261221000096_task_flows/
+COPY backend/upstream/backend/prisma/migrations/20261221000097_message_flows/ ./prisma/migrations/20261221000097_message_flows/
+COPY backend/upstream/backend/prisma/migrations/20261221000098_meeting_flows/ ./prisma/migrations/20261221000098_meeting_flows/
+COPY backend/upstream/backend/prisma/migrations/20261222000099_workspace_file_access/ ./prisma/migrations/20261222000099_workspace_file_access/
+COPY backend/upstream/backend/prisma/migrations/20261222000100_workspace_file_cleanup/ ./prisma/migrations/20261222000100_workspace_file_cleanup/
+COPY backend/upstream/backend/prisma/migrations/20261222000101_workspace_file_visibility/ ./prisma/migrations/20261222000101_workspace_file_visibility/
+COPY backend/upstream/backend/prisma/migrations/20261222000102_workspace_file_share_expiry/ ./prisma/migrations/20261222000102_workspace_file_share_expiry/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -195,6 +206,17 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261220000088_clas
 COPY --from=build --chown=node:node /build/prisma/migrations/20261220000089_assignment_distribution/ ./prisma/migrations/20261220000089_assignment_distribution/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261220000090_unsubmitted_work_marks/ ./prisma/migrations/20261220000090_unsubmitted_work_marks/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261220000091_classroom_management/ ./prisma/migrations/20261220000091_classroom_management/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000092_workspace_files/ ./prisma/migrations/20261221000092_workspace_files/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000093_workspace_apps/ ./prisma/migrations/20261221000093_workspace_apps/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000094_workspace_file_flows/ ./prisma/migrations/20261221000094_workspace_file_flows/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000095_calendar_flows/ ./prisma/migrations/20261221000095_calendar_flows/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000096_task_flows/ ./prisma/migrations/20261221000096_task_flows/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000097_message_flows/ ./prisma/migrations/20261221000097_message_flows/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261221000098_meeting_flows/ ./prisma/migrations/20261221000098_meeting_flows/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261222000099_workspace_file_access/ ./prisma/migrations/20261222000099_workspace_file_access/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261222000100_workspace_file_cleanup/ ./prisma/migrations/20261222000100_workspace_file_cleanup/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261222000101_workspace_file_visibility/ ./prisma/migrations/20261222000101_workspace_file_visibility/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261222000102_workspace_file_share_expiry/ ./prisma/migrations/20261222000102_workspace_file_share_expiry/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

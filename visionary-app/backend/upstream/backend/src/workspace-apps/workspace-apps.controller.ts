@@ -32,6 +32,12 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
     return { uid, workspaceId: workspaceId(workspace) };
   }
 
+  @Get('activity')
+  @Header('Cache-Control', 'no-store')
+  async activity(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.native.activity(await this.actor(req, workspace), query);
+  }
+
   // ---------- Native apps: documents, notes, sheets, slides, forms, canvas, projects ----------
   @Get(':app/items')
   @Header('Cache-Control', 'no-store')

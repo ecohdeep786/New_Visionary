@@ -1424,6 +1424,38 @@
           "afterSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484"
         }
       ]
+    },
+    {
+      "id": "2026-12-22-file-access-recovery",
+      "date": "2026-12-22",
+      "decision": "File review in codex/file-review. Local integration only. Hosted migration is pending approval.",
+      "reason": "Record File access, private cleanup and personal visibility in migrations 99 through 101.",
+      "diff": "integration/upstream-patches/2026-12-22-file-access-recovery.patch",
+      "diffSha256": "076fee1242bbc20b3838c9f8105f3ec72f096b3f36a2da29aad45a56682f7823",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484",
+          "afterSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-file-grant-expiry",
+      "date": "2026-12-22",
+      "decision": "File grant review in codex/file-home. Additive local schema only. Hosted migration remains subject to approval.",
+      "reason": "Represent the optional named File share deadline in migration 102. Direct grants, inherited access and signed-in links retain independent effective rights.",
+      "diff": "integration/upstream-patches/2026-12-22-file-grant-expiry.patch",
+      "diffSha256": "0bcb95617fcce98336749d86daea2581b8c06422c0d9ad5f9852b2c31cd0f144",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c",
+          "afterSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23"
+        }
+      ]
     }
   ]
 }

@@ -147,6 +147,10 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     { version: 96, name: 'task-flows', directory: '20261221000096_task_flows' },
     { version: 97, name: 'message-flows', directory: '20261221000097_message_flows' },
     { version: 98, name: 'meeting-flows', directory: '20261221000098_meeting_flows' },
+    { version: 99, name: 'workspace-file-access', directory: '20261222000099_workspace_file_access' },
+    { version: 100, name: 'workspace-file-cleanup', directory: '20261222000100_workspace_file_cleanup' },
+    { version: 101, name: 'workspace-file-visibility', directory: '20261222000101_workspace_file_visibility' },
+    { version: 102, name: 'workspace-file-share-expiry', directory: '20261222000102_workspace_file_share_expiry' },
   ].map(({ version, name, directory }) => {
     const statements = splitSql(readFileSync(resolve(backendRoot, 'prisma/migrations', directory, 'migration.sql'), 'utf8'));
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');

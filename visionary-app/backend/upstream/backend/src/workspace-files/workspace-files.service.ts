@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -7,47 +7,150 @@ import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import {
-  WORKSPACE_FILE_CHUNK_BYTES, WORKSPACE_FILES_QUOTA_BYTES,
-  allowedFileType, capability, commandId, declaredSize, digest as fileDigest, email, fileId, folderColor, linkExpiryHours, linkToken,
-  listSorts, mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, revisionNumber, verifyFileBytes,
-  workspaceFileConflict, workspaceFileMissing, workspaceFilesUnavailable, workspaceId as workspaceKey, workspaceLinkUnavailable, workspaceName,
+  WORKSPACE_FILE_CHUNK_BYTES,
+  allowedFileType, capability, declaredSize, digest as fileDigest, email, fileDescription, fileId, folderColor, linkExpiryHours, linkToken,
+  mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, parseSearchRequest, recipientEmails, revisionNumber, verifyFileBytes,
+  workspaceFileConflict, workspaceFileMissing, workspaceFilesUnavailable, workspaceLinkUnavailable, workspaceName,
 } from './workspace-files.contract';
+import { descendantOf, FileSearch, folderPath, searchPredicates } from './workspace-files.search';
+import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, managedFileShare, validFileOwner } from './workspace-files.access';
 import { WorkspaceFileStorage } from './workspace-files.storage';
+import { fileAnchorBlock, parseFileAnchor, readFileAnchor } from './workspace-files.anchor';
+import {
+  abandonedOriginal, expireUploads, protectOriginal, publishedOriginal, queueDeletedOriginals, recoverOne, trackParts,
+} from './workspace-files.cleanup';
+import { fileUsage, reserveFileBytes, retainedFiles } from './workspace-files.usage';
+import { checkProtectedBranch, historyChanged, parseVersionChange, protectionKind, removeVersion, reviewVersions } from './workspace-files.history';
+import { destinationFingerprint, inspectMove } from './workspace-files.move';
 
 type Tx = Prisma.TransactionClient;
 type Actor = { uid: string; workspaceId: string };
-type Role = 'owner' | 'editor' | 'viewer';
+type Grant = ReturnType<typeof capability>;
+type Role = 'owner' | Grant;
+const strength = { viewer: 1, commenter: 2, editor: 3, owner: 4 } as const;
+const edits = (role: Role) => strength[role] >= strength.editor;
+type Source = { kind: 'workspace' | 'direct' | 'folder' | 'link'; itemId: string; name: string; viaLink: boolean; expiresAt?: string };
+type Incoming = { capability: Grant; source_id: string; source_name: string; via_link: boolean; parent_visible: boolean; expires_at: Date | null };
+type Recipient = { uid: string; email: string };
+type PendingRequest = { id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: Grant; created_at: Date };
 type ItemRow = {
   id: string; owner_uid: string; workspace_id: string; parent_id: string | null; kind: string; name: string;
   mime_type: string | null; size_bytes: number; current_revision: number; digest: string | null; storage_key: string | null;
   trashed_at: Date | null; trashed_by: string | null; trash_token: string | null; origin_kind: string | null;
-  origin_id: string | null; color: string | null; created_by: string; updated_by: string; created_at: Date; updated_at: Date;
+  origin_id: string | null; color: string | null; description: string; opened_at?: Date | null; created_by: string; updated_by: string; created_at: Date; updated_at: Date;
 };
 type RevisionRow = {
   id: string; item_id: string; revision: number; kind: string; name: string; mime_type: string | null;
   size_bytes: number; digest: string | null; storage_key: string | null; created_by: string; created_at: Date;
 };
 type ShareRow = {
-  id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: string;
-  link_id: string | null; created_by: string; created_at: Date; revoked_at: Date | null;
+  id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: Grant; source_name: string; active: boolean;
+  link_id: string | null; created_by: string; created_at: Date; revoked_at: Date | null; deadline: Date | null; expired: boolean;
 };
 type LinkRow = {
   id: string; item_id: string; token_hash: string; capability: string; expires_at: Date | null;
   created_by: string; created_at: Date; revoked_at: Date | null; revoked_by: string | null;
 };
 type UploadRow = {
-  id: string; uid: string; workspace_id: string; parent_id: string | null; target_item_id: string | null; name: string;
+  id: string; uid: string; workspace_id: string; parent_id: string | null; target_item_id: string | null; target_revision: number | null; name: string;
   declared_type: string; declared_size: number; bytes_received: number; chunk_bytes: number; expected_digest: string;
   state: string; expires_at: Date; created_at: Date; updated_at: Date;
 };
-type Access = { item: ItemRow; role: Role; workspaceAccess: boolean; shareId: string | null };
+type Access = { item: ItemRow; role: Role; workspaceAccess: boolean; source: Source };
+
+// Stop at 64 KiB without splitting the last UTF-8 code point.
+const textExcerpt = (bytes: Buffer) =>
+  new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, 65536), { stream: bytes.length > 65536 });
 
 const iso = (value: Date | string) => value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const unavailable = () => new ServiceUnavailableException({ code: 'files_unavailable', message: 'Files could not be reached. Try again.' });
 const permissionDenied = () => new NotFoundException({ code: 'file_unavailable', message: 'This file or folder is no longer available.' });
+const recipientsUnavailable = () => new NotFoundException({
+  code: 'recipient_unavailable', message: 'Check that everyone has a verified Visionary account eligible for sharing.',
+});
 const invalidRequest = (message = 'Check the file details and try again.') => new BadRequestException(message);
 const conflict = (code: string, message: string) => workspaceFileConflict(code, message);
+
+const invalidExpiry = () => new BadRequestException({
+  code: 'invalid_share_expiry', message: 'Choose a future time within 365 days.',
+});
+const shareChanged = () => conflict('share_changed', 'This permission has changed. Review the latest access.');
+
+// The wire value is an absolute instant. Keep it fixed across time zones and
+// retries, including a replay after the original grant has already expired.
+function shareExpiry(value: unknown): Date | null {
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.length !== 24 || !Number.isFinite(Date.parse(value))
+    || new Date(value).toISOString() !== value) throw invalidExpiry();
+  return new Date(value);
+}
+function namedShare<T extends 'email' | 'emails'>(input: unknown, key: T) {
+  const timed = Boolean(input && typeof input === 'object' && 'expiresAt' in input);
+  const fields: (T | 'capability' | 'expiresAt')[] = [key, 'capability'];
+  if (timed) fields.push('expiresAt');
+  const command = parseCommand(input, fields);
+  return { ...command, expiry: timed ? shareExpiry(command.expiresAt) : undefined };
+}
+async function requireFutureExpiry(tx: Tx, expiry: Date | null | undefined) {
+  if (!expiry) return;
+  const [check] = await tx.$queryRaw<{ valid: boolean }[]>`
+    SELECT ${expiry}::timestamptz > clock_timestamp()
+      AND ${expiry}::timestamptz <= clock_timestamp() + interval '8760 hours' AS valid`;
+  if (!check.valid) throw invalidExpiry();
+}
+
+// Lists expose millisecond timestamps. A restore and a second trip to Trash
+// must never reuse the same public version, even within one clock tick.
+const nextTrashChange = Prisma.sql`GREATEST(clock_timestamp(), updated_at + interval '1 millisecond')`;
+
+function trashCommand(action: 'trash' | 'restore' | 'delete', id: string, input: unknown) {
+  const has = (key: string) => Boolean(input && typeof input === 'object' && key in input);
+  const withUndo = action === 'trash' && has('withUndo');
+  const withToken = action === 'restore' && has('trashToken');
+  const guarded = has('expectedUpdatedAt');
+  const fields: ('withUndo' | 'trashToken' | 'expectedUpdatedAt')[] = [];
+  if (withUndo) fields.push('withUndo');
+  if (withToken) fields.push('trashToken');
+  if (guarded) fields.push('expectedUpdatedAt');
+  const { commandId, withUndo: undo, trashToken, expectedUpdatedAt } = parseCommand(input, fields);
+  if (withUndo && undo !== true) throw invalidRequest();
+  // Preserve previous receipt hashes and distinguish a timestamp from an
+  // undo token. Reusing a command ID with either guard changed must fail.
+  const payloadDigest = sha([`item.${action}`, id, ...(withUndo ? [true] : []), ...(withToken ? [trashToken] : []),
+    ...(guarded ? ['expectedUpdatedAt', expectedUpdatedAt] : [])]);
+  return { action, commandId, withUndo, withToken, trashToken, guarded, expectedUpdatedAt, payloadDigest };
+}
+
+function localDateFilter(zone: string, query: ReturnType<typeof parseListQuery>) {
+  const today = Prisma.sql`(statement_timestamp() AT TIME ZONE ${zone})::date`;
+  let start: Prisma.Sql | null = null, until: Prisma.Sql | null = null;
+  if (query.date === 'year') {
+    start = Prisma.sql`date_trunc('year', ${today}::timestamp)`;
+    until = Prisma.sql`(${start} + interval '1 year')`;
+  } else if (query.date === 'yesterday') {
+    start = Prisma.sql`(${today} - 1)`;
+    until = today;
+  } else if (query.date === 'any' || query.date === 'custom') {
+    if (query.from) start = Prisma.sql`${query.from}::date`;
+    if (query.to) until = Prisma.sql`(${query.to}::date + 1)`;
+  } else {
+    const previous = { today: 0, '7days': 6, '30days': 29, '90days': 89 }[query.date];
+    start = Prisma.sql`(${today} - ${previous}::int)`;
+    until = Prisma.sql`(${today} + 1)`;
+  }
+  // A transition can repeat midnight or skip it entirely. Compare the local
+  // wall time of each instant, with a coarse UTC range on the indexed column
+  // to limit conversions to potential matches across all IANA offsets.
+  const local = Prisma.sql`(i.updated_at AT TIME ZONE ${zone})`;
+  const lower = start ? Prisma.sql`
+    AND i.updated_at >= (${start}::timestamp AT TIME ZONE 'UTC') - interval '24 hours'
+    AND ${local} >= ${start}` : Prisma.empty;
+  const upper = until ? Prisma.sql`
+    AND i.updated_at < (${until}::timestamp AT TIME ZONE 'UTC') + interval '24 hours'
+    AND ${local} < ${until}` : Prisma.empty;
+  return Prisma.sql`${lower} ${upper}`;
+}
 
 function mapItem(row: ItemRow, extras: { starred?: boolean; capability?: Role; shared?: boolean } = {}) {
   const info = mimeDetails(row.mime_type);
@@ -57,7 +160,7 @@ function mapItem(row: ItemRow, extras: { starred?: boolean; capability?: Role; s
     createdBy: row.created_by, updatedBy: row.updated_by, ownerUid: row.owner_uid, workspaceId: row.workspace_id,
     parentId: row.parent_id, trashedAt: row.trashed_at ? iso(row.trashed_at) : null, trashedBy: row.trashed_by || null,
     originKind: row.origin_kind || null, originId: row.origin_id || null,
-    color: row.color || null,
+    color: row.color || null, description: row.description || '', openedAt: row.opened_at ? iso(row.opened_at) : null,
     shortcutTargetId: row.kind === 'shortcut' && row.origin_kind === 'shortcut' && row.origin_id ? row.origin_id : null,
     previewKind: info?.preview || 'none',
     starred: Boolean(extras.starred), capability: extras.capability || 'viewer', shared: Boolean(extras.shared),
@@ -70,10 +173,12 @@ function mapRevision(row: RevisionRow, current: boolean) {
     current, previewKind: mimeDetails(row.mime_type)?.preview || 'none',
   };
 }
-function mapShare(row: ShareRow) {
+function mapShare(row: ShareRow, itemId: string, effectiveCapability: Grant | null) {
   return {
     id: row.id, recipientUid: row.recipient_uid, recipientEmail: row.recipient_email, capability: row.capability,
+    inherited: row.item_id !== itemId, sourceItemId: row.item_id, sourceName: row.source_name, effectiveCapability, active: row.active,
     viaLink: Boolean(row.link_id), createdBy: row.created_by, createdAt: iso(row.created_at),
+    expiresAt: row.deadline ? iso(row.deadline) : null, expired: row.expired,
   };
 }
 function mapLink(row: LinkRow) {
@@ -96,8 +201,10 @@ function copyName(name: string) {
   return prefix + name.slice(0, 180 - prefix.length);
 }
 function mapFileComment(row: any) {
+  const anchor = row.parent_id ? null : readFileAnchor(row.block_id);
   return {
     id: row.id, itemId: row.item_id, authorUid: row.author_uid, kind: row.kind, body: row.body,
+    ...(anchor && { anchor }),
     parentId: row.parent_id || null, resolvedBy: row.resolved_by || null,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : new Date(row.created_at).toISOString(),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : new Date(row.updated_at).toISOString(),
@@ -126,10 +233,12 @@ function typePredicate(type: string) {
     case 'project': return Prisma.sql`i.kind = 'project'`;
     case 'pdf': return Prisma.sql`i.kind = 'file' AND i.mime_type = 'application/pdf'`;
     case 'image': return Prisma.sql`i.kind = 'file' AND i.mime_type LIKE 'image/%'`;
+    case 'audio': return Prisma.sql`i.kind = 'file' AND i.mime_type LIKE 'audio/%'`;
+    case 'video': return Prisma.sql`i.kind = 'file' AND i.mime_type LIKE 'video/%'`;
     case 'text': return Prisma.sql`i.kind = 'file' AND i.mime_type IN ('text/plain','text/markdown','text/csv','application/json')`;
     case 'archive': return Prisma.sql`i.kind = 'file' AND i.mime_type = 'application/zip'`;
     case 'other': return Prisma.sql`i.kind = 'file' AND (i.mime_type IS NULL OR i.mime_type NOT IN (
-      'application/pdf','image/png','image/jpeg','image/webp','text/plain','text/markdown','text/csv','application/json','application/zip'))`;
+      'application/pdf','image/png','image/jpeg','image/webp','audio/mpeg','audio/wav','video/mp4','video/webm','text/plain','text/markdown','text/csv','application/json','application/zip'))`;
     default: return null;
   }
 }
@@ -168,16 +277,17 @@ export class WorkspaceFilesService {
     }
   }
 
-  private async workspaceRole(tx: Tx, uid: string, workspace: string): Promise<{ ownerUid: string; role: Role } | null> {
-    const [row] = await tx.$queryRaw<{ owner_uid: string; role: string | null; allowed: boolean }[]>`
-      SELECT w.uid AS owner_uid, m.role::text AS role,
+  private async workspaceRole(tx: Tx, uid: string, workspace: string): Promise<{ ownerUid: string; role: Role; personalOwner: boolean } | null> {
+    const [row] = await tx.$queryRaw<{ owner_uid: string; role: string | null; allowed: boolean; personal: boolean }[]>`
+      SELECT w.uid AS owner_uid, w."isPersonal" AS personal, m.role::text AS role,
         (${fileScope(Prisma.sql`${uid}`, Prisma.sql`${workspace}::text`)}) AS allowed
       FROM workspaces w
       LEFT JOIN workspace_memberships m ON m."workspaceId" = w.id AND m.uid = ${uid}
       WHERE w.id = ${workspace}`;
     if (!row || !row.allowed) return null;
-    if (row.owner_uid === uid || row.role === 'ADMIN') return { ownerUid: row.owner_uid, role: 'owner' };
-    if (row.role === 'MEMBER') return { ownerUid: row.owner_uid, role: 'editor' };
+    if (row.owner_uid === uid || row.role === 'ADMIN')
+      return { ownerUid: row.owner_uid, role: 'owner', personalOwner: row.owner_uid === uid && row.personal };
+    if (row.role === 'MEMBER') return { ownerUid: row.owner_uid, role: 'editor', personalOwner: false };
     return null;
   }
   private async requireWorkspaceRead(tx: Tx, actor: Actor) {
@@ -188,10 +298,15 @@ export class WorkspaceFilesService {
   private async lockWorkspaceWrite(tx: Tx, actor: Actor) {
     if (!await lockWorkspaceWriteScope(tx, actor.uid, actor.workspaceId)) throw permissionDenied();
     const role = await this.workspaceRole(tx, actor.uid, actor.workspaceId);
-    if (!role || role.role === 'viewer') throw permissionDenied();
+    if (!role || !edits(role.role)) throw permissionDenied();
     return role;
   }
 
+  private async personalOwner(tx: Tx, actor: Actor) {
+    const [row] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT ${validFileOwner(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}::text`)} AS allowed`;
+    return Boolean(row?.allowed);
+  }
   private async treeHasTrash(tx: Tx, itemId: string) {
     const [trashed] = await tx.$queryRaw<{ blocked: boolean }[]>`
       WITH RECURSIVE chain AS (
@@ -202,54 +317,67 @@ export class WorkspaceFilesService {
       SELECT EXISTS (SELECT 1 FROM workspace_items x JOIN chain c ON x.id = c.id WHERE x.trashed_at IS NOT NULL) AS blocked`;
     return Boolean(trashed?.blocked);
   }
-  private async accessToItem(tx: Tx, uid: string, itemId: string): Promise<Access | null> {
-    const [item] = await tx.$queryRaw<ItemRow[]>`SELECT i.* FROM workspace_items i WHERE i.id = ${itemId}::uuid`;
+  private async accessToItem(tx: Tx, actor: Actor, itemId: string): Promise<Access | null> {
+    const [item] = await tx.$queryRaw<ItemRow[]>`
+      SELECT i.*, o.opened_at FROM workspace_items i
+      LEFT JOIN workspace_file_opens o ON o.item_id = i.id AND o.uid = ${actor.uid} WHERE i.id = ${itemId}::uuid`;
     if (!item) return null;
-    const membership = await this.workspaceRole(tx, uid, item.workspace_id);
-    if (membership) return { item, role: membership.role, workspaceAccess: true, shareId: null };
+    if (item.kind === 'shortcut' && !item.trashed_at) {
+      if (!item.origin_id || item.origin_kind !== 'shortcut') return null;
+      const [target] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM workspace_items WHERE id::text = ${item.origin_id} AND kind <> 'shortcut' AND trashed_at IS NULL`;
+      if (!target || !await this.accessToItem(tx, actor, target.id)) return null;
+    }
+    if (item.workspace_id === actor.workspaceId) {
+      const membership = await this.workspaceRole(tx, actor.uid, item.workspace_id);
+      if (!membership) return null;
+      return { item, role: membership.role, workspaceAccess: true,
+        source: { kind: 'workspace', itemId, name: item.name, viaLink: false } };
+    }
     if (item.trashed_at) return null;
-    const [share] = await tx.$queryRaw<{ id: string; capability: string }[]>`
-      WITH RECURSIVE chain AS (
-        SELECT i.id, i.parent_id FROM workspace_items i WHERE i.id = ${itemId}::uuid
-        UNION ALL
-        SELECT p.id, p.parent_id FROM workspace_items p JOIN chain c ON p.id = c.parent_id
-      )
-      SELECT s.id, s.capability FROM workspace_item_shares s
-      JOIN chain c ON c.id = s.item_id
-      LEFT JOIN workspace_item_links l ON l.id = s.link_id
-      WHERE s.recipient_uid = ${uid} AND s.revoked_at IS NULL
-        AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-      ORDER BY CASE s.capability WHEN 'editor' THEN 1 ELSE 0 END DESC, s.created_at DESC LIMIT 1`;
-    if (!share) return null;
-    if (await this.treeHasTrash(tx, itemId)) return null;
-    return { item, role: share.capability === 'editor' ? 'editor' : 'viewer', workspaceAccess: false, shareId: share.id };
+    const [grant] = await tx.$queryRaw<Incoming[]>`
+      SELECT * FROM (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)}) incoming
+      WHERE incoming.item_id = ${itemId}::uuid`;
+    if (!grant || await this.treeHasTrash(tx, itemId)) return null;
+    return {
+      item: grant.parent_visible ? item : { ...item, parent_id: null }, role: grant.capability, workspaceAccess: false,
+      source: { kind: grant.source_id !== itemId ? 'folder' : grant.via_link ? 'link' : 'direct',
+        itemId: grant.source_id, name: grant.source_name, viaLink: grant.via_link,
+        ...(grant.expires_at && { expiresAt: iso(grant.expires_at) }) },
+    };
   }
   private async requireItem(tx: Tx, actor: Actor, itemId: string) {
-    const access = await this.accessToItem(tx, actor.uid, itemId);
+    const access = await this.accessToItem(tx, actor, itemId);
     if (!access) throw permissionDenied();
     return access;
   }
-  private async lockItemForEdit(tx: Tx, actor: Actor, itemId: string, allowShareEditor = true) {
-    const initial = await this.accessToItem(tx, actor.uid, itemId);
-    if (!initial) throw permissionDenied();
-    if (initial.role === 'viewer' || (!allowShareEditor && !initial.workspaceAccess)) throw permissionDenied();
-    if (initial.workspaceAccess && initial.item.workspace_id !== actor.workspaceId) throw permissionDenied();
-    if (initial.workspaceAccess) await this.lockWorkspaceWrite(tx, actor);
-    else await tx.$queryRaw`SELECT id FROM workspace_items WHERE id = ${itemId}::uuid FOR UPDATE`;
-    const fresh = await this.accessToItem(tx, actor.uid, itemId);
-    if (!fresh || fresh.role === 'viewer' || fresh.item.trashed_at) throw permissionDenied();
+
+  // Acquire locks in a stable order, including the source owner for incoming
+  // edits. A grant downgrade, move or trash is serialized with the mutation.
+  private async lockPeople(tx: Tx, first: string, second: string) {
+    await tx.$queryRaw`SELECT uid FROM persons WHERE uid IN (${first}, ${second}) ORDER BY uid FOR UPDATE`;
+  }
+  private async lockItemForEdit(tx: Tx, actor: Actor, itemId: string, allowShareEditor = true, allowComment = false) {
+    const allowed = (access: Access) => !access.item.trashed_at &&
+      (edits(access.role) || (allowComment && access.role === 'commenter')) &&
+      (allowShareEditor || (access.workspaceAccess && access.role === 'owner'));
+    const initial = await this.requireItem(tx, actor, itemId);
+    if (!allowed(initial)) throw permissionDenied();
+    if (!initial.workspaceAccess) await this.lockPeople(tx, actor.uid, initial.item.owner_uid);
+    await this.lockWorkspaceWrite(tx, actor);
+    const fresh = await this.requireItem(tx, actor, itemId);
+    if (!allowed(fresh)) throw permissionDenied();
     return fresh;
   }
-  private async breadcrumbs(tx: Tx, access: Access) {
+  private async breadcrumbs(tx: Tx, actor: Actor, access: Access) {
     const crumbs: { id: string; name: string }[] = [];
     let parentId = access.item.parent_id;
     let guard = 0;
     while (parentId && guard++ < 64) {
-      const [parent] = await tx.$queryRaw<{ id: string; name: string; parent_id: string | null }[]>`
-        SELECT id, name, parent_id FROM workspace_items WHERE id = ${parentId}::uuid`;
-      if (!parent) break;
-      crumbs.unshift({ id: parent.id, name: parent.name });
-      parentId = parent.parent_id;
+      const parent = await this.accessToItem(tx, actor, parentId);
+      if (!parent || parent.item.workspace_id !== access.item.workspace_id) break;
+      crumbs.unshift({ id: parent.item.id, name: parent.item.name });
+      parentId = parent.item.parent_id;
     }
     return crumbs;
   }
@@ -259,25 +387,28 @@ export class WorkspaceFilesService {
       SELECT item_id FROM workspace_item_stars WHERE uid = ${uid} AND item_id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})`;
     return new Set(rows.map(row => row.item_id));
   }
-  private async usageBytes(tx: Tx, workspace: string) {
-    const [row] = await tx.$queryRaw<{ used: number }[]>`
-      SELECT COALESCE(sum(size_bytes), 0)::int AS used FROM workspace_items
-      WHERE workspace_id = ${workspace} AND kind <> 'folder'`;
-    return row?.used || 0;
-  }
-  private async replayCommand(tx: Tx, uid: string, command: string, kind: string, payloadDigest: string) {
-    const [prior] = await tx.$queryRaw<{ uid: string; kind: string; status: string; payload_digest: string; result_json: any }[]>`
-      SELECT uid, kind, status::text AS status, "payloadDigest" AS payload_digest, "resultJson" AS result_json
+  private async replayCommand(tx: Tx, actor: Actor, workspace: string, command: string, kind: string, payloadDigest: string) {
+    const { uid } = actor;
+    const [prior] = await tx.$queryRaw<{ uid: string; workspace_id: string; kind: string; status: string; payload_digest: string; result_json: any }[]>`
+      SELECT uid, "workspaceId" AS workspace_id, kind, status::text AS status, "payloadDigest" AS payload_digest, "resultJson" AS result_json
       FROM command_results WHERE "commandId" = ${commandKey(uid, command)}`;
     if (!prior) return null;
-    if (prior.uid !== uid || prior.kind !== kind || prior.status !== 'COMMITTED' || prior.payload_digest !== payloadDigest)
+    if (prior.uid !== uid || prior.workspace_id !== workspace || prior.kind !== kind || prior.status !== 'COMMITTED' || prior.payload_digest !== payloadDigest)
       throw conflict('command_conflict', 'This action was already used for different details.');
+    // A receipt proves a command ran, never that its old capability, content
+    // or collaborators may still be disclosed to this caller.
+    if (prior.result_json?.item?.id) {
+      const access = await this.requireItem(tx, actor, fileId(prior.result_json.item.id));
+      return this.detailValue(tx, actor, access);
+    }
     return prior.result_json;
   }
   private async recordCommand(tx: Tx, uid: string, workspace: string, command: string, kind: string, payloadDigest: string, result: unknown) {
+    const receipt = result && typeof result === 'object' && 'item' in result && typeof result.item === 'object' &&
+      result.item && 'id' in result.item ? { item: { id: result.item.id } } : result;
     await tx.$executeRaw`
       INSERT INTO command_results(id, uid, "workspaceId", "commandId", kind, "payloadDigest", status, "committedAt", "resultJson")
-      VALUES (${randomUUID()}, ${uid}, ${workspace}, ${commandKey(uid, command)}, ${kind}, ${payloadDigest}, 'COMMITTED', CURRENT_TIMESTAMP, ${JSON.stringify(result)}::jsonb)`;
+      VALUES (${randomUUID()}, ${uid}, ${workspace}, ${commandKey(uid, command)}, ${kind}, ${payloadDigest}, 'COMMITTED', CURRENT_TIMESTAMP, ${JSON.stringify(receipt)}::jsonb)`;
   }
   private async versions(tx: Tx, itemId: string, currentRevision: number) {
     const rows = await tx.$queryRaw<RevisionRow[]>`
@@ -286,12 +417,35 @@ export class WorkspaceFilesService {
   }
   private async activeShares(tx: Tx, itemId: string) {
     const rows = await tx.$queryRaw<ShareRow[]>`
-      SELECT s.id, s.item_id, s.recipient_uid, s.recipient_email, s.capability, s.link_id, s.created_by, s.created_at, s.revoked_at
-      FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-      WHERE s.item_id = ${itemId}::uuid AND s.revoked_at IS NULL
-        AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-      ORDER BY s.created_at ASC, s.id ASC`;
-    return rows.map(mapShare);
+      WITH RECURSIVE chain AS (
+        SELECT id, parent_id, workspace_id, owner_uid, name FROM workspace_items WHERE id = ${itemId}::uuid
+        UNION ALL
+        SELECT p.id, p.parent_id, p.workspace_id, p.owner_uid, p.name FROM workspace_items p
+        JOIN chain c ON p.id = c.parent_id AND p.workspace_id = c.workspace_id
+      )
+      SELECT s.*, c.name AS source_name,
+        COALESCE(s.expires_at, l.expires_at) AS deadline,
+        COALESCE(s.expires_at <= clock_timestamp(), FALSE) AS expired,
+        (${eligibleRecipient(Prisma.sql`c.owner_uid`, Prisma.sql`s.recipient_uid`, Prisma.sql`s.link_id IS NOT NULL`)}) AS active
+      FROM chain c JOIN workspace_item_shares s ON s.item_id = c.id
+      LEFT JOIN workspace_item_links l ON l.id = s.link_id
+      WHERE ${managedFileShare}
+      ORDER BY (s.item_id = ${itemId}::uuid) DESC, s.created_at ASC, s.id ASC`;
+    const strongest = new Map<string, Grant>();
+    for (const row of rows) {
+      if (row.expired) row.active = false;
+      if (!row.active) continue;
+      const previous = strongest.get(row.recipient_uid);
+      if (!previous || strength[row.capability] > strength[previous]) strongest.set(row.recipient_uid, row.capability);
+    }
+    return rows.map(row => mapShare(row, itemId, strongest.get(row.recipient_uid) ?? null));
+  }
+  private async sharingState(tx: Tx, itemId: string) {
+    const requests = await tx.$queryRaw<PendingRequest[]>`
+      SELECT * FROM (${actionableFileRequests(Prisma.sql`${itemId}::uuid`)}) pending ORDER BY created_at, id`;
+    return { itemId, canExpireDirectShares: true, shares: await this.activeShares(tx, itemId),
+      requests: requests.map(row => ({ id: row.id, recipientEmail: row.recipient_email,
+        capability: row.capability, createdAt: iso(row.created_at) })) };
   }
   private async activeLinks(tx: Tx, itemId: string) {
     const rows = await tx.$queryRaw<LinkRow[]>`
@@ -301,116 +455,209 @@ export class WorkspaceFilesService {
   }
   private async detailValue(tx: Tx, actor: Actor, access: Access) {
     const starred = await this.starredSet(tx, actor.uid, [access.item.id]);
-    const versions = await this.versions(tx, access.item.id, access.item.current_revision);
-    const canManage = access.workspaceAccess && access.role !== 'viewer';
-    const canEdit = access.role !== 'viewer';
+    const canEdit = edits(access.role);
+    const versions = canEdit ? await this.versions(tx, access.item.id, access.item.current_revision) : [];
+    const canManage = access.workspaceAccess && access.role === 'owner';
+    const canShare = canManage && !access.item.trashed_at && await this.personalOwner(tx, actor);
     return {
       item: mapItem(access.item, { starred: starred.has(access.item.id), capability: access.role, shared: !access.workspaceAccess }),
-      breadcrumbs: await this.breadcrumbs(tx, access),
+      breadcrumbs: await this.breadcrumbs(tx, actor, access),
       versions,
-      ...(canManage ? { shares: await this.activeShares(tx, access.item.id) } : {}),
+      accessSource: access.source,
+      ...(canShare ? await this.sharingState(tx, access.item.id) : {}),
       capabilities: {
-        edit: canEdit && !access.item.trashed_at, share: canManage && !access.item.trashed_at,
-        trash: canManage && !access.item.trashed_at, restore: access.workspaceAccess && Boolean(access.item.trashed_at),
-        deleteForever: access.workspaceAccess && Boolean(access.item.trashed_at),
+        edit: canEdit && !access.item.trashed_at, share: canShare,
+        ...(this.ownsFileHistory(actor, access) && { manageVersions: true }),
+        comment: access.role !== 'viewer' && !access.item.trashed_at, history: canEdit,
+        trash: access.workspaceAccess && canEdit && !access.item.trashed_at, restore: access.workspaceAccess && Boolean(access.item.trashed_at),
+        deleteForever: canManage && Boolean(access.item.trashed_at),
         duplicate: !access.item.trashed_at && ['file', 'folder'].includes(access.item.kind),
       },
     };
   }
 
-  async list(actor: Actor, rawQuery: Record<string, unknown>) {
-    const query = parseListQuery(rawQuery);
+  // Database and browser time zone data can differ. Cache only the database
+  // catalog for this runtime binding, never user input or current UTC offsets.
+  private databaseZones?: ReadonlySet<string>;
+  private async listZone(tx: Tx, { name, canonical }: { name: string; canonical: string }) {
+    if (!this.databaseZones) {
+      const zones = await tx.$queryRaw<{ name: string }[]>`SELECT name FROM pg_catalog.pg_timezone_names`;
+      this.databaseZones = new Set(zones.map(zone => zone.name));
+    }
+    if (this.databaseZones.has(name)) return name;
+    if (this.databaseZones.has(canonical)) return canonical;
+    throw invalidRequest('Choose a supported time zone.');
+  }
+
+  async list(actor: Actor, rawQuery: Record<string, unknown>, childrenOnly = false) {
+    return this.readList(actor, parseListQuery(rawQuery), childrenOnly);
+  }
+
+  async search(actor: Actor, input: unknown) {
+    const { query, people, recursive, starred, paths, title } = parseSearchRequest(input);
+    const addresses = [...new Set(Object.values(people).filter(value => value !== 'me'))];
+    const users = new Map([['me', actor.uid]]);
+    if (addresses.length) {
+      // No directory autocomplete. Resolve only explicit addresses, after
+      // workspace admission, outside the transaction used to read items.
+      await this.transaction(tx => this.requireWorkspaceRead(tx, actor));
+      try {
+        const records = await this.admin.getAuth().getUsers(addresses.map(email => ({ email })));
+        for (const user of records.users) {
+          const address = user.email?.toLowerCase();
+          if (!address || !addresses.includes(address) || !user.emailVerified || user.disabled || !user.uid) continue;
+          users.set(address, users.has(address) ? '' : user.uid);
+        }
+      } catch { throw unavailable(); }
+    }
+    const resolved: FileSearch['people'] = {};
+    let unresolved = false;
+    for (const [key, address] of Object.entries(people)) {
+      const uid = users.get(address);
+      if (!uid) unresolved = true;
+      else resolved[key as keyof typeof resolved] = uid;
+    }
+    const page = await this.readList(actor, query, false, { recursive, starred, paths, title, people: resolved, unresolved });
+    return { ...page, searchVersion: 1 };
+  }
+
+  private async readList(actor: Actor, query: ReturnType<typeof parseListQuery>, childrenOnly: boolean, search?: FileSearch) {
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
-      const sharedGrant = Prisma.sql`EXISTS (
-        SELECT 1 FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-        WHERE s.item_id = i.id AND s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-          AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp()))))`;
-      const baseWhere = (view = query.view) => {
-        if (view === 'shared') return Prisma.sql`${sharedGrant} AND i.trashed_at IS NULL`;
-        if (view === 'starred') return Prisma.sql`EXISTS (
-          SELECT 1 FROM workspace_item_stars st WHERE st.item_id = i.id AND st.uid = ${actor.uid})
-          AND i.trashed_at IS NULL AND (
-            (${fileScope(Prisma.sql`${actor.uid}`, Prisma.sql`i.workspace_id`)})
-            OR ${sharedGrant})`;
-        if (view === 'trash') return Prisma.sql`i.workspace_id = ${actor.workspaceId} AND i.trashed_at IS NOT NULL
-          AND (i.parent_id IS NULL OR NOT EXISTS (
-            SELECT 1 FROM workspace_items p WHERE p.id = i.parent_id AND p.trash_token = i.trash_token))`;
-        if (view === 'recent' || view === 'home') return Prisma.sql`i.workspace_id = ${actor.workspaceId} AND i.trashed_at IS NULL`;
-        return Prisma.sql`i.workspace_id = ${actor.workspaceId} AND i.trashed_at IS NULL AND i.parent_id IS NULL`;
-      };
+      const membership = await this.requireWorkspaceRead(tx, actor);
+      const own = Prisma.sql`i.workspace_id = ${actor.workspaceId}`;
+      const visible = Prisma.sql`(i.workspace_id = ${actor.workspaceId} OR incoming.item_id IS NOT NULL)`;
       let where: Prisma.Sql;
-      let folder: ItemRow | null = null;
       let folderAccess: Access | null = null;
       if (query.parentId && query.view !== 'starred' && query.view !== 'trash') {
-        const access = await this.requireItem(tx, actor, query.parentId);
-        if (access.item.kind !== 'folder' || access.item.trashed_at) throw permissionDenied();
-        if (access.workspaceAccess && access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
-        if (!access.workspaceAccess && query.view !== 'shared') throw permissionDenied();
-        folder = access.item;
-        folderAccess = access;
-        where = Prisma.sql`i.workspace_id = ${access.item.workspace_id} AND i.trashed_at IS NULL AND i.parent_id = ${query.parentId}::uuid`;
-      } else if (query.view === 'starred' || query.view === 'shared') {
-        where = baseWhere();
-      } else if (query.view === 'home') {
-        where = baseWhere('recent');
+        folderAccess = await this.requireItem(tx, actor, query.parentId);
+        if (folderAccess.item.kind !== 'folder' || folderAccess.item.trashed_at) throw permissionDenied();
+        if (!childrenOnly && !folderAccess.workspaceAccess && query.view !== 'shared') throw permissionDenied();
+        where = Prisma.sql`${visible} AND i.workspace_id = ${folderAccess.item.workspace_id}
+          AND i.trashed_at IS NULL AND ${search?.recursive
+            ? descendantOf(folderAccess.item.workspace_id, query.parentId)
+            : Prisma.sql`i.parent_id = ${query.parentId}::uuid`}`;
+      } else if (query.view === 'requests') {
+        // Only the owner of the active personal workspace can resolve
+        // requests. No incoming grant or membership can confer this right.
+        where = Prisma.sql`${own} AND i.owner_uid = ${actor.uid} AND i.trashed_at IS NULL
+          AND EXISTS (${actionableFileRequests(Prisma.sql`i.id`)})`;
+      } else if (query.view === 'shared') {
+        where = Prisma.sql`incoming.item_id IS NOT NULL AND i.trashed_at IS NULL`;
+        if (!search && !query.search && query.type === 'all') where = Prisma.sql`${where} AND incoming.direct`;
+      } else if (query.view === 'starred') {
+        where = Prisma.sql`${visible} AND i.trashed_at IS NULL
+          AND EXISTS (SELECT 1 FROM workspace_item_stars st WHERE st.item_id = i.id AND st.uid = ${actor.uid})`;
+      } else if (query.view === 'storage') {
+        where = Prisma.sql`${own} AND i.trashed_at IS NULL AND i.kind = 'file'`;
+      } else if (query.view === 'trash') {
+        where = Prisma.sql`${own} AND i.trashed_at IS NOT NULL AND (i.parent_id IS NULL OR NOT EXISTS (
+          SELECT 1 FROM workspace_items p WHERE p.id = i.parent_id AND p.trash_token = i.trash_token))`;
+      } else if (query.view === 'home' || query.view === 'recent') {
+        where = Prisma.sql`${visible} AND i.trashed_at IS NULL`;
       } else {
-        where = baseWhere();
+        where = Prisma.sql`${own} AND i.trashed_at IS NULL ${search?.recursive ? Prisma.empty : Prisma.sql`AND i.parent_id IS NULL`}`;
       }
       where = Prisma.sql`${where} AND i.kind NOT IN ('tasklist', 'site', 'research')`;
-      where = Prisma.sql`${where} AND (i.kind <> 'shortcut' OR EXISTS (
-        SELECT 1 FROM workspace_items t WHERE t.id::text = i.origin_id AND t.trashed_at IS NULL))`;
+      // Preferences are personal and never authority. Apply them before
+      // pagination in the affected root list only. Search and explicit
+      // navigation always use the underlying permission checks.
+      if (!search && !query.parentId && !query.search) {
+        const suggestions = query.view === 'home' && query.type === 'all' && query.date === 'any'
+          && query.owner === 'any' && !query.from && !query.to;
+        if (suggestions || query.view === 'shared') {
+          const area = suggestions ? 'suggestions' : 'shared';
+          where = Prisma.sql`${where} AND NOT EXISTS (
+            SELECT 1 FROM workspace_file_dismissals d
+            WHERE d.uid = ${actor.uid} AND d.workspace_id = ${actor.workspaceId}
+              AND d.area = ${area} AND d.item_id = i.id)`;
+        }
+      }
+      if (query.view === 'recent') where = Prisma.sql`${where} AND o.opened_at IS NOT NULL`;
+      if (query.view !== 'trash') where = Prisma.sql`${where} AND (i.kind <> 'shortcut' OR EXISTS (
+        SELECT 1 FROM workspace_items t WHERE t.id::text = i.origin_id AND t.trashed_at IS NULL AND
+          (t.workspace_id = ${actor.workspaceId} OR EXISTS (SELECT 1 FROM available target WHERE target.item_id = t.id))))`;
       if (query.type !== 'all') {
         const predicate = typePredicate(query.type);
         if (!predicate) throw invalidRequest();
         where = Prisma.sql`${where} AND ${predicate}`;
       }
-      if (query.date === 'today') where = Prisma.sql`${where} AND i.updated_at >= date_trunc('day', clock_timestamp())`;
+      if (query.timeZone && (query.date !== 'any' || query.from || query.to)) {
+        const zone = await this.listZone(tx, query.timeZone);
+        where = Prisma.sql`${where} ${localDateFilter(zone, query)}`;
+      }
+      // Clients that omit a zone retain the existing database-time filters.
+      else if (query.date === 'today') where = Prisma.sql`${where} AND i.updated_at >= date_trunc('day', clock_timestamp())`;
+      else if (query.date === 'yesterday') where = Prisma.sql`${where} AND i.updated_at >= CURRENT_DATE - 1 AND i.updated_at < CURRENT_DATE`;
       else if (query.date === '7days') where = Prisma.sql`${where} AND i.updated_at >= clock_timestamp() - interval '7 days'`;
       else if (query.date === '30days') where = Prisma.sql`${where} AND i.updated_at >= clock_timestamp() - interval '30 days'`;
+      else if (query.date === '90days') where = Prisma.sql`${where} AND i.updated_at >= CURRENT_DATE - 89 AND i.updated_at < CURRENT_DATE + 1`;
       else if (query.date === 'year') where = Prisma.sql`${where} AND i.updated_at >= date_trunc('year', clock_timestamp())`;
       else if (query.date === 'custom' || query.from || query.to) {
         if (query.from) where = Prisma.sql`${where} AND i.updated_at >= ${query.from}::date`;
         if (query.to) where = Prisma.sql`${where} AND i.updated_at < (${query.to}::date + interval '1 day')`;
       }
-      if (query.owner === 'me') where = Prisma.sql`${where} AND i.created_by = ${actor.uid}`;
-      else if (query.owner === 'others') where = Prisma.sql`${where} AND i.created_by <> ${actor.uid}`;
+      if (search) where = Prisma.sql`${where} ${searchPredicates(actor, membership.personalOwner, search)}`;
+      if (query.owner === 'me') where = Prisma.sql`${where} AND i.owner_uid = ${actor.uid}`;
+      else if (query.owner === 'others') where = Prisma.sql`${where} AND i.owner_uid <> ${actor.uid}`;
+      if (search?.title) where = Prisma.sql`${where} AND position(lower(${search.title}) in lower(i.name)) > 0`;
       if (query.search) {
         const pattern = likePattern(query.search);
-        where = Prisma.sql`${where} AND lower(i.name) LIKE lower(${pattern}) ESCAPE '\\'`;
+        const nameMatch = Prisma.sql`lower(i.name) LIKE lower(${pattern}) ESCAPE '\\'`;
+        const match = query.scope === 'name' ? nameMatch : Prisma.sql`${nameMatch}
+          OR lower(i.description) LIKE lower(${pattern}) ESCAPE '\\'
+          OR EXISTS (SELECT 1 FROM workspace_file_search indexed WHERE indexed.item_id = i.id
+            AND indexed.revision = i.current_revision AND lower(indexed.excerpt) LIKE lower(${pattern}) ESCAPE '\\')`;
+        where = Prisma.sql`${where} AND (${match})`;
       }
-      const order = query.sort === 'updated' ? Prisma.sql`i.updated_at DESC, i.id DESC`
-        : query.sort === 'size' ? Prisma.sql`i.size_bytes DESC, i.id DESC` : Prisma.sql`lower(i.name), i.id`;
-      const rows = await tx.$queryRaw<ItemRow[]>`
-        SELECT i.* FROM workspace_items i WHERE ${where} ORDER BY ${order} LIMIT ${61} OFFSET ${query.after}`;
-      const page = rows.slice(0, 60);
+      const storage = query.view === 'storage';
+      const lastEvent = query.view === 'recent' ? Prisma.sql`o.opened_at`
+        : query.view === 'trash' ? Prisma.sql`i.trashed_at` : Prisma.sql`i.updated_at`;
+      const size = storage ? Prisma.sql`i.size_bytes + held.history_bytes` : Prisma.sql`i.size_bytes`;
+      // Rank a literal title above a prefix, then any title match, then body matches.
+      // Keep a stable order across page boundaries even when many scores tie.
+      const rank = Prisma.sql`CASE WHEN lower(i.name) = lower(${query.search}) THEN 4
+        WHEN position(lower(${query.search}) in lower(i.name)) = 1 THEN 3
+        WHEN position(lower(${query.search}) in lower(i.name)) > 1 THEN 2
+        WHEN position(lower(${query.search}) in lower(i.description)) > 0 THEN 1 ELSE 0 END`;
+      const order = query.sort === 'updated' ? lastEvent : query.sort === 'size' ? size
+        : query.sort === 'relevance' && query.search ? rank : Prisma.sql`lower(i.name)`;
+      const grouping = query.folders === 'first' ? Prisma.sql`(i.kind = 'folder') DESC,` : Prisma.empty;
+      const direction = query.direction === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+      // Folder archives reject more than 400 entries rather than silently
+      // downloading a partial archive. Ordinary lists remain paged at 60.
+      const take = childrenOnly ? 401 : 60;
+      const rows = await tx.$queryRaw<(ItemRow & Incoming & { retained_bytes: number; parent_names?: string[] })[]>`
+        WITH available AS (${incomingWorkspaceFiles(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)})
+        SELECT i.*, incoming.capability, incoming.parent_visible, o.opened_at, ${size} AS retained_bytes
+          ${search?.paths ? folderPath(actor.workspaceId) : Prisma.empty}
+        FROM workspace_items i LEFT JOIN available incoming ON incoming.item_id = i.id
+        ${storage ? Prisma.sql`JOIN (${retainedFiles(actor.workspaceId)}) held ON held.id = i.id` : Prisma.empty}
+        LEFT JOIN workspace_file_opens o ON o.item_id = i.id AND o.uid = ${actor.uid}
+        WHERE ${where} ORDER BY ${grouping} ${order} ${direction}, i.id ${direction} LIMIT ${take + 1} OFFSET ${query.after}`;
+      const page = rows.slice(0, take);
       const ids = page.map(row => row.id);
+      const folder = folderAccess?.item;
+      if (folder) ids.push(folder.id);
       const stars = await this.starredSet(tx, actor.uid, ids);
-      const shareRows = !folderAccess && query.view === 'shared' ? await tx.$queryRaw<{ item_id: string; capability: string }[]>`
-        SELECT s.item_id, s.capability FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
-        WHERE s.recipient_uid = ${actor.uid} AND s.revoked_at IS NULL
-          AND (s.link_id IS NULL OR (l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))
-          AND s.item_id IN (${Prisma.join(ids.length ? ids.map(id => Prisma.sql`${id}::uuid`) : [Prisma.sql`'00000000-0000-0000-0000-000000000000'::uuid`])})` : [];
-      const shareCapability = new Map<string, Role>();
-      for (const row of shareRows) {
-        const next: Role = row.capability === 'editor' ? 'editor' : 'viewer';
-        const prior = shareCapability.get(row.item_id);
-        if (!prior || next === 'editor') shareCapability.set(row.item_id, next);
-      }
-      const sharedView = folderAccess ? !folderAccess.workspaceAccess : query.view === 'shared';
-      const items = page.map(row => mapItem(row, {
-        starred: stars.has(row.id),
-        capability: folderAccess ? folderAccess.role : (query.view === 'shared' ? (shareCapability.get(row.id) || 'viewer') : 'owner'),
-        shared: sharedView,
-      }));
-      const used = await this.usageBytes(tx, actor.workspaceId);
+      const items = page.map(row => {
+        const shared = row.workspace_id !== actor.workspaceId;
+        const mapped = mapItem(shared && !row.parent_visible ? { ...row, parent_id: null } : row, {
+          starred: stars.has(row.id), capability: shared ? row.capability : membership.role, shared,
+        });
+        if (search?.paths) return { ...mapped, parentNames: row.parent_names };
+        return storage ? { ...mapped, retainedBytes: row.retained_bytes } : mapped;
+      });
       return {
-        view: query.view, parentId: folder?.id ?? null, items,
-        breadcrumbs: folder ? [...await this.breadcrumbs(tx, folderAccess!), { id: folder.id, name: folder.name }] : [],
+        view: query.view, parentId: folder?.id ?? null, items, canReviewMoves: membership.personalOwner,
+        ...(childrenOnly && folderAccess && folder ? { folder: mapItem(folder, {
+          capability: folderAccess.role, shared: !folderAccess.workspaceAccess, starred: stars.has(folder.id),
+        }) } : {}),
+        breadcrumbs: folder && folderAccess ? [...await this.breadcrumbs(tx, actor, folderAccess), { id: folder.id, name: folder.name }] : [],
+        direction: query.direction, scope: query.scope,
         sort: query.sort, type: query.type, date: query.date, owner: query.owner, q: query.search,
-        from: query.from, to: query.to,
-        nextCursor: rows.length > 60 ? nextCursor(query.after + 60) : null,
-        usage: { usedBytes: used, limitBytes: WORKSPACE_FILES_QUOTA_BYTES },
+        from: query.from, to: query.to, ...(query.timeZone ? { timeZone: query.timeZone.name } : {}),
+        nextCursor: rows.length > take ? nextCursor(query.after + take) : null,
+        usage: await fileUsage(tx, actor.workspaceId),
       };
     });
   }
@@ -423,37 +670,121 @@ export class WorkspaceFilesService {
     });
   }
 
-  async children(actor: Actor, folderId: string, rawQuery: Record<string, unknown>) {
-    const sort = rawQuery.sort === 'updated' ? 'updated' : rawQuery.sort === 'size' ? 'size' : 'name';
-    if (!listSorts.includes(sort)) throw invalidRequest();
+  async setVisibility(actor: Actor, itemId: string, input: unknown) {
+    const id = fileId(itemId);
+    const { commandId, area, hidden } = parseCommand(input, ['area', 'hidden'] as const);
+    if ((area !== 'suggestions' && area !== 'shared') || typeof hidden !== 'boolean') throw invalidRequest();
+    const payloadDigest = sha(['item.visibility', id, area, hidden]);
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
-      const access = await this.requireItem(tx, actor, fileId(folderId));
-      if (access.item.kind !== 'folder' || access.item.trashed_at) throw permissionDenied();
-      const order = sort === 'updated' ? Prisma.sql`i.updated_at DESC, i.id DESC`
-        : sort === 'size' ? Prisma.sql`i.size_bytes DESC, i.id DESC` : Prisma.sql`lower(i.name), i.id`;
-      const rows = await tx.$queryRaw<ItemRow[]>`
-        SELECT i.* FROM workspace_items i WHERE i.parent_id = ${access.item.id}::uuid AND i.trashed_at IS NULL ORDER BY ${order} LIMIT 100`;
-      const stars = await this.starredSet(tx, actor.uid, rows.map(row => row.id));
-      return {
-        folder: mapItem(access.item, { capability: access.role, shared: !access.workspaceAccess, starred: stars.has(access.item.id) }),
-        breadcrumbs: [...await this.breadcrumbs(tx, access), { id: access.item.id, name: access.item.name }],
-        items: rows.map(row => mapItem(row, { starred: stars.has(row.id), capability: access.role, shared: !access.workspaceAccess })),
-      };
+      // Viewers can manage their own list. Never require edit rights on the
+      // original, and serialize the change with revocation and deletion.
+      const initial = await this.requireItem(tx, actor, id);
+      if (!initial.workspaceAccess) await this.lockPeople(tx, actor.uid, initial.item.owner_uid);
+      await this.lockWorkspaceWrite(tx, actor);
+      const access = await this.requireItem(tx, actor, id);
+      if (access.item.trashed_at || (area === 'shared' && access.workspaceAccess) ||
+          ['tasklist', 'site', 'research'].includes(access.item.kind)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, commandId, 'files.item.visibility', payloadDigest);
+      const matching = Prisma.sql`uid = ${actor.uid} AND workspace_id = ${actor.workspaceId}
+        AND area = ${area} AND item_id = ${id}::uuid`;
+      if (replay) {
+        // Returning the old state could undo a later decision on another device.
+        const [current] = await tx.$queryRaw<{ hidden: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM workspace_file_dismissals WHERE ${matching}) AS hidden`;
+        return { itemId: id, area, hidden: current.hidden };
+      }
+      if (hidden) {
+        await tx.$executeRaw`
+          INSERT INTO workspace_file_dismissals(uid, workspace_id, area, item_id)
+          VALUES (${actor.uid}, ${actor.workspaceId}, ${area}, ${id}::uuid)
+          ON CONFLICT (uid, workspace_id, area, item_id) DO NOTHING`;
+      } else {
+        await tx.$executeRaw`DELETE FROM workspace_file_dismissals WHERE ${matching}`;
+      }
+      const result = { itemId: id, area, hidden };
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, commandId, 'files.item.visibility', payloadDigest, result);
+      return result;
     });
   }
 
-  async folders(actor: Actor) {
+  async openItem(actor: Actor, itemId: string, input: unknown) {
+    const id = fileId(itemId);
+    const command = parseCommand(input, [] as const);
+    const payloadDigest = sha(['item.open', id]);
+    return this.transaction(async tx => {
+      await this.lockWorkspaceWrite(tx, actor);
+      const access = await this.requireItem(tx, actor, id);
+      if (access.item.trashed_at) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.open', payloadDigest);
+      if (replay) return replay;
+      // Only a deliberate new open restores an entry. Detail reads, search
+      // results and replayed commands must not change a private dismissal.
+      await tx.$executeRaw`
+        DELETE FROM workspace_file_dismissals
+        WHERE uid = ${actor.uid} AND workspace_id = ${actor.workspaceId} AND item_id = ${id}::uuid`;
+      await tx.$executeRaw`
+        INSERT INTO workspace_file_opens(item_id, uid) VALUES (${id}::uuid, ${actor.uid})
+        ON CONFLICT (item_id, uid) DO UPDATE SET opened_at = clock_timestamp()`;
+      const result = await this.detailValue(tx, actor, await this.requireItem(tx, actor, id));
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.open', payloadDigest, result);
+      return result;
+    });
+  }
+
+  async children(actor: Actor, folderId: string, rawQuery: Record<string, unknown>) {
+    if (Object.keys(rawQuery).some(key => !['sort', 'direction', 'after'].includes(key))) throw invalidRequest();
+    return this.list(actor, { ...rawQuery, parentId: fileId(folderId), view: 'my' }, true);
+  }
+
+  // A folder may grant access through any ancestor. Snapshot the grants and
+  // unexpired links, including dormant grants that could become eligible again.
+  // Never send recipient IDs, addresses, link secrets or other private metadata
+  // to the destination picker.
+  private async folderAudiences(tx: Tx, workspaceId: string, folders: string[]) {
+    const result = new Map<string, { fingerprint: string; people: number; links: number; role: Grant }>();
+    if (!folders.length) return result;
+    const rows = await tx.$queryRaw<{ root: string; grants: { id: string; who: string | null; role: Grant }[] }[]>`
+      WITH RECURSIVE chain AS (
+        SELECT id AS root, id, parent_id FROM workspace_items
+        WHERE id = ANY(${folders}::uuid[]) AND workspace_id = ${workspaceId} AND kind = 'folder' AND trashed_at IS NULL
+        UNION
+        SELECT c.root, p.id, p.parent_id FROM chain c JOIN workspace_items p ON p.id = c.parent_id
+        WHERE p.workspace_id = ${workspaceId} AND p.trashed_at IS NULL
+      ), access_paths AS (
+        SELECT c.root, s.id, s.recipient_uid AS who, s.capability, s.expires_at FROM chain c
+        JOIN workspace_item_shares s ON s.item_id = c.id LEFT JOIN workspace_item_links l ON l.id = s.link_id
+        WHERE ${liveFileShare}
+        UNION ALL
+        SELECT c.root, l.id, NULL, l.capability, NULL FROM chain c JOIN workspace_item_links l ON l.item_id = c.id
+        WHERE l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())
+      )
+      SELECT root, jsonb_agg(jsonb_build_object('id',id,'who',who,'role',capability,'expiry',expires_at) ORDER BY id) AS grants
+      FROM access_paths GROUP BY root`;
+    for (const { root, grants } of rows) {
+      const role = grants.reduce<Grant>((max, grant) => strength[max] > strength[grant.role] ? max : grant.role, 'viewer');
+      result.set(root, { fingerprint: destinationFingerprint(root, grants),
+        people: new Set(grants.map(grant => grant.who).filter(Boolean)).size,
+        links: grants.filter(grant => !grant.who).length, role });
+    }
+    return result;
+  }
+
+  async folders(actor: Actor, rawQuery: Record<string, unknown> = {}) {
+    if (Object.keys(rawQuery).some(key => key !== 'after')) throw invalidRequest();
+    const { after } = parseListQuery(rawQuery);
+    const take = 200;
     return this.transaction(async tx => {
       await this.requireWorkspaceRead(tx, actor);
-      const rows = await tx.$queryRaw<{ id: string; name: string; parent_id: string | null; color: string | null }[]>`
+      const page = await tx.$queryRaw<{ id: string; name: string; parent_id: string | null; color: string | null }[]>`
         SELECT id, name, parent_id, color FROM workspace_items
         WHERE workspace_id = ${actor.workspaceId} AND kind = 'folder' AND trashed_at IS NULL
-        ORDER BY lower(name), id LIMIT 200`;
+        ORDER BY lower(name), id LIMIT ${take + 1} OFFSET ${after}`;
+      const rows = page.slice(0, take);
       const starred = await this.starredSet(tx, actor.uid, rows.map(row => row.id));
+      const audiences = await this.folderAudiences(tx, actor.workspaceId, rows.map(row => row.id));
       return { items: rows.map(row => ({
-        id: row.id, name: row.name, parentId: row.parent_id, color: row.color || null, starred: starred.has(row.id),
-      })) };
+        id: row.id, name: row.name, audience: audiences.get(row.id) || null, parentId: row.parent_id, color: row.color || null, starred: starred.has(row.id),
+      })), nextCursor: page.length > take ? nextCursor(after + take) : null };
     });
   }
 
@@ -464,11 +795,11 @@ export class WorkspaceFilesService {
     const payloadDigest = sha(['folder.create', name, parentId]);
     return this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.folder.create', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.folder.create', payloadDigest);
       if (replay) return replay;
       if (parentId) {
-        const parent = await this.accessToItem(tx, actor.uid, parentId);
-        if (!parent || !parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
+        const parent = await this.accessToItem(tx, actor, parentId);
+        if (!parent || !parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
             parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
       }
       const [workspace] = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM workspaces WHERE id = ${actor.workspaceId}`;
@@ -488,13 +819,15 @@ export class WorkspaceFilesService {
 
   async renameItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, ['name'] as const);
+    const guarded = Boolean(input && typeof input === 'object' && 'expectedUpdatedAt' in input);
+    const command = parseCommand(input, guarded ? ['name','expectedUpdatedAt'] as const : ['name'] as const);
     const name = workspaceName(command.name);
-    const payloadDigest = sha(['item.rename', id, name]);
+    const payloadDigest = sha(['item.rename', id, name, ...(guarded ? [command.expectedUpdatedAt] : [])]);
     return this.transaction(async tx => {
       const access = await this.lockItemForEdit(tx, actor, id);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.rename', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.rename', payloadDigest);
       if (replay) return replay;
+      if (guarded && iso(access.item.updated_at) !== command.expectedUpdatedAt) throw conflict('item_changed', 'This item changed. Review the latest details.');
       await tx.$executeRaw`UPDATE workspace_items SET name = ${name}, updated_by = ${actor.uid}, updated_at = clock_timestamp() WHERE id = ${id}::uuid`;
       const fresh = await this.requireItem(tx, actor, id);
       const result = await this.detailValue(tx, actor, fresh);
@@ -503,28 +836,82 @@ export class WorkspaceFilesService {
     });
   }
 
+  async setDescription(actor: Actor, itemId: string, input: unknown) {
+    const id = fileId(itemId);
+    const guarded = Boolean(input && typeof input === 'object' && 'expectedDescription' in input);
+    const command = parseCommand(input, guarded ? ['description', 'expectedDescription'] as const : ['description'] as const);
+    const previous = guarded ? fileDescription(command.expectedDescription) : undefined;
+    const description = fileDescription(command.description);
+    const payloadDigest = sha(['item.description', id, description, ...(guarded ? [previous] : [])]);
+    return this.transaction(async tx => {
+      const access = await this.lockItemForEdit(tx, actor, id);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.description', payloadDigest);
+      if (replay) return replay;
+      if (guarded && previous !== access.item.description) throw conflict('description_changed', 'Review the latest description before saving.');
+      await tx.$executeRaw`
+        UPDATE workspace_items SET description = ${description}, updated_by = ${actor.uid}, updated_at = clock_timestamp()
+        WHERE id = ${id}::uuid`;
+      const result = await this.detailValue(tx, actor, await this.requireItem(tx, actor, id));
+      await this.recordCommand(tx, actor.uid, access.item.workspace_id, command.commandId, 'files.item.description', payloadDigest, result);
+      return result;
+    });
+  }
+
+  private async moveDestination(tx: Tx, actor: Actor, source: ItemRow, parentId: string | null) {
+    if (!parentId) return;
+    const parent = await this.requireItem(tx, actor, parentId);
+    if (!parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
+        parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
+    if (source.kind !== 'folder') return;
+    const [cycle] = await tx.$queryRaw<{ cycle: boolean }[]>`
+      WITH RECURSIVE ancestors AS (
+        SELECT id, parent_id FROM workspace_items WHERE id = ${parentId}::uuid
+        UNION SELECT p.id, p.parent_id FROM workspace_items p JOIN ancestors a ON a.parent_id = p.id
+        WHERE p.workspace_id = ${actor.workspaceId}
+      ) SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = ${source.id}::uuid) AS cycle`;
+    if (cycle?.cycle) throw conflict('folder_cycle', 'A folder cannot be moved inside itself.');
+  }
+
+  async moveReview(actor: Actor, itemId: string, rawQuery: Record<string, unknown> = {}) {
+    if (Object.keys(rawQuery).some(key => key !== 'parentId')) throw invalidRequest();
+    const id = fileId(itemId);
+    const parentId = optionalParent(rawQuery.parentId);
+    return this.transaction(async tx => {
+      const access = await this.sharingManager(tx, actor, id, true);
+      if (access.item.owner_uid !== actor.uid) throw permissionDenied();
+      await this.moveDestination(tx, actor, access.item, parentId);
+      return inspectMove(tx, actor, access.item, parentId);
+    });
+  }
+
   async moveItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, ['parentId'] as const);
+    const reviewed = Boolean(input && typeof input === 'object' && 'sourceAudience' in input);
+    const guarded = Boolean(input && typeof input === 'object' && 'expectedUpdatedAt' in input);
+    const command = parseCommand(input, reviewed ? ['parentId','expectedUpdatedAt','audience','sourceAudience'] as const :
+      guarded ? ['parentId','expectedUpdatedAt','audience'] as const : ['parentId'] as const);
     const parentId = optionalParent(command.parentId);
-    const payloadDigest = sha(['item.move', id, parentId]);
+    const payloadDigest = sha(['item.move', id, parentId, ...(guarded ? [command.expectedUpdatedAt, command.audience] : []),
+      ...(reviewed ? [command.sourceAudience] : [])]);
     return this.transaction(async tx => {
+      const membership = await this.lockWorkspaceWrite(tx, actor);
       const access = await this.requireItem(tx, actor, id);
-      if (!access.workspaceAccess || access.role === 'viewer' || access.item.trashed_at || access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
-      await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.move', payloadDigest);
+      if (!access.workspaceAccess || !edits(access.role) || access.item.trashed_at || access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
+      if (reviewed && (!membership.personalOwner || access.item.owner_uid !== actor.uid)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.move', payloadDigest);
       if (replay) return replay;
-      if (parentId) {
-        const parent = await this.requireItem(tx, actor, parentId);
-        if (!parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
-            parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
-        const [cycle] = await tx.$queryRaw<{ cycle: boolean }[]>`
-          WITH RECURSIVE descendants AS (
-            SELECT id FROM workspace_items WHERE id = ${id}::uuid
-            UNION ALL SELECT c.id FROM workspace_items c JOIN descendants d ON c.parent_id = d.id
-          ) SELECT EXISTS (SELECT 1 FROM descendants WHERE id = ${parentId}::uuid) AS cycle`;
-        if (cycle?.cycle) throw conflict('folder_cycle', 'A folder cannot be moved inside itself.');
-        if (parentId === id) throw conflict('folder_cycle', 'A folder cannot be moved inside itself.');
+      if (guarded && iso(access.item.updated_at) !== command.expectedUpdatedAt) throw conflict('item_changed', 'This item changed. Review the latest details.');
+      await this.moveDestination(tx, actor, access.item, parentId);
+      if (reviewed) {
+        const latest = await inspectMove(tx, actor, access.item, parentId);
+        if (latest.audience !== command.audience || latest.sourceAudience !== command.sourceAudience)
+          throw conflict('audience_changed', 'Sharing or folder contents changed. Review the move again.');
+      } else {
+        // Older clients may still transfer private items. An omitted source
+        // fingerprint must never bypass a gain, loss or downgrade, even to root.
+        const parents = [access.item.parent_id, parentId].filter(Boolean);
+        if (command.audience != null || (await this.folderAudiences(tx, actor.workspaceId, parents)).size)
+          throw conflict('audience_changed', 'Review who will have access before moving.');
       }
       await tx.$executeRaw`UPDATE workspace_items SET parent_id = ${parentId}::uuid, updated_by = ${actor.uid}, updated_at = clock_timestamp() WHERE id = ${id}::uuid`;
       const fresh = await this.requireItem(tx, actor, id);
@@ -536,41 +923,55 @@ export class WorkspaceFilesService {
 
   async duplicateItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, ['parentId'] as const);
+    const guarded = Boolean(input && typeof input === 'object' && 'expectedUpdatedAt' in input);
+    const command = parseCommand(input, guarded ? ['parentId', 'expectedUpdatedAt', 'audience'] as const : ['parentId'] as const);
     const parentId = optionalParent(command.parentId);
-    const payloadDigest = sha(['item.duplicate', id, parentId]);
+    // Keep legacy private copy receipts valid. A reviewed copy binds both the
+    // source version and the exact destination audience to this command.
+    const payloadDigest = sha(['item.duplicate', id, parentId, ...(guarded ? [command.expectedUpdatedAt, command.audience] : [])]);
     return this.transaction(async tx => {
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || access.item.trashed_at) throw permissionDenied();
-      if (!['file', 'folder'].includes(access.item.kind)) throw invalidRequest('Open the app to make a copy of this item.');
+      const initial = await this.requireItem(tx, actor, id);
+      if (!initial.workspaceAccess) await this.lockPeople(tx, actor.uid, initial.item.owner_uid);
       const { ownerUid } = await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.duplicate', payloadDigest);
+      const access = await this.requireItem(tx, actor, id);
+      if (access.item.trashed_at) throw permissionDenied();
+      if (!['file', 'folder'].includes(access.item.kind)) throw invalidRequest('Open the app to make a copy of this item.');
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.duplicate', payloadDigest);
       if (replay) return replay;
+      if (guarded && iso(access.item.updated_at) !== command.expectedUpdatedAt)
+        throw conflict('item_changed', 'This item changed. Review the latest details.');
+      let audience: string | null = null;
       if (parentId) {
-        const parent = await this.accessToItem(tx, actor.uid, parentId);
-        if (!parent || !parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
+        const parent = await this.accessToItem(tx, actor, parentId);
+        if (!parent || !parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
             parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
-        if (access.workspaceAccess && access.item.workspace_id === actor.workspaceId) {
+        if (access.workspaceAccess && access.item.kind === 'folder') {
           const [cycle] = await tx.$queryRaw<{ cycle: boolean }[]>`
-            WITH RECURSIVE descendants AS (
-              SELECT id FROM workspace_items WHERE id = ${id}::uuid
-              UNION ALL SELECT c.id FROM workspace_items c JOIN descendants d ON c.parent_id = d.id
-            ) SELECT EXISTS (SELECT 1 FROM descendants WHERE id = ${parentId}::uuid) AS cycle`;
-          if (cycle?.cycle) throw conflict('folder_cycle', 'A folder cannot be moved inside itself.');
+            WITH RECURSIVE ancestors AS (
+              SELECT id, parent_id FROM workspace_items WHERE id = ${parentId}::uuid
+              UNION SELECT p.id, p.parent_id FROM workspace_items p JOIN ancestors a ON a.parent_id = p.id
+              WHERE p.workspace_id = ${actor.workspaceId}
+            ) SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = ${id}::uuid) AS cycle`;
+          if (cycle?.cycle) throw conflict('folder_cycle', 'A folder cannot be copied inside itself.');
         }
+        audience = (await this.folderAudiences(tx, actor.workspaceId, [parentId])).get(parentId)?.fingerprint ?? null;
       }
+      if ((command.audience ?? null) !== audience)
+        throw conflict('audience_changed', 'Review the sharing permissions of the destination before copying.');
       const rows = await tx.$queryRaw<ItemRow[]>`
         WITH RECURSIVE subtree AS (
           SELECT i.* FROM workspace_items i WHERE i.id = ${id}::uuid AND i.trashed_at IS NULL
           UNION ALL
-          SELECT c.* FROM workspace_items c JOIN subtree p ON c.parent_id = p.id WHERE c.trashed_at IS NULL
-        ) SELECT * FROM subtree`;
+          SELECT c.* FROM workspace_items c JOIN subtree p ON c.parent_id = p.id
+          WHERE c.trashed_at IS NULL AND c.workspace_id = p.workspace_id
+        ) SELECT * FROM subtree LIMIT 501`;
       const rootOld = rows.find(row => row.id === id);
       if (!rootOld) throw permissionDenied();
       if (rows.length > 500) throw invalidRequest('This folder is too large to copy at once.');
+      if (rows.some(row => !['folder','file','shortcut'].includes(row.kind)))
+        throw invalidRequest('Make a copy of connected items in their app before copying this folder.');
       const total = rows.reduce((sum, row) => sum + (row.kind === 'file' ? row.size_bytes : 0), 0);
-      const used = await this.usageBytes(tx, actor.workspaceId);
-      if (used + total > WORKSPACE_FILES_QUOTA_BYTES) throw conflict('storage_quota', 'This workspace does not have enough storage left.');
+      await reserveFileBytes(tx, actor.workspaceId, total);
       const byParent = new Map<string, ItemRow[]>();
       for (const row of rows) {
         if (row.id === id) continue;
@@ -585,16 +986,23 @@ export class WorkspaceFilesService {
       while (queue.length) {
         const current = queue.shift()!;
         const name = current.root ? copyName(current.old.name) : current.old.name;
+        const shortcut = current.old.kind === 'shortcut';
+        if (shortcut && !await this.accessToItem(tx, actor, current.old.id)) continue;
         await tx.$executeRaw`
           INSERT INTO workspace_items(id, owner_uid, workspace_id, parent_id, kind, name, mime_type, size_bytes,
-            current_revision, digest, storage_key, origin_kind, origin_id, created_by, updated_by)
+            current_revision, digest, storage_key, origin_kind, origin_id, description, color, created_by, updated_by)
           VALUES (${current.nextId}::uuid, ${ownerUid}, ${actor.workspaceId}, ${current.nextParentId}::uuid, ${current.old.kind}, ${name},
             ${current.old.mime_type}, ${current.old.size_bytes}, 1, ${current.old.digest}, ${current.old.storage_key},
-            'copy', ${current.old.id}, ${actor.uid}, ${actor.uid})`;
+            ${shortcut ? 'shortcut' : 'copy'}, ${shortcut ? current.old.origin_id : current.old.id},
+            ${current.old.description}, ${current.old.color}, ${actor.uid}, ${actor.uid})`;
         await tx.$executeRaw`
           INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, mime_type, size_bytes, digest, storage_key, created_by)
           VALUES (${randomUUID()}::uuid, ${current.nextId}::uuid, 1, ${current.old.kind}, ${name}, ${current.old.mime_type},
             ${current.old.size_bytes}, ${current.old.digest}, ${current.old.storage_key}, ${actor.uid})`;
+        if (current.old.kind === 'file') await tx.$executeRaw`
+          INSERT INTO workspace_file_search(item_id, revision, excerpt)
+          SELECT ${current.nextId}::uuid, 1, excerpt FROM workspace_file_search
+          WHERE item_id = ${current.old.id}::uuid AND revision = ${current.old.current_revision}`;
         for (const child of byParent.get(current.old.id) || []) {
           queue.push({ old: child, nextId: randomUUID(), nextParentId: current.nextId, root: false });
         }
@@ -613,14 +1021,13 @@ export class WorkspaceFilesService {
     const payloadDigest = sha(['item.shortcut', id, parentId]);
     return this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.shortcut', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.shortcut', payloadDigest);
       if (replay) return replay;
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || !access.workspaceAccess || access.role === 'viewer' || access.item.trashed_at ||
-          access.item.workspace_id !== actor.workspaceId || ['shortcut', 'tasklist'].includes(access.item.kind)) throw workspaceFileMissing();
+      const access = await this.accessToItem(tx, actor, id);
+      if (!access || access.item.trashed_at || ['shortcut', 'tasklist'].includes(access.item.kind)) throw workspaceFileMissing();
       if (parentId) {
-        const parent = await this.accessToItem(tx, actor.uid, parentId);
-        if (!parent || !parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
+        const parent = await this.accessToItem(tx, actor, parentId);
+        if (!parent || !parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
             parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
       }
       const existingRows = parentId
@@ -660,7 +1067,7 @@ export class WorkspaceFilesService {
     const payloadDigest = sha(['item.color', id, color]);
     return this.transaction(async tx => {
       const access = await this.lockItemForEdit(tx, actor, id);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.color', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.color', payloadDigest);
       if (replay) return replay;
       await tx.$executeRaw`
         UPDATE workspace_items SET color = ${color}, updated_by = ${actor.uid}, updated_at = clock_timestamp()
@@ -678,33 +1085,87 @@ export class WorkspaceFilesService {
       await this.requireWorkspaceRead(tx, actor);
       const access = await this.requireItem(tx, actor, id);
       const rows = await tx.$queryRaw<any[]>`
-        SELECT id, item_id, author_uid, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
+        SELECT id, item_id, author_uid, CASE WHEN ${access.item.kind} = 'file' THEN block_id END AS block_id,
+          kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
         FROM workspace_resource_comments WHERE item_id = ${id}::uuid ORDER BY created_at ASC LIMIT 200`;
-      return { itemId: id, canComment: !access.item.trashed_at, comments: rows.map(mapFileComment) };
+      const canComment = !access.item.trashed_at && access.role !== 'viewer';
+      const preview = mimeDetails(access.item.mime_type || '')?.preview;
+      return { itemId: id, canComment, comments: rows.map(mapFileComment),
+        ...(canComment && access.item.kind === 'file' && (preview === 'image' || preview === 'pdf')
+          && { anchorRevision: access.item.current_revision }) };
     });
     return result;
   }
 
   async addComment(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, ['body'] as const);
+    const replying = Boolean(input && typeof input === 'object' && 'parentId' in input);
+    const anchored = Boolean(input && typeof input === 'object' && 'anchor' in input);
+    const command = parseCommand(input, replying ? ['body', 'parentId'] as const
+      : anchored ? ['body', 'anchor'] as const : ['body'] as const);
+    const anchor = anchored ? parseFileAnchor(command.anchor) : null;
+    const block = anchor && fileAnchorBlock(anchor);
+    const parentId = replying ? fileId(command.parentId) : null;
     const body = typeof command.body === 'string' ? command.body.trim() : '';
     if (!body || body.length > 2000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u.test(body)) throw invalidRequest('Write a comment before posting.');
-    const payloadDigest = sha(['item.comment', id, body]);
+    const payloadDigest = sha(['item.comment', id, body, ...(parentId ? [parentId] : []), ...(block ? [block] : [])]);
     return this.transaction(async tx => {
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || access.item.trashed_at) throw permissionDenied();
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.comment', payloadDigest);
+      const { item } = await this.lockItemForEdit(tx, actor, id, true, true);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.comment', payloadDigest);
       if (replay) return replay;
+      if (anchor) {
+        if (anchor.revision !== item.current_revision) {
+          throw conflict('anchor_version_changed', 'This version changed. Choose a point on the new version.');
+        }
+        const preview = mimeDetails(item.mime_type || '')?.preview;
+        if (item.kind !== 'file' || preview !== (anchor.page === null ? 'image' : 'pdf')) throw invalidRequest();
+        // The File lock serializes replacements and restores. Only pin to a
+        // concrete stored version matching the currently authorized original.
+        const [revision] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM workspace_item_revisions WHERE item_id = ${id}::uuid AND revision = ${anchor.revision}
+            AND mime_type = ${item.mime_type} AND digest = ${item.digest} AND storage_key = ${item.storage_key}`;
+        if (!revision) throw workspaceFileMissing();
+      }
+      if (parentId) {
+        const [thread] = await tx.$queryRaw<{ resolved_by: string | null }[]>`
+          SELECT resolved_by FROM workspace_resource_comments WHERE id = ${parentId}::uuid
+          AND item_id = ${id}::uuid AND parent_id IS NULL FOR UPDATE`;
+        if (!thread) throw permissionDenied();
+        if (thread.resolved_by) throw conflict('thread_closed', 'Reopen the conversation before replying.');
+      }
       const commentId = randomUUID();
       await tx.$executeRaw`
-        INSERT INTO workspace_resource_comments(id, item_id, author_uid, kind, body)
-        VALUES (${commentId}::uuid, ${id}::uuid, ${actor.uid}, 'comment', ${body})`;
+        INSERT INTO workspace_resource_comments(id, item_id, author_uid, kind, body, parent_id, block_id)
+        VALUES (${commentId}::uuid, ${id}::uuid, ${actor.uid}, 'comment', ${body}, ${parentId}::uuid, ${block})`;
       const [row] = await tx.$queryRaw<any[]>`
-        SELECT id, item_id, author_uid, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
+        SELECT id, item_id, author_uid, block_id, kind, body, parent_id, resolved_by, resolved_at, created_at, updated_at
         FROM workspace_resource_comments WHERE id = ${commentId}::uuid`;
       const result = { itemId: id, comment: mapFileComment(row) };
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.comment', payloadDigest, result);
+      return result;
+    });
+  }
+
+  async resolveComment(actor: Actor, itemId: string, commentId: string, input: unknown) {
+    const id = fileId(itemId);
+    const thread = fileId(commentId);
+    const command = parseCommand(input, ['resolved'] as const);
+    if (typeof command.resolved !== 'boolean') throw invalidRequest();
+    const payloadDigest = sha(['item.discussion', id, thread, command.resolved]);
+    return this.transaction(async tx => {
+      const access = await this.lockItemForEdit(tx, actor, id, true, true);
+      const [root] = await tx.$queryRaw<{ author_uid: string }[]>`
+        SELECT author_uid FROM workspace_resource_comments
+        WHERE id = ${thread}::uuid AND item_id = ${id}::uuid AND parent_id IS NULL FOR UPDATE`;
+      if (!root || (!edits(access.role) && root.author_uid !== actor.uid)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.discussion', payloadDigest);
+      if (replay) return replay;
+      const [row] = await tx.$queryRaw<any[]>`
+        UPDATE workspace_resource_comments SET resolved_by = ${command.resolved ? actor.uid : null},
+          resolved_at = CASE WHEN ${command.resolved} THEN clock_timestamp() ELSE NULL END, updated_at = clock_timestamp()
+        WHERE id = ${thread}::uuid AND item_id = ${id}::uuid RETURNING *`;
+      const result = { itemId: id, comment: mapFileComment(row) };
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.discussion', payloadDigest, result);
       return result;
     });
   }
@@ -715,9 +1176,13 @@ export class WorkspaceFilesService {
     if (typeof command.starred !== 'boolean') throw invalidRequest();
     const payloadDigest = sha(['item.star', id, command.starred]);
     return this.transaction(async tx => {
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access) throw permissionDenied();
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.star', payloadDigest);
+      // Serialize duplicate star commands and recheck any incoming access
+      // after waiting for the owner. A receipt never reapplies an older star.
+      const initial = await this.requireItem(tx, actor, id);
+      if (!initial.workspaceAccess) await this.lockPeople(tx, actor.uid, initial.item.owner_uid);
+      await this.lockWorkspaceWrite(tx, actor);
+      const access = await this.requireItem(tx, actor, id);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.star', payloadDigest);
       if (replay) return replay;
       if (command.starred) await tx.$executeRaw`INSERT INTO workspace_item_stars(item_id, uid) VALUES (${id}::uuid, ${actor.uid}) ON CONFLICT DO NOTHING`;
       else await tx.$executeRaw`DELETE FROM workspace_item_stars WHERE item_id = ${id}::uuid AND uid = ${actor.uid}`;
@@ -728,27 +1193,40 @@ export class WorkspaceFilesService {
     });
   }
 
+  private async trashTarget(tx: Tx, actor: Actor, id: string, command: ReturnType<typeof trashCommand>) {
+    // Called only after the authenticated workspace lock and receipt check.
+    // Keep the compared version stable through the mutation and cleanup plan.
+    if (command.guarded) await tx.$queryRaw`
+      SELECT id FROM workspace_items WHERE id = ${id}::uuid AND workspace_id = ${actor.workspaceId} FOR UPDATE`;
+    const access = await this.requireItem(tx, actor, id);
+    if (!access.workspaceAccess || !edits(access.role) || access.item.workspace_id !== actor.workspaceId ||
+        (command.action === 'delete' && access.role !== 'owner')) throw permissionDenied();
+    if (command.guarded && iso(access.item.updated_at) !== command.expectedUpdatedAt)
+      throw conflict('item_changed', 'This item changed. Review the latest details.');
+    return access.item;
+  }
+
   async trashItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, [] as const);
-    const payloadDigest = sha(['item.trash', id]);
+    const command = trashCommand('trash', id, input);
+    const { payloadDigest } = command;
     return this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.trash', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.trash', payloadDigest);
       if (replay) return replay;
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || !access.workspaceAccess || access.role === 'viewer' || access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
-      if (access.item.trashed_at) throw conflict('already_trashed', 'This item is already in Trash.');
+      const item = await this.trashTarget(tx, actor, id, command);
+      if (item.trashed_at) throw conflict('already_trashed', 'This item is already in Trash.');
       const token = randomUUID();
       await tx.$executeRaw`
         WITH RECURSIVE subtree AS (
           SELECT id FROM workspace_items WHERE id = ${id}::uuid
           UNION ALL SELECT c.id FROM workspace_items c JOIN subtree s ON c.parent_id = s.id
+          WHERE c.workspace_id = ${actor.workspaceId} AND c.trashed_at IS NULL
         )
         UPDATE workspace_items SET trashed_at = clock_timestamp(), trashed_by = ${actor.uid}, trash_token = ${token}::uuid,
-          updated_by = ${actor.uid}, updated_at = clock_timestamp()
+          updated_by = ${actor.uid}, updated_at = ${nextTrashChange}
         WHERE id IN (SELECT id FROM subtree)`;
-      const result = { id, trashed: true };
+      const result = { id, trashed: true, ...(command.withUndo ? { trashToken: token } : {}) };
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.trash', payloadDigest, result);
       return result;
     });
@@ -756,26 +1234,31 @@ export class WorkspaceFilesService {
 
   async restoreItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, [] as const);
-    const payloadDigest = sha(['item.restore', id]);
+    const command = trashCommand('restore', id, input);
+    const { payloadDigest } = command;
     return this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.restore', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.restore', payloadDigest);
       if (replay) return replay;
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || !access.workspaceAccess || access.role === 'viewer' || access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
-      if (!access.item.trashed_at) throw conflict('not_trashed', 'This item is not in Trash.');
-      const token = access.item.trash_token;
-      if (access.item.parent_id) {
-        const [parent] = await tx.$queryRaw<{ trashed_at: Date | null }[]>`SELECT trashed_at FROM workspace_items WHERE id = ${access.item.parent_id}::uuid`;
+      const item = await this.trashTarget(tx, actor, id, command);
+      if (!item.trashed_at) throw conflict('not_trashed', 'This item is not in Trash.');
+      const token = item.trash_token;
+      if (command.withToken && command.trashToken !== token) throw conflict('item_changed', 'A later action moved this item to Trash.');
+      if (item.parent_id) {
+        const [parent] = await tx.$queryRaw<{ trashed_at: Date | null }[]>`SELECT trashed_at FROM workspace_items WHERE id = ${item.parent_id}::uuid`;
         if (!parent || parent.trashed_at) await tx.$executeRaw`UPDATE workspace_items SET parent_id = NULL WHERE id = ${id}::uuid`;
       }
-      if (token) await tx.$executeRaw`
+      // Restore only this branch. Earlier independent trash operations under
+      // the same folder keep their original tokens and remain recoverable.
+      await tx.$executeRaw`
+        WITH RECURSIVE restoring AS (
+          SELECT id FROM workspace_items WHERE id = ${id}::uuid
+          UNION ALL
+          SELECT i.id FROM workspace_items i JOIN restoring r ON i.parent_id = r.id
+          WHERE i.workspace_id = ${actor.workspaceId} AND i.trash_token = ${token}::uuid
+        )
         UPDATE workspace_items SET trashed_at = NULL, trashed_by = NULL, trash_token = NULL,
-          updated_by = ${actor.uid}, updated_at = clock_timestamp() WHERE trash_token = ${token}::uuid`;
-      else await tx.$executeRaw`
-        UPDATE workspace_items SET trashed_at = NULL, trashed_by = NULL, trash_token = NULL,
-          updated_by = ${actor.uid}, updated_at = clock_timestamp() WHERE id = ${id}::uuid`;
+          updated_by = ${actor.uid}, updated_at = ${nextTrashChange} WHERE id IN (SELECT id FROM restoring)`;
       const fresh = await this.requireItem(tx, actor, id);
       const result = await this.detailValue(tx, actor, fresh);
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.restore', payloadDigest, result);
@@ -783,23 +1266,95 @@ export class WorkspaceFilesService {
     });
   }
 
+  // A failed cleanup must not turn an already committed user command into a
+  // reported failure. The durable queue permits a later request to resume it.
+  private async recoverStorage() {
+    try {
+      const limit = this.storage.backend() === 'local' ? 8 : 1;
+      for (let index = 0; index < limit; index++) {
+        if (!await this.transaction(tx => recoverOne(tx, this.storage))) break;
+      }
+    } catch { Logger.warn('File storage recovery deferred.', WorkspaceFilesService.name); }
+  }
+
   async deleteItem(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, [] as const);
-    const payloadDigest = sha(['item.delete', id]);
-    return this.transaction(async tx => {
+    const command = trashCommand('delete', id, input);
+    const { payloadDigest } = command;
+    const receipt = await this.transaction(async tx => {
       await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.delete', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.delete', payloadDigest);
       if (replay) return replay;
-      const access = await this.accessToItem(tx, actor.uid, id);
-      if (!access || !access.workspaceAccess || access.role === 'viewer' || access.item.workspace_id !== actor.workspaceId || !access.item.trashed_at) throw permissionDenied();
-      const token = access.item.trash_token;
-      if (token) await tx.$executeRaw`DELETE FROM workspace_items WHERE trash_token = ${token}::uuid`;
-      else await tx.$executeRaw`DELETE FROM workspace_items WHERE id = ${id}::uuid`;
+      const item = await this.trashTarget(tx, actor, id, command);
+      if (!item.trashed_at) throw permissionDenied();
+      const token = item.trash_token;
+      // The parent FK cascades. Detach independently trashed children before
+      // removing the requested branch so they can still be restored to root.
+      await tx.$executeRaw`
+        WITH RECURSIVE removing AS (
+          SELECT id FROM workspace_items WHERE id = ${id}::uuid
+          UNION ALL
+          SELECT i.id FROM workspace_items i JOIN removing r ON i.parent_id = r.id
+          WHERE i.workspace_id = ${actor.workspaceId} AND i.trash_token = ${token}::uuid
+        )
+        UPDATE workspace_items SET parent_id = NULL, updated_by = ${actor.uid}, updated_at = ${nextTrashChange}
+          WHERE parent_id IN (SELECT id FROM removing) AND id NOT IN (SELECT id FROM removing)`;
+      await checkProtectedBranch(tx, actor.workspaceId, id);
+      await queueDeletedOriginals(tx, id, actor.workspaceId);
+      await tx.$executeRaw`DELETE FROM workspace_items WHERE id = ${id}::uuid AND workspace_id = ${actor.workspaceId}`;
       const result = { id, deleted: true };
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.delete', payloadDigest, result);
       return result;
     });
+    await this.recoverStorage();
+    return receipt;
+  }
+
+  private ownsFileHistory(actor: Actor, { item, role, workspaceAccess }: Access) {
+    return workspaceAccess && role === 'owner' && item.owner_uid === actor.uid && item.workspace_id === actor.workspaceId &&
+      item.kind === 'file' && !item.trashed_at;
+  }
+
+  async versionHistory(actor: Actor, itemId: string, query: Record<string, unknown> = {}) {
+    const id = fileId(itemId);
+    if (Object.keys(query).some(key => key !== 'before')) throw invalidRequest();
+    const before = query.before === undefined ? undefined : revisionNumber(query.before);
+    return this.transaction(async tx => {
+      await this.requireWorkspaceRead(tx, actor);
+      const access = await this.requireItem(tx, actor, id);
+      if (!this.ownsFileHistory(actor, access)) throw permissionDenied();
+      return reviewVersions(tx, access.item, { before });
+    });
+  }
+
+  async manageVersion(actor: Actor, itemId: string, revisionValue: unknown, input: unknown) {
+    const id = fileId(itemId), revision = revisionNumber(revisionValue);
+    const command = parseVersionChange(input);
+    const { revisionId, action, expectedHead, expectedGeneration, expectedSavings } = command;
+    const kind = action === 'delete' ? 'files.item.version.delete' : protectionKind;
+    const digest = sha([kind, id, revision, revisionId, action, expectedHead, expectedGeneration, expectedSavings]);
+    const receipt = await this.transaction(async tx => {
+      const access = await this.lockItemForEdit(tx, actor, id, false);
+      if (!this.ownsFileHistory(actor, access)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, kind, digest);
+      if (replay) return replay;
+      const { item } = access;
+      if (item.current_revision !== expectedHead) throw historyChanged();
+      const [version] = (await reviewVersions(tx, item, { exact: revision })).versions;
+      if (version?.id !== revisionId || version.generation !== expectedGeneration ||
+        version.savings !== expectedSavings || version.blocked === 'unavailable') throw historyChanged();
+      if (action === 'delete') {
+        if (version.blocked || revision >= item.current_revision) throw historyChanged();
+        // Never remove a recoverable earlier copy if the current original is damaged.
+        await this.storage.read(item.storage_key, item);
+        await removeVersion(tx, item, revision, revisionId);
+      } else if ((action === 'protect') === version.protected) throw historyChanged();
+      const result = { itemId: id, revisionId, revision, action, generation: expectedGeneration + (action === 'delete' ? 0 : 1) };
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, kind, digest, result);
+      return result;
+    });
+    if (action === 'delete') await this.recoverStorage();
+    return receipt;
   }
 
   async restoreVersion(actor: Actor, itemId: string, revisionValue: unknown, input: unknown) {
@@ -810,11 +1365,13 @@ export class WorkspaceFilesService {
     return this.transaction(async tx => {
       const access = await this.lockItemForEdit(tx, actor, id);
       if (access.item.kind !== 'file') throw invalidRequest('Folders do not have file versions.');
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.version.restore', payloadDigest);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.version.restore', payloadDigest);
       if (replay) return replay;
       const [source] = await tx.$queryRaw<RevisionRow[]>`
         SELECT * FROM workspace_item_revisions WHERE item_id = ${id}::uuid AND revision = ${revision}`;
-      if (!source) throw workspaceFileMissing();
+      if (!source || !source.storage_key || !source.mime_type) throw workspaceFileMissing();
+      // The retained original already counts toward this file's quota.
+      const bytes = await this.storage.read(source.storage_key, source);
       const nextRevision = access.item.current_revision + 1;
       await tx.$executeRaw`
         UPDATE workspace_items SET mime_type = ${source.mime_type}, size_bytes = ${source.size_bytes}, digest = ${source.digest},
@@ -824,6 +1381,7 @@ export class WorkspaceFilesService {
         INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, mime_type, size_bytes, digest, storage_key, created_by)
         VALUES (${randomUUID()}::uuid, ${id}::uuid, ${nextRevision}, 'file', ${access.item.name}, ${source.mime_type},
           ${source.size_bytes}, ${source.digest}, ${source.storage_key}, ${actor.uid})`;
+      await this.indexCurrentText(tx, id, nextRevision, source.mime_type, bytes);
       const fresh = await this.requireItem(tx, actor, id);
       const result = await this.detailValue(tx, actor, fresh);
       await this.recordCommand(tx, actor.uid, access.item.workspace_id, command.commandId, 'files.item.version.restore', payloadDigest, result);
@@ -831,50 +1389,281 @@ export class WorkspaceFilesService {
     });
   }
 
+  private async indexCurrentText(tx: Tx, itemId: string, revision: number, mime: string, bytes: Buffer) {
+    await tx.$executeRaw`DELETE FROM workspace_file_search WHERE item_id = ${itemId}::uuid`;
+    if (mimeDetails(mime)?.preview !== 'text') return;
+    const excerpt = textExcerpt(bytes);
+    await tx.$executeRaw`
+      INSERT INTO workspace_file_search(item_id, revision, excerpt) VALUES (${itemId}::uuid, ${revision}, ${excerpt})`;
+  }
+
+  private async sharingManager(tx: Tx, actor: Actor, id: string, write: boolean) {
+    const access = write ? await this.lockItemForEdit(tx, actor, id, false) : await this.requireItem(tx, actor, id);
+    if (!access.workspaceAccess || access.role !== 'owner' || access.item.trashed_at ||
+        !await this.personalOwner(tx, actor)) throw permissionDenied();
+    return access;
+  }
+
+  private async verifiedRecipient(lookup: { uid: string } | { email: string }): Promise<Recipient> {
+    try {
+      const auth = this.admin.getAuth();
+      const user = 'uid' in lookup ? await auth.getUser(lookup.uid) : await auth.getUserByEmail(lookup.email);
+      if (!user.uid || !user.email || user.disabled || !user.emailVerified ||
+        ('uid' in lookup ? user.uid !== lookup.uid : user.email.toLowerCase() !== lookup.email)) throw Error();
+      return { uid: user.uid, email: user.email.toLowerCase() };
+    } catch {
+      throw new NotFoundException({ code: 'recipient_unavailable', message: 'Choose a verified Visionary account eligible for sharing.' });
+    }
+  }
+
+  private async eligible(tx: Tx, owner: string, recipient: string, link = false) {
+    const [result] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT ${eligibleRecipient(Prisma.sql`${owner}`, Prisma.sql`${recipient}`, Prisma.sql`${link}`)} AS allowed`;
+    return result?.allowed === true;
+  }
+
+  private async grantDirect(tx: Tx, actor: Actor, itemId: string, recipient: Recipient, permission: Grant,
+    expiry?: Date | null, approval = false) {
+    if (actor.uid === recipient.uid) throw invalidRequest('You already own this item.');
+    if (!await this.eligible(tx, actor.uid, recipient.uid)) {
+      throw new NotFoundException({ code: 'recipient_unavailable', message: 'Choose a verified Visionary account eligible for sharing.' });
+    }
+    await requireFutureExpiry(tx, expiry);
+    const [prior] = await tx.$queryRaw<{ id: string; expired: boolean }[]>`
+      SELECT id, COALESCE(expires_at <= clock_timestamp(), FALSE) AS expired FROM workspace_item_shares
+      WHERE item_id = ${itemId}::uuid AND recipient_uid = ${recipient.uid} AND link_id IS NULL AND revoked_at IS NULL
+      FOR UPDATE`;
+    // Legacy role edits never remove a deadline. Changing a deadline requires
+    // the exact live grant id and prior values, not just a recipient address.
+    if (prior && (expiry !== undefined || (prior.expired && !approval))) throw shareChanged();
+    if (prior && !prior.expired) {
+      const changed = await tx.$executeRaw`
+        UPDATE workspace_item_shares SET capability = ${permission}, recipient_email = ${recipient.email}
+        WHERE id = ${prior.id}::uuid AND (expires_at IS NULL OR expires_at > clock_timestamp())`;
+      if (!changed) throw shareChanged();
+    } else {
+      // Explicit approval after expiration is a fresh grant. Don't reactivate
+      // the expired grant id or touch any inherited or redeemed link access.
+      if (prior) await tx.$executeRaw`
+        UPDATE workspace_item_shares SET revoked_at = clock_timestamp(), revoked_by = ${actor.uid}
+        WHERE id = ${prior.id}::uuid`;
+      await tx.$executeRaw`
+        INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by, expires_at)
+        VALUES (${randomUUID()}::uuid, ${itemId}::uuid, ${recipient.uid}, ${recipient.email}, ${permission}, ${actor.uid}, ${expiry ?? null})`;
+    }
+    await tx.$executeRaw`
+      DELETE FROM workspace_file_requests WHERE item_id = ${itemId}::uuid AND recipient_uid = ${recipient.uid}`;
+  }
+
   async shares(actor: Actor, itemId: string) {
     const id = fileId(itemId);
     return this.transaction(async tx => {
-      const access = await this.requireItem(tx, actor, id);
-      if (!access.workspaceAccess || access.role === 'viewer') throw permissionDenied();
-      return { itemId: id, shares: await this.activeShares(tx, id) };
+      await this.sharingManager(tx, actor, id, false);
+      return this.sharingState(tx, id);
+    });
+  }
+
+  private async verifiedRecipients(ownerUid: string, addresses: string[]): Promise<Recipient[]> {
+    // Only look up the explicit addresses. Firebase may return records in a
+    // different order. Never disclose which account was missing or ineligible.
+    try {
+      const { users, notFound } = await this.admin.getAuth().getUsers(addresses.map(email => ({ email })));
+      if (notFound.length || users.length !== addresses.length) throw Error();
+      const expected = new Set(addresses);
+      const uids = new Set([ownerUid]);
+      return users.map(user => {
+        const address = user.email?.toLowerCase();
+        if (!user.uid || uids.has(user.uid) || user.disabled || !user.emailVerified || !address || !expected.delete(address))
+          throw Error();
+        uids.add(user.uid);
+        return { uid: user.uid, email: address };
+      });
+    } catch { throw recipientsUnavailable(); }
+  }
+
+  private async addDirectShares(actor: Actor, id: string, input: unknown) {
+    const command = namedShare(input, 'emails');
+    const addresses = recipientEmails(command.emails);
+    const permission = capability(command.capability);
+    const digest = sha(['item.share.bulk', id, addresses, permission, ...(command.expiry === undefined ? [] : [command.expiry])]);
+    const replay = (tx: Tx) => this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.share', digest);
+    // Do not require another directory lookup to recover a lost response.
+    // Release the database transaction before calling Firebase.
+    const prior = await this.transaction(async tx => {
+      await this.sharingManager(tx, actor, id, true);
+      return await replay(tx) ? this.sharingState(tx, id) : null;
+    });
+    if (prior) return prior;
+    const recipients = await this.verifiedRecipients(actor.uid, addresses);
+    const people = [actor.uid, ...recipients.map(recipient => recipient.uid)];
+    return this.transaction(async tx => {
+      // Follow the same UID lock order as single grants and account deletion.
+      await tx.$queryRaw`SELECT uid FROM persons WHERE uid = ANY(${people}::text[]) ORDER BY uid FOR UPDATE`;
+      await this.sharingManager(tx, actor, id, true);
+      if (await replay(tx)) return this.sharingState(tx, id);
+      await requireFutureExpiry(tx, command.expiry);
+      // Recheck all eligibility and all existing direct grants against the
+      // same snapshot. An inherited or redeemed link grant stays independent.
+      const values = Prisma.join(recipients.map(recipient =>
+        Prisma.sql`(${randomUUID()}::uuid, ${recipient.uid}::text, ${recipient.email}::text)`));
+      const [result] = await tx.$queryRaw<{ allowed: boolean; existing: boolean; granted: number }[]>`
+        WITH requested(id, uid, email) AS (VALUES ${values}), checks AS (
+          SELECT bool_and(${eligibleRecipient(Prisma.sql`${actor.uid}::text`, Prisma.sql`r.uid`, Prisma.sql`FALSE`)}) AS allowed,
+            EXISTS (SELECT 1 FROM workspace_item_shares s JOIN requested candidate
+              ON candidate.uid = s.recipient_uid OR candidate.email = lower(s.recipient_email)
+              WHERE s.item_id = ${id}::uuid AND s.link_id IS NULL AND s.revoked_at IS NULL) AS existing
+          FROM requested r
+        ), created AS (
+          INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by, expires_at)
+          SELECT r.id, ${id}::uuid, r.uid, r.email, ${permission}, ${actor.uid}, ${command.expiry ?? null}
+          FROM requested r CROSS JOIN checks c WHERE c.allowed AND NOT c.existing RETURNING recipient_uid
+        ), resolved AS (
+          DELETE FROM workspace_file_requests WHERE item_id = ${id}::uuid
+            AND recipient_uid IN (SELECT recipient_uid FROM created)
+        )
+        SELECT allowed, existing, (SELECT count(*)::int FROM created) AS granted FROM checks`;
+      if (!result?.allowed) throw recipientsUnavailable();
+      if (result.existing)
+        throw conflict('direct_share_exists', 'Someone already has direct access. Review existing permissions before sharing.');
+      if (result.granted !== addresses.length) throw unavailable();
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.share', digest, { itemId: id });
+      return this.sharingState(tx, id);
     });
   }
 
   async addShare(actor: Actor, itemId: string, input: unknown) {
     const id = fileId(itemId);
-    const command = parseCommand(input, ['email', 'capability'] as const);
+    if (input && typeof input === 'object' && 'shareId' in input) return this.changeDirectShare(actor, id, input);
+    if (input && typeof input === 'object' && 'emails' in input) return this.addDirectShares(actor, id, input);
+    const command = namedShare(input, 'email');
     const recipientEmail = email(command.email);
     const permission = capability(command.capability);
-    const payloadDigest = sha(['item.share', id, recipientEmail, permission]);
-    let recipient: { uid: string; email: string };
-    try {
-      const user = await this.admin.getAuth().getUserByEmail(recipientEmail);
-      if (!user.uid || !user.email || !user.emailVerified) throw Error();
-      recipient = { uid: user.uid, email: user.email.toLowerCase() };
-    } catch {
-      throw new NotFoundException({ code: 'recipient_unavailable', message: 'No verified Visionary account matches that email.' });
-    }
+    const payloadDigest = sha(['item.share', id, recipientEmail, permission, ...(command.expiry === undefined ? [] : [command.expiry])]);
+    await this.transaction(tx => this.sharingManager(tx, actor, id, false));
+    const recipient = await this.verifiedRecipient({ email: recipientEmail });
     return this.transaction(async tx => {
-      const access = await this.lockItemForEdit(tx, actor, id, false);
-      if (access.item.trashed_at) throw workspaceFileMissing();
-      if (recipient.uid === actor.uid) throw invalidRequest('You already own this item.');
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.share', payloadDigest);
-      if (replay) return replay;
-      const [person] = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM persons WHERE uid = ${recipient.uid} FOR SHARE`;
-      if (!person) throw new NotFoundException({ code: 'recipient_unavailable', message: 'No verified Visionary account matches that email.' });
-      await tx.$queryRaw`SELECT id FROM workspace_item_shares WHERE item_id = ${id}::uuid AND recipient_uid = ${recipient.uid} FOR UPDATE`;
-      const [existing] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM workspace_item_shares WHERE item_id = ${id}::uuid AND recipient_uid = ${recipient.uid} AND revoked_at IS NULL LIMIT 1`;
-      if (existing) {
-        await tx.$executeRaw`UPDATE workspace_item_shares SET capability = ${permission} WHERE id = ${existing.id}::uuid`;
-      } else {
-        await tx.$executeRaw`
-          INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, created_by)
-          VALUES (${randomUUID()}::uuid, ${id}::uuid, ${recipient.uid}, ${recipient.email}, ${permission}, ${actor.uid})`;
+      await this.lockPeople(tx, actor.uid, recipient.uid);
+      await this.sharingManager(tx, actor, id, true);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.share', payloadDigest);
+      if (!replay) {
+        await this.grantDirect(tx, actor, id, recipient, permission, command.expiry);
+        await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.share', payloadDigest, { itemId: id });
       }
-      const result = { itemId: id, shares: await this.activeShares(tx, id) };
-      await this.recordCommand(tx, actor.uid, access.item.workspace_id, command.commandId, 'files.item.share', payloadDigest, result);
+      return this.sharingState(tx, id);
+    });
+  }
+
+  private async changeDirectShare(actor: Actor, id: string, input: unknown) {
+    const command = parseCommand(input, ['shareId', 'expectedCapability', 'expectedExpiresAt', 'capability', 'expiresAt'] as const);
+    const shareId = fileId(command.shareId);
+    const previous = capability(command.expectedCapability), permission = capability(command.capability);
+    const expected = shareExpiry(command.expectedExpiresAt), expiry = shareExpiry(command.expiresAt);
+    const kind = 'files.item.share.change';
+    const digest = sha([kind, id, shareId, previous, expected, permission, expiry]);
+    const replay = (tx: Tx) => this.replayCommand(tx, actor, actor.workspaceId, command.commandId, kind, digest);
+    // A name, an email or an inherited grant does not identify an editable
+    // permission. Check its source before any directory lookup.
+    const target = await this.transaction(async tx => {
+      await this.sharingManager(tx, actor, id, false);
+      if (await replay(tx)) return { prior: await this.sharingState(tx, id) };
+      const [share] = await tx.$queryRaw<{ uid: string }[]>`
+        SELECT recipient_uid AS uid FROM workspace_item_shares
+        WHERE id = ${shareId}::uuid AND item_id = ${id}::uuid AND link_id IS NULL AND revoked_at IS NULL`;
+      if (!share) throw shareChanged();
+      return { uid: share.uid };
+    });
+    if (target.prior) return target.prior;
+    const recipient = await this.verifiedRecipient({ uid: target.uid });
+    return this.transaction(async tx => {
+      await this.lockPeople(tx, actor.uid, recipient.uid);
+      await this.sharingManager(tx, actor, id, true);
+      if (await replay(tx)) return this.sharingState(tx, id);
+      if (!await this.eligible(tx, actor.uid, recipient.uid)) throw recipientsUnavailable();
+      await requireFutureExpiry(tx, expiry);
+      const changed = await tx.$executeRaw`
+        UPDATE workspace_item_shares SET expires_at = ${expiry}, capability = ${permission}
+        WHERE item_id = ${id}::uuid AND id = ${shareId}::uuid AND recipient_uid = ${recipient.uid}
+          AND lower(recipient_email) = ${recipient.email} AND link_id IS NULL AND revoked_at IS NULL
+          AND capability = ${previous} AND expires_at IS NOT DISTINCT FROM ${expected}::timestamptz`;
+      if (!changed) throw shareChanged();
+      await tx.$executeRaw`
+        DELETE FROM workspace_file_requests WHERE item_id = ${id}::uuid AND recipient_uid = ${recipient.uid}
+          AND array_position(ARRAY['viewer','commenter','editor'], capability)
+            <= array_position(ARRAY['viewer','commenter','editor'], ${permission}::text)`;
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, kind, digest, { itemId: id });
+      return this.sharingState(tx, id);
+    });
+  }
+
+  async requestAccess(actor: Actor, itemId: string, input: unknown) {
+    const id = fileId(itemId);
+    const command = parseCommand(input, ['capability'] as const);
+    const permission = capability(command.capability);
+    const payloadDigest = sha(['item.request', id, permission]);
+    const requester = await this.verifiedRecipient({ uid: actor.uid });
+    return this.transaction(async tx => {
+      // Return the same receipt for a missing, inaccessible or already granted
+      // target. A request cannot reveal a title, owner, email, or item existence.
+      const [source] = await tx.$queryRaw<{ owner_uid: string }[]>`
+        SELECT owner_uid FROM workspace_items WHERE id = ${id}::uuid`;
+      if (source) await this.lockPeople(tx, actor.uid, source.owner_uid);
+      await this.lockWorkspaceWrite(tx, actor);
+      if (!await this.personalOwner(tx, actor)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.request', payloadDigest);
+      if (replay) return replay;
+      const [item] = await tx.$queryRaw<{ owner_uid: string }[]>`
+        SELECT i.owner_uid FROM workspace_items i
+        WHERE i.id = ${id}::uuid AND i.trashed_at IS NULL AND i.owner_uid <> ${actor.uid}
+          AND ${validFileOwner(Prisma.sql`i.owner_uid`, Prisma.sql`i.workspace_id`)}`;
+      if (item && await this.eligible(tx, item.owner_uid, actor.uid) && !await this.treeHasTrash(tx, id)) {
+        const access = await this.accessToItem(tx, actor, id);
+        if (!access || strength[access.role] < strength[permission]) {
+          // Changing the requested role invalidates any stale approval dialog.
+          await tx.$executeRaw`
+            INSERT INTO workspace_file_requests(id, item_id, recipient_uid, recipient_email, capability)
+            VALUES (${randomUUID()}::uuid, ${id}::uuid, ${actor.uid}, ${requester.email}, ${permission})
+            ON CONFLICT (item_id, recipient_uid) DO UPDATE SET id = EXCLUDED.id, recipient_email = EXCLUDED.recipient_email,
+              capability = EXCLUDED.capability, created_at = clock_timestamp()
+            WHERE workspace_file_requests.capability <> EXCLUDED.capability OR workspace_file_requests.recipient_email <> EXCLUDED.recipient_email`;
+        }
+      }
+      const result = { received: true };
+      await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.request', payloadDigest, result);
       return result;
+    });
+  }
+
+  async resolveRequest(actor: Actor, itemId: string, requestId: string, input: unknown) {
+    const id = fileId(itemId), request = fileId(requestId);
+    const command = parseCommand(input, ['decision'] as const);
+    if (command.decision !== 'approve' && command.decision !== 'deny') throw invalidRequest();
+    const payloadDigest = sha(['item.resolve', id, request, command.decision]);
+    const actionable = actionableFileRequests(Prisma.sql`${id}::uuid`);
+    const pending = await this.transaction(async tx => {
+      await this.sharingManager(tx, actor, id, false);
+      const [row] = await tx.$queryRaw<PendingRequest[]>`
+        SELECT * FROM (${actionable}) pending WHERE id = ${request}::uuid`;
+      return row;
+    });
+    const recipient = pending && command.decision === 'approve' ? await this.verifiedRecipient({ uid: pending.recipient_uid }) : null;
+    return this.transaction(async tx => {
+      if (recipient) await this.lockPeople(tx, actor.uid, recipient.uid);
+      await this.sharingManager(tx, actor, id, true);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.item.resolve', payloadDigest);
+      if (!replay) {
+        const [row] = await tx.$queryRaw<PendingRequest[]>`
+          DELETE FROM workspace_file_requests WHERE id = ${request}::uuid AND item_id = ${id}::uuid
+            AND EXISTS (SELECT 1 FROM (${actionable}) pending WHERE id = ${request}::uuid)
+          RETURNING *`;
+        if (!row) throw workspaceFileMissing();
+        if (command.decision === 'approve') {
+          if (!recipient || recipient.uid !== row.recipient_uid || recipient.email !== row.recipient_email)
+            throw conflict('request_changed', 'This access request has changed. Refresh and try again.');
+          await this.grantDirect(tx, actor, id, recipient, row.capability, undefined, true);
+        }
+        await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.item.resolve', payloadDigest, { itemId: id });
+      }
+      return this.sharingState(tx, id);
     });
   }
 
@@ -884,25 +1673,22 @@ export class WorkspaceFilesService {
     const command = parseCommand(input, [] as const);
     const payloadDigest = sha(['item.share.revoke', id, shareId]);
     return this.transaction(async tx => {
-      const access = await this.lockItemForEdit(tx, actor, id, false);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.share.revoke', payloadDigest);
-      if (replay) return replay;
+      const access = await this.sharingManager(tx, actor, id, true);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.share.revoke', payloadDigest);
+      if (replay) return this.sharingState(tx, id);
       const resultRows = await tx.$queryRaw<{ id: string }[]>`
         UPDATE workspace_item_shares SET revoked_at = clock_timestamp(), revoked_by = ${actor.uid}
         WHERE id = ${shareId}::uuid AND item_id = ${id}::uuid AND revoked_at IS NULL RETURNING id`;
       if (!resultRows.length) throw workspaceFileMissing();
-      const result = { itemId: id, shares: await this.activeShares(tx, id) };
-      await this.recordCommand(tx, actor.uid, access.item.workspace_id, command.commandId, 'files.item.share.revoke', payloadDigest, result);
-      return result;
+      await this.recordCommand(tx, actor.uid, access.item.workspace_id, command.commandId, 'files.item.share.revoke', payloadDigest, { itemId: id });
+      return this.sharingState(tx, id);
     });
   }
 
   async links(actor: Actor, itemId: string) {
     const id = fileId(itemId);
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
-      const access = await this.requireItem(tx, actor, id);
-      if (!access.workspaceAccess || access.role === 'viewer' || access.item.workspace_id !== actor.workspaceId) throw permissionDenied();
+      await this.sharingManager(tx, actor, id, false);
       return { itemId: id, links: await this.activeLinks(tx, id) };
     });
   }
@@ -916,9 +1702,9 @@ export class WorkspaceFilesService {
     const token = linkTokenFor(actor.uid, command.commandId);
     const tokenHash = createHash('sha256').update(token).digest('hex');
     return this.transaction(async tx => {
-      const access = await this.lockItemForEdit(tx, actor, id, false);
-      if (access.item.trashed_at) throw workspaceFileMissing();
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.link.create', payloadDigest);
+      const access = await this.sharingManager(tx, actor, id, true);
+      if (!await this.eligible(tx, actor.uid, actor.uid, true)) throw permissionDenied();
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.link.create', payloadDigest);
       if (replay) {
         const [row] = await tx.$queryRaw<LinkRow[]>`SELECT * FROM workspace_item_links WHERE id = ${replay.link.id}::uuid`;
         return { itemId: id, link: row ? mapLink(row) : replay.link, url: linkPath(token) };
@@ -941,8 +1727,8 @@ export class WorkspaceFilesService {
     const command = parseCommand(input, [] as const);
     const payloadDigest = sha(['item.link.revoke', id, linkId]);
     return this.transaction(async tx => {
-      const access = await this.lockItemForEdit(tx, actor, id, false);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.item.link.revoke', payloadDigest);
+      const access = await this.sharingManager(tx, actor, id, true);
+      const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.link.revoke', payloadDigest);
       if (replay) return replay;
       const changed = await tx.$queryRaw<{ id: string }[]>`
         UPDATE workspace_item_links SET revoked_at = clock_timestamp(), revoked_by = ${actor.uid}
@@ -962,47 +1748,45 @@ export class WorkspaceFilesService {
     const token = linkToken(command.token);
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const payloadDigest = sha(['link.redeem', tokenHash]);
-    let recipient: { uid: string; email: string };
-    try {
-      const user = await this.admin.getAuth().getUser(actor.uid);
-      if (!user.uid || !user.email || !user.emailVerified) throw Error();
-      recipient = { uid: user.uid, email: user.email.toLowerCase() };
-    } catch {
-      throw new NotFoundException({ code: 'recipient_unavailable', message: 'No verified Visionary account matches that email.' });
-    }
+    const recipient = await this.verifiedRecipient({ uid: actor.uid });
     return this.transaction(async tx => {
-      await this.requireWorkspaceRead(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.link.redeem', payloadDigest);
-      if (replay) return replay;
+      const [source] = await tx.$queryRaw<{ owner_uid: string }[]>`
+        SELECT i.owner_uid FROM workspace_item_links l JOIN workspace_items i ON i.id = l.item_id
+        WHERE l.token_hash = ${tokenHash} AND ${validFileOwner(Prisma.sql`i.owner_uid`, Prisma.sql`i.workspace_id`)}`;
+      if (!source) throw workspaceLinkUnavailable();
+      await this.lockPeople(tx, actor.uid, source.owner_uid);
+      await this.lockWorkspaceWrite(tx, actor);
+      if (!await this.personalOwner(tx, actor) || !await this.eligible(tx, source.owner_uid, actor.uid, true)) throw workspaceLinkUnavailable();
       const [link] = await tx.$queryRaw<LinkRow[]>`
         SELECT * FROM workspace_item_links WHERE token_hash = ${tokenHash} FOR UPDATE`;
       if (!link || link.revoked_at) throw workspaceLinkUnavailable();
       if (link.expires_at && new Date(link.expires_at).getTime() <= Date.now()) throw workspaceLinkUnavailable();
       if (await this.treeHasTrash(tx, link.item_id)) throw workspaceLinkUnavailable();
-      const existingAccess = await this.accessToItem(tx, actor.uid, link.item_id);
+      const existingAccess = await this.accessToItem(tx, actor, link.item_id);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.link.redeem', payloadDigest);
+      if (replay) {
+        // A previous redemption never substitutes for a current grant. Return
+        // current capabilities and metadata, including any access downgrade.
+        if (!existingAccess) throw workspaceLinkUnavailable();
+        return this.detailValue(tx, actor, existingAccess);
+      }
       if (existingAccess?.workspaceAccess) {
         const result = await this.detailValue(tx, actor, existingAccess);
         await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.link.redeem', payloadDigest, result);
         return result;
       }
-      const [person] = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM persons WHERE uid = ${recipient.uid} FOR SHARE`;
-      if (!person) throw new NotFoundException({ code: 'recipient_unavailable', message: 'No verified Visionary account matches that email.' });
-      await tx.$queryRaw`SELECT id FROM workspace_item_shares WHERE item_id = ${link.item_id}::uuid AND recipient_uid = ${recipient.uid} FOR UPDATE`;
-      const [existing] = await tx.$queryRaw<{ id: string; capability: string }[]>`
-        SELECT id, capability FROM workspace_item_shares
-        WHERE item_id = ${link.item_id}::uuid AND recipient_uid = ${recipient.uid} AND revoked_at IS NULL LIMIT 1`;
-      if (existing) {
-        const next = link.capability === 'editor' ? 'editor' : existing.capability;
-        if (next !== existing.capability) {
-          await tx.$executeRaw`UPDATE workspace_item_shares SET capability = ${next} WHERE id = ${existing.id}::uuid`;
-        }
-      } else {
+      const [existing] = await tx.$queryRaw<{ id: string; revoked_at: Date | null }[]>`
+        SELECT id, revoked_at FROM workspace_item_shares
+        WHERE item_id = ${link.item_id}::uuid AND recipient_uid = ${recipient.uid} AND link_id = ${link.id}::uuid
+        ORDER BY created_at DESC LIMIT 1 FOR UPDATE`;
+      if (existing?.revoked_at) throw workspaceLinkUnavailable();
+      if (!existing) {
         await tx.$executeRaw`
           INSERT INTO workspace_item_shares(id, item_id, recipient_uid, recipient_email, capability, link_id, created_by)
           VALUES (${randomUUID()}::uuid, ${link.item_id}::uuid, ${recipient.uid}, ${recipient.email},
-            ${link.capability}, ${link.id}::uuid, ${link.created_by})`;
+            ${capability(link.capability)}, ${link.id}::uuid, ${link.created_by})`;
       }
-      const access = await this.accessToItem(tx, actor.uid, link.item_id);
+      const access = await this.accessToItem(tx, actor, link.item_id);
       if (!access) throw workspaceLinkUnavailable();
       const result = await this.detailValue(tx, actor, access);
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.link.redeem', payloadDigest, result);
@@ -1013,69 +1797,124 @@ export class WorkspaceFilesService {
   async content(actor: Actor, itemId: string, versionValue: unknown, download: boolean) {
     const id = fileId(itemId);
     const requested = versionValue === undefined || versionValue === null || versionValue === '' ? null : revisionNumber(versionValue);
-    const { bytes, mimeType, name } = await this.transaction(async tx => {
+    const { bytes, mimeType, name, missingIndex } = await this.transaction(async tx => {
       await this.requireWorkspaceRead(tx, actor);
       const access = await this.requireItem(tx, actor, id);
       if (access.item.kind === 'folder') throw invalidRequest('Folders do not have file contents.');
       let mime = access.item.mime_type;
       let storageKey = access.item.storage_key;
+      let stored: ItemRow | RevisionRow = access.item;
       let name = access.item.name;
       if (requested && requested !== access.item.current_revision) {
+        if (!edits(access.role)) throw permissionDenied();
         const [rev] = await tx.$queryRaw<RevisionRow[]>`
           SELECT * FROM workspace_item_revisions WHERE item_id = ${id}::uuid AND revision = ${requested}`;
         if (!rev || !rev.storage_key) throw workspaceFileMissing();
-        mime = rev.mime_type; storageKey = rev.storage_key; name = rev.name;
+        mime = rev.mime_type; storageKey = rev.storage_key; name = rev.name; stored = rev;
       }
       if (!storageKey) throw workspaceFileMissing();
-      return { bytes: await this.storage.read(storageKey), mimeType: mime || 'application/octet-stream', name, download };
+      const data = await this.storage.read(storageKey, stored);
+      // Downloads can outlive a grant or a version change during object I/O.
+      const fresh = await this.requireItem(tx, actor, id);
+      if (fresh.item.current_revision !== access.item.current_revision || (stored !== access.item && !edits(fresh.role))) throw permissionDenied();
+      let missingIndex: number | null = null;
+      if (!download && stored === access.item && !fresh.item.trashed_at && mimeDetails(mime)?.preview === 'text') {
+        const [index] = await tx.$queryRaw<{ revision: number }[]>`
+          SELECT revision FROM workspace_file_search WHERE item_id = ${id}::uuid`;
+        if (!index) missingIndex = fresh.item.current_revision;
+      }
+      return { bytes: data, mimeType: mime || 'application/octet-stream', name, missingIndex };
     });
+    if (missingIndex) {
+      // Pre-index uploads are repaired on a permitted preview. Recheck access
+      // and lock the current revision so a replacement cannot revive old text.
+      // A failed repair must never make an otherwise valid preview unusable.
+      try {
+        const excerpt = textExcerpt(bytes);
+        if (!excerpt.includes('\0')) await this.transaction(async tx => {
+          await this.requireWorkspaceRead(tx, actor);
+          await this.requireItem(tx, actor, id);
+          await tx.$executeRaw`
+            INSERT INTO workspace_file_search(item_id, revision, excerpt)
+            SELECT id, current_revision, ${excerpt} FROM workspace_items
+            WHERE id = ${id}::uuid AND current_revision = ${missingIndex} AND trashed_at IS NULL
+              AND kind = 'file' AND mime_type = ${mimeType}
+            FOR SHARE ON CONFLICT DO NOTHING`;
+        }, 4000);
+      } catch { Logger.warn('File text indexing deferred.', WorkspaceFilesService.name); }
+    }
     const info = mimeDetails(mimeType);
     return { bytes, mimeType, name, inline: !download && info && info.preview !== 'none', preview: info?.preview || 'none' };
   }
 
   async beginUpload(actor: Actor, input: unknown) {
-    const command = parseCommand(input, ['name', 'declaredType', 'declaredSize', 'expectedDigest', 'parentId', 'targetItemId'] as const);
+    const fields = ['name', 'declaredType', 'declaredSize', 'expectedDigest', 'parentId', 'targetItemId'] as const;
+    const command = input && typeof input === 'object' && 'expectedRevision' in input
+      ? parseCommand(input, [...fields, 'expectedRevision'] as const)
+      : parseCommand(input, fields);
+    const expected = 'expectedRevision' in command ? revisionNumber(command.expectedRevision) : null;
     const name = workspaceName(command.name);
     const info = allowedFileType(name, command.declaredType);
-    if (!info) throw invalidRequest('This file type is not supported yet.');
+    if (!info || !this.storage.supports(info.mime)) throw new BadRequestException({ code: 'unsupported_type', message: 'This file type is not supported yet.' });
     const size = declaredSize(command.declaredSize);
     const digest = fileDigest(command.expectedDigest);
     const parentId = optionalParent(command.parentId);
     const targetItemId = optionalParent(command.targetItemId);
     if (parentId && targetItemId) throw invalidRequest('Choose where to place the file.');
-    const payloadDigest = sha(['upload.begin', name, info.mime, size, digest, parentId, targetItemId]);
-    return this.transaction(async tx => {
-      await this.lockWorkspaceWrite(tx, actor);
-      const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.upload.begin', payloadDigest);
+    if (!targetItemId && expected !== null) throw invalidRequest();
+    const payloadDigest = sha(['upload.begin', name, info.mime, size, digest, parentId, targetItemId, ...(expected ? [expected] : [])]);
+    const receipt = await this.transaction(async tx => {
+      const target = targetItemId ? (await this.lockItemForEdit(tx, actor, targetItemId)).item : null;
+      if (!target) await this.lockWorkspaceWrite(tx, actor);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.upload.begin', payloadDigest);
       if (replay) return replay;
-      if (targetItemId) {
-        const access = await this.accessToItem(tx, actor.uid, targetItemId);
-        if (!access || !access.workspaceAccess || access.role === 'viewer' || access.item.trashed_at ||
-            access.item.kind !== 'file' || access.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
+      if (target) {
+        if (target.kind !== 'file') throw workspaceFileMissing();
+        if (expected && target.current_revision !== expected) throw this.versionConflict();
       } else if (parentId) {
-        const parent = await this.accessToItem(tx, actor.uid, parentId);
-        if (!parent || !parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
+        const parent = await this.accessToItem(tx, actor, parentId);
+        if (!parent || !parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
             parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
       }
-      const used = await this.usageBytes(tx, actor.workspaceId);
-      const [target] = targetItemId ? await tx.$queryRaw<{ size_bytes: number }[]>`SELECT size_bytes FROM workspace_items WHERE id = ${targetItemId}::uuid` : [];
-      const projected = used + size - (target?.size_bytes || 0);
-      if (projected > WORKSPACE_FILES_QUOTA_BYTES) throw conflict('storage_quota', 'This workspace does not have enough storage left.');
-      await tx.$executeRaw`DELETE FROM workspace_file_uploads WHERE uid = ${actor.uid} AND expires_at < clock_timestamp()`;
+      await reserveFileBytes(tx, target?.workspace_id ?? actor.workspaceId, size, target?.id, this.storage.localKey(digest));
+      await expireUploads(tx, this.storage.backend());
       const uploadId = randomUUID();
       const expires = new Date(Date.now() + 60 * 60 * 1000);
       await tx.$executeRaw`
-        INSERT INTO workspace_file_uploads(id, uid, workspace_id, parent_id, target_item_id, name, declared_type,
+        INSERT INTO workspace_file_uploads(id, uid, workspace_id, parent_id, target_item_id, target_revision, name, declared_type,
           declared_size, bytes_received, chunk_bytes, expected_digest, state, expires_at)
         VALUES (${uploadId}::uuid, ${actor.uid}, ${actor.workspaceId}, ${parentId}::uuid, ${targetItemId}::uuid,
-          ${name}, ${info.mime}, ${size}, 0, ${WORKSPACE_FILE_CHUNK_BYTES}, ${digest}, 'uploading', ${expires})`;
+          ${target?.current_revision ?? null}, ${name}, ${info.mime}, ${size}, 0, ${WORKSPACE_FILE_CHUNK_BYTES}, ${digest}, 'uploading', ${expires})`;
+      await trackParts(tx, this.storage.backend(), uploadId, size, expires);
       const [row] = await tx.$queryRaw<UploadRow[]>`SELECT * FROM workspace_file_uploads WHERE id = ${uploadId}::uuid`;
       const result = mapUpload(row);
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.upload.begin', payloadDigest, result);
       return result;
     });
+    await this.recoverStorage();
+    return receipt;
   }
 
+  private versionConflict() {
+    return conflict('version_conflict', 'The original changed. Reopen it before uploading a new version.');
+  }
+  private async lockUploadWorkspace(tx: Tx, actor: Actor, id: string) {
+    // Look up the upload only in this account and workspace. The target may
+    // have a different owner whose quota and permission must be locked too.
+    const [target] = await tx.$queryRaw<{ owner_uid: string }[]>`
+      SELECT i.owner_uid FROM workspace_file_uploads u JOIN workspace_items i ON i.id = u.target_item_id
+      WHERE u.id = ${id}::uuid AND u.uid = ${actor.uid} AND u.workspace_id = ${actor.workspaceId}
+        AND i.workspace_id <> ${actor.workspaceId}`;
+    if (target) await this.lockPeople(tx, actor.uid, target.owner_uid);
+    await this.lockWorkspaceWrite(tx, actor);
+  }
+  private async uploadTarget(tx: Tx, actor: Actor, row: UploadRow) {
+    if (!row.target_item_id) return null;
+    const target = await this.requireItem(tx, actor, row.target_item_id);
+    if (!edits(target.role) || target.item.trashed_at || target.item.kind !== 'file') throw workspaceFileMissing();
+    if (row.target_revision !== target.item.current_revision) throw this.versionConflict();
+    return target.item;
+  }
   private async uploadRow(tx: Tx, actor: Actor, uploadId: string, lock = false) {
     const id = fileId(uploadId);
     const rows = await tx.$queryRaw<UploadRow[]>`
@@ -1095,19 +1934,16 @@ export class WorkspaceFilesService {
   async appendUpload(actor: Actor, uploadId: string, offsetValue: number, bytes: Buffer) {
     const id = fileId(uploadId);
     if (!Number.isSafeInteger(offsetValue) || offsetValue < 0) throw invalidRequest('Invalid upload offset.');
-    const progress = await this.transaction(async tx => {
-      await this.lockWorkspaceWrite(tx, actor);
+    return this.transaction(async tx => {
+      await this.lockUploadWorkspace(tx, actor, id);
       const row = await this.uploadRow(tx, actor, id, true);
+      await this.uploadTarget(tx, actor, row);
       if (row.state !== 'uploading') throw conflict('upload_state', 'This upload is no longer accepting parts.');
       const expected = Math.min(row.chunk_bytes, row.declared_size - offsetValue);
       if (offsetValue !== row.bytes_received || bytes.length !== expected) throw conflict('upload_offset', 'Check the upload progress and continue.');
-      return { row, expected };
-    });
-    await this.storage.appendChunk(id, offsetValue, bytes);
-    return this.transaction(async tx => {
-      await this.lockWorkspaceWrite(tx, actor);
-      const row = await this.uploadRow(tx, actor, id, true);
-      if (row.bytes_received !== offsetValue || row.state !== 'uploading') throw conflict('upload_offset', 'Check the upload progress and continue.');
+      // Serialize the write and the acknowledged offset for this upload. A
+      // competing retry cannot replace bytes after they were acknowledged.
+      await this.storage.appendChunk(id, offsetValue, bytes);
       const next = offsetValue + bytes.length;
       await tx.$executeRaw`
         UPDATE workspace_file_uploads SET bytes_received = ${next}, updated_at = clock_timestamp() WHERE id = ${id}::uuid`;
@@ -1123,41 +1959,66 @@ export class WorkspaceFilesService {
       const row = await this.uploadRow(tx, actor, id, true);
       if (row.state === 'completed') throw conflict('upload_state', 'This upload already finished.');
       await tx.$executeRaw`UPDATE workspace_file_uploads SET state = 'cancelled', updated_at = clock_timestamp() WHERE id = ${id}::uuid`;
+      await trackParts(tx, this.storage.backend(), id, row.declared_size, new Date());
       const [fresh] = await tx.$queryRaw<UploadRow[]>`SELECT * FROM workspace_file_uploads WHERE id = ${id}::uuid`;
       return mapUpload(fresh);
     });
-    await this.storage.discardUpload(id).catch(() => undefined);
+    await this.recoverStorage();
     return result;
   }
   async completeUpload(actor: Actor, uploadId: string, input: unknown) {
     const id = fileId(uploadId);
     const command = parseCommand(input, [] as const);
     const payloadDigest = sha(['upload.complete', id]);
-    let cleanup = false;
+    const check = async (tx: Tx, inspecting = false) => {
+      await this.lockUploadWorkspace(tx, actor, id);
+      const replay = await this.replayCommand(tx, actor, actor.workspaceId, command.commandId, 'files.upload.complete', payloadDigest);
+      if (replay) return { replay } as const;
+      const row = await this.uploadRow(tx, actor, id, true);
+      if (row.state !== 'uploading') throw conflict('upload_state', 'This upload is no longer active.');
+      if (row.bytes_received !== row.declared_size) throw conflict('upload_incomplete', 'Upload every part before finishing.');
+      const target = await this.uploadTarget(tx, actor, row);
+      if (row.parent_id) {
+        const parent = await this.accessToItem(tx, actor, row.parent_id);
+        if (!parent || !parent.workspaceAccess || !edits(parent.role) || parent.item.kind !== 'folder' ||
+            parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
+      }
+      await protectOriginal(tx, this.storage, row, inspecting);
+      return { row, target } as const;
+    };
+    let inspected: UploadRow | null = null;
+    let promoted: string | null = null;
     try {
+      // Never keep an idle SQL transaction open during download and inspection.
+      // Check identity, access, state and quota again immediately before publication.
+      const before = await this.transaction(tx => check(tx, true));
+      if (!before.row) return before.replay;
+      const source = before.row;
+      inspected = source;
+      let bytes: Buffer;
+      try {
+        bytes = await this.storage.readUpload(id, source.declared_size);
+      } catch (error) {
+        // Another request using this command may have committed and cleaned up.
+        // Only its authorized receipt can substitute for the missing parts.
+        const after = await this.transaction(check);
+        if (!after.row) return after.replay;
+        throw error;
+      }
+      if (bytes.length !== source.declared_size) throw conflict('upload_incomplete', 'Upload every part before finishing.');
+      const actualDigest = createHash('sha256').update(bytes).digest('hex');
+      if (actualDigest !== source.expected_digest) throw conflict('upload_changed', 'The file changed while uploading. Start again.');
+      verifyFileBytes(source.declared_type, bytes);
+      const storageKey = await this.storage.promote(id, actualDigest, source.declared_type, bytes);
+      promoted = storageKey;
       const result = await this.transaction(async tx => {
-        await this.lockWorkspaceWrite(tx, actor);
-        const replay = await this.replayCommand(tx, actor.uid, command.commandId, 'files.upload.complete', payloadDigest);
-        if (replay) return replay;
-        const row = await this.uploadRow(tx, actor, id, true);
-        if (row.state !== 'uploading') throw conflict('upload_state', 'This upload is no longer active.');
-        if (row.bytes_received !== row.declared_size) throw conflict('upload_incomplete', 'Upload every part before finishing.');
-        if (row.target_item_id) {
-          const target = await this.accessToItem(tx, actor.uid, row.target_item_id);
-          if (!target || !target.workspaceAccess || target.role === 'viewer' || target.item.trashed_at ||
-              target.item.kind !== 'file' || target.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
-        } else if (row.parent_id) {
-          const parent = await this.accessToItem(tx, actor.uid, row.parent_id);
-          if (!parent || !parent.workspaceAccess || parent.role === 'viewer' || parent.item.kind !== 'folder' ||
-              parent.item.trashed_at || parent.item.workspace_id !== actor.workspaceId) throw workspaceFileMissing();
-        }
-        const bytes = await this.storage.readUpload(id);
-        if (bytes.length !== row.declared_size) throw conflict('upload_incomplete', 'Upload every part before finishing.');
-        const actualDigest = createHash('sha256').update(bytes).digest('hex');
-        if (actualDigest !== row.expected_digest) throw conflict('upload_changed', 'The file changed while uploading. Start again.');
-        verifyFileBytes(row.declared_type, bytes);
-        const storageKey = await this.storage.promote(id, actualDigest);
-        cleanup = true;
+        const validated = await check(tx);
+        if (!validated.row) return validated.replay;
+        const row = validated.row;
+        if (row.declared_size !== bytes.length || row.expected_digest !== actualDigest || row.declared_type !== source.declared_type)
+          throw conflict('upload_changed', 'The file changed while uploading. Start again.');
+        const target = validated.target;
+        await reserveFileBytes(tx, target?.workspace_id ?? actor.workspaceId, bytes.length, target?.id, storageKey);
         const [workspace] = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM workspaces WHERE id = ${actor.workspaceId}`;
         let itemId: string;
         if (row.target_item_id) {
@@ -1165,6 +2026,7 @@ export class WorkspaceFilesService {
           const [current] = await tx.$queryRaw<{ current_revision: number; name: string }[]>`
             SELECT current_revision, name FROM workspace_items WHERE id = ${itemId}::uuid FOR UPDATE`;
           if (!current) throw workspaceFileMissing();
+          if (current.current_revision !== row.target_revision) throw this.versionConflict();
           const nextRevision = current.current_revision + 1;
           await tx.$executeRaw`
             UPDATE workspace_items SET mime_type = ${row.declared_type}, size_bytes = ${row.declared_size}, digest = ${actualDigest},
@@ -1186,15 +2048,31 @@ export class WorkspaceFilesService {
             VALUES (${randomUUID()}::uuid, ${itemId}::uuid, 1, 'file', ${row.name}, ${row.declared_type},
               ${row.declared_size}, ${actualDigest}, ${storageKey}, ${actor.uid})`;
         }
+        await this.indexCurrentText(tx, itemId, (target?.current_revision || 0) + 1, row.declared_type, bytes);
         await tx.$executeRaw`DELETE FROM workspace_file_uploads WHERE id = ${id}::uuid`;
+        await publishedOriginal(tx, this.storage.backend(), id, bytes.length);
         const access = await this.requireItem(tx, actor, itemId);
         const result = await this.detailValue(tx, actor, access);
         await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'files.upload.complete', payloadDigest, result);
         return result;
       }, 20000);
-      if (cleanup) await this.storage.discardUpload(id).catch(() => undefined);
+      await this.recoverStorage();
       return result;
     } catch (error) {
+      // Keep transient or ambiguous failures retryable. Only a terminal
+      // rejection after this actor's fully received session was verified can
+      // release the pending original and its private parts immediately.
+      if (inspected && error instanceof HttpException) {
+        const code = (error.getResponse() as { code?: string }).code;
+        if (error.getStatus() === 400 || error.getStatus() === 404 ||
+            ['upload_state', 'version_conflict', 'storage_quota', 'upload_changed'].includes(code || '')) {
+          const source = inspected;
+          try {
+            await this.transaction(tx => abandonedOriginal(tx, this.storage.backend(), source, promoted));
+            await this.recoverStorage();
+          } catch { Logger.warn('File upload cleanup deferred.', WorkspaceFilesService.name); }
+        }
+      }
       if (error instanceof HttpException) throw error;
       throw unavailable();
     }

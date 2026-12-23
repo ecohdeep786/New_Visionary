@@ -13,8 +13,11 @@ export async function verifyPrismaLedger(prisma, directory, complete = false) {
   if (!ledger.length) throw Error('An existing Prisma migration history is required.');
   for (const { name, checksum, finished } of ledger) {
     if (!finished || !names.includes(name) || applied.has(name)) throw Error('Prisma migration history is inconsistent.');
-    const sql = readFileSync(join(directory, name, 'migration.sql'), 'utf8').replace(/\r\n/g, '\n');
-    const checksums = [sql, sql.replace(/\n/g, '\r\n')].map(bytes => createHash('sha256').update(bytes).digest('hex'));
+    // Migration 92 was published with mixed line endings. Verify its exact
+    // bytes as well as the existing LF and CRLF checkout forms.
+    const rawSql = readFileSync(join(directory, name, 'migration.sql'));
+    const sql = rawSql.toString('utf8').replace(/\r\n/g, '\n');
+    const checksums = [rawSql, sql, sql.replace(/\n/g, '\r\n')].map(bytes => createHash('sha256').update(bytes).digest('hex'));
     if (!checksums.includes(checksum)) throw Error(`A recorded Prisma migration differs from the release artifact (${name}).`);
     applied.add(name);
   }

@@ -1340,7 +1340,7 @@
 .v-home-class-next {display: grid; gap: 1px; min-width: 0; color: var(--v-muted)}
 .v-home-class-next > span {overflow-wrap: anywhere}
 .v-home-class-next-label {
-  font-size: .6875rem;
+  font-size: .75rem;
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: .045em;
@@ -1928,7 +1928,7 @@
 }
 .v-ask-filters summary::-webkit-details-marker {display: none}
 .v-ask-filters summary svg {transition: transform var(--v-motion) var(--ease-out-apple)}
-.v-ask-filters[open] summary svg {transform: rotate(180deg)}
+.v-ask-filters[open] summary > svg:last-child {transform: rotate(180deg)}
 .v-ask .guide-history-form {gap: 12px;padding-block-end: 12px;grid-template-columns: minmax(0,1fr)}
 .v-ask .guide-history-form label {display: block;margin-bottom: 4px}
 .v-ask .guide-history-form select {max-width: 100%;text-overflow: ellipsis}

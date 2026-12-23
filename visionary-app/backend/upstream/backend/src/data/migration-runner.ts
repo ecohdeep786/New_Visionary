@@ -86,6 +86,20 @@ const additiveMigrations = new Map([
   [89, '4157deb41589ad2c8a3c2bc0eb0641399ab1c62124b896104128ce5f55c4fb5e'],
   [90, '1d229e1b508e19701833964bdeb3b812a9597f1694299497c62c5b90176dfc3f'],
   [91, 'd63a8035d49932dc6e0154364e5dbeba42e4772ec5b764177565a53a9e3797cf'],
+  // Workspace tables, nullable or defaulted columns and indexed relations.
+  // 99 replaces the link foreign key so revocation also removes derived shares.
+  [92, '695253b6565e0fd83d99f5f67e3fbe0388218674497607f91fcbb2bcc48fc3e7'],
+  [93, 'b4e59821c381986ada97bb27566f5d0aeea43e8dd2fceb0f9a4936bea4cf77ad'],
+  [94, '08fb336bf3e5eb242e2bfb3c356515999615f07f1f0cba101667df2150b161e5'],
+  [95, '465c48d989c27e29ee3d75b1f0cc78fd38ee43efb6ffac4450234f5c5e2193f1'],
+  [96, '6da2b5469dc564b895966772d77c9c64e91129cc586fc3a207de34082add5744'],
+  [97, 'e2ed48d02d02be45691258252404916d71e1301ce4bddea450f566f4a28c38be'],
+  [98, '00893e20fb7fa45e424ebb98e97f62016ea63d1ed7282c9eb7da46fa7f048e40'],
+  [99, '5df9379f53291d5fe1d16194f9142478d973392b0840c987a16e457347fd4a50'],
+  [100, '7c862db79f6cac925c3eec97a29d74d68f83662d03d09226b9dfe71f7d1c010d'],
+  [101, 'efa8028d8f3c17c87f893577b4adf33b4641d36123d11b7f7c5d3ce53e335913'],
+  // Existing grants satisfy the deadline constraint with a null expiry.
+  [102, 'e0fb9a27d1f87647a96a631a2dadac377776697fe28a2c2ed4240bc43730a43e'],
 ]);
 
 function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {
