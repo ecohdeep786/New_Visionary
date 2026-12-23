@@ -26,12 +26,7 @@
     letter-spacing: -.035em;
     font-weight: 675;
   }
-  & .home-heading > time {
-    color: var(--v-muted);
-    font-size: .9375rem;
-    font-weight: 450;
-    line-height: 1.4;
-  }
+  & .home-heading > time { color: var(--v-muted); }
   & .home-ask {
     background: var(--v-soft);
     border: 1px solid color-mix(in srgb, var(--v-text) 6%, transparent);
@@ -40,8 +35,6 @@
   }
   & .v-home-agenda:has([data-feature]) { margin: 0; padding: 0; gap: 1rem; }
   & :is(.sp-section-title, .teaching-subjects h2, .v-home-collection h2, .hw-updates h2) {
-    font-size: clamp(1.25rem, 2cqi, 1.5rem);
-    line-height: 1.25;
     letter-spacing: -.027em;
     font-weight: 640;
     margin: 0;
@@ -132,10 +125,7 @@
     & #home-next-step {
       margin: 0;
       color: var(--v-text);
-      font-size: clamp(1.625rem, 3cqi, 2.25rem);
-      font-weight: 660;
-      line-height: 1.15;
-      letter-spacing: -.035em;
+      font-weight: 650;
       max-inline-size: 100%;
       text-wrap: balance;
       overflow-wrap: anywhere;
@@ -177,7 +167,7 @@
       padding: .6875rem 1.375rem;
       border-radius: 999px;
       width: fit-content;
-      & svg:not(.animate-spin) { display: none; }
+      & :is(.lucide-arrow-right,.v-home-cta-arrow) { display: none; }
     }
     & :is(.v-home-secondary,.v-product-action-quiet) {
       padding: .5rem .125rem;
@@ -266,15 +256,22 @@
   & .study-art:not(.course-feature) > svg { width: 52%; height: auto; }
 }
 
-@container (max-width: 42rem) {
+@container (min-width: 32.01rem) and (max-width: 42rem) {
+  .visionary-workspace #main .v-page:is(.sp-home,[data-home="teacher"]) :is(.sp-continue,.sp-start,.v-home-task)[data-feature] {
+    --cover: 15cqi;
+    --inset: 1.375rem;
+    min-block-size: 13rem;
+    & :is(.sp-continue-actions,.v-home-actions) { gap: .25rem 1rem; }
+  }
+}
+@container (max-width: 32rem) {
   .visionary-workspace #main .v-page:is(.sp-home,[data-home="teacher"]) {
     & .home-heading {
       flex: 1 1 7rem;
       flex-direction: column;
-      & > time { font-size: .8125rem; }
     }
     & :is(.sp-continue,.sp-start,.v-home-task)[data-feature] {
-      --cover: clamp(3.25rem, 14cqi, 5.25rem);
+      --cover: clamp(3.25rem, 14cqi, 4rem);
       --inset: clamp(1.125rem, 4.5cqi, 1.5rem);
       padding: var(--inset);
       min-height: 0;
@@ -290,7 +287,6 @@
         max-inline-size: calc(100% - var(--cover) * 1.7);
       }
       & #home-next-step {
-        font-size: clamp(1.35rem, 5.4cqi, 1.625rem);
         min-height: calc(1.36 * var(--cover));
       }
       & :is(.sp-kicker,.v-home-priority-label,.sp-start-context,.v-home-source) + #home-next-step {

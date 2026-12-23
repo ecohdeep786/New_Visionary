@@ -145,9 +145,9 @@ export default function StudentHome({ work, account, active, locale, recommendat
             : action?.subtitle || null;
   const kicker = !action || firstStep ? ''
     : isClassroom ? (action.dueSoon ? classes('Assignment due soon')
-      : action.queued && action.kind === 'CLASSROOM_REVIEW' ? classes('Awaiting review') : classes(classroomLabel(action)))
+      : action.queued && action.kind === 'CLASSROOM_REVIEW' ? classes('Awaiting review') : classes('Assignments'))
       : studentProject ? t('Project')
-        : due ? t('Practice due') : t('Continue where you left off');
+        : due ? t('Practice due') : t('In progress');
   const ActivityIcon = studentProject ? (action.step === 'history' ? History : action.step === 'run' ? SquareTerminal : FilePenLine)
     : ask ? MessageCircle : isClassroom ? ClipboardList : BookOpen;
   const meta = action && !firstStep && !action.queued ? savedRecency(locale, t, action.updatedAt) : '';
@@ -346,7 +346,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
 
     {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
       <div className="sp-section-head">
-        <h2 id="student-due-title" className="sp-section-title">{classes('Due next')}</h2>
+        <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPractice ? 'Assignments' : 'Due next')}</h2>
         {(tasks.length > 0 || partialDue) && <Link className="sp-section-link" to="/dashboard/classes">
           {classes('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>}

@@ -194,6 +194,12 @@
   #main :is(.teaching-subject-card > .course-plate,.sp-subject-card > .home-thumbnail) { transition: transform var(--motion-duration-fast) var(--ease-out-apple); }
   #main :is(.teaching-subject-card:hover > .course-plate,.sp-subject-card:hover > .home-thumbnail) { transform: translateY(-3px); }
 }
+/* A short catalogue fills the shelf without an empty fourth slot. */
+@container student-home (min-width: 48rem) {
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(> li:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 /* Keep the preview balanced at intermediate widths instead of wrapping
    a fourth subject onto a row of its own. Learn retains its full grid. */
 @container student-home (max-width: 65rem) {
