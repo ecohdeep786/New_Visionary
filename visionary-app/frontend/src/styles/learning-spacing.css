@@ -78,6 +78,17 @@
   }
 }
 
+/* The banner is absolutely positioned. Give it the same bounded artwork
+   slot on student assignments that teacher assignments already provide. */
+.visionary-workspace[data-role="student"][data-area="class"] #main .class-context-heading .class-context-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  & .class-banner { justify-content: center; }
+  & .class-banner svg { width: 95%; max-height: 100%; margin: 0; }
+  & .class-banner img { width: 100%; mask-image: none; }
+}
+
 /* The full teaching library has space for groups of books and chapters.
    The compact picker inside an assignment keeps its own measurements. */
 .visionary-workspace[data-role="teacher"] #main .v-library-page .v-curriculum-catalog {

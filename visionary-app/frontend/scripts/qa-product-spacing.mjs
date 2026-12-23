@@ -69,13 +69,14 @@ try {
   });
 
   const common = ['home', 'ask', 'classes', 'build', 'progress', 'connections', 'notifications',
-    'personalization', 'profile', 'privacy', 'subscription', 'support', 'workspaces', 'explore'];
+    'personalization', 'profile', 'privacy', 'subscription', 'support', 'workspaces', 'learn/sources'];
   const classroom = room.replace('/classes/', 'class/');
   const task = classroom + '?assignment=' + assignment.split('/').at(-1);
   const layouts = [1440, 1024, 768, 600, 390, 320];
   async function run({ page }, role, extra) {
     page.setDefaultTimeout(10000);
-    page.on('pageerror', error => report.issues.push([role, error.message.slice(0, 140)]));
+    let current;
+    page.on('pageerror', error => report.issues.push([role, current, error.message.slice(0, 160)]));
     async function check(name) {
       await page.locator('.visionary-workspace[data-role="' + role + '"] #main .workspace-surface').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -110,11 +111,26 @@ try {
     for (const route of [...common, ...extra, classroom, task]) {
       const name = route === task ? 'assignment' : route === classroom ? 'class' : route.replace('/', '-');
       try {
+        current = name;
         await page.goto(realm.base + '/dashboard/' + route);
         await page.locator('#main .workspace-surface :is(h1, .v-ask, .v-class-main):visible').first().waitFor();
+        if (route === 'home') await page.locator(role === 'student' ? '.sp-subject-card' : '.teaching-subject-card').first().waitFor();
+        if (route === task) await page.getByRole('heading', { name: 'Linear Equations', exact: true }).waitFor();
+        if (route === classroom) await page.locator('a').filter({ hasText: 'Linear Equations' }).first().waitFor();
         await delay(200);
         assert.equal(new URL(page.url()).pathname, '/dashboard/' + route.split('?')[0]);
         await check(name);
+        if (route === 'support') {
+          const topic = page.locator('.v-support-topics details summary').first();
+          await topic.press('Enter');
+          await page.locator('.v-support-topics details[open]').waitFor();
+          await check('support-expanded');
+        }
+        if (route === task && role === 'student') {
+          await page.getByRole('button', { name: 'Open classwork' }).click();
+          await page.locator('main textarea').first().waitFor();
+          await check('classwork');
+        }
         if (route === 'prepare') {
           await page.locator('a.v-preparation-row').filter({ hasText: lessonTitle }).click();
           const preview = page.getByRole('button', { name: 'Preview lesson' });
@@ -131,8 +147,12 @@ try {
           await page.locator('.pc-rows a').first().waitFor();
           await check('subject');
           await page.locator('.pc-rows a').first().click();
-          await page.locator('.pc-rows a').first().waitFor();
+          const topics = page.locator('.pc-rows a:has(.course-progress)');
+          await topics.first().waitFor();
           await check('chapter');
+          await topics.first().click();
+          await page.locator('#published-study-position .course-progress').waitFor();
+          await check('topic');
         }
         console.log(role, name, 'checked');
       } catch (error) {
@@ -143,7 +163,7 @@ try {
     }
   }
   await Promise.all([
-    run(student, 'student', ['learn', 'learn/sources', 'practice']),
+    run(student, 'student', ['learn', 'practice']),
     run(teacher, 'teacher', ['prepare', 'library', 'learners', 'growth', 'insights']),
   ]);
   note(report.viewports.length + ' Student and Teacher viewport observations, ' + report.issues.length + ' issues.');

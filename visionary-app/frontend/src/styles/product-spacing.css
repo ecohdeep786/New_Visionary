@@ -58,6 +58,13 @@
     --space-row: .75rem;
   }
 
+  /* Switch to the existing icon before the workspace name is truncated. */
+  @container switcher (width < 6.25rem) {
+    & .workspace-switcher .workspace-compact-icon { display: block; }
+    & .workspace-switcher button > .truncate { display: none; }
+    & .workspace-switcher button[aria-haspopup] { min-inline-size: 48px; justify-content: center; }
+  }
+
   /* One outer inset per page. Use the same measurements for subviews that
      already consume a shared variable, including the chapter reader. */
   & #main {
@@ -194,6 +201,46 @@
     @container preferences (width < 51rem) {
       & .settings-page .settings-jump { margin-block: 0; }
     }
+    & .v-record-page > header,
+    & .v-class-summary:has(> h1 + p.v-muted),
+    & .v-support-page .v-support-start {
+      row-gap: var(--space-field);
+      & > :is(h1,h2) + p { margin-block-start: 0 !important; }
+    }
+    & .v-support-page .v-support-start > a { margin-block-start: var(--space-inline); }
+    @media (max-width: 30rem) {
+      & .v-support-page .v-support-start {
+        & .study-art { grid-row: 1; align-self: center; }
+        & > p { grid-column: 1 / -1; margin-block-start: .25rem !important; }
+      }
+    }
+    & .teacher-insights .teaching-counts {
+      padding-block: var(--space-group);
+      gap: var(--space-group) var(--space-inline);
+      & > div dt { flex-wrap: nowrap; gap: var(--space-field); overflow-wrap: anywhere; }
+      & > div dt svg { flex: none; }
+      @media (max-width: 24rem) {
+        & > div dt { flex-direction: column; align-items: flex-start; }
+      }
+    }
+    & .learning-library {
+      & .library-status { padding: 0; margin-block: var(--space-inline) var(--space-group); }
+      & .library-unavailable { padding-inline: 0; gap: var(--space-inline); }
+      & .library-passage { padding: var(--space-panel); }
+      & .library-passage p { max-inline-size: 68ch; }
+    }
+    & .membership-header {
+      gap: var(--space-inline);
+      margin-block-end: var(--space-group);
+      & > div { min-width: 0; flex: 1 1 12rem; }
+      & p { margin-block-start: var(--space-field); }
+    }
+    @media (max-width: 24rem) {
+      & .v-class-main .desk-class-links {
+        padding-inline: var(--space-field);
+        gap: .25rem var(--space-inline);
+      }
+    }
     & :is(.v-record-page,.v-connections-page,.privacy-center,.v-trust,.v-inbox-page,
           .v-support-page,.billing-page,.learner-index,.teacher-insights) {
       & :is(.v-record-workspace,.v-career-form,.v-inbox-toolbar,.billing-review-facts,.billing-plan-grid,
@@ -218,7 +265,7 @@
 
     /* Use the same inset for typed answers, invitations and confirmations.
        Leave class artwork, calendars and full-screen previews in their own frame. */
-    & dialog:is(.v-classroom-dialog,.v-connection-dialog):not(.v-lesson-preview,.v-classroom-picker) {
+    & dialog:is(.v-classroom-dialog,.v-connection-dialog):not(.v-lesson-preview,.v-classroom-picker,.v-material-sheet) {
       max-block-size: calc(100dvh - var(--space-group) * 2);
       overflow-y: auto;
       overscroll-behavior: contain;
