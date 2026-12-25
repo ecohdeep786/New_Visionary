@@ -1,0 +1,156 @@
+{count} new
+24 hours
+8 hours
+Add a meeting title.
+Add description
+Add details (optional)
+Add guests
+Add video meeting
+Added to starred
+Additional details
+After
+Allow chat notifications
+Appearance
+Before
+Calendar
+Cancel
+Cancel quote
+Chat
+Chat navigation
+Choose a valid start and end time.
+Choose at least one person.
+Clear search
+Click to show all
+Close
+Close split pane
+Close window
+Conversation deleted
+Conversation hidden
+Conversation pinned
+Conversation unpinned
+Copy link
+Copy link to message
+Copy link to this conversation
+Create
+Create a space
+Delete conversation
+Delete this conversation?
+Density
+Desktop notifications
+Desktop notifications enabled
+Direct messages
+Do not disturb
+Earlier
+Enable keyboard shortcuts
+End time
+Enter a space name
+Enter a space name.
+Enter valid email addresses.
+File could not be uploaded.
+Follow thread
+For mentions
+Format
+Formatting preview
+Forward message
+Forwarded
+From
+Go to settings to change split pane mode
+Guests
+Has attachment
+Hide conversation
+Home
+In
+In the meeting
+Insert link
+Join
+Keyboard shortcuts
+Leave this space?
+Link
+Link copied
+Link could not be copied.
+Live Markdown
+Load earlier messages
+Mark as read
+Mark as unread
+Marked as read
+Marked as unread
+Meet
+Meetings
+Mention a member
+Mentions
+Mentions aren’t available without an account email.
+Message & Media
+Message could not be forwarded.
+Message forwarded
+Message pinned
+Message unpinned
+Mode
+Name
+New chat
+No conversations found.
+No conversations match this view.
+No direct messages yet.
+No matching messages.
+No other workspace members are available yet.
+No people found.
+No pinned messages yet.
+No shared files.
+No spaces yet.
+No threads yet.
+Not available in this browser.
+Notes
+Notification settings updated
+Notifications
+Notifications are blocked in this browser.
+Notifications paused
+Notifications resumed
+Open
+Open in a pop-up
+Open in Calendar
+Options
+Pause notifications
+Pin conversation
+Pinned conversation
+Pinned messages
+Pop-up was blocked by your browser.
+Preview
+Profile
+Quote in reply
+Quoting {name}
+Remove {name}
+Removed from starred
+Resume notifications
+Save
+Search conversations
+Search filters
+Search for people
+Search in this chat
+Search or ask a question
+Searching…
+Select a conversation to view
+Select and copy the link below.
+Settings
+Shared
+Shortcuts
+Show link previews
+Space
+Spaces
+Starred
+Starred messages aren’t available in this workspace yet.
+Start time
+Tasks
+Threads
+Toggle unread filter
+Try again
+Turn on
+Unfollow thread
+Unpin conversation
+Unread
+Unstar
+Update
+Upload from computer
+Uploading…
+Use has:attachment.
+Use YYYY-MM-DD for date filters.
+You
+You can attach up to {count} files.

@@ -1,0 +1,126 @@
+{hours} in meetings (avg: {average})
+1:1
+3+ guests
+Add
+Add conferencing
+Add description
+Add guests
+Add location
+Add notification
+Add title
+After
+All events
+Appearance
+Apply
+Back to {zone}
+Bin
+Bin emptied
+Calendar
+Change redone
+Change undone
+Choose which events to show.
+Clear
+Clear filters
+Close
+Close search
+Color set
+Could not redo.
+Could not undo.
+Create
+Custom
+Custom view
+Date
+days
+Deadline
+Default
+Default calendar
+Default duration
+Delete event
+Delete forever
+Deleted on {date}
+Density
+Dismiss
+Done
+Empty bin
+Enable keyboard shortcuts
+End date
+Enter valid email addresses.
+Event
+Event could not be restored.
+Event deleted forever
+Event restored
+Event settings
+Events in Bin are permanently deleted after 30 days.
+Export your calendar as an ICS file.
+Filter and view
+Filter by guest
+Filtered by guest: {guest}
+Go
+Go to date
+Guest email
+Guests
+Help
+hr
+hrs
+Import & export
+Join
+Keyboard shortcuts
+Main menu
+Mark completed
+Meetings
+More insights
+More options
+My calendars
+Need to respond
+No events in Bin
+No meeting time in this range.
+Nothing to redo
+Nothing to undo
+Notifications
+Off
+On
+Open in Tasks
+Options
+Options for {name}
+or
+People you meet with
+Permanently delete all events in Bin?
+Previous
+Primary time zone
+Print
+Reminders
+Remove
+Remove guest {email}
+Remove notification
+Reset time zone
+Resize end time
+Resize start time
+Restore
+Save
+Secondary time zone
+Settings
+Show
+Show additional time zones
+Show completed tasks
+Show declined events
+Show only events with a matching guest.
+Show weekends
+Show world clock
+Snooze
+Take a note
+Task completed
+Task list
+Tasks
+Tertiary time zone
+This event
+Time breakdown
+Time in meetings
+Time Insights
+Today
+Try again
+Turn on keyboard shortcuts in Settings.
+View in another time zone
+View options
+View switcher
+Week starts on
+World clock

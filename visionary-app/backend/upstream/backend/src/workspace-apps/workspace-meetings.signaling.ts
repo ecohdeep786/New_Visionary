@@ -11,7 +11,7 @@ import { invalidAppRequest, resourceMissing } from './workspace-apps.contract';
 // It carries ephemeral SDP/ICE negotiation, reactions, live captions, presence
 // and host media controls. No message content is persisted; the log is bounded
 // and expires with the process. Shared controller wiring is requested in
-// artifacts/research/google-workspace-80/meetings-shared-requests.md.
+// research/workspace-apps-80/meetings-shared-requests.md.
 
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const clientPattern = /^[A-Za-z0-9_-]{8,64}$/;

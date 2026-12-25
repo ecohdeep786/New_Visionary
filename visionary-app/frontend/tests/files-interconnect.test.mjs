@@ -256,7 +256,7 @@ test('new interconnect copy keys carry English, Hindi and Bengali copy in the Fi
     'This app file opens in {app}. Preview its details here, then open the app to view or edit it.',
     'Another workspace member', 'This item or conversation is no longer available.',
   ];
-  const artifact = join(root, '../artifacts/research/google-workspace-80/files-copy-keys.txt');
+  const artifact = join(root, '../research/workspace-apps-80/files-copy-keys.txt');
   assert.ok(existsSync(artifact));
   const artifactKeys = readFileSync(artifact, 'utf8').split(/\r?\n/).filter(Boolean);
   for (const key of keys) {
@@ -272,7 +272,7 @@ test('new interconnect copy keys carry English, Hindi and Bengali copy in the Fi
 });
 
 test('Files shared-requests artifact records the cross-app integration gaps', () => {
-  const artifact = join(root, '../artifacts/research/google-workspace-80/interconnect-files-shared-requests.md');
+  const artifact = join(root, '../research/workspace-apps-80/interconnect-files-shared-requests.md');
   assert.ok(existsSync(artifact));
   const requests = readFileSync(artifact, 'utf8');
   assert.match(requests, /Share in Chat|sendFileLinkToConversation/);

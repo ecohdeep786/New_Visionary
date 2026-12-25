@@ -1,0 +1,485 @@
+{count} documents
+{count} open comments
+{count} pages
+{count} people in this document
+{count} selected
+{rows} rows × {cols} columns
+A document name is required.
+Access
+Access request sent
+Actions for {name}
+Add a footnote
+Add a line between columns
+Add a link to a web page, email address or another document.
+Add a note
+Add a subtle text watermark behind the page content.
+Add cover image by URL
+Add location
+Add page numbers to the header or footer.
+Add shortcut
+Add shortcut here
+Add shortcut to
+Add subtab
+Add to Calendar
+Adjustments
+Alignment
+All documents in Trash will be permanently deleted. This cannot be undone.
+All suggestions applied.
+All suggestions dismissed.
+All tabs
+Apply
+Arrow keys nudge position
+Arrow keys rotate
+Automatically detect links when pasting
+Available offline
+Available offline on this device
+Back
+Back to My documents
+Background colour
+Blank document
+Border colour
+Border style
+Border width
+Borders and shading
+Borders, cell background, padding and vertical alignment for this table.
+Bottom
+Break text
+Brightness
+By URL
+Calendar event created
+Calendar events
+Cancel
+Capitalize the first letter of a paragraph
+Cell background
+Cell padding
+Change cover
+changed blocks
+Changed elsewhere
+Characters
+Characters excluding spaces
+Chart from Sheets
+Chart inserted
+Chart updated from Sheets
+Charts in this spreadsheet
+Choose “Save as PDF” as the destination to download a PDF copy.
+Choose {rows} rows × {cols} columns
+Choose a Calendar event
+Choose a chart or cell range from a spreadsheet. You can refresh the chart later.
+Choose a cover image from Files
+Choose a folder
+Choose a person
+Choose a starting point for your document.
+Choose a symbol to insert into your document.
+Choose a task
+Choose another document
+Choose another spreadsheet
+Choose emoji
+Choose Header, Footer or Page elements in the Insert menu to open this dialog at a specific section.
+Choose how typing helps format your document.
+Choose the number of columns, spacing and separator line.
+Clear emoji
+Clear formatting
+Clear search
+Clear selection
+Clipboard is not available in this browser.
+Clipboard is not available. Use Ctrl/⌘+V to paste.
+Close
+Column break
+Column options
+Column spacing (px)
+Column widths (%)
+Columns distributed
+Commenting
+Commenting: select text and add comments. Direct editing is turned off.
+Comments in margin
+Compare documents
+Compared with
+Confirm access changes
+Context menu
+Continuous
+Contrast
+Copied
+Copied as Markdown
+Copied to documents
+Copy here
+Copy link
+Copy to
+Could not complete the action.
+Could not create document.
+Could not create folder.
+Could not export document.
+Could not load document.
+Could not load documents.
+Could not make a copy.
+Could not reload the latest version.
+Could not save a copy.
+Could not send to Chat.
+Cover image
+Cover image added
+Cover image removed
+Create a blank document or start from a template.
+Create a folder in My documents.
+Create folder
+Create inside the current folder.
+Created
+Crop (%)
+Crop image
+Current tab
+Custom
+Custom spacing
+Date
+Default
+Delete forever
+Delete forever?
+Delete image
+Details
+Different first page
+Display word count while typing
+Distribute columns
+Distribute rows
+Document details
+Document language updated
+Document locations
+Document renamed. The workspace file name updates when Files is connected.
+Document restored
+Document starred
+Document status
+Document views
+Documents
+Documents deleted forever.
+Documents moved to trash.
+Documents shared with you by other people appear here.
+Documents you move to trash appear here.
+Done
+Dotted
+Double
+Double-click to reset
+Download
+Download ready
+Drag to move image
+Drag to resize column
+Drag to resize row
+Drag to rotate image
+Drawing inserted
+Drop-down
+Emoji
+Empty
+Empty document
+Empty trash
+Empty trash?
+Enter a valid link.
+Enter a valid range such as A1:B5.
+Enter an http or https image URL.
+Enter an http, https or mailto link.
+Equation
+Equation toolbar
+Every {count} lines
+Every line
+Exit full screen
+Expand tabs and outlines sidebar
+File
+First line
+First line indent
+Folder
+Folder created
+Folder name
+Folder path
+Folder unavailable
+Folders
+Folders are unavailable because workspace Files storage is not connected yet.
+Folders are unavailable in this workspace.
+Folders require the workspace Files service, which is not connected in this workspace yet.
+Footer
+Footer removed
+Footnote
+Footnote {number}
+Footnote text
+Footnotes
+From template gallery
+Grid view
+Header
+Header & footer
+Header background
+Header removed
+Header text color
+Headings in this document
+Hide equation toolbar
+Home
+Horizontal offset
+Horizontal ruler
+Ignore diacritics (e.g. ä = a, E = É, אַ = א)
+Image options
+Image tools
+Image URL
+In line
+Indent options
+Insert {rows} × {cols}
+Insert {symbol}
+Insert an emoji into your document.
+Insert chart from range
+Insert image by URL
+Insert table
+Just now
+Keyboard shortcuts
+Language
+Last modified
+Last saved {when}
+Layout
+Left indent
+Left margin
+Line numbers
+Line numbers are available in Pages mode.
+Line spacing
+Link
+List view
+Listening… Speak now.
+Loaded from this device. Changes will sync when you reconnect.
+Loaded the latest version
+Make a copy
+Markdown pasted
+Match case
+Message (optional)
+Microphone is off.
+Microphone permission is required for voice typing.
+Middle
+Modified
+Move
+Move down
+Move here
+Move image
+Move to
+Move to trash
+Move to trash?
+Move up
+My documents
+Name
+New
+New folder
+Next match
+No charts defined in this spreadsheet. Choose a sheet and range instead.
+No conversations yet. Start one in Chat.
+No folders yet
+No matching documents.
+No matching folders.
+No matching results.
+No people found.
+No results
+No shading
+No speech was detected. Try again.
+No starred documents
+No task list is available.
+Not yet
+Notes
+Nothing shared with you yet
+Number every
+Number of columns
+Numbering
+Numbering restarted
+Offline availability removed from this device.
+OK
+One column
+Opacity
+Open
+Open chip
+Open comment thread
+Open document
+Optional link text
+Or edit a text block directly to propose a tracked change.
+Owned by anyone
+Owned by me
+Owner
+Page {number}
+Page color
+Page numbers
+Page numbers removed
+Paint format ready: select another text block to apply.
+Paragraph spacing after (px)
+Paragraph spacing before (px)
+Per-side borders
+Pick a Calendar event to link to this chip.
+Pick a person from your workspace.
+Pick a task to link to this chip.
+Pick an emoji to show next to this tab.
+Place
+Position
+Preferences
+Previous match
+Print
+Print preview
+Private to you
+Range
+Recent
+Recolour
+Reject
+Reload latest
+Reload latest version
+Reload the latest version or save your current changes as a separate copy.
+Remove cover image
+Remove link
+Remove watermark
+Rename
+Rename document
+Rename failed
+Replace
+Replace image
+Replace image by URL
+Replaced 1 occurrence.
+Request access
+Reset column and row sizes
+Reset crop
+Reset image
+Resize column {column}
+Resize row {row}
+Resolve the existing suggestion on this block first.
+Restart on each page
+Restore
+Revision
+Revision {number}
+Right indent
+Right margin
+Root folder
+Rotate image
+Rotation
+Row heights (px)
+Rows distributed
+Saturation
+Save
+Save a copy
+Save a recovery copy
+Saved on this device
+Search characters
+Search documents
+Search emoji
+Search files, events, tasks and people
+Search folders
+Search options
+Search people
+Search the menus
+Section break (continuous)
+Section break (next page)
+Select {name}
+Select a text block to copy its formatting.
+Selected cell formatting
+Selected cells
+Selected documents
+Selected documents updated.
+Send to Chat
+Sent to Chat
+Set indentation for the current block in pixels.
+Set line spacing and paragraph spacing for the current block.
+Shading color
+Share
+Share this document in a Chat conversation.
+Shared
+Shared folder
+Shared with {count} people
+Shared with a link
+Shared with me
+Sharing permissions will change
+Sharing permissions would change. Review this move in Files before continuing.
+Sheet
+Sheets
+Show border
+Show line numbers
+Show menus
+Show on first page
+Show page numbers
+Size & rotation
+Size, rotation, text wrapping, position, adjustments and alt text for this image.
+Slides
+Sort by
+Speak to type into the current text block using your browser speech recognition.
+Special characters
+Speech recognition is provided by your browser and may send audio to its speech service. Place the cursor in a text block before you start.
+Spreadsheets could not be loaded.
+Star
+Star removed
+Star update failed
+Star updated for this document. The Starred view updates when Files is connected.
+Starred
+Start a new document
+Start listening
+Start with an empty page
+Stop listening
+Style the current paragraph or block.
+Suggested by you
+Suggested edit
+Suggested edit: {original} to {proposed}
+Suggestion accepted.
+Suggestion added. Review, accept or reject it in Comments.
+Suggestion could not be dismissed.
+Suggestion dismissed.
+Suggestion rejected.
+Tab emoji cleared
+Tab emoji updated
+Tab link copied
+Table
+Table merges cannot overlap partially.
+Table of contents
+Table options
+Table properties
+Table size
+Table sorted
+Table tools
+Task added to Tasks
+Tasks
+Template categories
+Template gallery
+Text appears at the top and bottom of each page.
+Text colour
+Text wrapping
+The calendar event could not be created.
+The footnote marker is inserted at the current cursor position.
+The linked chart was removed from the spreadsheet.
+The linked sheet tab was removed.
+The linked spreadsheet is no longer available.
+The spreadsheet could not be loaded.
+The task could not be added.
+This browser could not store the document for offline use.
+This document changed elsewhere
+This document changed elsewhere. Reload the latest version or save a copy before continuing.
+This document is available offline on this device.
+This item is no longer available or you do not have access.
+This move changes who can open the selected documents. Review the confirmed access change to continue.
+This permanently deletes the selected documents and their version history. This cannot be undone.
+Three columns
+To
+Top
+Trash
+Trash emptied.
+Trash is empty
+Trashed {when}
+Trim the edges of the image.
+Try a different search.
+Try again
+Two columns
+Type
+unknown error
+Untitled document
+Updated from another session
+Upload from computer
+URL
+Use a public image address that starts with http or https.
+Use smart quotes
+Version history
+Version name could not be saved.
+Version restored
+Vertical alignment
+Vertical offset
+Visionary document
+Voice typing
+Voice typing could not start.
+Voice typing is not supported in this browser.
+Voice typing stopped: {code}
+Watermark
+Width
+Word count
+Word count unchanged
+Words
+Workspace Files storage is not connected yet. This action is unavailable until file storage is enabled.
+Wrap left
+Wrap right
+You
+You are offline. Changes are kept in this tab and will sync when you reconnect.
+You can restore documents from Trash later.
+You can restore this document from Trash later.

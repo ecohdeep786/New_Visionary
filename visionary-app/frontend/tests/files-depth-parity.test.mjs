@@ -158,7 +158,7 @@ test('Files depth UI wires Activity, bin retention, link editing, storage list, 
 });
 
 test('new depth copy keys are complete in the repository artifact', () => {
-  const artifact = join(root, '../artifacts/research/google-workspace-80/files-copy-keys.txt');
+  const artifact = join(root, '../research/workspace-apps-80/files-copy-keys.txt');
   if (!existsSync(artifact)) return;
   const keys = readFileSync(artifact, 'utf8').split(/\r?\n/).filter(Boolean);
   assert.ok(keys.length >= 45);

@@ -1,0 +1,376 @@
+{count} objects copied.
+{count} objects pasted.
+{count} open comments
+{count} people in this presentation
+{count} selected
+{rows} × {cols}
+{rows} × {cols} table
+{rows} rows × {cols} columns
+1, 2, 3
+12-point star
+4-point star
+6-point star
+8-point star
+A presentation name is required.
+a, b, c
+A, B, C
+Accent
+Add a caption
+Add a message (optional)
+Add a quote
+Add animation
+Add comment
+Add details
+Add labels and numbers to draw the chart.
+Add shortcut here
+Add shortcut to
+Add text
+After previous
+Align selected objects
+Align to slide
+Align, distribute, group or arrange the selected objects together.
+All presentations in the bin will be deleted permanently and cannot be restored.
+All slides
+Animation
+Apply
+Apply slide numbers to this presentation.
+Apply to all slides
+Arrange
+Arrow
+Audio
+Author
+Baseline
+Bent arrow
+Bin
+Black screen
+Blank presentation
+Border
+Border color
+Border width
+Bottom
+Bring forward
+Bring to front
+Build {step} of {total}
+Bullet style
+Cancel
+Cell border
+Cell fill
+Cell formatting
+Cell text color
+Change background
+Change layout
+Change theme
+Chart source
+Chart updated.
+Check the chart range.
+Choose a folder
+Choose a layout for this slide.
+Choose a template to start a new presentation.
+Choose a video file from Files
+Choose a video or audio file from Files, upload from your computer, or paste a supported link.
+Choose an audio file from Files
+Choose the number of rows and columns.
+Clear animations
+Clear cell formatting
+Clear search
+Click to add speaker notes
+Click to add text
+Close
+Cloud
+Cloud callout
+Column heading
+Comment on this slide.
+Commenting
+Confirm access changes
+Contain
+Copy of {title}
+Corner radius
+Could not complete the action.
+Could not copy the presentation.
+Could not create a presentation.
+Could not delete this presentation permanently.
+Could not empty the bin.
+Could not export the presentation.
+Could not move this presentation to the bin.
+Could not read the spreadsheet.
+Could not reload the latest version.
+Could not rename the presentation.
+Could not restore this presentation.
+Could not share in Chat.
+Cover
+Curved
+Custom theme
+Deck changed elsewhere
+Delay
+Delete column
+Delete forever
+Delete forever?
+Delete row
+Delete theme
+Direction
+Disc
+Distribute columns
+Distribute horizontally
+Distribute rows
+Distribute vertically
+Do not autofit
+Done
+Donut
+Dotted
+Double arrow
+Down arrow
+Duration
+Edit text
+Education
+Effect
+Elbow
+Empty bin
+Empty bin?
+End arrow
+End of presentation
+Enter a new name for this presentation.
+Enter a valid audio URL.
+Enter a valid http or https image link.
+Enter a valid video URL.
+Files could not be loaded.
+Filmstrip view
+Folders are unavailable because workspace Files storage is not connected yet.
+Font
+Format options
+From Sheets
+Full screen
+Go to slide
+Grid view
+Gridlines
+Header fill
+Header row
+Hide comments
+Hide filmstrip
+Hide speaker notes
+Highlight
+Highlight color
+Horizontally
+HTML presentation (.html)
+i, ii, iii
+I, II, III
+Image link
+Image link applied.
+In bin
+Insert a chart linked to a Visionary Sheets spreadsheet. You can refresh the snapshot later.
+Insert audio
+Insert chart
+Insert column left
+Insert column right
+Insert row above
+Insert row below
+Insert table
+Insert video
+JPEG image (.jpg)
+Keyboard shortcuts
+Labels in the first column, numbers in the second.
+Laser pointer
+Left-right arrow
+Legend
+Letter spacing
+Lightning bolt
+Line path
+Line spacing
+Line style
+Link
+Linked chart
+Linked to Sheets
+Loaded the latest version
+Media could not be uploaded.
+Media link
+Media link applied.
+Media unavailable
+Media uploaded
+Menus
+Merge cells
+Microsoft PowerPoint (.pptx)
+Middle
+Moon
+More actions
+More shapes
+Motion
+Move here
+Move slide to beginning
+Move slide to end
+Move to
+Move to bin
+Multiple objects
+New
+New slide
+New slide with layout
+No animations yet.
+No conversations yet.
+No matching folders.
+No spreadsheets yet. Create one in Sheets first.
+Number style
+Object actions
+Object animations
+Object copied.
+Object pasted.
+Objectives, activities and an exit ticket for a single lesson.
+Objects grouped.
+Objects ungrouped.
+Octagon
+On click
+Opacity
+Open arrow
+Open spreadsheet
+OpenDocument Presentation (.odp)
+Options
+Order
+Oval callout
+Overview, goals, budget and timeline for a client proposal.
+Padding
+Paint format
+Paste a supported video or audio link.
+Pause timer
+PDF Document (.pdf)
+Pitch deck
+Plain Text (.txt)
+PNG image (.png)
+Preferences
+Present from beginning
+Presentation
+Presentation editing preferences.
+Presentation library
+Presentation moved
+Presentation name
+Presentation renamed
+Presenter view
+Preview animation
+Print
+Problem, solution, market and ask for an investor pitch.
+Range
+Recent
+Regular
+Reload latest version
+Remove link
+Rename
+Replace image…
+Reset timer
+Resize shape to fit text
+Restore
+Resume timer
+Right triangle
+Root folder
+Rotate left
+Rotate right
+Rotation
+Rounded callout
+Row {row}, column {column}
+Save
+Save theme
+Scalable Vector Graphics (.svg)
+Screen blacked out. Press B to resume.
+Screen white. Press W to resume.
+Search folders
+Search in Slides
+Search the menus
+Select
+Select an object on the slide.
+Select an object to animate.
+Select cells on the slide or in the grid, then format them below.
+Semibold
+Send backward
+Send to back
+Shadow
+Shape text
+Shapes
+Share
+Share progress, metrics and next steps in a short update.
+Shared
+Shared folder
+Sharing permissions will change
+Sharing permissions would change. Review this move in Files before continuing.
+Sheet
+Shortcut added to Drive
+Show all comments
+Show filmstrip
+Show slide numbers on all slides
+Show values
+Showcase selected work with a calm editorial layout.
+Shrink text on overflow
+Size
+Skip slide
+Slide actions
+Slide layouts
+Slide numbers
+Slide numbers will apply only to this slide.
+Slide sorter
+Slide transition
+Slides
+Slides JSON (.json)
+Slideshow
+Slideshow options
+Snap objects to slide center
+Speaker notes and outline (.md)
+Spreadsheets could not be loaded.
+Square
+Start a new presentation
+Start arrow
+Start at
+Start slideshow
+Straight
+Strikethrough
+Subscript
+Subtitle
+Summary, data table and findings for a clear written report.
+Superscript
+Surface
+Table
+Table cells
+Table inserted.
+Teardrop
+Template categories
+Template gallery
+Text box
+Text fitting
+The linked chart was removed from the spreadsheet.
+The linked spreadsheet is no longer available.
+Theme applied.
+Theme deleted.
+Theme font
+Theme name
+Theme saved.
+This file is too large.
+This item is no longer available.
+This link is too long.
+This media file type is not supported.
+This move changes who can open the selected presentation. Review the confirmed access change to continue.
+This presentation will be deleted permanently and cannot be restored.
+This slide
+Title and two columns
+Title only
+Top
+Transition applied to all slides.
+Transition duration
+Try again
+U-turn arrow
+Unmerge
+Untitled presentation
+Up arrow
+Update
+Updating chart…
+Updating…
+Upload from computer
+Uploading media…
+Use a range
+Use these shortcuts while editing a presentation.
+Using an image from Files.
+Using media from Files.
+Version history
+Vertical align
+Vertically
+Video
+View
+Visionary exports
+White screen
+With previous
+Work
+Workspace Files storage is not connected yet. This action is unavailable until file storage is enabled.
+You
+YouTube, Vimeo, or direct video and audio file links are supported.

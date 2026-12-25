@@ -10,7 +10,7 @@ import { workspaceAppsCopy } from '../src/lib/workspaceAppsCopy.js';
 import { SLIDE_EXPORTS, SLIDE_VISIONARY_EXPORTS, SLIDE_INSERT_CHART_IDS } from '../src/lib/slideCommands.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const read = path => readFileSync(join(root, path), 'utf8');
+const read = path => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
 
 test('Slides normalizes its persisted view mode and steps zoom within bounds', () => {
   assert.deepEqual(SLIDE_VIEW_MODES, ['filmstrip', 'grid']);
@@ -257,7 +257,7 @@ test('Slides depth features are wired end-to-end: templates, bin lifecycle, tabl
   assert.match(page, /t\('Laser pointer'\)/);
   assert.match(page, /t\('Move to bin'\)/);
   assert.match(page, /t\('Template gallery'\)/);
-  const copyKeys = read('../artifacts/research/google-workspace-80/slides-copy-keys.txt');
+  const copyKeys = read('../research/workspace-apps-80/slides-copy-keys.txt');
   for (const key of ['Microsoft PowerPoint (.pptx)', 'OpenDocument Presentation (.odp)', 'JPEG image (.jpg)', 'PNG image (.png)', 'Scalable Vector Graphics (.svg)', 'Plain Text (.txt)', 'Laser pointer', 'Cell formatting', 'Insert video', 'Insert audio', 'Theme saved.']) {
     assert.ok(copyKeys.split('\n').map(line => line.trim()).includes(key), `slides-copy-keys lists ${key}`);
   }

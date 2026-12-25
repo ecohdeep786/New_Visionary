@@ -10,7 +10,7 @@ import {
 } from '../src/lib/meetingFormat.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const read = path => readFileSync(join(root, path), 'utf8');
+const read = path => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
 const has = (source, value) => source.includes(value) || source.includes(value.replace(/'/g, "\\'"));
 
 const SHORTCUT_LABELS = [
@@ -396,7 +396,7 @@ test('every new Meetings copy key is listed in the handoff file and baseline cop
   const page = read('src/pages/dashboard/WorkspaceMeetings.jsx');
   const format = read('src/lib/meetingFormat.js');
   const media = read('src/lib/meetingMedia.js');
-  const handoff = readFileSync(join(root, '../artifacts/research/google-workspace-80/meetings-copy-keys.txt'), 'utf8')
+  const handoff = readFileSync(join(root, '../research/workspace-apps-80/meetings-copy-keys.txt'), 'utf8')
     .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const hi = workspaceAppsCopy('hi');
   const bn = workspaceAppsCopy('bn');

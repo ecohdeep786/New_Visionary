@@ -1,0 +1,137 @@
+Access removed
+Access updated
+Add
+Add collaborator
+Add drawing
+Add label
+Add new items to the bottom
+Add people
+Amber
+Archive
+Avocado green
+Back
+Background options
+Bin
+Black
+Browser notifications are not supported.
+Brush size
+Can edit
+Cancel
+Celebration
+Choose a PNG, JPG or WebP image.
+Clear drawing
+Clear search
+Close
+Cobalt blue
+Colour
+Copied to Docs
+Copy of {title}
+Copy to Docs
+Create
+Create new label
+Crimson
+Current
+Dark brown
+Dark grey
+Date
+Delete forever
+Delete label
+Delete note forever?
+Delete reminder
+Deleted in {days} days
+Deleted today
+Deletion pending
+Dismiss
+Done
+Download
+Drawing
+Drawings are not copied.
+Edit drawing
+Edit labels
+Edited at {time}
+Email address
+Empty bin
+Empty Bin
+Empty bin? All notes in Recycle Bin will be permanently deleted.
+Enable dark theme
+Enable notifications
+File upload failed. Files storage may be unavailable.
+Food
+Formatting options
+Grid
+Groceries
+Highlighter
+Hot pink
+Image is larger than {size} MB.
+Indent item
+Label note
+Light blue
+Light green
+Light grey
+Light orange
+Light pink
+Light teal
+Linked event
+Main menu
+Make a copy
+Marker
+Move down
+Move ticked items to bottom
+Move up
+Music
+New note with drawing
+New note with image
+No labels yet
+No matching people
+No matching results.
+No notes in Recycle Bin
+No notes with this label yet
+No one else has access yet.
+No versions yet.
+Normal text
+Note could not be updated.
+Notes
+Notes and lists
+Notes in the Recycle Bin are deleted after 7 days.
+Notes that you add appear here
+Notes with upcoming reminders appear here
+Notifications
+Notifications blocked in this browser.
+Notifications enabled
+Only the owner can add collaborators.
+Open Doc
+Open event
+Open note
+Others
+Outdent item
+Places
+PNG, JPG or WebP up to {size} MB.
+Preferences could not be saved.
+Preferences saved
+Recipes
+Remind me
+Remind me later
+Reminder due
+Reminders
+Reminders are delivered while this tab is open.
+Remove
+Remove drawing
+Remove formatting
+Rename failed
+Rename label
+Restore
+Save
+Search workspace members
+Select date and time
+Settings
+Share failed
+Take a note…
+Travel
+Try again
+Upload from computer
+Uploading…
+Version history
+Violet
+Workspace member suggestions are unavailable.
+You can add up to {count} images.
+Your archived notes appear here

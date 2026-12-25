@@ -1,0 +1,331 @@
+{answered} of {total} answered
+{part} font
+{part} font size
+{title}: {url}
+{value} of {max}
+A form can contain up to 100 items.
+Accepting responses
+Action could not be completed.
+Add "Other"
+Add a note
+Add at least one question before publishing.
+Add column
+Add custom color
+Add files
+Add image to option
+Add image to question
+Add row
+Add section
+Add section after
+Add title and description
+Add video
+All responses deleted.
+Allow response editing
+Allowed file types
+Always
+And
+Answer key
+Any file type
+Apps
+Assign point values, set answers and automatically provide feedback
+Average score
+Back
+Back to forms
+between
+Bin
+Bin emptied.
+Bin is empty
+Blue grey
+Cancel
+Change background image
+Change header image
+Change option image
+Change question image
+Characters
+Check the answer format.
+Check the answer length.
+Check the answer text.
+Check the answer.
+Check the number range.
+Choose
+Choose a conversation
+Choose a rating on the scale.
+Choose a rating.
+Choose background image
+Choose image
+Choose one of the options.
+Choose one option in each row.
+Choose valid options.
+Clear form
+Close
+Close form on
+Collect email addresses
+Column {number}
+Condition
+contains
+Conversation
+Conversations could not be loaded.
+Copy responder link
+Correct
+Correct answers
+Could not create form. Try again.
+Could not link to Sheets.
+Could not send to Chat.
+Could not sync spreadsheet.
+Create your first form to get started.
+Current color
+Custom closed message
+Custom error text
+Customer Satisfaction Survey
+Customize theme
+Default question point value
+Delete all responses
+Delete all responses?
+Delete forever
+Delete forever?
+Delete response
+Delete response?
+Disable auto-save for all respondents
+Do not collect
+does not contain
+Download {name}
+Download responses (.csv)
+Drag
+Edit
+Edit your response
+Email
+Email me a copy of my responses
+Email notifications are not sent by Visionary.
+Employee Feedback Survey
+Empty bin
+Empty bin?
+ends with
+Enter a new name for this form.
+Enter a valid email address.
+Enter a valid number.
+Enter a valid time.
+equal to
+Exit Ticket
+Feedback for correct answers
+Feedback for incorrect answers
+File
+File could not be opened.
+File is larger than {size} MB.
+File upload
+File upload failed. Files storage may be unavailable.
+File uploads use workspace Files storage.
+Files storage is unavailable. Try again later.
+Folders
+Folders are not available yet.
+Form copied.
+Form deleted forever.
+Form moved to bin.
+Form name
+Form progress
+Form renamed.
+Form restored.
+Form sent to Chat.
+Forms
+Forms in the bin can be restored.
+Go to section based on answer
+Google blue
+Google red
+Grade released
+Grade released.
+greater than
+greater than or equal to
+Grey
+Grid view
+Header
+Help
+Hide all templates
+High label (optional)
+Icon
+Images
+Immediately after each submission
+Import questions
+Incorrect
+Individual
+Label (optional)
+Last modified
+Later, after manual review
+Length
+less than
+less than or equal to
+Light blue
+Light green
+Light grey
+Light purple
+Light red
+Light yellow
+Limit to 1 response
+Limit to one response per column
+Link limit reached. Remove an old link in Share.
+Link to Sheets
+Linked spreadsheet is unavailable
+Linking…
+Linkingâ€¦
+List view
+Low label (optional)
+Make a copy
+Make this a quiz
+Manage how responses are collected and protected
+Manage how the form and responses are presented
+Manual review requires the response review backend.
+Maximum {count} file(s), up to {size} MB each.
+Maximum file size (MB)
+Maximum number of files
+Maximum value
+Message (optional)
+Missed questions
+More actions
+More options
+More options for responses
+Move down
+Move to bin
+Move to bin?
+Move up
+Moved to bin {when}
+Multiple-choice grid
+No conversations yet. Start one in Chat.
+No other forms are available to import from.
+No results
+not between
+not equal to
+Open
+Open in new tab
+Open video
+or
+Owned by anyone
+Owned by me
+Owner
+Page {current} of {total}
+PDF
+Point values
+Presentation
+Presentations
+Preview
+Previous
+Print
+Profile
+Publish this form before accepting responses.
+Publish this form before copying a response link.
+Publishing options
+Question type
+Questions
+Questions could not be loaded.
+Rating
+Recent
+Recent forms
+Red orange
+Regular expression
+Release grade
+Release grades
+Remove background image
+Remove column
+Remove file
+Remove image
+Remove other option
+Remove validation
+Rename
+Rename form
+Require each row to have one selection
+Respondents can see
+Respondents will lose their progress if their browser is closed or refreshed
+Responder input
+Responder link
+Responders can submit responses while this is on.
+Response
+Response {number}
+Response chart
+Response deleted.
+Response limit
+Response link copied.
+Response link could not be copied.
+Response links require responders to sign in with a Visionary account. Anonymous public links are not available.
+Response notification emails are not sent by Visionary.
+Response validation
+Response views
+Responses linked to Sheets.
+Restore
+Results summary
+Row {number}
+RSVP
+Save
+Save score
+Scale end
+Scale start
+Score saved.
+Section
+Section title
+Section: {title}
+Select and copy the link below.
+Select questions to import from another form.
+Send
+Send responders a copy of their responses
+Send to Chat
+Settings
+Share
+Share this form in a Chat conversation.
+Shared
+Show all templates
+Show bin
+Show link to submit another response
+Show progress bar
+Shuffle option order
+Shuffle question order
+Sign-up Sheet
+Sort by name
+Spreadsheet could not be synced.
+Spreadsheet synced.
+Spreadsheet unlinked.
+Spreadsheets
+Start a new form
+starts with
+Submit
+Sync now
+Sync responses to the linked spreadsheet now.
+Sync responses with this legacy workspace connection.
+Syncing…
+Team Check-in
+Template gallery
+Text style
+Theme color
+This action cannot be undone.
+This file is no longer available.
+This file type is not allowed.
+This form has no questions to import.
+This form is no longer accepting responses.
+This is a required question
+This permanently deletes the selected forms and their responses. This cannot be undone.
+This video cannot be embedded.
+Thumbs up
+Tick box grid
+Title and description
+Too many files.
+Try again
+Unlink spreadsheet
+Unpublish form
+Unshuffle option order
+Untitled form
+Upload valid files.
+Uploading…
+Uploadingâ€¦
+Use a YouTube or Vimeo link to embed a video, or a direct video file link.
+Validation type
+Value
+Verified
+Video
+Video link
+Videos
+View
+View results summary
+View spreadsheet
+When requested
+Workspace response link copied.
+You can restore forms from the bin later.
+You can upload up to {count} files.
+You do not have access to this file.
+Your answer
+Your email address
+Your response has been recorded.

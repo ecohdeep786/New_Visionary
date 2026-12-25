@@ -15,7 +15,7 @@ import { workspaceAppsCopy } from '../src/lib/workspaceAppsCopy.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
-const NEW_COPY_KEYS = read('../artifacts/research/google-workspace-80/messages-copy-keys.txt').split(/\r?\n/).map(row => row.trim()).filter(Boolean);
+const NEW_COPY_KEYS = read('../research/workspace-apps-80/messages-copy-keys.txt').split(/\r?\n/).map(row => row.trim()).filter(Boolean);
 
 test('message markup parses Chat inline syntax, legacy spans, links and display-name mention tokens', () => {
   assert.deepEqual(parseMessageMarkup('**bold** _italic_ ~~old~~ `code` [Docs](https://example.com/a) @asha@example.com'), [
@@ -505,7 +505,7 @@ test('Chat stylesheet covers the full-bleed top bar, sidebar, cards, composer po
 test('new Chat copy keys route through t() and are reported for trilingual rows', () => {
   const page = read('src/pages/dashboard/WorkspaceMessages.jsx');
   const format = read('src/lib/messageFormat.js');
-  const artifact = read('../artifacts/research/google-workspace-80/messages-copy-keys.txt').split(/\r?\n/).map(row => row.trim()).filter(Boolean);
+  const artifact = read('../research/workspace-apps-80/messages-copy-keys.txt').split(/\r?\n/).map(row => row.trim()).filter(Boolean);
   assert.ok(NEW_COPY_KEYS.length >= 60);
   assert.equal(new Set(NEW_COPY_KEYS).size, NEW_COPY_KEYS.length, 'copy key requests contain no duplicates');
   assert.deepEqual(artifact, NEW_COPY_KEYS);
@@ -621,7 +621,7 @@ test('backend message service and shared requests cover people, actions, convers
   const service = read('../backend/upstream/backend/src/workspace-apps/workspace-messages.service.ts');
   const controller = read('../backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts');
   const migration = read('../backend/upstream/backend/prisma/migrations/20261221000097_message_flows/migration.sql');
-  const requests = read('../artifacts/research/google-workspace-80/messages-shared-requests.md');
+  const requests = read('../research/workspace-apps-80/messages-shared-requests.md');
   assert.match(service, /async updateConversation/);
   assert.match(service, /ORDER BY m\.pinned DESC, c\.updated_at DESC/);
   assert.match(service, /hasMore/);

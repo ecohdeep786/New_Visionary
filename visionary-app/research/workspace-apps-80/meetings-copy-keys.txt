@@ -1,0 +1,258 @@
+{count} people are in this call
+{name} is in this call
+{name} is speaking
+A browser tab
+A window
+Account
+Activities
+Activities aren't available on this server.
+Add
+Add a meeting title.
+Add a note
+Add at least one email address.
+Add guests
+Add people
+Add people by email
+Add title
+Adding people isn't available on this server.
+Allow notifications
+Allowing notifications lets Meet alert you about incoming calls and updates that occur while you're in another tab
+Announce current info about the room
+Announce who is currently speaking
+Appearance
+Ask the host to admit you again.
+Ask to join
+Ask to join again
+Audio
+Audio and video use a direct peer-to-peer connection without a TURN relay.
+Audio settings are unavailable until a calling service is configured.
+Auto
+Auto (dynamic)
+Back to home
+Bring everyone in
+Bring in
+Browser default
+Calling needs a configured calling service.
+Calls
+Calls aren't available on this server.
+Calls use direct peer-to-peer connections without a TURN relay.
+Camera
+Camera and microphone aren't supported in this browser.
+Camera is off
+Camera or microphone access was interrupted.
+Camera or microphone could not be started.
+Camera or microphone permission was denied.
+Camera preview
+Cancel
+Cancel meeting
+Cancel meeting?
+Captions
+Captions aren't available for this language.
+Captions aren't available in this browser.
+Captions aren't available on this server.
+Captions need a network connection.
+Change how you want to hear reactions
+Change layout
+Chat
+Choose a valid start and end time.
+Clapping
+Click to play
+Close
+Contributors
+Copy code
+Copy joining info
+Could not send to Chat.
+Create a meeting for later
+Date
+Decrease participant tiles
+Default
+Delete meeting
+Delete meeting?
+Desktop notifications
+Desktop notifications are blocked in this browser.
+Done
+End meeting for all
+End time
+Enter a code or nickname
+Enter a meeting code or invite link.
+Enter email addresses
+Expand your video
+Full high definition (1080p)
+Get reactions from others
+Getting ready...
+Hand raise
+Hand raise is unavailable in this room.
+Happening Now
+Hide tiles without video
+High definition (720p)
+Host controls
+Host controls aren't available on this server.
+In the meeting
+In the waiting room
+In-call messages
+Increase participant tiles
+Invite copied
+Invite verified Visionary accounts to this meeting.
+Join
+Join now
+Join request denied
+Keyboard shortcuts
+Language of the meeting
+Laughing
+Leave call
+Leave empty calls
+Leave meeting
+Listening…
+Live captions
+Love
+Maximum tiles to display, depending on window size
+Meet
+Meet can show desktop notifications to let you answer incoming video calls and take other actions in Meet
+Meeting access type
+Meeting access updated
+Meeting chat is not available on this server.
+Meeting controls
+Meeting could not be deleted.
+Meeting could not be updated.
+Meeting deleted
+Meeting details
+Meeting host
+Meeting is starting
+Meetings
+Message (optional)
+Microphone
+Microphone access is needed for captions.
+Microphone is off
+Microphone level
+Minimize or expand your video
+Mirror my video
+More options
+Mute
+Mute everyone
+Mute microphone
+Mute or unmute your microphone
+Mute request sent
+New
+Next week
+No camera or microphone was found.
+No captions
+No conversations yet. Start one in Chat.
+No matching people
+No meeting matches that code or link.
+No meetings scheduled for this day
+No meetings scheduled for today
+No microphone was found for captions.
+No one else is here
+No one has their camera on.
+No one has to ask to join. Anyone with the meeting link or code can join.
+No one is in the waiting room yet.
+No one is speaking
+No other camera was found.
+Not now
+Open
+Open calendar
+Open in Calendar
+Open keyboard shortcuts
+Open picture-in-picture
+Other ways to join
+Page {page} of {pages}
+Participant could not be denied.
+Participant could not be removed.
+Participant removed from the call
+Party popper
+Past
+People added
+People could not be added.
+People must ask to join. The host admits each person.
+Picture-in-picture isn't available right now.
+Pin to the screen
+Present now
+Presenting
+Press and hold spacebar to unmute your mic
+Previous week
+Push to talk
+Raise or lower your hand
+Raised hands
+Reactions
+Reactions aren't available on this server.
+Ready to join?
+Receive desktop notifications from Meet
+Rejoin
+Remove from the call
+Removes you from a call after a few minutes if no one else joins
+Room signaling is unavailable.
+Sad
+Schedule
+Schedule a meeting or enjoy the free time
+Schedule in Google Calendar
+Schedule meeting
+Screen share could not be started.
+Screen sharing isn't available in this browser.
+Screen sharing was cancelled or blocked.
+Search for people
+Select date
+Selection is saved for future meetings
+Send a message
+Send a reaction
+Send resolution (maximum)
+Send this meeting in a Chat conversation.
+Send to Chat
+Sent to Chat
+Separate email addresses with commas.
+Set animations
+Set notification sounds
+Settings
+Show less
+Show more
+Show or hide captions
+Show or hide meeting chat window
+Show or hide participants
+Shows you captions for speech in the language of the meeting.
+Sidebar
+Speaker
+Speaker selection isn't supported in this browser.
+Speaking
+Spotlight
+Standard definition (360p)
+Start an instant meeting
+Start presenting
+Start time
+Starting your camera…
+Stop presenting
+Suggested people
+Support
+Surprised
+Switch camera
+Test
+The host muted your microphone.
+The selected camera or microphone is no longer available.
+Thinking
+This cancels the scheduled meeting and deletes its join link.
+This permanently deletes the meeting and its in-call messages.
+Thumbs up
+Tiled (legacy)
+Tiles
+Today
+Trusted
+Try again
+Turn camera on or off
+Turn off camera
+Turn on camera
+Unavailable
+Unmute microphone
+Unpin from the screen
+Use these host settings to keep control of your meeting. Only hosts have access to these controls.
+Use these shortcuts in a meeting.
+Use waiting room
+Video
+Video is unavailable, so there are no video tiles to hide.
+Video settings are unavailable until a calling service is configured.
+You
+You can ask to rejoin if the host allows it.
+You can still see and hear the meeting.
+You left the empty call.
+You were removed from the meeting.
+You'll be able to join in just a moment
+Your camera or microphone is being used by another app.
+Your entire screen
+Your request to join was denied.
