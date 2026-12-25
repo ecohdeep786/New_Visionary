@@ -1,11 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
+import { defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
 
 const project = 'visionary-product-dev-174851';
 const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN: project + '.firebaseapp.com' };
 const config = { port: 5197, host: '127.0.0.1', strictPort: true };
 const host = 'student.localhost:5197';
+
+test('the worktree launcher defaults to the ready private staging revision', () => {
+  assert.equal(defaultWorktreeRevisionTag, 'worktree-v82');
+});
 
 test('the development Google option requires both role hosts and an enabled Firebase provider', () => {
   const provider = { name: 'projects/dev/defaultSupportedIdpConfigs/google.com', enabled: true };
