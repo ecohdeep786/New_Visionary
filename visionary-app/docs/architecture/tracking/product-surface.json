@@ -253925,7 +253925,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts",
-      "sourceSha256": "cf39d609c1f210a6d3489be471206953f0c9804d7a9f0788eef1127cf5052b28"
+      "sourceSha256": "9b004730161f62802608c01392c56df87d69eb6a91ae2e05a28b9a3fca1b298e"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
