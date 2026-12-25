@@ -145,3 +145,20 @@ test('assignment search continues after the visible page and rejects a repeated 
   assert.equal(filterAssignments(rows, 'page3', '', 'en').length, 1);
   await assert.rejects(collect(signal, async cursor => ({ assignments: [], nextAfter: cursor }), 'assignments', 'page2'));
 });
+
+test('Teacher navigation distinguishes question drafts from lesson drafts in every workspace language', () => {
+  for (const locale of ['en', 'hi', 'bn']) {
+    const t = classroomCopy(locale);
+    const links = [...navigationFor('teacher', locale), ...secondaryNavigation('teacher', locale)];
+    for (const path of ['prepare', 'insights', 'growth', 'library', 'ask']) {
+      assert.equal(links.filter(link => link.to === '/dashboard/' + path).length, 1);
+    }
+    const ask = links.find(item => item.key === 'ask');
+    assert.notEqual(ask.label, t('Lesson drafts'));
+    if (locale === 'en') assert.equal(ask.label, 'Question drafts');
+    else for (const key of ['Lesson drafts', 'Only you can see these drafts.', 'All drafts', 'Edited {date}']) {
+      assert.notEqual(t(key), key);
+    }
+    assert.ok(t('Edited {date}', { date: '2026' }).includes('2026'));
+  }
+});

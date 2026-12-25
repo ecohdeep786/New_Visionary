@@ -3,9 +3,9 @@ const copy = {
   'AI can make mistakes. Check important facts before relying on a reply.':
     ['AI गलती कर सकता है। किसी जवाब पर भरोसा करने से पहले ज़रूरी तथ्य जाँचें।',
       'AI ভুল করতে পারে। কোনো উত্তরের ওপর নির্ভর করার আগে গুরুত্বপূর্ণ তথ্য যাচাই করুন।'],
-  'Guide uses your question and any lesson you attach. AI replies are generated and can be wrong; check important facts.':
-    ['Guide आपके सवाल और जोड़े गए पाठ का उपयोग करता है। AI के जवाब गलत हो सकते हैं; ज़रूरी तथ्य जाँचें।',
-      'Guide আপনার প্রশ্ন এবং সংযুক্ত পাঠ ব্যবহার করে। AI-এর উত্তর ভুল হতে পারে; গুরুত্বপূর্ণ তথ্য যাচাই করুন।'],
+  'Ask uses your question and any lesson you attach. AI replies can be wrong. Check important facts.':
+    ['Ask आपके सवाल और जोड़े गए पाठ का उपयोग करता है। AI के जवाब गलत हो सकते हैं; ज़रूरी तथ्य जाँचें।',
+      'Ask আপনার প্রশ্ন এবং সংযুক্ত পাঠ ব্যবহার করে। AI-এর উত্তর ভুল হতে পারে; গুরুত্বপূর্ণ তথ্য যাচাই করুন।'],
   'Copilot is an AI assistant and can make mistakes. Review the plan and file changes before applying them.':
     ['Copilot एक AI सहायक है और गलती कर सकता है। लागू करने से पहले योजना और फ़ाइल बदलाव जाँचें।',
       'Copilot একটি AI সহায়ক এবং ভুল করতে পারে। প্রয়োগ করার আগে পরিকল্পনা ও ফাইল পরিবর্তন যাচাই করুন।'],

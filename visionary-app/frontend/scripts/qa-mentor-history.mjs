@@ -158,19 +158,19 @@ try {
     localStorage.setItem(storageKey, original);
   }, { database, storageKey, original });
   await review(page);
-  await page.getByText('Allow restoration to include the earlier Guide records from this device.', { exact: true }).waitFor();
+  await page.getByText('Allow restoration to include the earlier Ask records from this device.', { exact: true }).waitFor();
   assert.deepEqual((await history(learner)).records, []);
   await history(teacher, learner.workspaceId, 404);
   await change(teacher, 'allow-restore', 0, randomUUID(), learner.workspaceId, 404);
   assert.equal(await originalCopy(page), original);
 
   await page.goto(base + pagePath);
-  await button(page, 'Allow earlier Guide history').click();
+  await button(page, 'Allow earlier Ask history').click();
   await page.getByText('Saved to your account', { exact: true }).waitFor();
   assert.equal((await history(learner)).settings.restoreEnabled, true);
   await page.goto(base + '/dashboard/settings');
   await review(page);
-  await page.getByText('Reviewed earlier Guide records: 5', { exact: true }).waitFor();
+  await page.getByText('Reviewed earlier Ask records: 5', { exact: true }).waitFor();
   await page.getByText('Earlier classroom evidence · ' + matched.name + ', ' + revokedDuringTransfer.name, { exact: true }).waitFor();
   assert.equal(await page.getByText(unjoined.name, { exact: false }).count(), 0);
   await page.route('**/api/account/migration/local/status?*', route =>
@@ -205,9 +205,9 @@ try {
   assert.deepEqual((await history(learner)).records, []);
   assert.equal(await originalCopy(page), original);
   await review(page);
-  await page.getByText('Reviewed earlier Guide records: 4', { exact: true }).waitFor();
+  await page.getByText('Reviewed earlier Ask records: 4', { exact: true }).waitFor();
   await button(page, 'Move reviewed records').click();
-  await page.getByText('Saved 4 earlier Guide records to your account.', { exact: true }).waitFor();
+  await page.getByText('Saved 4 earlier Ask records to your account.', { exact: true }).waitFor();
   const remaining = JSON.parse(await originalCopy(page));
   assert.deepEqual(remaining.spaces[sourceId], { ...ownSpace, evidence: [losingAccess, unmatched], events: [], memory: [] });
   assert.deepEqual(remaining.spaces[otherSource], otherSpace);
@@ -241,11 +241,11 @@ try {
   assert.equal(await returned.page.getByText('Earlier learning evidence · reflection-of-light', { exact: false }).count(), 1);
   await returned.page.screenshot({ path: join(workDir, 'earlier-classroom-evidence-phone.png') });
   await returned.page.goto(base + pagePath + '&kind=memory');
-  await returned.page.getByText('Earlier Guide memory', { exact: false }).last().waitFor();
+  await returned.page.getByText('Earlier Ask memory', { exact: false }).last().waitFor();
   await returned.page.screenshot({ path: join(workDir, 'earlier-guide-privacy-phone.png') });
-  await button(returned.page, 'Clear saved Guide memory').click();
-  await button(returned.page, 'Confirm clearing Guide memory').click();
-  await returned.page.getByText('Guide memory cleared.', { exact: true }).waitFor();
+  await button(returned.page, 'Clear saved Ask memory').click();
+  await button(returned.page, 'Confirm clearing Ask memory').click();
+  await returned.page.getByText('Ask memory cleared.', { exact: true }).waitFor();
   assert.deepEqual((await history(learner)).records.map(row => row.detail.kind).sort(), ['event', 'evidence', 'evidence']);
   assert.equal(await f.db.$queryRaw`SELECT EXISTS(SELECT 1 FROM earlier_mentor_records WHERE memory_record IS NOT NULL) AS present`
     .then(rows => rows[0].present), false);
@@ -253,7 +253,7 @@ try {
   await page.evaluate(({ storageKey, withRetiredMemory }) => localStorage.setItem(storageKey, withRetiredMemory), { storageKey, withRetiredMemory });
   await page.reload();
   await review(page);
-  await page.getByText('Some earlier Guide records need a separate review and stay on this device.', { exact: true }).waitFor();
+  await page.getByText('Some earlier Ask records need a separate review and stay on this device.', { exact: true }).waitFor();
   assert.equal(await button(page, 'Move reviewed records').count(), 0);
   note('The returning learner saw the verified classroom link in the first document. Revocation closed the link and preserved the learner’s private result. Clearing memory preserved earlier evidence and activity.');
   proof.passed = true;

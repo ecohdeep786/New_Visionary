@@ -339,7 +339,7 @@ body:has(.visionary-workspace) .workspace-search-dialog {
   .workspace-topbar .workspace-switcher > div {inline-size: fit-content; max-inline-size: 100%}
   @container switcher (width < 4.6rem) {
     .workspace-switcher .workspace-compact-icon {display: block}
-    .workspace-switcher button > .truncate {display: none}
+    .workspace-switcher button[aria-haspopup] > .truncate {display: none}
     .workspace-topbar .workspace-switcher button[aria-haspopup] {min-inline-size: 48px; justify-content: center}
   }
   .workspace-topbar .workspace-switcher button[aria-haspopup] {padding-inline: 4px; gap: 4px}
@@ -616,7 +616,7 @@ body:has(.visionary-workspace) .workspace-search-dialog {
 .v-home-task-options>summary {min-height:44px}
 .v-home-task-options[open]>summary {margin-bottom:8px}
 .v-home-plan-actions .v-home-defer {background:transparent;border-color:transparent;color:var(--v-muted)}
-.v-action-link {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-block:10px;color:var(--v-action);font-size: 0.875rem;line-height:1.5}
+.v-action-link {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-block:10px;color:var(--v-action-on-soft);font-size: 0.875rem;line-height:1.5}
 .workspace-shell.stage-foundational :is(.v-button,.v-field) {min-height:52px;font-size: 1rem}
 .workspace-shell.stage-foundational .v-subject-card {min-height:104px;font-size: 1.0625rem}
 .workspace-shell.stage-foundational .v-book-card {font-size: 1.0625rem;gap:16px;padding:20px}
@@ -636,6 +636,9 @@ body:has(.visionary-workspace) .workspace-search-dialog {
   & :is(button,a,input,select,textarea,summary) {touch-action: manipulation}
   & :is(button,a,summary,[role="menuitem"]) {overflow-wrap: anywhere}
   & :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {outline: 3px solid var(--v-action);outline-offset: 3px}
+  /* Programmatic heading focus keeps screen-reader position without drawing an input-like ring. */
+  & :is(h1,h2,h3,h4,h5,h6,[role="heading"])[tabindex="-1"]:focus,
+  & :is(h1,h2,h3,h4,h5,h6,[role="heading"])[tabindex="-1"]:focus-visible {outline: none}
   & :is(button,a,summary,[role="menuitem"]):active:not(:disabled):not([aria-disabled="true"]) {box-shadow: inset 0 0 0 999px rgb(127 127 127 / .12)}
   & :is(button,input,textarea,select):disabled {cursor: not-allowed}
   & [aria-disabled="true"] {cursor: not-allowed}

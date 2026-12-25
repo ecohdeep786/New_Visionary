@@ -1,7 +1,62 @@
 import { normalizeStoredZones } from '../lib/calendarZones.ts';
 
-// This device cache can retain only display choices. File content, search
-// history, user and workspace IDs, access grants and receipts never belong here.
+// Device-local read-through cache boundary. It retains only bounded display
+// preferences, unsubmitted local drafts and device-local self-check evidence.
+// Credentials, access grants, authority receipts and server-confirmed records
+// never belong here. Account/workspace scoping appears only to keep a shared
+// device from mixing one user's local draft or evidence with another's.
+
+type JsonRecord = Record<string, unknown>;
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function browserStorage(): StorageLike | null {
+  if (typeof window === 'undefined') return null;
+  try { return window.localStorage; } catch { return null; }
+}
+
+function readRaw(key: string): string | null {
+  const store = browserStorage();
+  if (!store) return null;
+  try { return store.getItem(key); } catch { return null; }
+}
+
+function readJsonValue(key: string): unknown {
+  const raw = readRaw(key);
+  if (!raw) return null;
+  try { return JSON.parse(raw) as unknown; } catch { return null; }
+}
+
+function writeRaw(key: string, value: string): boolean {
+  const store = browserStorage();
+  if (!store) return false;
+  try { store.setItem(key, value); return true; } catch { return false; }
+}
+
+function writeJsonValue(key: string, value: unknown): boolean {
+  let raw: string;
+  try { raw = JSON.stringify(value); } catch { return false; }
+  return writeRaw(key, raw);
+}
+
+function removeRaw(key: string): boolean {
+  const store = browserStorage();
+  if (!store) return false;
+  try {
+    if (typeof store.removeItem === 'function') store.removeItem(key);
+    return true;
+  } catch { return false; }
+}
+
+const SAFE_KEY_PART = /^[A-Za-z0-9_.:@-]{1,200}$/;
+function safeKeyPart(value: unknown): value is string {
+  return typeof value === 'string' && SAFE_KEY_PART.test(value);
+}
+
+/* Files home display preferences. */
 const key = 'visionary.files.preferences.v1';
 function displayChoices(value: unknown) {
   const input = value && typeof value === 'object' ? value as Record<string, unknown> : {};
@@ -12,42 +67,341 @@ function displayChoices(value: unknown) {
     foldersFirst: input.foldersFirst === true,
     rememberSearches: input.rememberSearches !== false,
     fullPdf: input.fullPdf === true,
-    transferSounds: input.transferSounds === true,
-    suggestFiles: input.suggestFiles !== false,
-    suggestNames: input.suggestNames !== false,
   };
 }
 
 export function readFilePreferences() {
-  if (typeof window === 'undefined') return displayChoices(null);
-  try { return displayChoices(JSON.parse(window.localStorage.getItem(key) || 'null')); }
-  catch { return displayChoices(null); }
+  return displayChoices(readJsonValue(key));
 }
 
 export function cacheFilePreferences(value: unknown) {
-  if (typeof window === 'undefined') return false;
+  const store = browserStorage();
+  if (!store) return false;
   try {
     // Earlier builds used a shared, unscoped suggestion list. Never read it.
-    window.localStorage.removeItem('visionary.files.recent-searches.v1');
-    window.localStorage.setItem(key, JSON.stringify(displayChoices(value)));
+    store.removeItem?.('visionary.files.recent-searches.v1');
+    store.setItem(key, JSON.stringify(displayChoices(value)));
     return true;
   } catch { return false; }
 }
 
-// Keep the existing world clock setting across upgrades. Accept only the
-// supported time zone list, never event data or arbitrary strings.
+/* Calendar device preferences and world-clock zones. */
 const zoneKey = 'visionary-calendar-zones';
 
 export function readCalendarZones(): string[] {
-  if (typeof window === 'undefined') return [];
-  try { return normalizeStoredZones(window.localStorage.getItem(zoneKey)); }
-  catch { return []; }
+  return normalizeStoredZones(readRaw(zoneKey));
 }
 
 export function cacheCalendarZones(value: unknown): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(zoneKey, JSON.stringify(normalizeStoredZones(value)));
-    return true;
-  } catch { return false; }
+  return writeJsonValue(zoneKey, normalizeStoredZones(value));
+}
+
+const calendarSettingsKey = 'visionary-calendar-settings';
+const calendarReminderKey = 'visionary-calendar-reminders';
+const calendarViewKey = 'visionary-calendar-view';
+
+function boundedReminderMap(value: unknown): JsonRecord {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).slice(0, 500));
+}
+
+export function readCalendarSettings(): JsonRecord | null {
+  const value = readJsonValue(calendarSettingsKey);
+  return isRecord(value) ? value : null;
+}
+
+export function cacheCalendarSettings(value: unknown): boolean {
+  return isRecord(value) ? writeJsonValue(calendarSettingsKey, value) : false;
+}
+
+export function readCalendarReminders(): { hidden: JsonRecord; snoozed: JsonRecord } {
+  const value = readJsonValue(calendarReminderKey);
+  const record = isRecord(value) ? value : {};
+  return { hidden: boundedReminderMap(record.hidden), snoozed: boundedReminderMap(record.snoozed) };
+}
+
+export function cacheCalendarReminders(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return writeJsonValue(calendarReminderKey, {
+    hidden: boundedReminderMap(value.hidden),
+    snoozed: boundedReminderMap(value.snoozed),
+  });
+}
+
+export function readCalendarView(): string | null {
+  const value = readRaw(calendarViewKey);
+  return value && /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : null;
+}
+
+export function cacheCalendarView(value: unknown): boolean {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value)
+    ? writeRaw(calendarViewKey, value)
+    : false;
+}
+
+/* Local Explore self-check evidence, scoped to the signed-in account and workspace. */
+const exploreVersion = 1;
+const exploreLimit = 60;
+
+function exploreCheckKey(accountId: string, workspaceId: string) {
+  return `visionary:explore-checks:v${exploreVersion}:${accountId}:${workspaceId}`;
+}
+
+export function readExploreCheckRecords(accountId: string, workspaceId: string): unknown[] {
+  if (!safeKeyPart(accountId) || !safeKeyPart(workspaceId)) return [];
+  const value = readJsonValue(exploreCheckKey(accountId, workspaceId));
+  return Array.isArray(value) ? value.slice(0, exploreLimit) : [];
+}
+
+export function cacheExploreCheckRecords(accountId: string, workspaceId: string, rows: unknown[]): boolean {
+  if (!safeKeyPart(accountId) || !safeKeyPart(workspaceId) || !Array.isArray(rows)) return false;
+  return writeJsonValue(exploreCheckKey(accountId, workspaceId), rows.slice(0, exploreLimit));
+}
+
+/* Documents offline copies plus local library and editor view preferences. */
+const offlineIndexKey = 'visionary.docs.offline.index';
+const offlinePrefix = 'visionary.docs.offline.';
+const documentLayoutKey = 'visionary.docs.layout';
+const documentViewPrefix = 'visionary.docs.view.';
+const offlineIndexLimit = 200;
+
+function offlineCacheKey(id: string) { return offlinePrefix + id; }
+function documentViewKey(id: string) { return documentViewPrefix + id; }
+
+export function readOfflineDocumentIndex(): string[] {
+  const value = readJsonValue(offlineIndexKey);
+  if (!Array.isArray(value)) return [];
+  return value.filter(entry => safeKeyPart(entry)).slice(0, offlineIndexLimit);
+}
+
+export function readOfflineDocument(id: string): JsonRecord | null {
+  if (!safeKeyPart(id)) return null;
+  const value = readJsonValue(offlineCacheKey(id));
+  return isRecord(value) ? value : null;
+}
+
+export function cacheOfflineDocument(id: string, data: unknown): boolean {
+  if (!safeKeyPart(id) || !isRecord(data)) return false;
+  return writeJsonValue(offlineCacheKey(id), { ...data, cachedAt: new Date().toISOString() });
+}
+
+export function setOfflineDocumentEnabled(id: string, enabled: boolean): boolean {
+  if (!safeKeyPart(id)) return false;
+  const next = new Set(readOfflineDocumentIndex());
+  if (enabled) next.add(id); else next.delete(id);
+  const saved = writeJsonValue(offlineIndexKey, [...next].slice(0, offlineIndexLimit));
+  if (saved && !enabled) removeRaw(offlineCacheKey(id));
+  return saved;
+}
+
+export function readDocumentLayout(): 'grid' | 'list' {
+  return readRaw(documentLayoutKey) === 'list' ? 'list' : 'grid';
+}
+
+export function cacheDocumentLayout(value: unknown): boolean {
+  return value === 'list' || value === 'grid' ? writeRaw(documentLayoutKey, value) : false;
+}
+
+export interface DocumentViewPreference {
+  zoom?: number;
+  ruler?: boolean;
+  whileTyping?: boolean;
+}
+
+export function readDocumentView(itemId: string): DocumentViewPreference {
+  if (!safeKeyPart(itemId)) return {};
+  const value = readJsonValue(documentViewKey(itemId));
+  if (!isRecord(value)) return {};
+  const out: DocumentViewPreference = {};
+  if (typeof value.zoom === 'number' && Number.isFinite(value.zoom) && value.zoom >= 50 && value.zoom <= 200) out.zoom = value.zoom;
+  if (typeof value.ruler === 'boolean') out.ruler = value.ruler;
+  if (typeof value.whileTyping === 'boolean') out.whileTyping = value.whileTyping;
+  return out;
+}
+
+export function cacheDocumentView(itemId: string, value: unknown): boolean {
+  if (!safeKeyPart(itemId) || !isRecord(value)) return false;
+  const zoom = typeof value.zoom === 'number' && Number.isFinite(value.zoom) && value.zoom >= 50 && value.zoom <= 200 ? value.zoom : 100;
+  return writeJsonValue(documentViewKey(itemId), {
+    zoom,
+    ruler: value.ruler === true,
+    whileTyping: value.whileTyping === true,
+  });
+}
+
+/* Forms response drafts, scoped to the form item and signed-in account. */
+const formDraftPrefix = 'visionary-forms-draft:';
+
+function formDraftStorageKey(itemId: unknown, accountId: unknown): string | null {
+  if (!safeKeyPart(itemId)) return null;
+  const owner = accountId === undefined || accountId === null || accountId === '' ? 'anonymous' : accountId;
+  if (!safeKeyPart(owner)) return null;
+  return `${formDraftPrefix}${itemId}:${owner}`;
+}
+
+export interface FormDraft {
+  answers: JsonRecord;
+  otherActive: JsonRecord;
+  savedAt?: number;
+}
+
+export function readFormDraft(itemId: string, accountId?: string): FormDraft {
+  const storageKey = formDraftStorageKey(itemId, accountId);
+  if (!storageKey) return { answers: {}, otherActive: {} };
+  const value = readJsonValue(storageKey);
+  if (!isRecord(value) || !isRecord(value.answers)) return { answers: {}, otherActive: {} };
+  return {
+    answers: value.answers,
+    otherActive: isRecord(value.otherActive) ? value.otherActive : {},
+    savedAt: typeof value.savedAt === 'number' && Number.isFinite(value.savedAt) ? value.savedAt : undefined,
+  };
+}
+
+export function cacheFormDraft(itemId: string, accountId: string | undefined, value: unknown): boolean {
+  const storageKey = formDraftStorageKey(itemId, accountId);
+  if (!storageKey || !isRecord(value) || !isRecord(value.answers)) return false;
+  return writeJsonValue(storageKey, {
+    answers: value.answers,
+    otherActive: isRecord(value.otherActive) ? value.otherActive : {},
+    savedAt: Date.now(),
+  });
+}
+
+export function clearFormDraft(itemId: string, accountId?: string): boolean {
+  const storageKey = formDraftStorageKey(itemId, accountId);
+  return storageKey ? removeRaw(storageKey) : false;
+}
+
+/* Meetings settings and the dismissed-notification-prompt marker. */
+// Keep these keys aligned with MEETING_SETTINGS_STORAGE_KEY in lib/meetingFormat.js.
+const meetingsSettingsKey = 'visionary:meetings-settings';
+const meetingsNotificationDismissedKey = 'visionary:meetings-notification-dismissed';
+
+export function readMeetingSettings(): unknown {
+  return readJsonValue(meetingsSettingsKey);
+}
+
+export function cacheMeetingSettings(value: unknown): boolean {
+  return isRecord(value) ? writeJsonValue(meetingsSettingsKey, value) : false;
+}
+
+export function readMeetingNotificationDismissed(): boolean {
+  return readRaw(meetingsNotificationDismissedKey) === '1';
+}
+
+export function cacheMeetingNotificationDismissed(): boolean {
+  return writeRaw(meetingsNotificationDismissedKey, '1');
+}
+
+/* Messages display preferences and device-local composer drafts. */
+const chatPreferenceKeys = new Set([
+  'visionary-chat-mode',
+  'visionary-chat-density',
+  'visionary-chat-live-markdown',
+  'visionary-chat-link-previews',
+  'visionary-chat-desktop-notifications',
+  'visionary-chat-dnd',
+  'visionary-chat-shortcuts',
+  'visionary-chat-drafts',
+]);
+const chatPreferenceLimit = 200_000;
+
+export function readChatPreference(key: string, fallback = ''): string {
+  if (!chatPreferenceKeys.has(key)) return fallback;
+  return readRaw(key) ?? fallback;
+}
+
+export function cacheChatPreference(key: string, value: unknown): boolean {
+  if (!chatPreferenceKeys.has(key)) return false;
+  const text = String(value ?? '');
+  if (text.length > chatPreferenceLimit) return false;
+  return writeRaw(key, text);
+}
+
+/* Notes display settings, custom labels, fired-reminder markers and layout. */
+const notesLayoutKey = 'visionary:notes-layout';
+const notesSettingsKey = 'visionary:notes-settings';
+const notesLabelsKey = 'visionary:notes-labels';
+const notesRemindersFiredKey = 'visionary:notes-reminders-fired';
+const notesLabelLimit = 50;
+const notesFiredLimit = 300;
+
+export function readNoteLayout(): 'grid' | 'list' | null {
+  const value = readRaw(notesLayoutKey);
+  return value === 'list' || value === 'grid' ? value : null;
+}
+
+export function cacheNoteLayout(value: unknown): boolean {
+  return value === 'list' || value === 'grid' ? writeRaw(notesLayoutKey, value) : false;
+}
+
+export function readNoteSettings(): { addNewItemsToBottom: boolean; moveCheckedToBottom: boolean } {
+  const value = readJsonValue(notesSettingsKey);
+  const stored = isRecord(value) ? value : {};
+  return {
+    addNewItemsToBottom: stored.addNewItemsToBottom === true,
+    moveCheckedToBottom: stored.moveCheckedToBottom === true,
+  };
+}
+
+export function cacheNoteSettings(value: unknown): boolean {
+  const stored = isRecord(value) ? value : {};
+  return writeJsonValue(notesSettingsKey, {
+    addNewItemsToBottom: stored.addNewItemsToBottom === true,
+    moveCheckedToBottom: stored.moveCheckedToBottom === true,
+  });
+}
+
+export function readNoteLabels(): string[] {
+  const value = readJsonValue(notesLabelsKey);
+  return Array.isArray(value)
+    ? value.filter((label): label is string => typeof label === 'string' && label.trim().length > 0).slice(0, notesLabelLimit)
+    : [];
+}
+
+export function cacheNoteLabels(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  const labels = value.filter((label): label is string => typeof label === 'string' && label.trim().length > 0).slice(0, notesLabelLimit);
+  return writeJsonValue(notesLabelsKey, labels);
+}
+
+export function readNoteFiredReminders(): string[] {
+  const value = readJsonValue(notesRemindersFiredKey);
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string').slice(-notesFiredLimit)
+    : [];
+}
+
+export function cacheNoteFiredReminders(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  const entries = value.filter((entry): entry is string => typeof entry === 'string').slice(-notesFiredLimit);
+  return writeJsonValue(notesRemindersFiredKey, entries);
+}
+
+/* Slides view mode preference. */
+const slidesViewKey = 'visionary:slides-view';
+
+export function readSlideViewPreference(): string | null {
+  const value = readRaw(slidesViewKey);
+  return value && /^[a-z0-9-]{1,24}$/.test(value) ? value : null;
+}
+
+export function cacheSlideViewPreference(value: unknown): boolean {
+  return typeof value === 'string' && /^[a-z0-9-]{1,24}$/.test(value)
+    ? writeRaw(slidesViewKey, value)
+    : false;
+}
+
+/* Tasks sort preference, scoped to the current list or smart view. */
+const taskSortPrefix = 'visionary.tasks.sort.';
+
+export function readTaskSortPreference(scopeId: unknown): string | null {
+  if (!safeKeyPart(scopeId)) return null;
+  const value = readRaw(taskSortPrefix + scopeId);
+  return value && /^[a-z0-9-]{1,40}$/.test(value) ? value : null;
+}
+
+export function cacheTaskSortPreference(scopeId: unknown, value: unknown): boolean {
+  if (!safeKeyPart(scopeId) || typeof value !== 'string' || !/^[a-z0-9-]{1,40}$/.test(value)) return false;
+  return writeRaw(taskSortPrefix + scopeId, value);
 }

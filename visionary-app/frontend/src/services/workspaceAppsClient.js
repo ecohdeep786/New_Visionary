@@ -71,17 +71,48 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
   const client = {
     activity: (params, signal) => activity(false, params, signal),
     computerActivity: (params, signal) => activity(true, params, signal),
+    workspaceDirectory(q = '', signal) {
+      const query = new URLSearchParams();
+      if (q) query.set('q', q);
+      return call(root + '/directory' + (query.size ? '?' + query : ''), { signal });
+    },
     appList(app, params = {}, signal) {
       const query = new URLSearchParams();
       if (params.q) query.set('q', params.q);
+      if (params.trash === 1 || params.trash === true || params.trash === '1' || params.trash === 'true') query.set('trash', '1');
       return call(root + '/' + encodeURIComponent(app) + '/items' + (query.size ? '?' + query : ''), { signal });
     },
     appCreate(app, name, content = null, signal, parentId = null) {
       return call(root + '/' + encodeURIComponent(app) + '/items', { method: 'POST', body: command({ name, content, ...(parentId ? { parentId } : {}) }), signal });
     },
     detail(id, signal) { return call(itemPath(id), { signal }); },
+    embeddedMedia(parentItemId, fileId, signal) {
+      return call(itemPath(parentItemId) + '/media/' + encodeURIComponent(checkedId(fileId)), {
+        signal,
+        readResponse: async response => ({
+          blob: await response.blob(),
+          mimeType: response.headers.get('content-type') || 'application/octet-stream',
+          disposition: response.headers.get('content-disposition') || '',
+        }),
+      });
+    },
     save(id, content, expectedRevision, signal) {
       return call(itemPath(id), { method: 'PUT', body: command({ content, expectedRevision }), signal });
+    },
+    renameItem(itemId, name, signal) {
+      return call(itemPath(itemId) + '/rename', { method: 'POST', body: command({ name }), signal });
+    },
+    trashItem(itemId, signal) {
+      return call(itemPath(itemId) + '/trash', { method: 'POST', body: command({}), signal });
+    },
+    restoreItem(itemId, signal) {
+      return call(itemPath(itemId) + '/restore', { method: 'POST', body: command({}), signal });
+    },
+    deleteItemForever(itemId, signal) {
+      return call(itemPath(itemId), { method: 'DELETE', body: command({}), signal });
+    },
+    emptyTrash(app, signal) {
+      return call(root + '/trash?app=' + encodeURIComponent(app), { method: 'DELETE', body: command({}), signal });
     },
     revisions(id, signal) { return call(itemPath(id) + '/revisions', { signal }); },
     restoreRevision(id, revision, signal) {
@@ -91,8 +122,31 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
     addComment(id, { body, blockId = null, kind = 'comment', parentId = null }, signal) {
       return call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, blockId, kind, parentId }), signal });
     },
+    editComment(commentId, body, signal) {
+      return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)), { method: 'PATCH', body: command({ body }), signal });
+    },
+    deleteComment(commentId, signal) {
+      return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)), { method: 'DELETE', body: command({}), signal });
+    },
     resolveComment(commentId, resolved, signal) {
       return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)) + '/resolve', { method: 'POST', body: command({ resolved }), signal });
+    },
+    assignComment(commentId, assigneeUid, signal) {
+      return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)) + '/assign', { method: 'POST', body: command({ assigneeUid }), signal });
+    },
+    reactComment(commentId, emoji, signal) {
+      return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)) + '/reactions', { method: 'POST', body: command({ emoji }), signal });
+    },
+    acceptSuggestion(commentId, expectedRevision, signal) {
+      return call(root + '/comments/' + encodeURIComponent(checkedId(commentId)) + '/accept', { method: 'POST', body: command({ expectedRevision }), signal });
+    },
+    decideInlineSuggestion(id, suggestionId, decision, expectedRevision, signal) {
+      return call(itemPath(id) + '/suggestions/' + encodeURIComponent(String(suggestionId)) + '/decision', {
+        method: 'POST', body: command({ decision, expectedRevision }), signal,
+      });
+    },
+    collabTicket(id, signal) {
+      return call(itemPath(id) + '/collab-ticket', { method: 'POST', body: command({}), signal });
     },
     evaluateSheets(sheets, signal) {
       return call(root + '/sheets/evaluate', { method: 'POST', body: { sheets }, signal });
@@ -100,13 +154,32 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
     publishForm(id, published, signal) {
       return call(itemPath(id) + '/publish', { method: 'POST', body: command({ published }), signal });
     },
+    formResponderLink(itemId, signal) {
+      return call(itemPath(itemId) + '/responder-link', { method: 'POST', body: command({}), signal });
+    },
     submitForm(id, answers, signal) {
       return call(itemPath(id) + '/responses', { method: 'POST', body: command({ answers }), signal });
     },
     myFormResponse(id, signal) { return call(itemPath(id) + '/responses/mine', { signal }); },
     formResponses(id, signal) { return call(itemPath(id) + '/responses', { signal }); },
+    updateFormResponse(itemId, responseId, fields, signal) {
+      return call(itemPath(itemId) + '/responses/' + encodeURIComponent(checkedId(responseId)), {
+        method: 'PATCH', body: command({ ...fields }), signal,
+      });
+    },
+    deleteFormResponse(itemId, responseId, signal) {
+      return call(itemPath(itemId) + '/responses/' + encodeURIComponent(checkedId(responseId)), {
+        method: 'DELETE', body: command({}), signal,
+      });
+    },
+    deleteAllFormResponses(itemId, signal) {
+      return call(itemPath(itemId) + '/responses', { method: 'DELETE', body: command({}), signal });
+    },
     async formCsv(id, signal) {
       return call(itemPath(id) + '/export.csv', { signal, readResponse: async response => ({ blob: await response.blob(), filename: 'form.csv' }) });
+    },
+    async sheetCsv(id, signal) {
+      return call(itemPath(id) + '/sheets/export.csv', { signal, readResponse: async response => ({ blob: await response.blob(), filename: 'sheet.csv' }) });
     },
     calendarEvents(params = {}, signal) {
       const query = new URLSearchParams();
@@ -119,8 +192,11 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
         title: fields.title, description: fields.description || '', location: fields.location || '', meetingUrl: fields.meetingUrl || '',
         startsAt: fields.startsAt, endsAt: fields.endsAt, allDay: Boolean(fields.allDay), timezone: fields.timezone || 'UTC',
         recurrence: fields.recurrence ?? null, reminderMinutes: fields.reminderMinutes ?? null, attendeeEmails: fields.attendeeEmails || [],
-        color: fields.color ?? null,
       };
+      // Older deployed servers reject unknown/empty colour fields. Only send a colour when one is selected.
+      if (fields.color != null && fields.color !== '') payload.color = fields.color;
+      // Likewise keep the optional Meet link out of older server payloads until it is chosen.
+      if (fields.meetingId) payload.meetingId = checkedId(fields.meetingId);
       return call(root + '/calendar/events', { method: 'POST', body: command(payload), signal });
     },
     updateEvent(id, fields, signal) {
@@ -150,11 +226,20 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
       return call(root + '/tasks' + (query.size ? '?' + query : ''), { signal });
     },
     createTask(fields, signal) {
-      return call(root + '/tasks', { method: 'POST', body: command({
+      const payload = {
         listItemId: fields.listItemId, title: fields.title, notes: fields.notes || '', dueAt: fields.dueAt ?? null,
-        priority: fields.priority ?? 4, starred: fields.starred === true, labels: fields.labels || [],
+        priority: fields.priority ?? 4,
         assignedEmail: fields.assignedEmail || null, parentId: fields.parentId ?? null, recurrence: fields.recurrence ?? null,
-      }), signal });
+      };
+      // Omit optional fields at their default so older servers that do not know them still accept creation.
+      if (fields.starred === true) payload.starred = true;
+      if (Array.isArray(fields.labels) && fields.labels.length) payload.labels = fields.labels;
+      if (typeof fields.allDay === 'boolean') payload.allDay = fields.allDay;
+      if (fields.repeatEndType !== undefined) payload.repeatEndType = fields.repeatEndType;
+      if (fields.repeatEndDate !== undefined) payload.repeatEndDate = fields.repeatEndDate;
+      if (fields.repeatEndCount !== undefined) payload.repeatEndCount = fields.repeatEndCount;
+      if (Array.isArray(fields.attachments) && fields.attachments.length) payload.attachments = fields.attachments;
+      return call(root + '/tasks', { method: 'POST', body: command(payload), signal });
     },
     updateTask(id, fields, signal) {
       return call(root + '/tasks/' + encodeURIComponent(checkedId(id)), { method: 'PATCH', body: command(fields), signal });
@@ -175,9 +260,49 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
       const query = before ? '?before=' + encodeURIComponent(before) : '';
       return call(root + '/messages/conversations/' + encodeURIComponent(checkedId(conversationId)) + '/messages' + query, { signal });
     },
-    sendMessage(conversationId, { body = '', replyToId = null, attachmentItemId = null }, signal) {
+    sendMessage(conversationId, { body = '', replyToId = null, attachmentItemId = null, attachmentItemIds = [] }, signal) {
+      const payload = { body, replyToId, attachmentItemId };
+      if (Array.isArray(attachmentItemIds) && attachmentItemIds.length) payload.attachmentItemIds = attachmentItemIds.map(id => checkedId(id));
       return call(root + '/messages/conversations/' + encodeURIComponent(checkedId(conversationId)) + '/messages', {
-        method: 'POST', body: command({ body, replyToId, attachmentItemId }), signal,
+        method: 'POST', body: command(payload), signal,
+      });
+    },
+    messageMentions(signal) { return call(root + '/messages/mentions', { signal }); },
+    starredMessages(signal) { return call(root + '/messages/starred', { signal }); },
+    pinnedMessages(conversationId, signal) {
+      return call(root + '/messages/conversations/' + encodeURIComponent(checkedId(conversationId)) + '/pinned', { signal });
+    },
+    markConversationUnread(conversationId, messageId = null, signal) {
+      return call(root + '/messages/conversations/' + encodeURIComponent(checkedId(conversationId)) + '/unread', {
+        method: 'POST', body: command(messageId ? { messageId: checkedId(messageId) } : {}), signal,
+      });
+    },
+    messageThread(messageId, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/thread', { signal });
+    },
+    followMessageThread(messageId, following, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/follow', {
+        method: 'POST', body: command({ following }), signal,
+      });
+    },
+    markMessageThreadRead(messageId, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/thread/read', {
+        method: 'POST', body: command({}), signal,
+      });
+    },
+    starMessage(messageId, starred, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/star', {
+        method: 'POST', body: command({ starred: Boolean(starred) }), signal,
+      });
+    },
+    pinMessage(messageId, pinned, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/pin', {
+        method: 'POST', body: command({ pinned: Boolean(pinned) }), signal,
+      });
+    },
+    forwardMessage(messageId, conversationId, signal) {
+      return call(root + '/messages/messages/' + encodeURIComponent(checkedId(messageId)) + '/forward', {
+        method: 'POST', body: command({ conversationId: checkedId(conversationId) }), signal,
       });
     },
     updateConversation(conversationId, fields, signal) {
@@ -206,9 +331,22 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
     },
     meetings(signal) { return call(root + '/meetings', { signal }); },
     createMeeting(fields, signal) {
-      return call(root + '/meetings', { method: 'POST', body: command({
+      const payload = {
         title: fields.title, scheduledAt: fields.scheduledAt ?? null, waitingRoom: Boolean(fields.waitingRoom), inviteeEmails: fields.inviteeEmails || [],
-      }), signal });
+      };
+      // Optional Calendar linkage: either link an existing event or create the
+      // event atomically with the meeting when the server supports it.
+      if (fields.eventId) payload.eventId = checkedId(fields.eventId);
+      if (fields.calendarEvent && typeof fields.calendarEvent === 'object') {
+        const event = fields.calendarEvent;
+        payload.calendarEvent = {
+          title: event.title || fields.title || '', startsAt: event.startsAt, endsAt: event.endsAt,
+          timezone: event.timezone || 'UTC', description: event.description || '', location: event.location || '',
+          attendeeEmails: event.attendeeEmails || [], allDay: Boolean(event.allDay),
+          ...(event.origin ? { origin: event.origin } : {}),
+        };
+      }
+      return call(root + '/meetings', { method: 'POST', body: command(payload), signal });
     },
     meeting(id, signal) { return call(root + '/meetings/' + encodeURIComponent(checkedId(id)), { signal }); },
     joinMeeting(id, code = null, signal) {

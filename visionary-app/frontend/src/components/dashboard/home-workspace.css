@@ -173,8 +173,6 @@
   :is(#main,#workspace-home-search) .hw-row[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
-#main .sp-home:has(.home-ask) { row-gap: clamp(1.75rem, 3.25cqi, 2.5rem); }
-
 /* Anchor the search results to the app bar, independent of sidebar width. */
 .visionary-workspace.workspace-shell .workspace-topbar:has(> #workspace-home-search) {
   position: relative;
@@ -244,7 +242,7 @@
 }
 @container (min-width: 49rem) {
   #main .sp-home .sp-home-lower:has(> .sp-classes + .sp-recent-section),
-  #main .teaching-day:has(> [aria-labelledby="teacher-classes-title"] + section),
+  #main .teaching-day:has(> [aria-labelledby="teacher-classes-title"] + .teaching-plans),
   #main .teaching-day[data-loading-assignments]:has(> [aria-labelledby="teacher-classes-title"]) {
     grid-template-columns: minmax(0, min(40%, 25rem)) minmax(0, 1fr);
     column-gap: clamp(2rem, 4cqi, 4rem);

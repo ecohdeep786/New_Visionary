@@ -117,6 +117,8 @@ test('authored fixtures stay in the emulator test runtime and earlier records re
   const fixture = await emulator.readResume('owner', scope.workspaceId, started.sessionId);
   assert.equal(fixture.session.authoredExample, 'cube');
   assert.ok(fixture.practice.question);
+  assert.deepEqual((await emulator.practice('owner', scope.workspaceId)).currentPractice,
+    { sessionId: started.sessionId, example: 'cube', round: 0, total: fixture.practice.total });
   const live = runtime('production', 'production');
   const legacyCommand = startCommand({ provider: 'authored-sample', sourceId: 'sample:fractions' });
   await assert.rejects(live.start('owner', legacyCommand), unavailable);
@@ -500,7 +502,7 @@ test('lesson position resumes by exact UID/workspace/session, replays once and p
   assert.equal(updated.resume.revision, 2);
 });
 
-test('published checks and practice use the reviewed edition across devices and never project answer keys', async () => {
+test('published checks and practice use the reviewed edition across devices and never project answer keys', async t => {
   const { db, rows } = billingMemory();
   const topicId = 'division-in-equal-groups';
   const curriculum = {
@@ -575,6 +577,33 @@ test('published checks and practice use the reviewed edition across devices and 
   const practice = (view, kind, fields = {}) => prepare(view, { step: 'practice', practice: { kind, round: 0, ...fields } });
   const draft = await first.checkpointResume('owner', session.sessionId, practice(unlocked, 'draft', { selection: 2 }));
   assert.equal((await read()).practice.selection, 2);
+  await t.test('the emulator keeps published practice in the queue without misidentifying it as a missing example', async () => {
+    const runtime = { get: key => ({ NODE_ENV: 'test', FIREBASE_PROJECT_KIND: 'emulator' })[key] };
+    const emulator = new LearningService({ getDatabase: () => db }, runtime, catalogue);
+    const queue = () => emulator.practice('owner', scope.workspaceId);
+    const active = await queue();
+    assert.deepEqual(active, await first.practice('owner', scope.workspaceId));
+    assert.deepEqual(active.items, [{ ...due, updatedAt: draft.session.updatedAt }]);
+    const sessionKey = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const position = sessionKey + '/resume/current';
+    const record = rows.get(sessionKey);
+    const saved = rows.get(position);
+    assert.ok(record.practiceActive && saved);
+    try {
+      rows.set(position, { ...saved, revision: -1 });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+    } finally { rows.set(position, saved); }
+    try {
+      rows.set(sessionKey, { ...record, reviewedPractice: { ...record.reviewedPractice, total: 2 } });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+      rows.set(sessionKey, { ...record, authoredExample: 'cube' });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+    } finally { rows.set(sessionKey, record); }
+    const outage = new LearningService({ getDatabase: () => db }, runtime, {
+      async confirm() { throw new Error('catalogue unavailable'); },
+    });
+    assert.equal((await outage.practice('owner', scope.workspaceId)).currentPracticeUnavailable, true);
+  });
   const submit = practice(draft, 'submit', { selection: 2 });
   const scored = await second.checkpointResume('owner', session.sessionId, submit);
   assert.equal(scored.practice.passed, true);

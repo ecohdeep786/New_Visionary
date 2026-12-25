@@ -30,7 +30,7 @@ const inbox = '/api/account/notifications';
 const caseApi = '/api/account/support/cases';
 const preference = '/api/account/preferences';
 const notifications = '/dashboard/notifications?filter=all';
-const settings = '/dashboard/settings';
+const settings = '/dashboard/personalization';
 const mac = { viewport: { width: 390, height: 844 },
   userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
 let realm, browser;
@@ -179,7 +179,7 @@ async function verifyProfile(teacher, outsider) {
   const stage = await posted(page, profileApi, () => page.locator('#connected-display-name').fill(name), 'PATCH');
   assert.equal(stage.body.full_name, 'Continuity teacher');
   assert.equal(stage.body.display_name_draft.value.name, name);
-  await page.locator('.settings-profile-form').getByText('Saved to your account', { exact: true }).waitFor();
+  await page.locator('.settings-profile-form').getByText('Draft saved. Save changes to update your display name.', { exact: true }).waitFor();
 
   const fresh = await signIn(teacher, mac);
   assert.match(await document(fresh.page, profileRoute), /id="connected-display-name"[^>]*value="Continuity teacher draft"/);
@@ -188,7 +188,7 @@ async function verifyProfile(teacher, outsider) {
     display_name_edit: { ...stage.command.display_name_edit, payload: { draft: null } },
   }, { method: 'PATCH', status: 409 });
   await fresh.page.goto(base + profileRoute, { waitUntil: 'domcontentloaded' });
-  const saveName = fresh.page.getByRole('button', { name: 'Save name', exact: true });
+  const saveName = fresh.page.getByRole('button', { name: 'Save changes', exact: true });
   let interrupted;
   await fresh.page.route('**/api/auth/profile', async route => {
     interrupted = route.request().postDataJSON();
@@ -198,7 +198,7 @@ async function verifyProfile(teacher, outsider) {
     await route.abort();
   });
   await saveName.click();
-  await fresh.page.getByRole('alert').getByText('The change could not be confirmed. Try again.', { exact: true }).waitFor();
+  await fresh.page.getByRole('alert').filter({ hasText: 'The change could not be confirmed. Try again.' }).waitFor();
   await fresh.page.unroute('**/api/auth/profile');
   const applied = await posted(fresh.page, profileApi, () => saveName.click(), 'PATCH');
   assert.deepEqual(applied.command, interrupted);
@@ -222,7 +222,7 @@ async function verifySettings(teacher, alternate) {
   await page.goto(base + settings, { waitUntil: 'domcontentloaded' });
   await posted(page, preference, () => page.locator('#settings-theme').selectOption('dark'), 'PATCH');
   await page.locator('.workspace-shell[data-appearance="dark"]').waitFor();
-  await posted(page, preference, () => page.getByRole('checkbox', { name: 'Reduce motion', exact: true }).check(), 'PATCH');
+  await posted(page, preference, () => page.getByRole('switch', { name: 'Reduce motion', exact: true }).check(), 'PATCH');
   await page.locator('.workspace-shell[data-motion=reduced]').waitFor();
   await posted(page, preference, () => page.locator('#settings-interface-language').selectOption('bn'), 'PATCH');
   await page.locator('.settings-page[lang=bn]').waitFor();
@@ -234,7 +234,12 @@ async function verifySettings(teacher, alternate) {
   assert.match(markup, /data-motion="reduced"/);
   assert.match(markup, /lang="bn"/);
   await fresh.page.goto(base + settings, { waitUntil: 'domcontentloaded' });
-  await fresh.page.locator('.workspace-switcher').getByText('Shared continuity workspace', { exact: true }).waitFor();
+  await fresh.page.locator('#settings-default-workspace:enabled').waitFor();
+  const switcher = fresh.page.locator('.workspace-switcher');
+  await switcher.getByRole('button', { name: /Shared continuity workspace$/ }).click();
+  const activeOption = switcher.getByRole('option', { name: 'Shared continuity workspace', selected: true });
+  await activeOption.waitFor();
+  await activeOption.press('Escape');
   assert.equal(await fresh.page.locator('#settings-interface-language').inputValue(), 'bn');
   assert.equal(await fresh.page.locator('#settings-theme').inputValue(), 'dark');
   assert.equal(await fresh.page.locator('#settings-default-workspace').inputValue(), alternate);

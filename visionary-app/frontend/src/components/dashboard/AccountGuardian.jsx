@@ -7,7 +7,9 @@ import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useAuth } from '@/lib/AuthContext';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import ProductState from '@/components/ui/ProductState';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
 import RequestReference from '@/components/ui/RequestReference';
 import { classroomCopy } from '@/lib/classroomCopy';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -82,8 +84,8 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
       return undefined;
     },
     ...((reports || connections) && { gcTime: 0 }),
-    retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: 'always',
-    refetchOnReconnect: !reports && !connections, refetchInterval: 15000 });
+    retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: query => query.state.error?.retryAt > Date.now() ? false : 'always',
+    refetchOnReconnect: !reports && !connections, refetchInterval: query => query.state.error ? false : 15000 });
   const { offline, rechecking, refresh } = useQueryReconnect(page.refetch, reports || connections, JSON.stringify(key));
   const denied = guardianAccessLost(page.error);
   const data = page.error && ((!reports && !connections) || denied) ? null : page.data;
@@ -102,9 +104,9 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
     if (connections && action.notice) problem.current?.focus();
   }, [connections, action.notice, action.requestId]);
   const locked = connections && writeStatus !== 'ready';
-  const status = denied ? t('This sharing request is unavailable') : offline ? t('You’re offline')
-    : page.error ? t('Couldn’t check your connections') : t('Checking your connections…');
-  const returnToList = selection.review || selection.after;
+  const returnToList = selection.review || selection.after || selection.child;
+  const recoveryTitle = connections ? t(denied ? 'This sharing request is unavailable' : 'Couldn’t check your connections')
+    : recoveryText(locale, mode === 'notifications' ? 'notifications' : 'sharing');
   return <div className={connections ? 'v-page v-guardian-flow v-connections-page' : 'v-page v-guardian-flow grid min-w-0 gap-4'}
     lang={connections ? locale : 'en'}>
     <header className="grid gap-2">
@@ -117,29 +119,17 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
     {action.notice && <div className="v-notice v-error" role="alert" tabIndex={-1} ref={problem}>
       <p>{t(action.notice)}</p><RequestReference id={action.requestId} locale={locale} />
     </div>}
-    {connections && (!data || locked) && <div role="status">
-      <ProductState className="v-connection-status" title={status}
-        description={offline ? t('Reconnect to manage progress sharing.') : undefined}
-        actions={page.error && <>
-          {(!denied || !returnToList) && <ProductAction disabled={offline} busy={page.isFetching} onClick={refresh}>{t('Try again')}</ProductAction>}
-          {returnToList && <ProductAction to={guardianRoute('links')}>{t('Back to connections')}</ProductAction>}
-        </>}>
-        <RequestReference id={page.error?.requestId} locale={locale} />
-      </ProductState>
-    </div>}
-    {!connections && !data && <ProductPanel className="grid gap-3" role="status">
-      <p>{denied ? 'This sharing record is unavailable.' : reports && offline ? 'Reconnect to open your shared report.'
-        : page.error ? 'Your sharing records could not be checked.' : 'Opening your family workspace…'}</p>
-      {page.error && <div className="flex flex-wrap gap-2">
-        <ProductAction disabled={reports && offline} onClick={() => reports ? refresh() : page.refetch()}>Try again</ProductAction>
-        {selection.review && <ProductAction to={guardianRoute('links')}>Return to connections</ProductAction>}
-      </div>}
-    </ProductPanel>}
+    {(!data || locked) && (page.error || offline || page.isPaused
+      ? <ReadRecovery error={page.error} offline={offline || page.isPaused} blocked={denied}
+        item={Boolean(returnToList)} title={recoveryTitle} busy={page.isFetching} onRetry={refresh}
+        alternative={returnToList ? { to: guardianRoute('links'), label: classroomCopy(locale)('Back to connections') } : undefined} />
+      : !data ? <WorkspaceSkeleton label={connections ? t('Checking your connections…') : 'Opening your family workspace…'} />
+        : <p role="status" className="v-muted">{t('Checking your connections…')}</p>)}
     {reports && data?.report?.report && writeStatus !== 'ready' && <ProductPanel className="grid min-w-0 gap-2">
       <p role="status">{writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to this report.'
         : writeStatus === 'retry' ? 'Your report could not be checked. Try again before making changes.' : 'Checking whether this report is still shared…'}</p>
-      {writeStatus === 'retry' && <ProductAction className="justify-self-start" busy={page.isFetching}
-        onClick={refresh}>Try again</ProductAction>}
+      {writeStatus === 'retry' && <RetryRead className="justify-self-start" busy={page.isFetching}
+        error={page.error} locale={locale} onRetry={refresh} />}
     </ProductPanel>}
     {data && (reports ? <WorkspaceWriteContext.Provider value={writeStatus}>
       <GuardianReports page={data} {...{ client, selection, locale, action, changed }} />

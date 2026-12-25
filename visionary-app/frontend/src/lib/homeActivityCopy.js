@@ -1,6 +1,6 @@
 const labels = {
   storageShort: ['Storage', 'स्टोरेज', 'স্টোরেজ'],
-  askVisionary: ['Ask Visionary', 'Visionary से पूछें', 'Visionary-কে জিজ্ঞাসা করুন'],
+  askVisionary: ['Question drafts', 'प्रश्न के मसौदे', 'প্রশ্নের খসড়া'],
   recentItems: ['Recent items', 'हाल के आइटम', 'সাম্প্রতিক আইটেম'],
   openedIn: ['Opened in {app}', '{app} में खोला', '{app}-এ খোলা হয়েছে'],
   updatedIn: ['Updated in {app}', '{app} में अपडेट किया गया', '{app}-এ আপডেট হয়েছে'],
@@ -13,7 +13,7 @@ const labels = {
   results: ['Search results', 'खोज के नतीजे', 'অনুসন্ধানের ফলাফল'],
   empty: ['No results', 'कोई काम या ऐप नहीं मिला', 'মিলে যাওয়া কাজ বা অ্যাপ নেই'],
   searchMore: ['Search in File', 'फ़ाइल में खोजें', 'ফাইলে খুঁজুন'],
-  clear: ['Clear search', 'खोज हटाएँ', 'অনুসন্ধান মুছুন'],
+  clear: ['Clear search', 'खोज साफ़ करें', 'অনুসন্ধান মুছুন'],
   working: ['Searching…', 'खोज जारी है…', 'খোঁজা হচ্ছে…'],
   all: ['All apps', 'सभी ऐप', 'সব অ্যাপ'],
   unavailable: ['Updates couldn’t load.', 'अपडेट लोड नहीं हुए।', 'আপডেট লোড হয়নি।'],

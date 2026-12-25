@@ -1,6 +1,12 @@
 // Navigation carries an identifier only. Ask must resolve it against the
 // currently authorized outline, even when a saved lesson is also available.
 const validId = /^[A-Za-z0-9_:.~-]{1,600}$/;
+// Used only to name an authorized return link. Unfamiliar references keep
+// the generic Learn label, and never supply or infer access to an outline.
+export function curriculumLinkKind(id) {
+  return typeof id === 'string' && validId.test(id) ? /:(chapter|topic|concept):[^:]+$/.exec(id)?.[1] ?? null : null;
+}
+
 export function curriculumAskLink(id) {
   return '/dashboard/ask?' + new URLSearchParams({ curriculum: id });
 }

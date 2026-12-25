@@ -36,9 +36,9 @@ export default function Breadcrumb({ section, page }) {
         <span aria-hidden="true" className="text-[#86868b]">›</span>
         {showHub && (
           <>
-            {/* middle crumb truncates on mobile; the page name always survives */}
+            {/* Hide the hub at narrow widths. Its extended hit area stays unclipped on desktop. */}
             {hubTo ? (
-              <Link to={hubTo} className={`${crumbCls} hidden max-w-[120px] truncate sm:inline`} style={{ color: "#0066cc" }}>{hub}</Link>
+              <Link to={hubTo} className={`${crumbCls} hidden sm:inline-flex sm:items-center`} style={{ color: "#0066cc" }}>{hub}</Link>
             ) : (
               <span className="max-w-[120px] truncate" style={{ color: "#6e6e73" }}>{hub}</span>
             )}

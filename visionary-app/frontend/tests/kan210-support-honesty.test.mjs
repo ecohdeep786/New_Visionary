@@ -20,7 +20,7 @@ test("Help tells every locale that records live with the account", () => {
 });
 
 test("Help states the current connection boundary instead of promising voice or model service", () => {
-  assert.match(support, /Guide voice is not connected yet\./);
-  assert.match(support, /Learning library, assessment, progress and Guide model services show their current connection state/);
+  assert.match(support, /Voice in Ask is not connected yet\./);
+  assert.match(support, /Learning library, assessment, progress and AI services show their current connection state/);
   assert.doesNotMatch(support, /Device recognition quality still requires acceptance testing/);
 });

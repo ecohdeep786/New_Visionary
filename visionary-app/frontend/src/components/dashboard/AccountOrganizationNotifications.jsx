@@ -11,6 +11,9 @@ import { noticeTarget, organizationInboxAccess, organizationNoticeKey, organizat
   organizationNoticeSummaryKey, organizationNotificationsClient, organizationNotificationUnavailable } from '@/services/organizationNotificationsClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
 
 const account = () => firebaseAuth.currentProfile()?.id;
 const stamp = (locale, value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(value));
@@ -21,8 +24,9 @@ export default function AccountOrganizationNotifications() {
   const t = (key, values) => organizationCopy(locale, key, values);
   if (!organizationInboxAccess(active)) return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t('Organization updates')}</h1></header>
-    <ProductPanel><p>{t('Choose an approved organization workspace with administrator access.')}</p>
-      <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction></ProductPanel>
+    <ReadRecovery blocked title={recoveryText(locale, 'notifications')}
+      detail={t('Choose an approved organization workspace with administrator access.')}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }} />
   </div>;
   return <OrganizationInbox key={personId + ':' + workspaceId} {...{ locale, personId, workspaceId }} />;
 }
@@ -33,33 +37,26 @@ function OrganizationInbox({ locale, personId, workspaceId }) {
   const client = useMemo(() => organizationNotificationsClient(personId, workspaceId, account), [personId, workspaceId]);
   const key = organizationNoticeKey(personId, workspaceId, selection);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(selection, signal),
-    refetchInterval: 15000, retry: false, retryOnMount: false });
+    refetchInterval: current => current.state.error ? false : 15000, retry: false, retryOnMount: false });
   const unavailable = organizationNotificationUnavailable(query.error);
   const value = unavailable ? null : query.data;
   const t = (key, values) => organizationCopy(locale, key, values);
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t('Organization updates')}</h1>
       {value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
-    {value ? <InboxView {...{ value, client, selection, personId, workspaceId, locale, t }} refresh={query.refetch} refreshFailed={query.isError} /> :
-      <ProductPanel aria-busy={query.isPending}>
-        {query.isPending ? <><p role="status">{t('Loading organization records…')}</p>
-          <div aria-hidden="true" className="mt-4 h-14 rounded-xl bg-[var(--v-canvas)] motion-safe:animate-pulse" />
-          <div aria-hidden="true" className="mt-3 h-24 rounded-xl bg-[var(--v-canvas)] motion-safe:animate-pulse" />
-        </> : <>
-          <p role="alert">{t(query.error?.status === 409 ? 'Refresh organization notifications to reopen the saved view.' : unavailable
-            ? selection ? 'This organization notification is unavailable.' : 'Choose an approved organization workspace with administrator access.'
-            : 'Organization updates could not be refreshed.')}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {selection && <ProductAction to={organizationNoticeLink(null)}>{t('Load saved view')}</ProductAction>}
-            {unavailable ? <ProductAction to="/dashboard/workspaces">{t('Workspaces')}</ProductAction> :
-              <ProductAction onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh updates')}</ProductAction>}
-          </div>
-        </>}
-      </ProductPanel>}
+    {value ? <InboxView {...{ value, client, selection, personId, workspaceId, locale, t }} refresh={query.refetch} refreshError={query.error} /> :
+      query.isError || query.isPaused ? <ReadRecovery error={query.error} offline={query.isPaused} item={Boolean(selection)}
+        title={recoveryText(locale, 'notifications')} detail={query.error?.status === 409
+          ? t('Refresh organization notifications to reopen the saved view.') : unavailable && !selection
+            ? t('Choose an approved organization workspace with administrator access.') : undefined}
+        alternative={selection ? { to: organizationNoticeLink(null), label: t('Load saved view') }
+          : { to: '/dashboard/workspaces', label: t('Workspaces') }}
+        onRetry={() => query.refetch()} retryLabel={t('Refresh updates')} busy={query.isFetching} />
+        : <WorkspaceSkeleton label={t('Loading organization records…')} />}
   </div>;
 }
 
-function InboxView({ value, client, selection, personId, workspaceId, locale, t, refresh, refreshFailed }) {
+function InboxView({ value, client, selection, personId, workspaceId, locale, t, refresh, refreshError }) {
   const copy = accountUpdatesCopy(locale);
   const cache = useQueryClient();
   const navigate = useNavigate();
@@ -153,7 +150,10 @@ function InboxView({ value, client, selection, personId, workspaceId, locale, t,
 
   const target = selected && noticeTarget(selected);
   return <>
-    {refreshFailed && <p role="status" className="v-notice">{t('Organization updates could not be refreshed.')}</p>}
+    {refreshError && <div className="v-notice flex flex-wrap gap-2">
+      <p role="status">{t('Organization updates could not be refreshed.')}</p>
+      <RetryRead error={refreshError} locale={locale} onRetry={() => refresh()} label={t('Refresh updates')} />
+    </div>}
     {value.recovered && <p role="status" className="v-notice">{t('Your saved notification view changed. The current updates are shown.')}</p>}
     <ProductPanel className="v-filter-bar flex flex-wrap items-center justify-between gap-3" aria-label={copy('Notification filter')}>
       <div className="flex flex-wrap items-center gap-3">

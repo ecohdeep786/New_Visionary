@@ -5,6 +5,14 @@
  * connectedSurfaceCopy: entries of [en, hi, bn], `{name}` interpolation,
  * English fallback (never a blank UI). */
 const entries = [
+	['Family', 'परिवार', 'পরিবার'],
+	['Reports', 'रिपोर्ट', 'রিপোর্ট'],
+	['People', 'सदस्य', 'সদস্য'],
+	['Content', 'सामग्री', 'বিষয়বস্তু'],
+	['Start on Home to connect with a child and follow their progress.', 'होम से अपने बच्चे से जुड़ें और उसकी प्रगति देखें।', 'হোম থেকে আপনার সন্তানের সঙ্গে যুক্ত হন এবং তার অগ্রগতি দেখুন।'],
+	['Sharing requires verification and consent.', 'साझा करने के लिए सत्यापन और सहमति ज़रूरी हैं।', 'শেয়ার করতে যাচাইকরণ ও সম্মতি প্রয়োজন।'],
+	['Start on Home to set up your team’s workspace.', 'अपनी टीम का कार्यक्षेत्र सेट करने के लिए होम से शुरू करें।', 'আপনার দলের কর্মক্ষেত্র তৈরি করতে হোম থেকে শুরু করুন।'],
+	['Organization tools require approved access.', 'संगठन के टूल इस्तेमाल करने के लिए मंज़ूरी चाहिए।', 'সংস্থার টুল ব্যবহার করতে অনুমোদন প্রয়োজন।'],
 	['Plan a lesson, share an assignment, and review student work from your classes.', 'पाठ की योजना बनाएँ, असाइनमेंट साझा करें और अपनी कक्षाओं में विद्यार्थियों का काम देखें।', 'পাঠের পরিকল্পনা করুন, অ্যাসাইনমেন্ট দিন এবং ক্লাসে শিক্ষার্থীদের কাজ দেখুন।'],
 	['Only you can see your lesson drafts.', 'अपने पाठ के मसौदे केवल आप देख सकते हैं।', 'পাঠের খসড়া শুধু আপনিই দেখতে পাবেন।'],
 	['Show getting started', 'परिचय देखें', 'পরিচিতি দেখুন'],

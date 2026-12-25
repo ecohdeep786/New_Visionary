@@ -79,7 +79,7 @@ const renderedAudit = () => {
   const key = `${cs.color}|${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}|${fs}|${fw}`;
   if (!seen.has(key)) seen.set(key, { color: cs.color, bg: `rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`, fs, fw, large, required: large ? 3 : 4.5, ratio: Math.round(ratioOf(fg, bg) * 100) / 100, sample: (el.textContent || '').trim().slice(0, 40) });
  }
- const controls = [...document.querySelectorAll('#main button:not(:disabled),#main a.v-button,#main a.primary,#main [role="button"]:not([aria-disabled="true"]),#main .v-teaching-links a,#main .v-subject-card,#main .pc-subjects a,#main .v-class-agenda .v-home-row')]
+ const controls = [...document.querySelectorAll('#main button:not(:disabled),#main a.v-button,#main a.primary,#main [role="button"]:not([aria-disabled="true"]),#main .lesson-draft-list a,#main .v-subject-card,#main .pc-subjects a,#main .v-class-agenda .v-home-row')]
   .filter(el => el.offsetParent !== null)
   .map(el => { const r = el.getBoundingClientRect(); return { text: (el.textContent || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
   .filter(c => c.w > 0);
@@ -229,7 +229,7 @@ try {
  assert.equal(await destination.evaluate(node => node.matches(':focus-visible')), true, 'keyboard focus is visible');
  await destination.press('Enter');
  if (teacher) {
-  await page.getByRole('heading', { name: 'Private lesson drafts', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Lesson drafts', exact: true }).waitFor();
  } else {
   await page.locator('.personal-curriculum[data-view="node"]').waitFor();
   assert.equal(await page.locator('#pc-title').evaluate(node => node === document.activeElement), true);
@@ -261,7 +261,7 @@ try {
  await page.getByRole('dialog').getByRole('button', { name: new RegExp(searchTerm) }).first().waitFor();
  await page.keyboard.press('Escape');
  await page.getByRole('dialog').waitFor({ state: 'detached' });
- await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+ await page.getByRole('button', { name: /^Open account menu(?: · |$)/ }).click();
  await page.getByRole('menu').waitFor();
  await page.keyboard.press('Control+k');
  assert.equal(await page.getByRole('dialog').count(), 0, 'search does not stack over the account menu');

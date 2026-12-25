@@ -8,7 +8,7 @@ type Owner = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
 type Entry = { id: string; sourceId: string; fingerprint: string };
 type Settings = { restoreEnabled: boolean; revision: number; memoryClearedAt: Date | null; lastCommandId: string; lastFingerprint: string };
-const changed = () => new ConflictException('Your earlier Guide history changed. Your device records were kept.');
+const changed = () => new ConflictException('Your earlier Ask history changed. Your device records were kept.');
 
 async function settings(tx: Tx, { uid, workspaceId }: Owner) {
   const [row] = await tx.$queryRaw<Settings[]>`
@@ -29,7 +29,7 @@ export async function mentorRestoreSettings(tx: Tx, owner: Owner) {
 
 export async function requireMentorRestore(tx: Tx, owner: Owner) {
   const current = await settings(tx, owner);
-  if (!current?.restoreEnabled) throw new ConflictException('Allow earlier Guide history in this workspace before moving it.');
+  if (!current?.restoreEnabled) throw new ConflictException('Allow earlier Ask history in this workspace before moving it.');
   return current;
 }
 
@@ -76,7 +76,7 @@ export async function importMentorRecords(tx: Tx, owner: Owner, entries: Entry[]
   for (const [index, record] of records.entries()) {
     const at = new Date(record.at);
     if (record.kind === 'memory' && consent.memoryClearedAt && at <= consent.memoryClearedAt) {
-      throw new ConflictException('This Guide memory was cleared. Review the remaining records before transferring.');
+      throw new ConflictException('This Ask memory was cleared. Review the remaining records before transferring.');
     }
     const serialized = JSON.stringify(record);
     await tx.$executeRaw`INSERT INTO earlier_mentor_records(id,uid,workspace_id,source_id,kind,recorded_at,record,memory_record)

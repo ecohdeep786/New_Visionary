@@ -3,20 +3,54 @@ import { guideContinuityCopy } from '../src/lib/guideContinuityCopy.js';
 import { exampleCopy } from '../src/lib/chapterExamples.js';
 import { homeCopy } from '../src/lib/homeCopy.js';
 import { projectCopy } from '../src/lib/projectCopy.js';
+import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
 import { notesFor, notesTemplate } from '../src/lib/chapterNotes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleFor, exampleContent, exampleSettings, suggestedProjectBrief, exampleModels, teachingModel, exampleInstructions } from '../src/lib/chapterExamples.js';
-import { curriculumAskLink, requestedCurriculum, resolvedCurriculum, studyDestination,
+import { curriculumAskLink, curriculumLinkKind, requestedCurriculum, resolvedCurriculum, studyDestination,
   examplePath, exampleParams } from '../src/lib/curriculumLinks.js';
 import { guideSelection, resolvedGuideSelection } from '../src/services/guideClient.js';
 import { teachingSlides } from '../src/lib/teachingSlides.js';
 import { chapterDiagram } from '../src/lib/courseOutline.js';
 import { studyArt } from '../src/lib/studyArt.js';
+import { readingContext } from '../src/lib/learningSessionPresentation.js';
 
 const id = 'release:physics:chapter:3';
 const ask = { key: 'ask', to: '/dashboard/ask' };
 const params = href => new URL(href, 'https://example.test').searchParams;
+test('the reading preview keeps the subject and chapter without repeating the heading or publisher', () => {
+  const chapter = 'Mathematics › Grade IX textbook › Number System';
+  assert.equal(readingContext({ title: 'Number System', subtitle: chapter }), 'Mathematics');
+  assert.equal(readingContext({ title: 'Fractions', subtitle: chapter + ' › Fractions' }), 'Mathematics › Number System');
+  assert.equal(readingContext({ title: 'Fractions', subtitle: chapter }), chapter);
+  assert.equal(readingContext({ title: 'Fractions', subtitle: 'Mathematics' }), 'Mathematics');
+});
+
+test('the saved Ask destination names its last outline level, including a topic inside a chapter', () => {
+  const chapter = 'release:subject:maths:book:level9:chapter:numbers';
+  const topic = chapter + ':topic:ratio';
+  for (const [reference, expected] of [[chapter, 'chapter'], [topic, 'topic'], [topic + ':concept:units', 'concept']]) {
+    const selection = requestedCurriculum(params(curriculumAskLink(reference)));
+    assert.equal(curriculumLinkKind(selection), expected);
+  }
+  for (const invalid of [null, '', 'root', 'release:book:9', chapter + ':topic:', topic + '&other=1', topic + ':old:3']) {
+    assert.equal(curriculumLinkKind(invalid), null);
+  }
+});
+
+test('source-only study and the private Build editor have localized guidance', () => {
+  for (const lang of ['hi', 'bn']) {
+    const t = connectedSurfaceCopy(lang);
+    for (const label of ['Read the source and save your place. Some topics include practice questions.',
+      'Use the official source for this topic. There are no published questions yet.']) {
+      assert.notEqual(t(label), label);
+    }
+    assert.notEqual(projectCopy(lang)('Document'), 'Document');
+    assert.notEqual(projectCopy(lang)('Document'), projectCopy(lang)('Canvas'));
+  }
+});
+
 const chapters = [
   ['Electric Charges and Fields', 'physics', 'field', 'charge', 1],
   ['Current Electricity', 'physics', 'current', 'circuit', 2],

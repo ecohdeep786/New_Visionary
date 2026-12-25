@@ -72,7 +72,7 @@ try {
     'personalization', 'profile', 'privacy', 'subscription', 'support', 'workspaces', 'learn/sources'];
   const classroom = room.replace('/classes/', 'class/');
   const task = classroom + '?assignment=' + assignment.split('/').at(-1);
-  const layouts = [1440, 1280, 1024, 768, 600, 390, 320];
+  const layouts = [1440, 1280, 1024, 768, 600, 390, 375, 320];
   async function run({ page }, role, extra) {
     page.setDefaultTimeout(10000);
     let current;
@@ -91,6 +91,8 @@ try {
           const boxes = [document.documentElement, surface.parentElement, surface, page, sheet].filter(Boolean);
           const overflow = boxes.flatMap(el => el.scrollWidth > el.clientWidth + 1
             ? [[el.classList[0] || el.tagName, el.scrollWidth - el.clientWidth]] : []);
+          const extraScroll = document.documentElement.scrollHeight - innerHeight;
+          if (extraScroll > 1) overflow.push(['document-height', extraScroll]);
           const rect = sheet?.getBoundingClientRect();
           // Ask renders edge to edge, with the common inset on its header.
           const frame = page.querySelector('.v-ask-header') || page;
@@ -101,15 +103,41 @@ try {
           const classCover = banner && art.getBoundingClientRect().width > 0 &&
             Math.abs(banner.getBoundingClientRect().width - art.getBoundingClientRect().width) <= 1 &&
             Math.abs(banner.getBoundingClientRect().left - art.getBoundingClientRect().left) <= 1;
+          // Measure rendered boxes so margins and local theme overrides count.
+          const sections = [];
+          const distance = (parent, kind) => {
+            const children = [...parent.children].filter(el => el.getBoundingClientRect().height > 1);
+            for (const [index, child] of children.entries()) {
+              if (!index || (kind === 'heading' && index > 1)) continue;
+              const previous = children[index - 1];
+              const a = previous.getBoundingClientRect();
+              const b = child.getBoundingClientRect();
+              if (a.right <= b.left || b.right <= a.left) continue; // Parallel columns.
+              if (previous.matches('.sp-home-header,.v-home-header,.v-preparation-heading,.v-project-heading')) continue;
+              sections.push({ kind, group: parent.classList[0], gap: Math.round(b.top - a.bottom) });
+            }
+          };
+          if (shell.dataset.area === 'home') {
+            distance(page, 'section');
+            for (const group of page.querySelectorAll('.sp-home-lower,.teaching-day,.teaching-plans')) distance(group, 'section');
+            for (const group of page.querySelectorAll('.sp-subjects,.teaching-subjects,.sp-home-lower > section,.teaching-day .v-home-collection,.hw-updates')) {
+              distance(group, 'heading');
+            }
+          }
+          for (const stack of page.querySelectorAll('.settings-groups,.board-shelf,.v-preparation-list')) distance(stack, 'section');
           return {
-            inset, classCover, area: shell.dataset.area, root: page?.classList[0], overflow,
+            sections, inset, classCover, area: shell.dataset.area, root: page?.classList[0], overflow,
             gutter: getComputedStyle(shell).getPropertyValue('--space-gutter').trim(),
             sheet: rect && [Math.round(rect.x), Math.round(innerWidth - rect.right), Math.round(innerHeight - rect.bottom)],
           };
         });
         report.viewports.push({ role, name, width, ...measurement });
         const expected = width >= 1440 ? '3rem' : width >= 1200 ? '2.5rem' : width >= 960 ? '2rem' : width >= 640 ? '1.5rem' : width >= 384 ? '1.25rem' : '1rem';
-        if (measurement.overflow.length || measurement.gutter !== expected ||
+        const section = width >= 1440 ? 56 : width >= 1200 ? 48 : width >= 960 ? 44 : width >= 640 ? 40 : width >= 384 ? 36 : 32;
+        const heading = width >= 640 ? 16 : 12;
+        const misaligned = measurement.sections.some(item => Math.abs(item.gap - (item.kind === 'heading' ? heading : section)) > 1);
+        if (misaligned || (name === 'home' && !measurement.sections.some(item => item.kind === 'heading')) ||
+            measurement.overflow.length || measurement.gutter !== expected ||
             measurement.inset.some(px => Math.abs(px - parseFloat(expected) * 16) > 1) ||
             (name === 'assignment' && !measurement.classCover) ||
             (name === 'preview' && width <= 600 && !measurement.sheet?.every(gap => Math.abs(gap) <= 1))) {

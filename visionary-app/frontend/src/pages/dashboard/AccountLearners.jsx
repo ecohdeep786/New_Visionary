@@ -1,3 +1,4 @@
+import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
@@ -11,7 +12,8 @@ import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
 import ProductState from '@/components/ui/ProductState';
 import StudyArt from '@/components/ui/StudyArt';
-import RequestReference from '@/components/ui/RequestReference';
+import ReadRecovery from '@/components/dashboard/ReadRecovery';
+import { readFailure } from '@/lib/readRecovery';
 import ProductAction from '@/components/ui/ProductAction';
 import { AvatarFace } from '@/components/ProfileAvatar';
 import '@/styles/classroom.css';
@@ -118,7 +120,7 @@ function LearnerDirectory({ scope }) {
     client.learners({ classId, query, after }, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ key, data });
     }, error => {
-      if (!controller.signal.aborted) setState({ key, requestId: error?.requestId, unavailable: unavailable(error), retry: !unavailable(error) });
+      if (!controller.signal.aborted) setState({ key, failure: readFailure(error), unavailable: unavailable(error), retry: !unavailable(error) });
     });
     return () => controller.abort();
   }, [after, classId, client, key, online, query, retry, teacher]);
@@ -147,25 +149,20 @@ function LearnerDirectory({ scope }) {
         : <ProductAction variant="quiet" to="/dashboard/classes">{t('Your classes')}</ProductAction>)}
       {teacher && showFilter && <form className="learner-find" role="search" action={path} method="get" onSubmit={find}>
         {classId && <input type="hidden" name="class" value={classId} />}
-        <div className="learner-search">
-          <input key={query} name="q" type="search" aria-label={t('Find a student')} placeholder={t('Find a student')}
-            autoComplete="off" maxLength={100} defaultValue={query} />
-          <ProductAction type="submit" variant="quiet" aria-label={t('Search students')} title={t('Search students')}>
+        <SearchField key={query} label={t('Find a student')} clearLabel={t('Clear search')}
+          defaultValue={query} inputProps={{ name: 'q', autoComplete: 'off', maxLength: 100 }} />
+        <ProductAction type="submit" variant="quiet" aria-label={t('Search students')} title={t('Search students')}>
             <Search size={20} aria-hidden="true" />
-          </ProductAction>
-        </div>
+        </ProductAction>
         {hasFilter && <ProductAction variant="quiet" to={linkTo({ classId, query: '', after: null })}>{t('Clear filter')}</ProductAction>}
       </form>}
     </header>
-    {!teacher || view?.unavailable ? <div className="v-class-read-state">
-      <p role="alert">{t('This student directory is unavailable.')}</p>
-      <RequestReference id={view?.requestId} locale={locale} />
-    </div> : !online ? <p role="status" className="v-muted">{t('Reconnect to see your students.')}</p>
-      : view?.retry ? <div className="v-class-read-state">
-        <p role="alert">{t('Students could not be loaded.')}</p>
-        <RequestReference id={view.requestId} locale={locale} />
-        <ProductAction onClick={refresh}>{t('Retry')}</ProductAction>
-      </div> : !result && <p role="status" className="v-muted">{t('Opening student directory…')}</p>}
+    {!teacher || view?.unavailable || view?.retry || !online
+      ? <ReadRecovery error={view?.failure} offline={!online} blocked={!teacher || view?.unavailable} item={Boolean(classId)}
+        title={t(!teacher || view?.unavailable ? 'This student directory is unavailable.' : 'Students could not be loaded.')}
+        alternative={after || hasFilter ? { to: path, label: t('Students in all classes') } : undefined}
+        onRetry={refresh} retryLabel={t('Retry')} />
+      : !result && <WorkspaceSkeleton label={t('Opening student directory…')} />}
     {result && (groups.size > 0
       ? [...groups].map(([id, rows]) => <ClassEnrollments key={id} rows={rows} t={t} date={date} />)
       : hasFilter || after ? <ProductState className="v-class-intro"

@@ -80,3 +80,11 @@ test('fit viewport centers content, clamps zoom and falls back for empty boards'
   assert.ok(Number.isFinite(mid.x) && Number.isFinite(mid.y));
   assert.equal(blankBoard('Empty').nodes.length, 0);
 });
+
+test('an explicit overview can fit a large board into a phone editor with room for labels', () => {
+  const nodes = [{ x: -120, y: 10, w: 1090, h: 400 }];
+  const fit = fitViewport(nodes, { width: 280, height: 320 }, 16, 0.05);
+  assert.ok(fit.zoom < MIN_ZOOM && fit.zoom >= 0.05);
+  assert.ok(fit.x + nodes[0].x * fit.zoom >= 16);
+  assert.ok(fit.x + (nodes[0].x + nodes[0].w) * fit.zoom <= 264);
+});

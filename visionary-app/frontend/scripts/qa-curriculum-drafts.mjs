@@ -154,7 +154,7 @@ try {
   const replayed = page.waitForResponse(response => response.url().endsWith('/batches') && response.ok());
   await button(page, 'Try again').click();
   assert.equal((await (await replayed).json()).replayed, true);
-  await page.getByText('Saved 1 earlier curriculum drafts to your account.', { exact: true }).waitFor();
+  await page.getByText('Saved one earlier curriculum draft to your account.', { exact: true }).waitFor();
   const retained = JSON.parse(await device(page));
   assert.deepEqual(retained.spaces[source(student)], { graphs: [unknown], aliases: {}, gaps: [gap(teacher, unknown)] });
   assert.deepEqual(retained.spaces[source(teacher)], separate);

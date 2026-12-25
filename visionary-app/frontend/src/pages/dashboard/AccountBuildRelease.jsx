@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -71,10 +72,10 @@ function ReleaseView({ personId, address, initial, locale, activeWorkspaceId }) 
         {!releaseId && <ProductAction to={release.deployment.url}>{t('Open this deployment')}</ProductAction>}
         <ProductAction onClick={() => setAttempt(value => value + 1)}>{t('Refresh release')}</ProductAction>
       </div>
-    </> : <section className="v-card">
+    </> : <section className="v-deployment-status">
       <h1 className="v-title">{t('Private deployment')}</h1>
-      <p role="status">{t(!address || view?.unavailable ? 'This deployment is unavailable.'
-        : view ? 'This deployment could not be loaded.' : 'Opening deployment…')}</p>
+      {address && !view ? <WorkspaceSkeleton label={t('Opening deployment…')} variant="editor" />
+        : <p role="status">{t(!address || view?.unavailable ? 'This deployment is unavailable.' : 'This deployment could not be loaded.')}</p>}
       {address && view && !view.unavailable && <ProductAction onClick={() => { setView(null); setAttempt(value => value + 1); }}>
         {t('Refresh release')}
       </ProductAction>}

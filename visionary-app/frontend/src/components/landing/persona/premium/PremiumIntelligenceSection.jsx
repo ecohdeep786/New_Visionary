@@ -263,7 +263,7 @@ function PremiumIntelligenceSection({ steps, sub, note }) {
       </ScrollReveal>
 
       {/* the product flow — four beats scroll past one video-ready stage;
-          inactive beats dim like Apple’s non-active cards. */}
+          keep inactive steps readable while scrolling. */}
       <div className="relative mx-auto grid w-full grid-cols-1 gap-16 px-6 pt-24 min-[1069px]:max-w-[980px] lg:grid-cols-[5fr_6fr] lg:gap-32 lg:px-0 lg:pt-24">
         <div className="hidden lg:block">
           {steps.map((s, i) => (
@@ -276,7 +276,7 @@ function PremiumIntelligenceSection({ steps, sub, note }) {
               <div
                 className="w-full"
                 style={{
-                  opacity: active === i ? 1 : 0.4,
+                  opacity: active === i ? 1 : 0.85,
                   transition: "opacity var(--motion-duration-statement) var(--ease-out-apple)",
                 }}
               >
@@ -290,7 +290,7 @@ function PremiumIntelligenceSection({ steps, sub, note }) {
             <div className="aspect-[15/16] w-full">
               <IntelligenceFrame steps={steps} active={active} />
             </div>
-            <div className="mt-7 flex items-center gap-2.5" role="group" aria-label="Intelligence steps">
+            <div className="mt-3 flex items-center" role="group" aria-label="Intelligence steps">
               {steps.map((s, i) => (
                 <button
                   key={s.title}
@@ -298,9 +298,14 @@ function PremiumIntelligenceSection({ steps, sub, note }) {
                   aria-label={`Go to step ${i + 1}: ${s.title}`}
                   aria-pressed={i === active}
                   onClick={() => scrollToBeat(i)}
-                  className="relative h-2 rounded-full transition-all duration-300 after:absolute after:-inset-y-[18px] after:-inset-x-[18px] after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2997ff] focus-visible:ring-offset-2"
-                  style={{ width: i === active ? 40 : 8, backgroundColor: i === active ? "#2997ff" : "rgba(245,247,250,0.3)" }}
-                />
+                  className="grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2997ff]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-300"
+                    style={{ width: i === active ? 32 : 8, backgroundColor: i === active ? "#2997ff" : "rgba(245,247,250,0.56)" }}
+                  />
+                </button>
               ))}
             </div>
           </div>

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import ProfileAvatar from '@/components/ProfileAvatar';
-import { readProfilePhoto, validProfilePhoto } from '@/lib/profilePhoto';
+import { profileInitials, readProfilePhoto, validProfilePhoto } from '@/lib/profilePhoto';
+import { accountContact } from '@/lib/accountContact';
 
 /* Apple ID's photo step, reduced to one gesture: the portrait is the control.
  * Choosing a file prepares the square and saves it immediately, so there is no
@@ -16,8 +17,9 @@ export default function ProfilePhotoEditor({ t }) {
   const [notice, setNotice] = useState(null);
   const saved = validProfilePhoto(account.photo_url);
   const preview = prepared ?? saved;
-  const name = account.full_name || account.email || t('Your account');
-  const email = account.email || account.phone_number || '';
+  const contact = accountContact(account.email, account.phone_number);
+  const name = account.full_name || contact || t('Your account');
+  const photoAction = preview ? t('Edit') : profileInitials(account.full_name) + ' ' + t('Add photo');
 
   const failure = code => t(code === 'photo/type' ? 'Choose a JPG, PNG or WebP photo.'
     : code === 'photo/size' ? 'That photo is larger than 25 MB. Choose a smaller one.'
@@ -72,21 +74,21 @@ export default function ProfilePhotoEditor({ t }) {
     } finally { setBusy(false); }
   }
 
-  return <section className="settings-group profile-photo-group" id="profile-photo"
+  return <section className="settings-group profile-photo-group" id="profile-photo" tabIndex={-1}
     aria-labelledby="profile-photo-heading" aria-busy={busy || undefined}>
     <h2 id="profile-photo-heading" className="sr-only">{t('Profile photo')}</h2>
     <div className="profile-photo-editor">
       <div className="profile-photo-figure">
         <button type="button" className="profile-photo-trigger" disabled={busy}
-          aria-label={t(preview ? 'Change profile photo' : 'Add profile photo')}
+          aria-label={photoAction + ' · ' + t('Profile photo')}
           onClick={() => input.current?.click()}>
-          <ProfileAvatar name={account.full_name} photo={preview} size={116} className="profile-photo-avatar" />
+          <ProfileAvatar name={account.full_name} photo={preview} size={116} className="profile-photo-avatar" />{' '}
           <span className="profile-photo-edit" aria-hidden="true">{t(preview ? 'Edit' : 'Add photo')}</span>
         </button>
         {busy && <span className="profile-photo-progress" role="status"><span className="sr-only">{t('Saving…')}</span></span>}
       </div>
       <p className="profile-photo-name">{name}</p>
-      {email && email !== name && <p className="settings-account-email profile-photo-email">{email}</p>}
+      {contact && contact !== name && <p className="settings-account-email profile-photo-email"><bdi>{contact}</bdi></p>}
       {saved && (confirmRemove
         ? <div className="profile-photo-confirm">
             <button type="button" className="profile-photo-remove" disabled={busy} onClick={remove}>

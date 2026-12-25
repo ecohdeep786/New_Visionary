@@ -19,7 +19,7 @@ const topics = [
 ];
 const localItems = [
   { to: "/accessibility", label: "Overview" },
-  { to: "/accessibility#ways", label: "Guide", fragments: [
+  { to: "/accessibility#ways", label: "Topics", fragments: [
     "#ways-title", "#resources", "#resources-title", ...topics.flatMap(([id]) => ["#" + id, "#" + id + "-title"]),
   ] },
   { to: "/accessibility#feedback", label: "Feedback", fragments: ["#closing-title", "#commitment-title"] },

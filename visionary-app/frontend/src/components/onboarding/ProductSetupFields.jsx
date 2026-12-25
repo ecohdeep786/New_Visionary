@@ -68,8 +68,8 @@ export default function ProductSetupFields({ step, data, updateData, verifiedAge
       {language}
       {data.identity === 'professional' && <Text label="A skill or goal (optional)" value={data.career_goal} onChange={value => updateData('career_goal', value)} maximum={2000} placeholder="For example, develop my design skills" />}
       {data.identity === 'teacher' && subjectField('teacher_subjects')}
-      {data.identity === 'parent' && <p className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6 text-[#6e6e73]">This step saves your own profile. Connecting a learner and viewing their summaries require a verified guardian relationship. These features are still in development.</p>}
-      {data.identity === 'organization' && <p className="text-xs leading-6 text-[#6e6e73]">This saves your starting preferences. Verification, people and shared content are set up separately.</p>}
+      {data.identity === 'parent' && <p className="text-sm leading-6 text-[#515154]">Sharing a learner’s progress requires a verified relationship and their consent.</p>}
+      {data.identity === 'organization' && <p className="text-sm leading-6 text-[#515154]">You’ll start in your personal workspace. Your team’s workspace requires approval.</p>}
     </>}
   </div>;
 }

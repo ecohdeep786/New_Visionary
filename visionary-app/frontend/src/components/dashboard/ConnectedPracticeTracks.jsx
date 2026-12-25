@@ -1,6 +1,7 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Target } from 'lucide-react';
+import { ChevronRight, CircleCheck, RotateCcw, Target } from 'lucide-react';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
@@ -12,13 +13,14 @@ import { listPracticeTracks } from '@/services/connectedLearning';
 import ProductAction from '@/components/ui/ProductAction';
 import RequestReference from '@/components/ui/RequestReference';
 import ProductPanel from '@/components/ui/ProductPanel';
+import './practice-list.css';
 
 const labels = {
   not_started: 'Not started', in_progress: 'In progress', needs_review: 'Needs review', completed: 'Completed',
 };
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 
-function PracticeTrack({ track, t, format, showEvidence }) {
+function PracticeTrack({ track, t, format, assessed, showEvidence }) {
   const { state, sessionId, topicId, title, round, total, evidence, dueAt } = track;
   const route = sessionId
     ? { session: sessionId, ...(state !== 'not_started' && { step: 'practice' }) }
@@ -40,10 +42,15 @@ function PracticeTrack({ track, t, format, showEvidence }) {
       <summary className="min-h-11">
         {t('{correct} of {answered} recent answers correct', { correct: evidence.filter(row => row.passed).length, answered: evidence.length })}
       </summary>
-      <ol className="v-details-body space-y-2">
-        {[...evidence].reverse().map((row, index) => <li key={row.questionId + ':' + index} className="v-muted">
-          {t(row.passed ? 'Correct answer' : 'Incorrect answer')} · <time dateTime={row.assessedAt}>{format.format(new Date(row.assessedAt))}</time>
-        </li>)}
+      <ol className="v-details-body practice-results">
+        {[...evidence].reverse().map((row, index) => {
+          const Icon = row.passed ? CircleCheck : RotateCcw;
+          return <li key={row.questionId + ':' + index} data-passed={row.passed}>
+            <Icon size={18} aria-hidden="true" />
+            <span>{t(row.passed ? 'Correct answer' : 'Incorrect answer')}</span>
+            <time className="v-muted" dateTime={row.assessedAt}>{assessed.format(new Date(row.assessedAt))}</time>
+          </li>;
+        })}
       </ol>
     </details>}
   </li>;
@@ -73,12 +80,17 @@ export default function ConnectedPracticeTracks({ locale, showEvidence = false, 
     subjects.get(track.subjectId).tracks.set(track.topicId, track);
   }
   const format = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' });
+  // Review dates follow the server's schedule. Completed attempts are local
+  // instants and must agree with the saved lesson on the same page.
+  const assessed = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   const alphabetic = new Intl.Collator(dateLocale(locale));
   const refresh = () => accessLost ? cache.resetQueries({ queryKey, exact: true }) : read.refetch();
-  if (emptyFallback === 'none' && state === 'ready' && !subjects.size && !read.hasNextPage) return null;
+  if (emptyFallback !== 'panel' && state === 'ready' && !subjects.size && !read.hasNextPage) {
+    return emptyFallback === 'none' ? null : emptyFallback;
+  }
   return <ProductPanel variant={compact ? 'plain' : 'panel'} aria-labelledby="practice-tracks-title" className={compact ? 'v-practice-tracks' : 'v-practice-tracks mt-5'} aria-busy={state === 'pending'}>
     <h2 id="practice-tracks-title">{t('Practice tracks')}</h2>
-    {state === 'pending' && <p className="v-muted mt-3" role="status">{t('Checking your practice tracks…')}</p>}
+    {state === 'pending' && <WorkspaceSkeleton label={t('Checking your practice tracks…')} variant="compact" rows={3} />}
     {state === 'ready' && !subjects.size && !read.hasNextPage && <div className="v-practice-tracks-empty">
       <span className="v-practice-tracks-mark" aria-hidden="true"><Target size={20} className="shrink-0" strokeWidth={1.75} /></span>
       <div className="v-practice-tracks-copy">
@@ -90,7 +102,7 @@ export default function ConnectedPracticeTracks({ locale, showEvidence = false, 
     {[...subjects.values()].sort((a, b) => alphabetic.compare(a.subject, b.subject)).map(({ id, subject, tracks }) => <section className={compact ? undefined : 'mt-4'} key={id}>
       <h3 className="font-medium break-words">{subject}</h3>
       <ul className="v-practice-list">{[...tracks.values()].sort((a, b) => alphabetic.compare(a.title, b.title)).map(track =>
-        <PracticeTrack key={track.topicId} track={track} t={t} format={format} showEvidence={showEvidence} />)}</ul>
+        <PracticeTrack key={track.topicId} track={track} t={t} format={format} assessed={assessed} showEvidence={showEvidence} />)}</ul>
     </section>)}
     {state === 'ready' && read.hasNextPage && <ProductAction className="mt-3" busy={read.isFetchingNextPage} onClick={() => read.fetchNextPage()}>
       {t('Show more')}

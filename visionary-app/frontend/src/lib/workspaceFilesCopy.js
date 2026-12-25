@@ -104,7 +104,7 @@ const hi = {
   'Open item': 'आइटम खोलें', 'Select a file to preview.': 'पूर्वावलोकन के लिए फ़ाइल चुनें।', 'Add a file or folder': 'फ़ाइल या फ़ोल्डर जोड़ें', 'Workspace': 'वर्कस्पेस',
   'Load more': 'और लोड करें', 'Back': 'वापस', 'New': 'नया', 'Upload files': 'फ़ाइलें अपलोड करें', 'Uploading': 'अपलोड हो रहा है', 'Done': 'हो गया',
   'Manage access': 'पहुँच प्रबंधित करें', 'Access': 'पहुँच', 'Owner': 'मालिक', 'You': 'आप', 'Version': 'संस्करण', 'MIME type': 'MIME प्रकार', 'File size': 'फ़ाइल आकार',
-  'Modified by you': 'आपके द्वारा बदला गया', 'Clear search': 'खोज हटाएँ', 'Searching…': 'खोजा जा रहा है…', 'This workspace is unavailable.': 'यह वर्कस्पेस उपलब्ध नहीं है।',
+  'Modified by you': 'आपके द्वारा बदला गया', 'Clear search': 'खोज साफ़ करें', 'Searching…': 'खोजा जा रहा है…', 'This workspace is unavailable.': 'यह वर्कस्पेस उपलब्ध नहीं है।',
   'Files is not available in this workspace yet.': 'इस वर्कस्पेस में Files अभी उपलब्ध नहीं है।', 'Uploaded to Files': 'Files में अपलोड हुआ',
   'A new version was added': 'नया संस्करण जोड़ा गया', 'Version restored': 'संस्करण बहाल हुआ', 'Item renamed': 'आइटम का नाम बदला', 'Item moved': 'आइटम ले जाया गया',
   'Folder could not be moved.': 'फ़ोल्डर नहीं ले जाया जा सका।', 'A folder cannot be moved inside itself.': 'फ़ोल्डर को उसके अंदर नहीं ले जाया जा सकता।',

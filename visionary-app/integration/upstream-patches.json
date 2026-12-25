@@ -1456,6 +1456,28 @@
           "afterSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23"
         }
       ]
+    },
+    {
+      "id": "2026-12-25-workspace-app-depth",
+      "date": "2026-12-25",
+      "decision": "Continue the founder-authorized Workspace Apps production integration in visionary-live-product. Additive local schema and form-response email only. Hosted migration and email delivery remain subject to approval.",
+      "reason": "Record the Workspace Apps depth changes: comment assignment/mentions/reactions, task all-day/attachments/starred fields, conversation preferences/unread/forwarding/message stars/pins/thread follows, form response review/feedback release, and the form response copy email. Paired with additive migrations 103 through 106. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-25-workspace-app-depth.patch",
+      "diffSha256": "a740fcf7039759468c5d987a77cc280b87baffdc01d60d510ca2e2eb72d2d1c6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23",
+          "afterSha256": "ec6bebb04057f30965a004be9a99d49f6b1b8163f786decf9aa4293a20aef3b3"
+        },
+        {
+          "source": "backend",
+          "path": "backend/src/email/email.service.ts",
+          "beforeSha256": "e055bd9e9906f2cfc18f5797e33a83b69a4e0fd45d42665e242b15bedf96a28c",
+          "afterSha256": "51ca8f72499391d6225af562c0d12999524f0b0cce3532b56e2b59246d92dc42"
+        }
+      ]
     }
   ]
 }

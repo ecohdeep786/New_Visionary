@@ -1,0 +1,196 @@
+/* Use the available canvas width, including when the navigation rail changes. */
+.v-calendar-page { container: calendar / inline-size; }
+.v-calendar-page .cal-header { gap: 10px; }
+.v-calendar-page .cal-header h1 { margin-inline-end: auto; }
+.v-calendar-page .cal-header .workspace-search.compact { flex: 0 1 14rem; }
+.v-calendar-page .cal-toolbar { justify-content: space-between; }
+.v-calendar-page .cal-nav { flex: 1 1 auto; gap: 6px 16px; }
+.v-calendar-page .cal-nav h2 {
+  margin: 0;
+  flex: 0 1 auto;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v-calendar-page .cal-period { display: flex; align-items: center; gap: 2px; }
+.v-calendar-page .cal-views { flex-wrap: wrap; overflow: visible; }
+.v-calendar-page .cal-views button { flex: 1 0 auto; min-width: 44px; }
+.v-calendar-page .cal-views button:focus-visible { outline-offset: -2px; }
+.v-calendar-page .cal-layout { grid-template-columns: 16rem minmax(0,1fr); }
+.v-calendar-page .cal-layout:has(.cal-mini) { grid-template-columns: max(21rem, 332px) minmax(0,1fr); }
+.v-calendar-page .cal-rail { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; }
+.v-calendar-page .cal-tz,
+.v-calendar-page .cal-world-add { display: grid; grid-template-columns: minmax(0,1fr); }
+.v-calendar-page .cal-rail select.v-field { width: 100%; max-width: none; }
+.v-calendar-page .cal-world-clocks { gap: 12px; padding: 14px; grid-template-columns: minmax(0,1fr); }
+.v-calendar-page .cal-world-add button { justify-self: start; }
+.v-calendar-page .cal-main { container: dates / inline-size; }
+.v-calendar-page .cal-main .workspace-skeleton { padding: 16px; }
+
+.v-calendar-page :is(table.cal-month,table.cal-mini-grid) {
+  display: table;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 308px;
+}
+.v-calendar-page th:is(.cal-weekday,.cal-mini-dow) {
+  display: table-cell;
+  padding: 10px 2px;
+  text-align: center;
+  color: var(--v-muted);
+  font-size: var(--v-type-secondary);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.v-calendar-page .cal-day {
+  position: relative;
+  vertical-align: top;
+  height: 96px;
+  padding: 0;
+  border-inline-end: none;
+  border-bottom: none;
+  box-shadow: inset -1px -1px color-mix(in srgb, var(--v-border) 65%, transparent);
+}
+.v-calendar-page .cal-day[data-selected] { box-shadow: inset 0 0 0 2px var(--v-action); }
+.v-calendar-page .cal-day .cal-day-number,
+.v-calendar-page .cal-mini-grid button.cal-mini-number {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 44px;
+  min-height: max(44px, 2rem);
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v-text);
+}
+.v-calendar-page :is(.cal-day-number,.cal-mini-number) > span {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: 50%;
+}
+.v-calendar-page table.cal-month td[data-outside] button:is(.cal-day-number,.cal-mini-number) { color: var(--v-muted); opacity: 1; }
+.v-calendar-page .cal-month td.cal-day[data-today] .cal-day-number { background: transparent; }
+.v-calendar-page [data-today] > :is(.cal-day-number,.cal-mini-number) > span,
+.v-calendar-page .cal-mini-day[data-selected] > button > span {
+  background: var(--v-action);
+  color: var(--v-on-action);
+}
+.v-calendar-page .cal-mini-day[data-today]:not([data-selected]) > button > span {
+  background: transparent; color: var(--v-action-on-soft); font-weight: 600;
+}
+.v-calendar-page .cal-mini-day button:hover > span { outline: 1px solid var(--v-action); }
+.v-calendar-page .cal-day-number::after { content: ''; position: absolute; inset: 0; }
+.v-calendar-page :is(.cal-month,.cal-mini-grid) button:focus-visible { outline-offset: -3px; }
+.v-calendar-page .cal-day-events { position: relative; padding: 0 4px 4px; grid-template-columns: minmax(0,1fr); }
+.v-calendar-page .cal-main button.cal-event-chip {
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  color: var(--v-text);
+  overflow-wrap: anywhere;
+}
+.v-calendar-page .cal-event-chip strong { white-space: normal; font-size: var(--v-type-secondary); }
+.v-calendar-page .cal-event-chip span { opacity: 1; }
+.v-calendar-page .cal-event-count { display: none; }
+.v-calendar-page .cal-more { min-height: 44px; font-size: var(--v-type-secondary); color: var(--v-action-on-soft); }
+.v-calendar-page .cal-week { min-width: 0; }
+.v-calendar-page .cal-week-col header span { font-size: var(--v-type-secondary); }
+.v-calendar-page .cal-week-events { grid-template-columns: minmax(0,1fr); }
+.v-calendar-page .cal-week-events .cal-event-chip { flex-wrap: wrap; }
+.v-calendar-page :is(.cal-day-agenda,.cal-agenda) button { overflow-wrap: anywhere; }
+
+/* The event editor is portalled outside the page. */
+.cal-dialog .cal-color-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-dialog .cal-color-swatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cal-swatch);
+  color: white;
+  cursor: pointer;
+}
+.cal-dialog .cal-color-swatch[aria-pressed="true"] { outline: 2px solid var(--v-text); outline-offset: 1px; }
+.cal-dialog .cal-color-swatch svg { filter: drop-shadow(0 1px 1px #0009); }
+.cal-dialog .cal-check { min-height: 44px; }
+
+@container calendar (max-width: 60rem) {
+  .v-calendar-page .cal-layout,
+  .v-calendar-page .cal-layout:has(.cal-mini) { grid-template-columns: minmax(0,1fr); }
+  .v-calendar-page .cal-main { grid-row: 1; }
+  .v-calendar-page .cal-mini { display: none; }
+  .v-calendar-page .cal-rail { grid-template-columns: repeat(auto-fit, minmax(min(16rem,100%),1fr)); align-items: start; }
+}
+@container calendar (max-width: 44rem) {
+  .v-calendar-page .cal-header {
+    display: grid;
+    grid-template-areas: "title title new" "search search export";
+    grid-template-columns: minmax(0,1fr) auto auto;
+    gap: 8px;
+  }
+  .v-calendar-page .cal-header h1 { grid-area: title; }
+  .v-calendar-page .cal-header .workspace-search { grid-area: search; }
+  .v-calendar-page .cal-header .cal-new { grid-area: new; justify-self: end; padding-inline: 14px; }
+  .v-calendar-page .cal-header .cal-export { grid-area: export; justify-self: end; }
+  .v-calendar-page .cal-nav { justify-content: space-between; }
+  .v-calendar-page .cal-views { width: 100%; }
+  .v-calendar-page .cal-views button { padding-inline: 6px; }
+}
+@container calendar (max-width: 26rem) {
+  .v-calendar-page .cal-header {
+    grid-template-areas: "title new new" "search search export";
+    grid-template-columns: minmax(0, 1fr) auto 48px;
+  }
+  .v-calendar-page .cal-header .cal-export { width: 48px; min-width: 44px; padding-inline: 0; }
+  .v-calendar-page .cal-export span { display: none; }
+  .v-calendar-page .cal-nav { gap: 0 4px; }
+  .v-calendar-page .cal-period { margin-inline-start: auto; }
+}
+@container calendar (max-width: 310px) {
+  /* Seven 44px columns borrow the phone gutter at 320 CSS pixels. */
+  .v-calendar-page .cal-main:has(.cal-month) { margin-inline: calc((100% - 310px) / 2); }
+}
+@container dates (max-width: 40rem) {
+  .v-calendar-page .cal-day { height: 48px; }
+  .v-calendar-page .cal-day-events { display: none; }
+  .v-calendar-page .cal-event-count {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 44px;
+    color: var(--v-action-on-soft);
+  }
+  .v-calendar-page .cal-event-count span {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    min-width: 2rem; padding: 3px; background: var(--v-selection); border-radius: 1rem;
+    font-size: var(--v-type-secondary); font-weight: 600;
+  }
+  .v-calendar-page .cal-event-count span::before {
+    content: ''; width: 6px; height: 6px; background: currentColor; border-radius: 50%;
+  }
+  .v-calendar-page .cal-week { grid-template-columns: minmax(0,1fr); min-height: 0; }
+  .v-calendar-page .cal-week-col { display: grid; align-items: start; grid-template-columns: 4rem minmax(0,1fr); gap: 8px; border-bottom: 1px solid var(--v-border); }
+  .v-calendar-page .cal-week-events { margin: 0; }
+  .v-calendar-page :is(.cal-day-agenda,.cal-agenda) li { grid-template-columns: minmax(0,1fr); gap: 0; padding-block: 8px; }
+}
+@media (forced-colors: active) {
+  .v-calendar-page td[data-selected] button:first-child { outline: 2px solid Highlight; outline-offset: -3px; }
+  .v-calendar-page [data-today] > :is(.cal-day-number,.cal-mini-number) > span,
+  .v-calendar-page .cal-mini-day[data-selected] > button > span {
+    /* Preserve a single system color pair for both the digit and the disc. */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    text-shadow: none;
+  }
+  .v-calendar-page td[data-today] > button > span { text-decoration: underline; }
+  .v-calendar-page .cal-day { border-block-end: 1px solid CanvasText; }
+}

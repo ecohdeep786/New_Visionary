@@ -11,7 +11,7 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+  'Permissions-Policy': 'camera=(self), geolocation=(), microphone=(self), display-capture=(self)',
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   'Cross-Origin-Resource-Policy': 'same-origin',
 }
@@ -57,7 +57,6 @@ function cspForRealm(headers, firebase) {
   const voice = process.env.DATA_LIVE_VOICE_ENABLED === 'true';
   return {
     ...headers,
-    ...(voice && { 'Permissions-Policy': 'camera=(), geolocation=(), microphone=(self)' }),
     'Content-Security-Policy': headers['Content-Security-Policy']
       .split('; ')
       .map(directive => {
@@ -72,6 +71,7 @@ function cspForRealm(headers, firebase) {
 
 const apiProxy = target => ({
   '^/api/workspaces/[^/]+/voice/sessions/[^/?]+$': { target, changeOrigin: false, ws: true },
+  '^/api/workspaces/[^/]+/apps/items/[^/?]+/collab$': { target, changeOrigin: false, ws: true },
   '/api': { target, changeOrigin: false },
 });
 

@@ -9,6 +9,8 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
 import ConnectedPracticeTracks from '@/components/dashboard/ConnectedPracticeTracks';
+import ProgressStory from '@/components/dashboard/ProgressStory';
+import ExploreChecksPanel from '@/components/dashboard/ExploreChecksPanel';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import ProductAction from '@/components/ui/ProductAction';
@@ -36,6 +38,8 @@ function LearningEvidence({ accountId, workspaceId, locale, teacher }) {
         </> : <p className="v-muted">{t('Return to a chapter or review your practice results.')}</p>}
       </div>
     </header>
+    <ProgressStory locale={locale} reading={reading} practice={practice} />
+    <ExploreChecksPanel locale={locale} limit={4} />
     <ConnectedLearningHistory accountId={accountId} embedded reading={reading} practice={practice} />
     <ConnectedPracticeTracks locale={locale} showEvidence emptyFallback="none" />
     <footer className="v-progress-sources">
@@ -59,6 +63,7 @@ export default function WorkspaceServiceRoom({ area }) {
   const t = key => learningProgressText(locale, key);
   const copy = connectedSurfaceCopy(locale);
   if (role === 'parent') return <div className="v-page" lang={locale}>
+    <h1 className="v-title">{t('title')}</h1>
     <ProductPanel aria-labelledby="parent-evidence-title">
       <ProductState icon={History} title={copy('Learning evidence belongs to a learning workspace')} titleId="parent-evidence-title"
         actions={<ProductAction variant="primary" to="/dashboard/reports">{copy('Open child reports')}</ProductAction>} />

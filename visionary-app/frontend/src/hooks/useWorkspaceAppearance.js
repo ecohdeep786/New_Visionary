@@ -1,15 +1,18 @@
-import { useSyncExternalStore } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 
 const query = '(prefers-color-scheme: dark)';
-function subscribe(update) {
-  const system = window.matchMedia(query);
-  system.addEventListener('change', update);
-  return () => system.removeEventListener('change', update);
-}
-const systemDark = () => window.matchMedia(query).matches;
-const serverSystemDark = () => false;
 
 export function useWorkspaceAppearance(theme = 'system') {
-  const prefersDark = useSyncExternalStore(subscribe, systemDark, serverSystemDark);
+  const [prefersDark, setPrefersDark] = useState(false);
+  useEffect(() => {
+    if (theme !== 'system') return;
+    const system = window.matchMedia(query);
+    // Let the server-rendered route finish hydrating before applying a system
+    // preference that the server couldn't observe. Explicit themes are immediate.
+    const sync = () => startTransition(() => setPrefersDark(system.matches));
+    system.addEventListener('change', sync);
+    sync();
+    return () => system.removeEventListener('change', sync);
+  }, [theme]);
   return { 'data-appearance': theme, 'data-dark': theme === 'dark' || (theme === 'system' && prefersDark) ? 'true' : undefined };
 }

@@ -5,11 +5,14 @@ import SubjectCover from '@/components/ui/SubjectCover';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { insightDestination } from '@/lib/teacherReview';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { classroomLink, teachingInsightsAfter } from '@/services/classroomClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductState from '@/components/ui/ProductState';
-import RequestReference from '@/components/ui/RequestReference';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
 
 const metrics = [
   ['classes', 'Classes', GraduationCap], ['learners', 'Students', Users],
@@ -20,6 +23,7 @@ export default function TeacherInsights({ scope }) {
   const { locale, personId, workspaceId } = scope;
   const t = primaryWorkspaceCopy(locale);
   const copy = classroomCopy(locale);
+  const surface = connectedSurfaceCopy(locale);
   const [params] = useSearchParams();
   const after = teachingInsightsAfter(params);
   const client = useClassroomClient(scope);
@@ -27,7 +31,8 @@ export default function TeacherInsights({ scope }) {
   const insights = useQuery({
     queryKey,
     queryFn: ({ signal }) => client.insights(after, signal),
-    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: false,
+    retry: false, retryOnMount: false, gcTime: 0, staleTime: 0,
+    refetchOnWindowFocus: query => query.state.error ? false : 'always', refetchOnReconnect: false,
   });
   const { offline, rechecking, refresh } = useQueryReconnect(insights.refetch, true, JSON.stringify(queryKey));
   const denied = [400, 401, 403, 404, 409].includes(insights.error?.status);
@@ -36,7 +41,8 @@ export default function TeacherInsights({ scope }) {
   const count = new Intl.NumberFormat(locale);
   const totals = report?.totals;
   // Prioritize submitted work within this page. The service owns its cursor and all-class totals.
-  const classes = [...(report?.items ?? [])].sort((a, b) => Number(b.pendingReviews > 0) - Number(a.pendingReviews > 0));
+  const classes = (report?.items ?? []).map(row => ({ ...row, nextTab: insightDestination(row) }))
+    .sort((a, b) => Number(b.pendingReviews > 0) - Number(a.pendingReviews > 0));
   const first = after && <ProductAction to="/dashboard/insights">{t('First page of classes')}</ProductAction>;
 
   return <div className="v-page v-class-main teacher-insights" lang={locale}>
@@ -51,15 +57,14 @@ export default function TeacherInsights({ scope }) {
           {copy('Review submissions')}<ChevronRight size={16} aria-hidden="true" />
         </Link>}
     </header>
-    {paused ? <p role="status" className="v-muted">{t('Reconnect to check teaching insights.')}</p>
-      : insights.isError ? <div className="v-class-read-state">
-        <p role="alert">{denied ? copy('These class results are unavailable.') : t('Your report couldn’t be loaded. Please try again.')}</p>
-        <RequestReference id={insights.error?.requestId} locale={locale} />
-        {denied && (first || <ProductAction to="/dashboard/classes">{t('Go to classes')}</ProductAction>)}
-        {!report && !denied && first}
-        {!denied && <ProductAction onClick={refresh} busy={insights.isFetching}>{copy('Retry')}</ProductAction>}
-      </div>
-        : (insights.isPending || rechecking) && <p role="status" className="v-muted">{t('Opening teaching insights…')}</p>}
+    {paused || insights.isError
+      ? <ReadRecovery error={insights.error} blocked={denied} offline={paused} item={Boolean(after)}
+        title={copy('These class results are unavailable.')}
+        alternative={after ? { to: '/dashboard/insights', label: t('First page of classes') }
+          : denied ? undefined : { to: '/dashboard/classes', label: t('Go to classes') }}
+        onRetry={refresh} busy={insights.isFetching} retryLabel={copy('Retry')} />
+      : insights.isPending ? <WorkspaceSkeleton label={t('Opening teaching insights…')} />
+        : rechecking && <p role="status" className="v-muted">{t('Opening teaching insights…')}</p>}
     {report && (totals.classes === 0
       ? <ProductState className="v-class-intro" title={t('Insights start with a class')}
         description={copy('Create a class and share its code to see student and assignment totals.')}
@@ -72,6 +77,18 @@ export default function TeacherInsights({ scope }) {
               <dd>{count.format(totals[key])}</dd>
             </div>)}
         </dl>}
+        {!paused && !insights.isError && !rechecking && totals.pendingReviews > 0 && <div className="v-card teacher-focus-card">
+          <p className="v-home-eyebrow">{surface('Focus now')}</p>
+          <h2>{copy(totals.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: count.format(totals.pendingReviews) })}</h2>
+          <p className="v-muted">{surface('Review and return before preparing the next lesson.')}</p>
+          <ProductAction variant="primary" to="/dashboard/classes?view=review">{surface('Review submissions')}</ProductAction>
+        </div>}
+        {!paused && !insights.isError && !rechecking && totals.pendingReviews === 0 && <div className="v-card teacher-focus-card">
+          <p className="v-home-eyebrow">{surface('Focus now')}</p>
+          <h2>{copy('No submissions are waiting for review.')}</h2>
+          <p className="v-muted">{surface('Next useful step: prepare a short check for your next class.')}</p>
+          <ProductAction variant="primary" to="/dashboard/prepare">{surface('Open preparation')}</ProductAction>
+        </div>}
         <section aria-labelledby="teaching-class-overview">
           <h2 id="teaching-class-overview">{t('Class overview')}</h2>
           <ul className="v-class-tasks v-insight-list">
@@ -88,9 +105,10 @@ export default function TeacherInsights({ scope }) {
                 </span>
                 <ChevronRight size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
               </Link>
-              {row.pendingReviews > 0 && <ProductAction className="v-insight-action" variant="quiet" aria-describedby={'class-' + row.classId}
-                to={classroomLink(row.classId, { tab: 'review' })}>
-                {copy(row.pendingReviews === 1 ? 'Review {number} submission' : 'Review {number} submissions', { number: count.format(row.pendingReviews) })}
+              {row.nextTab && <ProductAction className="v-insight-action" variant="quiet" aria-describedby={'class-' + row.classId}
+                to={classroomLink(row.classId, { tab: row.nextTab })}>
+                {row.nextTab === 'review' ? copy(row.pendingReviews === 1 ? 'Review {number} submission' : 'Review {number} submissions',
+                  { number: count.format(row.pendingReviews) }) : copy('Gradebook')}
               </ProductAction>}
             </li>)}
           </ul>

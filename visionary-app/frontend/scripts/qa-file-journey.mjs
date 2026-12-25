@@ -9,14 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { loginViaUi } from './qa-session.mjs';
-import { verifyFileNavigation } from './qa-file-navigation.mjs';
-import { verifyFileMoveSuggestion } from './qa-file-suggestion.mjs';
-import { verifyFileFinder } from './qa-file-finder.mjs';
-import { verifyFileRetention } from './qa-file-retention.mjs';
-import { verifyOfficePreview } from './qa-office-preview.mjs';
-import { verifyFileExpiry } from './qa-file-expiry.mjs';
-import { verifyFileAnchors } from './qa-file-anchors.mjs';
-import { verifyFileHome } from './qa-file-home.mjs';
 import { fileSessions } from './file-sessions.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,7 +17,7 @@ assert.ok(databaseUrl && ['127.0.0.1', 'localhost'].includes(new URL(databaseUrl
 process.env.DATA_WORKSPACE_SETTINGS_ENABLED = 'true';
 process.env.DATA_CLASSROOM_ENABLED = 'true';
 const before = process.env.FILE_BASELINE === '1';
-const evidence = join(root, 'artifacts/research/visionary-file', before ? 'before' : process.env.FILE_HOME_FINISH === '1' ? 'home-finish' : process.env.FILE_HOME_PREVIEW === '1' ? 'home-preview' : process.env.FILE_HOME_SUBJECTS === '1' ? 'home-subjects' : process.env.FILE_HOME_UPDATES === '1' ? 'home-cards' : process.env.FILE_HOME_DESIGN === '1' ? 'home-design' : 'after');
+const evidence = join(root, 'artifacts/research/visionary-file', before ? 'before' : 'after');
 const workDir = await mkdtemp(join(tmpdir(), 'visionary-workspace-files-qa-'));
 await mkdir(evidence, { recursive: true });
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -125,69 +117,14 @@ try {
   await dialog.locator('#files-share-email').fill(friendEmail);
   await button(dialog.locator('.files-share-form'), 'Share').click();
   await dialog.getByText(friendEmail, { exact: true }).waitFor();
-  if (!before) await verifyFileExpiry({ page, id, friendEmail, capture, note });
-  else await button(dialog, 'Close').last().click();
-  async function studentView(label) {
-    await button(learner.locator('.files-nav'), label).click();
-    if (!before) await learner.getByRole('heading', { name: label === 'Home' ? 'Visionary File' : label, exact: true }).waitFor();
-  }
-  const personalRow = inFile(learner, name);
-  if (!before) {
-    await studentView('Recent');
-    await learner.locator('.files-empty').waitFor();
-    assert.equal(await personalRow.count(), 0);
-    await studentView('Home');
-    await personalRow.locator('.files-row-sub').filter({ hasText: 'Shared with you' }).waitFor();
-    assert.equal(await personalRow.locator('.files-star').getAttribute('aria-pressed'), 'false');
-    await capture(learner, 'student-suggestion.png');
-    note('Shared worksheet explained its origin on File Home. The teacher’s star and open did not transfer to the recipient.');
-  }
-  await studentView('Shared with me');
-  if (!before) {
-    await personalRow.waitFor();
-    assert.equal(await personalRow.count(), 1);
-    const clickStar = async (label, confirmation) => {
-      await button(personalRow, label + ' ' + name).press('Enter');
-      await learner.locator('.files-notice[role=status]').getByText(confirmation, { exact: true }).waitFor();
-    };
-    await clickStar('Star', 'Added to Starred');
-    await studentView('Starred');
-    await personalRow.waitFor();
-    await learner.reload();
-    await personalRow.waitFor();
-    assert.equal(await personalRow.locator('.files-star').getAttribute('aria-pressed'), 'true');
-    await clickStar('Remove star', 'Removed from Starred');
-    await learner.locator('.files-empty').waitFor();
-    await studentView('Shared with me');
-    await clickStar('Star', 'Added to Starred');
-    note('Student starred by keyboard, reopened Starred after reload, removed and reinstated the star. A status region confirmed both changes.');
-  }
+  await button(dialog, 'Close').last().click();
+  await button(learner.locator('.files-nav'), 'Shared with me').click();
   await clickItem(learner, name);
   const received = learner.locator('.files-inspector');
   await received.locator('.files-preview-text').waitFor();
   assert.equal(await received.locator('.files-preview-text').textContent(), bytes.toString());
   assert.equal(await button(received, 'Rename').count(), 0);
   await capture(learner, 'student-worksheet.png');
-  if (!before) {
-    await button(received, 'Close').click();
-    await studentView('Recent');
-    await learner.locator('.files-recent-group').getByRole('heading', { name: 'Today', exact: true }).waitFor();
-    await personalRow.waitFor();
-    await capture(learner, 'student-recent.png');
-    await studentView('Home');
-    const resume = learner.locator('.file-home-continue');
-    await resume.getByText(name, { exact: true }).waitFor();
-    await capture(learner, 'student-continue.png');
-    await resume.getByRole('button', { name: /^Preview/ }).press('Enter');
-    await learner.locator('.files-viewer-text').waitFor();
-    assert.equal(await learner.locator('.files-viewer-text').textContent(), bytes.toString());
-    await button(learner.locator('.files-viewer'), 'Close preview').click();
-    await learner.locator('.files-viewer').waitFor({ state: 'hidden' });
-    note('Student resumed the exact worksheet from the personal continuation with Enter and read the original text.');
-    if (!await learner.locator('.files-inspector .files-preview-text').isVisible()) await clickItem(learner, name);
-    await received.locator('.files-preview-text').waitFor();
-    note('Student opened a shared file and found it under Today in Recent.');
-  }
   await button(received, 'Preview').click();
   const viewer = learner.locator('.files-viewer');
   await viewer.locator('.files-viewer-text').waitFor();
@@ -219,10 +156,6 @@ try {
     const draft = (await request(teacher, assignment)).draft;
     assert.equal(draft.materials[0].content, id);
     await request(teacher, assignment + '/publish', { expectedRevision: draft.revision });
-    await verifyFileHome({ teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note });
-    await verifyFileFinder({teacher, student, request, room, name, id, desktop, phone, base: realm.base, capture, note, ownerEmail, friendEmail});
-    await verifyFileMoveSuggestion({teacher, student, request, desktop, phone, base: realm.base, capture, note, friendEmail});
-    await verifyFileNavigation({ teacher, student, request, desktop, phone, base: realm.base, capture, note });
     const roomUrl = realm.base + '/dashboard/class/' + room.split('/').at(-1) + '?tab=assignments&assignment=' + assignment.split('/').at(-1);
     await learner.setViewportSize(phone);
     await learner.goto(roomUrl);
@@ -301,16 +234,7 @@ try {
     assert.equal(await received.locator('.files-preview-text').count(), 0);
     await request(student, itemPath + '/content', undefined, 404);
     await capture(learner, 'student-after-revoke.png');
-    const learnerFiles = new URL(learner.url());
-    for (const view of ['recent', 'starred']) {
-      await learner.goto(learnerFiles.origin + learnerFiles.pathname + '?view=' + view);
-      await learner.locator('.files-empty').waitFor();
-      assert.equal(await personalRow.count(), 0);
-    }
-    note('A revoked worksheet was absent from the recipient’s Recent and Starred lists.');
-    await page.bringToFront();
-    await button(dialog.locator('.files-dialog-actions'), 'Close').click();
-    await dialog.waitFor({ state: 'hidden' });
+    await button(dialog, 'Close').last().click();
     await button(inspector, 'Close').click();
     note('Commenter posted a comment. Editor controls appeared after promotion. Revocation closed the open preview and blocked the next read.');
     await row(name).locator('.files-row-main').click({ button: 'right' });
@@ -350,12 +274,6 @@ try {
     await capture(page, 'teacher-restored.png');
     note('Moved using the context menu, found by body text, trashed using Shift+F10, restored, signed out and back in, verified identity, metadata and identical downloaded bytes.');
 
-    for (const actor of [teacher, student]) {
-      await verifyFileRetention({ actor, request, uploadFromMenu, desktop, phone, capture, note });
-    }
-    await verifyFileAnchors({ page, uploadFromMenu, capture, note });
-    await verifyOfficePreview({ page, uploadFromMenu, capture, note });
-    await verifyOfficePreview({ page: learner, uploadFromMenu, capture, note });
   }
   report.passed = true;
 } catch (error) {

@@ -109,6 +109,25 @@ function Practice() {
   </>;
 }
 
+function Roadmap() {
+  return <>
+    <Sprig transform="translate(153 72)" />
+    <g transform="rotate(-5 96 76)">
+      <rect className="mist" x="30" y="37" width="126" height="78" rx="8" />
+      <rect className="paper" x="36" y="32" width="126" height="78" rx="8" />
+      <path className="rule" d="M51 45h32m7 0h13" />
+      <path className="trail" d="M73 57v20h30v17h28" />
+      <rect className="wash" x="50" y="53" width="36" height="10" rx="5" />
+      <rect className="mist" x="76" y="71" width="42" height="10" rx="5" />
+      <rect className="wash" x="109" y="89" width="36" height="10" rx="5" />
+      <path d="M130 64V15" />
+      <path className="wash" d="M130 18h34l-8 11 8 11h-34Z" />
+      <circle className="ink" cx="130" cy="64" r="2" />
+    </g>
+    <Pencil transform="translate(135 112) rotate(90) scale(.88)" />
+  </>;
+}
+
 function Project() {
   return <>
     <path className="ink" d="M26 47q0-6 6-6h35l12 11h76q6 0 6 6v61H31Z" />
@@ -140,7 +159,178 @@ function Classwork({ reviewed }) {
   </>;
 }
 
-const scenes = { students: Students, grades: Grades, project: Project, practice: Practice,
+// Small scenes use the same 200 × 144 drawing area, ink and paper as the
+// classroom artwork. The empty item itself is the subject, never the action.
+function Pad({ children, tilt = -6, bound = false }) {
+  return <g transform={`rotate(${tilt} 98 73)`}>
+    <rect className="mist" x="54" y="24" width="82" height="96" rx="9" />
+    <rect className="paper" x="59" y="20" width="81" height="96" rx="7" />
+    {bound && [33, 51, 69, 87, 104].map(y => <path key={y} d={`M54 ${y}h10`} />)}
+    {children}
+  </g>;
+}
+
+function Writing({ bound }) {
+  return <>
+    <Sprig transform="translate(35 70) rotate(-23 15 44)" />
+    <Pad bound={bound}>
+      {bound
+        ? <><path className="wash" d="M111 20h15v37l-7.5-6-7.5 6Z" /><path d="M76 45h24m-24 9h16" /></>
+        : <><rect className="wash" x="73" y="33" width="51" height="27" rx="3" />
+          <path className="paper" d="m79 54 12-13 9 9 6-6 12 10Z" /><circle className="paper" cx="115" cy="40" r="3" /></>}
+      <path className="rule" d="M75 71h48M75 80h44M75 89h34M75 98h17" />
+      <path d="M96 98q8-15 7-3t8-2l4 3" />
+    </Pad>
+    <Pencil transform="translate(123 109) rotate(-153) scale(.93)" />
+  </>;
+}
+
+function Checklist({ form }) {
+  return <>
+    <Sprig transform="translate(142 71)" />
+    <Pad tilt={5}>
+      <path className="wash" d="M82 28v-9h10a8 8 0 0 1 16 0h9v9Z" />
+      {[45, 69, 93].map((y, i) => <g key={y} transform={`translate(71 ${y})`}>
+        {form ? <circle cx="6" cy="6" r="6" className={i === 1 ? 'wash' : 'paper'} />
+          : <rect width="12" height="12" rx="3" className={i === 0 ? 'wash' : 'paper'} />}
+        {!i && !form && <path d="m2 5 4 4 9-12" />}
+        <path d="M21 3h32" /><path className="rule" d="M21 10h23" />
+      </g>)}
+    </Pad>
+    <Pencil transform="translate(46 116) rotate(166) scale(.7)" />
+  </>;
+}
+
+function Spreadsheet() {
+  return <>
+    <Sprig transform="translate(147 63) rotate(14 14 44)" />
+    <g transform="rotate(-4 95 76)">
+      <rect className="paper" x="36" y="32" width="118" height="83" rx="7" />
+      <path className="mist" d="M36 40q0-8 8-8h102q8 0 8 8v9H36Z" />
+      <path className="rule" d="M37 65h116M37 81h116M37 97h116M55 49v65m33-65v65m33-65v65" />
+      <path d="M46 41h15m8 0h8" />
+      <path className="wash" d="M55 65h33v16H55Z" />
+      <circle className="ink" cx="88" cy="81" r="2" />
+    </g>
+    <g transform="translate(105 62)">
+      <rect className="paper" width="64" height="58" rx="7" />
+      <path d="M10 48h44" />
+      <path className="wash" d="M14 48V32h8v16m6 0V20h8v28m6 0V10h8v38" />
+    </g>
+  </>;
+}
+
+function Board({ slides }) {
+  return <>
+    {slides && <path d="M96 86 69 122m27-36 28 36M96 88v22" />}
+    <rect className="mist" x="35" y={slides ? 24 : 37} width="124" height="79" rx="8" />
+    <rect className="paper" x="42" y={slides ? 20 : 33} width="124" height="79" rx="8" />
+    {slides ? <>
+      <path className="rule" d="M56 39h45M56 47h29" />
+      <path className="wash" d="M56 85 85 55l15 15 12-10 21 25Z" />
+      <circle className="mist" cx="132" cy="44" r="10" />
+      <path d="m129 88 41-37" /><circle className="ink" cx="129" cy="88" r="2" />
+    </> : <>
+      <path className="trail" d="M62 85q30-50 51-8t35-13" />
+      <g transform="translate(57 47) rotate(-7)"><path className="wash" d="M0 0h36v26l-8 8H0Z" /><path d="M28 34v-8h8M8 10h19M8 17h12" /></g>
+      <path className="mist" d="m100 55 14-14 14 14-14 14Z" />
+      <circle className="wash" cx="134" cy="86" r="13" />
+      <Pencil transform="translate(62 111) rotate(-90) scale(.84)" />
+    </>}
+  </>;
+}
+
+function Messages() {
+  return <>
+    <Sprig transform="translate(28 73) rotate(-14 14 44)" />
+    <path className="wash" d="M68 62h78q20 0 20 20v5q0 17-14 20l5 13-25-12H88q-20 0-20-18Z" />
+    <path d="M111 84h36m-28 9h24" />
+    <path className="paper" d="M60 24h46q25 0 25 25v5q0 23-25 23H80L54 91l5-15q-22-3-22-24v-4q0-24 23-24Z" />
+    {[67,84,101].map(x => <circle key={x} className="ink" cx={x} cy="51" r="3" />)}
+  </>;
+}
+
+function Meetings() {
+  return <>
+    <rect className="mist" x="32" y="31" width="136" height="86" rx="8" />
+    <rect className="paper" x="39" y="38" width="122" height="71" rx="4" />
+    <path className="wash" d="M22 113h156q-4 10-15 10H37q-11 0-15-10Z" />
+    <path className="rule" d="M100 45v56" />
+    <Finch transform="translate(47 55) scale(.76)" />
+    <Finch transform="translate(154 55) scale(-.76 .76)" />
+    <path d="M82 54l-2-8m9 11 4-7m22 7 4-7" />
+  </>;
+}
+
+function Calendar() {
+  return <>
+    <path className="mist" d="m62 41 5 75h111l-27-75Z" />
+    <path className="paper" d="M54 34h94l-13 84H28Z" />
+    <path className="wash" d="M54 34h94l-3 18H49Z" />
+    <path d="m73 25-4 17m56-17-3 17" />
+    <path className="rule" d="M53 67h78M49 83h80M44 99h82M74 60l-12 50m32-50-10 50m30-50-9 50" />
+    <circle className="wash" cx="100" cy="83" r="9" />
+    <path d="m95 82 4 4 7-8" />
+  </>;
+}
+
+function Classroom() {
+  return <>
+    <path d="M72 89 51 123m73-34 21 34M99 88v21" />
+    <rect className="mist" x="39" y="22" width="122" height="75" rx="6" />
+    <rect className="paper" x="46" y="29" width="108" height="61" rx="3" />
+    <path d="M57 42h40m-40 8h25" />
+    <path className="wash" d="m61 78 13-21 14 21Z" />
+    <circle className="mist" cx="97" cy="69" r="10" />
+    <path className="rule" d="M116 43h24m-19 9h19m-9 9h9" />
+    <Finch transform="translate(171 83) scale(-.88 .88)" />
+  </>;
+}
+
+function Career() {
+  return <>
+    <Sprig transform="translate(144 61) scale(1.2)" />
+    <g transform="rotate(4 96 73)">
+      <rect className="mist" x="44" y="42" width="110" height="74" rx="9" />
+      <path className="paper" d="M78 42v-8q0-9 9-9h24q9 0 9 9v8h-7v-8q0-2-2-2H87q-2 0-2 2v8Z" />
+      <path className="wash" d="M44 60v-9q0-9 9-9h92q9 0 9 9v11q0 13-14 13H58q-14 0-14-15Z" />
+      <rect className="paper" x="92" y="69" width="14" height="14" rx="3" />
+    </g>
+    <Book transform="translate(29 107) scale(.88)" />
+    <Book transform="translate(24 92) scale(.88)" ribbon />
+  </>;
+}
+
+function Organization() {
+  return <>
+    <Sprig transform="translate(26 73) rotate(-18 8 43)" />
+    <Sprig transform="translate(147 75) rotate(15 8 43)" />
+    <path className="mist" d="M49 62h102v56H49Z" />
+    <path className="paper" d="M71 45h58v73H71Z" />
+    <path className="wash" d="m57 48 43-29 43 29Z" />
+    <path d="M100 19v-9h20l-4 5 4 4h-20" />
+    <circle className="paper" cx="100" cy="67" r="11" />
+    <path d="M100 60v7l5 3M41 118h118M60 73v9m0 10v10m80-29v9m0 10v10" />
+    <path className="wash" d="M88 118V97a12 12 0 0 1 24 0v21Zm12-33v33" />
+  </>;
+}
+
+function Question() {
+  return <>
+    <Book transform="translate(43 103)" ribbon />
+    <Book transform="translate(48 85)" />
+    <Finch transform="translate(31 38)" />
+    <path className="paper" d="M112 15h28q24 0 24 24t-24 25h-19l-19 11 4-12q-17-5-17-24 0-24 23-24Z" />
+    <path className="wash" d="m127 25 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" />
+  </>;
+}
+
+const scenes = {
+  teacher: Classroom, career: Career, organization: Organization, ask: Question,
+  notes: () => <Writing bound />, documents: Writing, sheets: Spreadsheet,
+  projects: Roadmap, slides: () => <Board slides />, canvas: Board, forms: () => <Checklist form />,
+  messages: Messages, meetings: Meetings, calendar: Calendar, tasks: Checklist,
+  students: Students, grades: Grades, project: Project, practice: Practice,
   reading: Reading, assignments: Classwork, reviewed: Classwork };
 
 export default function EmptyArtwork({ kind }) {

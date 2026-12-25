@@ -91,7 +91,7 @@ export class IntelligenceGateway {
 
   unavailable(capability: 'ask' | 'voice' | 'tutor', state: Exclude<CapabilityState, 'ready'> = 'awaiting_model_runtime'): never {
     const messages = {
-      ask: 'Guide replies are unavailable while the model runtime is disconnected. Your saved draft is still available.',
+      ask: 'AI replies are unavailable. Your draft is still saved.',
       voice: 'Live voice is unavailable while the voice runtime is disconnected.',
       tutor: 'Live teaching is unavailable while the tutor runtime is disconnected. Your saved lesson is still available.',
     };

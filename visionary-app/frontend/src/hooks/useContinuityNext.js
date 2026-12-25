@@ -11,11 +11,12 @@ export function useContinuityNext(accountId, workspaceId, identity) {
     queryFn: ({ signal }) => client.next(signal),
     enabled: Boolean(accountId && workspaceId && supportsContinuityHome(identity)),
     retry: false,
+    retryOnMount: false,
     gcTime: 0,
     staleTime: 0,
-    refetchOnWindowFocus: 'always',
-    refetchOnReconnect: 'always',
-    refetchInterval: 30_000,
+    refetchOnWindowFocus: current => current.state.error ? false : 'always',
+    refetchOnReconnect: current => current.state.error?.retryAt > Date.now() ? false : 'always',
+    refetchInterval: current => current.state.error ? false : 30_000,
   });
 
   async function deferReminder(reminder, commandId) {

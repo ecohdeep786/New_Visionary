@@ -2,14 +2,16 @@ import { lazy, Suspense, useLayoutEffect, useCallback, useEffect, useMemo, useRe
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowDown, ArrowUp, ArrowLeft, ArrowRight, ClipboardPaste, Scissors, FolderTree, Home, LockKeyhole, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardList, Clock, Copy, CornerUpRight, Download, Eye, File, FileImage,
-  FileSpreadsheet, FileText, FileUp, FolderInput, FolderKanban, FolderOpen, FolderPlus, HardDrive, History, Info, Keyboard,
-  LayoutGrid, Link2, List, ListTodo, Loader2, MessageSquare, MoreHorizontal, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
-  Search, Settings, Share2, UserRoundCheck, Shapes, SlidersHorizontal, Star, Trash2, UploadCloud, X, ZoomIn, ZoomOut,
+  Activity, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardList, Clock, Cloud, Copy, CornerUpRight, Download, ExternalLink, Eye, File, FileImage,
+  FileSpreadsheet, FileText, Folder, FolderInput, FolderKanban, FolderOpen, FolderPlus, HardDrive, History, Home, Info, Keyboard,
+  LayoutGrid, Link2, List, ListTodo, Loader2, LockKeyhole, Menu, MessageSquare, MoreVertical, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
+  Search, Settings, Share2, Shapes, SlidersHorizontal, Sparkles, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { deviceImportCopy } from '@/lib/deviceImportCopy';
-import EmptyArtwork from '@/components/ui/EmptyArtwork';
-import { appAccessLost, appForKind, canReadAppWork, nativeLabels, recentAppWork } from '@/lib/recentAppWork';
+import { nativeLabels } from '@/lib/recentAppWork';
+import { conversationName } from '@/lib/messageFormat';
+import { NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink } from '@/lib/fileCrossApp';
+import { linkExpiryPresets, linkExpiryRequest, linkExpiryDraft, linkExpiryInstant, linkState, linkStateLabel, linkExpirySummary, grantInstant, grantTimeLabel, grantTimeLimits, suggestedGrantTime } from '@/lib/fileLinkExpiry';
+import { activitySummary, activityActor } from '@/lib/fileActivity';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -17,22 +19,17 @@ import { useSettingsAction } from '@/hooks/useSettingsAction';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { checkedUsage, storagePercent, storageSize } from '@/lib/fileStorage';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
-import { openedPeriod, suggestionReason } from '@/lib/fileRecency';
 import { useFileTransferSound } from '@/hooks/useFileTransferSound';
 import { readFilePreferences, cacheFilePreferences } from '@/services/continuityCache';
-import { dispatchFileBatch, prepareFileBatch, restartFileBatch } from '@/lib/fileBatch';
-import { FileBatchDetail, FileBatchSummary } from '@/components/dashboard/FileBatchResults';
+import { dispatchFileBatch, prepareFileBatch } from '@/lib/fileBatch';
 import { fileRecipients, recipientError } from '@/lib/fileRecipients';
-import { scopedFileSearch, typeOptions, parseFileSearch, searchPeople } from '@/lib/fileSearch';
-import FileAdvancedSearch from '@/components/dashboard/FileAdvancedSearch';
-import { grantInstant, grantTimeLabel } from '@/lib/fileGrantExpiry';
-import { FileGrantField } from '@/components/dashboard/FileGrantExpiry';
-import { AddPoint, CommentPoint, ImageWithPoints, useCommentPoints } from '@/components/dashboard/FileCommentPoints';
-import { collectFolderArchive } from '@/lib/workspaceFilesZip';
+import { scopedFileSearch, typeOptions, parseFileSearch } from '@/lib/fileSearch';
+import { FileGrantField, FileLinkExpiryField } from '@/components/dashboard/FileGrantExpiry';
+import { WorkspaceAppLogo } from '@/components/dashboard/WorkspaceAppLogos';
+import { collectFolderArchive, createStoredZip } from '@/lib/workspaceFilesZip';
 import { officePreviewType, prepareOfficePreview } from '@/lib/officePreviewClient';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
-import { WorkspaceAppLogo } from '@/components/dashboard/WorkspaceAppLogos';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -41,40 +38,39 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
-import FileFolderTree, { FileFolderDialog } from '@/components/dashboard/FileFolderTree';
-import FileMoveSuggestion from '@/components/dashboard/FileMoveSuggestion';
+import { FileFolderDialog } from '@/components/dashboard/FileFolderTree';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
 import { canOfferFileShare, hostedFileQuery } from '@/lib/fileStorageScope';
-import FileAssignments from '@/components/dashboard/FileAssignments';
-import { FileHomeContinuation, FileHomeStart } from '@/components/dashboard/FileHome';
 import FileVersionHistory from '@/components/dashboard/FileVersionHistory';
 import FileMedia from '@/components/dashboard/FileMedia';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
 import { createDirectoryWriter, droppedFiles, matchingUpload, pickedFiles } from '@/lib/fileTransfers';
 import '@/styles/workspace-files.css';
 import '@/styles/file-storage.css';
+import '@/styles/files-google-material3.css';
 
 const FilePdf = lazy(() => import('@/components/dashboard/FilePdf'));
 const FileOffice = lazy(() => import('@/components/dashboard/FileOffice'));
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+// Drive's left rail order. Destinations without a server-backed view
+// (Activity, Workspaces, Shared drives, Spam) and the Visionary-only Access
+// requests review stay routable but are omitted from the Drive rail.
 const fileLocations = [
-  ['home', 'Home', Home], ['my', 'My files', FolderOpen], ['shared', 'Shared with me', Share2],
-  ['requests', 'Access requests', UserRoundCheck],
-  ['recent', 'Recent', Clock], ['starred', 'Starred', Star], ['trash', 'Trash', Trash2], ['storage', 'Storage', HardDrive],
+  ['home', 'Home', Home], ['activity', 'Activity', Activity], ['my', 'My Drive', Triangle], ['shared', 'Shared with me', Users],
+  ['recent', 'Recent', Clock], ['starred', 'Starred', Star], ['trash', 'Bin', Trash2], ['storage', 'Storage', Cloud],
 ];
-const views = fileLocations.map(([key]) => key);
+const sourceLocations = fileLocations.filter(([key]) => key !== 'activity');
+const views = [...fileLocations.map(([key]) => key), 'requests'];
 const sorts = ['name', 'updated', 'size', 'relevance'];
 const dates = ['any', 'today', 'yesterday', '7days', '30days', '90days', 'year', 'custom'];
 const owners = ['any', 'me', 'others'];
 const dateOptions = [['any', 'Any time'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['7days', 'Last 7 days'], ['30days', 'Last 30 days'], ['90days', 'Last 90 days'], ['year', 'This year']];
 const ownerOptions = [['any', 'Owned by anyone'], ['me', 'Owned by me'], ['others', 'Owned by others']];
-const sortOptions = [['name', 'Name'], ['updated', 'Last modified'], ['size', 'Size']];
+const sortOptions = [['name', 'Name'], ['updated', 'Date modified'], ['size', 'Size']];
 const searchTypes = typeOptions.map(([id]) => id);
-const quickFilters = [['folder', 'Folders'], ['document', 'Documents'], ['image', 'Images'], ['pdf', 'PDFs'], ['sheet', 'Spreadsheets']];
 const folderColorOptions = [null, 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
 const colorLabels = { red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', blue: 'Blue', purple: 'Purple', pink: 'Pink', gray: 'Gray' };
-const linkExpiryOptions = [['never', null], ['24', 24], ['168', 168], ['720', 720]];
-const nativeRoutes = { document: '/dashboard/documents', note: '/dashboard/notes', sheet: '/dashboard/sheets', slide: '/dashboard/slides', form: '/dashboard/forms', canvas: '/dashboard/canvas', project: '/dashboard/projects', tasklist: '/dashboard/tasks' };
+const nativeRoutes = NATIVE_ROUTES;
 const nativeSingular = { documents: 'document', notes: 'note', sheets: 'spreadsheet', slides: 'presentation', forms: 'form', canvas: 'canvas', projects: 'project' };
 const uploadsOnline = { subscribe: callback => { window.addEventListener('online', callback); window.addEventListener('offline', callback); return () => { window.removeEventListener('online', callback); window.removeEventListener('offline', callback); }; }, get: () => navigator.onLine, server: () => true };
 function formatBytes(value, locale) {
@@ -123,12 +119,15 @@ function actionError(error, t) {
   if (error?.code === 'storage_quota') return t('Storage is full.');
   if (error?.code === 'folder_cycle') return t('A folder cannot be moved inside itself.');
   if (error?.code === 'link_unavailable') return t('This link has expired or was turned off.');
+  if (error?.code === 'link_changed') return t('This link changed. Review the latest link settings.');
+  if (error?.code === 'link_limit') return t('You can keep up to 5 links on an item. Revoke one first.');
+  if (error?.code === 'invalid_share_expiry') return t('Choose a future time within 365 days.');
   if (error?.code === 'file_unavailable') return t('This item is no longer available.');
   return t('Your changes could not be saved. Try again.');
 }
 function itemIcon(item) {
   if (item.kind === 'shortcut') return CornerUpRight;
-  if (item.kind === 'folder') return FolderOpen;
+  if (item.kind === 'folder') return Folder;
   if (item.kind === 'document' || item.kind === 'note') return NotebookPen;
   if (item.kind === 'sheet') return FileSpreadsheet;
   if (item.kind === 'slide') return Presentation;
@@ -139,10 +138,6 @@ function itemIcon(item) {
   if (item.previewKind === 'image') return FileImage;
   if (item.previewKind === 'text' || item.previewKind === 'pdf') return FileText;
   return File;
-}
-function itemSubtitle(item, locale, t) {
-  const kind = typeLabel(item, t);
-  return `${kind} · ${formatDate(item.updatedAt, locale)}`;
 }
 function typeLabel(item, t) {
   if (item.kind === 'shortcut') return t('Shortcut');
@@ -166,34 +161,84 @@ function triggerDownload(blob, fileName) {
   link.href = url; link.download = fileName; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+function archiveEntryName(name, used) {
+  let safe = String(name || 'File').normalize('NFC').replace(/[\\/:*?"<>|]+/g, '-').replace(/[. ]+$/, '');
+  if (!safe || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(safe)) safe = '_' + safe;
+  const dot = safe.lastIndexOf('.');
+  const stem = dot > 0 ? safe.slice(0, dot) : safe;
+  const ext = dot > 0 ? safe.slice(dot) : '';
+  let candidate = safe;
+  for (let n = 2; used.has(candidate.toLowerCase()); n += 1) candidate = stem + ' (' + n + ')' + ext;
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
 function FileGlyph({ item, size = 20 }) {
   const Icon = itemIcon(item);
   return <span className="files-glyph" data-kind={item.kind} data-preview={item.previewKind || 'none'} data-color={item.color || undefined} aria-hidden="true"><Icon size={size} strokeWidth={1.75} /></span>;
 }
 
-function FileCover({ item, client, enabled, online }) {
+// Drive cards show a real content thumbnail where one can be produced
+// (images and a short text extract today) and an honest typed placeholder
+// for everything else.
+function FileCover({ item, client, online }) {
   const isImage = item.kind === 'file' && item.previewKind === 'image';
-  const [url, setUrl] = useState(null);
+  const isText = item.kind === 'file' && item.previewKind === 'text' && (item.sizeBytes || 0) <= 1024 * 1024;
+  const [cover, setCover] = useState(null);
   useEffect(() => {
     let active = true;
     let objectUrl = null;
-    setUrl(null);
-    if (!enabled || !isImage || !online || !client) return undefined;
-    client.content(item.id).then(({ blob }) => {
+    setCover(null);
+    if ((!isImage && !isText) || !online || !client) return undefined;
+    client.content(item.id).then(async ({ blob }) => {
       if (!active) return;
-      objectUrl = URL.createObjectURL(blob);
-      setUrl(objectUrl);
+      if (isImage) {
+        objectUrl = URL.createObjectURL(blob);
+        setCover({ kind: 'image', url: objectUrl });
+      } else {
+        const text = (await blob.text()).replace(/\s+/gu, ' ').trim().slice(0, 220);
+        if (active && text) setCover({ kind: 'text', text });
+      }
     }).catch(() => undefined);
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [client, enabled, isImage, item.id, item.revision, online]);
-  if (!enabled) return <span className="files-card-cover files-card-cover-plain" aria-hidden="true"><FileGlyph item={item} size={30} /></span>;
-  if (url) return <span className="files-card-cover files-card-cover-image"><img src={url} alt="" /></span>;
+  }, [client, isImage, isText, item.id, item.revision, online]);
+  if (cover?.kind === 'image') return <span className="files-card-cover files-card-cover-image" aria-hidden="true"><img src={cover.url} alt="" /></span>;
+  if (cover?.kind === 'text') return <span className="files-card-cover files-card-cover-text" aria-hidden="true"><span>{cover.text}</span></span>;
   const visualKind = item.kind === 'shortcut' ? 'shortcut' : item.kind;
-  return <span className="files-card-cover" data-visual={visualKind} data-color={item.color || undefined} aria-hidden="true">
-    {item.kind === 'folder' || item.kind === 'shortcut' ? <FileGlyph item={item} size={34} />
-      : item.kind === 'file' ? <FileGlyph item={item} size={30} />
-        : <span className="files-cover-boards"><i /><i /><i /></span>}
+  return <span className="files-card-cover files-card-cover-plain" data-visual={visualKind} data-color={item.color || undefined} aria-hidden="true">
+    <FileGlyph item={item} size={30} />
   </span>;
+}
+
+// Native app items do not have a remote thumbnail in Files. This card gives
+// the Drive preview and details panel an honest, useful preview: the owning
+// app's glyph and name, owner/updated/size/folder metadata, and Open in {app}.
+function NativePreviewCard({ item, detail, locale, t, accountId, profileName, canCopy = false, viewer = false, onOpen, onShare, onShareChat, onCopy }) {
+  const ownerLabel = item.ownerUid && item.ownerUid === accountId ? (profileName || t('You')) : t('Another workspace member');
+  const parent = (detail?.breadcrumbs || []).filter(crumb => crumb?.id !== item.id).at(-1);
+  const locationLabel = parent?.name || t(item.shared ? 'Shared with me' : 'My Drive');
+  const appLabel = t(nativeLabels[item.kind] || 'Open');
+  return <section className={`files-native-preview${viewer ? ' files-native-preview-viewer' : ''}`} data-kind={item.kind} aria-label={t('Preview')}>
+    <div className="files-native-preview-hero">
+      <span className="files-native-preview-glyph"><FileGlyph item={item} size={viewer ? 48 : 36} /></span>
+      <div className="files-native-preview-heading">
+        <span className="files-native-preview-type">{t('App file')} · {typeLabel(item, t)}</span>
+        <strong dir="auto">{item.name}</strong>
+        <p>{t('This app file opens in {app}. Preview its details here, then open the app to view or edit it.', { app: appLabel })}</p>
+      </div>
+    </div>
+    <dl className="files-native-preview-meta">
+      <div><dt>{t('Owner')}</dt><dd dir="auto">{ownerLabel}</dd></div>
+      <div><dt>{t('Modified')}</dt><dd><time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale, true)}</time></dd></div>
+      <div><dt>{t('Size')}</dt><dd>{item.kind === 'file' ? formatBytes(item.sizeBytes, locale) : '—'}</dd></div>
+      <div><dt>{t('Location')}</dt><dd dir="auto">{locationLabel}</dd></div>
+    </dl>
+    <div className="files-native-preview-actions">
+      <ProductAction variant="primary" onClick={() => onOpen(item)}><ExternalLink size={16} aria-hidden="true" />{t('Open in {app}', { app: t(nativeLabels[item.kind] || 'Open') })}</ProductAction>
+      {onShare && <ProductAction variant="secondary" onClick={() => onShare(item)}><Share2 size={16} aria-hidden="true" />{t('Share')}</ProductAction>}
+      {onShareChat && <ProductAction variant="secondary" onClick={() => onShareChat(item)}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</ProductAction>}
+      {canCopy && onCopy && <ProductAction variant="quiet" onClick={() => onCopy(item)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</ProductAction>}
+    </div>
+  </section>;
 }
 
 function UploadPanel({ uploads, remaining, onStop, onCancel, onRetry, onDismiss, onDuplicate, t }) {
@@ -258,12 +303,15 @@ function DownloadPanel({ downloads, onDismiss, onRetry, onDownloadAgain, t }) {
   </section>;
 }
 
-function FilterMenu({ label, value, options, onChange, t }) {
+// Drive keeps the chip label fixed (Type, People, Modified, Source) and shows
+// the applied value inside the menu instead of rewriting the chip.
+function FilterMenu({ label, value, options, onChange, t, neutral = false }) {
+  const active = !neutral && value !== options[0][0];
   const current = options.find(option => option[0] === value) || options[0];
   return <DropdownMenu modal={false}>
     <DropdownMenuTrigger asChild>
-      <button type="button" className="files-filter-chip" data-active={value !== options[0][0] || undefined} aria-label={`${t(current[1])}, ${label}`}>
-        <span>{t(current[1])}</span><ChevronDown size={14} aria-hidden="true" />
+      <button type="button" className="files-filter-chip" data-active={active || undefined} aria-label={active ? `${label}, ${t(current[1])}` : label}>
+        <span>{label}</span><ChevronDown size={14} aria-hidden="true" />
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" sideOffset={6} className="files-filter-menu">
@@ -281,13 +329,13 @@ function FolderColorMenu({ item, onChange, t }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
   return <DropdownMenuSub open={open} onOpenChange={setOpen}>
-    <DropdownMenuSubTrigger ref={trigger} className="files-action-subtrigger"><span className="files-color-dot" data-color={item.color || 'default'} aria-hidden="true" />{t('Folder color')}</DropdownMenuSubTrigger>
+    <DropdownMenuSubTrigger ref={trigger} className="files-action-subtrigger"><span className="files-color-dot" data-color={item.color || 'default'} aria-hidden="true" />{t('Folder colour')}</DropdownMenuSubTrigger>
     <DropdownMenuSubContent className="files-action-menu files-color-menu" onEscapeKeyDown={event => {
       event.preventDefault();
       setOpen(false);
       trigger.current?.focus();
     }}>
-      <DropdownMenuLabel className="files-action-menu-label">{t('Folder color')}</DropdownMenuLabel>
+      <DropdownMenuLabel className="files-action-menu-label">{t('Folder colour')}</DropdownMenuLabel>
       {folderColorOptions.map(color => <DropdownMenuItem role="menuitemradio" aria-checked={item.color === color} key={color || 'default'} onSelect={() => void onChange(item, color)} className="files-color-item">
         <span className="files-color-swatch" data-color={color || 'default'} aria-hidden="true" />
         <span>{color ? t(colorLabels[color]) : t('Default color')}</span>
@@ -307,23 +355,25 @@ function ManualAddress({ address, t }) {
 }
 
 function Inspector({
-  hostedFiles, detail, query, preview, tab, onTab, onClose, onRename, onShare, onTrash, onRestore, onDelete, onDownload, onPreview, onOpenItem, onStar,
-  onManageVersions, onDuplicate, client, drafts, feedback, onSaved, onLocation, selectedId, t, locale, online,
+  detail, query, preview, tab, onTab, onClose, onRename, onShare, onShareChat, onTrash, onRestore, onDelete, onDownload, onPreview, onOpenItem, onStar,
+  onManageVersions, onDuplicate, client, drafts, onSaved, onLocation, selectedId, title, t, locale, online, accountId, profileName,
 }) {
   const item = !query.isError && detail?.item;
+  const canCopyItem = Boolean(detail?.capabilities?.duplicate
+    || (item && !item.trashedAt && isNativeCopyKind(item.kind) && (detail?.capabilities?.edit || item.shared)));
   const aside = useRef(null);
   useBrowserLayoutEffect(() => {
     const node = aside.current;
     const page = node.closest('.v-files-page');
-    const covered = [...page.querySelectorAll(':scope > .files-header, :scope > .files-rail, :scope > .files-canvas')];
-    const narrow = window.matchMedia('(max-width: 1099px)');
+    const covered = [...page.querySelectorAll(':scope > .files-topbar, :scope > .files-header, :scope > .files-rail, :scope > .files-canvas')];
+    const narrow = window.matchMedia('(max-width: 1023px)');
     const update = () => {
       for (const el of covered) el.inert = narrow.matches;
       if (narrow.matches && !node.contains(document.activeElement)) node.querySelector('.files-inspector-head button')?.focus({ preventScroll: true });
     };
     update();
     narrow.addEventListener('change', update);
-    if (document.activeElement === document.body || document.activeElement?.closest('.files-row')) {
+    if ((document.activeElement === document.body && (selectedId || narrow.matches)) || document.activeElement?.closest('.files-row')) {
       node.querySelector('.files-inspector-head button')?.focus({ preventScroll: true });
     }
     return () => {
@@ -340,12 +390,18 @@ function Inspector({
     event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
   }
   const versions = detail?.versions || [];
-  const Icon = item ? itemIcon(item) : File;
+  const shares = detail?.shares || [];
   const events = useMemo(() => {
     if (!item) return [];
     const rows = [];
     rows.push({ key: 'created', time: item.createdAt, label: t('Created item'), detail: formatDate(item.createdAt, locale, true), icon: Plus });
     if (item.updatedAt && item.updatedAt !== item.createdAt) rows.push({ key: 'modified', time: item.updatedAt, label: t('Modified item'), detail: formatDate(item.updatedAt, locale, true), icon: Pencil });
+    if (item.openedAt) rows.push({ key: 'opened', time: item.openedAt, label: t('Opened by you'), detail: formatDate(item.openedAt, locale, true), icon: Eye });
+    for (const share of shares) {
+      if (!share.createdAt || share.viaLink || !share.active) continue;
+      rows.push({ key: `share-${share.id}`, time: share.createdAt, label: t('Shared with {email}', { email: share.recipientEmail }),
+        detail: `${formatDate(share.createdAt, locale, true)} · ${t(roleName(share.capability))}`, icon: Share2 });
+    }
     for (const version of versions) {
       if (version.revision === 1 && version.createdAt === item.createdAt) continue;
       rows.push({
@@ -356,37 +412,47 @@ function Inspector({
       });
     }
     return rows.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
-  }, [item, locale, t, versions]);
+  }, [item, locale, t, versions, shares]);
   return <>
     <button type="button" className="files-inspector-backdrop" tabIndex={-1} aria-hidden="true" onClick={onClose} />
     <aside ref={aside} className="files-inspector" aria-label={item ? `${t('Details')} — ${item.name}` : t('Details')}>
       <header className="files-inspector-head">
         <div className="files-inspector-title">
-          <span className="files-glyph" data-kind={item?.kind || 'file'} data-preview={item?.previewKind || 'none'} data-color={item?.color || undefined} aria-hidden="true"><Icon size={20} strokeWidth={1.75} /></span>
-          <div>
-            <strong dir="auto">{item?.name || (online && query.isPending ? t('Loading files…') : t('Details'))}</strong>
-            {item && <span>{item.kind === 'folder' ? t('Folder') : formatBytes(item.sizeBytes, locale)}</span>}
-          </div>
+          <span className="files-inspector-head-icon" aria-hidden="true">{item ? <FileGlyph item={item} size={18} /> : <FolderOpen size={18} />}</span>
+          <strong dir="auto">{item?.name || title}</strong>
         </div>
-        <button type="button" className="files-icon-button" aria-label={t('Close')} onClick={onClose}><X size={19} aria-hidden="true" /></button>
+        <button type="button" className="files-icon-button" aria-label={t('Close details')} onClick={onClose}><X size={19} aria-hidden="true" /></button>
       </header>
-      {item && <div className="files-inspector-tabs" onKeyDown={tabKey} role="tablist" aria-label={t('Details')}>
+      <div className="files-inspector-tabs" onKeyDown={tabKey} role="tablist" aria-label={t('Details')}>
         <button type="button" role="tab" id="file-tab-details" aria-controls="file-panel-details" tabIndex={tab === 'details' ? 0 : -1} aria-selected={tab === 'details'} className="files-inspector-tab" onClick={() => onTab('details')}>{t('Details')}</button>
         <button type="button" role="tab" id="file-tab-activity" aria-controls="file-panel-activity" tabIndex={tab === 'activity' ? 0 : -1} aria-selected={tab === 'activity'} className="files-inspector-tab" onClick={() => onTab('activity')}>{t('Activity')}</button>
-      </div>}
+      </div>
       {item && <div hidden role="tabpanel" id={tab === 'details' ? 'file-panel-activity' : 'file-panel-details'} />}
       {!online && <div className="files-inspector-state" role="status">
         <CircleAlert size={22} aria-hidden="true" />
         <p>{t('Reconnect to load your files.')}</p>
-        {feedback.has(selectedId) && <p>{t('Reopen Preview when you reconnect to continue your comment.')}</p>}
         {drafts.has(selectedId) && <p>{t('Your unsaved description is kept in this tab while File is open.')}</p>}
       </div>}
-      {online && query.isError && <div className="files-inspector-state" role="alert">
+      {online && selectedId && query.isError && <div className="files-inspector-state" role="alert">
         <CircleAlert size={22} aria-hidden="true" /><p>{t('This item is no longer available.')}</p>
-        {query.error?.code === 'file_unavailable' && online && <FileAccessRequest key={selectedId} id={selectedId} client={client} t={t} online={online} />}
+        {query.error?.code === 'file_unavailable' && <FileAccessRequest key={selectedId} id={selectedId} client={client} t={t} online={online} />}
         <ProductAction variant="quiet" onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
       </div>}
-      {online && query.isPending && <div className="files-inspector-state" role="status"><p>{t('Loading files…')}</p></div>}
+      {online && selectedId && query.isPending && <div className="files-inspector-state" role="status"><p>{t('Loading files…')}</p></div>}
+      {online && !selectedId && <div className="files-inspector-empty" role="tabpanel" id={tab === 'activity' ? 'file-panel-activity' : 'file-panel-details'} aria-labelledby={tab === 'activity' ? 'file-tab-activity' : 'file-tab-details'}>
+        <svg className="files-inspector-art" viewBox="0 0 180 140" aria-hidden="true" fill="none">
+          <circle cx="34" cy="34" r="10" fill="#188038" />
+          <rect x="44" y="22" width="82" height="98" rx="8" fill="#c2e7ff" />
+          <rect x="58" y="40" width="46" height="6" rx="3" fill="#a8c7fa" />
+          <rect x="58" y="54" width="34" height="6" rx="3" fill="#a8c7fa" />
+          <rect x="58" y="68" width="42" height="6" rx="3" fill="#a8c7fa" />
+          <circle cx="100" cy="80" r="30" fill="#fff" stroke="#f9ab00" strokeWidth="10" />
+          <rect x="82" y="64" width="26" height="4" rx="2" fill="#f9ab00" transform="rotate(45 82 64)" />
+          <rect x="118" y="96" width="34" height="20" rx="5" fill="#fde293" />
+          <rect x="136" y="36" width="26" height="26" rx="6" fill="#f8bbd0" />
+        </svg>
+        <p>{t('Select an item to see the details')}</p>
+      </div>}
       {item && tab === 'details' && <>
         <div className="files-inspector-scroll" role="tabpanel" tabIndex={0} id="file-panel-details" aria-labelledby="file-tab-details">
           {item.kind === 'file' && <section className="files-preview" aria-label={t('Preview')}>
@@ -406,22 +472,24 @@ function Inspector({
             {!preview.loading && !preview.error && !preview.kind && <div className="files-preview-empty"><FileText size={28} aria-hidden="true" /><p>{t('Preview unavailable')}</p><span>{t('Download to view this file.')}</span>
             </div>}
           </section>}
+          {isNativeAppKind(item.kind) && <NativePreviewCard item={item} detail={detail} locale={locale} t={t} accountId={accountId}
+            profileName={profileName} canCopy={false} onOpen={onOpenItem} />}
           <div className="files-inspector-actions">
             {item.kind === 'folder' && <ProductAction variant="primary" onClick={() => onOpenItem(item)}>{t('Open folder')}</ProductAction>}
             {item.kind === 'file' && <ProductAction variant="primary" onClick={() => onDownload(item)}><Download size={16} aria-hidden="true" />{t('Download')}</ProductAction>}
-            {!['file', 'folder', 'shortcut'].includes(item.kind) && <ProductAction variant="primary" onClick={() => onOpenItem(item)}>{t('Open')}</ProductAction>}
             {item.kind === 'shortcut' && <ProductAction variant="primary" onClick={() => onOpenItem(item)}>{t('Open')}</ProductAction>}
             {item.kind === 'file' && <ProductAction className="files-preview-open" variant="secondary" disabled={!online || preview.loading || Boolean(preview.error) || !preview.kind} onClick={() => onPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</ProductAction>}
+            {isNativeAppKind(item.kind) && !item.trashedAt && <ProductAction className="files-preview-open" variant="secondary" disabled={!online} onClick={() => onPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</ProductAction>}
             {detail.capabilities.share && <ProductAction onClick={() => onShare(item)}><Share2 size={16} aria-hidden="true" />{t('Share')}</ProductAction>}
+            {!item.trashedAt && online && <ProductAction variant="quiet" onClick={() => onShareChat(item)}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</ProductAction>}
             {detail.capabilities.edit && <ProductAction variant="quiet" onClick={() => onRename(item)}><Pencil size={16} aria-hidden="true" />{t('Rename')}</ProductAction>}
-            {detail.capabilities.duplicate && <ProductAction variant="quiet" onClick={() => onDuplicate(item)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</ProductAction>}
-            {!item.trashedAt && <ProductAction variant="quiet" onClick={() => onStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove star' : 'Star')}</ProductAction>}
-            {detail.capabilities.trash && <ProductAction variant="quiet" onClick={() => onTrash(item)}><Trash2 size={16} aria-hidden="true" />{t('Move to trash')}</ProductAction>}
+            {canCopyItem && <ProductAction variant="quiet" onClick={() => onDuplicate(item)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</ProductAction>}
+            {!item.trashedAt && <ProductAction variant="quiet" onClick={() => onStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove from starred' : 'Mark as starred')}</ProductAction>}
+            {detail.capabilities.trash && <ProductAction variant="quiet" onClick={() => onTrash(item)}><Trash2 size={16} aria-hidden="true" />{t('Move to bin')}</ProductAction>}
             {detail.capabilities.restore && <ProductAction variant="quiet" onClick={() => onRestore(item)}><RotateCcw size={16} aria-hidden="true" />{t('Restore')}</ProductAction>}
             {detail.capabilities.deleteForever && <ProductAction variant="quiet" onClick={() => onDelete(item)}><Trash2 size={16} aria-hidden="true" />{t('Delete forever')}</ProductAction>}
           </div>
           <FileInformation client={client} drafts={drafts} detail={detail} key={item.id} onSaved={onSaved} onLocation={onLocation} t={t} locale={locale} online={online} />
-          {hostedFiles && <FileAssignments item={item} client={client} t={t} online={online} />}
           <section className="files-info" aria-labelledby="files-info-title">
             <h3 id="files-info-title">{t('Information')}</h3>
             <dl>
@@ -429,16 +497,20 @@ function Inspector({
               {item.kind === 'file' && <div><dt>{t('File size')}</dt><dd>{formatBytes(item.sizeBytes, locale)}</dd></div>}
               <div><dt>{t('Modified')}</dt><dd><time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale, true)}</time></dd></div>
               <div><dt>{t('Created')}</dt><dd><time dateTime={item.createdAt}>{formatDate(item.createdAt, locale, true)}</time></dd></div>
+              {item.openedAt && <div><dt>{t('Date opened')}</dt><dd><time dateTime={item.openedAt}>{formatDate(item.openedAt, locale, true)}</time></dd></div>}
               {item.kind === 'file' && <div><dt>{t('Version')}</dt><dd>{item.revision}</dd></div>}
               {item.kind === 'folder' && item.color && <div><dt>{t('Folder color')}</dt><dd>{t(colorLabels[item.color] || 'Default color')}</dd></div>}
               {item.kind === 'shortcut' && <div><dt>{t('Shortcut')}</dt><dd>{t('Open in folder')}</dd></div>}
+              {item.trashedAt && item.trashPurgeAt && <div><dt>{t('Auto-delete')}</dt>
+                <dd><time dateTime={item.trashPurgeAt}>{t('Deletes {date}', { date: formatDate(item.trashPurgeAt, locale, true) })}</time>
+                  {' · '}{t(item.trashDaysRemaining <= 1 ? '1 day left' : '{days} days left', { days: item.trashDaysRemaining })}</dd></div>}
 
             </dl>
           </section>
           {detail.capabilities.history && item.kind === 'file' && <section className="files-versions-preview" aria-labelledby="files-versions-preview-title">
             <h3 id="files-versions-preview-title"><History size={16} aria-hidden="true" />{t('Version history')}</h3>
             <p className="files-muted">{versions.length ? `${t('Current')}: ${t('Version {number}', { number: item.revision })}` : t('There are no versions yet.')}</p>
-            <ProductAction variant="secondary" onClick={() => onManageVersions(item)}><History size={16} aria-hidden="true" />{t('Manage versions')}</ProductAction>
+            <ProductAction variant="secondary" onClick={() => onManageVersions(item)}><History size={16} aria-hidden="true" />{t('Version history')}</ProductAction>
           </section>}
         </div>
       </>}
@@ -459,73 +531,28 @@ function Inspector({
   </>;
 }
 
+// Drive-style preview lightbox: file title, navigation, zoom, download, share
+// and the real preview stage only. Comments stay in the editors.
 function PreviewViewer({
-  item, detail, preview, commentsQuery, feedback, commentBusy, onComment, onResolve, onClose, onDownload, onShare,
-  t, locale, accountId, online, previous, next, onStep,
+  item, preview, onClose, onDownload, onShare, onShareChat, t, locale, previous, next, onStep,
 }) {
   const [zoom, setZoom] = useState(1);
-  const [message, setMessage] = useState(() => feedback.get(item.id) || { text: '', replyId: null });
-  const { text: commentValue, replyId, anchor } = message;
-  function updateMessage(text, target, point = null) {
-    const next = { text, replyId: target, anchor: point };
-    if (text || target || point) feedback.set(item.id, next);
-    else feedback.delete(item.id);
-    setMessage(next);
-  }
-  const setReplyId = target => updateMessage(commentValue, target);
-  const setCommentValue = text => updateMessage(text, replyId, anchor);
-  const [feedbackError, setFeedbackError] = useState(false);
-  useEffect(() => { if (!detail?.capabilities?.comment) updateMessage('', null); }, [detail?.capabilities?.comment]);
-  const composer = useRef(null);
   const closeRef = useRef(null);
   useEffect(() => { setZoom(1); closeRef.current?.focus(); }, [item?.id]);
-  const comments = !commentsQuery?.isError && online ? commentsQuery?.data?.comments || [] : [];
-  const canComment = Boolean(detail?.capabilities?.comment && online);
   const media = ['audio', 'video'].includes(preview.kind);
-  const replyTo = comments.find(comment => comment.id === replyId);
-  const readyToPin = canComment && commentsQuery.isSuccess && commentsQuery.data?.itemId === item.id
-    && commentsQuery.data.anchorRevision === item.revision;
-  const review = useCommentPoints({
-    kind: preview.kind, revision: item.revision, comments, draft: anchor, t,
-    enabled: readyToPin && !commentBusy && !replyId,
-    onPlace(point) {
-      updateMessage(commentValue, null, point);
-      setFeedbackError(false);
-      composer.current?.focus({ preventScroll: true });
-      requestAnimationFrame(showComposer);
-    },
-  });
-  const stalePoint = Boolean(anchor && anchor.revision !== item.revision);
-  const blockPoint = review.placing || Boolean(anchor && (!readyToPin || stalePoint));
-  function showComposer() {
-    const field = composer.current;
-    if (field && window.matchMedia('(max-width: 900px), (max-height: 520px)').matches) {
-      field.form?.scrollIntoView({ block: 'end', behavior: 'instant' });
-    }
-  }
-  function replyToComment(comment) {
-    setReplyId(comment.id);
-    composer.current?.focus({ preventScroll: true });
-    requestAnimationFrame(showComposer);
-  }
-  const commentBody = comment => <>
-    <header><strong>{comment.authorUid === accountId ? t('You') : t('Collaborator')}</strong><time dateTime={comment.createdAt}>{formatDate(comment.createdAt, locale, true)}</time></header>
-    {comment.anchor && <CommentPoint review={review} anchor={comment.anchor} id={comment.id} />}
-    <p dir="auto">{comment.body}</p>
-  </>;
   useEffect(() => {
     const node = closeRef.current?.closest('[role="dialog"]');
     if (!node) return undefined;
     function navigatePreview(event) {
       if (event.key === 'Tab') {
-        const buttons = [...node.querySelectorAll('button:enabled,textarea:enabled,select:enabled,[tabindex="0"],iframe,video,audio')].filter(el => el.getClientRects().length);
+        const buttons = [...node.querySelectorAll('button:enabled,select:enabled,[tabindex="0"],iframe,video,audio')].filter(el => el.getClientRects().length);
         const from = event.shiftKey ? buttons[0] : buttons.at(-1);
         if (event.target === from) {
           event.preventDefault();
           (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
         }
       }
-      if (event.target.closest('textarea,video,audio,input,select,.file-office,.file-media,[data-file-point-control]')) return;
+      if (event.target.closest('video,audio,input,select,.file-office,.file-media')) return;
       if (event.key === 'ArrowLeft' && previous) onStep(previous);
       if (event.key === 'ArrowRight' && next) onStep(next);
     }
@@ -544,13 +571,14 @@ function PreviewViewer({
           <button type="button" className="files-viewer-button" aria-label={t('Next file')} disabled={!next} onClick={() => onStep(next)}><ArrowRight size={18} aria-hidden="true" /></button>
         </>}
         {!media && <>
-        <button type="button" className="files-viewer-button" aria-label={t('Zoom out')} onClick={() => setZoom(value => Math.max(0.5, Math.round((value - 0.25) * 100) / 100))}><ZoomOut size={18} aria-hidden="true" /></button>
-        <span className="files-viewer-zoom" aria-live="polite">{Math.round(zoom * 100)}%</span>
-        <button type="button" className="files-viewer-button" aria-label={t('Zoom in')} onClick={() => setZoom(value => Math.min(3, Math.round((value + 0.25) * 100) / 100))}><ZoomIn size={18} aria-hidden="true" /></button>
-        <button type="button" className="files-viewer-button" aria-label={t('Reset zoom')} onClick={() => setZoom(1)}><RotateCcw size={17} aria-hidden="true" /></button>
+          <button type="button" className="files-viewer-button" aria-label={t('Zoom out')} onClick={() => setZoom(value => Math.max(0.5, Math.round((value - 0.25) * 100) / 100))}><ZoomOut size={18} aria-hidden="true" /></button>
+          <span className="files-viewer-zoom" aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="files-viewer-button" aria-label={t('Zoom in')} onClick={() => setZoom(value => Math.min(3, Math.round((value + 0.25) * 100) / 100))}><ZoomIn size={18} aria-hidden="true" /></button>
+          <button type="button" className="files-viewer-button" aria-label={t('Reset zoom')} onClick={() => setZoom(1)}><RotateCcw size={17} aria-hidden="true" /></button>
         </>}
         {item && <button type="button" className="files-viewer-button" aria-label={t('Download')} onClick={() => onDownload(item)}><Download size={18} aria-hidden="true" /></button>}
-        {detail?.capabilities?.share && item && <button type="button" className="files-viewer-button" aria-label={t('Share')} onClick={() => onShare(item)}><Share2 size={18} aria-hidden="true" /></button>}
+        {item && onShareChat && <button type="button" className="files-viewer-button" aria-label={t('Share in Chat')} title={t('Share in Chat')} onClick={() => onShareChat(item)}><MessageSquare size={18} aria-hidden="true" /></button>}
+        {item && <button type="button" className="files-viewer-button" aria-label={t('Share')} onClick={() => onShare(item)}><Share2 size={18} aria-hidden="true" /></button>}
       </div>
       <button ref={closeRef} type="button" className="files-viewer-button files-viewer-close" aria-label={t('Close preview')} onClick={onClose}><X size={21} aria-hidden="true" /></button>
     </header>
@@ -559,63 +587,45 @@ function PreviewViewer({
         {preview.loading && <div className="files-viewer-placeholder" role="status"><Loader2 size={26} className="files-spin" aria-hidden="true" /><span>{t('Loading files…')}</span></div>}
         {preview.error && <div className="files-viewer-placeholder"><FileText size={36} aria-hidden="true" /><strong>{preview.error}</strong><span>{t('Download to view this file.')}</span></div>}
         {!preview.loading && !preview.error && preview.kind === 'text' && <pre className="files-viewer-text" style={{ fontSize: `${Math.round(14 * zoom)}px` }} tabIndex={0}>{preview.text}</pre>}
-        {media && preview.blob &&
+        {media && preview.blob && item &&
           <FileMedia key={preview.key + item.capability} file={preview.blob} kind={preview.kind} name={item.name} locale={locale} t={t} />}
-        {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && <ImageWithPoints
-          key={preview.key} review={review} src={preview.url} name={item?.name || ''} zoom={zoom} />}
-        {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
-          <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} review={review} />
+        {!preview.loading && !preview.error && preview.kind === 'image' && preview.url && item &&
+          <img className="files-viewer-image" src={preview.url} alt={item.name} style={{ transform: `scale(${zoom})` }} />}
+        {!preview.loading && !preview.error && preview.kind === 'pdf' && preview.blob && item && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
+          <FilePdf key={preview.key} file={preview.blob} name={item.name} t={t} zoom={zoom} />
         </Suspense>}
-        {preview.kind === 'office' && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
+        {preview.kind === 'office' && item && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
           <FileOffice key={preview.key} document={preview.document} name={item.name} t={t} locale={locale} zoom={zoom} />
         </Suspense>}
         {!preview.loading && !preview.error && !preview.kind && <div className="files-viewer-placeholder"><FileText size={36} aria-hidden="true" /><strong>{t('Preview unavailable')}</strong><span>{t('Download to view this file.')}</span></div>}
       </section>
-      {item?.kind === 'file' && <aside className="files-viewer-comments" aria-label={t('Comments')}>
-        <header><h2>{t('Comments')}</h2><span>{t('Anyone with access can view comments.')}</span>
-          <AddPoint review={review} />
-        </header>
-        <div className="files-viewer-comment-list">
-          {commentsQuery?.isPending && <WorkspaceSkeleton label={t('Loading files…')} variant="compact" rows={3} />}
-          {commentsQuery?.isError && <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>}
-          {!commentsQuery?.isPending && !commentsQuery?.isError && comments.length === 0 && <p className="files-muted">{t(canComment ? 'No comments yet. Start the conversation.' : 'View only')}</p>}
-          {comments.filter(comment => !comment.parentId).map(comment => <article key={comment.id} className="files-viewer-comment"
-            id={'file-comment-' + comment.id} tabIndex={-1} data-highlight={review.selection?.id === comment.id || undefined}>
-            {commentBody(comment)}
-            {comments.filter(row => row.parentId === comment.id).map(reply => <div key={reply.id} className="file-reply">{commentBody(reply)}</div>)}
-            <div className="file-discussion-actions">
-              {comment.resolvedBy && <span>{t('Resolved')}</span>}
-              {canComment && !comment.resolvedBy && <button type="button" disabled={commentBusy || Boolean(anchor) || review.placing} onClick={() => replyToComment(comment)}>{t('Reply')}</button>}
-              {canComment && (detail.capabilities.edit || comment.authorUid === accountId) &&
-                <button type="button" disabled={commentBusy} onClick={async () => setFeedbackError(!await onResolve(comment))}>
-                  {t(comment.resolvedBy ? 'Reopen' : 'Resolve')}
-                </button>}
-            </div>
-          </article>)}
-        </div>
-        {feedbackError && <p className="files-dialog-error" role="alert">{t('Your changes could not be saved. Try again.')}</p>}
-        {canComment && <form className="files-viewer-comment-form" onSubmit={async event => {
-          event.preventDefault();
-          if (commentBusy || blockPoint || !commentValue.trim() || !online || (replyId && (!replyTo || replyTo.resolvedBy))) return;
-          const saved = await onComment(replyId, commentValue, anchor);
-          setFeedbackError(!saved);
-          if (saved) updateMessage('', null);
-        }}>
-          {anchor && <CommentPoint review={review} anchor={anchor} remove={() => updateMessage(commentValue, null)} />}
-          {stalePoint && <p role="alert" className="files-dialog-error">{t('The file changed. Pick a new point or remove the location.')}</p>}
-          {replyId && <div className="file-reply-context">
-            <span>{replyTo?.resolvedBy ? t('Resolved') : t('Reply')} · {replyTo?.body}</span>
-            <button type="button" onClick={() => setReplyId(null)} aria-label={t('Cancel reply')}><X size={16} aria-hidden="true" /></button>
-          </div>}
-          <label htmlFor="files-viewer-comment" className="sr-only">{t('Add a comment…')}</label>
-          <textarea ref={composer} onFocus={showComposer} id="files-viewer-comment" rows={3} maxLength={2000} value={commentValue} disabled={commentBusy}
-            onChange={event => setCommentValue(event.target.value)} placeholder={t('Add a comment…')} />
-          <div className="files-viewer-comment-actions">
-            <ProductAction variant="quiet" type="button" disabled={commentBusy || (!commentValue && !anchor)} onClick={() => updateMessage('', null)}>{t('Cancel')}</ProductAction>
-            <ProductAction variant="primary" type="submit" disabled={blockPoint || !commentValue.trim() || !online || Boolean(replyId && (!replyTo || replyTo.resolvedBy))} busy={commentBusy}>{commentBusy ? t('Posting…') : t('Comment')}</ProductAction>
-          </div>
-        </form>}
-      </aside>}
+    </div>
+  </div>;
+}
+
+// Drive preview overlay for native app items: metadata card with a clear
+// "Open in {app}" action instead of redirecting the preview action to the app.
+function NativePreviewViewer({ item, detail, onClose, onOpen, onShare, onShareChat, onCopy, canCopy, accountId, profileName, t, locale }) {
+  const closeRef = useRef(null);
+  useEffect(() => { closeRef.current?.focus(); }, [item?.id]);
+  return <div className="files-viewer files-native-viewer" role="dialog" aria-modal="true" aria-label={t('Preview of {name}', { name: item?.name || '' })}>
+    <header className="files-viewer-bar">
+      <div className="files-viewer-title">
+        {item && <FileGlyph item={item} size={18} />}
+        <strong dir="auto">{item?.name || ''}</strong>
+      </div>
+      <div className="files-viewer-tools" role="toolbar" aria-label={t('Preview')}>
+        {onShare && <button type="button" className="files-viewer-button" aria-label={t('Share')} title={t('Share')} onClick={() => onShare(item)}><Share2 size={18} aria-hidden="true" /></button>}
+        {onShareChat && <button type="button" className="files-viewer-button" aria-label={t('Share in Chat')} title={t('Share in Chat')} onClick={() => onShareChat(item)}><MessageSquare size={18} aria-hidden="true" /></button>}
+        {onCopy && canCopy && <button type="button" className="files-viewer-button" aria-label={t('Make a copy')} title={t('Make a copy')} onClick={() => onCopy(item)}><Copy size={18} aria-hidden="true" /></button>}
+      </div>
+      <button ref={closeRef} type="button" className="files-viewer-button files-viewer-close" aria-label={t('Close preview')} onClick={onClose}><X size={21} aria-hidden="true" /></button>
+    </header>
+    <div className="files-viewer-body">
+      <section className="files-viewer-stage" aria-label={t('Preview')}>
+        <NativePreviewCard viewer item={item} detail={detail} locale={locale} t={t} accountId={accountId} profileName={profileName}
+          canCopy={canCopy} onOpen={onOpen} onShare={onShare} onShareChat={onShareChat} onCopy={onCopy} />
+      </section>
     </div>
   </div>;
 }
@@ -628,7 +638,7 @@ const shortcutGroups = [
     ['Select item', 'X / Space'], ['Select all', 'Ctrl / ⌘ + A'], ['Extend selection down', 'Shift + ↓'], ['Extend selection up', 'Shift + ↑'], ['Clear selection', 'Esc'],
   ]],
   ['Actions', [
-    ['Cut', 'Ctrl / ⌘ + X'], ['Copy', 'Ctrl / ⌘ + C'], ['Paste', 'Ctrl / ⌘ + V'], ['Move selected items', 'M'], ['Rename item', 'F2'], ['Move to trash', 'Delete'], ['Upload file', 'Ctrl / ⌘ + U'], ['Search files', 'Ctrl / ⌘ + F'],
+    ['Move selected items', 'M'], ['Rename item', 'F2'], ['Move to bin', 'Delete'], ['Upload files', 'Ctrl / ⌘ + U'], ['Search files', 'Ctrl / ⌘ + F'],
   ]],
 ];
 
@@ -667,7 +677,7 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
   const updateLocal = patch => onPreferences({ ...preferences, ...patch });
   return <>
     <DialogHeader>
-      <DialogTitle>{t('Files settings')}</DialogTitle>
+      <DialogTitle>{t('Settings')}</DialogTitle>
       <DialogDescription aria-live="polite" aria-atomic="true">
         {t(cachedPreferences ? 'File preferences are saved on this device.' : 'This device could not save File preferences. Changes last until you reload.')}
       </DialogDescription>
@@ -677,7 +687,7 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
       <section className="files-settings-group" aria-labelledby="files-settings-start-title">
         <h3 id="files-settings-start-title">{t('Start page')}</h3>
         <div className="files-choice-row" role="radiogroup" aria-labelledby="files-settings-start-title">
-          {[['home', 'Home'], ['my', 'My files']].map(([value, label]) => <label key={value} className="files-choice" data-checked={preferences.startPage === value || undefined}>
+          {[['home', 'Home'], ['my', 'My Drive']].map(([value, label]) => <label key={value} className="files-choice" data-checked={preferences.startPage === value || undefined}>
             <input type="radio" name="files-start-page" value={value} checked={preferences.startPage === value} onChange={() => updateLocal({ startPage: value })} />
             <span>{t(label)}</span>
           </label>)}
@@ -691,41 +701,6 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
             <span>{t(label)}</span>
           </label>)}
         </div>
-      </section>
-      <section className="files-settings-group" aria-labelledby="files-settings-preview-title">
-        <h3 id="files-settings-preview-title">{t('Show preview cards')}</h3>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.previewCards} onChange={event => updateLocal({ previewCards: event.target.checked })} />
-          <span>{t('Show file previews in grid view.')}</span>
-        </label>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.foldersFirst} onChange={event => updateLocal({ foldersFirst: event.target.checked })} />
-          <span>{t('Show folders first')}</span>
-        </label>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.fullPdf} onChange={event => updateLocal({ fullPdf: event.target.checked })} />
-          <span>{t('Open PDFs in full preview')}</span>
-        </label>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.rememberSearches} onChange={event => updateLocal({ rememberSearches: event.target.checked })} />
-          <span>{t('Keep recent searches while this tab is open')}</span>
-        </label>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.transferSounds} onChange={event => updateLocal({ transferSounds: event.target.checked })} />
-          <span>{t('Play a sound when an upload or download is ready')}</span>
-        </label>
-      </section>
-      <section className="files-settings-group" aria-labelledby="file-suggestions-title">
-        <h3 id="file-suggestions-title">{t('Suggestions')}</h3>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.suggestFiles} onChange={event => updateLocal({ suggestFiles: event.target.checked })} />
-          <span>{t('Group folders and files as suggestions on File Home')}</span>
-        </label>
-        <label className="files-settings-check">
-          <input type="checkbox" checked={preferences.suggestNames} onChange={event => updateLocal({ suggestNames: event.target.checked })} />
-          <span>{t('Look up matching names as I type')}</span>
-        </label>
-        <p className="files-muted">{t('Turn off name suggestions to send searches only when you submit them.')}</p>
       </section>
       <section className="files-settings-group" aria-labelledby="files-settings-appearance-title">
         <h3 id="files-settings-appearance-title">{t('Appearance')}</h3>
@@ -754,7 +729,6 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
       <div className="files-settings-links">
         <ProductAction variant="quiet" type="button" onClick={onShortcuts}><Keyboard size={16} aria-hidden="true" />{t('Keyboard shortcuts')}</ProductAction>
         <ProductAction variant="quiet" type="button" onClick={() => { onClose(); navigate('/dashboard/settings'); }}>{t('Open full settings')}</ProductAction>
-        <ProductAction variant="quiet" type="button" onClick={() => { onClose(); navigate('/dashboard/support'); }}><MessageSquare size={16} aria-hidden="true" />{t('Help & feedback')}</ProductAction>
       </div>
     </div>
     <DialogFooter className="files-dialog-actions">
@@ -763,182 +737,10 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
   </>;
 }
 
-const DeviceImport = lazy(() => import('@/components/dashboard/DeviceImport'));
-
-function ImportAppWork({ appsClient, accountId, workspaceId, locale, t }) {
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const copy = deviceImportCopy(locale);
-  const client = useMemo(() => ({ ...appsClient, accountId, workspaceId }), [appsClient, accountId, workspaceId]);
-  return <>
-    <ProductAction variant="primary" onClick={() => setOpen(true)} aria-haspopup="dialog">
-      <FileUp size={17} aria-hidden="true" />{copy.action}
-    </ProductAction>
-    <Dialog open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>
-      <DialogContent className="files-dialog" lang={locale} closeDisabled={busy}>
-        <DialogHeader><DialogTitle>{copy.files}</DialogTitle><DialogDescription>{copy.destination}</DialogDescription></DialogHeader>
-        {open && <Suspense fallback={<p role="status">{t('Loading files…')}</p>}>
-          <DeviceImport app="files" locale={locale} client={client} queryRoot={['account', accountId, 'workspace-apps', workspaceId]} onBusyChange={setBusy} />
-        </Suspense>}
-        <DialogFooter className="files-dialog-actions">
-          <ProductAction disabled={busy} variant="quiet" onClick={() => setOpen(false)}>{t('Close')}</ProductAction>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  </>;
-}
-
-// Keep the disclosure independent of File's search, suggestions and URL. On
-// this computer the library reader mounts only after an explicit search.
-function FileAppFinder({ children, recovery, retry, retrying, ...props }) {
-  const { t, ownedOnly } = props;
-  const [expanded, setExpanded] = useState(false);
-  const trigger = useRef(null);
-  function collapse() {
-    setExpanded(false);
-    trigger.current?.focus();
-  }
-  const active = Boolean(recovery) || expanded;
-  return <section className="files-app-work" aria-labelledby="files-app-work-title">
-    {recovery ? <>
-      {recovery.isSuccess && <div className="files-storage-note">
-        <HardDrive size={19} aria-hidden="true" />
-        <p>{t(recovery.data.items.some(item => !ownedOnly || !item.shared)
-          ? 'Uploads and folders are unavailable. You can still open work saved in your apps.'
-          : 'Uploads and folders are unavailable. You can import a text file or spreadsheet as an editable copy.')}</p>
-        <ProductAction variant="quiet" onClick={() => void retry()} busy={retrying}>{t('Try again')}</ProductAction>
-      </div>}
-      <h2 className="files-section-title" id="files-app-work-title">{t('Find in apps')}</h2>
-    </> : <div className="files-work-heading">
-      {children}
-      <ProductAction variant="quiet" id="files-app-work-title" aria-expanded={expanded} ref={trigger}
-        aria-controls="files-app-finder" onClick={() => setExpanded(!expanded)}>
-        <Search size={16} aria-hidden="true" />{t('Find in apps')}<ChevronDown size={15} aria-hidden="true" />
-      </ProductAction>
-    </div>}
-    <div id="files-app-finder" hidden={!active}>
-      {active && <AppFinderSearch {...props} recovery={recovery} collapse={recovery ? null : collapse} />}
-    </div>
-  </section>;
-}
-
-function AppFinderSearch({ ownedOnly, recovery, collapse, t, locale, ...props }) {
-  const [filter, setFilter] = useState('');
-  const [kind, setKind] = useState('');
-  const input = useRef(null);
-  const root = useRef(null);
-  const term = filter.trim().normalize('NFKC').toLocaleLowerCase(locale);
-  const autoFocus = Boolean(collapse);
-  useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
-  function search(value, appKind = '') {
-    setFilter(value);
-    setKind(appKind);
-  }
-  function keyDown(event) {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (filter) { search(''); input.current?.focus(); }
-      else collapse?.();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const stops = [input.current, ...root.current.querySelectorAll('.files-work-list button, .files-work-apps button')];
-      const index = stops.indexOf(event.target);
-      const next = stops[index + (event.key === 'ArrowDown' ? 1 : -1)];
-      if (index >= 0 && next) { event.preventDefault(); next.focus(); }
-    }
-  }
-  return <div ref={root} className="files-work-search" onKeyDown={keyDown}>
-    <SearchField inputRef={input} value={filter} label={t('Search by title or app')}
-      clearLabel={t('Clear search')} onValueChange={search}
-      inputProps={{ maxLength: 120, spellCheck: false, autoCorrect: 'off', autoCapitalize: 'none' }} />
-    {!term && <div className="files-work-apps" role="group" aria-label={t('Find in apps')}>
-      {Object.entries(appForKind).map(([key, app]) => <button type="button" key={key}
-        onClick={() => { search(t(nativeLabels[key]), key); input.current?.focus(); }}>
-        <WorkspaceAppLogo app={app} />{t(nativeLabels[key])}
-      </button>)}
-    </div>}
-    {(term || recovery) && <AppFinderMatches {...props} ownedOnly={ownedOnly} recovery={recovery}
-      t={t} locale={locale} term={term} kind={kind} />}
-  </div>;
-}
-
-function AppFinderMatches({ appsClient, queryRoot, ownedOnly, recovery, onOpen, term, kind, locale, t }) {
-  const [limit, setLimit] = useState(12);
-  useEffect(() => { setLimit(12); }, [term, kind]);
-  // Read only authorized library metadata. A title is never a remote query,
-  // cache key, analytics event or persistent recent search.
-  const libraries = useQuery({
-    queryKey: [...queryRoot, 'find-in-apps', ownedOnly],
-    queryFn: ({ signal }) => recentAppWork(appsClient, signal, { reportLimits: true }),
-    enabled: !recovery, retry: false, staleTime: 0, gcTime: 0,
-    refetchOnWindowFocus: 'always',
-  });
-  const result = recovery || libraries;
-  if (result.isError) return <StateMessage tone="error" icon={CircleAlert} title={t('Files could not be loaded.')}
-    detail={appAccessLost(result.error) ? t('Check that you’re in the right workspace and still have access.')
-      : result.error?.status === 429 ? t('Too many requests. Wait a moment and try again.') : t('Check your connection and try again.')}>
-    <ProductAction onClick={() => void result.refetch()} busy={result.isRefetching}>{t('Try again')}</ProductAction>
-    <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>
-  </StateMessage>;
-  if (!result.isSuccess || result.isFetching || result.isPaused) return <p role="status" className="files-muted">{t('Loading files…')}</p>;
-  const items = result.data.items.filter(item => !ownedOnly || !item.shared);
-  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
-  const appName = item => t(nativeLabels[item.kind]);
-  const matches = !term ? [] : items.filter(item => kind ? item.kind === kind :
-    [item.name, appName(item), nativeLabels[item.kind]].some(label => label.normalize('NFKC').toLocaleLowerCase(locale).includes(term)))
-    .sort((a, b) => collator.compare(appName(a), appName(b)) || collator.compare(a.name, b.name));
-  const limits = new Map();
-  if (term) for (const key of kind ? [kind] : Object.keys(appForKind)) {
-    const count = result.data.searchLimits?.[key];
-    if (!count) continue;
-    if (!limits.has(count)) limits.set(count, []);
-    limits.get(count).push(t(nativeLabels[key]));
-  }
-  return <>
-    {[...limits].map(([count, labels]) => <p key={count} className="files-muted" role="status">
-      {t(labels.length === 1 ? 'Search covers the latest {count} items in {apps}.'
-        : 'Search covers the latest {count} items per app in {apps}.', {
-        count: new Intl.NumberFormat(locale).format(count), apps: new Intl.ListFormat(locale).format(labels),
-      })}
-    </p>)}
-    {result.data.partial && <div className="files-work-partial">
-      <p className="files-muted" role="status">{t('Some apps could not be checked. Try again to refresh the list.')}</p>
-      <ProductAction variant="quiet" onClick={() => void result.refetch()}>{t('Try again')}</ProductAction>
-    </div>}
-    {!!matches.length && <>
-      <span className="sr-only" role="status">{t('Results ({count})', { count: new Intl.NumberFormat(locale).format(matches.length) })}</span>
-      <div className="files-work-columns" aria-hidden="true">
-        <span>{t('Name')}</span><span>{t('App')}</span><span>{t('Date modified')}</span>
-      </div>
-      <ul className="files-work-list" aria-label={t('Find in apps')}>
-        {matches.slice(0, limit).map(item => <li key={item.id}>
-          <button type="button" onClick={() => onOpen(item)}>
-            <WorkspaceAppLogo app={item.app} />
-            <strong dir="auto">{item.name}</strong>
-            <span>{appName(item)}{item.shared && ' · ' + t('Shared with me')}</span>
-            <time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale)}</time>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </li>)}
-      </ul>
-      {matches.length > limit && <ProductAction variant="quiet" onClick={() => setLimit(n => n + 12)}>{t('Show more')}</ProductAction>}
-    </>}
-    {term && !matches.length && <p role="status" className="files-muted">
-      {t(limits.size || result.data.partial ? 'No matches in the items checked.' : 'No matching items.')}
-    </p>}
-    {!term && recovery && !items.length && !result.data.partial && <div className="files-work-empty">
-      <EmptyArtwork kind="project" />
-      <p>{t('Work you save in Visionary apps appears here.')}</p>
-      <ProductAction variant="primary" to="/dashboard/documents">{t('Open Documents')}</ProductAction>
-    </div>}
-  </>;
-}
-
 export default function WorkspaceFiles() {
   const workspaceScope = useWorkspace();
   const { ctx, preference, displaySettings, updateDisplaySettings } = workspaceScope;
-  const { account } = useAuth();
+  const { account, user } = useAuth();
   const locale = ctx?.locale || 'en';
   const t = useMemo(() => workspaceFilesCopy(locale), [locale]);
   const online = useSyncExternalStore(uploadsOnline.subscribe, uploadsOnline.get, uploadsOnline.server);
@@ -970,8 +772,9 @@ export default function WorkspaceFiles() {
   const starredOnly = params.get('star') === '1';
   const advanced = Boolean(peopleKey || expiredSearch || recursive || starredOnly || titleTerm);
   const type = typeOptions.some(option => option[0] === params.get('type')) ? params.get('type') : 'all';
-  const sort = params.get('sort') === 'relevance' && !search ? 'name' : sorts.includes(params.get('sort'))
-    ? params.get('sort') : (view === 'home' || view === 'recent' || view === 'trash') ? 'updated' : 'name';
+  // Drive's default order is Date modified, newest first.
+  const sortParam = params.get('sort');
+  const sort = sortParam === 'relevance' && !search ? 'updated' : sorts.includes(sortParam) ? sortParam : 'updated';
   const direction = ['asc', 'desc'].includes(params.get('direction')) ? params.get('direction') : sort === 'name' ? 'asc' : 'desc';
   const searchScope = params.get('scope') === 'name' ? 'name' : 'all';
   const date = dates.includes(params.get('date')) ? params.get('date') : 'any';
@@ -980,14 +783,19 @@ export default function WorkspaceFiles() {
   const fromDate = dateInputValue(params.get('from') || '');
   const toDate = dateInputValue(params.get('to') || '');
   const owner = owners.includes(params.get('owner')) ? params.get('owner') : 'any';
-  const display = params.get('display') === 'grid' ? 'grid' : 'list';
+  // My Drive opens as Drive's card grid unless the person explicitly picks list.
+  const display = params.get('display') === 'list' ? 'list' : 'grid';
   const linkToken = params.get('link') || '';
   const [searchInput, setSearchInput] = useState(search);
-  const [advancedSearch, setAdvancedSearch] = useState(null);
   const [operatorError, setOperatorError] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [searchPanelOpen, setSearchPanelOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(true);
+  // Drive keeps the Details panel docked on desktop; phones open the sheet on demand.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 1023px)').matches) setDetailsOpen(false);
+  }, []);
+  const [railOpen, setRailOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
   const searchWrapRef = useRef(null);
   const [notice, setNotice] = useState(null);
@@ -1001,6 +809,10 @@ export default function WorkspaceFiles() {
   const [recipientExpiry, setRecipientExpiry] = useState(null);
   const [linkCapability, setLinkCapability] = useState('viewer');
   const [linkExpiry, setLinkExpiry] = useState('24');
+  const [linkCustomExpiry, setLinkCustomExpiry] = useState(suggestedGrantTime);
+  const [linkUrls, setLinkUrls] = useState({});
+  const [linkEdit, setLinkEdit] = useState(null);
+  const [linkError, setLinkError] = useState('');
   const [shareStatus, setShareStatus] = useState('');
   const reviewHeading = useRef(null);
   const recipientAlert = useRef(null);
@@ -1016,10 +828,13 @@ export default function WorkspaceFiles() {
     }
   }, [dialog?.type, dialogBusy, dialogError, recipientPlan, recipients?.error, dialogValue]);
   const [linkUrl, setLinkUrl] = useState('');
+  const [chatConversationId, setChatConversationId] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const [chatStatus, setChatStatus] = useState('');
   const [openingLink, setOpeningLink] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [batchReport, setBatchReport] = useState(null);
   const bulkRequest = useRef(null);
   const dialogTrigger = useRef(null);
   const newTrigger = useRef(null), locationTrigger = useRef(null), nameInput = useRef(null);
@@ -1044,11 +859,12 @@ export default function WorkspaceFiles() {
     surface.addEventListener('touchend', finishHold, { passive: false });
     return () => surface.removeEventListener('touchend', finishHold);
   }, []);
-  const [staged, setStaged] = useState(null);
-  const pasting = useRef(null);
   const dragged = useRef(null);
   const range = useRef(null);
+  const selectionAnchor = useRef(null);
+  const shiftSelect = useRef(false);
   const copyAttempt = useRef(null);
+  const bulkCopyAttempts = useRef({});
   const moveAttempt = useRef(null);
   const [recentDestinations, setRecentDestinations] = useState([]);
   const [rowMenu, setRowMenu] = useState(null);
@@ -1058,44 +874,42 @@ export default function WorkspaceFiles() {
   const [dragOver, setDragOver] = useState(false);
   const [previewData, setPreviewData] = useState({ loading: false, error: null, kind: null, url: null, text: null });
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [commentBusy, setCommentBusy] = useState(false);
   const [inspectorTab, setInspectorTab] = useState('details');
   const [downloads, setDownloads] = useState([]);
   const downloadsRef = useRef(new Map());
   const [dateDraft, setDateDraft] = useState({ from: '', to: '' });
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const rowRefs = useRef(new Map());
   const requestOrigin = useRef(null);
   const keyboardFocusRef = useRef(false);
 
-  const currentBatch = batchReport && batchReport.accountId === accountId && batchReport.workspaceId === workspaceId
-    ? batchReport : null;
   useEffect(() => {
     range.current = null;
+    selectionAnchor.current = null;
+    shiftSelect.current = false;
     requestOrigin.current = null;
     moveAttempt.current = null;
     setRecentDestinations([]);
-    setBatchReport(null);
     setBulkBusy(false);
     dialogTrigger.current = null;
     escapeRow.current = null;
     setRowMenu(null);
     dragged.current = null;
-    setStaged(null);
     setRecentSearches([]);
     setSearchInput('');
     setOperatorError('');
-    setAdvancedSearch(null);
     setSearchPanelOpen(false);
     setNotice(null);
     setDialog(null);
+    setChatConversationId('');
+    setChatBusy(false);
+    setChatError('');
+    setChatStatus('');
     setUploads([]);
     setDownloads([]);
     return () => {
       bulkRequest.current?.abort();
       bulkRequest.current = null;
-      pasting.current?.abort();
       pendingBatch.current?.abort();
       for (const { controller } of uploadsRef.current.values()) controller.abort();
       uploadsRef.current.clear();
@@ -1108,7 +922,6 @@ export default function WorkspaceFiles() {
     workspaceId,
   }), [accountId, workspaceId]);
   const drafts = useMemo(() => new Map(), [accountId, workspaceId]);
-  const feedback = useMemo(() => new Map(), [accountId, workspaceId]);
   const queryRoot = useMemo(() => ['account', accountId, 'workspace-files', workspaceId], [accountId, workspaceId]);
   const appsClient = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => accountId, workspaceId }), [accountId, workspaceId]);
 
@@ -1136,11 +949,11 @@ export default function WorkspaceFiles() {
     return () => document.removeEventListener('mousedown', closePanel);
   }, []);
 
-  const listView = view === 'storage' || ((search || advanced) && view === 'my' && !folderId && !recursive) ? 'home' : view;
+  const listView = view === 'storage' || view === 'activity' ? view : ((search || advanced) && view === 'my' && !folderId && !recursive) ? 'home' : view;
   const sharedFolder = view === 'shared' && Boolean(folderId);
   const listQuery = useInfiniteQuery({
-    queryKey: [...queryRoot, 'list', listView, folderId, peopleKey, params.get('q'), params.get('title'), recursive, starredOnly, type, sort, direction, searchScope, date, owner, fromDate, toDate, timeZone, preferences.foldersFirst],
-    enabled: Boolean(accountId && workspaceId && online && !linkToken && !expiredSearch && view !== 'storage'),
+    queryKey: [...queryRoot, 'list', listView, folderId, peopleKey, params.get('q'), params.get('title'), recursive, starredOnly, type, sort, direction, searchScope, date, owner, fromDate, toDate, timeZone],
+    enabled: Boolean(accountId && workspaceId && online && !linkToken && !expiredSearch && view !== 'storage' && view !== 'activity'),
     retry: false,
     staleTime: 0, gcTime: 0,
     refetchOnWindowFocus: query => query.state.error?.code !== 'files_unavailable',
@@ -1151,7 +964,7 @@ export default function WorkspaceFiles() {
       parentId: ['my', 'home', 'shared'].includes(listView) ? folderId : null,
       q: search, title: titleTerm, people, recursive, starred: starredOnly,
       type,
-      sort, direction, scope: searchScope, date, owner, timeZone, folders: preferences.foldersFirst ? 'first' : 'mixed',
+      sort, direction, scope: searchScope, date, owner, timeZone, folders: 'mixed',
       ...(fromDate ? { from: fromDate } : {}),
       ...(toDate ? { to: toDate } : {}),
       after: pageParam,
@@ -1162,33 +975,37 @@ export default function WorkspaceFiles() {
   useEffect(() => {
     setSuggestionText('');
     const q = searchInput.trim();
-    if (!preferences.suggestNames || !online || !searchPanelOpen || q.length < 2 || q.length > 100 || /[:@"]/u.test(q)) return undefined;
+    if (!online || !searchPanelOpen || q.length < 2 || q.length > 100 || /[:@"]/u.test(q)) return undefined;
     const timer = setTimeout(() => setSuggestionText(q), 240);
     return () => clearTimeout(timer);
-  }, [searchInput, searchPanelOpen, online, accountId, workspaceId, preferences.suggestNames]);
-  const suggestView = view === 'my' && !folderId && !recursive ? 'home' : view;
+  }, [searchInput, searchPanelOpen, online, accountId, workspaceId]);
+  const suggestView = view === 'storage' || view === 'activity' ? 'home' : view === 'my' && !folderId && !recursive ? 'home' : view;
   const matches = useQuery({
     queryKey: [...queryRoot, 'suggest', suggestView, folderId, peopleKey, params.get('title'), recursive, starredOnly, suggestionText, type, owner, date, fromDate, toDate, timeZone],
-    enabled: Boolean(preferences.suggestNames && suggestionText && online && !expiredSearch && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
+    enabled: Boolean(suggestionText && online && !expiredSearch && searchPanelOpen && accountId && workspaceId && listQuery.isSuccess),
     staleTime: 0, retry: false, gcTime: 0, refetchOnWindowFocus: 'always', refetchInterval: 5000,
     queryFn: ({ signal }) => client.list({ view: suggestView, parentId: folderId, q: suggestionText, title: titleTerm, people, recursive, starred: starredOnly, type, date, owner, timeZone,
       from: fromDate || null, to: toDate || null, scope: 'name', sort: 'name' }, signal),
   });
-  const suggestedNames = preferences.suggestNames && matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
+  const suggestedNames = matches.isSuccess && !matches.isFetching && online && suggestionText === searchInput.trim()
     ? matches.data.items.slice(0, 4) : [];
-  const storageTypes = typeOptions.filter(([value]) => ['all', 'image', 'video', 'audio', 'pdf', 'text', 'archive', 'other'].includes(value));
-  const storageType = storageTypes.find(([value]) => value === type)?.[0] || 'all';
-  const storageDate = dateOptions.find(([value]) => value === date)?.[0] || 'any';
-  const storageDirection = params.get('direction') === 'asc' ? 'asc' : 'desc';
-  const storageFiltered = storageType !== 'all' || storageDate !== 'any';
   const storageQuery = useInfiniteQuery({
-    queryKey: [...queryRoot, 'storage', storageType, storageDate, storageDirection, timeZone],
+    queryKey: [...queryRoot, 'storage'],
     enabled: Boolean(accountId && workspaceId && online && view === 'storage'),
     retry: false,
     staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always',
     initialPageParam: null,
-    queryFn: ({ signal, pageParam }) => client.list({ view: 'storage', type: storageType === 'all' ? 'file' : storageType,
-      date: storageDate, timeZone, sort: 'size', direction: storageDirection, after: pageParam }, signal),
+    queryFn: ({ signal, pageParam }) => client.list({ view: 'storage', type: 'file', sort: 'size', direction: 'desc', after: pageParam }, signal),
+    getNextPageParam: last => last.nextCursor || undefined,
+  });
+  const activityQuery = useInfiniteQuery({
+    queryKey: [...queryRoot, 'activity'],
+    enabled: Boolean(accountId && workspaceId && online && !linkToken && view === 'activity'),
+    retry: false,
+    staleTime: 0, gcTime: 0,
+    refetchOnWindowFocus: 'always',
+    initialPageParam: null,
+    queryFn: ({ signal, pageParam }) => client.activity(pageParam, signal),
     getNextPageParam: last => last.nextCursor || undefined,
   });
   const detailTarget = dialog?.type === 'versions' ? dialog.item?.id : selectedId;
@@ -1221,15 +1038,12 @@ export default function WorkspaceFiles() {
     retry: false,
     queryFn: ({ signal }) => client.links(dialog.item.id, signal),
   });
-  const commentsQuery = useQuery({
-    queryKey: [...queryRoot, 'comments', selectedId],
-    enabled: Boolean(accountId && workspaceId && selectedId && viewerOpen && online),
-    retry: false,
-    staleTime: 0,
-    refetchInterval: 10000, gcTime: 0,
-    queryFn: ({ signal }) => client.comments(selectedId, signal),
+  const conversationsQuery = useQuery({
+    queryKey: [...queryRoot, 'chat-conversations'],
+    enabled: Boolean(accountId && workspaceId && dialog?.type === 'chat' && online),
+    retry: false, staleTime: 0, gcTime: 0,
+    queryFn: ({ signal }) => appsClient.conversations(signal),
   });
-
   const refresh = useCallback(async (detailId = null) => {
     await queryClient.invalidateQueries({ queryKey: queryRoot });
     if (detailId) await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'detail', detailId] });
@@ -1292,8 +1106,7 @@ export default function WorkspaceFiles() {
   useEffect(() => {
     if (!online || !detailTarget) return;
     if (detailQuery.error?.code === 'file_unavailable' || (readable && !detailQuery.data?.capabilities?.edit)) drafts.delete(detailTarget);
-    if (detailQuery.error?.code === 'file_unavailable' || (readable && !detailQuery.data?.capabilities?.comment)) feedback.delete(detailTarget);
-  }, [online, detailTarget, detailQuery.error, detailQuery.data, readable, drafts, feedback]);
+  }, [online, detailTarget, detailQuery.error, detailQuery.data, readable, drafts]);
   // Never render the previous item under the next item's title, even for one frame.
   const previewKey = JSON.stringify([accountId, workspaceId, selectedId, detail?.revision, detail?.mimeType, detail?.name, online]);
   const preview = detail?.id === selectedId && previewData.key === previewKey ? previewData : { loading: true };
@@ -1371,29 +1184,26 @@ export default function WorkspaceFiles() {
     updateParams({ share: null }, { replace: true });
   }, [requestedShare, selectedId, detailQuery.isPending, detail, detailQuery.data, updateParams]);
 
-  const activeQuery = view === 'storage' ? storageQuery : listQuery;
+  const activeQuery = view === 'storage' ? storageQuery : view === 'activity' ? activityQuery : listQuery;
   const rateLimited = activeQuery.error?.status === 429;
   const blocked = activeQuery.error?.code === 'files_unavailable';
   const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
-  const availableApps = !advanced && canReadAppWork(activeQuery.error, { online, folderId, selectedId, linkToken, view });
+  const activityUnavailable = view === 'activity' && [404, 405].includes(activeQuery.error?.status);
   const hostedFiles = hostedFileQuery(activeQuery);
   const shareAllowed = canOfferFileShare(activeQuery);
   const onComputer = activeQuery.isSuccess && activeQuery.data?.pages[0]?.storageLocation === 'computer';
-  const finderScope = [...queryRoot, ctx?.role, view];
-  const nativeWork = useQuery({
-    queryKey: [...finderScope, 'app-libraries-fallback'],
-    queryFn: ({ signal }) => recentAppWork(appsClient, signal, { reportLimits: true }),
-    enabled: Boolean(availableApps && accountId && workspaceId), retry: false, gcTime: 0,
-  });
   const canBrowse = !expiredSearch && !blocked && !openingLink && !linkToken;
   const canAdd = canBrowse && online && listQuery.isSuccess && (view === 'home' || view === 'my');
+  const canCreate = canBrowse && online && view !== 'requests';
   const addParentId = view === 'my' ? folderId : null;
-  const selectable = !reviewing && view !== 'shared' && view !== 'storage';
+  const selectable = !reviewing && view !== 'shared' && view !== 'storage' && view !== 'activity';
   const pages = listQuery.data?.pages || [];
   const firstPage = pages[0];
+  const trashRetention = firstPage?.trashRetentionDays === 30;
   const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []).filter(item => view !== 'recent' || Boolean(item.openedAt));
   const storagePages = storageQuery.data?.pages || [];
-  const storageItems = [...new Map(storagePages.flatMap(page => page.items.map(item => [item.id, item]))).values()];
+  const storageItems = storagePages.flatMap(page => page.items || []).filter(item => item.kind === 'file');
+  const activityEvents = (activityQuery.data?.pages || []).flatMap(page => page.items || []);
   const usage = checkedUsage((view === 'storage' ? storagePages[0] : firstPage)?.usage);
   const storageSummary = usage && t('{used} of {limit} used', {
     used: storageSize(usage.usedBytes, locale), limit: storageSize(usage.limitBytes, locale),
@@ -1405,58 +1215,62 @@ export default function WorkspaceFiles() {
   const categories = usage?.breakdown && [
     [t('Current files'), usage.breakdown.currentBytes],
     [t('Earlier versions'), usage.breakdown.historyBytes],
-    [t('Trash'), usage.breakdown.trashBytes],
+    [t('Bin'), usage.breakdown.trashBytes],
   ];
   const hasTrashedBytes = usage?.breakdown?.trashBytes > 0;
   const breadcrumbs = firstPage?.breadcrumbs || [];
   const currentViewTitle = sharedFolder ? (breadcrumbs.at(-1)?.name || t('Shared with me'))
-    : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My files'))
-      : view === 'home' ? t('Visionary File') : view === 'my' ? t('My files') : view === 'shared' ? t('Shared with me')
-      : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Trash'));
+    : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My Drive'))
+      : view === 'home' ? t('Home') : view === 'activity' ? t('Activity') : view === 'my' ? t('My Drive') : view === 'shared' ? t('Shared with me')
+      : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Bin'));
   const quotaPercent = usage && storagePercent(usage.percent, locale);
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
   const moveSelectionAllowed = online && !bulkBusy && !dialogBusy && view !== 'trash'
     && selectedItems.length > 0 && selectedItems.every(canMoveFile);
   const hasActiveFilters = Boolean(advanced || searchScope === 'name' || search || type !== 'all' || date !== 'any' || owner !== 'any' || fromDate || toDate);
-  const canFindApps = onComputer && online && canBrowse && accountId && workspaceId && !listQuery.isPaused &&
-    (view === 'home' || view === 'my') && !selectedId && !selectedIds.size && !folderId && !hasActiveFilters &&
-    pages.length > 0 && pages.every(page => page.storageLocation === 'computer');
-  const computerNote = onComputer && <p className="files-computer-storage">
-    <HardDrive size={17} strokeWidth={1.75} aria-hidden="true" />
-    <span>{t('Uploads and folders stay on this computer. App documents stay in their original apps.')}</span>
-  </p>;
-  const educationHome = canAdd && view === 'home' && !folderId && !hasActiveFilters && !selectedId && ['student', 'teacher'].includes(ctx?.role);
-  const homeSections = preferences.suggestFiles && view === 'home' && !folderId && !hasActiveFilters && !suggestionsDismissed && items.length > 0;
-  const suggestedFolders = homeSections ? items.filter(item => item.kind === 'folder' || item.kind === 'shortcut') : [];
-  const suggestedFiles = homeSections ? items.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut') : [];
-  const orderedItems = homeSections ? [...suggestedFolders, ...suggestedFiles] : items;
-  const order = new Map(orderedItems.map((item, index) => [item.id, index]));
-  const previewItems = orderedItems.filter(item => item.kind === 'file' && !item.trashedAt);
-  const locationSorts = view === 'trash' || view === 'recent' ? sortOptions.map(option => option[0] === 'updated' ? ['updated', view === 'trash' ? 'Date trashed' : 'Date opened'] : option) : sortOptions;
+  // Drive keeps folders in their own strip above the file grid, even when the sort key would interleave them.
+  const visibleItems = display === 'grid' ? [...items.filter(item => item.kind === 'folder'), ...items.filter(item => item.kind !== 'folder')] : items;
+  const order = new Map(visibleItems.map((item, index) => [item.id, index]));
+  const previewItems = items.filter(item => item.kind === 'file' && !item.trashedAt);
+  const locationSorts = view === 'trash' || view === 'recent' ? sortOptions.map(option => option[0] === 'updated' ? ['updated', view === 'trash' ? 'Date binned' : 'Date opened'] : option) : sortOptions;
+  const sortLabel = sort === 'relevance' ? t('Relevance') : t(locationSorts.find(option => option[0] === sort)?.[1] || 'Date modified');
   const previewIndex = previewItems.findIndex(item => item.id === selectedId);
+  const sourceValue = sourceLocations.some(([key]) => key === view) ? view : 'my';
+  const dialogLinks = linksQuery.data?.links || [];
+  const chatConversations = Array.isArray(conversationsQuery.data?.conversations)
+    ? conversationsQuery.data.conversations.filter(conversation => conversation?.id) : [];
+  const chatItem = dialog?.type === 'chat' ? dialog.item : null;
+  const chatLink = chatItem ? itemShareLink(chatItem, typeof window !== 'undefined' ? window.location.origin : '') : '';
+  const activeLinkCount = dialogLinks.filter(link => link.active).length;
+  const managedLinkCount = dialogLinks.filter(link => !link.revoked).length;
+  const linkAtLimit = managedLinkCount >= 5;
+  const linkCreateValue = linkExpiryRequest(linkExpiry, linkCustomExpiry);
+  const linkCreateInvalid = linkExpiry === 'custom' && linkCreateValue === undefined;
+  const profileName = user?.full_name || account?.full_name || '';
 
   useEffect(() => {
     // List and grid project the same records. Reset only when their scope or ordering changes.
     range.current = null;
+    selectionAnchor.current = null;
+    shiftSelect.current = false;
     setSelectedIds(new Set());
   }, [view, folderId, search, type, sort, direction, searchScope, date, owner, fromDate, toDate, peopleKey, recursive, starredOnly, titleTerm]);
   useEffect(() => {
     setActiveIndex(index => {
-      if (!orderedItems.length) return -1;
+      if (!items.length) return -1;
       if (index < 0) return -1;
-      return Math.min(index, orderedItems.length - 1);
+      return Math.min(index, items.length - 1);
     });
-  }, [orderedItems.length]);
+  }, [items.length]);
   useEffect(() => {
     if (!keyboardFocusRef.current) return;
     keyboardFocusRef.current = false;
-    const item = orderedItems[activeIndex];
+    const item = items[activeIndex];
     if (item) rowRefs.current.get(item.id)?.focus();
-  }, [activeIndex, orderedItems]);
+  }, [activeIndex, items]);
 
   function announce(text, tone = 'info', action = null) { setNotice({ text, tone, action }); }
   function updatePreferences(next) {
-    if (next.suggestFiles !== preferences.suggestFiles) setSuggestionsDismissed(false);
     if (!next.rememberSearches) setRecentSearches([]);
     setPreferences(next);
   }
@@ -1470,8 +1284,7 @@ export default function WorkspaceFiles() {
     if (dialogTrigger.current) {
       const origin = dialogTrigger.current;
       dialogTrigger.current = null;
-      const button = origin?.isConnected ? origin : document.querySelector('.v-files-page .file-batch-review');
-      if (button) { event.preventDefault(); button.focus(); return; }
+      if (origin?.isConnected) { event.preventDefault(); origin.focus(); return; }
     }
     if (!requestOrigin.current) return;
     const origin = rowRefs.current.get(requestOrigin.current);
@@ -1505,7 +1318,26 @@ export default function WorkspaceFiles() {
       return;
     }
     if (preferences.fullPdf && item.previewKind === 'pdf') { openPreview(item); return; }
+    setDetailsOpen(true);
     updateParams({ item: item.id });
+  }
+  function openActivityItem(event) {
+    const item = event?.item;
+    if (!item) return;
+    if (item.trashedAt) {
+      updateParams({ view: 'trash', folder: null, item: item.id, q: null, type: null });
+      setDetailsOpen(true);
+      return;
+    }
+    if (nativeRoutes[item.kind]) { void openItem(item); return; }
+    if (item.kind === 'folder') {
+      updateParams({ view: item.shared ? 'shared' : 'my', folder: item.id, item: null, q: null, type: 'all' });
+      void client.opened(item.id).catch(() => undefined);
+      return;
+    }
+    if (item.kind === 'shortcut') { void openItem(item); return; }
+    setDetailsOpen(true);
+    updateParams({ view: item.shared ? 'shared' : 'my', folder: null, item: item.id, q: null, type: null });
   }
   const lastFocus = useRef({ viewer: false, selection: null });
   useBrowserLayoutEffect(() => {
@@ -1521,16 +1353,17 @@ export default function WorkspaceFiles() {
     }
   }, [viewerOpen, selectedId, dialog]);
   function openPreview(item) {
-    if (item.kind !== 'file') { void openItem(item); return; }
+    if (item.kind !== 'file' && !isNativeAppKind(item.kind)) { void openItem(item); return; }
     if (selectedId !== item.id) updateParams({ item: item.id });
+    if (isNativeAppKind(item.kind)) { setDetailsOpen(true); setInspectorTab('details'); }
     setViewerOpen(true);
   }
   function selectView(next, folder = null) {
     setSearchInput('');
     setOperatorError('');
-    setFiltersOpen(false);
     setSearchPanelOpen(false);
-    updateParams({ view: next, folder, item: null, q: null, type: 'all', date: null, owner: null, from: null, to: null, direction: null, scope: null, sort: ['home', 'recent', 'trash'].includes(next) ? 'updated' : 'name' });
+    setRailOpen(false);
+    updateParams({ view: next, folder, item: null, q: null, type: 'all', date: null, owner: null, from: null, to: null, direction: null, scope: null, sort: null });
   }
   const directory = {
     t, online, workspaceId, client, queryRoot, current: view === 'my' ? folderId : null,
@@ -1550,10 +1383,10 @@ export default function WorkspaceFiles() {
     setOperatorError('');
     setSearchInput(fields.q || '');
     setSearchPanelOpen(false);
-    setAdvancedSearch(null);
     updateParams({
       ...searchChanges(fields, nextPeople), item: null,
-      ...(fields.q ? { sort: 'relevance', direction: 'desc' } : sort === 'relevance' ? { sort: null, direction: null } : {}),
+      ...(view === 'storage' || view === 'activity' ? { view: 'home', type: null, date: null } : {}),
+      ...(fields.q ? { sort: 'relevance', direction: 'desc' } : (sortParam === 'relevance' || sort === 'relevance') ? { sort: null, direction: null } : {}),
     });
   }
   function parseSearch(value) {
@@ -1568,7 +1401,7 @@ export default function WorkspaceFiles() {
     if (filters.view) filters.depth = ['shared', 'my'].includes(filters.view) ? 'tree' : null;
     return { filters, nextPeople };
   }
-  function runSearch(value, everywhere = false) {
+  function runSearch(value) {
     const term = value.trim();
     const { filters, nextPeople, issue } = parseSearch(term);
     if (issue) {
@@ -1577,28 +1410,10 @@ export default function WorkspaceFiles() {
       searchWrapRef.current?.querySelector('input')?.focus();
       return;
     }
-    if (everywhere) Object.assign(filters, { view: 'home', folder: null, depth: null });
     commitSearch(filters, nextPeople);
     if (term && !term.includes('@') && preferences.rememberSearches) {
       setRecentSearches(previous => [term, ...previous.filter(row => row !== term)].slice(0, 5));
     }
-  }
-  function openAdvancedSearch(trigger, focus) {
-    const { filters, nextPeople, issue } = parseSearch(searchInput);
-    if (issue) { runSearch(searchInput); return; }
-    const target = filters.view || view;
-    const ownerValue = filters.owner === undefined ? owner : filters.owner;
-    setAdvancedSearch({
-      trigger, focus, client,
-      values: {
-        q: filters.q || '', title: filters.title || titleTerm, type: filters.type || type, scope: searchScope,
-        view: target === 'starred' ? 'home' : target, folder: filters.view ? null : folderId,
-        folderName: breadcrumbs.at(-1)?.name, starred: Boolean(filters.star || starredOnly || target === 'starred'),
-        recursive, owner: focus === 'owner' || nextPeople.owner ? 'person' : ownerValue || 'any', people: nextPeople,
-        date: filters.date || date, from: filters.date ? filters.from || '' : fromDate, to: filters.date ? filters.to || '' : toDate,
-      },
-    });
-    setSearchPanelOpen(false);
   }
   function submitSearch(event) {
     event.preventDefault();
@@ -1609,7 +1424,14 @@ export default function WorkspaceFiles() {
     setOperatorError('');
     setSearchPanelOpen(false);
     updateParams({ q: null, type: null, date: null, owner: null, from: null, to: null, scope: null, people: null, star: null, depth: null, title: null,
-      ...(recursive ? { folder: null, view: 'home' } : {}), ...(sort === 'relevance' ? { sort: null, direction: null } : {}) });
+      ...(recursive ? { folder: null, view: 'home' } : {}), ...(sortParam === 'relevance' || sort === 'relevance' ? { sort: null, direction: null } : {}) });
+  }
+  function clearSearchInput() {
+    setSearchInput('');
+    setOperatorError('');
+    setSearchPanelOpen(false);
+    if (search) removeFilter({ q: null });
+    else searchWrapRef.current?.querySelector('input')?.focus();
   }
   function updateType(value) { updateParams({ type: value === 'all' ? null : value }); }
   function updateDate(value) { updateParams({ date: value === 'any' ? null : value, from: null, to: null }); }
@@ -1621,15 +1443,17 @@ export default function WorkspaceFiles() {
   function updateSort(value) {
     updateParams({ sort: value, direction: value === sort ? (direction === 'asc' ? 'desc' : 'asc') : null });
   }
-  function removeFilter({ person, ...fields }) {
+  function removeFilter({ person, ...rest }) {
     const remaining = { ...people };
     if (person) delete remaining[person];
+    // Clearing the query also ends Drive's relevance ordering.
+    const fields = rest.q !== undefined && (sortParam === 'relevance' || sort === 'relevance') ? { ...rest, sort: null, direction: null } : rest;
     updateParams(searchChanges(fields, remaining));
     if (fields.q !== undefined) setSearchInput('');
   }
 
   async function createNativeResource(app) {
-    if (!canAdd || creating) return;
+    if (!canCreate || creating) return;
     setCreating(true);
     try {
       const name = `${t('Untitled')} ${t(nativeSingular[app] || nativeLabels[app])}`;
@@ -1688,45 +1512,117 @@ export default function WorkspaceFiles() {
   }
   function retryDownload(row) {
     const entry = downloadsRef.current.get(row.id);
-    if (!entry?.item) return;
+    if (!entry || (!entry.item && !entry.items)) return;
     setDownloads(rows => rows.filter(item => item.id !== row.id));
     downloadsRef.current.delete(row.id);
     if (entry.url) URL.revokeObjectURL(entry.url);
-    void downloadFolder(entry.item);
+    if (entry.item) void downloadFolder(entry.item);
+    else void downloadSelection(entry.items);
   }
   function downloadAgain(row) {
     const entry = downloadsRef.current.get(row.id);
     if (!entry?.url) return;
     const link = document.createElement('a'); link.href = entry.url; link.download = row.name; document.body.appendChild(link); link.click(); link.remove();
   }
+  async function downloadSelection(selection = selectedItems) {
+    if (!online || !selection.length) return;
+    if (selection.length === 1) { await downloadItem(selection[0]); return; }
+    transferSound.prepare();
+    const id = crypto.randomUUID();
+    const fileName = t('Files') + '.zip';
+    const entry = { id, name: fileName, status: 'preparing', message: t('Preparing download…'), done: 0, total: 0, items: selection };
+    downloadsRef.current.set(id, entry);
+    setDownloads(rows => [...rows, { id, name: fileName, status: 'preparing', message: t('Preparing download…'), done: 0, total: 0 }]);
+    const update = patch => setDownloads(rows => rows.map(row => row.id === id ? { ...row, ...patch } : row));
+    try {
+      const entries = [];
+      const skipped = [];
+      const used = new Set();
+      let nodes = 0;
+      const tooLarge = () => Object.assign(new Error('Selection is too large.'), { code: 'folder_too_large' });
+      async function collect(item, path, depth) {
+        if ((nodes += 1) > 400 || depth > 24) throw tooLarge();
+        if (item.kind === 'folder') {
+          entries.push({ name: path + '/', bytes: new Uint8Array(0), directory: true });
+          const childUsed = new Set();
+          const response = await client.children(item.id, { sort: 'name' });
+          if (response.nextCursor) throw tooLarge();
+          for (const child of response.items) await collect(child, path + '/' + archiveEntryName(child.name, childUsed), depth + 1);
+        } else if (item.kind === 'file') {
+          entries.push({ name: path, item });
+        } else skipped.push(item.name);
+      }
+      for (const item of selection) await collect(item, archiveEntryName(item.name, used), 0);
+      if (!entries.length) {
+        downloadsRef.current.delete(id);
+        setDownloads(rows => rows.filter(row => row.id !== id));
+        announce(t('Some Visionary items are not included in ZIP downloads yet.'), 'error');
+        return;
+      }
+      const files = entries.filter(row => row.item);
+      const parts = [];
+      let done = 0;
+      for (const row of entries) {
+        if (!row.item) { parts.push(row); continue; }
+        update({ status: 'zipping', message: t('Zipping {done} of {total}', { done, total: files.length }), done, total: files.length });
+        const { blob } = await client.content(row.item.id);
+        parts.push({ name: row.name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+        done += 1;
+        update({ status: 'zipping', message: t('Zipping {done} of {total}', { done, total: files.length }), done, total: files.length });
+      }
+      update({ status: 'zipping', message: t('Packaging ZIP file…'), done: files.length, total: files.length });
+      const blob = createStoredZip(parts);
+      const url = URL.createObjectURL(blob);
+      downloadsRef.current.set(id, { ...entry, url });
+      update({ status: 'ready', message: t('Download ready'), url, done: files.length, total: files.length });
+      triggerDownload(blob, fileName);
+      transferSound.complete();
+      announce(skipped.length ? t('Some Visionary items are not included in ZIP downloads yet.')
+        : t(files.length === 1 ? 'Downloaded 1 file' : 'Downloaded {count} files', { count: files.length }));
+    } catch (error) {
+      const message = error?.code === 'folder_too_large' ? t('Folder is too large to download at once.') : t('Download failed');
+      update({ status: 'error', message });
+      announce(message, 'error');
+    }
+  }
   async function copyItemLink(item) {
     if (!item || item.trashedAt) return;
-    const address = new URL('/dashboard/files', window.location.origin);
-    address.searchParams.set('item', item.id);
+    const href = itemShareLink(item, window.location.origin);
     try {
-      await navigator.clipboard.writeText(address.href);
+      await navigator.clipboard.writeText(href);
       if (dialog?.type === 'share') setShareStatus(t('Link copied'));
       announce(t('Link copied'), 'info', item.shared || !shareAllowed ? null : { label: t('Manage access'), onClick: () => openDialog({ type: 'share', item }) });
     } catch {
       // An ordinary route contains no grant. Never create a bearer link as a fallback.
       setDialog(current => {
-        if (dialog?.type === 'share') return current === dialog ? { ...current, manualAddress: address.href } : current;
-        return current || { type: 'manualAddress', manualAddress: address.href };
+        if (dialog?.type === 'share') return current === dialog ? { ...current, manualAddress: href } : current;
+        return current || { type: 'manualAddress', manualAddress: href };
       });
     }
   }
-  async function hideItem(item, area) {
+  async function copyChatLink() {
+    if (!chatItem) return;
     try {
-      await client.visibility(item.id, area, true);
-      if (item.id === selectedId) updateParams({ item: null });
-      await refresh();
-      announce(t('Hidden from this list. Opening the item brings it back.'), 'info', {
-        label: t('Undo'), onClick: async () => {
-          try { await client.visibility(item.id, area, false); await refresh(); }
-          catch (error) { announce(actionError(error, t), 'error'); }
-        },
-      });
-    } catch (error) { announce(actionError(error, t), 'error'); }
+      await navigator.clipboard.writeText(itemShareLink(chatItem, window.location.origin));
+      setChatError(''); setChatStatus(t('Link copied'));
+    } catch { setChatError(t('Link could not be copied.')); }
+  }
+  async function sendToChat() {
+    if (!chatItem || chatBusy) return;
+    const conversation = chatConversations.find(row => row.id === chatConversationId);
+    if (!conversation) return;
+    setChatBusy(true); setChatError(''); setChatStatus('');
+    try {
+      const link = itemShareLink(chatItem, window.location.origin);
+      const payload = { body: chatShareBody(chatItem, link) };
+      if (canAttachInChat(chatItem)) payload.attachmentItemIds = [chatItem.id];
+      await appsClient.sendMessage(conversation.id, payload);
+      setDialog(null);
+      announce(t('Shared in Chat'));
+    } catch (error) {
+      setChatError(error?.code === 'file_unavailable' || error?.status === 404
+        ? t('This item or conversation is no longer available.') : t('Could not share in Chat. Try again.'));
+    } finally { setChatBusy(false); }
   }
   async function toggleStar(item) {
     try {
@@ -1742,43 +1638,27 @@ export default function WorkspaceFiles() {
       announce(t('Folder color updated'));
     } catch (error) { announce(actionError(error, t), 'error'); }
   }
-  function stageItem(item, type) {
-    if (!online || !item || item.trashedAt || item.shared || !['owner', 'editor'].includes(item.capability)) return;
-    if (type === 'copy' && !['file', 'folder'].includes(item.kind)) return;
-    setStaged({ id: item.id, type, updatedAt: item.updatedAt, client });
-    announce(t(type === 'move' ? 'Ready to move. Open a folder and choose Paste.' : 'Ready to copy. Open a folder and choose Paste.'));
-  }
-  async function pasteItem() {
-    if (!canAdd || !staged || staged.client !== client || pasting.current) return;
-    const control = new AbortController();
-    pasting.current = control;
-    try {
-      const { item } = await client.detail(staged.id, control.signal);
-      if (control.signal.aborted) return;
-      if (item.updatedAt !== staged.updatedAt || item.trashedAt || item.shared || !['owner', 'editor'].includes(item.capability)) {
-        setStaged(null);
-        announce(t('The item changed. Reopen it to review the latest version.'), 'error');
-        return;
-      }
-      openDialog({ type: staged.type, item, destination: addParentId, paste: true });
-    } catch (error) {
-      if (!control.signal.aborted) {
-        if (error?.status === 404 || error?.status === 403) setStaged(null);
-        announce(actionError(error, t), 'error');
-      }
-    } finally { if (pasting.current === control) pasting.current = null; }
-  }
   async function submitCopy(parentId, audience) {
     const item = dialog?.item;
     if (!item || dialogBusy) return;
     setDialogBusy(true); setDialogError('');
     try {
+      if (isNativeCopyKind(item.kind)) {
+        const created = await copyNativeItemWith(appsClient, item, parentId, t);
+        queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
+        setRecentDestinations(previous => rememberDestination(previous, parentId));
+        setDialog(null);
+        await refresh();
+        setDetailsOpen(true); setInspectorTab('details');
+        updateParams({ item: created.item.id });
+        announce(t('Copied to Files'));
+        return;
+      }
       const key = JSON.stringify([item.id, item.updatedAt, parentId, audience]);
       if (copyAttempt.current?.key !== key) copyAttempt.current = { key, id: crypto.randomUUID() };
       await client.duplicate(item.id, parentId, undefined, item.updatedAt, audience, copyAttempt.current.id);
       setRecentDestinations(previous => rememberDestination(previous, parentId));
       setDialog(null);
-      if (dialog.paste) setStaged(null);
       await refresh();
       announce(t('Copied to Files'));
     } catch (error) {
@@ -1787,16 +1667,77 @@ export default function WorkspaceFiles() {
     } finally { setDialogBusy(false); }
   }
   async function duplicateItem(item, parentId = null) {
+    const native = isNativeCopyKind(item.kind);
     try {
+      if (native) {
+        const created = await copyNativeItemWith(appsClient, item, parentId, t);
+        queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
+        await refresh();
+        setDetailsOpen(true); setInspectorTab('details');
+        updateParams({ item: created.item.id });
+        announce(t('Copied to Files'), 'info', {
+          label: t('Open in {app}', { app: t(nativeLabels[created.item.kind] || 'Open') }),
+          onClick: () => void openItem(created.item),
+        });
+        return;
+      }
       await client.duplicate(item.id, parentId, undefined, item.updatedAt);
       await refresh();
       announce(t('Copied to Files'));
     } catch (error) {
-      if (error?.code === 'audience_changed') openDialog({ type: 'copy', item, destination: parentId });
+      if (error?.code === 'audience_changed' && !native) openDialog({ type: 'copy', item, destination: parentId });
+      else if (native && (error?.code === 'file_unavailable' || error?.status === 404)) announce(t('This item is no longer available.'), 'error');
       else announce(actionError(error, t), 'error');
     }
   }
-  function toggleSelected(id) {
+  async function submitBulkCopy(parentId, audience) {
+    if (!dialog?.selection?.length || dialogBusy) return;
+    setDialogBusy(true); setDialogError('');
+    let failed = 0;
+    try {
+      for (const item of dialog.selection) {
+        if (isNativeCopyKind(item.kind)) {
+          try {
+            const created = await copyNativeItemWith(appsClient, item, parentId, t);
+            queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
+          } catch { failed += 1; }
+          continue;
+        }
+        if (!['file', 'folder'].includes(item.kind)) { failed += 1; continue; }
+        try {
+          const key = JSON.stringify([item.id, item.updatedAt, parentId, audience]);
+          if (bulkCopyAttempts.current[item.id]?.key !== key) bulkCopyAttempts.current[item.id] = { key, id: crypto.randomUUID() };
+          await client.duplicate(item.id, parentId, undefined, item.updatedAt, audience, bulkCopyAttempts.current[item.id].id);
+        } catch (error) {
+          if (error?.code === 'audience_changed') { setDialogError(actionError(error, t)); return; }
+          failed += 1;
+        }
+      }
+      setRecentDestinations(previous => rememberDestination(previous, parentId));
+      setDialog(null);
+      await refresh();
+      if (failed) announce(t('Some items could not be updated.'), 'error');
+      else announce(t('Copied to Files'));
+    } finally { setDialogBusy(false); }
+  }
+  function toggleSelected(id, extend = false) {
+    if (extend && selectionAnchor.current) {
+      const anchorIndex = visibleItems.findIndex(row => row.id === selectionAnchor.current);
+      const targetIndex = visibleItems.findIndex(row => row.id === id);
+      if (anchorIndex >= 0 && targetIndex >= 0) {
+        range.current = null;
+        setSelectedIds(previous => {
+          const next = new Set(previous);
+          const adding = !next.has(id);
+          for (let index = Math.min(anchorIndex, targetIndex); index <= Math.max(anchorIndex, targetIndex); index += 1) {
+            if (adding) next.add(visibleItems[index].id); else next.delete(visibleItems[index].id);
+          }
+          return next;
+        });
+        return;
+      }
+    }
+    selectionAnchor.current = id;
     range.current = null;
     setSelectedIds(previous => {
       const next = new Set(previous);
@@ -1806,40 +1747,41 @@ export default function WorkspaceFiles() {
   }
   function toggleSelectAll() {
     range.current = null;
+    selectionAnchor.current = null;
+    shiftSelect.current = false;
     setSelectedIds(previous => previous.size >= items.length ? new Set() : new Set(items.map(item => item.id)));
   }
   function reviewMoveSelection(selection, destination) {
     if (!online || bulkBusy || dialogBusy || !selection.length || !selection.every(canMoveFile)) return;
     openDialog({ type: 'move', item: selection[0], selection, destination });
   }
-  async function runBulk(action, retry = false, movePlan) {
+  async function runBulk(action, movePlan) {
     if (!online || bulkRequest.current || bulkBusy) return;
-    if (!retry && !selectedItems.length) return;
-    if (action === 'trash' && !retry && selectedItems.some(item => item.shared || !['owner', 'editor'].includes(item.capability))) return;
-    const planned = retry ? restartFileBatch(currentBatch) : action === 'move' ? movePlan : action === 'delete'
-      ? dialog.batch : prepareFileBatch(action, selectedItems);
+    if (!selectedItems.length) return;
+    if (action === 'trash' && selectedItems.some(item => item.shared || !['owner', 'editor'].includes(item.capability))) return;
+    const planned = action === 'move' ? movePlan : action === 'delete' ? dialog.batch : prepareFileBatch(action, selectedItems);
     if (!planned || !planned.rows.some(row => row.status === 'pending')) return;
     const controller = new AbortController();
     bulkRequest.current = controller;
     setBulkBusy(true);
     setNotice(null);
-    const publish = result => setBatchReport({ ...result, accountId, workspaceId });
-    publish(planned);
-    if (action === 'move' && !retry) setDialog(null);
+    if (action === 'move') setDialog(null);
     try {
-      const result = await dispatchFileBatch(client, planned, controller.signal, publish);
+      const result = await dispatchFileBatch(client, planned, controller.signal, () => undefined);
       if (!result || controller.signal.aborted) return;
       if (action === 'move' && result.rows.some(row => row.status === 'complete')) {
         setRecentDestinations(previous => rememberDestination(previous, result.parentId));
       }
-      const affected = new Set(action === 'move' && !retry ? dialog.selection.map(row => row.id) : result.rows.map(row => row.id));
-      if (!retry) setSelectedIds(previous => new Set([...previous].filter(id => !affected.has(id))));
-      if (action === 'delete' && !retry) setDialog(null);
+      const affected = new Set(action === 'move' ? dialog.selection.map(row => row.id) : result.rows.map(row => row.id));
+      selectionAnchor.current = null;
+      setSelectedIds(previous => new Set([...previous].filter(id => !affected.has(id))));
+      if (action === 'delete') setDialog(null);
       await refresh(selectedId && affected.has(selectedId) && action !== 'delete' ? selectedId : null);
       if (controller.signal.aborted) return;
-      if (action !== 'move' && !retry && result.rows.length === 1 && result.rows[0].status === 'complete') {
-        setBatchReport(null);
-        announce(t(action === 'star' ? 'Favorites updated' : action === 'trash' ? 'Items moved to trash'
+      const failed = result.rows.filter(row => row.status !== 'complete');
+      if (failed.length) announce(t('Some items could not be updated.'), 'error');
+      else if (action !== 'move' && result.rows.length === 1) {
+        announce(t(action === 'star' ? 'Favorites updated' : action === 'trash' ? 'Moved to bin'
           : action === 'restore' ? 'Items restored' : 'Items deleted'));
       }
     } finally {
@@ -1855,7 +1797,7 @@ export default function WorkspaceFiles() {
       const removed = await client.trash(item.id);
       setDialog(null); updateParams({ item: null });
       await refresh();
-      announce(t('Moved to trash'), 'info', {
+      announce(t('Moved to bin'), 'info', {
         label: t('Undo'), onClick: async () => {
           try { await client.restore(item.id, undefined, removed.trashToken); await refresh(); announce(t('Restored')); }
           catch (error) { announce(actionError(error, t), 'error'); }
@@ -1901,8 +1843,15 @@ export default function WorkspaceFiles() {
     setDialogBusy(true); setDialogError('');
     let failed = 0;
     try {
-      const rows = await allTrashItems();
-      for (const item of rows) { try { await client.deleteForever(item.id); } catch { failed += 1; } }
+      try {
+        await client.emptyBin();
+      } catch (error) {
+        if (![404, 405].includes(error?.status)) throw error;
+        // Older servers do not expose the bulk route yet. Keep the per-item
+        // delete fallback while the new backend rolls out.
+        const rows = await allTrashItems();
+        for (const item of rows) { try { await client.deleteForever(item.id); } catch { failed += 1; } }
+      }
       setDialog(null);
       await refresh();
       if (failed) announce(t('Some items could not be updated.'), 'error');
@@ -1922,11 +1871,12 @@ export default function WorkspaceFiles() {
   function openDialog(next) {
     copyAttempt.current = null;
     moveAttempt.current = null;
+    bulkCopyAttempts.current = {};
     setDialog(next); setDialogError(''); setDialogBusy(false);
     if (next.type === 'folder') setDialogValue('');
     else if (next.type === 'rename') setDialogValue(next.item?.name || '');
     else if (next.type === 'move' || next.type === 'shortcut') setDialogValue(next.item?.parentId || '');
-    else if (next.type === 'share') setDialogValue('');
+    else if (next.type === 'share' || next.type === 'copy') setDialogValue('');
     else if (next.type === 'date') setDateDraft({ from: fromDate, to: toDate });
     if (next.type === 'share' || next.type === 'requests') {
       setDialogCapability('viewer');
@@ -1934,7 +1884,17 @@ export default function WorkspaceFiles() {
       setShareStatus('');
       setLinkCapability('viewer');
       setLinkExpiry('24');
+      setLinkCustomExpiry(suggestedGrantTime());
       setLinkUrl('');
+      setLinkUrls({});
+      setLinkEdit(null);
+      setLinkError('');
+    }
+    if (next.type === 'chat') {
+      setChatConversationId('');
+      setChatBusy(false);
+      setChatError('');
+      setChatStatus('');
     }
   }
   async function submitFolder(event) {
@@ -1994,14 +1954,13 @@ export default function WorkspaceFiles() {
     const item = dialog.item;
     const previousParent = item.parentId || null;
     if (previousParent === parentId || ((dialog.suggested || firstPage?.canReviewMoves) && !review)) return;
-    const destination = parentId ? moveFolders.data?.find(folder => folder.id === parentId)?.name : t('My files');
+    const destination = parentId ? moveFolders.data?.find(folder => folder.id === parentId)?.name : t('My Drive');
     const key = review ? reviewIdentity(review) : JSON.stringify([item.id, item.updatedAt, parentId, audience]);
     if (moveAttempt.current?.key !== key) moveAttempt.current = { key, id: crypto.randomUUID() };
     setDialogBusy(true); setDialogError('');
     try {
       const changed = await client.move(item.id, parentId, undefined, item.updatedAt,
         review ? review.audience : audience, review?.sourceAudience, moveAttempt.current.id);
-      if (dialog.paste) setStaged(null);
       setDialog(null);
       setRecentDestinations(previous => rememberDestination(previous, parentId));
       await refresh(item.id);
@@ -2045,6 +2004,8 @@ export default function WorkspaceFiles() {
   function shareError(error) {
     if (error?.code === 'invalid_share_expiry') return t('Choose a future time within 365 days.');
     if (error?.code === 'share_changed') return t('This permission changed. Review the latest access.');
+    if (error?.code === 'link_changed') return t('This link changed. Review the latest link settings.');
+    if (error?.code === 'link_limit') return t('You can keep up to 5 links on an item. Revoke one first.');
     return recipientPlan ? t(recipientError(error?.code)) : actionError(error, t);
   }
   async function submitShare(event) {
@@ -2134,67 +2095,71 @@ export default function WorkspaceFiles() {
   }
   async function createLink() {
     if (!dialog?.item) return;
-    setDialogBusy(true); setDialogError('');
+    const expiry = linkExpiryRequest(linkExpiry, linkCustomExpiry);
+    if (expiry === undefined) {
+      setLinkError(t('Choose a future time within 365 days.'));
+      return;
+    }
+    setDialogBusy(true); setDialogError(''); setLinkError('');
     try {
-      const hours = linkExpiryOptions.find(([value]) => value === linkExpiry)?.[1] ?? null;
-      const result = await client.createLink(dialog.item.id, linkCapability, hours);
-      setLinkUrl(window.location.origin + result.url);
+      const result = await client.createLink(dialog.item.id, linkCapability, expiry);
+      const url = window.location.origin + result.url;
+      setLinkUrl(url);
+      if (result?.link?.id) setLinkUrls(previous => ({ ...previous, [result.link.id]: url }));
       await linksQuery.refetch();
       await refresh(dialog.item.id);
       announce(t('Link created'));
-    } catch (error) { setDialogError(actionError(error, t)); }
+    } catch (error) { setDialogError(shareError(error)); }
     finally { setDialogBusy(false); }
+  }
+  function beginEditLink(link) {
+    setLinkError('');
+    setLinkEdit({ id: link.id, capability: link.capability, expiry: linkExpiryDraft(link) });
+  }
+  async function saveLink(link) {
+    if (!dialog?.item || !linkEdit) return;
+    const expiry = linkExpiryInstant(linkEdit.expiry);
+    if (expiry === undefined) {
+      setLinkError(t('Choose a future time within 365 days.'));
+      return;
+    }
+    setDialogBusy(true); setDialogError(''); setLinkError('');
+    try {
+      await client.updateLink(dialog.item.id, link.id, {
+        capability: linkEdit.capability, expiresAt: expiry,
+        expectedCapability: link.capability, expectedExpiresAt: link.expiresAt,
+      });
+      setLinkEdit(null);
+      await linksQuery.refetch();
+      await refresh(dialog.item.id);
+      announce(t('Link updated'));
+    } catch (error) {
+      const message = shareError(error);
+      setLinkError(message);
+      if (error?.code === 'link_changed') await linksQuery.refetch();
+    } finally { setDialogBusy(false); }
   }
   async function revokeLink(link) {
     if (!dialog?.item) return;
-    setDialogBusy(true); setDialogError('');
+    setDialogBusy(true); setDialogError(''); setLinkError('');
     try {
       await client.revokeLink(dialog.item.id, link.id);
       setLinkUrl('');
+      setLinkEdit(null);
       await linksQuery.refetch();
       await refresh(dialog.item.id);
       announce(t('Link revoked'));
-    } catch (error) { setDialogError(actionError(error, t)); }
+    } catch (error) { setDialogError(shareError(error)); }
     finally { setDialogBusy(false); }
   }
-  async function copyLink() {
-    if (!linkUrl) return;
+  async function copyLink(url = linkUrl) {
+    if (!url) return;
     try {
-      await navigator.clipboard.writeText(linkUrl);
+      await navigator.clipboard.writeText(url);
       setShareStatus(t('Link copied'));
       announce(t('Link copied'));
     } catch { setDialogError(t('Link could not be copied.')); }
   }
-  async function resolveComment(comment) {
-    if (commentBusy) return false;
-    setCommentBusy(true);
-    try {
-      await client.resolveComment(selectedId, comment.id, !comment.resolvedBy);
-      await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'comments', selectedId] });
-      return true;
-    } catch { return false; }
-    finally { setCommentBusy(false); }
-  }
-  async function submitComment(parentId, commentValue, anchor) {
-    if (!selectedId || !commentValue.trim() || commentBusy) return;
-    setCommentBusy(true);
-    try {
-      if (anchor) await client.addAnchoredComment(selectedId, commentValue.trim(), anchor);
-      else await client.addComment(selectedId, commentValue.trim(), undefined, parentId);
-      feedback.delete(selectedId);
-      await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'comments', selectedId] });
-      announce(t('Comment posted'));
-      return true;
-    } catch (error) {
-      if (error?.code === 'anchor_version_changed') {
-        await refresh(selectedId);
-        announce(t('The file changed. Pick a new point or remove the location.'), 'error');
-      } else announce(t('Comment could not be posted.'), 'error');
-      return false;
-    }
-    finally { setCommentBusy(false); }
-  }
-
   function updateUpload(id, patch) {
     setUploads(rows => rows.map(row => row.id === id ? { ...row, ...patch } : row));
   }
@@ -2218,7 +2183,7 @@ export default function WorkspaceFiles() {
         const duplicate = await matchingUpload(client, destination, file.name, signal);
         signal.throwIfAborted();
         if (duplicate) {
-          updateUpload(id, { status: 'duplicate', duplicate, message: t(duplicate.ambiguous ? 'Several files have this name. Choose a file and use Manage versions to update it.' : 'This name is already in this folder.') });
+          updateUpload(id, { status: 'duplicate', duplicate, message: t(duplicate.ambiguous ? 'Several files have this name. Choose a file and use Version history to update it.' : 'This name is already in this folder.') });
           return;
         }
       }
@@ -2274,12 +2239,12 @@ export default function WorkspaceFiles() {
     announce(t('Waiting uploads cancelled. Completed files were kept.'));
   }
   useEffect(() => () => pendingBatch.current?.abort(), []);
-  async function enqueueFiles(selection) {
-    if (!canAdd || pendingBatch.current) return;
+  async function enqueueFiles(selection, destinationParentId = addParentId) {
+    if (!canCreate || pendingBatch.current) return;
     const controller = new AbortController();
     pendingBatch.current = controller;
     setBatchActive(true);
-    const directory = createDirectoryWriter(client, addParentId);
+    const directory = createDirectoryWriter(client, destinationParentId);
     try {
       const entries = await selection;
       const batch = entries.length > 1 || entries.some(row => row.parents.length > 0);
@@ -2289,7 +2254,7 @@ export default function WorkspaceFiles() {
         if (controller.signal.aborted) break;
         if (file) setRemaining(--waiting);
         if (!file) await directory(parents, controller.signal);
-        else await startUpload(file, { parents, directory, batch, last: waiting === 0 });
+        else await startUpload(file, { parents, directory, batch, last: waiting === 0, parentId: destinationParentId });
       }
       if (batch) await refresh();
     } catch (error) {
@@ -2300,7 +2265,7 @@ export default function WorkspaceFiles() {
       setBatchActive(false);
     }
   }
-  function chooseFiles() { if (canAdd) fileInput.current?.click(); }
+  function chooseFiles() { if (canCreate) fileInput.current?.click(); }
   function onFileInput(event) {
     const files = pickedFiles(event.target.files || []);
     event.target.value = '';
@@ -2324,34 +2289,19 @@ export default function WorkspaceFiles() {
     function onShortcut(event) {
       if (dialog || viewerOpen || !canBrowse || event.defaultPrevented) return;
       const target = event.target;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .file-tree, .files-search-wrap, .files-app-work')) return;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .file-tree, .files-topbar-search, .files-app-work')) return;
       const key = event.key;
       const lower = key.toLowerCase();
       const mod = event.ctrlKey || event.metaKey;
       if (key === '?' || (event.shiftKey && key === '/') || (mod && key === '/')) { event.preventDefault(); openDialog({ type: 'shortcuts' }); return; }
-      if (mod && lower === 'u' && canAdd) { event.preventDefault(); chooseFiles(); return; }
+      if (mod && lower === 'u' && canCreate) { event.preventDefault(); chooseFiles(); return; }
       if (((mod && lower === 'f') || key === '/') && searchWrapRef.current) { event.preventDefault(); searchWrapRef.current?.querySelector('input')?.focus(); setSearchPanelOpen(true); return; }
-      if (!event.shiftKey && !event.altKey && mod && lower === 'v' && staged?.client === client && canAdd) {
-        event.preventDefault();
-        void pasteItem();
-        return;
-      }
-      if (mod && !event.shiftKey && !event.altKey && (lower === 'c' || lower === 'x') && !window.getSelection()?.toString() &&
-        target instanceof Element && target.closest('.files-row-main') && selectedItems.length < 2) {
-        const source = selectedItems[0] || orderedItems[activeIndex];
-        if (source && !source.shared && !source.trashedAt && ['owner', 'editor'].includes(source.capability) &&
-          (lower === 'x' || ['file', 'folder'].includes(source.kind))) {
-          event.preventDefault();
-          stageItem(source, lower === 'x' ? 'move' : 'copy');
-          return;
-        }
-      }
-      if (mod && lower === 'a' && selectable && orderedItems.length) { event.preventDefault(); setSelectedIds(new Set(orderedItems.map(item => item.id))); return; }
-      if (mod && event.shiftKey && lower === 'd' && orderedItems[activeIndex]) { event.preventDefault(); updateParams({ item: orderedItems[activeIndex].id }); setInspectorTab('details'); return; }
+      if (mod && lower === 'a' && selectable && visibleItems.length) { event.preventDefault(); selectionAnchor.current = null; setSelectedIds(new Set(visibleItems.map(item => item.id))); return; }
+      if (mod && event.shiftKey && lower === 'd' && visibleItems[activeIndex]) { event.preventDefault(); updateParams({ item: visibleItems[activeIndex].id }); setInspectorTab('details'); setDetailsOpen(true); return; }
       if (key === 'Escape' && selectedId && !rowMenu) { event.preventDefault(); updateParams({ item: null }); return; }
       if (mod || event.altKey) return;
       if (target instanceof Element && target.closest('button, a') && !target.closest('.files-row-main')) return;
-      const activeItem = orderedItems[activeIndex];
+      const activeItem = visibleItems[activeIndex];
       if (lower === 'm' && !event.shiftKey && moveSelectionAllowed && target instanceof Element && target.closest('.files-row-main')) {
         event.preventDefault();
         reviewMoveSelection(selectedItems);
@@ -2361,17 +2311,17 @@ export default function WorkspaceFiles() {
         event.preventDefault(); setRowMenu({ id: activeItem.id, context: true }); return;
       }
       const move = delta => {
-        if (!orderedItems.length) return;
-        const current = activeIndex < 0 ? (delta > 0 ? -1 : orderedItems.length) : activeIndex;
-        const next = Math.min(orderedItems.length - 1, Math.max(0, current + delta));
+        if (!visibleItems.length) return;
+        const current = activeIndex < 0 ? (delta > 0 ? -1 : visibleItems.length) : activeIndex;
+        const next = Math.min(visibleItems.length - 1, Math.max(0, current + delta));
         if (event.shiftKey && selectable && activeIndex >= 0) {
-          if (!range.current || range.current.lastId !== orderedItems[activeIndex]?.id || !order.has(range.current.anchor)) {
-            range.current = { anchor: orderedItems[activeIndex].id, before: new Set(selectedIds) };
+          if (!range.current || range.current.lastId !== visibleItems[activeIndex]?.id || !order.has(range.current.anchor)) {
+            range.current = { anchor: visibleItems[activeIndex].id, before: new Set(selectedIds) };
           }
           const anchor = order.get(range.current.anchor);
           const set = new Set(range.current.before);
-          range.current.lastId = orderedItems[next].id;
-          for (let index = Math.min(anchor, next); index <= Math.max(anchor, next); index += 1) set.add(orderedItems[index].id);
+          range.current.lastId = visibleItems[next].id;
+          for (let index = Math.min(anchor, next); index <= Math.max(anchor, next); index += 1) set.add(visibleItems[index].id);
           setSelectedIds(set);
         } else range.current = null;
         keyboardFocusRef.current = true;
@@ -2379,11 +2329,11 @@ export default function WorkspaceFiles() {
       };
       if (lower === 'j' || key === 'ArrowDown') { event.preventDefault(); move(1); return; }
       if (lower === 'k' || key === 'ArrowUp') { event.preventDefault(); move(-1); return; }
-      if (key === 'Home') { event.preventDefault(); if (orderedItems.length) { keyboardFocusRef.current = true; setActiveIndex(0); } return; }
-      if (key === 'End') { event.preventDefault(); if (orderedItems.length) { keyboardFocusRef.current = true; setActiveIndex(orderedItems.length - 1); } return; }
+      if (key === 'Home') { event.preventDefault(); if (visibleItems.length) { keyboardFocusRef.current = true; setActiveIndex(0); } return; }
+      if (key === 'End') { event.preventDefault(); if (visibleItems.length) { keyboardFocusRef.current = true; setActiveIndex(visibleItems.length - 1); } return; }
       if (key === 'Enter' && activeItem) { event.preventDefault(); activateRow(activeItem); return; }
       if ((key === 'x' || lower === 'x' || key === ' ') && activeItem && selectable) { event.preventDefault(); toggleSelected(activeItem.id); return; }
-      if (key === 'Escape') { if (selectedIds.size) { event.preventDefault(); setSelectedIds(new Set()); setActiveIndex(-1); } return; }
+      if (key === 'Escape') { if (selectedIds.size) { event.preventDefault(); selectionAnchor.current = null; setSelectedIds(new Set()); setActiveIndex(-1); } return; }
       if (key === 'F2' && activeItem) { event.preventDefault(); if (['owner', 'editor'].includes(activeItem.capability) && !activeItem.trashedAt) openDialog({ type: 'rename', item: activeItem }); return; }
       if ((key === 'Delete' || key === 'Backspace') && activeItem) {
         event.preventDefault();
@@ -2394,21 +2344,23 @@ export default function WorkspaceFiles() {
     }
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [dialog, viewerOpen, orderedItems, activeIndex, selectedIds, selectedItems, selectable, moveSelectionAllowed, canAdd, canBrowse, view, staged, client, addParentId, online, selectedId, rowMenu]);
+  }, [dialog, viewerOpen, visibleItems, activeIndex, selectedIds, selectedItems, selectable, moveSelectionAllowed, canCreate, canBrowse, view, client, online, selectedId, rowMenu]);
 
   function renderItemRow(item, index, asGrid = display === 'grid') {
     const trashed = Boolean(item.trashedAt) || view === 'trash';
     const when = trashed ? item.trashedAt || item.updatedAt : view === 'recent' ? item.openedAt : item.updatedAt;
-    const subtitle = homeSections
-      ? [t(suggestionReason(item)), formatDate(suggestionReason(item) === 'You opened this' ? item.openedAt : item.updatedAt, locale)].join(' · ')
-      : view === 'recent' ? [typeLabel(item, t), t('Date opened'), formatDate(when, locale)].join(' · ')
-        : itemSubtitle(item, locale, t);
+    // Bin items show their automatic deletion countdown under the name.
+    const binExpiry = trashed && item.trashPurgeAt
+      ? t(item.trashDaysRemaining <= 1 ? '1 day left' : '{days} days left', { days: item.trashDaysRemaining }) : '';
+    // Drive list rows keep one line; only review/shared/bin markers sit under the name.
+    const subtitle = reviewing ? t('Review requests') : (!trashed && item.shared ? t('Shared') : binExpiry);
     const canEdit = item.capability === 'owner' || item.capability === 'editor';
     const canOrganize = canEdit && !item.shared && !trashed;
+    const canCopy = !trashed && (['file', 'folder'].includes(item.kind) || isNativeCopyKind(item.kind)) && (canEdit || item.shared);
     const menu = <DropdownMenu modal={false} open={rowMenu?.id === item.id} onOpenChange={value =>
       setRowMenu(previous => value ? { id: item.id } : previous?.id === item.id ? null : previous)}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="files-icon-button" aria-label={`${t('More actions')} — ${item.name}`}><MoreHorizontal size={18} aria-hidden="true" /></button>
+        <button type="button" className="files-icon-button" aria-label={`${t('More actions')} — ${item.name}`}><MoreVertical size={18} aria-hidden="true" /></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu"
         onEscapeKeyDown={() => { escapeRow.current = rowMenu?.context ? item.id : null; }}
@@ -2420,25 +2372,22 @@ export default function WorkspaceFiles() {
         }}>
         <DropdownMenuLabel className="files-action-menu-label">{item.name}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => void openItem(item)}><FolderOpen size={16} aria-hidden="true" />{t('Open')}{!reviewing && <span className="files-menu-shortcut" aria-hidden="true">Enter</span>}</DropdownMenuItem>
-        {item.kind === 'file' && <DropdownMenuItem onSelect={() => openPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</DropdownMenuItem>}
+        {!trashed && (item.kind === 'file' || isNativeAppKind(item.kind)) && <DropdownMenuItem onSelect={() => openPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</DropdownMenuItem>}
         {item.kind === 'file' && <DropdownMenuItem onSelect={() => void downloadItem(item)}><Download size={16} aria-hidden="true" />{t('Download')}</DropdownMenuItem>}
         {item.kind === 'folder' && <DropdownMenuItem onSelect={() => void downloadFolder(item)}><Download size={16} aria-hidden="true" />{t('Download')}</DropdownMenuItem>}
         {!trashed && <DropdownMenuItem onSelect={() => void copyItemLink(item)}><Link2 size={16} aria-hidden="true" />{t('Copy link')}</DropdownMenuItem>}
-        {homeSections && <DropdownMenuItem onSelect={() => void hideItem(item, 'suggestions')}><X size={16} aria-hidden="true" />{t('Hide this suggestion')}</DropdownMenuItem>}
-        {view === 'shared' && !folderId && !hasActiveFilters && item.shared && <DropdownMenuItem onSelect={() => void hideItem(item, 'shared')}><X size={16} aria-hidden="true" />{t('Hide from Shared with me')}</DropdownMenuItem>}
         {canEdit && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'rename', item })}><Pencil size={16} aria-hidden="true" />{t('Rename')}<span className="files-menu-shortcut" aria-hidden="true">F2</span></DropdownMenuItem>}
-        {canOrganize && <DropdownMenuItem onSelect={() => stageItem(item, 'move')}><Scissors size={16} aria-hidden="true" />{t('Cut')}</DropdownMenuItem>}
-        {canOrganize && ['file', 'folder'].includes(item.kind) && <DropdownMenuItem onSelect={() => stageItem(item, 'copy')}><Copy size={16} aria-hidden="true" />{t('Copy')}</DropdownMenuItem>}
-        {canOrganize && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'move', item })}><FolderInput size={16} aria-hidden="true" />{t('Move')}</DropdownMenuItem>}
-        {canOrganize && item.kind !== 'shortcut' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'shortcut', item })}><CornerUpRight size={16} aria-hidden="true" />{t('Add shortcut')}</DropdownMenuItem>}
-        {!trashed && <DropdownMenuItem onSelect={() => void toggleStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove star' : 'Star')}</DropdownMenuItem>}
-        {canOrganize && item.kind === 'folder' && <FolderColorMenu item={item} onChange={updateColor} t={t} />}
-        <DropdownMenuItem disabled={!canOrganize || !['file', 'folder'].includes(item.kind)} onSelect={() => void duplicateItem(item, item.shared ? null : item.parentId || null)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>
         {canOrganize && shareAllowed && <DropdownMenuItem onSelect={() => openDialog({ type: 'share', item })}><Share2 size={16} aria-hidden="true" />{t('Share')}</DropdownMenuItem>}
-        {canEdit && item.kind === 'file' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'versions', item })}><History size={16} aria-hidden="true" />{t('Manage versions')}</DropdownMenuItem>}
+        {!trashed && online && <DropdownMenuItem onSelect={() => openDialog({ type: 'chat', item })}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</DropdownMenuItem>}
+        {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'move', item })}><FolderInput size={16} aria-hidden="true" />{t('Move to')}</DropdownMenuItem>}
+        {canOrganize && item.kind !== 'shortcut' && <DropdownMenuItem onSelect={() => openDialog({ type: 'shortcut', item })}><CornerUpRight size={16} aria-hidden="true" />{t('Add shortcut to Drive')}</DropdownMenuItem>}
+        {!trashed && <DropdownMenuItem onSelect={() => void toggleStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove from starred' : 'Mark as starred')}</DropdownMenuItem>}
+        {canOrganize && item.kind === 'folder' && <FolderColorMenu item={item} onChange={updateColor} t={t} />}
+        <DropdownMenuItem disabled={!canCopy} onSelect={() => void duplicateItem(item, item.shared ? null : item.parentId || null)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>
+        {canEdit && item.kind === 'file' && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'versions', item })}><History size={16} aria-hidden="true" />{t('Version history')}</DropdownMenuItem>}
         <DropdownMenuSeparator />
-        {!trashed && <DropdownMenuItem onSelect={() => { updateParams({ item: item.id }); setInspectorTab('details'); }}><Info size={16} aria-hidden="true" />{t('Details')}</DropdownMenuItem>}
-        {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'trash', item })}><Trash2 size={16} aria-hidden="true" />{t('Move to trash')}<span className="files-menu-shortcut" aria-hidden="true">Del</span></DropdownMenuItem>}
+        {!trashed && <DropdownMenuItem onSelect={() => { updateParams({ item: item.id }); setInspectorTab('details'); setDetailsOpen(true); }}><Info size={16} aria-hidden="true" />{t('Details')}</DropdownMenuItem>}
+        {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'trash', item })}><Trash2 size={16} aria-hidden="true" />{t('Move to bin')}<span className="files-menu-shortcut" aria-hidden="true">Del</span></DropdownMenuItem>}
         {trashed && <DropdownMenuItem onSelect={() => void restoreItem(item)}><RotateCcw size={16} aria-hidden="true" />{t('Restore')}</DropdownMenuItem>}
         {trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'delete', item })}><Trash2 size={16} aria-hidden="true" />{t('Delete forever')}</DropdownMenuItem>}
       </DropdownMenuContent>
@@ -2447,18 +2396,28 @@ export default function WorkspaceFiles() {
     const draggable = canOrganize && online && !bulkBusy && !dialogBusy && (!inSelection || moveSelectionAllowed);
     const acceptsDrop = event => dragged.current?.client === client && !dragged.current.ids.has(item.id) &&
       item.kind === 'folder' && canOrganize && online && !bulkBusy && !dialogBusy && event.dataTransfer.types.includes('application/x-visionary-file');
+    const acceptsUpload = event => item.kind === 'folder' && !item.shared && canCreate && online && !bulkBusy && !dialogBusy &&
+      ['home', 'my'].includes(view) && event.dataTransfer?.types?.includes('Files');
     return <li key={item.id} className="files-row"
       onDragOver={event => {
-        if (!acceptsDrop(event)) return;
-        event.preventDefault(); event.stopPropagation();
-        event.dataTransfer.dropEffect = 'move';
-        event.currentTarget.dataset.drop = 'true';
+        if (acceptsDrop(event)) {
+          event.preventDefault(); event.stopPropagation();
+          event.dataTransfer.dropEffect = 'move';
+          event.currentTarget.dataset.drop = 'true';
+        } else if (acceptsUpload(event)) {
+          event.preventDefault(); event.stopPropagation();
+          event.dataTransfer.dropEffect = 'copy';
+          event.currentTarget.dataset.drop = 'upload';
+        }
       }}
-      onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) delete event.currentTarget.dataset.drop; }}
+      onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) { delete event.currentTarget.dataset.drop; } }}
       onDrop={event => {
+        const upload = acceptsUpload(event);
+        const move = acceptsDrop(event);
         delete event.currentTarget.dataset.drop;
-        if (!acceptsDrop(event)) return;
+        if (!upload && !move) return;
         event.stopPropagation(); event.preventDefault();
+        if (upload) { void enqueueFiles(droppedFiles(event.dataTransfer), item.id); return; }
         reviewMoveSelection(dragged.current.items, item.id);
         dragged.current = null;
       }}
@@ -2479,8 +2438,11 @@ export default function WorkspaceFiles() {
       onPointerUp={() => clearTimeout(longPress.current)}
       onPointerCancel={() => { clearTimeout(longPress.current); heldRow.current = null; }} data-selected={selectedId === item.id || undefined} data-checked={selectedIds.has(item.id) || undefined}
       data-active={activeIndex === index || undefined} data-kind={item.kind} data-color={item.color || undefined} data-shortcut={item.kind === 'shortcut' || undefined}>
-      {selectable && <label className="files-check">
-        <input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => toggleSelected(item.id)} aria-label={t('Select {name}', { name: item.name })} />
+      {selectable && <label className="files-check" onMouseDown={event => { shiftSelect.current = event.shiftKey; }}>
+        <input type="checkbox" checked={selectedIds.has(item.id)} onChange={event => {
+          toggleSelected(item.id, shiftSelect.current || Boolean(event.nativeEvent?.shiftKey));
+          shiftSelect.current = false;
+        }} aria-label={t('Select {name}', { name: item.name })} />
       </label>}
       <button ref={node => { if (node) rowRefs.current.set(item.id, node); else rowRefs.current.delete(item.id); }} type="button" className="files-row-main"
         draggable={draggable}
@@ -2496,18 +2458,34 @@ export default function WorkspaceFiles() {
         onFocus={() => setActiveIndex(index)}
         onClick={event => {
           if (heldRow.current?.contains(event.currentTarget) && event.detail > 0) return;
+          if (selectable && (event.shiftKey || event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            toggleSelected(item.id, event.shiftKey);
+            return;
+          }
           activateRow(item);
         }}>
-        {asGrid ? <FileCover item={item} client={client} enabled={preferences.previewCards} online={online} /> : <FileGlyph item={item} />}
-        <span className="files-row-copy">
-          <span className="files-row-name" dir="auto">{item.name}</span>
-          <span className="files-row-sub">{reviewing ? <em>{t('Review requests')}</em> : subtitle}{item.shared && !homeSections && <> · <em>{t('Shared')}</em></>}</span>
-        </span>
+        {asGrid ? (item.kind === 'folder' ? <>
+          <span className="files-grid-folder-icon"><FileGlyph item={item} size={22} /></span>
+          <span className="files-row-copy"><span className="files-row-name" dir="auto">{item.name}</span></span>
+        </> : <>
+          <span className="files-card-head">
+            <FileGlyph item={item} size={16} />
+            <span className="files-row-name" dir="auto">{item.name}</span>
+          </span>
+          <FileCover item={item} client={client} online={online} />
+        </>) : <>
+          <FileGlyph item={item} />
+          <span className="files-row-copy">
+            <span className="files-row-name" dir="auto">{item.name}</span>
+            {subtitle && <span className="files-row-sub"><em>{subtitle}</em></span>}
+          </span>
+        </>}
       </button>
       <time className="files-row-date" dateTime={when}>{formatDate(when, locale)}</time>
       <span className="files-row-size">{item.kind === 'folder' || item.kind === 'shortcut' ? '—' : formatBytes(item.sizeBytes, locale)}</span>
       <span className="files-row-actions">
-        {!trashed && <button type="button" className="files-icon-button files-star" aria-label={`${t(item.starred ? 'Remove star' : 'Star')} ${item.name}`}
+        {!trashed && <button type="button" className="files-icon-button files-star" aria-label={`${t(item.starred ? 'Remove from starred' : 'Mark as starred')} ${item.name}`}
           aria-pressed={item.starred} onClick={() => void toggleStar(item)}>
           <Star size={17} strokeWidth={1.75} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />
         </button>}
@@ -2516,60 +2494,46 @@ export default function WorkspaceFiles() {
     </li>;
   }
 
-  function renderItemList(list, label, { grid = null, heading = null, headingAction = null } = {}) {
+  function renderItemList(list, label, { grid = null } = {}) {
     if (!list.length) return null;
     const useGrid = grid === null ? display === 'grid' : grid;
+    if (useGrid) {
+      const folders = list.filter(item => item.kind === 'folder');
+      const others = list.filter(item => item.kind !== 'folder');
+      if (folders.length && others.length) return <section className="files-section">
+        <ul className="files-list" data-display="grid" data-grid-section="folders" data-selectable={selectable || undefined} aria-label={label}>
+          {folders.map(item => renderItemRow(item, order.get(item.id), true))}
+        </ul>
+        <ul className="files-list" data-display="grid" data-grid-section="files" data-selectable={selectable || undefined} aria-label={label}>
+          {others.map(item => renderItemRow(item, order.get(item.id), true))}
+        </ul>
+      </section>;
+    }
     return <section className="files-section">
-      {heading && <div className="files-section-head">
-        <h2 className="files-section-title">{heading}</h2>
-        {headingAction}
-      </div>}
-      <ul className="files-list" data-display={useGrid ? 'grid' : display} data-selectable={selectable || undefined} aria-label={label}>
+      <ul className="files-list" data-display={display} data-selectable={selectable || undefined} aria-label={label}>
         {list.map(item => renderItemRow(item, order.get(item.id), useGrid))}
       </ul>
     </section>;
   }
 
-  const startLabel = fromDate && formatDate(fromDate + 'T12:00:00', locale);
-  const endLabel = toDate && formatDate(toDate + 'T12:00:00', locale);
-  const rangeLabel = startLabel && endLabel
-    ? fromDate === toDate ? startLabel : startLabel + ' – ' + endLabel
-    : startLabel ? t('From {date}', { date: startLabel })
-      : endLabel ? t('Through {date}', { date: endLabel }) : t('Custom range');
-  const activeFilters = [];
-  if (search) activeFilters.push({ key: 'q', label: t('Search: {query}', { query: search }), clear: { q: null } });
-  if (type !== 'all') activeFilters.push({ key: 'type', label: t('Type: {value}', { value: t(typeOptions.find(option => option[0] === type)?.[1] || 'All types') }), clear: { type: null } });
-  if (date !== 'any') activeFilters.push({
-    key: 'date',
-    label: t('Date: {value}', { value: date === 'custom'
-      ? rangeLabel
-      : t(dateOptions.find(option => option[0] === date)?.[1] || 'Any time') }),
-    clear: { date: null, from: null, to: null },
-  });
-  if (owner !== 'any') activeFilters.push({ key: 'owner', label: t('Owner: {value}', { value: t(ownerOptions.find(option => option[0] === owner)?.[1] || 'Owned by anyone') }), clear: { owner: null } });
-  if (titleTerm) activeFilters.push({ key: 'title', label: t('Item name') + ' · ' + titleTerm, clear: { title: null } });
-  if (searchScope === 'name') activeFilters.push({ key: 'scope', label: t('Search names only'), clear: { scope: null } });
-  if (starredOnly) activeFilters.push({ key: 'star', label: t('Starred'), clear: { star: null } });
-  if (recursive) activeFilters.push({
-    key: 'depth', label: folderId ? t('Include subfolders') : t(view === 'shared' ? 'Shared with me' : 'My files'),
-    clear: folderId ? { depth: null } : { depth: null, view: 'home' },
-  });
-  for (const [field, value] of Object.entries(people)) {
-    activeFilters.push({ key: 'person-' + field, label: t(searchPeople[field]) + ' · ' + (value === 'me' ? t('Me') : value), clear: { person: field } });
-  }
-  const currentDateLabel = date === 'custom' ? t('Custom range') : t(dateOptions.find(option => option[0] === date)?.[1] || 'Any time');
-  const groupByOpen = view === 'recent' && sort === 'updated' && !preferences.foldersFirst;
-  const recentGroups = [];
-  if (groupByOpen && items.length) {
-    for (const item of items) {
-      const label = t(openedPeriod(item.openedAt) || 'Older');
-      const last = recentGroups.at(-1);
-      if (last && last.label === label) last.items.push(item); else recentGroups.push({ label, items: [item] });
-    }
-  }
-  const shownItems = view === 'storage' ? storageItems : items;
+  const emptyTitle = search || hasActiveFilters ? (search ? t('No results') : t('No files match these filters.'))
+    : folderId ? t('This folder is empty.')
+    : reviewing ? t('No pending requests')
+    : view === 'shared' ? t('No shared files')
+    : view === 'recent' ? t('No recent files')
+    : view === 'starred' ? t('No starred items')
+    : view === 'trash' ? t('Bin is empty')
+    : t('Drop files here or use the “New” button');
+  const emptyDetail = hasActiveFilters ? t('Try another search, or clear filters to see everything.')
+    : reviewing ? t('When someone asks for access to your work, you can review it here.')
+    : view === 'shared' ? t('Files shared with you will appear here.')
+    : view === 'recent' ? t('Files and folders you open appear here.')
+    : view === 'starred' ? t('Star items to find them quickly.')
+    : view === 'trash' ? t(trashRetention ? 'Items in bin are deleted forever after 30 days. You can restore them any time before then.' : 'Items in the bin stay here until you delete them forever.')
+    : '';
 
   return (<div ref={fileSurface} className="v-page v-files-page" lang={locale} data-density={preferences.density}
+    data-rail-open={railOpen || undefined} data-details={detailsOpen || undefined}
     onDragEnter={event => { if (canAdd && event.dataTransfer?.types?.includes('Files')) { event.preventDefault(); setDragOver(true); } }}
     onDragOver={event => { if (canAdd && event.dataTransfer?.types?.includes('Files')) event.preventDefault(); }}
     onDragLeave={event => { if (event.currentTarget === event.target) setDragOver(false); }}
@@ -2579,14 +2543,93 @@ export default function WorkspaceFiles() {
     <input ref={folderInput} type="file" webkitdirectory="" multiple hidden tabIndex={-1} aria-hidden="true" onChange={onFileInput} />
     <input ref={versionInput} type="file" hidden tabIndex={-1} aria-hidden="true"
       accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.zip,.mp3,.wav,.mp4,.webm" onChange={onVersionInput} />
-    {advancedSearch?.client === client && <FileAdvancedSearch client={client} seed={advancedSearch}
-      queryRoot={queryRoot} t={t} locale={locale} typeOptions={typeOptions} dateOptions={dateOptions} ownerOptions={ownerOptions}
-      onClose={() => setAdvancedSearch(null)} onApply={commitSearch} />}
+
+    <header className="files-topbar">
+      <div className="files-topbar-start">
+        <button type="button" className="files-icon-button files-topbar-menu" aria-label={t('Navigation')} aria-expanded={railOpen}
+          onClick={() => setRailOpen(value => !value)}><Menu size={20} aria-hidden="true" /></button>
+      </div>
+      <div className="files-topbar-search" ref={searchWrapRef}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchPanelOpen(false); }}
+        onKeyDown={event => {
+          if (searchPanelOpen && ['ArrowDown', 'ArrowUp'].includes(event.key) && !event.nativeEvent.isComposing) {
+            const rows = [...event.currentTarget.querySelectorAll('.files-search-panel button, .files-search-panel input')];
+            const index = rows.indexOf(event.target);
+            if (rows.length) {
+              event.preventDefault();
+              const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : index + (event.key === 'ArrowDown' ? 1 : -1);
+              (rows[next] || searchWrapRef.current?.querySelector('input'))?.focus();
+            }
+          }
+          if (event.key === 'Escape' && searchPanelOpen) {
+            event.preventDefault();
+            searchWrapRef.current?.querySelector('input')?.focus();
+            setSearchPanelOpen(false);
+          }
+        }}>
+        <form role="search" className="files-search-bar" onSubmit={submitSearch}>
+          <span className="files-search-spark" aria-hidden="true"><Sparkles size={18} /></span>
+          <label htmlFor="files-topbar-search-input" className="sr-only">{t('Search files and folders')}</label>
+          <input id="files-topbar-search-input" type="search" enterKeyHint="search" autoComplete="off"
+            placeholder={t('Get answers from Drive')} value={searchInput} maxLength={1280}
+            aria-invalid={operatorError ? true : undefined} aria-controls={searchPanelOpen ? 'files-search-suggestions' : undefined}
+            aria-describedby={operatorError && searchPanelOpen ? 'files-operator-error' : undefined}
+            onFocus={() => setSearchPanelOpen(true)}
+            onChange={event => {
+              const value = event.target.value;
+              setSearchInput(value);
+              setOperatorError('');
+              setSearchPanelOpen(true);
+              if (!value && search) removeFilter({ q: null });
+            }} />
+          {searchInput && <button type="button" className="files-icon-button files-search-clear" aria-label={t('Clear search')} title={t('Clear search')} onClick={clearSearchInput}>
+            <X size={18} aria-hidden="true" />
+          </button>}
+          <button type="button" className="files-icon-button files-search-options" aria-label={t('Search options')} title={t('Search options')}
+            aria-expanded={searchPanelOpen} onClick={() => {
+              setSearchPanelOpen(value => !value);
+              searchWrapRef.current?.querySelector('input')?.focus();
+            }}>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+          </button>
+        </form>
+        {searchPanelOpen && <section id="files-search-suggestions" className="files-search-panel files-topbar-panel" aria-label={t('Search suggestions')}>
+          {operatorError && <p id="files-operator-error" className="files-dialog-error" role="alert">{t(operatorError)}</p>}
+          {searchInput.trim() && <button type="button" className="files-suggestion files-suggestion-primary" onMouseDown={event => event.preventDefault()} onClick={() => runSearch(searchInput)}>
+            <Search size={16} aria-hidden="true" /><span>{t('Search for {query}', { query: searchInput.trim() })}</span>
+          </button>}
+          {suggestedNames.length > 0 && <div className="files-suggestion-group">
+            <span className="files-suggestion-label">{t('Matching names')}</span>
+            {suggestedNames.map(item => <button key={item.id} type="button" className="files-suggestion file-suggestion-name"
+              onMouseDown={event => event.preventDefault()} onClick={() => {
+                setSearchPanelOpen(false);
+                setSearchInput(search);
+                activateRow(item);
+              }}>
+              <FileGlyph item={item} /><span dir="auto">{item.name}</span>
+            </button>)}
+          </div>}
+          {recentSearches.length > 0 && <div className="files-suggestion-group">
+            <span className="files-suggestion-label">{t('Recent searches')}</span>
+            <button type="button" className="files-suggestion" onClick={() => setRecentSearches([])}>{t('Clear recent searches')}</button>
+            {recentSearches.map(term => <button key={term} type="button" className="files-suggestion" onMouseDown={event => event.preventDefault()} onClick={() => runSearch(term)}>
+              <Clock size={15} aria-hidden="true" /><span>{term}</span>
+            </button>)}
+          </div>}
+        </section>}
+      </div>
+      <div className="files-topbar-actions">
+        <button type="button" className="files-icon-button files-topbar-hide-mobile" aria-label={t('Settings')} title={t('Settings')} onClick={() => openDialog({ type: 'settings' })}>
+          <Settings size={20} aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
     <header className="files-header">
       <div className="files-heading">
         {canBrowse && sharedFolder && <button type="button" className="files-back" onClick={() => updateParams({ folder: null, item: null })} aria-label={t('Back')}><ArrowLeft size={18} aria-hidden="true" /></button>}
         {canBrowse && view === 'my' && folderId && <button type="button" className="files-back" onClick={() => updateParams({ folder: breadcrumbs.length > 1 ? breadcrumbs.at(-2).id : null, item: null })} aria-label={t('Back')}><ArrowLeft size={18} aria-hidden="true" /></button>}
-        <h1>{blocked ? t('Visionary File') : currentViewTitle}</h1>
+        <h1>{blocked ? t('Drive') : currentViewTitle}</h1>
         {canBrowse && <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <button ref={locationTrigger} type="button" className="files-icon-button files-location-toggle" aria-label={t('All locations')} title={t('All locations')}>
@@ -2594,158 +2637,70 @@ export default function WorkspaceFiles() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" sideOffset={6} className="files-action-menu">
-            <DropdownMenuLabel>{t('All locations')}</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('Locations')}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={view} onValueChange={selectView}>
               {fileLocations.map(([key, label]) => <DropdownMenuRadioItem key={key} value={key}>{t(label)}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => { dialogTrigger.current = locationTrigger.current; openDialog({ type: 'directory' }); }}>
-              <FolderTree size={16} aria-hidden="true" />{t('Folders')}
+              <FolderOpen size={16} aria-hidden="true" />{t('Folders')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>}
       </div>
       <div className="files-header-actions">
-        {availableApps && nativeWork.isSuccess && <ImportAppWork key={accountId + '/' + workspaceId} accountId={accountId} workspaceId={workspaceId}
-          appsClient={appsClient} locale={locale} t={t} />}
-        {canBrowse && view !== 'storage' && <div className="files-search-wrap" ref={searchWrapRef}
-          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchPanelOpen(false); }}
-          onKeyDown={event => {
-            if (searchPanelOpen && ['ArrowDown', 'ArrowUp'].includes(event.key) && !event.nativeEvent.isComposing) {
-              const rows = [...event.currentTarget.querySelectorAll('.files-search-panel button, .files-search-panel input')];
-              const index = rows.indexOf(event.target);
-              if (rows.length) {
-                event.preventDefault();
-                const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : index + (event.key === 'ArrowDown' ? 1 : -1);
-                (rows[next] || searchWrapRef.current?.querySelector('input'))?.focus();
-              }
-            }
-            if (event.key === 'Escape' && searchPanelOpen) {
-              event.preventDefault();
-              searchWrapRef.current?.querySelector('input')?.focus();
-              setSearchPanelOpen(false);
-            }
-          }}>
-          <form role="search" onSubmit={submitSearch}>
-            <SearchField value={searchInput} label={t('Search files and folders')} clearLabel={t('Clear search')}
-              onValueChange={value => { setSearchInput(value); setOperatorError(''); setSearchPanelOpen(true); }}
-              onClear={() => { setSearchPanelOpen(false); if (search) removeFilter({ q: null }); }}
-              inputProps={{ maxLength: 1280, onFocus: () => setSearchPanelOpen(true),
-                'aria-invalid': operatorError ? true : undefined, 'aria-controls': searchPanelOpen ? 'files-search-suggestions' : undefined,
-                'aria-describedby': operatorError && searchPanelOpen ? 'files-operator-error' : undefined }}>
-              <button type="button" aria-haspopup="dialog" className="files-icon-button file-advanced-button"
-                aria-label={t('Advanced search')} title={t('Advanced search')} onClick={event => openAdvancedSearch(event.currentTarget)}>
-                <SlidersHorizontal size={17} aria-hidden="true" />
-              </button>
-            </SearchField>
-          </form>
-          {searchPanelOpen && <section id="files-search-suggestions" className="files-search-panel" aria-label={t('Search suggestions')}>
-            {operatorError && <p id="files-operator-error" className="files-dialog-error" role="alert">{t(operatorError)}</p>}
-            {searchInput.trim() && <button type="button" className="files-suggestion files-suggestion-primary" onMouseDown={event => event.preventDefault()} onClick={() => runSearch(searchInput)}>
-              <Search size={16} aria-hidden="true" /><span>{t('Search for {query}', { query: searchInput.trim() })}</span>
-            </button>}
-            {suggestedNames.length > 0 && <div className="files-suggestion-group">
-              <span className="files-suggestion-label">{t('Matching names')}</span>
-              {suggestedNames.map(item => <button key={item.id} type="button" className="files-suggestion file-suggestion-name"
-                onMouseDown={event => event.preventDefault()} onClick={() => {
-                  setSearchPanelOpen(false);
-                  setSearchInput(search);
-                  activateRow(item);
-                }}>
-                <FileGlyph item={item} /><span dir="auto">{item.name}</span>
-              </button>)}
-            </div>}
-            <div className="files-suggestion-group">
-              <span className="files-suggestion-label">{t('Quick filters')}</span>
-              <div className="files-suggestion-chips">
-                {quickFilters.map(([value, label]) => <button key={value} type="button" className="files-suggestion-chip" onMouseDown={event => event.preventDefault()}
-                  onClick={() => { updateParams({ type: value }); setSearchPanelOpen(false); }}>{t(label)}</button>)}
-              </div>
-            </div>
-            <div className="files-suggestion-group">
-              <span className="files-suggestion-label">{t('Search operators')}</span>
-              <div className="files-suggestion-chips">
-                {['owner:', 'from:', 'to:', 'title:', 'after:', 'is:starred'].map(token =>
-                  <button key={token} type="button" dir="ltr" className="files-suggestion-chip" onMouseDown={event => event.preventDefault()}
-                    onClick={() => {
-                      setOperatorError('');
-                      setSearchInput(value => (value.trim() ? value.trim() + ' ' : '') + token);
-                      searchWrapRef.current?.querySelector('input')?.focus();
-                    }}>{token}</button>)}
-              </div>
-              <p className="file-search-example">{t('Try type:pdf owner:me or is:starred')}</p>
-            </div>
-            <label className="file-search-scope">
-              <input type="checkbox" checked={searchScope === 'name'} onChange={event => updateParams({ scope: event.target.checked ? 'name' : null })} />
-              {t('Search names only')}
-            </label>
-            {folderId && <button type="button" className="files-suggestion" onClick={() => {
-              runSearch(searchInput, true);
-            }}>{t('Search everywhere')}</button>}
-            {recentSearches.length > 0 && <div className="files-suggestion-group">
-              <span className="files-suggestion-label">{t('Recent searches')}</span>
-              <button type="button" className="files-suggestion" onClick={() => setRecentSearches([])}>{t('Clear recent searches')}</button>
-              {recentSearches.map(term => <button key={term} type="button" className="files-suggestion" onMouseDown={event => event.preventDefault()} onClick={() => runSearch(term)}>
-                <Clock size={15} aria-hidden="true" /><span>{term}</span>
-              </button>)}
-            </div>}
-          </section>}
+        {canBrowse && view !== 'storage' && <div className="files-view-toggle" role="group" aria-label={t('View')}>
+          <button type="button" aria-label={t('List view')} aria-pressed={display === 'list'} onClick={() => updateParams({ display: 'list' })}><List size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label={t('Grid view')} aria-pressed={display === 'grid'} onClick={() => updateParams({ display: null })}><LayoutGrid size={18} aria-hidden="true" /></button>
         </div>}
-        {canAdd && <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <button ref={newTrigger} type="button" className="files-new-button" disabled={creating} aria-busy={creating || undefined}>
-              <Plus size={18} strokeWidth={2} aria-hidden="true" />{t('New')}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
-            {staged?.client === client && <DropdownMenuItem onSelect={() => void pasteItem()}><ClipboardPaste size={16} aria-hidden="true" />{t('Paste')}</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => { dialogTrigger.current = newTrigger.current; openDialog({ type: 'folder' }); }}><FolderPlus size={16} aria-hidden="true" />{t('New folder')}</DropdownMenuItem>
-            <DropdownMenuItem disabled={batchActive} onSelect={chooseFiles}><UploadCloud size={16} aria-hidden="true" />{t('Upload file')}</DropdownMenuItem>
-            <DropdownMenuItem disabled={batchActive} onSelect={() => folderInput.current?.click()}><FolderInput size={16} aria-hidden="true" />{t('Upload folder')}</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {onComputer && <DropdownMenuLabel>{t('Create in the original app')}</DropdownMenuLabel>}
-            <DropdownMenuItem onSelect={() => void createNativeResource('documents')}><WorkspaceAppLogo app="documents" className="files-new-app-logo" />{t('New document')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('notes')}><WorkspaceAppLogo app="notes" className="files-new-app-logo" />{t('New note')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('sheets')}><WorkspaceAppLogo app="sheets" className="files-new-app-logo" />{t('New spreadsheet')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('slides')}><WorkspaceAppLogo app="slides" className="files-new-app-logo" />{t('New presentation')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('forms')}><WorkspaceAppLogo app="forms" className="files-new-app-logo" />{t('New form')}</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void createNativeResource('canvas')}><WorkspaceAppLogo app="canvas" className="files-new-app-logo" />{t('New canvas')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('projects')}><WorkspaceAppLogo app="projects" className="files-new-app-logo" />{t('New project')}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>}
-        <button type="button" className="files-icon-button files-header-settings" aria-label={t('Files settings')} onClick={() => openDialog({ type: 'settings' })}>
-          <Settings size={19} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {canBrowse && <button type="button" className="files-icon-button files-info-button" aria-label={detailsOpen ? t('Close details') : t('Open details')} aria-pressed={detailsOpen} title={t('Details')} onClick={() => setDetailsOpen(value => !value)}>
+          <Info size={19} aria-hidden="true" />
+        </button>}
       </div>
     </header>
+
     {canBrowse && <aside className="files-rail" aria-label={t('Files')}>
       <nav className="files-nav" aria-label={t('Files')}>
-        {fileLocations.map(([key, label, Icon]) => <button key={key} type="button" className="files-nav-item"
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button ref={newTrigger} type="button" className="files-new-button" disabled={!canCreate || creating} aria-busy={creating || undefined}>
+              <Plus size={20} strokeWidth={2} aria-hidden="true" />{t('New')}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" sideOffset={6} className="files-action-menu files-new-menu">
+            <DropdownMenuItem onSelect={() => { dialogTrigger.current = newTrigger.current; setRailOpen(false); openDialog({ type: 'folder' }); }}><FolderPlus size={16} aria-hidden="true" />{t('New folder')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={batchActive} onSelect={chooseFiles}><UploadCloud size={16} aria-hidden="true" />{t('Upload files')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={batchActive} onSelect={() => folderInput.current?.click()}><FolderInput size={16} aria-hidden="true" />{t('Upload folder')}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void createNativeResource('documents')}><WorkspaceAppLogo app="documents" className="files-new-app-logo" />{t('Document')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void createNativeResource('sheets')}><WorkspaceAppLogo app="sheets" className="files-new-app-logo" />{t('Spreadsheet')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void createNativeResource('slides')}><WorkspaceAppLogo app="slides" className="files-new-app-logo" />{t('Presentation')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void createNativeResource('forms')}><WorkspaceAppLogo app="forms" className="files-new-app-logo" />{t('Form')}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="files-action-subtrigger">{t('More')}</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="files-action-menu">
+                <DropdownMenuItem onSelect={() => void createNativeResource('notes')}><WorkspaceAppLogo app="notes" className="files-new-app-logo" />{t('Note')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void createNativeResource('canvas')}><WorkspaceAppLogo app="canvas" className="files-new-app-logo" />{t('Canvas')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void createNativeResource('projects')}><WorkspaceAppLogo app="projects" className="files-new-app-logo" />{t('Project')}</DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {fileLocations.map(([key, label, Icon]) => <button key={key} type="button" className="files-nav-item" data-group-start={['my', 'shared', 'bin'].includes(key) || undefined}
           aria-current={view === key ? 'page' : undefined} onClick={() => selectView(key)}>
-          <Icon size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t(label)}</span>
+          <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span className="files-nav-copy">
+            <span>{t(label)}</span>
+            {key === 'storage' && usage && !activeQuery.isError && <small>{t('{used} used', { used: formatBytes(usage.usedBytes, locale) })}</small>}
+          </span>
         </button>)}
       </nav>
-      <FileFolderTree key={JSON.stringify([accountId, workspaceId])} {...directory} />
-      {view !== 'storage' && usage && !activeQuery.isError && <section className="files-storage" aria-label={t('Storage')}>
-        <div className="files-storage-head"><span>{t('Storage')}</span><strong>{quotaPercent}</strong></div>
-        <div className="files-storage-bar" {...storageMeter}>
-          <span style={{ inlineSize: usage.percent + '%', minInlineSize: usage.usedBytes ? '2px' : 0 }} />
-        </div>
-        <p>{storageSummary}</p>
-      </section>}
-      <div className="files-sidebar-footer">
-        <button type="button" className="files-nav-item" onClick={() => openDialog({ type: 'shortcuts' })}>
-          <Keyboard size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t('Keyboard shortcuts')}</span>
-        </button>
-      </div>
     </aside>}
 
     <div className="files-canvas">
-      {canFindApps ? <FileAppFinder key={JSON.stringify(finderScope)} ownedOnly={view === 'my'} queryRoot={finderScope}
-        appsClient={appsClient} onOpen={openItem} t={t} locale={locale}>{computerNote}</FileAppFinder> : computerNote}
       {canBrowse && breadcrumbs.length > 0 && (view === 'my' || view === 'shared') && <nav className="files-breadcrumbs" aria-label={t('Files')}>
-        <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My files')}</button>
+        <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My Drive')}</button>
         {breadcrumbs.map((crumb, index) => <span key={crumb.id} className="files-crumb">
           <ChevronRight size={14} aria-hidden="true" />
           <button type="button" aria-current={index === breadcrumbs.length - 1 ? 'location' : undefined}
@@ -2753,85 +2708,80 @@ export default function WorkspaceFiles() {
         </span>)}
       </nav>}
 
-      {canBrowse && view !== 'storage' && <>
-        <div className="files-toolbar">
-          <button className="files-filter-chip files-filter-toggle" type="button" aria-expanded={filtersOpen}
-            aria-controls="files-toolbar-filters" onClick={() => setFiltersOpen(value => !value)}>
-            <SlidersHorizontal size={16} aria-hidden="true" /><span>{t('Filters')}</span>
-          </button>
-          <div className="files-toolbar-filters" id="files-toolbar-filters" data-open={filtersOpen || undefined}>
-            <FilterMenu label={t('Filter by type')} value={type} options={typeOptions} onChange={updateType} t={t} />
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <button type="button" className="files-filter-chip" data-active={date !== 'any' || undefined} aria-label={`${currentDateLabel}, ${t('Filter by date')}`}>
-                  <span>{currentDateLabel}</span><ChevronDown size={14} aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={6} className="files-filter-menu">
-                <DropdownMenuLabel>{t('Filter by date')}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={date === 'custom' ? '' : date} onValueChange={updateDate}>
-                  {dateOptions.map(([value, label]) => <DropdownMenuRadioItem key={value} value={value} className="files-filter-item">{t(label)}</DropdownMenuRadioItem>)}
-                </DropdownMenuRadioGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => openDialog({ type: 'date' })} className="files-filter-item"><CalendarDays size={16} aria-hidden="true" />{t('Custom date range')}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <FilterMenu label={t('Filter by owner')} value={people.owner ? 'person' : owner}
-              options={[...ownerOptions, ['person', 'Specific person']]} t={t}
-              onChange={value => value === 'person' ? openAdvancedSearch(searchWrapRef.current?.querySelector('.file-advanced-button'), 'owner') : updateOwner(value)} />
-            <button type="button" className="files-filter-chip" aria-haspopup="dialog" onClick={event => openAdvancedSearch(event.currentTarget, 'location')}>
-              <FolderOpen size={15} aria-hidden="true" /><span>{t('Location')}</span>
-            </button>
-            <FilterMenu label={t('Sort by')} value={sort} options={search ? [...locationSorts, ['relevance', 'Relevance']] : locationSorts} onChange={updateSort} t={t} />
-            <button className="files-icon-button file-sort-order" type="button" aria-label={t(direction === 'asc' ? 'Sort descending' : 'Sort ascending')}
-              onClick={() => updateSort(sort)}>
-              {direction === 'asc' ? <ArrowUp size={17} aria-hidden="true" /> : <ArrowDown size={17} aria-hidden="true" />}
-            </button>
-          </div>
-          <div className="files-toolbar-end">
-            {selectable && items.length > 0 && <button type="button" className="files-select-all" aria-pressed={selectedItems.length >= items.length}
-              onClick={toggleSelectAll}>{t(selectedItems.length >= items.length ? 'Deselect all' : listQuery.hasNextPage ? 'Select loaded items' : 'Select all')}</button>}
-            <div className="files-view-toggle" role="group" aria-label={t('View')}>
-              <button type="button" aria-label={t('List view')} aria-pressed={display === 'list'} onClick={() => updateParams({ display: null })}><List size={18} aria-hidden="true" /></button>
-              <button type="button" aria-label={t('Grid view')} aria-pressed={display === 'grid'} onClick={() => updateParams({ display: 'grid' })}><LayoutGrid size={18} aria-hidden="true" /></button>
-            </div>
-          </div>
+      {canBrowse && view !== 'storage' && view !== 'activity' && <>
+        <div className="files-toolbar files-filter-row" role="group" aria-label={t('Filters')}>
+          <FilterMenu label={t('Type')} value={type} options={typeOptions} onChange={updateType} t={t} />
+          <FilterMenu label={t('People')} value={owner} options={ownerOptions} onChange={updateOwner} t={t} />
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="files-filter-chip" data-active={date !== 'any' || undefined}
+                aria-label={date !== 'any' ? `${t('Modified')}, ${date === 'custom' ? t('Custom date range') : t(dateOptions.find(option => option[0] === date)?.[1] || 'Any time')}` : t('Modified')}>
+                <span>{t('Modified')}</span><ChevronDown size={14} aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" sideOffset={6} className="files-filter-menu">
+              <DropdownMenuLabel>{t('Modified')}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={date === 'custom' ? '' : date} onValueChange={updateDate}>
+                {dateOptions.map(([value, label]) => <DropdownMenuRadioItem key={value} value={value} className="files-filter-item">{t(label)}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => openDialog({ type: 'date' })} className="files-filter-item"><CalendarDays size={16} aria-hidden="true" />{t('Custom date range')}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <FilterMenu label={t('Source')} value={sourceValue} options={sourceLocations.map(([key, label]) => [key, label])} onChange={next => selectView(next)} t={t} neutral />
+          {hasActiveFilters && <button type="button" className="files-clear-filters" onClick={clearFilters}>{t('Clear filters')}</button>}
         </div>
-
-        {activeFilters.length > 0 && <div className="files-active-filters" role="region" aria-label={t('Active filters')}>
-          {activeFilters.map(filter => <button key={filter.key} type="button" className="files-filter-tag" aria-label={`${t('Remove filter')}: ${filter.label}`}
-            onClick={() => removeFilter(filter.clear)}><span>{filter.label}</span><X size={13} aria-hidden="true" /></button>)}
-          <button type="button" className="files-clear-filters" onClick={clearFilters}>{t('Clear filters')}</button>
-        </div>}
+        <div className="files-sort-row">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="files-sort-label">{sortLabel}</button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" sideOffset={6} className="files-filter-menu">
+              <DropdownMenuLabel>{t('Sort by')}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={sort} onValueChange={value => updateParams({ sort: value, direction: value === 'name' ? 'asc' : 'desc' })}>
+                {(search ? [...locationSorts, ['relevance', 'Relevance']] : locationSorts).map(([value, label]) =>
+                  <DropdownMenuRadioItem key={value} value={value} className="files-filter-item">{t(label)}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button type="button" className="files-sort-direction" aria-label={t(direction === 'asc' ? 'Sort descending' : 'Sort ascending')}
+            onClick={() => updateParams({ direction: direction === 'asc' ? 'desc' : 'asc' })}>
+            {direction === 'asc' ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
+          </button>
+        </div>
 
         {selectable && selectedItems.length > 0 && <div className="files-bulk-bar" role="region" aria-label={t('Selected items')}>
           <strong>{t('{count} selected', { count: selectedItems.length })}</strong>
           <div className="files-bulk-actions">
+            {view !== 'trash' && selectedItems.some(item => item.kind === 'file' || item.kind === 'folder') && <ProductAction variant="quiet" disabled={!online || bulkBusy} onClick={() => void downloadSelection()}>
+              <Download size={16} aria-hidden="true" />{t('Download')}
+            </ProductAction>}
             {view !== 'trash' && selectedItems.every(canMoveFile) && <ProductAction variant="quiet" disabled={!moveSelectionAllowed}
               aria-label={t('Move selected items')} aria-keyshortcuts="M" onClick={() => reviewMoveSelection(selectedItems)}>
               <FolderInput size={16} aria-hidden="true" />{t('Move')}
             </ProductAction>}
+            {view !== 'trash' && selectedItems.every(item => ['file', 'folder'].includes(item.kind) || isNativeCopyKind(item.kind)) && <ProductAction variant="quiet" disabled={!online || bulkBusy}
+              onClick={() => openDialog({ type: 'copy', item: selectedItems[0], selection: selectedItems, destination: null })}>
+              <Copy size={16} aria-hidden="true" />{t('Copy')}
+            </ProductAction>}
             {view !== 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={() => runBulk('star')}>
               <Star size={16} fill={selectedItems.every(item => item.starred) ? 'currentColor' : 'none'} aria-hidden="true" />
-              {t(selectedItems.every(item => item.starred) ? 'Remove star' : 'Star')}
+              {t(selectedItems.every(item => item.starred) ? 'Remove from starred' : 'Mark as starred')}
             </ProductAction>}
             {view === 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={() => runBulk('restore')}>
               <RotateCcw size={16} aria-hidden="true" />{t('Restore')}
             </ProductAction>}
             {view !== 'trash' && selectedItems.every(item => !item.shared && item.capability !== 'viewer' && item.capability !== 'commenter') && <ProductAction variant="quiet" disabled={bulkBusy} onClick={() => runBulk('trash')}>
-              <Trash2 size={16} aria-hidden="true" />{t('Move to trash')}
+              <Trash2 size={16} aria-hidden="true" />{t('Move to bin')}
             </ProductAction>}
             {view === 'trash' && <ProductAction variant="quiet" disabled={bulkBusy} onClick={event => { dialogTrigger.current = event.currentTarget; openDialog({ type: 'bulkDelete', batch: prepareFileBatch('delete', selectedItems) }); }}>
               <Trash2 size={16} aria-hidden="true" />{t('Delete forever')}
             </ProductAction>}
-            <button type="button" className="files-bulk-clear" onClick={() => setSelectedIds(new Set())}>{t('Clear selection')}</button>
+            <button type="button" className="files-bulk-clear" onClick={() => { selectionAnchor.current = null; setSelectedIds(new Set()); }}>{t('Clear selection')}</button>
           </div>
         </div>}
       </>}
 
-      {currentBatch && <FileBatchSummary batch={currentBatch} busy={bulkBusy} t={t}
-        onDismiss={() => setBatchReport(null)}
-        onReview={() => { dialogTrigger.current = document.querySelector('.v-files-page .file-batch-review'); openDialog({ type: 'batchDetail' }); }} />}
       {notice && <div className="files-notice" data-tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
         {notice.tone === 'error' ? <CircleAlert size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
         <span><span>{notice.text}</span>{notice.action?.detail && <small className="file-notice-detail" dir="auto">{notice.action.detail}</small>}</span>
@@ -2841,89 +2791,88 @@ export default function WorkspaceFiles() {
       {!online && <div className="files-notice" role="status"><CircleAlert size={17} aria-hidden="true" /><span>{t('Reconnect to load your files.')}</span></div>}
       {canAdd && dragOver && <div className="files-drop-overlay" aria-hidden="true"><UploadCloud size={30} /><strong>{t('Drop a file here or choose one')}</strong></div>}
 
-      {!online && activeQuery.isPending ? null : availableApps ?
-        <FileAppFinder key={JSON.stringify(finderScope)} ownedOnly={view === 'my'} queryRoot={finderScope} appsClient={appsClient}
-          recovery={nativeWork} onOpen={openItem} retry={activeQuery.refetch}
-          retrying={activeQuery.isFetching} t={t} locale={locale} /> : expiredSearch || searchUnavailable ? <StateMessage tone="error" icon={Search}
-          title={t(expiredSearch ? 'Re-enter your private search' : 'Advanced search is unavailable in this workspace.')}
-          detail={t(expiredSearch ? 'For privacy, email filters stay in this tab until you reload.' : 'Your filters could not be applied. No results were shown.')}>
-          <ProductAction onClick={clearFilters}>{t('Clear filters')}</ProductAction>
-          {!expiredSearch && <ProductAction onClick={() => activeQuery.refetch()} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>}
-        </StateMessage> : activeQuery.isError ? <StateMessage
+      {!online && activeQuery.isPending ? null : expiredSearch || searchUnavailable ? <StateMessage tone="error" icon={Search}
+        title={t(expiredSearch ? 'Re-enter your private search' : 'Advanced search is unavailable in this workspace.')}
+        detail={t(expiredSearch ? 'For privacy, email filters stay in this tab until you reload.' : 'Your filters could not be applied. No results were shown.')}>
+        <ProductAction onClick={clearFilters}>{t('Clear filters')}</ProductAction>
+        {!expiredSearch && <ProductAction onClick={() => activeQuery.refetch()} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>}
+      </StateMessage> : activeQuery.isError ? <StateMessage
         tone={blocked ? 'blocked' : 'error'} icon={CircleAlert}
-        title={blocked ? t('Files unavailable') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
-        detail={rateLimited ? t('Too many requests. Wait a moment and try again.') : blocked ? t('File storage is not connected in this workspace yet.') : t('Check your connection and try again.')}>
+        title={blocked ? t('Files unavailable') : activityUnavailable ? t('Activity is unavailable in this workspace.') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
+        detail={rateLimited ? t('Too many requests. Wait a moment and try again.') : blocked ? t('File storage is not connected in this workspace yet.') : activityUnavailable ? t('Activity needs a newer Files backend.') : t('Check your connection and try again.')}>
         <ProductAction variant="primary" onClick={() => activeQuery.refetch()} disabled={!online} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>
         {blocked && <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>}
       </StateMessage> : view === 'storage' ? <section className="files-content files-storage-view" aria-busy={storageQuery.isPending || (storageQuery.isFetching && !storageQuery.isPending) || undefined}>
         {storageQuery.isPending && <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
           {Array.from({ length: 4 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}<span className="sr-only">{t('Loading files…')}</span>
         </div>}
-        {usage && !storageQuery.isError && <>
-          <section className="files-storage-hero" aria-labelledby="files-storage-usage-title">
-            <div className="files-storage-hero-head">
-              <div><h2 id="files-storage-usage-title">{t('Storage usage')}</h2><p>{storageSummary}</p></div>
-              <span className="files-storage-hero-percent">{quotaPercent}</span>
-            </div>
-            <div className="files-storage-bar files-storage-bar-large" {...storageMeter}>
-              {(categories || [[t('Storage'), usage.usedBytes]]).map(([label, amount]) =>
-                <span key={label} style={{ inlineSize: amount / Math.max(usage.limitBytes, usage.usedBytes) * 100 + '%', minInlineSize: amount ? '2px' : 0 }} />)}
-            </div>
-            {categories && <dl className="file-usage">
-              {categories.map(([label, bytes]) =>
-                <div key={label}><dt>{label}</dt><dd>{storageSize(bytes, locale)}</dd></div>)}
-            </dl>}
-            <p className="file-space-remaining">
-              <span>{t('{amount} available', { amount: storageSize(usage.remaining, locale) })}</span>
-              {hasTrashedBytes && t('Files in trash still use storage.')}
-            </p>
-            {(!onComputer || hasTrashedBytes) && <div className="files-storage-hero-actions">
-              {!onComputer && <ProductAction variant="primary" onClick={() => navigate('/dashboard/subscription')}><HardDrive size={16} aria-hidden="true" />{t('Manage storage plan')}</ProductAction>}
-              {hasTrashedBytes && <ProductAction variant="secondary" onClick={() => selectView('trash')}><Trash2 size={16} aria-hidden="true" />{t('Review trash')}</ProductAction>}
-            </div>}
-          </section>
-          <section className="files-storage-files" aria-labelledby="files-largest-files-title">
-            <div className="file-space-head">
-              <h2 id="files-largest-files-title" className="files-section-title">{t(storageDirection === 'desc' ? 'Largest files' : 'Smallest files')}</h2>
-              <div className="file-space-controls">
-                <label><span className="sr-only">{t('File type')}</span>
-                  <select value={storageType} onChange={e => updateParams({ type: e.target.value, item: null })}>
-                    {storageTypes.map(([key, label]) => <option value={key} key={key}>{t(label)}</option>)}
-                  </select>
-                </label>
-                <label><span className="sr-only">{t('Date modified')}</span>
-                  <select value={storageDate} onChange={e => updateParams({ date: e.target.value, item: null })}>
-                    {dateOptions.map(([key, label]) => <option value={key} key={key}>{t(label)}</option>)}
-                  </select>
-                </label>
-                <label><span className="sr-only">{t('Files by size')}</span>
-                  <select value={storageDirection} onChange={e => updateParams({ direction: e.target.value, item: null })}>
-                    <option value="desc">{t('Largest first')}</option><option value="asc">{t('Smallest first')}</option>
-                  </select>
-                </label>
-                {storageFiltered && <button type="button" onClick={() => updateParams({ type: null, date: null, item: null })}>{t('Clear filters')}</button>}
-              </div>
-            </div>
-            {shownItems.length === 0 ? <StateMessage title={t(storageFiltered ? 'No matching files' : 'No stored files yet.')}
-              detail={t(storageFiltered ? 'Try another file type or date.' : 'Uploaded files use workspace storage.')} icon={HardDrive} />
-              : <ul className="files-list files-storage-list" aria-labelledby="files-largest-files-title">
-              {shownItems.filter(item => item.kind !== 'folder' && item.kind !== 'shortcut').map(item => <li key={item.id} className="files-row" data-kind={item.kind} data-color={item.color || undefined}>
-                <button type="button" className="files-row-main" onClick={() => { updateParams({ item: item.id }); setInspectorTab('details'); }}>
-                  <FileGlyph item={item} />
-                  <span className="files-row-copy"><span className="files-row-name" dir="auto">{item.name}</span><span className="files-row-sub">{itemSubtitle(item, locale, t)}</span></span>
-                </button>
-                <time className="files-row-date" dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale)}</time>
-                <span className="files-row-size">{formatBytes(item.retainedBytes ?? item.sizeBytes, locale)}</span>
-                <span className="files-row-actions"><button type="button" className="files-icon-button" aria-label={`${t('Move to trash')} ${item.name}`} onClick={() => openDialog({ type: 'trash', item })}><Trash2 size={17} aria-hidden="true" /></button></span>
-              </li>)}
-            </ul>}
-            {storageQuery.hasNextPage && <div className="files-load-more">
-              <ProductAction variant="secondary" disabled={!online} busy={storageQuery.isFetchingNextPage} onClick={() => storageQuery.fetchNextPage()}>
-                {t('Load more')}
-              </ProductAction>
-            </div>}
-          </section>
-        </>}
+        {usage && !storageQuery.isError && <section className="files-storage-hero" aria-labelledby="files-storage-usage-title">
+          <div className="files-storage-hero-head">
+            <div><h2 id="files-storage-usage-title">{t('Storage usage')}</h2><p>{storageSummary}</p></div>
+            <span className="files-storage-hero-percent">{quotaPercent}</span>
+          </div>
+          <div className="files-storage-bar files-storage-bar-large" {...storageMeter}>
+            {(categories || [[t('Storage'), usage.usedBytes]]).map(([label, amount]) =>
+              <span key={label} style={{ inlineSize: amount / Math.max(usage.limitBytes, usage.usedBytes) * 100 + '%', minInlineSize: amount ? '2px' : 0 }} />)}
+          </div>
+          {categories && <dl className="file-usage">
+            {categories.map(([label, bytes]) =>
+              <div key={label}><dt>{label}</dt><dd>{storageSize(bytes, locale)}</dd></div>)}
+          </dl>}
+          <p className="file-space-remaining">
+            <span>{t('{amount} available', { amount: storageSize(usage.remaining, locale) })}</span>
+            {hasTrashedBytes && t('Files in bin still use storage.')}
+          </p>
+          {(!onComputer || hasTrashedBytes) && <div className="files-storage-hero-actions">
+            {!onComputer && <ProductAction variant="primary" onClick={() => navigate('/dashboard/subscription')}><HardDrive size={16} aria-hidden="true" />{t('Manage storage plan')}</ProductAction>}
+            {hasTrashedBytes && <ProductAction variant="secondary" onClick={() => selectView('trash')}><Trash2 size={16} aria-hidden="true" />{t('Review bin')}</ProductAction>}
+          </div>}
+        </section>}
+        {usage && !storageQuery.isError && storageItems.length > 0 && <section className="files-storage-files" aria-labelledby="files-storage-largest-title">
+          <div className="files-storage-section-head">
+            <h3 id="files-storage-largest-title">{t('Largest files')}</h3>
+            <p className="files-muted">{t('Files are sorted by the storage they use.')}</p>
+          </div>
+          <ul className="files-storage-list">
+            {storageItems.map(item => <li key={item.id}>
+              <button type="button" className="files-storage-row" onClick={() => { setDetailsOpen(true); updateParams({ item: item.id }); }}>
+                <FileGlyph item={item} />
+                <span className="files-storage-name" dir="auto">{item.name}</span>
+                <span className="files-storage-size">{formatBytes(item.retainedBytes ?? item.sizeBytes, locale)}</span>
+                <time dateTime={item.updatedAt}>{formatDate(item.updatedAt, locale)}</time>
+              </button>
+            </li>)}
+          </ul>
+          {storageQuery.hasNextPage && <div className="files-load-more">
+            <ProductAction variant="secondary" disabled={!online} busy={storageQuery.isFetchingNextPage} onClick={() => storageQuery.fetchNextPage()}>
+              {t('Load more')}
+            </ProductAction>
+          </div>}
+        </section>}
+      </section> : view === 'activity' ? <section className="files-content files-activity-view" aria-busy={activityQuery.isPending || (activityQuery.isFetching && !activityQuery.isFetchingNextPage) || undefined}>
+        {activityQuery.isPending && <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
+          {Array.from({ length: 4 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}<span className="sr-only">{t('Loading files…')}</span>
+        </div>}
+        {!activityQuery.isPending && activityEvents.length === 0 && <StateMessage className="files-empty" icon={Activity}
+          title={t('No activity yet')} detail={t('Recent file activity will appear here.')} />}
+        {!activityQuery.isPending && activityEvents.length > 0 && <ul className="files-activity-feed" aria-label={t('Activity')}>
+          {activityEvents.map(event => <li key={event.id}>
+            <button type="button" className="files-activity-row" onClick={() => openActivityItem(event)}>
+              <FileGlyph item={event.item} size={18} />
+              <span className="files-activity-copy">
+                <strong dir="auto">{activitySummary(event.kind, event.item.name, t)}</strong>
+                <span>{formatDate(event.at, locale, true)}
+                  {event.actorUid !== accountId && ` · ${activityActor(event.actorUid, accountId, t)}`}
+                  {event.item.trashedAt && ` · ${t('In bin')}`}</span>
+              </span>
+            </button>
+          </li>)}
+        </ul>}
+        {activityQuery.hasNextPage && <div className="files-load-more">
+          <ProductAction variant="secondary" disabled={!online} busy={activityQuery.isFetchingNextPage} onClick={() => activityQuery.fetchNextPage()}>
+            {t('Load more')}
+          </ProductAction>
+        </div>}
       </section> : <section className="files-content" aria-busy={openingLink || Boolean(linkToken) || listQuery.isPending || (listQuery.isFetching && !listQuery.isFetchingNextPage) || undefined}>
         {(linkToken || openingLink) && <WorkspaceSkeleton label={t('Opening shared link…')} />}
         {!linkToken && !openingLink && <>
@@ -2931,49 +2880,30 @@ export default function WorkspaceFiles() {
             {Array.from({ length: 5 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}
             <span className="sr-only">{t('Loading files…')}</span>
           </div>}
-          {educationHome && items.length === 0 && <FileHomeStart role={ctx.role} t={t} uploading={batchActive}
-            onUpload={chooseFiles} onCreateFolder={() => openDialog({ type: 'folder' })} />}
-          {!educationHome && !listQuery.isPending && items.length === 0 && <StateMessage className="files-empty"
+          {!listQuery.isPending && items.length === 0 && <StateMessage className="files-empty"
             illustration={!hasActiveFilters && !folderId && ['home', 'my'].includes(view) ? 'project' : undefined}
-            icon={hasActiveFilters ? Search : reviewing ? UserRoundCheck : view === 'trash' ? Trash2 : view === 'starred' ? Star : view === 'shared' ? Share2 : view === 'recent' ? Clock : FolderOpen}
-            title={search ? t('No results') : hasActiveFilters ? t('No files match these filters.') : folderId ? t('This folder is empty.') : reviewing ? t('No pending requests') : view === 'shared' ? t('No shared files') : view === 'recent' ? t('No recent files') : view === 'starred' ? t('No starred items') : view === 'trash' ? t('Trash is empty') : t('No files yet')}
-            detail={hasActiveFilters ? t('Try another search, or clear filters to see everything.') : reviewing ? t('When someone asks for access to your work, you can review it here.') : view === 'shared' ? t('Files shared with you will appear here.') : view === 'recent' ? t('Files and folders you open appear here.') : view === 'starred' ? t('Star items to find them quickly.') : view === 'trash' ? t('Deleted items appear here.') : t('Choose New to upload a file or create a folder.')}>
+            icon={hasActiveFilters ? Search : reviewing ? Users : view === 'trash' ? Trash2 : view === 'starred' ? Star : view === 'shared' ? Users : view === 'recent' ? Clock : FolderOpen}
+            title={emptyTitle}
+            detail={emptyDetail || undefined}>
             {hasActiveFilters && <ProductAction variant="secondary" onClick={clearFilters}>{t('Clear filters')}</ProductAction>}
           </StateMessage>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && <>
-            {view === 'my' && canAdd && preferences.suggestFiles && firstPage?.canReviewMoves === true &&
-              !listQuery.hasNextPage && !hasActiveFilters && !selectedId && !selectedItems.length &&
-              <FileMoveSuggestion items={items} accountId={accountId} workspaceId={workspaceId} parentId={folderId}
-                recent={recentDestinations} disabled={bulkBusy || dialogBusy} announce={announce} t={t}
-                onReview={(item, destination, trigger) => {
-                  dialogTrigger.current = trigger;
-                  openDialog({ type: 'move', item, destination, suggested: true });
-                }} />}
-            {display === 'list' && !homeSections && <div className="files-list-columns" data-selectable={selectable || undefined}>
-              {selectable && <span className="files-col-spacer" />}
+            {display === 'list' && <div className="files-list-columns" data-selectable={selectable || undefined}>
+              {selectable && <label className="files-check files-check-all">
+                <input type="checkbox" checked={items.length > 0 && selectedItems.length >= items.length}
+                  ref={node => { if (node) node.indeterminate = selectedItems.length > 0 && selectedItems.length < items.length; }}
+                  onChange={toggleSelectAll} aria-label={t(selectedItems.length >= items.length ? 'Deselect all' : 'Select all')} />
+              </label>}
               <span className="files-col-name"><button type="button" aria-pressed={sort === 'name'} onClick={() => updateSort('name')}>{t('Name')}</button></span>
-              <span className="files-col-date"><button type="button" aria-pressed={sort === 'updated'} onClick={() => updateSort('updated')}>{t(view === 'trash' ? 'Date binned' : 'Date modified')}</button></span>
+              <span className="files-col-date"><button type="button" aria-pressed={sort === 'updated'} onClick={() => updateSort('updated')}>{t(view === 'trash' ? 'Date binned' : view === 'recent' ? 'Date opened' : 'Date modified')}</button></span>
               <span className="files-col-size"><button type="button" aria-pressed={sort === 'size'} onClick={() => updateSort('size')}>{t('Size')}</button></span>
               <span className="files-col-spacer" />
             </div>}
             {view === 'trash' && <div className="files-trash-banner" role="status">
-              <span>{t('Items in the bin stay here until you delete them forever.')}</span>
+              <span>{t(trashRetention ? 'Items in bin are deleted forever after 30 days. You can restore them any time before then.' : 'Items in the bin stay here until you delete them forever.')}</span>
               <ProductAction variant="quiet" disabled={!online || bulkBusy} onClick={() => openDialog({ type: 'emptyBin' })}><Trash2 size={16} aria-hidden="true" />{t('Empty bin')}</ProductAction>
             </div>}
-            {homeSections && <>
-              {educationHome && !selectedItems.length && <FileHomeContinuation items={items} workspaceId={workspaceId}
-                role={ctx.role} locale={locale} t={t} Glyph={FileGlyph} onOpen={openPreview} onLocation={showLocation} />}
-              {suggestedFolders.length > 0 && renderItemList(suggestedFolders, t('Suggested folders'), { grid: true, heading: t('Suggested folders'), headingAction: <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
-              {suggestedFiles.length > 0 && renderItemList(suggestedFiles, t('Suggested files'), { grid: display === 'grid', heading: t('Suggested files'), headingAction: suggestedFolders.length ? null : <button type="button" className="files-section-action" onClick={() => { setSuggestionsDismissed(true); announce(t('Suggestion dismissed')); }}>{t('Not helpful')}</button> })}
-            </>}
-            {!homeSections && groupByOpen && recentGroups.map(group => <div key={group.label} className="files-recent-group">
-              <h2 className="files-section-title">{group.label}</h2>
-              <ul className="files-list" data-display={display} data-selectable={selectable || undefined} aria-label={group.label}>
-                {group.items.map(item => renderItemRow(item, order.get(item.id)))}
-              </ul>
-            </div>)}
-            {!homeSections && !groupByOpen && renderItemList(items, currentViewTitle)}
-            {!homeSections && groupByOpen && items.length === 0 && renderItemList(items, currentViewTitle)}
+            {renderItemList(visibleItems, currentViewTitle)}
           </>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && listQuery.hasNextPage && <div className="files-load-more">
             <ProductAction variant="secondary" disabled={!online} busy={listQuery.isFetchingNextPage} onClick={() => listQuery.fetchNextPage()}>
@@ -2984,30 +2914,45 @@ export default function WorkspaceFiles() {
       </section>}
     </div>
 
-    {!blocked && selectedId && !viewerOpen && <Inspector hostedFiles={hostedFiles} feedback={feedback} drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview}
-      tab={inspectorTab} onTab={setInspectorTab}
-      onClose={() => updateParams({ item: null })} onRename={item => openDialog({ type: 'rename', item })}
-      onShare={item => openDialog({ type: 'share', item })} onTrash={item => openDialog({ type: 'trash', item })}
+    {!blocked && detailsOpen && <Inspector drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} title={currentViewTitle}
+      onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview} tab={inspectorTab} onTab={setInspectorTab}
+      onClose={() => setDetailsOpen(false)} onRename={item => openDialog({ type: 'rename', item })}
+      onShare={item => openDialog({ type: 'share', item })} onShareChat={item => openDialog({ type: 'chat', item })}
+      onTrash={item => openDialog({ type: 'trash', item })}
       onRestore={restoreItem} onDelete={item => openDialog({ type: 'delete', item })} onDownload={downloadItem} onPreview={openPreview} onOpenItem={openItem}
       onStar={toggleStar} onManageVersions={item => openDialog({ type: 'versions', item })}
       onDuplicate={item => duplicateItem(item, item.shared ? null : item.parentId || null)}
+      accountId={accountId} profileName={profileName}
       t={t} locale={locale} online={online} />}
 
     {!blocked && viewerOpen && selectedId && detail?.kind === 'file' && <PreviewViewer
       previous={previewIndex > 0 ? previewItems[previewIndex - 1] : null} next={previewIndex >= 0 ? previewItems[previewIndex + 1] : null} onStep={openPreview}
-      item={detail} detail={detailQuery.data} preview={preview} commentsQuery={commentsQuery}
-      key={selectedId + '/' + detail.revision} feedback={feedback} commentBusy={commentBusy} onComment={submitComment} onResolve={resolveComment}
-      onClose={() => setViewerOpen(false)} onDownload={downloadItem} onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
-      t={t} locale={locale} accountId={accountId} online={online} />}
+      item={detail} preview={preview} key={selectedId + '/' + detail.revision}
+      onClose={() => setViewerOpen(false)} onDownload={downloadItem}
+      onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
+      onShareChat={item => { setViewerOpen(false); openDialog({ type: 'chat', item }); }}
+      t={t} locale={locale} />}
 
-    <UploadPanel uploads={uploads} remaining={remaining} onStop={stopQueue} onDuplicate={confirmDuplicate} onCancel={cancelUploadRow} onRetry={retryUploadRow} onDismiss={() => setUploads(rows => rows.filter(row => ['uploading', 'duplicate'].includes(row.status)))} t={t} />
-    <DownloadPanel downloads={downloads} onDismiss={() => setDownloads(rows => rows.filter(row => row.status === 'preparing' || row.status === 'zipping'))}
-      onRetry={retryDownload} onDownloadAgain={downloadAgain} t={t} />
+    {!blocked && viewerOpen && selectedId && detail && isNativeAppKind(detail.kind) && <NativePreviewViewer
+      item={detail} detail={readable ? detailQuery.data : null} key={selectedId + '/' + detail.updatedAt}
+      onClose={() => setViewerOpen(false)}
+      onOpen={item => { setViewerOpen(false); void openItem(item); }}
+      onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
+      onShareChat={item => { setViewerOpen(false); openDialog({ type: 'chat', item }); }}
+      onCopy={item => { setViewerOpen(false); void duplicateItem(item, item.shared ? null : item.parentId || null); }}
+      canCopy={!detail.trashedAt && isNativeCopyKind(detail.kind) && (detailQuery.data?.capabilities?.edit || detail.shared)}
+      accountId={accountId} profileName={profileName} t={t} locale={locale} />}
 
-    <Dialog open={Boolean(dialog)} onOpenChange={open => { if (!open && !dialogBusy && !bulkBusy) setDialog(null); }}>
-      <DialogContent className="files-dialog" lang={locale} onCloseAutoFocus={restoreReviewFocus} aria-busy={dialogBusy || bulkBusy || undefined} closeDisabled={dialogBusy || bulkBusy}>
+    {(uploads.length > 0 || downloads.length > 0) && <div className="files-float-panels">
+      <UploadPanel uploads={uploads} remaining={remaining} onStop={stopQueue} onDuplicate={confirmDuplicate} onCancel={cancelUploadRow} onRetry={retryUploadRow} onDismiss={() => setUploads(rows => rows.filter(row => ['uploading', 'duplicate'].includes(row.status)))} t={t} />
+      <DownloadPanel downloads={downloads} onDismiss={() => setDownloads(rows => rows.filter(row => row.status === 'preparing' || row.status === 'zipping'))}
+        onRetry={retryDownload} onDownloadAgain={downloadAgain} t={t} />
+    </div>}
+
+    <Dialog open={Boolean(dialog)} onOpenChange={open => { if (!open && !dialogBusy && !bulkBusy && !chatBusy) setDialog(null); }}>
+      <DialogContent className="files-dialog" lang={locale} onCloseAutoFocus={restoreReviewFocus} aria-busy={dialogBusy || bulkBusy || chatBusy || undefined} closeDisabled={dialogBusy || bulkBusy || chatBusy}>
         {dialog?.type === 'manualAddress' && <>
-          <DialogHeader><DialogTitle>{t('Copy restricted link')}</DialogTitle>
+          <DialogHeader><DialogTitle>{t('Copy link')}</DialogTitle>
             <DialogDescription>{t('Only people who already have access can open this address.')}</DialogDescription>
           </DialogHeader>
           <ManualAddress address={dialog.manualAddress} t={t} />
@@ -3016,7 +2961,7 @@ export default function WorkspaceFiles() {
         {dialog?.type === 'directory' && <FileFolderDialog {...directory} onClose={() => setDialog(null)} />}
         {naming && <>
           <DialogHeader>
-            <DialogTitle>{dialog.type === 'folder' ? t('New folder') : t('Rename this item')}</DialogTitle>
+            <DialogTitle>{dialog.type === 'folder' ? t('New folder') : t('Rename')}</DialogTitle>
             <DialogDescription>{dialog.type === 'folder' ? t('Add a file or folder') : dialog.item?.name}</DialogDescription>
           </DialogHeader>
           <form className="files-dialog-form" onSubmit={dialog.type === 'folder' ? submitFolder : submitRename}>
@@ -3047,9 +2992,12 @@ export default function WorkspaceFiles() {
             <DialogFooter className="files-dialog-actions"><ProductAction variant="quiet" onClick={() => setDialog(null)}>{t('Close')}</ProductAction></DialogFooter>
           </div>}
           {moveFolders.isSuccess && <FileDestinationPicker key={dialog.item?.id + dialog.type} folders={moveFolders.data || []} destination={dialog.destination} mode={dialog.type} item={dialog.item} selection={dialog.selection}
-            queryRoot={queryRoot} client={client} online={online} canReviewMoves={dialog.suggested || firstPage?.canReviewMoves}
+            queryRoot={queryRoot} client={client} online={online} canReviewMoves={firstPage?.canReviewMoves}
             recent={recentDestinations} onChoose={() => setDialogError('')}
-            busy={dialogBusy || bulkBusy} error={dialogError} onSubmit={dialog.selection?.length > 1 ? plan => runBulk('move', false, plan) : dialog.type === 'move' ? submitMove : dialog.type === 'copy' ? submitCopy : submitShortcut} onCancel={() => setDialog(null)} t={t} />}
+            busy={dialogBusy || bulkBusy} error={dialogError}
+            onSubmit={dialog.type === 'move' ? (dialog.selection?.length > 1 ? plan => runBulk('move', plan) : submitMove)
+              : dialog.type === 'copy' ? (dialog.selection?.length > 1 ? (parentId, audience) => submitBulkCopy(parentId, audience) : submitCopy)
+              : submitShortcut} onCancel={() => setDialog(null)} t={t} />}
         </>}
         {dialog?.type === 'date' && <>
           <DialogHeader>
@@ -3075,12 +3023,11 @@ export default function WorkspaceFiles() {
           </form>
         </>}
         {dialog?.type === 'trash' && <>
-          <DialogHeader><DialogTitle>{t('Move to trash')}</DialogTitle><DialogDescription>{dialog.item?.name}</DialogDescription></DialogHeader>
-          {hostedFiles && <FileAssignments item={dialog.item} client={client} t={t} online={online} />}
+          <DialogHeader><DialogTitle>{t('Move to bin')}</DialogTitle><DialogDescription>{dialog.item?.name}</DialogDescription></DialogHeader>
           {dialogError && <p className="files-dialog-error" role="alert">{dialogError}</p>}
           <DialogFooter className="files-dialog-actions">
             <ProductAction variant="quiet" disabled={dialogBusy} onClick={() => setDialog(null)}>{t('Cancel')}</ProductAction>
-            <ProductAction variant="primary" className="files-danger" busy={dialogBusy} onClick={() => trashItem(dialog.item)}>{t('Move to trash')}</ProductAction>
+            <ProductAction variant="primary" className="files-danger" busy={dialogBusy} onClick={() => trashItem(dialog.item)}>{t('Move to bin')}</ProductAction>
           </DialogFooter>
         </>}
         {dialog?.type === 'delete' && <>
@@ -3091,8 +3038,6 @@ export default function WorkspaceFiles() {
             <ProductAction variant="primary" className="files-danger" busy={dialogBusy} onClick={() => deleteForever(dialog.item)}>{t('Delete forever')}</ProductAction>
           </DialogFooter>
         </>}
-        {dialog?.type === 'batchDetail' && currentBatch && <FileBatchDetail batch={currentBatch} online={online}
-          busy={bulkBusy} t={t} onRetry={() => runBulk(currentBatch.action, true)} onClose={() => setDialog(null)} />}
         {dialog?.type === 'bulkDelete' && <>
           <DialogHeader><DialogTitle>{t('Delete selected items?')}</DialogTitle>
             <DialogDescription>{t('This action cannot be undone.')} {t('{count} selected', { count: dialog.batch.rows.length })}</DialogDescription></DialogHeader>
@@ -3103,23 +3048,21 @@ export default function WorkspaceFiles() {
           </DialogFooter>
         </>}
         {dialog?.type === 'emptyBin' && <>
-          <DialogHeader><DialogTitle>{t('Delete forever?')}</DialogTitle><DialogDescription>{t("All items in the bin will be deleted forever. This can't be undone.")}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t('Empty bin?')}</DialogTitle><DialogDescription>{t("All items in the bin will be deleted forever. This can't be undone.")}</DialogDescription></DialogHeader>
           {dialogError && <p className="files-dialog-error" role="alert">{dialogError}</p>}
           <DialogFooter className="files-dialog-actions">
             <ProductAction variant="quiet" disabled={dialogBusy} onClick={() => setDialog(null)}>{t('Cancel')}</ProductAction>
-            <ProductAction variant="primary" className="files-danger" busy={dialogBusy} onClick={emptyBin}>{t('Delete all')}</ProductAction>
+            <ProductAction variant="primary" className="files-danger" busy={dialogBusy} onClick={emptyBin}>{t('Empty bin')}</ProductAction>
           </DialogFooter>
         </>}
         {dialog?.type === 'versions' && <>
-          <DialogHeader><DialogTitle>{t('Manage versions')}</DialogTitle><DialogDescription>{t('Manage versions for {name}', { name: dialog.item?.name || '' })}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t('Version history')}</DialogTitle><DialogDescription>{t('Version history for {name}', { name: dialog.item?.name || '' })}</DialogDescription></DialogHeader>
           {detailQuery.isPending && <div className="files-dialog-loading" role="status"><Loader2 size={20} className="files-spin" aria-hidden="true" />{t('Loading files…')}</div>}
           {detailQuery.isError && <p className="files-dialog-error" role="alert">{t('This item is no longer available.')}</p>}
           {readable && detailQuery.data.capabilities.history && <FileVersionHistory key={JSON.stringify([...queryRoot, dialog.item.id])}
             detail={detailQuery.data} queryRoot={queryRoot} client={client} busy={dialogBusy} setBusy={setDialogBusy}
             date={value => formatDate(value, locale, true)} bytes={value => formatBytes(value, locale)} t={t}
-            refresh={refresh} onUpload={openVersionPicker} onDownload={downloadVersion} onRestore={restoreVersion} onClose={() => setDialog(null)}>
-            {hostedFiles && <FileAssignments item={dialog.item} client={client} t={t} online={online} />}
-          </FileVersionHistory>}
+            refresh={refresh} onUpload={openVersionPicker} onDownload={downloadVersion} onRestore={restoreVersion} onClose={() => setDialog(null)} />}
         </>}
         {dialog?.type === 'requests' && <>
           <DialogHeader>
@@ -3143,7 +3086,8 @@ export default function WorkspaceFiles() {
           </DialogFooter>
         </>}
         {dialog?.type === 'share' && <>
-          <DialogHeader><DialogTitle>{t('Share')}</DialogTitle><DialogDescription>{dialog.item?.name}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t('Share “{name}”', { name: dialog.item?.name || '' })}</DialogTitle>
+            <DialogDescription className="sr-only">{t('Share')}</DialogDescription></DialogHeader>
           <div className="files-share">
             {!recipientPlan && <>
             {sharesQuery.isPending && <WorkspaceSkeleton label={t('Loading files…')} variant="compact" rows={3} />}
@@ -3159,53 +3103,95 @@ export default function WorkspaceFiles() {
                 : undefined}
               onResolve={decideRequest}
               onRemove={revokeShare} />}
-            <div className="file-restricted">
+            <section className="file-restricted" aria-label={t('General access')}>
               <LockKeyhole size={18} aria-hidden="true" />
-              <p>{t('Only people who already have access can open this address.')}</p>
-              <ProductAction type="button" variant="secondary" onClick={async () => {
-                await copyItemLink(dialog.item);
-              }}>{t('Copy restricted link')}</ProductAction>
-            </div>
-            {dialog.manualAddress && <ManualAddress address={dialog.manualAddress} t={t} />}
-            {shareStatus && <p className="files-muted" role="status">{shareStatus}</p>}
-            <details className="file-link-options" key={dialog.item.id}>
-              <summary>{t('Link sharing')}{linksQuery.isSuccess && ' · ' + t('{number} active', { number: linksQuery.data.links.filter(link => link.active).length })}</summary>
-            <section className="files-link-share" aria-labelledby="files-link-title">
-              <p id="files-link-title" className="files-muted">{t('Creating a link gives eligible signed-in users access, even if you have not added them above.')}</p>
-              {linksQuery.isError && <p className="files-dialog-error" role="alert">{t('Share failed')}</p>}
-              {linksQuery.data?.links?.length > 0 && <ul className="files-link-list">
-                {linksQuery.data.links.map(link => <li key={link.id} data-expired={link.expired || undefined}>
-                  <div>
-                    <strong>{t(link.active ? 'Signed-in link' : 'Expired')}</strong>
-                    <span>{t(roleName(link.capability))} · {link.expiresAt
-                      ? t('Expires {date}', { date: formatDate(link.expiresAt, locale, true) }) : t('Never expires')}</span>
-                  </div>
-                  <ProductAction variant="quiet" disabled={dialogBusy} onClick={() => revokeLink(link)}>
-                    {t(link.active ? 'Revoke link' : 'Remove link')}
-                  </ProductAction>
-                </li>)}
-              </ul>}
-              <div className="files-link-controls">
-                <FileRole t={t} aria-label={t('Link access')} value={linkCapability} disabled={dialogBusy || !linksQuery.isSuccess || (linksQuery.data?.links?.length || 0) >= 5}
-                  onChange={event => setLinkCapability(event.target.value)} />
-                <select aria-label={t('Link expiry')} className="v-field" value={linkExpiry} disabled={dialogBusy || (linksQuery.data?.links?.length || 0) >= 5}
-                  onChange={event => setLinkExpiry(event.target.value)}>
-                  {linkExpiryOptions.map(([value, hours]) => <option key={value} value={value}>
-                    {hours === null ? t('Never expires') : hours === 24 ? t('1 day') : t('{days} days', { days: hours / 24 })}
-                  </option>)}
-                </select>
-                <ProductAction variant="secondary" type="button" busy={dialogBusy} disabled={!linksQuery.isSuccess || (linksQuery.data?.links?.length || 0) >= 5} onClick={createLink}>
-                  <Link2 size={16} aria-hidden="true" />{t('Create link')}
+              <div className="file-restricted-copy">
+                <h3>{t('General access')}</h3>
+                <p>{activeLinkCount > 0 ? t('Signed-in Visionary accounts with the link can open') : t('Only people with access can open with the link')}</p>
+                {activeLinkCount > 0 && <small className="files-muted">{t('{number} active', { number: activeLinkCount })}</small>}
+              </div>
+              <div className="files-restricted-actions">
+                <ProductAction type="button" variant="secondary" disabled={!online} onClick={async () => {
+                  await copyItemLink(dialog.item);
+                }}>{t('Copy link')}</ProductAction>
+                <ProductAction type="button" variant="secondary" disabled={!online} onClick={() => openDialog({ type: 'chat', item: dialog.item })}>
+                  <MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}
                 </ProductAction>
               </div>
-              {linkUrl && <div className="files-link-result">
-                <label htmlFor="files-link-url" className="sr-only">{t('Share link')}</label>
-                <input id="files-link-url" readOnly className="v-field" value={linkUrl} onFocus={event => event.target.select()} />
-                <ProductAction variant="primary" type="button" onClick={copyLink}><Copy size={16} aria-hidden="true" />{t('Copy link')}</ProductAction>
-              </div>}
-              <p className="files-muted">{t('Only signed-in Visionary accounts can open this link.')}</p>
             </section>
-            </details>
+            {dialog.manualAddress && <ManualAddress address={dialog.manualAddress} t={t} />}
+            {shareStatus && <p className="files-muted" role="status">{shareStatus}</p>}
+            <section className="files-link-share" aria-labelledby="files-link-title" key={dialog.item.id}>
+              <div className="files-link-head">
+                <h3 id="files-link-title">{t('Link sharing')}</h3>
+                {linksQuery.isSuccess && <span className="files-link-count">{t('{number} active', { number: activeLinkCount })}</span>}
+              </div>
+              <p className="files-muted">{t('Creating a link gives eligible signed-in users access, even if you have not added them above.')}</p>
+              <p className="files-muted">{t('Only signed-in Visionary accounts can open this link.')}</p>
+              {linksQuery.isError && <p className="files-dialog-error" role="alert">{t('Share failed')}</p>}
+              {linksQuery.isPending && <p className="files-muted" role="status">{t('Loading files…')}</p>}
+              {dialogLinks.length > 0 && <ul className="files-link-list">
+                {dialogLinks.map(link => {
+                  const state = linkState(link);
+                  const editing = linkEdit?.id === link.id;
+                  const url = linkUrls[link.id];
+                  return <li key={link.id} data-state={state} data-expired={state === 'expired' || undefined}>
+                    <div className="files-link-row-head">
+                      <div>
+                        <strong>{linkStateLabel(link, t)}</strong>
+                        <span>{t(roleName(link.capability))} · {linkExpirySummary(link, locale, t)}</span>
+                      </div>
+                      <div className="files-link-actions">
+                        {url && state !== 'revoked' && <ProductAction variant="quiet" type="button" disabled={dialogBusy} onClick={() => copyLink(url)}>
+                          <Copy size={15} aria-hidden="true" />{t('Copy link')}
+                        </ProductAction>}
+                        {state !== 'revoked' && <ProductAction variant="quiet" type="button" disabled={dialogBusy} onClick={() => editing ? setLinkEdit(null) : beginEditLink(link)}>
+                          <Pencil size={15} aria-hidden="true" />{t(editing ? 'Cancel edit' : 'Edit link')}
+                        </ProductAction>}
+                        {state !== 'revoked' && <ProductAction variant="quiet" type="button" disabled={dialogBusy} onClick={() => revokeLink(link)}>
+                          {t(state === 'active' ? 'Revoke link' : 'Remove link')}
+                        </ProductAction>}
+                      </div>
+                    </div>
+                    {editing && <div className="files-link-editor">
+                      <FileRole t={t} aria-label={t('Link access')} value={linkEdit.capability} disabled={dialogBusy}
+                        onChange={event => setLinkEdit({ ...linkEdit, capability: event.target.value })} />
+                      <FileLinkExpiryField id={'files-link-expiry-' + link.id} t={t} locale={locale} busy={dialogBusy}
+                        value={linkEdit.expiry} onChange={value => { setLinkError(''); setLinkEdit({ ...linkEdit, expiry: value }); }} />
+                      {linkError && <p className="files-dialog-error" role="alert">{linkError}</p>}
+                      <ProductAction variant="primary" type="button" busy={dialogBusy} onClick={() => saveLink(link)}>{t('Save link')}</ProductAction>
+                    </div>}
+                  </li>;
+                })}
+              </ul>}
+              <div className="files-link-create">
+                <h4>{t('Create a link')}</h4>
+                <div className="files-link-controls">
+                  <FileRole t={t} aria-label={t('Link access')} value={linkCapability} disabled={dialogBusy || !linksQuery.isSuccess || linkAtLimit}
+                    onChange={event => setLinkCapability(event.target.value)} />
+                  <select aria-label={t('Link expiry')} className="v-field" value={linkExpiry} disabled={dialogBusy || !linksQuery.isSuccess || linkAtLimit}
+                    onChange={event => { setLinkError(''); if (event.target.value === 'custom' && !linkCustomExpiry) setLinkCustomExpiry(suggestedGrantTime()); setLinkExpiry(event.target.value); }}>
+                    {linkExpiryPresets.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+                  </select>
+                  <ProductAction variant="secondary" type="button" busy={dialogBusy} disabled={!linksQuery.isSuccess || linkAtLimit || linkCreateInvalid} onClick={createLink}>
+                    <Link2 size={16} aria-hidden="true" />{t('Create link')}
+                  </ProductAction>
+                </div>
+                {linkExpiry === 'custom' && <div className="files-link-custom">
+                  <label htmlFor="files-link-custom-expiry">{t('Custom date and time')}</label>
+                  <input id="files-link-custom-expiry" type="datetime-local" className="v-field" disabled={dialogBusy} value={linkCustomExpiry}
+                    {...grantTimeLimits()} onChange={event => { setLinkError(''); setLinkCustomExpiry(event.target.value); }} />
+                  {linkCreateInvalid && <p className="files-dialog-error" role="alert">{t('Choose a future time within 365 days.')}</p>}
+                </div>}
+                {linkError && !linkEdit && <p className="files-dialog-error" role="alert">{linkError}</p>}
+                {linkAtLimit && <p className="files-muted" role="status">{t('You can keep up to 5 links on an item. Revoke one first.')}</p>}
+                {linkUrl && <div className="files-link-result">
+                  <label htmlFor="files-link-url" className="sr-only">{t('Share link')}</label>
+                  <input id="files-link-url" readOnly className="v-field" value={linkUrl} onFocus={event => event.target.select()} />
+                  <ProductAction variant="primary" type="button" onClick={() => copyLink(linkUrl)}><Copy size={16} aria-hidden="true" />{t('Copy link')}</ProductAction>
+                </div>}
+              </div>
+            </section>
             </>}
             <form className="files-dialog-form files-share-form" onSubmit={submitShare} noValidate>
               {recipientPlan ? <>
@@ -3221,10 +3207,10 @@ export default function WorkspaceFiles() {
                   </li>)}
                 </ul>
               </> : <>
-                <label htmlFor="files-share-email">{t('Share with a person or a list')}</label>
+                <label htmlFor="files-share-email" className="sr-only">{t('Add people, groups and calendar events')}</label>
                 <div className="files-share-row">
                   <input id="files-share-email" type="text" inputMode="email" autoComplete="off" spellCheck={false} autoCapitalize="none"
-                    autoFocus className="v-field" placeholder={t('Email address')} value={dialogValue} disabled={dialogBusy}
+                    autoFocus className="v-field" placeholder={t('Add people, groups and calendar events')} value={dialogValue} disabled={dialogBusy}
                     aria-invalid={Boolean(dialogError && recipients.error)} aria-describedby={dialogError ? 'file-recipient-error' : 'file-recipient-hint'}
                     onChange={event => { setDialogError(''); setShareStatus(''); setDialogValue(event.target.value); }}
                     onPaste={event => {
@@ -3248,14 +3234,61 @@ export default function WorkspaceFiles() {
                 <ProductAction type="button" variant="quiet" disabled={dialogBusy} onClick={() => {
                   setDialogError('');
                   setDialog(recipientPlan ? { ...dialog, recipientPlan: null } : null);
-                }}>{t(recipientPlan ? 'Back' : 'Close')}</ProductAction>
+                }}>{t(recipientPlan ? 'Back' : 'Done')}</ProductAction>
                 <ProductAction variant="primary" type="submit" disabled={!dialogValue.trim() || !online} busy={dialogBusy}>
-                  {recipientPlan ? t('Share with {count} people', { count: recipientPlan.emails.length })
-                    : t(recipients.multiple ? 'Review access' : 'Share')}
+                  {t('Send')}
                 </ProductAction>
               </DialogFooter>
             </form>
           </div>
+        </>}
+        {dialog?.type === 'chat' && <>
+          <DialogHeader>
+            <DialogTitle>{t('Share in Chat')}</DialogTitle>
+            <DialogDescription>{t('Send this item to a conversation in Messages.')} {dialog.item?.name && <bdi>{dialog.item.name}</bdi>}</DialogDescription>
+          </DialogHeader>
+          <div className="files-share files-chat-share">
+            <div className="files-chat-link">
+              <label htmlFor="files-chat-link-input">{t('Share link')}</label>
+              <div className="files-chat-link-row">
+                <input id="files-chat-link-input" readOnly className="v-field" value={chatLink} onFocus={event => event.target.select()} />
+                <ProductAction type="button" variant="secondary" disabled={chatBusy} onClick={() => void copyChatLink()}>
+                  <Link2 size={16} aria-hidden="true" />{t('Copy link')}
+                </ProductAction>
+              </div>
+            </div>
+            {chatItem && !canAttachInChat(chatItem) && <p className="files-muted">{t('Folders and shortcuts are shared as a link without an attachment.')}</p>}
+            {!online ? <p className="files-dialog-error" role="alert">{t('Check your connection and try again.')}</p>
+              : conversationsQuery.isPending ? <WorkspaceSkeleton label={t('Loading files…')} variant="compact" rows={3} />
+              : conversationsQuery.isError ? <div role="alert">
+                <p className="files-dialog-error">{t('Conversations could not be loaded.')}</p>
+                <ProductAction type="button" variant="secondary" onClick={() => conversationsQuery.refetch()}>{t('Try again')}</ProductAction>
+              </div>
+              : chatConversations.length === 0 ? <p className="files-muted" role="status">{t('No conversations yet. Start a chat in Messages first.')}</p>
+              : <div className="files-chat-conversations">
+                <h3 id="files-chat-conversations-title">{t('Choose a conversation')}</h3>
+                <ul className="files-share-list files-chat-list" role="listbox" aria-labelledby="files-chat-conversations-title">
+                  {chatConversations.map(conversation => {
+                    const name = conversationName(conversation, accountId, conversation.kind === 'direct' ? t('Direct message') : t('Group conversation'));
+                    const selected = chatConversationId === conversation.id;
+                    return <li key={conversation.id}>
+                      <button type="button" role="option" aria-selected={selected} className="files-chat-option" disabled={chatBusy}
+                        onClick={() => { setChatConversationId(conversation.id); setChatError(''); setChatStatus(''); }}>
+                        <MessageSquare size={17} aria-hidden="true" />
+                        <span dir="auto">{name}</span>
+                        {selected && <Check size={17} aria-hidden="true" />}
+                      </button>
+                    </li>;
+                  })}
+                </ul>
+              </div>}
+            {chatError && <p className="files-dialog-error" role="alert">{chatError}</p>}
+            {chatStatus && <p className="files-muted" role="status">{chatStatus}</p>}
+          </div>
+          <DialogFooter className="files-dialog-actions">
+            <ProductAction type="button" variant="quiet" disabled={chatBusy} onClick={() => setDialog(null)}>{t('Close')}</ProductAction>
+            <ProductAction type="button" variant="primary" busy={chatBusy} disabled={!online || !chatConversationId || conversationsQuery.isPending} onClick={() => void sendToChat()}>{t('Send')}</ProductAction>
+          </DialogFooter>
         </>}
         {dialog?.type === 'settings' && <FilesSettingsDialog cachedPreferences={cachedPreferences} t={t} locale={locale} preferences={preferences} onPreferences={updatePreferences}
           preference={preference} displaySettings={displaySettings} updateDisplaySettings={updateDisplaySettings} onClose={() => setDialog(null)} navigate={navigate} onShortcuts={() => openDialog({ type: 'shortcuts' })} />}
@@ -3264,3 +3297,4 @@ export default function WorkspaceFiles() {
     </Dialog>
   </div>);
 }
+

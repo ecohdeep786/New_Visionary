@@ -26,6 +26,8 @@
   & .example-result:empty { display:none; }
   & .example-result strong { display:flex; align-items:center; gap:.5rem; margin-bottom:.625rem; }
   & .example-result svg { color:var(--v-action); }
+  & .example-saved { display:flex; align-items:center; flex-wrap:wrap; gap:.375rem .625rem; font-size:.875rem; color:var(--v-muted); }
+  & .example-saved svg { color:var(--v-action); flex:none; }
 }
 #main .example-figure {
   --demo-blue:light-dark(#1262cb,#70b6ff);

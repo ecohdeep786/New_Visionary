@@ -1,5 +1,10 @@
 import { collect } from './teacherCalendar.js';
 
+export function insightDestination({ pendingReviews, learners, assignments }) {
+  if (pendingReviews > 0) return 'review';
+  return learners > 0 && assignments > 0 ? 'gradebook' : null;
+}
+
 // Do not replace existing grades, a partial page, a saved filter or a conflict
 // with a first-use prompt, even if the class no longer has active students.
 export function gradebookStart({ rows, after, filters, preference, conflict, learnerCount, options, optionAfter }) {

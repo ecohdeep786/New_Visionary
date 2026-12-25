@@ -6,6 +6,32 @@ import '@/styles/file-grant-expiry.css';
 
 const dateProblem = 'Choose a future time within 365 days.';
 
+// Link deadlines use the same absolute instant validation as direct grants,
+// but can also be turned off with one action (null means never expires).
+export function FileLinkExpiryField({ t, locale, busy, value, onChange, id }) {
+  const enabled = value !== null;
+  const deadline = grantInstant(value);
+  const invalid = enabled && deadline === undefined;
+  return <div className="file-grant-field">
+    {!enabled ? <button type="button" className="file-grant-trigger" disabled={busy} id={id + '-add'}
+      onClick={() => onChange(suggestedGrantTime())}>
+      <CalendarClock size={16} aria-hidden="true" />{t('Add expiration')}
+    </button> : <>
+      <label htmlFor={id}>{t('Link expires')}</label>
+      <div className="file-grant-input">
+        <input id={id} type="datetime-local" className="v-field" disabled={busy} required
+          value={value} {...grantTimeLimits()} onChange={event => onChange(event.target.value)}
+          aria-invalid={invalid} aria-describedby={id + '-hint'} />
+        <button type="button" className="file-grant-icon" disabled={busy} onClick={() => onChange(null)}
+          aria-label={t('Never expires')} title={t('Never expires')}><X size={16} aria-hidden="true" /></button>
+      </div>
+      <p id={id + '-hint'} className={invalid ? 'files-dialog-error' : 'files-muted'} aria-live="polite">
+        {invalid ? t(dateProblem) : t('Expires {date}', { date: grantTimeLabel(deadline, locale) })}
+      </p>
+    </>}
+  </div>;
+}
+
 export function FileGrantField({ t, locale, busy, value, onChange, id }) {
   const enabled = value !== null;
   const deadline = grantInstant(value);

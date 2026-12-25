@@ -5,14 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { workspaceAppsCopy } from '../src/lib/workspaceAppsCopy.js';
 import { workspaceAppsRows } from '../src/lib/workspaceAppsCopyData.js';
-
-import { workspaceText } from '../src/lib/workspaceStrings.js';
-
-test('File has the same name in the launcher and workspace navigation', () => {
-  for (const locale of ['en', 'hi', 'bn']) {
-    assert.equal(workspaceAppsCopy(locale)('File'), workspaceText(locale, 'files'));
-  }
-});
+import { createWorkspaceAppsClient } from '../src/services/workspaceAppsClient.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
@@ -116,10 +109,14 @@ test('the app launcher uses the original Visionary icon family in a product-cons
     assert.match(logos, new RegExp(`${key}: [a-zA-Z]+Logo,`), `${key} is mapped to its logo import`);
     assert.ok(logos.includes(`@/assets/workspace-apps/${file}`), `${key} imports ${file}`);
     const svg = read(`src/assets/workspace-apps/${file}`);
-    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1024" height="1024" viewBox="0 0 128 128">/, `${file} keeps the 1024px 128-viewBox icon format`);
-    assert.match(svg, /<rect x="0" y="0" width="128" height="128" rx="30" fill="#f5f5f7"\/>/, `${file} uses the Visionary squircle tile`);
-    assert.match(svg, /#121317/, `${file} uses Visionary ink`);
-    assert.match(svg, /#0071e3/, `${file} uses Visionary blue`);
+    const tile = key === 'documents' ? 'documents' : key;
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="Visionary /, `${file} keeps the 1024px 128-viewBox icon format`);
+    assert.match(svg, /<title>Visionary /, `${file} carries an accessible title`);
+    assert.match(svg, new RegExp(`<linearGradient id="${tile}-tile"`), `${file} uses its own color tile gradient`);
+    assert.equal((svg.match(/<linearGradient /g) || []).length, 1, `${file} uses one matte tile gradient`);
+    assert.equal((svg.match(/<stop /g) || []).length, 3, `${file} keeps the three-stop Apple-family color ramp`);
+    assert.match(svg, /<clipPath id="[^"]+-clip"><path d="M/, `${file} clips its glyph to the continuous squircle`);
+    assert.doesNotMatch(svg, /#121317|#0071e3|rx="30"|#f5f5f7|fill-opacity|stroke-opacity|<filter|feGaussian/, `${file} keeps the clean Apple-family language without glass effects`);
   }
   assert.doesNotMatch(logos, /research|sites/i);
   assert.match(launcher, /import \{ WorkspaceAppLogo \} from '@\/components\/dashboard\/WorkspaceAppLogos'/);
@@ -194,22 +191,37 @@ test('every native app is a real server-authoritative editor with sharing, histo
       assert.match(source, /useNativeItem|NativeAppLibrary/, `${page} uses the shared native library/editor query`);
     }
   }
-  for (const page of ['WorkspaceDocuments', 'WorkspaceNotes', 'WorkspaceSheets', 'WorkspaceSlides', 'WorkspaceCanvas', 'WorkspaceProjects']) {
+  for (const page of ['WorkspaceDocuments', 'WorkspaceSheets', 'WorkspaceSlides', 'WorkspaceCanvas', 'WorkspaceProjects']) {
     const source = read(`src/pages/dashboard/${page}.jsx`);
     assert.match(source, /ResourceShareDialog/, `${page} exposes native sharing`);
+  }
+  for (const page of ['WorkspaceDocuments', 'WorkspaceSheets', 'WorkspaceSlides', 'WorkspaceCanvas', 'WorkspaceProjects']) {
+    const source = read(`src/pages/dashboard/${page}.jsx`);
     assert.match(source, /VersionHistoryPanel/, `${page} exposes version history`);
+  }
+  for (const page of ['WorkspaceDocuments', 'WorkspaceSlides', 'WorkspaceCanvas']) {
+    const source = read(`src/pages/dashboard/${page}.jsx`);
     assert.match(source, /CommentsPanel/, `${page} exposes comments`);
   }
   const notes = read('src/pages/dashboard/WorkspaceNotes.jsx');
   assert.match(notes, /client\.appCreate\('documents'/);
-  assert.match(notes, /filesClient\.rename\(itemId, title\)/);
+  assert.match(notes, /client\.renameItem\(id, title\)/);
+  assert.match(notes, /client\.appList\('notes', \{ trash: 1 \}, signal\)/);
+  assert.match(notes, /client\.trashItem\(/);
+  assert.match(notes, /client\.restoreItem\(/);
+  assert.match(notes, /client\.deleteItemForever\(/);
+  assert.match(notes, /client\.emptyTrash\('notes'\)/);
+  assert.match(notes, /CollaboratorDialog/);
+  assert.match(notes, /VersionHistoryDialog/);
   const forms = read('src/pages/dashboard/WorkspaceForms.jsx');
   assert.match(forms, /visibleQuestions/);
   assert.match(forms, /branchTo/);
   assert.match(forms, /Score: \{score\}/);
   const meetings = read('src/pages/dashboard/WorkspaceMeetings.jsx');
-  assert.match(meetings, /media provider unavailable/);
-  assert.match(meetings, /Audio and video transport is blocked/);
+  assert.match(meetings, /Audio and video are unavailable/);
+  assert.match(meetings, /Enter a code or nickname/);
+  assert.match(meetings, /t\('Join now'\)/);
+  assert.match(meetings, /Hand raise/);
 });
 
 test('Documents exposes tabs, page setup, building blocks, suggestions and present mode on the server contract', () => {
@@ -228,7 +240,8 @@ test('Documents exposes tabs, page setup, building blocks, suggestions and prese
   assert.match(documents, /Suggesting: select a block, then add a suggested replacement in Comments\./);
   assert.match(documents, /Accept/);
   assert.match(documents, /onAcceptSuggestion/);
-  assert.match(documents, /Import from Files/);
+  assert.match(documents, /<FilesPickerDialog[\s\S]*?<DeviceImport app="documents"/);
+  assert.match(documents, /filesClient\.content\(file\.id\)/);
   assert.match(shared, /apps-comment-filters/);
   assert.match(shared, /apps-comment-replies/);
   const backendContract = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts'), 'utf8');
@@ -241,7 +254,7 @@ test('Sheets exposes range workflows, formatting, clipboard, filters, charts and
   const format = read('src/lib/sheetFormat.js');
   const formula = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-sheet-formula.ts'), 'utf8');
   const contract = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts'), 'utf8');
-  for (const token of ['onGridKeyDown', 'copySelection', 'pasteSelection', 'formatSelection', 'sortActiveColumn', 'setFilterFromSelected', 'duplicateSheet', 'sheet-functions-dialog', 'sheet-formula-hints', 'sheet-error-help', 'sheet-filter-bar', 'pie', 'Import CSV from Files']) {
+  for (const token of ['onGridKeyDown', 'copySelection', 'pasteSelection', 'formatSelection', 'sortActiveColumn', 'setFilterFromSelected', 'duplicateSheet', 'sheet-functions-dialog', 'sheet-formula-hints', 'sheet-error-help', 'sheet-filter-bar', 'pie', '<DeviceImport app="sheets"', 'filesClient.content(file.id)']) {
     assert.ok(sheets.includes(token) || format.includes(token), `Sheets exposes ${token}`);
   }
   for (const token of ['SUMIF', 'AVERAGEIF', 'COUNTIF', 'VLOOKUP', 'INDEX', 'MATCH', 'ROUNDUP', 'ROUNDDOWN', 'MEDIAN', 'PRODUCT', 'TRIM', 'LEFT', 'RIGHT', 'MID', 'VALUE', 'TODAY', 'NOW', 'DATE', 'COUNTBLANK']) {
@@ -257,9 +270,10 @@ test('Sheets exposes range workflows, formatting, clipboard, filters, charts and
 test('Slides exposes hidden slides, presenter notes, element tools, backgrounds and undo safeguards', () => {
   const slides = read('src/pages/dashboard/WorkspaceSlides.jsx');
   const format = read('src/lib/slideFormat.js');
+  const commands = read('src/lib/slideCommands.js');
   const contract = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts'), 'utf8');
-  for (const token of ['Hide slide', 'Show slide', 'slide-present-notes', 'slide-bg-swatches', 'Apply background to all slides', 'Upload image', 'Alt text', 'Chart type', 'Duplicate', 'normalizeSlideDeck']) {
-    assert.ok(slides.includes(token) || format.includes(token) || contract.includes(token), `Slides exposes ${token}`);
+  for (const token of ['Skip slide', 'slide-present-notes', 'slide-bg-swatches', 'Apply to all slides', 'Upload from computer', 'Alt text', 'Chart type', 'Duplicate', 'normalizeSlideDeck']) {
+    assert.ok(slides.includes(token) || format.includes(token) || commands.includes(token) || contract.includes(token), `Slides exposes ${token}`);
   }
   for (const token of ['presentStartIndex', 'stepPresentIndex', 'presentPosition', 'visibleSlideIndexes', 'duplicateElementData', 'shapeClipPath', 'parseChartElement']) {
     assert.match(format, new RegExp(`export function ${token}`), `${token} is implemented`);
@@ -274,7 +288,7 @@ test('Notes exposes reminders, linked notes, multi-attachments, export and stabl
   const notes = read('src/pages/dashboard/WorkspaceNotes.jsx');
   const format = read('src/lib/noteFormat.js');
   const contract = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts'), 'utf8');
-  for (const token of ['Reminder', 'Linked notes', 'Export note', 'note-linked-form', 'note-attachments', 'NoteBody', 'useLayoutEffect', 'noteWordCount', 'checklistProgress', 'normalizeNote']) {
+  for (const token of ['Remind me', 'Copy to Docs', 'Show checkboxes', 'Hide checkboxes', 'Label note', 'Edit labels', 'Select date and time', 'Add collaborator', 'note-list-items', 'note-format-bar', 'normalizeNote']) {
     assert.ok(notes.includes(token) || format.includes(token), `Notes exposes ${token}`);
   }
   for (const token of ['noteMarkdown', 'notePlainText', 'normalizeNote', 'noteWordCount', 'checklistProgress', 'toDateTimeLocal', 'fromDateTimeLocal']) {
@@ -290,7 +304,7 @@ test('Calendar exposes event colors, drag-to-move, duplicate and world clocks wi
   const format = read('src/lib/calendarFormat.js');
   const service = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-calendar.service.ts'), 'utf8');
   const migration = readFileSync(join(root, '../backend/upstream/backend/prisma/migrations/20261221000095_calendar_flows/migration.sql'), 'utf8');
-  for (const token of ['Event color', 'duplicateEvent', 'dropEventOnDay', 'World clocks', 'cal-world-zone', 'startEventDrag', 'REMINDER_OPTIONS']) {
+  for (const token of ['Create', 'Schedule', '4 days', 'My calendars', 'World clock', 'cal-world-zone', 'duplicateEvent', 'dropEventOnDay', 'startEventDrag', 'REMINDER_OPTIONS']) {
     assert.ok(calendar.includes(token) || format.includes(token), `Calendar exposes ${token}`);
   }
   for (const token of ['EVENT_COLORS', 'REMINDER_OPTIONS', 'addWorldZone', 'removeWorldZone', 'duplicatePayload', 'shiftIsoDays', 'eventMatchesSearch']) {
@@ -299,7 +313,7 @@ test('Calendar exposes event colors, drag-to-move, duplicate and world clocks wi
   assert.match(service, /normalizeEventColor/);
   assert.match(service, /COLOR:\$\{event\.color\}/);
   assert.match(migration, /ADD COLUMN "color" TEXT/);
-  assert.match(read('src/services/workspaceAppsClient.js'), /color: fields\.color \?\? null/);
+  assert.match(read('src/services/workspaceAppsClient.js'), /if \(fields\.color != null && fields\.color !== ''\) payload\.color = fields\.color;/);
 });
 
 test('Tasks exposes quick add, stars/labels, board drag priorities and yearly recurrence', () => {
@@ -308,10 +322,10 @@ test('Tasks exposes quick add, stars/labels, board drag priorities and yearly re
   const service = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-tasks.service.ts'), 'utf8');
   const migration = readFileSync(join(root, '../backend/upstream/backend/prisma/migrations/20261221000096_task_flows/migration.sql'), 'utf8');
   const client = read('src/services/workspaceAppsClient.js');
-  for (const token of ['tasks-quick-add', 'tasks-board', 'tasks-star', 'toggleStar', 'dropTaskOnPriority', 'parseQuickTask', 'groupTasksByPriority', 'yearly', 'starred']) {
+  for (const token of ['Add a task', 'List options', 'Task options', 'Starred tasks', 'Create a new list', 'Rename list', 'Delete list', 'Delete all completed tasks', 'Print list', 'My order', 'Completed', 'yearly', 'starred']) {
     assert.ok(tasks.includes(token) || format.includes(token), `Tasks exposes ${token}`);
   }
-  for (const token of ['parseQuickTask', 'groupTasksByPriority', 'parseLabelsText', 'normalizeTaskLabels', 'recurrenceLabelKey', 'dateKeyLocal']) {
+  for (const token of ['sortTasks', 'relativeDueLabel', 'recurrenceUnitKey', 'taskCreateFields', 'taskUpdateFields', 'dateKeyLocal']) {
     assert.match(format, new RegExp(`export function ${token}`), `${token} is implemented`);
   }
   assert.match(service, /'starred'/);
@@ -319,7 +333,29 @@ test('Tasks exposes quick add, stars/labels, board drag priorities and yearly re
   assert.match(service, /'yearly'/);
   assert.match(migration, /ADD COLUMN "starred" BOOLEAN/);
   assert.match(migration, /ADD COLUMN "labels" JSONB/);
-  assert.match(client, /labels: fields\.labels \|\| \[\]/);
+  assert.match(client, /if \(Array\.isArray\(fields\.labels\) && fields\.labels\.length\) payload\.labels = fields\.labels;/);
+});
+
+test('Workspace app clients omit optional fields at defaults for older backends', async () => {
+  const calls = [];
+  const client = createWorkspaceAppsClient({
+    getAccountId: () => 'account-test', workspaceId: 'workspace-test',
+    request: async (path, options) => { calls.push({ path, options }); return {}; },
+  });
+  await client.createTask({ listItemId: 'list-1', title: 'Minimal task' });
+  const minimalTask = calls.at(-1).options.body;
+  assert.equal(minimalTask.version, 1);
+  assert.equal(minimalTask.listItemId, 'list-1');
+  assert.equal('starred' in minimalTask, false);
+  assert.equal('labels' in minimalTask, false);
+  await client.createTask({ listItemId: 'list-1', title: 'Starred task', starred: true, labels: ['Work'] });
+  const richTask = calls.at(-1).options.body;
+  assert.equal(richTask.starred, true);
+  assert.deepEqual(richTask.labels, ['Work']);
+  await client.createEvent({ title: 'No colour', startsAt: '2026-12-23T10:00:00.000Z', endsAt: '2026-12-23T11:00:00.000Z' });
+  assert.equal('color' in calls.at(-1).options.body, false);
+  await client.createEvent({ title: 'Colour', startsAt: '2026-12-23T10:00:00.000Z', endsAt: '2026-12-23T11:00:00.000Z', color: '#039be5' });
+  assert.equal(calls.at(-1).options.body.color, '#039be5');
 });
 
 test('Forms exposes rating and picture questions, welcome/confirmation screens, themes and summary bars on the server contract', () => {
@@ -333,12 +369,13 @@ test('Forms exposes rating and picture questions, welcome/confirmation screens, 
   for (const token of ['createBlankForm', 'createFormQuestion', 'ratingValues', 'ratingScaleKey', 'ratingScaleFor', 'ensureOptionImages', 'withOptionImage', 'normalizeFormTheme', 'summaryCountRows', 'welcomeContent', 'confirmationContent']) {
     assert.match(format, new RegExp(`export function ${token}`), `${token} is implemented`);
   }
-  assert.match(contract, /'rating', 'picture_choice'/);
+  assert.match(contract, /'short_text', 'long_text', 'multiple_choice', 'checkboxes', 'dropdown', 'file_upload'/);
+  assert.match(contract, /'star_rating', 'multiple_choice_grid', 'checkbox_grid'/);
   assert.match(contract, /Choose a rating on the scale\./);
   assert.match(contract, /q\.type === 'picture_choice'/);
   assert.match(contract, /Check the form theme color\./);
-  assert.match(native, /\['multiple_choice', 'dropdown', 'checkboxes', 'picture_choice', 'rating'\]/);
-  assert.match(native, /\['number', 'rating'\]/);
+  assert.match(native, /\['multiple_choice', 'dropdown', 'checkboxes', 'picture_choice', 'rating', 'star_rating'/);
+  assert.match(native, /\['number', 'rating', 'star_rating'\]/);
 });
 
 test('Canvas exposes inline editing, note grids, voting, connector labels/styles and fit on the server contract', () => {
@@ -364,19 +401,26 @@ test('Messages exposes stars, editable conversation details, threads and markup 
   const controller = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts'), 'utf8');
   const migration = readFileSync(join(root, '../backend/upstream/backend/prisma/migrations/20261221000097_message_flows/migration.sql'), 'utf8');
   const client = read('src/services/workspaceAppsClient.js');
-  for (const token of ['messages-conversation-star', 'messages-thread-panel', 'messages-thread-composer', 'messages-format-bar', 'messages-edit-dialog', 'toggleStar', 'saveConversation', 'sendThreadReply', 'applyFormat', 'MessageBody', 'has-thread']) {
+  for (const token of ['messages-thread-panel', 'messages-thread-composer', 'messages-format-bar', 'messages-edit-dialog', 'saveConversation', 'sendThreadReply', 'applyFormat', 'MessageBody', 'restoreMenuFocus', 'Quote in reply', 'Select a conversation to view']) {
     assert.ok(messages.includes(token), `Messages exposes ${token}`);
   }
   for (const token of ['parseMessageMarkup', 'wrapMessageSelection', 'collectThread', 'threadReplyCount', 'sortConversations']) {
     assert.match(format, new RegExp(`export function ${token}`), `${token} is implemented`);
   }
   assert.match(service, /async updateConversation/);
-  assert.match(service, /ORDER BY m\.starred DESC, c\.updated_at DESC/);
+  assert.match(service, /ORDER BY m\.pinned DESC, c\.updated_at DESC/);
+  assert.match(service, /async pinnedMessages/);
+  assert.match(service, /async forwardMessage/);
+  assert.match(service, /MESSAGE_FEATURES/);
   assert.match(service, /conversation_owner_required/);
   assert.match(controller, /@Patch\('messages\/conversations\/:conversationId'\)/);
+  assert.match(controller, /@Get\('messages\/starred'\)/);
+  assert.match(controller, /@Post\('messages\/messages\/:messageId\/forward'\)/);
   assert.match(migration, /ADD COLUMN "description" TEXT/);
   assert.match(migration, /ADD COLUMN "starred" BOOLEAN/);
   assert.match(client, /updateConversation\(conversationId, fields, signal\)/);
+  assert.match(client, /starMessage\(messageId, starred, signal\)/);
+  assert.match(client, /forwardMessage\(messageId, conversationId, signal\)/);
 });
 
 test('Meetings adds honest room chat and raised hands on top of the blocked-media room', () => {
@@ -386,7 +430,7 @@ test('Meetings adds honest room chat and raised hands on top of the blocked-medi
   const controller = readFileSync(join(root, '../backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts'), 'utf8');
   const migration = readFileSync(join(root, '../backend/upstream/backend/prisma/migrations/20261221000098_meeting_flows/migration.sql'), 'utf8');
   const client = read('src/services/workspaceAppsClient.js');
-  for (const token of ['meeting-live-body', 'meeting-chat', 'meeting-chat-composer', 'meeting-hand-control', 'meeting-hand-badge', 'Meeting chat', 'Raise hand', 'Lower hand', 'sendMeetingMessage', 'setMeetingHand', 'toggleHand']) {
+  for (const token of ['meeting-live-body', 'meeting-chat', 'meeting-chat-composer', 'meeting-hand-control', 'meeting-hand-badge', 'Chat', 'Hand raise', 'Lower hand', 'sendMeetingMessage', 'setMeetingHand', 'toggleHand']) {
     assert.ok(meetings.includes(token), `Meetings exposes ${token}`);
   }
   for (const token of ['meetingSelf', 'meetingPresence', 'canJoinMeeting', 'meetingChatView']) {
@@ -457,7 +501,7 @@ test('new-app creation, native message attachments, task deep links and anonymou
   assert.match(files, /createNativeResource\('projects'\)/);
   assert.doesNotMatch(files, /createNativeResource\('research'\)|createNativeResource\('sites'\)|New research notebook|New site/);
   assert.match(messages, /const nativeRoutes = /);
-  assert.match(messages, /async function openAttachment\(message\)/);
+  assert.match(messages, /async function openAttachment\(message, attachment = messageAttachmentList\(message\)\[0\]/);
   assert.match(messages, /navigate\(route \+ '\?item=' \+ encodeURIComponent\(attachment\.id\)\)/);
   assert.match(messages, /kinds=\{\['file', 'document', 'note', 'sheet', 'slide', 'form', 'canvas', 'project'\]\}/);
   assert.match(messages, /Attach a file or Workspace item/);

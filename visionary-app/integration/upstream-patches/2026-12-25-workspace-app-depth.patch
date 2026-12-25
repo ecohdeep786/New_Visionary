@@ -1,0 +1,200 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3350,23 +3350,38 @@ model WorkspaceResourceRevision {
+ }
+ 
+ model WorkspaceResourceComment {
+-  id         String        @id @db.Uuid
+-  itemId     String        @map("item_id") @db.Uuid
+-  authorUid  String        @map("author_uid")
+-  blockId    String?       @map("block_id")
+-  kind       String        @default("comment")
++  id         String                            @id @db.Uuid
++  itemId     String                            @map("item_id") @db.Uuid
++  authorUid  String                            @map("author_uid")
++  blockId    String?                           @map("block_id")
++  kind       String                            @default("comment")
+   body       String
+-  parentId   String?       @map("parent_id") @db.Uuid
+-  resolvedBy String?       @map("resolved_by")
+-  resolvedAt DateTime?     @map("resolved_at") @db.Timestamptz(6)
+-  createdAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+-  updatedAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+-  item       WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  parentId   String?                           @map("parent_id") @db.Uuid
++  assigneeUid String?                          @map("assignee_uid")
++  mentions   Json                              @default("[]")
++  resolvedBy String?                           @map("resolved_by")
++  resolvedAt DateTime?                         @map("resolved_at") @db.Timestamptz(6)
++  createdAt  DateTime                          @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt  DateTime                          @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  item       WorkspaceItem                     @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  reactions  WorkspaceResourceCommentReaction[]
+ 
+   @@index([itemId, createdAt], map: "workspace_resource_comments_item_idx")
+   @@map("workspace_resource_comments")
+ }
+ 
++model WorkspaceResourceCommentReaction {
++  commentId String                   @map("comment_id") @db.Uuid
++  uid       String
++  emoji     String
++  createdAt DateTime                 @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  comment   WorkspaceResourceComment @relation(fields: [commentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([commentId, uid, emoji])
++  @@index([commentId], map: "workspace_resource_comment_reactions_comment_idx")
++  @@map("workspace_resource_comment_reactions")
++}
++
+ model WorkspaceCalendarEvent {
+   id                   String                 @id @db.Uuid
+   workspaceId          String                 @map("workspace_id")
+@@ -3430,6 +3445,9 @@ model WorkspaceTask {
+   createdAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+   updatedAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+   deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
++  allDay        Boolean       @default(false) @map("all_day")
++  attachments   Json          @default("[]")
++  starredAt     DateTime?     @map("starred_at") @db.Timestamptz(6)
+   listItem      WorkspaceItem @relation(fields: [listItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+ 
+   @@index([listItemId, deletedAt, position], map: "workspace_tasks_list_idx")
+@@ -3445,13 +3463,16 @@ model WorkspaceFormResponse {
+   respondentEmail String        @map("respondent_email")
+   schemaRevision  Int           @map("schema_revision")
+   schemaSnapshot Json          @map("schema_snapshot")
+-  answers        Json
+-  score          Float?
+-  submittedAt    DateTime      @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
+-  updatedAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+-  formItem       WorkspaceItem @relation(fields: [formItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+-
+-  @@unique([formItemId, respondentUid], map: "workspace_form_responses_form_respondent_key")
++  answers          Json
++  score            Float?
++  feedbackReleased Boolean       @default(false) @map("feedback_released")
++  reviewedAt       DateTime?     @map("reviewed_at") @db.Timestamptz(6)
++  reviewedBy       String?       @map("reviewed_by")
++  submittedAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
++  updatedAt        DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  formItem         WorkspaceItem @relation(fields: [formItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([formItemId, respondentUid, submittedAt], map: "workspace_form_responses_respondent_idx")
+   @@index([formItemId, submittedAt], map: "workspace_form_responses_form_idx")
+   @@map("workspace_form_responses")
+ }
+@@ -3476,13 +3497,18 @@ model WorkspaceConversationMember {
+   conversationId String                @map("conversation_id") @db.Uuid
+   uid            String
+   email          String                @default("")
+-  role           String                @default("member")
+-  muted          Boolean               @default(false)
+-  starred        Boolean               @default(false)
+-  lastReadAt     DateTime?             @map("last_read_at") @db.Timestamptz(6)
+-  joinedAt       DateTime              @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
+-  leftAt         DateTime?             @map("left_at") @db.Timestamptz(6)
+-  conversation   WorkspaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  role              String                @default("member")
++  muted             Boolean               @default(false)
++  starred           Boolean               @default(false)
++  pinned            Boolean               @default(false)
++  hiddenAt          DateTime?             @map("hidden_at") @db.Timestamptz(6)
++  notificationLevel String                @default("all") @map("notification_level")
++  mutedUntil        DateTime?             @map("muted_until") @db.Timestamptz(6)
++  markedUnreadAt    DateTime?             @map("marked_unread_at") @db.Timestamptz(6)
++  lastReadAt        DateTime?             @map("last_read_at") @db.Timestamptz(6)
++  joinedAt          DateTime              @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
++  leftAt            DateTime?             @map("left_at") @db.Timestamptz(6)
++  conversation      WorkspaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+ 
+   @@id([conversationId, uid])
+   @@index([uid, leftAt], map: "workspace_conversation_members_uid_idx")
+@@ -3496,17 +3522,65 @@ model WorkspaceMessage {
+   body           String                     @default("")
+   replyToId      String?                    @map("reply_to_id") @db.Uuid
+   attachmentItemId String?                  @map("attachment_item_id") @db.Uuid
++  forwardedFromId String?                  @map("forwarded_from_id") @db.Uuid
+   editedAt       DateTime?                  @map("edited_at") @db.Timestamptz(6)
+   deletedAt      DateTime?                  @map("deleted_at") @db.Timestamptz(6)
+   createdAt      DateTime                   @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+   conversation   WorkspaceConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+   reactions      WorkspaceMessageReaction[]
+   reports        WorkspaceMessageReport[]
++  attachments    WorkspaceMessageAttachment[]
++  stars          WorkspaceMessageStar[]
++  pin            WorkspaceMessagePin?
++  threadFollows  WorkspaceThreadFollow[]
+ 
+   @@index([conversationId, createdAt], map: "workspace_messages_conversation_idx")
+   @@map("workspace_messages")
+ }
+ 
++model WorkspaceMessageAttachment {
++  messageId String           @map("message_id") @db.Uuid
++  itemId    String           @map("item_id") @db.Uuid
++  position  Int              @default(0)
++  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([messageId, itemId])
++  @@index([messageId], map: "workspace_message_attachments_message_idx")
++  @@map("workspace_message_attachments")
++}
++
++model WorkspaceMessageStar {
++  messageId String           @map("message_id") @db.Uuid
++  uid       String
++  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([messageId, uid])
++  @@index([uid], map: "workspace_message_stars_uid_idx")
++  @@map("workspace_message_stars")
++}
++
++model WorkspaceMessagePin {
++  messageId String           @id @map("message_id") @db.Uuid
++  pinnedBy  String           @map("pinned_by")
++  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@map("workspace_message_pins")
++}
++
++model WorkspaceThreadFollow {
++  messageId  String           @map("message_id") @db.Uuid
++  uid        String
++  following  Boolean          @default(true)
++  lastReadAt DateTime?        @map("last_read_at") @db.Timestamptz(6)
++  updatedAt  DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  message    WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([messageId, uid])
++  @@map("workspace_thread_follows")
++}
++
+ model WorkspaceMessageReaction {
+   messageId String           @map("message_id") @db.Uuid
+   uid       String
+diff --git a/backend/src/email/email.service.ts b/backend/src/email/email.service.ts
+--- a/backend/src/email/email.service.ts
++++ b/backend/src/email/email.service.ts
+@@ -64,6 +64,17 @@ export class EmailService {
+     this.logger.log(`OTP sent to ${email}`);
+   }
+ 
++  async sendFormResponseCopy(email: string, formTitle: string, answersSummary: string) {
++    const from = this.config.get("SMTP_FROM") || "Visionary <noreply@visionary.com>";
++    await this.transporter.sendMail({
++      from,
++      to: email,
++      subject: `Your response to ${String(formTitle || 'a form').slice(0, 120)}`,
++      text: String(answersSummary || '').slice(0, 20000),
++    });
++    this.logger.log(`Form response copy sent to ${email}`);
++  }
++
+   async sendDeletionConfirmation(email: string, name: string) {
+     const from = this.config.get("SMTP_FROM") || "Visionary <noreply@visionary.com>";
+     const frontendUrl = this.config.get("FRONTEND_URL") || "http://localhost:3000";

@@ -151,7 +151,10 @@ test('artwork appears only for genuine first-use and confirmed-empty explanation
   for (const file of ['pages/dashboard/TeachingRooms.jsx', 'pages/dashboard/OrganizationRooms.jsx']) {
     assert.match(read(file), /illustration=\{null\}/);
   }
-  assert.match(read('pages/dashboard/AccountRelationships.jsx'), /title=\{copy\('Connect before viewing progress'\)\} illustration=\{null\}/);
+  const relationships = read('pages/dashboard/AccountRelationships.jsx');
+  assert.match(relationships, /<RoleSetup area=\{reports/);
+  assert.doesNotMatch(relationships, /SpotIllustration|<StudyArt|>—</);
+  assert.match(read('components/dashboard/RoleSetup.jsx'), /<StateMessage illustration=\{role === 'parent' \? 'students' : 'organization'\} icon=/);
   const projects = read('components/dashboard/PrivateProjectList.jsx');
   assert.doesNotMatch(projects, /SpotIllustration|Search projects/);
   assert.match(projects, /const empty = page && !hasProjects && !filtered && !fromLesson && !showForm/);

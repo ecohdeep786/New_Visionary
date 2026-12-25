@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { SearchField } from "@/components/ui/WorkspaceFeedback";
 import LandingNav from "@/components/landing/LandingNav";
 import Breadcrumb from "@/components/landing/Breadcrumb";
 import LandingFooter from "@/components/landing/LandingFooter";
@@ -108,11 +109,9 @@ export default function SchoolPage() {
               heading.current?.focus();
               heading.current?.scrollIntoView({ block: "start" });
             }}>
-              <Search size={22} aria-hidden="true" />
-              <label className="sr-only" htmlFor="help-query">Search help articles</label>
-              <input id="help-query" ref={input} type="search" value={query} autoComplete="off"
-                placeholder="Search help articles" onBlur={event => rememberSearch(event.currentTarget.value)} onChange={event => setQuery(event.target.value)} />
-              {query && <button type="button" aria-label="Clear search" onClick={clearSearch}><X size={18} aria-hidden="true" /></button>}
+              <SearchField inputRef={input} value={query} label="Search help articles" clearLabel="Clear search"
+                onValueChange={setQuery} onClear={() => rememberSearch("")}
+                inputProps={{ id: "help-query", onBlur: event => rememberSearch(event.currentTarget.value) }} />
             </form>
             {!searching && (
               <nav aria-label="Common help tasks" className="help-shortcuts">
@@ -139,7 +138,7 @@ export default function SchoolPage() {
               <ul className="help-topics">
                 {HELP_TOPICS.map(item => (
                   <li key={item.id}>
-                    <Link to={`/help?topic=${item.id}#help-articles`} aria-labelledby={`help-${item.id}`}>
+                    <Link to={`/help?topic=${item.id}#help-articles`}>
                       <div><h3 id={`help-${item.id}`} data-type="feature">{item.label}</h3><p>{item.summary}</p></div>
                       <ChevronIcon className="h-5 w-5" />
                     </Link>

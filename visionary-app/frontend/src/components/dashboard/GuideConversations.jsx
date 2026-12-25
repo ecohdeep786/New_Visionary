@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, ArrowLeft, Blocks, BookOpen, ChevronDown, ClipboardCheck, History, Info, LibraryBig, MessageSquareText, Search, SquarePen, Target, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { dateLocale } from '@/lib/datetime';
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters, guideHistoryKey, guidePath, guideSearch,
@@ -20,6 +21,9 @@ import ReplyFeedback from '@/components/dashboard/ReplyFeedback';
 import TutorScene from '@/components/dashboard/TutorScene';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { homeCopy } from '@/lib/homeCopy';
+import { workspaceText } from '@/lib/workspaceStrings';
+import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
 
@@ -98,14 +102,14 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
       {t('Search conversations')}
       <ChevronDown size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
     </summary>
-    <form className="guide-history-form" onSubmit={event => {
+    <form className="guide-history-form" role="search" aria-label={t('Search conversations')} onSubmit={event => {
       event.preventDefault();
       if (ready) apply({ q: guideSearch(q), filter });
     }}>
       <div>
-        <label htmlFor={queryId}>{t('Title contains')}</label>
-        <input id={queryId} type="text" className="v-field" value={q} maxLength={120} autoComplete="off"
-          readOnly={restoring} onChange={event => setQuery(event.target.value)} />
+        <label id={queryId + '-label'} htmlFor={queryId}>{t('Title contains')}</label>
+        <SearchField value={q} onValueChange={setQuery} label={t('Search by title')} clearLabel={t('Clear search')}
+          inputProps={{ id: queryId, 'aria-labelledby': queryId + '-label', maxLength: 120, readOnly: restoring }} />
       </div>
       <div>
         <label htmlFor={filterId}>{t('Topic')}</label>
@@ -163,15 +167,16 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const view = useSaveGuideView(client, liveList?.view, searchView ?? reading.position, ready && !scope.resume &&
     (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
       (!id || Boolean(detail) && conversation.isSuccess && !conversation.isPaused)));
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   useEffect(() => () => createAbort.current?.abort(), []);
   const resolvedPath = guidePath(scope);
   useEffect(() => {
-    if (!requested.resume || !liveList || (!id && !liveList.view?.revision)) return;
+    // Opening history on a new account must enable filters even before its first saved view.
+    if (!requested.resume || !liveList || (!browsing && !id && !liveList.view?.revision)) return;
     const next = guideSelection(new URLSearchParams(resolvedPath.split('?')[1]));
     cache.setQueryData(guideHistoryKey(uid, workspaceId, next), liveList);
     nav(resolvedPath, { replace: true });
-  }, [cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
+  }, [browsing, cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
   useEffect(() => {
     if (!view.settled || !searchView) return;
     const { q, filter, archived } = searchView;
@@ -261,7 +266,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
       {repliesUnavailable ? <p role="status">
         <Info size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-        {t('AI replies are unavailable.')}
+        {t('AI replies are not enabled yet. You can save a private draft.')}
       </p> : voiceUnavailable && !showVoice && <p>
         <VolumeX size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         {t('Text mode · Live voice unavailable')}
@@ -269,8 +274,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     </div>;
   const blank = useRef(null);
   const blankTitle = useId();
-  const startLabel = t('New conversation');
-  const shortDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const startLabel = t('New draft');
+  const shortDate = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
   // A repeated lesson title on the same day needs the time to distinguish chats.
   const historyDayKey = item => item.title + '\n' + shortDate.format(new Date(item.updatedAt));
   const historyCounts = new Map();
@@ -284,13 +289,16 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const canFilter = Boolean(liveList?.items.length || scope.after || scope.q || scope.filter !== 'all');
   const hasHistory = canFilter || scope.archived;
   const historyDenied = guideAccessLost(history.error);
+  // Keep an in-progress draft mounted through a reconnect. On first open,
+  // only show the composer if the workspace can actually accept a question.
+  const showConversation = Boolean(ready || liveList || detail || hasDraft || starting || startFailed);
   const showHistory = Boolean(liveList && browsing);
-  const historyAction = t(showHistory ? 'Back to Ask' : 'Conversations');
+  const historyAction = t(showHistory ? 'Back to drafts' : 'Drafts');
   const askView = !id ? 'start' : detail?.turns?.length ? 'thread' : 'compose';
   return <>
     <header className="v-ask-header" data-list={hasHistory || undefined}>
       <div className="v-ask-heading">
-        <h1 className="v-title">{t('Ask')}</h1>
+        <h1 className="v-title">{t('Question drafts')}</h1>
       </div>
       <div className="v-ask-tool-actions">
         {liveList && <ProductAction variant="quiet" className="ask-history-button" aria-label={historyAction} disabled={starting}
@@ -324,14 +332,27 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
         }}>{t('Create draft')}</ProductAction>
       </div>
     </dialog>}
-    {!ready && <div className="v-product-notice v-ask-service" role="status">
+    {!showConversation && <div className="ask-opening">
+      {online && history.isPending && !history.isPaused
+        ? <WorkspaceSkeleton label={t('Opening your conversations…')} variant="editor" />
+        : <StateMessage tone={disabled || historyDenied ? 'blocked' : online ? 'error' : 'offline'} icon={MessageSquareText}
+          title={disabled ? unavailableCopy : t(historyDenied ? 'You can’t open conversations in this workspace.'
+            : !online ? 'Reconnect to save or refresh your conversations.' : 'Your conversations could not be checked.')}
+          supplement={<RequestReference id={history.error?.requestId} locale={locale} />}>
+          {!disabled && !historyDenied && online &&
+            <ProductAction busy={history.isFetching} variant="primary" onClick={() => history.refetch()}>{t('Try again')}</ProductAction>}
+          <ProductAction variant={disabled || historyDenied ? 'primary' : 'quiet'} to="/dashboard/workspaces">{homeCopy(locale)('Choose a workspace')}</ProductAction>
+          <ProductAction variant="quiet" to="/dashboard/support">{workspaceText(locale, 'support')}</ProductAction>
+        </StateMessage>}
+    </div>}
+    {showConversation && !ready && <div className="v-product-notice v-ask-service" role="status">
       <Info size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
       <span>{disabled ? unavailableCopy : historyDenied ? t('You can’t open conversations in this workspace.') : t(!online ? 'Reconnect to save or refresh your conversations.'
-        : history.isError || history.isPaused ? 'Your conversations could not be checked.' : 'Opening your conversations…')}</span>
+        : 'Your conversations could not be checked.')}</span>
       {!disabled && history.isError && <RequestReference id={history.error?.requestId} locale={locale} />}
       {!disabled && online && (history.isError || history.isPaused) && <ProductAction variant="quiet" onClick={() => history.refetch()}>{t('Try again')}</ProductAction>}
     </div>}
-    <div className="v-ask-layout" data-history={hasHistory || showHistory || undefined} data-browsing={showHistory || undefined} data-view={askView}>
+    {showConversation && <div className="v-ask-layout" data-history={hasHistory || showHistory || undefined} data-browsing={showHistory || undefined} data-view={askView}>
       <div className="guide-account-thread">
         {startFailed && id && <div className="v-ask-warning" role="alert">
           <p>{t('The conversation could not be opened. Try again to confirm it.')}</p>
@@ -354,9 +375,9 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }} availability={canStart && !repliesUnavailable && availability} ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
-          <p>{t(conversation.isError || conversation.isPaused
-            ? guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.'
-            : 'Opening this conversation…')}</p>
+          {conversation.isError || conversation.isPaused
+            ? <p>{t(guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
+            : <WorkspaceSkeleton label={t('Opening this conversation…')} />}
           {guideAccessLost(conversation.error) && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
           {conversation.isError && !guideAccessLost(conversation.error) && <RequestReference id={conversation.error?.requestId} locale={locale} />}
           {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
@@ -377,15 +398,15 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="guide-run-status v-muted" role="status">
             <span className="guide-run-mark" aria-hidden="true"><GuideMark size={18} /></span>
-            <span>{t(detail.run.cancelling ? 'Cancelling the reply…' : 'Guide is still working…')}</span>
+            <span>{t(detail.run.cancelling ? 'Cancelling the reply…' : 'Preparing a reply…')}</span>
           </p>}
           {detail.run?.status === 'failed' && <p className="v-muted" role="status">{t('The last reply could not be completed.')}</p>}
           {detail.run?.status === 'cancelled' && <p className="v-muted" role="status">{t('Reply cancelled. Your draft is saved.')}</p>}
-          {detail.turns.length > 0 && <ol {...reading.thread} className="guide-thread-turns" tabIndex={0} aria-label={t('Guide conversation')}>
+          {detail.turns.length > 0 && <ol {...reading.thread} className="guide-thread-turns" tabIndex={0} aria-label={t('Question drafts')}>
             {detail.turns.map(turn => <li key={turn.sequence} data-sequence={turn.sequence} data-role={turn.role} className="guide-turn">
               <div className="guide-turn-head">
                 {turn.role !== 'user' && <span className="guide-turn-mark" aria-hidden="true"><GuideMark size={20} /></span>}
-                <p className="guide-turn-author">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved Guide message') : 'Visionary Guide'}</p>
+                <p className="guide-turn-author">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved message') : 'Visionary'}</p>
                 {turn.role !== 'user' && turn.origin !== 'device' && <span className="guide-turn-badge">{aiT('AI-generated')}</span>}
                 {turn.origin === 'device' && <time dateTime={turn.createdAt} className="text-xs v-muted tabular-nums">{date.format(new Date(turn.createdAt))}</time>}
               </div>
@@ -425,7 +446,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
                   <span className="guide-history-title">{item.title ?? t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}</span>
                   {(item.title || item.contextKind) && <span className="guide-history-meta tabular-nums">
                     {item.contextKind && <span>{t(filterLabel[item.contextKind])}</span>}
-                    {item.title && <time dateTime={item.updatedAt} title={date.format(new Date(item.updatedAt)) + ' UTC'}>
+                    {item.title && <time dateTime={item.updatedAt} title={date.format(new Date(item.updatedAt))}>
                       <span aria-hidden="true">{(historyCounts.get(historyDayKey(item)) > 1 ? date : shortDate).format(new Date(item.updatedAt))}</span>
                       <span className="sr-only">{date.format(new Date(item.updatedAt))}</span>
                     </time>}
@@ -457,6 +478,6 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           <ProductAction variant="quiet" disabled={!ready} onClick={view.retry}>{t(view.phase === 'conflict' ? 'Save this view' : 'Try again')}</ProductAction>
         </div>}
       </ProductPanel>}
-    </div>
+    </div>}
   </>;
 }

@@ -206,7 +206,7 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-act
   --hig-link-hover: #0055b3;
   --hig-focus: #0071e3;
   --hig-cta: #0071e3;
-  --hig-cta-hover: #0077ed;
+  --hig-cta-hover: #0066ce;
   --hig-on-cta: #fff;
   --hig-tint: color-mix(in srgb, var(--hig-link) 11%, var(--hig-surface));
   --hig-tint-strong: color-mix(in srgb, var(--hig-link) 17%, var(--hig-surface));

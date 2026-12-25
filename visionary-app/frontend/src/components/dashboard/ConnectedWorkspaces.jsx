@@ -9,6 +9,11 @@ import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import WorkspaceInvitationReview from './WorkspaceInvitationReview';
+import { hasOrganizationRole, roleSetupAction } from '@/lib/roleSetup';
+import ProductAction from '@/components/ui/ProductAction';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { readFailure } from '@/lib/readRecovery';
 import './connected-workspaces.css';
 
 const workspaces = createConnectedWorkspaces(() => firebaseAuth.currentProfile()?.id);
@@ -25,13 +30,15 @@ const inviteErrors = {
 };
 
 export default function ConnectedWorkspaces() {
-  const { account: { id: accountId }, serverSession } = useAuth();
+  const { account: { id: accountId, identity, account_features: features }, serverSession } = useAuth();
   const { data, active, refresh, refreshMemberships, selectWorkspace, workspaces: memberships } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const invitationOpen = params.get('invitation') === '1';
+  const contact = roleSetupAction('request', locale);
+  const family = roleSetupAction(features?.guardian ? 'connect' : 'sharing', locale);
   const [after, setAfter] = useState(null);
   const [invitation, setInvitation] = useState('');
   const seeded = invitationOpen ? serverSession?.invitationEntry : null;
@@ -66,7 +73,9 @@ export default function ConnectedWorkspaces() {
     // personal workspace. Its confirmed ID triggers another list read.
     queryKey: ['account', accountId, 'workspaces', after, personalId],
     queryFn: () => workspaces.list(accountId, after),
-    refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: current => current.state.error?.retryAt > Date.now() ? false : 'always',
+    refetchOnReconnect: current => current.state.error?.retryAt > Date.now() ? false : 'always',
     retry: false, gcTime: 0,
   });
   const page = query.isSuccess ? query.data : null;
@@ -200,8 +209,8 @@ export default function ConnectedWorkspaces() {
     try {
       const access = await workspaces.invitationAccess(accountId);
       if (current() && request === availabilityRequest.current) setAvailability(access);
-    } catch {
-      if (current() && request === availabilityRequest.current) setAvailability({ state: 'error' });
+    } catch (error) {
+      if (current() && request === availabilityRequest.current) setAvailability({ state: 'error', failure: readFailure(error) });
     }
   }, [accountId, current]);
 
@@ -302,15 +311,16 @@ export default function ConnectedWorkspaces() {
   return <section className="membership-page" lang={locale} aria-labelledby="membership-heading">
     <header className="membership-header">
       <div><h1 id="membership-heading" tabIndex={-1} ref={pageHeading}>{t('Workspaces')}</h1><p>{t('Choose a workspace to open.')}</p></div>
-      <button type="button" className="membership-refresh" onClick={refreshWorkspaces}
+      {!query.isError && !query.isPaused && <button type="button" className="membership-refresh" onClick={refreshWorkspaces}
         aria-disabled={Boolean(operation) || query.isFetching} aria-label={t('Refresh workspaces')} title={t('Refresh workspaces')}>
         <RefreshCw size={18} aria-hidden="true" /><span>{t('Refresh workspaces')}</span>
-      </button>
+      </button>}
     </header>
-    {query.isPending && <p role="status" className="membership-notice">{t('Checking your workspaces…')}</p>}
-    {query.isError && <p role="alert" className="membership-notice">{t(mayNeedSetup && !personalId
-      ? 'Workspaces could not be opened. If this is your first time here, set up your personal workspace.'
-      : 'Workspaces could not be checked. Try refreshing.')}</p>}
+    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Checking your workspaces…')} />}
+    {(query.isError || query.isPaused) && (canProvision
+      ? <p role="alert" className="membership-notice">{t('Workspaces could not be opened. If this is your first time here, set up your personal workspace.')}</p>
+      : <ReadRecovery offline={query.isPaused} error={query.error} onRetry={refreshWorkspaces}
+        retryLabel={t('Refresh workspaces')} busy={Boolean(operation) || query.isFetching} />)}
     {page?.items.length === 0 && <p className="membership-notice">{t(after ? 'No workspaces on this page.' : 'Your account has no workspaces yet.')}</p>}
     {page?.items.length > 0 && <ul className="membership-list" aria-label={t('Workspaces')}>
       {page.items.map(row => {
@@ -342,8 +352,12 @@ export default function ConnectedWorkspaces() {
     </div>}
     {(page || mayNeedSetup || unconfirmed) && <details ref={invitationDetails} open={invitationOpen || undefined} className="membership-invite" onToggle={toggleInvitation}>
       <summary ref={invitationSummary}><Mail size={20} strokeWidth={1.6} aria-hidden="true" />{t('Have an invitation?')}<ChevronDown size={17} aria-hidden="true" /></summary>
-      {availability.state === 'loading' && <p role="status" className="membership-invite-status">{t('Checking invitation availability…')}</p>}
-      {availability.state === 'error' && <div className="membership-invite-status"><p role="alert">{t('Invitation availability could not be checked.')}</p><button type="button" className="membership-refresh" onClick={() => { invitationSummary.current?.focus(); checkInvitations(); }}>{t('Try again')}</button></div>}
+      {availability.state === 'loading' && <WorkspaceSkeleton label={t('Checking invitation availability…')} rows={2} />}
+      {availability.state === 'error' && <div className="membership-invite-status">
+        <p role="alert">{t('Invitation availability could not be checked.')}</p>
+        <RetryRead locale={locale} error={availability.failure} className="membership-refresh"
+          onRetry={() => { invitationSummary.current?.focus(); checkInvitations(); }} label={t('Try again')} />
+      </div>}
       <WorkspaceInvitationReview access={availability} operation={operation} t={t}
         onCheck={checkInvitations} onRequest={requestInvitationAgeReview} onAcknowledge={acknowledgePolicy} />
       {availability.state === 'available' && <form noValidate onSubmit={acceptInvitation}>
@@ -356,8 +370,15 @@ export default function ConnectedWorkspaces() {
         </div>
         {invalid && <p id="invitation-format" role="alert">{t('Enter the 43-character code from your invitation.')}</p>}
       </form>}
-      {availability.state === 'unavailable' && <p className="membership-invite-status">{t('Workspace invitations are not available here yet.')}</p>}
+      {availability.state === 'unavailable' && <div className="membership-invite-status">
+        <p>{t('Workspace invitations are not available here yet.')}</p>
+        <ProductAction onClick={checkInvitations}>{t('Check again')}</ProductAction>
+      </div>}
     </details>}
+    {page && identity === 'organization' && !memberships.some(hasOrganizationRole) &&
+      <ProductAction variant="quiet" to={contact.to}>{contact.title}</ProductAction>}
+    {page && identity === 'parent' && active?.isPersonal && active.role === 'OWNER' &&
+      <ProductAction variant="quiet" to={family.to}>{features?.guardian ? family.title : family.label}</ProductAction>}
     <Dialog open={Boolean(leaveTarget)} onOpenChange={open => { if (!open && !pending.current) setLeaveTarget(null); }}>
       {leaveTarget && <DialogContent lang={locale} className="membership-leave-dialog"
         onOpenAutoFocus={event => { event.preventDefault(); cancelLeave.current?.focus(); }}

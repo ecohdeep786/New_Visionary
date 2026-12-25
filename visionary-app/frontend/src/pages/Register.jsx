@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import AuthEntry from "@/components/auth/AuthEntry";
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
@@ -10,7 +11,6 @@ import ClassBooks from "@/components/ui/ClassBooks";
 import { AccountAddress, BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
 import { authDestination, authLink } from "@/lib/authReturnTo";
 import { authErrorMessage } from "@/lib/authErrors";
-import { useAuth } from "@/lib/AuthContext";
 import useIdentityEntry from "@/hooks/useIdentityEntry";
 import useSignInMethods from "@/hooks/useSignInMethods";
 
@@ -20,7 +20,10 @@ const titles = {
 };
 
 export default function Register() {
-  const { user, isAuthenticated, isLoadingAuth, authError } = useAuth();
+  return <AuthEntry><RegistrationForm /></AuthEntry>;
+}
+
+function RegistrationForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const { view, email, openStep, setEmail, entryKey, isCurrent, role } = useIdentityEntry();
@@ -43,9 +46,6 @@ export default function Register() {
     setDuplicate(false);
     setInvalidField("");
   }, [entryKey]);
-
-  if (isLoadingAuth) return <div data-font-surface="product" role="status" aria-label="Loading your account" className="min-h-screen grid place-items-center"><Spinner /></div>;
-  if (isAuthenticated) return <Navigate to={authDestination(user)} replace />;
 
   function go(next) {
     setDeliveryMessage("");
@@ -111,7 +111,7 @@ export default function Register() {
     footer={methods && <>Already have an account? <Link to={authLink("/login", location)}>Sign in</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Create an account"} />
     {methods && <div className="identity-stack"><AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
-      {authError && <p role="alert" className="identity-error">{authError.message}</p>}</div>}
+    </div>}
     {view === "email" && <div className="identity-stack">
       <form className="identity-form" onSubmit={event => { event.preventDefault(); go("password"); }}>
         <InputField label="Email address" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} autoFocus required />

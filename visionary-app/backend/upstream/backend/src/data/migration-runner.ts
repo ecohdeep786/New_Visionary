@@ -100,6 +100,12 @@ const additiveMigrations = new Map([
   [101, 'efa8028d8f3c17c87f893577b4adf33b4641d36123d11b7f7c5d3ce53e335913'],
   // Existing grants satisfy the deadline constraint with a null expiry.
   [102, 'e0fb9a27d1f87647a96a631a2dadac377776697fe28a2c2ed4240bc43730a43e'],
+  // Comment assignment/mentions use empty defaults and a new reaction table.
+  [103, '194e047abb99852d45e693fe79f9e3e3a2098d692e394204aee14a25af9bddb6'],
+  // Task fields, message depth and form response review use additive columns/tables/indexes.
+  [104, '0462866e2f59b49bebdb07bdc7e7280bfad3ca0e28f3734964ba25e5268edf24'],
+  [105, 'a0c0221cdcf56ab064dd6bd8d5340a1f58269871363030963d2ffe3899792d9b'],
+  [106, '9c05efce7626a875764f078d4ad021b104c912c089b3ac032221ed12d9a829f8'],
 ]);
 
 function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {

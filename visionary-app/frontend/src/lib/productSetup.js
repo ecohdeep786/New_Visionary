@@ -1,4 +1,8 @@
 export const setupRoles = { student: 'Learner', professional: 'Professional', teacher: 'Teacher', parent: 'Parent or guardian', organization: 'Organization' };
+const stepNames = { about: 'About you', preferences: 'Preferences', focus: 'Your focus', context: 'Details' };
+export function setupProgress(steps) {
+  return ['Your role', ...steps.map(step => stepNames[step.id]), 'Review'];
+}
 const openSchoolCertificateLevels = [
   { id: 'Class 10', label: 'Secondary (Class 10)' },
   { id: 'Class 12', label: 'Senior Secondary (Class 12)' },

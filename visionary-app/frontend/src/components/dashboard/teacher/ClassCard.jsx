@@ -28,7 +28,9 @@ export default function ClassCard({
       </div>
       <div className="px-5 py-4 flex items-center gap-2 text-sm text-[#6e6e73]">
         <User className="w-4 h-4" />
-        <span>{Number.isFinite(classroom.student_count)?copy('{count} students',{count:classroom.student_count}):copy('Unavailable')} </span>
+        <span>{Number.isFinite(classroom.student_count)
+          ? copy(classroom.student_count === 1 ? '1 student' : '{count} students', { count: classroom.student_count })
+          : copy('Unavailable')}</span>
       </div>
     </Link>;
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { recoveryText } from '../src/lib/readRecovery.js';
 import { classroomCopy } from '../src/lib/classroomCopy.js';
 import { guideContinuityCopy } from '../src/lib/guideContinuityCopy.js';
 import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
@@ -56,8 +57,8 @@ for (const locale of ['hi', 'bn']) {
   test('workspace actions have localized labels in ' + locale, () => {
     const groups = [
       [classroomCopy(locale), ['Student directory', 'Close preview', 'Student preview', 'Awaiting review',
-        'Across all classes', 'Turn this lesson into an assignment', 'Teacher connections are unavailable here',
-        'Open Students to see your classes and review submitted work.']],
+        'Across all classes', 'Turn this lesson into an assignment', 'Teacher connections are unavailable here']],
+      [key => recoveryText(locale, key), ['connections', 'support']],
       [connectedSurfaceCopy(locale), ['Lesson sessions', 'No lesson sessions yet', 'You can still use your learning tools.']],
       [personalCurriculumCopy(locale), ['This chapter has no separate topics in Visionary yet.']],
       [guideContinuityCopy(locale), ['Save', 'Save question', 'Save to start a conversation.']],
@@ -65,6 +66,7 @@ for (const locale of ['hi', 'bn']) {
     for (const [t, labels] of groups) for (const label of labels) {
       assert.ok(t(label)?.trim());
       assert.notEqual(t(label), label);
+      assert.match(t(label), locale === 'hi' ? /\p{Script=Devanagari}/u : /\p{Script=Bengali}/u);
     }
   });
 }

@@ -38,7 +38,7 @@ export default function VisionaryLogo({ className = "", showText = true }) {
           fill="var(--v-text, #1d1d1f)"
           fillOpacity="0.74"
         >
-          isionary
+          <tspan fill="none">V</tspan><tspan x="27.2" textLength="102" lengthAdjust="spacingAndGlyphs">isionary</tspan>
         </text>
       )}
     </svg>

@@ -1,15 +1,13 @@
 /* The same reading order at every width. Keep the action and its context
    together, and reserve the trailing edge for the subject illustration. */
 .visionary-workspace #main .v-page:is(.sp-home,[data-home="teacher"]) {
-  --home-space: clamp(1.875rem, 3.25cqi, 2.75rem);
-  row-gap: var(--home-space);
   & > :is(.sp-home-header,.v-home-header) {
     display: flex;
     align-items: center;
     flex-flow: row wrap;
     justify-content: flex-start;
     gap: .5rem 1rem;
-    margin: 0 0 -.625rem;
+    margin: 0;
     padding: 0;
   }
   & .home-heading {
@@ -54,9 +52,8 @@
   & .sp-section-caption { margin-top: .25rem; font-size: .9375rem; }
   & .sp-class-list .v-class-task-copy > strong { text-wrap: balance; }
   & .sp-home-lower .sp-section-head { padding-block-end: 0; border-block-end: 0; }
-  & .sp-home-lower .sp-recent { display: grid; gap: .75rem; margin-top: .625rem; }
+  & .sp-home-lower .sp-recent { display: grid; gap: .75rem; }
   & .sp-home-lower .sp-recent > li + li { border: 0; }
-  & .hw-updates > h2 { margin-block-end: 1rem; }
   & .home-date-compact { display: none; }
   & .home-ask picture { margin-block-start: -.75rem; }
   & .teaching-day .v-class-work-list {
@@ -272,8 +269,12 @@
       letter-spacing: -.033em !important;
     }
     & :is(.teaching-subjects > header,.sp-section-head,.hw-updates,.v-class-hub-heading,.v-home-collection) h2 {
-      font-size: clamp(1.25rem, 2.05cqi, 1.5rem) !important;
+      font-size: clamp(1.25rem, 1rem + .65cqi, 1.5rem) !important;
       line-height: 1.25 !important;
+    }
+    & :is(.sp-subject-card .sp-subject-name,.teaching-subject-card .teaching-subject-copy > strong) {
+      font-size: clamp(1rem, .925rem + .35cqi, 1.125rem) !important;
+      font-weight: 600 !important;
     }
     & [data-feature] :is(.v-product-action,.v-home-secondary,.sp-kicker,.v-home-priority-label) {
       font-size: .9375rem !important;

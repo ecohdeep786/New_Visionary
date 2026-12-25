@@ -1,8 +1,8 @@
+import botAvif from '@/assets/brand/visionary-bot.avif';
+import botWebp from '@/assets/brand/visionary-bot.webp';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HomeSearchHost } from './homeSearchHost';
-import botAvif from '@/assets/brand/visionary-bot.avif';
-import botWebp from '@/assets/brand/visionary-bot.webp';
 import { Link, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronRight, FileSearch, Search, X } from 'lucide-react';
@@ -102,7 +102,7 @@ export function HomeSearch(props) {
       </picture>
       <span>{homeActivityCopy(locale)('askVisionary')}</span>
     </Link>
-    {host && createPortal(<WorkspaceSearch {...props} />, host)}
+    {host ? createPortal(<WorkspaceSearch {...props} />, host) : <WorkspaceSearch {...props} />}
   </>;
 }
 

@@ -18,7 +18,7 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
   private async actor(req: Request, workspace: string, write = false) {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
-    if (!this.files.enabled()) throw workspaceFilesUnavailable();
+    if (!this.files.enabled() && !this.files.metadataEnabled()) throw workspaceFilesUnavailable();
     await this.service.rateLimit(write ? 'workspace-files-write' : 'workspace-files-read', uid, write ? 180 : 300);
     return { uid, workspaceId: workspaceId(workspace) };
   }
@@ -33,6 +33,12 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async search(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.files.search(await this.actor(req, workspace, true), input);
+  }
+
+  @Get('activity')
+  @Header('Cache-Control', 'no-store')
+  async activity(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.files.activity(await this.actor(req, workspace), query);
   }
 
   @Get('folders')
@@ -158,6 +164,12 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.deleteItem(await this.actor(req, workspace, true), itemId, input);
   }
 
+  @Post('trash/empty')
+  @Header('Cache-Control', 'no-store')
+  async emptyBin(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
+    return this.files.emptyBin(await this.actor(req, workspace, true), input);
+  }
+
   @Get('items/:itemId/shares')
   @Header('Cache-Control', 'no-store')
   async shares(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string) {
@@ -202,6 +214,13 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
     return this.files.createLink(await this.actor(req, workspace, true), itemId, input);
   }
 
+  @Post('items/:itemId/links/:linkId')
+  @Header('Cache-Control', 'no-store')
+  async updateLink(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('linkId') linkId: string, @Body() input: unknown) {
+    return this.files.updateLink(await this.actor(req, workspace, true), itemId, linkId, input);
+  }
+
   @Post('items/:itemId/links/:linkId/revoke')
   @Header('Cache-Control', 'no-store')
   async revokeLink(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
@@ -213,20 +232,6 @@ export class WorkspaceFilesController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async redeemLink(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.files.redeemLink(await this.actor(req, workspace, true), input);
-  }
-
-  @Get('items/:itemId/versions')
-  @Header('Cache-Control', 'no-store')
-  async versionHistory(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
-    @Query() query: Record<string, unknown>) {
-    return this.files.versionHistory(await this.actor(req, workspace), itemId, query);
-  }
-
-  @Post('items/:itemId/versions/:revision/manage')
-  @Header('Cache-Control', 'no-store')
-  async manageVersion(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
-    @Param('revision') revision: string, @Body() input: unknown) {
-    return this.files.manageVersion(await this.actor(req, workspace, true), itemId, revision, input);
   }
 
   @Post('items/:itemId/versions/:revision/restore')

@@ -1,5 +1,6 @@
+import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
@@ -13,6 +14,8 @@ import { CurriculumDetails, releaseEdition, releaseLabel, topicPath } from '@/co
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const denied = error => [401, 403, 404].includes(error?.status);
@@ -38,14 +41,13 @@ export default function AccountOrganizationCurriculum({ account, active, locale,
   </div>;
 }
 
-function CurriculumAccess({ t, title, library }) {
+function CurriculumAccess({ t, title, library, error }) {
   return <>
     <header><h1 className="v-title">{title}</h1></header>
-    <ProductPanel>
-      <p className="v-muted">{t(library ? 'Choose an approved organization workspace to browse its catalogue.'
-        : 'Choose an approved organization workspace where you can assign curriculum.')}</p>
-      <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
-    </ProductPanel>
+    <ReadRecovery blocked error={error} title={t('Organization records are currently unavailable.')}
+      detail={t(library ? 'Choose an approved organization workspace to browse its catalogue.'
+        : 'Choose an approved organization workspace where you can assign curriculum.')}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }} />
   </>;
 }
 
@@ -55,16 +57,14 @@ function ScopedCurriculum({ uid, workspace, t, tc, title, library }) {
   const client = useMemo(() => organizationCurriculumClient(uid, workspace, currentAccount), [uid, workspace]);
   const query = useQuery({ queryKey: organizationCurriculumKey(uid, workspace, selection),
     queryFn: ({ signal }) => client.list(selection, signal), retry: false, retryOnMount: false });
-  if (denied(query.error)) return <CurriculumAccess {...{ t, title, library }} />;
+  if (denied(query.error)) return <CurriculumAccess error={query.error} {...{ t, title, library }} />;
   if (!query.data) return <>
     <header><h1 className="v-title">{title}</h1></header>
-    <ProductPanel>
-      <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'Curriculum records could not be confirmed.' : 'Opening curriculum…')}</p>
-      {query.isError && <div className="mt-4 flex flex-wrap gap-4">
-        <ProductAction onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh curriculum')}</ProductAction>
-        {selection.view && <Link className="v-action-link" to={library ? '/dashboard/library' : '/dashboard/curriculum'}>{t('Load saved view')}</Link>}
-      </div>}
-    </ProductPanel>
+    {query.isPaused || query.isError ? <ReadRecovery error={query.error} offline={query.isPaused}
+      title={t('Curriculum records could not be confirmed.')}
+      busy={query.isFetching} onRetry={() => query.refetch()} retryLabel={t('Refresh curriculum')}
+      alternative={selection.view ? { to: library ? '/dashboard/library' : '/dashboard/curriculum', label: t('Load saved view') } : undefined} />
+      : <WorkspaceSkeleton label={t('Opening curriculum…')} />}
   </>;
   return <CurriculumWorkspace {...{ client, uid, workspace, selection, setParams, t, tc, title, library }} current={query.data}
     uncertain={query.isError} refreshQuery={query.refetch} />;
@@ -287,9 +287,8 @@ function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, on
         event.preventDefault();
         if (!blocked) onBrowse({ ...initialCatalogue, releaseId, query: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
       }}>
-        <div><label htmlFor="organization-curriculum-search" className="block text-sm">{tc('Find a topic')}</label>
-          <input className="v-field mt-2" id="organization-curriculum-search" key={releaseId + ':' + query}
-            name="q" type="search" maxLength={100} defaultValue={query} /></div>
+        <SearchField key={releaseId + ':' + query} label={tc('Find a topic')} clearLabel={tc('Clear search')}
+          defaultValue={query} inputProps={{ id: 'organization-curriculum-search', name: 'q', maxLength: 100 }} />
         <ProductAction type="submit" disabled={blocked}>{tc('Search topics')}</ProductAction>
       </form>
       {catalogue.topics.length ? <ul className="divide-y mt-4">

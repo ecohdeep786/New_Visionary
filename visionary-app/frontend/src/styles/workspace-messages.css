@@ -1,0 +1,160 @@
+/* Keep the conversation readable as the shell, keyboard and viewport change. */
+.v-apps-page.v-messages-page { container: conversations / inline-size; }
+.v-messages-page .apps-library-header { align-items: center; gap: 10px; }
+.v-messages-page .apps-library-header h1 { margin-inline-end: auto; }
+.v-messages-page .messages-search { flex: 0 1 15rem; min-width: 0; }
+.v-messages-page .messages-search-results { overflow-wrap: anywhere; }
+.v-messages-page .messages-layout {
+  --conversation-height: max(25rem, calc(100dvh - 210px));
+  min-height: var(--conversation-height);
+}
+.v-messages-page .messages-layout :is(.messages-list-pane,.messages-thread-pane) {
+  max-height: var(--conversation-height);
+}
+/* A reply, a multiline draft and an error can appear together. Let the
+   conversation grow to fit them while keeping history independently scrollable. */
+.v-messages-page .messages-layout.has-active .messages-thread-pane {
+  height: var(--conversation-height);
+  max-height: none;
+  min-height: min-content;
+}
+.v-messages-page .messages-layout.is-empty { grid-template-columns: minmax(0,1fr); min-height: 0; }
+.v-messages-page .messages-layout.is-empty .messages-thread-pane { display: none; }
+.v-messages-page .messages-layout.is-empty .messages-list-pane {
+  border: none;
+  background: var(--v-surface);
+  max-height: none;
+}
+.v-messages-page .messages-conversation-star[aria-pressed="true"] { color: var(--v-warning); }
+.v-messages-page .messages-thread-pane { container: thread / inline-size; }
+.v-messages-page .messages-thread-head { flex: none; gap: 6px; }
+.v-messages-page .messages-thread-head > div:nth-child(2) { grid-template-columns: minmax(0,1fr); gap: 4px; }
+.v-messages-page .messages-thread-head h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v-messages-page .messages-thread-head span { font-size: var(--v-type-secondary); gap: 6px; flex-wrap: wrap; }
+.v-messages-page .messages-thread-head :is(.messages-back,.messages-thread-actions button) { color: var(--v-text); }
+.v-messages-page .messages-thread { contain: size; gap: 14px; min-height: 8rem; }
+.v-messages-page .messages-thread > .workspace-message { margin-block: auto; }
+.v-messages-page .messages-bubble-row {
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) auto;
+  max-width: min(92%, 40rem);
+}
+.v-messages-page .messages-bubble-row[data-mine] {
+  align-self: flex-end;
+  grid-template-columns: auto minmax(0,1fr);
+}
+.v-messages-page .messages-bubble-row[data-mine] .messages-bubble { grid-area: 1/2; }
+.v-messages-page .messages-bubble-row[data-mine] .messages-bubble-actions { grid-area: 1/1; }
+.v-messages-page .messages-bubble-actions { opacity: 1; }
+.v-messages-page .messages-bubble-actions button[aria-expanded="true"] { color: var(--v-action-on-soft); background: var(--v-soft); }
+.v-messages-page :is(.messages-bubble,.messages-thread-card,.messages-edit,.messages-composer) {
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr);
+  overflow-wrap: anywhere;
+}
+.v-messages-page :is(.messages-bubble,.messages-thread-card) header { flex-wrap: wrap; gap: 2px 10px; }
+.v-messages-page :is(.messages-bubble,.messages-thread-card) header :is(strong,time),
+.v-messages-page .messages-format-bar span { font-size: var(--v-type-secondary); }
+.v-messages-page .messages-bubble-row[data-mine] .messages-bubble header time { opacity: 1; }
+.v-messages-page .messages-body { font-size: var(--v-type-body); line-height: var(--v-body-leading); }
+.v-messages-page .messages-body s { opacity: 1; }
+.v-messages-page .messages-body code { color: var(--v-text); }
+.v-messages-page .messages-bubble-row[data-mine] .messages-deleted { color: var(--v-on-action); }
+.v-messages-page .messages-bubble-row[data-mine] :is(.messages-attachment,.messages-reply-preview) {
+  color: var(--v-text);
+  background: var(--v-surface);
+}
+.v-messages-page .messages-edit { padding: 8px; border-radius: var(--v-radius-control); background: var(--v-surface); }
+.v-messages-page .messages-edit textarea { min-width: 0; }
+.v-messages-page .messages-edit > div,
+.v-messages-page .messages-report-form label { flex-wrap: wrap; }
+.v-messages-page :is(.messages-emoji-picker,.messages-report-form) { grid-column: 1/-1; max-width: 100%; }
+.v-messages-page .messages-format-bar { flex-wrap: wrap; }
+.v-messages-page .messages-composer { flex: none; }
+.v-messages-page .messages-composer-row textarea.v-field { width: 100%; min-width: 0; field-sizing: content; }
+
+/* The menus and reply dialog use Radix portals. */
+body:has(.visionary-workspace) .messages-action-menu {
+  max-width: calc(100vw - 20px);
+  max-height: min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 20px));
+  overflow-y: auto;
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-radius: 16px;
+  box-shadow: var(--v-shadow-raised);
+  padding: 6px;
+}
+/* Release the trigger immediately after selection, even on a slow device. */
+.messages-action-menu[data-state="closed"] { animation: none; }
+.messages-action-menu [role="menuitem"] {
+  min-height: 44px;
+  color: var(--v-text);
+  border-radius: 10px;
+  padding: 8px 12px;
+  gap: 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.messages-action-menu [role="menuitem"].messages-danger { color: var(--v-error); }
+.messages-action-menu [role="menuitem"][data-highlighted] { background: var(--v-selection); }
+.messages-action-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--v-action); outline-offset: -2px; }
+.messages-action-menu [role="separator"] { margin: 4px 8px; background: var(--v-border); }
+.messages-new-dialog .messages-contact-option { display: flex; align-items: center; gap: 10px; min-height: 44px; overflow-wrap: anywhere; }
+.messages-new-dialog .messages-contact-option input { flex: none; width: 18px; height: 18px; accent-color: var(--v-action); }
+.messages-thread-dialog .messages-thread-panel {
+  max-height: max(14rem, min(38rem, calc(100dvh - 8rem)));
+  border: 0;
+}
+.messages-thread-dialog .messages-thread-panel-head {
+  display: grid;
+  gap: 4px;
+  padding-inline: 0 36px;
+  justify-items: start;
+  text-align: start;
+}
+.messages-thread-dialog .messages-thread-panel-body { flex: 1 1 auto; padding: 12px 0; }
+.messages-thread-dialog .messages-thread-composer { padding: 12px 0 0; }
+.messages-thread-dialog .messages-thread-composer textarea { min-width: 0; width: 100%; }
+
+@container conversations (max-width: 44rem) {
+  .v-messages-page .messages-layout {
+    grid-template-columns: minmax(0,1fr);
+    --conversation-height: max(25rem, calc(100dvh - 18rem));
+  }
+  .v-messages-page .messages-layout.has-active .messages-list-pane,
+  .v-messages-page .messages-layout:not(.has-active) .messages-thread-pane { display: none; }
+  .v-messages-page .messages-thread-head .messages-back { display: grid; }
+  .v-messages-page .messages-search { order: 1; flex: 1 0 100%; }
+  .v-messages-page .messages-search-results li button { grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
+  .v-messages-page .messages-search-results li span { grid-column: 1/-1; grid-row: 2; white-space: normal; }
+}
+@container conversations (max-width: 24rem) {
+  #main .v-messages-page .apps-library-header .v-product-action { width: 48px; padding: 0 !important; }
+  .v-messages-page .apps-library-header .v-product-action span { display: none; }
+}
+@container thread (max-width: 30rem) {
+  .v-messages-page .messages-thread-head { padding: 10px 6px; gap: 2px; }
+  .v-messages-page .messages-thread { padding: 10px; gap: 10px; }
+  .v-messages-page .messages-bubble-row { max-width: 100%; }
+  .v-messages-page .messages-composer { padding: 6px 6px 10px; }
+  .v-messages-page .messages-composer-row { gap: 4px; }
+  #main .v-messages-page .messages-composer-row textarea.v-field { padding-inline: 10px !important; }
+  #main .v-messages-page .messages-composer-row .v-product-action { width: 48px; padding: 0 !important; }
+  .v-messages-page .messages-composer-row .v-product-action span { display: none; }
+  .v-messages-page .messages-format-bar span { display: none; }
+}
+@media (max-width: 30rem) {
+  .messages-thread-dialog .messages-thread-composer { grid-template-columns: minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+  .v-messages-page .messages-conversation-star[aria-pressed="true"] { color: Highlight; }
+  .messages-action-menu [role="menuitem"][data-highlighted] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

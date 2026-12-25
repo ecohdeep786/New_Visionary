@@ -23,7 +23,7 @@
   --sp-fill-2: rgba(120, 120, 128, .075);
   --sp-hover: rgba(0, 0, 0, .035);
   --sp-blue: #0071e3;
-  --sp-blue-hover: #0077ed;
+  --sp-blue-hover: #0062c5;
   --sp-blue-press: #006edb;
   --sp-link: #0066cc;
   --sp-link-hover: #0055b3;
@@ -63,7 +63,7 @@
   --sp-fill-2: rgba(120, 120, 128, .2);
   --sp-hover: rgba(255, 255, 255, .055);
   --sp-blue: #0071e3;
-  --sp-blue-hover: #0a7bea;
+  --sp-blue-hover: #006bd6;
   --sp-blue-press: #0069d2;
   --sp-link: #2997ff;
   --sp-link-hover: #6ab2ff;
@@ -329,7 +329,7 @@
   outline: none;
 }
 .visionary-workspace[data-role="student"] .v-page :is(input, textarea)::placeholder {
-  color: var(--sp-ink-3);
+  color: var(--v-muted);
 }
 .visionary-workspace[data-role="student"] .v-page input[type="checkbox"],
 .visionary-workspace[data-role="student"] .v-page input[type="radio"] {
@@ -649,6 +649,7 @@
   overflow-wrap: anywhere;
 }
 .visionary-workspace[data-role="student"] .sp-continue-due { margin-top: 8px; }
+.visionary-workspace[data-role="student"] .sp-continue .sp-today-reason { margin-top: 8px; font-size: .875rem !important; color: var(--sp-ink-2) !important; }
 .visionary-workspace[data-role="student"] .sp-continue :is(.v-muted, time) {
   color: var(--sp-ink-2) !important;
 }
@@ -1981,8 +1982,8 @@
 }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-page.v-ask .guide-composer-label .guide-mark { color: var(--sp-link); }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-page.v-ask .guide-composer-head #guide-draft-privacy {
-  color: var(--sp-ink-3) !important;
-  font-size: .8125rem !important;
+  color: var(--v-muted) !important;
+  font-size: var(--v-type-body) !important;
   line-height: 1.4 !important;
 }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-page.v-ask .guide-draft-panel textarea.v-ask-writing {
@@ -3450,7 +3451,7 @@
   box-shadow: none !important;
   transition: border-color 160ms var(--ease-out-apple), box-shadow 160ms var(--ease-out-apple), background-color 160ms var(--ease-out-apple);
 }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-build-agent .v-build-composer textarea::placeholder { color: var(--sp-ink-3); }
+.visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-build-agent .v-build-composer textarea::placeholder { color: var(--v-muted); }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-build-agent .v-build-composer textarea:focus {
   outline: none !important;
   border-color: var(--sp-blue) !important;
@@ -3663,7 +3664,7 @@
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-build-agent .build-copilot-diff p {
   margin: 0;
   color: var(--sp-ink-2) !important;
-  font-size: .6875rem !important;
+  font-size: .75rem !important;
   font-weight: 600 !important;
   letter-spacing: .04em;
   line-height: 1.4 !important;
@@ -3757,7 +3758,7 @@
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-project-kicker {
   margin: 0;
   color: var(--sp-ink-2) !important;
-  font-size: .6875rem !important;
+  font-size: .75rem !important;
   font-weight: 600 !important;
   letter-spacing: .05em;
   line-height: 1.3 !important;
@@ -3888,7 +3889,7 @@
   padding: 6px 8px 3px;
   color: var(--sp-ink-2);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 600;
   letter-spacing: .02em;
 }
@@ -4212,7 +4213,7 @@
 .visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"]) .v-project-run-log li > span {
   padding-block-start: 2px;
   color: var(--sp-ink-2);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 600;
   letter-spacing: .03em;
   text-transform: uppercase;

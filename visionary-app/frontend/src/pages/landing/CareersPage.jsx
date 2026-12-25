@@ -1,3 +1,4 @@
+import { useCurrentLink } from '@/hooks/useCurrentLink';
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import LandingNav from "@/components/landing/LandingNav";
@@ -33,6 +34,7 @@ function introductionDraft(area) {
 
 function PageNavigation() {
   const [active, setActive] = useState("overview");
+  const row = useCurrentLink(active);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(entries => {
@@ -43,7 +45,7 @@ function PageNavigation() {
   }, []);
   return (
     <nav aria-label="Careers sections" className="careers-navigation">
-      <div className="careers-frame">{sections.map(([id,label]) => (
+      <div ref={row} className="careers-frame">{sections.map(([id,label]) => (
         <Link key={id} to={`/careers#${id}`} aria-current={active === id ? "location" : undefined}>{label}</Link>
       ))}</div>
     </nav>
@@ -111,7 +113,7 @@ export default function CareersPage() {
             <p className="careers-lead">Six areas shape the product. Choose one to prepare an email about the work that interests you.</p>
             <ul className="careers-teams">{teams.map(([name,description]) => (
               <li key={name}>
-                <a href={introductionDraft(name)} aria-label={`Prepare an email about ${name}`}>
+                <a href={introductionDraft(name)}>
                   <div><h3>{name}</h3><p>{description}</p></div><ChevronIcon className="h-4 w-4" />
                 </a>
               </li>

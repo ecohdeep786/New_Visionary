@@ -43,7 +43,7 @@ test('student choices show real chapter counts and class links name their destin
     for (const label of ['Student', 'Students', 'Edit lesson', 'Edit assignment', 'Find a student', 'Search students', 'Apply filters', 'Submissions', 'Back to submissions', 'Filter submissions']) {
       assert.notEqual(classroomCopy(locale)(label), label);
     }
-    for (const label of ['Teaching tools', 'Lesson drafts', 'Teaching goals', 'Ask Guide']) {
+    for (const label of ['Teaching tools', 'Lesson drafts', 'Teaching goals', 'Ask']) {
       assert.notEqual(roleMentorCopy(locale)(label), label);
     }
   }

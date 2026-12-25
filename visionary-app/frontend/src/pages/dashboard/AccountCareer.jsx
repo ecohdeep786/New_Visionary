@@ -11,6 +11,10 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
 import { careerAccessLost, careerClient, careerDirectionURL, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
+import { workspaceText } from '@/lib/workspaceStrings';
 import StudyArt from '@/components/ui/StudyArt';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
@@ -61,7 +65,8 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const opened = useRef(null);
   const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
     opened.current?.requested === requested ? opened.current.selection : requested, signal),
-    retry: false, refetchOnReconnect: false });
+    retry: false, retryOnMount: false, refetchOnReconnect: false,
+    refetchOnWindowFocus: query => !query.state.error });
   const { offline, rechecking, refresh } = useQueryReconnect(current.refetch, true, JSON.stringify(key));
   const writeStatus = offline ? 'offline' : current.error && !current.isFetching ? 'retry'
     : rechecking || current.error ? 'checking' : 'ready';
@@ -101,16 +106,18 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
-    {!visible ? <section className="v-card grid gap-3" role="status">
-      <p>{t(current.error ? careerAccessLost(current.error) ? 'This career workspace is unavailable.' : 'Your career work could not be checked.'
-        : offline ? 'Reconnect to open your saved goals.' : 'Opening your career workspace…')}</p>
-      {current.error && <ProductAction className="justify-self-start" busy={current.isFetching} disabled={offline} onClick={refresh}>{t('Try again')}</ProductAction>}
-    </section> : <div className="v-record-workspace">
+    {!visible ? (current.error || offline
+      ? <ReadRecovery error={current.error} offline={offline} item={Boolean(id || direction)}
+        title={teaching || id || direction ? t('Your career work could not be checked.') : recoveryText(locale, 'career')}
+        busy={current.isFetching} onRetry={refresh}
+        alternative={id || direction || page || directionAfter ? { to: path, label: t('Career goals') }
+          : !teaching ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') } : undefined} />
+      : <WorkspaceSkeleton label={t('Opening your career workspace…')} />) : <div className="v-record-workspace">
       {readOnly && <div className="v-notice grid gap-2 lg:col-span-2">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to your goals.'
           : writeStatus === 'retry' ? 'Your saved goals could not be checked. Try again before editing.'
           : 'Checking your saved goals…')}</p>
-        {writeStatus === 'retry' && <ProductAction className="justify-self-start" onClick={refresh}>{t('Try again')}</ProductAction>}
+        {writeStatus === 'retry' && <RetryRead className="justify-self-start" locale={locale} error={current.error} onRetry={refresh} label={t('Try again')} />}
       </div>}
       {(!teaching || visible.goals.items.length > 0 || visible.goals.next || page || directions?.items.length > 0 ||
         directions?.next || direction || directionAfter) && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
@@ -264,7 +271,7 @@ function NewGoal({ client, t, scope, catalogue, path, cancel, teaching }) {
   return <form className="v-card v-career-form grid gap-4" onSubmit={create}>
     <h2 className="text-lg font-semibold">{t('New career goal')}</h2>
     {teaching && !readOnly && !data.title && !data.skill && !data.category && !data.outcome && !data.track &&
-      <details className="goal-ideas">
+      <details className="goal-ideas" open>
         <summary className="v-action-link">{t('Start with an example')}</summary>
         {goalIdeas.map(([Icon, title, category, skill, outcome]) => <button key={title} type="button" disabled={action.pending}
           onClick={event => {

@@ -8,7 +8,7 @@ const messages = {
     practice: 'Practice is unavailable while the assessment service is being connected.',
     projects: 'Project storage is unavailable. You can return to your learning outline.',
     unavailable: 'This service is not available yet.',
-    guide: 'Guide conversations are unavailable.',
+    guide: 'Ask conversations aren’t available in this workspace.',
     home: 'Return to workspace', learning: 'Open learning outline',
   },
   hi: {
@@ -19,7 +19,7 @@ const messages = {
     curriculum: 'प्रकाशित अध्याय उपलब्ध नहीं हैं।',
     practice: 'मूल्यांकन सेवा जुड़ने तक अभ्यास उपलब्ध नहीं है।',
     projects: 'प्रोजेक्ट सहेजने की सेवा उपलब्ध नहीं है। आप पढ़ाई की रूपरेखा पर लौट सकते हैं।',
-    unavailable: 'यह सेवा अभी उपलब्ध नहीं है।', guide: 'Guide में बातचीत अभी उपलब्ध नहीं है।',
+    unavailable: 'यह सेवा अभी उपलब्ध नहीं है।', guide: 'इस कार्यक्षेत्र में ‘पूछें’ की बातचीत उपलब्ध नहीं है।',
     home: 'कार्यस्थान पर लौटें', learning: 'पढ़ाई की रूपरेखा खोलें',
   },
   bn: {
@@ -30,7 +30,7 @@ const messages = {
     curriculum: 'প্রকাশিত অধ্যায় এখন পাওয়া যাচ্ছে না।',
     practice: 'মূল্যায়ন পরিষেবা যুক্ত হলে অনুশীলন করা যাবে।',
     projects: 'প্রকল্প সংরক্ষণের পরিষেবা এখন পাওয়া যাচ্ছে না। আপনি শেখার রূপরেখায় ফিরতে পারেন।',
-    unavailable: 'এই পরিষেবা এখনও উপলব্ধ নয়।', guide: 'Guide-এ কথোপকথন এখন উপলব্ধ নয়।',
+    unavailable: 'এই পরিষেবা এখনও উপলব্ধ নয়।', guide: 'এই কর্মক্ষেত্রে ‘জিজ্ঞাসা’র কথোপকথন পাওয়া যাচ্ছে না।',
     home: 'কর্মক্ষেত্রে ফিরুন', learning: 'শেখার রূপরেখা খুলুন',
   },
 };

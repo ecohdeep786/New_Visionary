@@ -8,7 +8,7 @@ const revisionMax = 2147483647;
 export const guideDraftTextLimit = 4000;
 const historyFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork', 'career'] as const;
 export type GuideHistoryFilter = typeof historyFilters[number];
-const invalid = () => new BadRequestException('Invalid Guide request.');
+const invalid = () => new BadRequestException('Invalid Ask request.');
 
 function record(input: unknown, allowed: string[]) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||

@@ -9,7 +9,11 @@ import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPos
   organizationRoles, orgAuditKey, orgAuditURL, orgPeopleKey, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
 import OrganizationInvitations from './OrganizationInvitations';
+import RoleSetup from './RoleSetup';
+import { hasOrganizationRole } from '@/lib/roleSetup';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
@@ -28,7 +32,7 @@ const sameAuditPosition = (first, second) => first.period === second.period && f
 function Unavailable({ title, description, action, locale }) {
   return <div className="v-page" lang={locale}>
     <h1 className="v-title">{title}</h1>
-    <ProductPanel><p role="status" className="v-muted">{description}</p>{action}</ProductPanel>
+    <StateMessage tone="blocked" title={description}>{action}</StateMessage>
   </div>;
 }
 
@@ -38,7 +42,8 @@ export default function AccountOrganization({ area }) {
   const t = (name, values) => organizationCopy(locale, name, values);
   const title = t(area === 'people' ? 'People' : 'Organization audit');
   const enabled = user?.account_features?.organization === true;
-  if (!enabled || role !== 'organization' || active.isPersonal || !['OWNER', 'ADMIN'].includes(active.role)) {
+  if (role === 'organization' && !hasOrganizationRole(active)) return <RoleSetup area={area} />;
+  if (!enabled || role !== 'organization') {
     return <Unavailable title={title} locale={locale}
       description={t(enabled ? 'Choose an approved organization workspace with administrator access.' : 'Organization records are currently unavailable.')}
       action={<ProductAction to="/dashboard/workspaces" className="mt-4">{t('Workspaces')}</ProductAction>} />;
@@ -114,13 +119,13 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
         </select>
       </div>
     </ProductPanel>
-    {query.isPending && <p className="v-muted" role="status">{t('Loading organization records…')}</p>}
+    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
     {notice && <p role="status" className="v-notice">{notice}</p>}
-    {query.isError && <ProductPanel>
-      <p role="alert">{t(denied(query.error) ? 'Choose an approved organization workspace with administrator access.'
-        : 'Organization records are currently unavailable.')}</p>
-      <ProductAction className="mt-3" onClick={refreshPeople}>{t('Refresh people')}</ProductAction>
-    </ProductPanel>}
+    {(query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
+      title={t('Organization records are currently unavailable.')}
+      detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }}
+      busy={query.isFetching} onRetry={refreshPeople} retryLabel={t('Refresh people')} />}
     {value && !query.isError && <ProductPanel aria-labelledby="organization-members">
       <h2 className="text-lg font-medium mb-4" id="organization-members">{t('Workspace members')}</h2>
       {value.entries.length ? <table className="w-full text-left text-sm">
@@ -232,13 +237,16 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
 
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
-    {query.isPending && <p role="status" className="v-muted">{t('Loading organization records…')}</p>}
-    {query.isError && <ProductPanel><p role="alert">{t(query.error?.status === 409
-      ? 'The saved page has expired. Refresh to view the same filters.'
-      : denied(query.error) ? 'Choose an approved organization workspace with administrator access.' : 'Organization records are currently unavailable.')}</p>
-      <ProductAction className="mt-4" onClick={() => query.error?.status === 409 ? save(reset, true) : query.refetch()}
-        busy={pending || query.isFetching}>{t('Refresh audit')}</ProductAction>
-    </ProductPanel>}
+    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
+    {query.error?.status === 409 && !query.isPaused ? <StateMessage tone="error"
+      title={t('The saved page has expired. Refresh to view the same filters.')}>
+      <ProductAction busy={pending || query.isFetching} onClick={() => save(reset, true)}>{t('Refresh audit')}</ProductAction>
+    </StateMessage> : (query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
+      title={t('Organization records are currently unavailable.')}
+      detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }}
+      onRetry={() => query.refetch()}
+      busy={pending || query.isFetching} retryLabel={t('Refresh audit')} />}
     {value?.pageExpired && <p role="status" className="v-notice">{t('The saved page expired. These are the latest events for your saved filters.')}</p>}
     {value && <ProductPanel className="v-filter-bar">
       <form key={shown.period + shown.source} onSubmit={apply} className="flex flex-wrap items-end gap-4">

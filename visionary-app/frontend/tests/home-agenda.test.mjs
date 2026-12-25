@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignmentPreview, homeDate } from '../src/lib/homeAgenda.js';
+import { assignmentPreview, homeDate, lessonDraftsOnPage } from '../src/lib/homeAgenda.js';
 
 test('Home uses the local calendar day with padded month and day', () => {
   assert.equal(homeDate(new Date(2026, 0, 5, 0, 30)), '2026-01-05');
@@ -27,4 +27,16 @@ test('a published deadline remains active while a teacher edits a new draft', ()
   assert.deepEqual(assignmentPreview([changed, earlier], '2026-01-03'), [earlier, changed]);
   assert.deepEqual(assignmentPreview([open, next, changed], '2026-01-07'), [changed, next, open]);
   assert.deepEqual(assignmentPreview([], '2026-01-04'), []);
+});
+
+test('Teacher lesson drafts show recent edits first and keep the featured lesson out of Home', () => {
+  const page = Object.freeze([
+    { id: 'one', updatedAt: '2026-12-18T16:10:00Z' },
+    { id: 'two', updatedAt: '2026-12-20T10:30:00Z' },
+    { id: 'three', updatedAt: '2026-12-20T14:00:00+05:30' },
+  ]);
+  assert.deepEqual(lessonDraftsOnPage(page).map(row => row.id), ['two', 'three', 'one']);
+  assert.deepEqual(lessonDraftsOnPage(page, 'two').map(row => row.id), ['three', 'one']);
+  assert.deepEqual(lessonDraftsOnPage([page[1]], 'two'), []);
+  assert.deepEqual(lessonDraftsOnPage([]), []);
 });

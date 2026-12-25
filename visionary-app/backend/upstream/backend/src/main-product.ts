@@ -2,6 +2,8 @@ import { globalLogoutEnabled } from './auth/firebase-product/session-policy';
 import 'reflect-metadata';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { FirebaseProductModule } from './auth/firebase-product/firebase-product.module';
@@ -14,6 +16,7 @@ import { ProductProjects } from './projects/product-projects';
 import { productionRuntimeSettings, boundProductionHttp, installProductionShutdown } from './platform/production-runtime';
 import { liveVoiceEnabled } from './voice/voice-intelligence';
 import { VoiceSocket } from './voice/voice-socket';
+import { DocumentCollabSocket } from './workspace-apps/document-collab.socket';
 import { guideClipsEnabled } from './guide/guide-clip.contract';
 
 export async function bootstrapProduct() {
@@ -35,10 +38,16 @@ export async function bootstrapProduct() {
   });
   const server = app.getHttpServer();
   const voice = app.get(VoiceSocket);
+  const collab = app.get(DocumentCollabSocket);
   voice.attach(server);
+  collab.attach(server);
+  const upgradePaths = /^\/api\/workspaces\/[^/?#]+\/(?:voice\/sessions\/[^/?#]+|apps\/items\/[^/?#]+\/collab)$/;
+  server.on('upgrade', (request: IncomingMessage, socket: Duplex) => {
+    if (!upgradePaths.test(request.url ?? '')) socket.destroy();
+  });
   boundProductionHttp(server);
   await app.listen(runtime.port, '0.0.0.0');
-  installProductionShutdown(server, () => app.close(), () => voice.stop());
+  installProductionShutdown(server, () => app.close(), () => { voice.stop(); collab.stop(); });
   return app;
 }
 if (require.main === module) bootstrapProduct().catch(() => { console.error('Product server could not start. Verify reviewed production configuration.'); process.exitCode = 1; });

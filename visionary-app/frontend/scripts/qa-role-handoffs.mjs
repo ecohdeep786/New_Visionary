@@ -188,6 +188,18 @@ async function verifyClassroomReconnect(actor, path, { fieldName, initial, value
   return stored;
 }
 
+async function joinClass(teacher, learner, classId) {
+  const path = '/classes/' + classId;
+  const code = (await read(teacher, path)).classroom.joinCode;
+  await command(learner, '/classes/join', { code });
+  const pending = await read(teacher, path + '/join-requests');
+  assert.equal(pending.items.length, 1);
+  await read(learner, path, 404);
+  await command(teacher, path + '/join-requests', {});
+  assert.equal((await read(teacher, path + '/join-requests')).items.length, 0);
+  assert.equal((await read(teacher, path + '/roster')).items[0].enrollmentId, pending.items[0].enrollmentId);
+}
+
 async function verifyPrivatePreparation(outsider) {
   const owner = await account('teacher', 'Lesson preparation teacher');
   const learner = await account('student', 'Lesson preparation learner');
@@ -203,7 +215,7 @@ async function verifyPrivatePreparation(outsider) {
   assert.match(await serverMarkup(page, root), /No lesson drafts yet/);
   await page.goto(base + root, { waitUntil: 'networkidle' });
   await page.getByRole('textbox', { name: 'New lesson title', exact: true }).fill(title);
-  await button(page, 'Create lesson draft').click();
+  await button(page, 'Create draft').click();
   await page.waitForURL(/\/dashboard\/prepare\?lesson=/);
   const lesson = new URL(page.url()).searchParams.get('lesson');
   const lessonUrl = root + '?lesson=' + lesson;
@@ -220,12 +232,13 @@ async function verifyPrivatePreparation(outsider) {
   const pinned = (await read(owner, '/classroom/library?' + new URLSearchParams({ release: release.id, topic: topic.id }))).material;
   await button(editor, 'Choose curriculum topic').click();
   const picker = page.getByRole('dialog', { name: 'Published curriculum' });
-  const edition = [release.academicYear, 'Curriculum revision ' + release.revision, release.medium.toUpperCase()].join(' · ');
-  const releaseRow = picker.getByRole('listitem').filter({ hasText: edition });
-  await button(releaseRow, [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ')).click();
+  const edition = [release.academicYear, release.medium.toUpperCase()].join(' · ');
+  const releaseRow = picker.getByRole('listitem').filter({ hasText: edition })
+    .filter({ has: page.getByText('Revision ' + release.revision, { exact: true }) });
+  await releaseRow.getByRole('button', { name: /CBSE.*Class 9\b/ }).click();
   await picker.getByLabel('Find a topic').fill(pinned.topic.title);
   await button(picker, 'Search topics').click();
-  await button(picker, pinned.topic.title).click();
+  await picker.getByRole('button').filter({ has: page.getByText(pinned.topic.title, { exact: true }) }).click();
   await button(picker, 'Attach this topic').click();
 
   const field = editor.getByRole('textbox', { name: 'Lesson instructions', exact: true });
@@ -266,8 +279,7 @@ async function verifyPrivatePreparation(outsider) {
   await lessonPanel(other).screenshot({ path: join(workDir, 'resumed-private-preparation.png'), animations: 'disabled' });
 
   const { id: classId } = await command(owner, '/classes', { name: 'Preparation workshop', subject: 'Mathematics' });
-  const classView = await read(owner, '/classes/' + classId);
-  await command(learner, '/classes/join', { code: classView.classroom.joinCode });
+  await joinClass(owner, learner, classId);
   await request(page, uid, workPath(owner, detail + '/assignment'),
     { version: 1, commandId: randomUUID(), expectedRevision: original.draft.revision - 1, classId }, 409);
   const classChoice = await serverMarkup(other, lessonUrl);
@@ -314,7 +326,7 @@ async function grantRehearsalAccess(fixture) {
   const role = '"' + fixture.runtimeRole + '"';
   const grants = [
     ['project-source-editor/grants.sql', 'PROJECT_ROLE', ['project_drafts', 'project_source_snapshots', 'build_revision_sources', 'project_draft_commands']],
-    ['career/grants.sql', 'WORKSPACE_ROLE', ['career_goals', 'career_evidence', 'self_reviews', 'portfolio_shares', 'career_commands']],
+    ['career/grants.sql', 'WORKSPACE_ROLE', ['career_goals', 'career_evidence', 'self_reviews', 'portfolio_shares', 'career_commands', 'resources', 'career_direction_drafts']],
     ['organization/grants.sql', 'WORKSPACE_ROLE', ['organization_audit_positions']],
     ['organization-analytics/grants.sql', 'WORKSPACE_ROLE', ['organization_analytics_snapshots', 'organization_analytics_positions']],
   ];
@@ -976,7 +988,7 @@ async function verifyEarlierSeatRequests(admin, outsider, second) {
   await realm.f.runtime.$transaction(verifySeatRequestAccess);
 
   const deviceKey = 'visionary_organization_billing_v1';
-  const settings = '/dashboard/settings';
+  const settings = '/dashboard/personalization';
   const subscription = '/dashboard/subscription?section=seats#plan-seat-history';
   const seatApi = '/organization/billing/seat-requests';
   const transferApi = '/api/account/migration/local';
@@ -1161,10 +1173,14 @@ async function verifyProfessionalTracks(professional, teacher) {
 
   const returning = await signIn(professional.email);
   const goal = await serverMarkup(returning, goalURL);
-  assert.ok(goal.includes(track.title) && goal.includes(track.subcategory) && goal.includes('Open track in Learn'));
+  // The saved record is server-rendered. Its navigation becomes actionable
+  // after the account and editor have finished restoring on this device.
+  assert.ok(goal.includes(track.title) && goal.includes(track.subcategory) && goal.includes(track.category));
   await returning.goto(base + goalURL, { waitUntil: 'networkidle' });
-  await returning.getByRole('link', { name: 'Open track in Learn', exact: true }).click();
   const learn = '/dashboard/learn?' + new URLSearchParams({ node: track.id });
+  const openTrack = returning.getByRole('link', { name: 'Open track in Learn', exact: true });
+  assert.equal(await openTrack.getAttribute('href'), learn);
+  await openTrack.click();
   await returning.waitForURL(base + learn);
   assert.match(await serverMarkup(returning, learn), /Measuring Service Availability/);
   note('An adult professional selected a published category, subcategory and track. A fresh sign-in rendered the saved track in the initial goal HTML and opened its exact syllabus chapter in Learn. Teacher access, unmatched paths and altered track titles were denied.');
@@ -1198,7 +1214,8 @@ async function verifyCompanyCareer(company, personalWorkspaceId) {
   } });
   const goal = '/dashboard/career?' + new URLSearchParams({ goal: id });
   const learn = '/dashboard/learn?' + new URLSearchParams({ node: track.id });
-  assert.match(await serverMarkup(page, goal), /Open track in personal Learn/);
+  const savedTrack = await serverMarkup(page, goal);
+  assert.ok(savedTrack.includes(track.title) && savedTrack.includes(track.category) && savedTrack.includes(track.subcategory));
   await page.goto(base + goal, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Open track in personal Learn', exact: true }).click();
   await page.waitForURL(base + learn);
@@ -1644,7 +1661,7 @@ try {
   const className = 'Fractions workshop';
   const { id: classId } = await command(teacher, '/classes', { name: className, subject: 'Mathematics' });
   const classPath = '/classes/' + classId;
-  await command(learner, '/classes/join', { code: (await read(teacher, classPath)).classroom.joinCode });
+  await joinClass(teacher, learner, classId);
   const title = 'Explain equivalent fractions';
   const answer = 'Four quarters cover the same area as two halves.';
   const feedback = 'Your drawing explains why the whole stays the same.';
@@ -1676,9 +1693,9 @@ try {
   assert.deepEqual(report.items, [{ classId, name: className, subject: 'Mathematics', learners: 1, assignments: 1, pendingReviews: 1 }]);
   const secondTeacher = await signIn(teacher.email);
   const html = await serverMarkup(secondTeacher, insightsPage);
-  assert.ok(html.includes(className) && html.includes('Submissions awaiting review 1') && !html.includes(answer));
+  assert.ok(html.includes(className) && html.includes('1 submission awaiting review') && !html.includes(answer));
   await secondTeacher.goto(base + insightsPage, { waitUntil: 'domcontentloaded' });
-  await secondTeacher.getByRole('link', { name: 'Review submissions 1', exact: true }).click();
+  await secondTeacher.getByRole('link', { name: 'Review 1 submission', exact: true }).click();
   await secondTeacher.getByRole('heading', { name: 'Submissions', exact: true }).waitFor();
   const queuedWork = secondTeacher.getByRole('link', { name: /Explain equivalent fractions.*Mathematics learner/ });
   await queuedWork.waitFor();

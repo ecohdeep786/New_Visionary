@@ -55,7 +55,8 @@ export class VoiceSocket extends ProductRequestAuthority implements OnModuleDest
     const protocols = typeof request.headers['sec-websocket-protocol'] === 'string'
       ? request.headers['sec-websocket-protocol'].split(',').map(item => item.trim()) : [];
     const token = protocols.length === 2 && protocols[0] === voiceProtocol && ticketPattern.exec(protocols[1]);
-    if (!path || !token || !this.intelligence.enabled || this.stopping || this.connections.size + this.admitting >= 16 ||
+    if (!path) return;
+    if (!token || !this.intelligence.enabled || this.stopping || this.connections.size + this.admitting >= 16 ||
         head.length > 1400 || request.headers.origin !== this.settings().origin) {
       socket.destroy();
       return;

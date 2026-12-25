@@ -10,7 +10,7 @@ function Segment({ x, y, to, end, color = line, dashed = false, weight = 3 }) {
 
 function Wave({ cycles, centre = 112, height = 55, phase = 0, color = blue }) {
   const points = Array.from({ length: 241 }, (_, i) =>
-    [48 + 1.35 * i, centre - height * Math.sin(Math.PI * 2 * cycles * i / 240 + phase)].join(','));
+    [(48 + 1.35 * i).toFixed(2), (centre - height * Math.sin(Math.PI * 2 * cycles * i / 240 + phase)).toFixed(3)].join(','));
   return <polyline points={points.join(' ')} stroke={color} strokeWidth="3.5" strokeLinejoin="round" fill="none"/>;
 }
 

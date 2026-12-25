@@ -25,7 +25,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-const DialogContent = React.forwardRef(({ className, children, ...props }, ref) => (
+const DialogContent = React.forwardRef(({ className, children, closeDisabled = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -36,8 +36,8 @@ const DialogContent = React.forwardRef(({ className, children, ...props }, ref) 
       )}
       {...props}>
       {children}
-      <DialogPrimitive.Close
-        className="absolute right-2 top-2 grid size-11 place-items-center rounded-full opacity-70 ring-offset-background transition-opacity [transition-duration:var(--motion-duration-fast)] ease-apple hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+      <DialogPrimitive.Close disabled={closeDisabled}
+        className="absolute right-2 top-2 grid size-11 place-items-center rounded-full opacity-70 ring-offset-background transition-opacity [transition-duration:var(--motion-duration-fast)] ease-apple hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
         <X aria-hidden="true" strokeWidth={1.75} className="h-5 w-5 shrink-0" />
         <span className="sr-only" lang={props.lang === "hi" || props.lang === "bn" ? props.lang : "en"}>{props.lang === "hi" ? "बंद करें" : props.lang === "bn" ? "বন্ধ করুন" : "Close"}</span>
       </DialogPrimitive.Close>

@@ -459,6 +459,9 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
     deferralCount > 0 || stageCount > 0 || mentorCount > 0 || curriculumCount > 0 || directions.length > 0 ||
     projectCopies.some(project => project.history !== undefined) || completedLessons;
   const recordLabel = includesRecords ? 'Move reviewed records' : projectCopies.length ? 'Move reviewed drafts' : 'Move reviewed lessons';
+  const transferTotal = (plan?.lessons.length ?? 0) + projectCopies.length + guideCopies.length + classworkCopies.length +
+    studyCopies.length + submissionCopies.length + reviewCopies.length + seatCopies.length + preparationCopies.length +
+    deferralCount + stageCount + mentorCount + curriculumCount + directions.length;
   return <ProductPanel id="settings-device-transfer" tabIndex={-1} aria-labelledby="device-transfer-title">
     <h2 id="device-transfer-title" className="text-lg font-medium">{t(role === 'organization' ? 'Move earlier seat requests' : role === 'teacher' ? (preparationCapable ? 'Move earlier teaching drafts' : reviewCapable ? 'Move earlier review drafts' : 'Move earlier goal drafts') : recordsCapable ? 'Move saved work from this device'
       : projectCapable ? 'Move drafts from this device' : 'Move lessons from this device')}</h2>
@@ -486,16 +489,18 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       <ProductAction className="mt-3" busy={status.isFetching} onClick={() => status.refetch()}>{common('Try again')}</ProductAction>
     </div>}
     {status.isSuccess && !review && <>
-      {mentorSettings && <ProductAction className="mt-3" to={mentorHistoryLink()}>{t('Earlier Guide history')}</ProductAction>}
+      {mentorSettings && <ProductAction className="mt-3" to={mentorHistoryLink()}>{t('Earlier Ask history')}</ProductAction>}
       {confirmed?.directions > 0 && <p className="mt-3" role="status">
         {t(confirmed.directions === 1 ? 'Saved one earlier goal draft to your account.' : 'Saved {count} earlier goal drafts to your account.',
           { count: confirmed.directions })}
       </p>}
       {confirmed?.mentor > 0 && <p className="mt-3" role="status">
-        {t('Saved {count} earlier Guide records to your account.', { count: confirmed.mentor })}
+        {t(confirmed.mentor === 1 ? 'Saved one earlier Ask record to your account.'
+          : 'Saved {count} earlier Ask records to your account.', { count: confirmed.mentor })}
       </p>}
       {confirmed?.curriculum > 0 && <p className="mt-3" role="status">
-        {t('Saved {count} earlier curriculum drafts to your account.', { count: confirmed.curriculum })}
+        {t(confirmed.curriculum === 1 ? 'Saved one earlier curriculum draft to your account.'
+          : 'Saved {count} earlier curriculum drafts to your account.', { count: confirmed.curriculum })}
       </p>}
       {!copied && transfer?.status === 'in_progress' && <p className="mt-3 v-muted">{t('A transfer was started. Review this device to continue.')}</p>}
       {confirmed?.lessons > 0 && <p className="mt-3" role="status">{t(confirmed.lessons === 1
@@ -516,7 +521,8 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       {confirmed?.preparations > 0 && <p className="mt-3" role="status">{t(confirmed.preparations === 1
         ? 'Moved one preparation draft to your account.' : 'Moved {count} preparation drafts to your account.', { count: confirmed.preparations })}</p>}
       {confirmed?.deferrals > 0 && <p className="mt-3" role="status">{t('Saved plan deferrals to your account.', { count: confirmed.deferrals })}</p>}
-      {confirmed?.stages > 0 && <p className="mt-3" role="status">{t('Saved {count} learning-stage records to your account.', { count: confirmed.stages })}</p>}
+      {confirmed?.stages > 0 && <p className="mt-3" role="status">{t(confirmed.stages === 1
+        ? 'Saved one learning-stage record to your account.' : 'Saved {count} learning-stage records to your account.', { count: confirmed.stages })}</p>}
       {confirmed?.seats > 0 && <p className="mt-3" role="status">{t(confirmed.seats === 1
         ? 'Moved one earlier seat request to your organization.' : 'Moved {count} earlier seat requests to your organization.', { count: confirmed.seats })}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -641,7 +647,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         {promotionClassNames.length > 0 && <p className="mt-2 v-muted">
           {t('Earlier classroom promotions')}{' · '}{promotionClassNames.join(', ')}
         </p>}
-        {mentorCount > 0 && <p className="mt-3">{t('Reviewed earlier Guide records: {count}', { count: mentorCount })}</p>}
+        {mentorCount > 0 && <p className="mt-3">{t('Reviewed earlier Ask records: {count}', { count: mentorCount })}</p>}
         {curriculumCount > 0 && <div className="mt-3">
           <p>{t('Reviewed curriculum drafts: {count}', { count: curriculumCount })}</p>
           <ul className="grid gap-2 mt-2">
@@ -652,7 +658,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
         {mentorClassNames.length > 0 && <p className="mt-2 v-muted">
           {t('Earlier classroom evidence')}{' · '}{mentorClassNames.join(', ')}
         </p>}
-        {plan.remainingMentorRecords > 0 && <p className="mt-3 v-muted">{t('More Guide records can be reviewed in the next transfer.')}</p>}
+        {plan.remainingMentorRecords > 0 && <p className="mt-3 v-muted">{t('More Ask records can be reviewed in the next transfer.')}</p>}
         {plan.remainingStages > 0 && <p className="mt-3 v-muted">{t('More learning-stage records can be reviewed in the next transfer.')}</p>}
         {plan.remainingDeferrals > 0 && <p className="mt-3 v-muted">{t('More plan deferrals can be reviewed in the next transfer.')}</p>}
         {plan.remainingDirections > 0 && <p className="mt-3 v-muted">{t('More goal drafts can be reviewed in the next transfer.')}</p>}
@@ -692,15 +698,15 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
       {reviewBlocked > 0 && <p className="mt-3 v-muted">{t(reviewBlocked === 1
         ? 'One teacher draft stays on this device.' : '{count} teacher drafts stay on this device.', { count: reviewBlocked })}</p>}
       {stageBlocked > 0 && <p className="mt-3 v-muted">{t('Unconfirmed learning-stage records stay on this device.')}</p>}
-      {mentorRetained > 0 && <p className="mt-3 v-muted">{t('Some earlier Guide records need a separate review and stay on this device.')}</p>}
+      {mentorRetained > 0 && <p className="mt-3 v-muted">{t('Some earlier Ask records need a separate review and stay on this device.')}</p>}
       {curriculumBlocked > 0 && <p className="mt-3 v-muted">{t('Curriculum copies that need review stay on this device.')}</p>}
       {directionsBlocked > 0 && <p className="mt-3 v-muted">{t('Goal drafts that need review stay on this device.')}</p>}
       {curriculumCache > 0 && <p className="mt-3 v-muted">
         {t(curriculumCount ? 'Reviewed curriculum cache will be removed after confirmation.' : 'Reviewed curriculum cache can be removed from this device.')}
       </p>}
       {mentorPermissionNeeded && <div className="mt-3">
-        <p className="v-muted">{t('Allow restoration to include the earlier Guide records from this device.')}</p>
-        <ProductAction to={mentorHistoryLink()}>{t('Earlier Guide history')}</ProductAction>
+        <p className="v-muted">{t('Allow restoration to include the earlier Ask records from this device.')}</p>
+        <ProductAction to={mentorHistoryLink()}>{t('Earlier Ask history')}</ProductAction>
       </div>}
       {deferralBlocked > 0 && <p className="mt-3 v-muted">{t('Unmatched plan deferrals stay on this device.', { count: deferralBlocked })}</p>}
       {preparationBlocked > 0 && <p className="mt-3 v-muted">{t(preparationBlocked === 1
@@ -739,7 +745,7 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
           {t('Remove reviewed curriculum cache')}
         </ProductAction>}
         {mentorRetained > 0 && review.mentorSource?.mentorBytes && <ProductAction disabled={busy} onClick={downloadMentorBackup}>
-          {t('Download earlier Guide history backup')}
+          {t('Download earlier Ask history backup')}
         </ProductAction>}
         {review.seatSource?.archive.length > 0 && <ProductAction disabled={busy} onClick={downloadSeatBackup}>
           {t('Download earlier seat request backup')}
@@ -751,10 +757,10 @@ export default function MigrationReview({ accountId, accountEmail, role, workspa
           {t('Download earlier study backup')}
         </ProductAction>}
       </div>
-      {done !== null && plan && <p className="mt-3" role="status">{t(includesRecords ? 'Confirmed {count} of {total} records.'
-        : projectCopies.length ? 'Confirmed {count} of {total} drafts.' : 'Confirmed {count} of {total} lesson drafts.',
-      { count: done, total: plan.lessons.length + projectCopies.length + guideCopies.length + classworkCopies.length + studyCopies.length + submissionCopies.length +
-        reviewCopies.length + seatCopies.length + preparationCopies.length + deferralCount + stageCount + mentorCount + curriculumCount + directions.length })}</p>}
+      {done !== null && plan && <p className="mt-3" role="status">{t(transferTotal === 1 ? 'Confirmed {count} of 1 record.'
+        : includesRecords ? 'Confirmed {count} of {total} records.'
+          : projectCopies.length ? 'Confirmed {count} of {total} drafts.' : 'Confirmed {count} of {total} lesson drafts.',
+      { count: done, total: transferTotal })}</p>}
     </div>}
     {notice && <p className="mt-3 v-muted" role="alert">{t(notice)}</p>}
   </ProductPanel>;

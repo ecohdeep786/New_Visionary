@@ -367,7 +367,7 @@ export class LocalMigrationService {
   }
 
   mentorHistory(uid: string, role: string, query: ReturnType<typeof mentorHistoryQuery>, classworkEligible: boolean) {
-    if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+    if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Ask history is unavailable.');
     const { workspaceId } = query;
     return this.transaction(uid, async tx => {
       await this.owner(tx, uid, workspaceId);
@@ -388,7 +388,7 @@ export class LocalMigrationService {
   }
 
   saveMentorHistorySettings(uid: string, role: string, command: ReturnType<typeof mentorHistoryCommand>) {
-    if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+    if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Ask history is unavailable.');
     const { workspaceId } = command;
     return this.transaction(uid, async tx => {
       await this.owner(tx, uid, workspaceId);
@@ -484,7 +484,7 @@ export class LocalMigrationService {
       const approval = await this.transferScope(tx, uid, workspaceId, role);
       const prior = await tx.localMigration.findFirst({ where: { uid, OR: [{ sourceDigest }, { commandId }] } });
       if (batches.some(batch => batch.kind === 'mentorRecords') && !prior?.completedAt) {
-        if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+        if (!supportsMentorHistory(role)) throw new NotFoundException('This earlier Ask history is unavailable.');
         await requireMentorRestore(tx, { uid, workspaceId });
       }
       if (prior) {
@@ -524,7 +524,7 @@ export class LocalMigrationService {
       : request.kind === 'classworkSubmissions' ? request.submissions.map(record => record.classId) : [];
     const lessonClassrooms = request.kind === 'learningUnits' ? request.units.flatMap(unit => unit.classroom ? [unit.classroom] : []) : [];
     const promotions = request.kind === 'stageRecords' ? stagePromotionReferences(request.stages) : [];
-    if (mentorTransfer && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+    if (mentorTransfer && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Ask history is unavailable.');
     if (curriculumTransfer && !supportsCurriculumDrafts(role)) throw new NotFoundException('Earlier curriculum drafts are unavailable.');
     if (classIds.length || lessonClassrooms.length) this.requireClasswork(classworkEligible);
     if (promotions.length) this.requireClasswork(role === 'student' && classworkEligible);
@@ -711,7 +711,7 @@ export class LocalMigrationService {
     const mentorRecords = candidate.items.filter(item => item.kind === 'mentorRecords').map(({ objectId, ...item }) => ({ ...item, id: objectId }));
     const curriculumDrafts = candidate.items.filter(item => item.kind === 'curriculumDrafts').map(({ objectId, ...item }) => ({ ...item, id: objectId }));
     const directions = candidate.items.filter(item => item.kind === 'careerDirections').map(({ objectId, ...item }) => ({ ...item, id: objectId }));
-    if (mentorRecords.length && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
+    if (mentorRecords.length && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Ask history is unavailable.');
     if (stageRecords.length && !learnerStage(role)) throw new NotFoundException('Learning-stage transfer is unavailable.');
     if (curriculumDrafts.length && !supportsCurriculumDrafts(role)) throw new NotFoundException('Earlier curriculum drafts are unavailable.');
     if (planDeferrals.length && !this.planTransferAvailable(role)) throw new NotFoundException('Daily plan transfer is unavailable.');

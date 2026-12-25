@@ -1,13 +1,15 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useSubjectProgress } from '@/hooks/useSubjectProgress';
 import { SubjectProgress } from './SubjectProgress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Bookmark, BookOpen, MessageCircle, Play, ChevronLeft, ChevronRight, LibraryBig, Search, X } from 'lucide-react';
+import { ArrowUpRight, Bookmark, BookOpen, MessageCircle, Play, ChevronLeft, ChevronRight, LibraryBig } from 'lucide-react';
 import { notesFor } from '@/lib/chapterNotes';
 import { ExamplePrint } from './ExampleDiagram';
 import StudyExample from './StudyExample';
 import { studyArt } from '@/lib/studyArt';
+import { dateLocale } from '@/lib/datetime';
 import { curriculumAskLink, examplePath } from '@/lib/curriculumLinks';
 import { exampleContent, exampleFor, exampleCopy } from '@/lib/chapterExamples';
 import CourseArtwork from '@/components/ui/CourseArtwork';
@@ -21,6 +23,7 @@ import PublishedChapterTopics from '@/components/dashboard/PublishedChapterTopic
 import RequestReference from '@/components/ui/RequestReference';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import './personal-curriculum.css';
 import './course-reader.css';
 
@@ -49,7 +52,7 @@ function sourceDate(locale, value) {
   catch { return value; }
 }
 function openedDate(locale, value) {
-  try { return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value)); }
+  try { return new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }).format(new Date(value)); }
   catch { return value; }
 }
 
@@ -88,15 +91,10 @@ function matchingBook(outline, book, bookId) {
 function OutlineFilter({ value, onChange, locale, subjects, count }) {
   const t = personalCurriculumCopy(locale);
   const label = t(subjects ? 'Find a subject' : 'Find a chapter');
-  const input = useRef(null);
-  return <div className="outline-search">
-    <Search size={18} strokeWidth={2} aria-hidden="true" />
-    <input type="search" aria-label={label} placeholder={label} value={value} ref={input}
-      autoComplete="off" onChange={event => onChange(event.target.value)} />
-    {value && <button type="button" aria-label={t('Clear search')}
-      onClick={() => { onChange(''); input.current?.focus(); }}><X size={17} aria-hidden="true" /></button>}
+  return <SearchField className="outline-search" value={value} label={label}
+    onValueChange={onChange} clearLabel={t('Clear search')} inputProps={{ autoComplete: 'off' }}>
     <span className="sr-only" role="status">{value.trim() && t(count === 1 ? '1 result' : '{count} results', {count})}</span>
-  </div>;
+  </SearchField>;
 }
 
 function ChapterRows({ rows, subject, headingId, locale, filter, current, ...props }) {
@@ -168,9 +166,8 @@ function ChapterIndex({ accountId, workspaceId, outline, bookId, locale, descrip
     }
   }, [key, position, ready, selected]);
 
-  if (query.isPending || query.isPaused) return <p role="status" className="pc-status">
-    {t(query.isPaused ? 'Reconnect to check your curriculum.' : 'Checking chapters…')}
-  </p>;
+  if (query.isPaused) return <p role="status" className="pc-status">{t('Reconnect to check your curriculum.')}</p>;
+  if (query.isPending) return <WorkspaceSkeleton label={t('Checking chapters…')} />;
   if (!ready) return <div className="pc-place-recovery">
     <p role="alert">{t(denied ? 'Curriculum access unavailable' : query.isError ? 'Chapters could not be loaded.' : 'The outline changed. Refresh to see the current chapters.')}</p>
     <RequestReference id={query.error?.requestId} locale={locale} />
@@ -311,7 +308,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
       const section = heading.current.closest('.personal-curriculum');
       if (savedRow && section && savedRow.edition === query.data?.release?.manifestDigest) {
         const restore = () => {
-          const target = [...section.querySelectorAll('a')].find(link => link.getAttribute('href') === savedRow.href);
+          // Continue, a breadcrumb and a row can all point at the same node.
+          // Restore the actual list entry, including when its book is still loading.
+          const target = [...section.querySelectorAll(savedRow.selector)]
+            .find(link => link.getAttribute('href') === savedRow.href && link.getClientRects().length);
           if (!target) return false;
           target.focus({ preventScroll: true });
           const main = target.closest('main');
@@ -322,9 +322,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
         if (restore()) return;
         // A single book's chapters arrive after the subject itself.
         heading.current.focus();
-        if (!section.querySelector('.pc-chapter-list .pc-status')) return;
+        const waiting = () => section.querySelector('.pc-chapter-list .workspace-skeleton');
+        if (!waiting()) return;
         const observer = new MutationObserver(() => {
-          if (restore() || !section.querySelector('.pc-chapter-list .pc-status')) observer.disconnect();
+          if (document.activeElement !== heading.current || restore() || !waiting()) observer.disconnect();
         });
         observer.observe(section, { childList: true, subtree: true });
         const stop = () => observer.disconnect();
@@ -339,7 +340,9 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const row = event.currentTarget;
     if (returns.current.size >= 16) returns.current.delete(returns.current.keys().next().value);
-    returns.current.set(location.key, { href: row.getAttribute('href'), top: row.getBoundingClientRect().top,
+    const selector = row.closest('.pc-rows') ? '.pc-rows a' : row.closest('.reader-turn') ? '.reader-turn a'
+      : row.matches('.course-book-link') ? '.course-book-link' : '.pc-subject-card';
+    returns.current.set(location.key, { selector, href: row.getAttribute('href'), top: row.getBoundingClientRect().top,
       edition: query.data.release.manifestDigest });
   }
   const currentRelease = query.data?.release;
@@ -381,7 +384,8 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const Heading = nodeId ? 'h1' : 'h2';
   if (query.isPaused || query.isPending) return <>
     {nodeId && <h1 className="v-title">{t('Personal curriculum')}</h1>}
-    <p className="pc-status" role="status">{t(query.isPaused ? 'Reconnect to check your curriculum.' : 'Checking your curriculum…')}</p>
+    {query.isPaused ? <p className="pc-status" role="status">{t('Reconnect to check your curriculum.')}</p>
+      : <WorkspaceSkeleton label={t('Checking your curriculum…')} variant={nodeId ? 'list' : 'covers'} />}
   </>;
   if (query.isError) {
     const missing = query.error?.status === 404;
@@ -428,6 +432,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const children = isRoot ? data.subjects : data.children;
   const level = isRoot ? 'Subjects' : levelTitles[selected?.kind] || 'Concepts';
   const leaf = selected?.kind === 'concept';
+  const emptyTopic = selected?.kind === 'topic' && !children.length;
   const count = (kind, value) => t(`{count} ${value === 1 ? singular[kind] : plural[kind]}`, { count: value });
   // Children are counted by the parent's kind: a subject holds books, a book
   // chapters. Outline references stay out of prose and appear as row markers.
@@ -487,7 +492,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const model = selected?.kind === 'chapter' && exampleFor(title, studyArt({ subject: trail[0].title }));
   if (model && params.get('explore') === '1') {
     return <StudyExample key={viewKey + ':' + releaseKey} heading={heading} model={model} locale={locale}
-      memoryKey={['ungraded-example', accountId, workspaceId, releaseKey, selected.id, model]} node={selected} lang={source.medium} />;
+      subject={trail[0]?.title || ''} node={selected} lang={source.medium} />;
   }
   const guide = !model && selected?.kind === 'chapter' && notesFor(studyArt({ subject: trail[0].title }), locale);
   const resumeBook = savedInBook(saved, trail[0]?.id, singleBook?.id || (selected?.kind === 'book' ? selected.id : null));
@@ -502,7 +507,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
       </span>)}
     </nav>}
     {isRoot && releaseNotice && <p className="pc-release-note" role="status">{t('Curriculum updated to release {release}. This page now shows the latest published version.', { release: releaseNotice })}</p>}
-    {isRoot && place.isPending && !place.isPaused && <p className="pc-status" role="status">{t('Checking where you left off…')}</p>}
+    {isRoot && place.isPending && !place.isPaused && <WorkspaceSkeleton label={t('Checking where you left off…')} rows={1} />}
     {(isRoot || learnable.includes(selected?.kind)) && (place.isError || place.isPaused) && <div className="pc-place-recovery" role={place.isError ? 'alert' : 'status'}>
       <p>{place.isPaused ? t('Reconnect to check your saved place.') : t('Your saved place could not be checked. The curriculum is still available. Try again without losing any saved work.')}</p>
       <RequestReference id={place.error?.requestId} locale={locale} />
@@ -545,6 +550,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
               </div>}
             </div>
           </header>}
+        {selected?.kind === 'topic' && studyEntry}
         {learnable.includes(selected?.kind) && <div className="pc-study-tools">
           {model && <Link to={examplePath('learn', selected.id)} className="pc-example"
             aria-label={exampleCopy(locale)('Explore an example')} aria-describedby="pc-example-title">
@@ -557,12 +563,11 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
           {guide && <Link className="pc-example pc-notes" to={'/dashboard/build?' +
             new URLSearchParams({ curriculum: selected.id, notes: '1' })}>
             <span className="pc-note-page">
-              <BookOpen size={25} aria-hidden="true"/>
+              <BookOpen size={22} aria-hidden="true"/>
+              <strong>{guide.name}</strong>
               <span>{guide.prompts[0]}</span>
             </span>
-            <span className="pc-example-label"><strong>{guide.name}</strong>
-              <span className="pc-play">{exampleCopy(locale)('Start notes')}</span>
-            </span>
+            <span className="pc-play">{exampleCopy(locale)('Start notes')}</span>
           </Link>}
           <ProductAction variant="quiet" to={curriculumAskLink(selected.id)}>
             <MessageCircle size={19} aria-hidden="true"/>{t(selected.kind === 'chapter' ? 'Ask about this chapter' : 'Ask about this topic')}
@@ -572,9 +577,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
             <Bookmark size={18} aria-hidden="true"/>{t('Save my place')}
           </ProductAction>}
         </div>}
-        {selected?.kind === 'topic' && studyEntry}
-        {!leaf && !singleBook && !(selected?.kind === 'chapter' && !children.length && source) && <section className="pc-level" aria-labelledby={isRoot ? 'pc-title' : 'pc-level-title'}>
-          {!isRoot && selected.kind !== 'book' && <h2 id="pc-level-title">{t(level)}</h2>}
+        {!leaf && !singleBook && !(selected?.kind === 'chapter' && !children.length && source) && <section className="pc-level" aria-labelledby={isRoot ? undefined : 'pc-level-title'}>
+          {!isRoot && selected.kind !== 'book' && <h2 id="pc-level-title" className={emptyTopic ? 'pc-empty-concepts' : undefined}>
+            {t(emptyTopic ? 'Concepts are being curated' : level)}
+          </h2>}
           {isRoot && !subjects.length && children.length > 0 && <p className="outline-empty">{t('No matching subjects')}</p>}
           {isRoot && subjects.length > 0 && <ul className="pc-subject-grid">
             {subjects.map(item => <li key={item.id}>
@@ -598,7 +604,6 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
             ? <PublishedChapterTopics practice={progress.index} accountId={accountId} workspaceId={workspaceId} outline={data} locale={locale} onNavigate={rememberRow}
               after={params.get('afterTopic')} description={outlineDetails} refreshOutline={query.refetch} />
             : <OutlineRows rows={children} medium={source?.medium} locale={locale} description={outlineDetails} saved={saved} onNavigate={rememberRow} />)}
-          {!children.length && selected?.kind === 'topic' && <div className="pc-note" role="status"><h3>{t('Concepts are being curated')}</h3><p>{t('This topic belongs to the published outline. Teaching concepts are not published yet.')}</p></div>}
           {!children.length && selected?.kind !== 'topic' && <p className="pc-status" role="status">{t('No published {level} in this selection yet.', { level: t(level).toLocaleLowerCase(locale) })}</p>}
         </section>}
         {!isRoot && learnable.includes(selected?.kind) && source && <ProductPanel variant="soft" className="pc-start" aria-labelledby="pc-start-title">

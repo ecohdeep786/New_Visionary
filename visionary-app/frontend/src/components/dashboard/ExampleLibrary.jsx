@@ -1,5 +1,7 @@
+import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { useId, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { exampleContent, exampleCopy, exampleModels, exampleSettings, teachingModel, exampleInstructions } from '@/lib/chapterExamples';
 import ProductAction from '@/components/ui/ProductAction';
 import { ExamplePrint } from './ExampleDiagram';
@@ -126,13 +128,10 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
             </div>
           </div>
         </div> : <>
-          <label className="example-search">
-            <Search size={19} aria-hidden="true"/>
-            <input type="search" autoComplete="off" aria-label={copy('Find an example')} placeholder={copy('Find an example')}
-              value={query} onKeyDown={event => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
-              }} onChange={event => search(event.target.value)} />
-          </label>
+          <SearchField label={copy('Find an example')} clearLabel={workspaceAppsCopy(locale)('Clear search')}
+            value={query} onValueChange={search} inputProps={{ autoComplete: 'off', onKeyDown: event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
+            } }} />
           {matching.length ? tiles(matching) : <p role="status">{copy('No matching examples')}</p>}
         </>}
       </div>

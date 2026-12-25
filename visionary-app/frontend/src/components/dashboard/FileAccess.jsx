@@ -5,8 +5,8 @@ import { grantTimeLabel } from '@/lib/fileGrantExpiry';
 import { FileGrantEditor } from './FileGrantExpiry';
 
 export const roleName = role => ({
-  viewer: 'Can view', commenter: 'Can comment', editor: 'Can edit', owner: 'Owner',
-})[role] || 'Can view';
+  viewer: 'Viewer', commenter: 'Commenter', editor: 'Editor', owner: 'Owner',
+})[role] || 'Viewer';
 
 export function FileRole({ t, ...props }) {
   return <select className="v-field" {...props}>
@@ -56,7 +56,7 @@ export function FilePeople({ t, locale, shares, requests, busy, onRole, onExpiry
           </ProductAction>}
         </li>;
       })}
-    </ul> : <p className="files-muted">{t('No individual grants yet.')}</p>}
+    </ul> : <p className="files-muted">{t('No one else has access yet.')}</p>}
   </>;
 }
 
@@ -116,7 +116,7 @@ export function FileInformation({ client, drafts, detail, onSaved, onLocation, t
         {accessSource?.expiresAt && ' · ' + t('Expires {date}', { date: grantTimeLabel(accessSource.expiresAt, locale) })}</span>
     </div>
     {!item.trashedAt && <button className="file-location" type="button" onClick={() => onLocation(item, parent?.id)}>
-      <Folder size={17} aria-hidden="true" /><span dir="auto">{parent?.name || t(item.shared ? 'Shared with me' : 'My files')}</span>
+      <Folder size={17} aria-hidden="true" /><span dir="auto">{parent?.name || t(item.shared ? 'Shared with me' : 'My Drive')}</span>
       <ChevronRight size={16} aria-hidden="true" />
     </button>}
     {draft === null && (item.description || capabilities.edit) && <div className="file-description">

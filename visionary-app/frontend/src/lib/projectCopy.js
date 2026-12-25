@@ -1,5 +1,6 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ['Remember this view when you reopen the project','प्रोजेक्ट फिर खोलने पर इसी जगह से शुरू करें','প্রকল্পটি আবার খুললে এই জায়গা থেকে শুরু করুন'],
  ['Open project','प्रोजेक्ट खोलें','প্রকল্প খুলুন'],
  ['Find a project','प्रोजेक्ट खोजें','প্রজেক্ট খুঁজুন'],
  ['Clear search','खोज साफ़ करें','অনুসন্ধান মুছুন'],
@@ -10,10 +11,12 @@ const entries=[
  ['Hide preview','पूर्वावलोकन छिपाएँ','প্রিভিউ লুকান'],
  ['Project tools', 'प्रोजेक्ट टूल्स', 'প্রজেক্ট টুলস'],
  ['Canvas', 'कैनवास', 'ক্যানভাস'],
+ ['Document', 'दस्तावेज़', 'নথি'],
  ['Sources', 'स्रोत', 'উৎস'],
  ['Runs', 'रन', 'রান'],
  ['Releases', 'रिलीज़', 'রিলিজ'],
  ['Agent', 'एजेंट', 'এজেন্ট'],
+ ['Build', 'बनाएँ', 'তৈরি করুন'],
  ['Build studio', 'बिल्ड स्टूडियो', 'বিল্ড স্টুডিও'],
  ['Some Build tools are not enabled in this workspace yet.', 'इस वर्कस्पेस में कुछ Build टूल्स अभी सक्षम नहीं हैं।', 'এই ওয়ার্কস্পেসে কিছু Build টুল এখনও সক্ষম নয়।'],
  ['Open stage', 'चरण खोलें', 'ধাপ খুলুন'],

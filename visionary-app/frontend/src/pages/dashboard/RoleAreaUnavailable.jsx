@@ -21,6 +21,16 @@ import { useAuth } from "@/lib/AuthContext";
 
 const roleNames = { teacher: "teaching", student: "learning", professional: "professional", parent: "family", organization: "organization" };
 
+function workspaceNotice(owner, identity) {
+  const required = owner === 'organization'
+    ? 'This workspace area opens with an organization workspace.'
+    : `This workspace area opens with a ${roleNames[owner]} workspace.`;
+  const current = identity === 'organization'
+    ? 'You are currently working in an organization workspace.'
+    : `You are currently working in a ${roleNames[identity] || 'personal'} workspace.`;
+  return required + ' ' + current;
+}
+
 export default function RoleAreaUnavailable() {
   const { user } = useAuth();
   const location = useLocation();
@@ -43,9 +53,7 @@ export default function RoleAreaUnavailable() {
           ? `यह पेज ${roleLabel(owner)} के कार्यक्षेत्र में खुलता है। आप अभी ${roleLabel(user?.identity)} के कार्यक्षेत्र में हैं।`
           : locale === 'bn'
           ? `এই পৃষ্ঠাটি ${roleLabel(owner)} কর্মক্ষেত্রে খোলে। আপনি এখন ${roleLabel(user?.identity)} কর্মক্ষেত্রে আছেন।`
-          : owner === "organization"
-          ? `This workspace area opens with an organization workspace. You are currently working in a ${roleNames[user?.identity] || user?.identity || "personal"} workspace.`
-          : `This workspace area opens with a ${roleNames[owner]} workspace. You are currently working in a ${roleNames[user?.identity] || user?.identity || "personal"} workspace.`}
+          : workspaceNotice(owner, user?.identity)}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         {alternatives.map(item => (

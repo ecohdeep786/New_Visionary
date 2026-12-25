@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { workspaceWriteAllowed } from '@/lib/workspaceWrites';
+import { workspaceText } from '@/lib/workspaceStrings';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { analyticsPeriods, organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsLink,
   organizationAnalyticsSelection } from '@/services/organizationAnalyticsClient';
@@ -21,7 +24,7 @@ const activityTypes = source => source === 'cohorts' ? ['cohortChanges'] :
 export default function AccountOrganizationAnalytics({ account, active, locale, area }) {
   const t = (name, params) => organizationCopy(locale, name, params);
   const mode = area === 'insights' ? 'insights' : 'analytics';
-  const title = t(mode === 'insights' ? 'Organization insights' : 'Organization analytics');
+  const title = workspaceText(locale, 'insights');
   const canRead = account?.account_features?.organization_analytics && active && !active.isPersonal && ['OWNER', 'ADMIN'].includes(active.role);
   return <div className="v-page" lang={locale}>
     {canRead ? <AnalyticsPage key={account.id + ':' + active.id + ':' + mode} uid={account.id} workspace={active.id}
@@ -30,12 +33,12 @@ export default function AccountOrganizationAnalytics({ account, active, locale, 
   </div>;
 }
 
-function AnalyticsAccess({ t, title }) {
+function AnalyticsAccess({ t, title, error }) {
   return <>
     <header><h1 className="v-title">{title}</h1></header>
-    <ProductPanel><p className="v-muted">{t('Choose an approved organization workspace where you can view analytics.')}</p>
-      <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
-    </ProductPanel>
+    <ReadRecovery blocked error={error} title={t('Organization records are currently unavailable.')}
+      detail={t('Choose an approved organization workspace where you can view analytics.')}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }} />
   </>;
 }
 
@@ -49,23 +52,20 @@ function AnalyticsPage({ uid, workspace, mode, locale, t, title, canExport }) {
   const { offline, rechecking, refresh } = useQueryReconnect(query.refetch, true, JSON.stringify(key));
   const writeStatus = offline ? 'offline' : query.error && !query.isFetching ? 'retry'
     : rechecking || query.error ? 'checking' : 'ready';
-  if (unauthorized(query.error)) return <AnalyticsAccess {...{ t, title }} />;
+  if (unauthorized(query.error)) return <AnalyticsAccess error={query.error} {...{ t, title }} />;
   if (!query.data || query.error?.status === 409) return <>
     <header><h1 className="v-title">{title}</h1></header>
-    <ProductPanel>
-      <p role={query.isError ? 'alert' : 'status'}>{t(offline ? 'Reconnect to load analytics.'
-        : query.isError ? 'The analytics snapshot could not be loaded.' : 'Loading analytics…')}</p>
-      {query.isError && <div className="mt-4 flex flex-wrap gap-3">
-        <ProductAction busy={query.isFetching} disabled={offline} onClick={refresh}>{t('Refresh analytics')}</ProductAction>
-        {selection.position && <ProductAction to={'/dashboard/' + mode}>{t('Load saved view')}</ProductAction>}
-      </div>}
-    </ProductPanel>
+    {offline || query.isError ? <ReadRecovery offline={offline} error={query.error}
+      title={t('The analytics snapshot could not be loaded.')} busy={query.isFetching}
+      onRetry={refresh} retryLabel={t('Refresh analytics')}
+      alternative={selection.position ? { to: '/dashboard/' + mode, label: t('Load saved view') } : undefined} />
+      : <WorkspaceSkeleton label={t('Loading analytics…')} />}
   </>;
   return <AnalyticsWorkspace {...{ uid, workspace, mode, locale, t, title, client, selection, canExport }}
-    data={query.data} {...{ refresh, writeStatus }} />;
+    data={query.data} error={query.error} {...{ refresh, writeStatus }} />;
 }
 
-function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh, writeStatus, canExport }) {
+function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, error, refresh, writeStatus, canExport }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -146,15 +146,15 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
   return <>
     <header><h1 className="v-title">{title}</h1><p className="v-muted mt-2 [overflow-wrap:anywhere]">{data.workspaceName}</p></header>
     <nav className="flex flex-wrap gap-3" aria-label={t('Analytics views')}>
-      <ProductAction to={organizationAnalyticsLink('analytics', current)} aria-current={mode === 'analytics' ? 'page' : undefined}>{t('Analytics')}</ProductAction>
-      <ProductAction to={organizationAnalyticsLink('insights', current)} aria-current={mode === 'insights' ? 'page' : undefined}>{t('Insights')}</ProductAction>
+      <ProductAction to={organizationAnalyticsLink('analytics', current)} aria-current={mode === 'analytics' ? 'page' : undefined}>{t('Analysis')}</ProductAction>
+      <ProductAction to={organizationAnalyticsLink('insights', current)} aria-current={mode === 'insights' ? 'page' : undefined}>{t('Highlights')}</ProductAction>
     </nav>
 
     {readOnly && <ProductPanel className="grid gap-2">
       <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to change this analytics view.'
         : writeStatus === 'retry' ? 'Your analytics view could not be checked. Refresh before making changes.'
         : 'Checking your saved analytics view…')}</p>
-      {writeStatus === 'retry' && <ProductAction className="justify-self-start" onClick={refresh}>{t('Refresh analytics')}</ProductAction>}
+      {writeStatus === 'retry' && <RetryRead className="justify-self-start" locale={locale} error={error} onRetry={refresh} label={t('Refresh analytics')} />}
     </ProductPanel>}
 
     <ProductPanel aria-labelledby="analytics-filter-title">

@@ -1,3 +1,4 @@
+import CourseArtwork from '@/components/ui/CourseArtwork';
 import { HomeHeading, HomeCover } from '@/components/dashboard/HomeFeature';
 import { homeSubjects } from '@/lib/subjectProgress';
 import { useSubjectProgress } from '@/hooks/useSubjectProgress';
@@ -17,6 +18,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { recoveryText } from '@/lib/readRecovery';
 import RequestReference from '@/components/ui/RequestReference';
+import { AvatarFace } from '@/components/ProfileAvatar';
 import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
@@ -24,6 +26,7 @@ import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { useCareerAction } from '@/hooks/useCareerAction';
+import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
@@ -97,7 +100,8 @@ function HomeState({ tone = 'info', message, referenceId, locale, actions }) {
   </div>;
 }
 
-export default function StudentHome({ work, account, active, locale, recommendation, setupContext = [] }) {
+export default function StudentHome({ account, active, locale, recommendation, setupContext = [] }) {
+  const work = useHomeActivity({ personId: account.id, workspaceId: active.id, role: 'student', locale });
   const navigate = useNavigate();
   const { workspaces, selectWorkspace } = useConnectedWorkspace();
   const [switching, setSwitching] = useState(false);
@@ -199,25 +203,71 @@ export default function StudentHome({ work, account, active, locale, recommendat
   const classDenied = unavailable(classroom.classes.error);
   const classRows = classDenied ? [] : classroom.rows.filter(row => !unavailable(row.error));
   const activityClass = heroAssignmentId && classRows.find(row => action.route.split('?')[0] === classroomLink(row.classId));
-  const tasks = [];
+  const activeDue = [];
+  const feedbackItems = [];
   for (const row of classRows) {
     for (const item of row.assignments ?? []) {
-      // A saved submission and an unstarted assignment have different identifiers.
-      const currentId = action?.kind === 'CLASSWORK' ? item.submissionId : item.assignmentId;
-      if (!activeClasswork(item) || (heroAssignmentId && currentId === heroAssignmentId)) continue;
-      tasks.push({ ...item, row });
+      if (activeClasswork(item)) activeDue.push({ ...item, row });
+      else if (item.submissionId && ['graded', 'returned'].includes(item.state)) feedbackItems.push({ ...item, row });
     }
   }
-  tasks.sort(byDueDate);
+  activeDue.sort(byDueDate);
+  feedbackItems.sort(byDueDate);
+  const tasks = activeDue.filter(item => {
+    // A saved submission and an unstarted assignment have different identifiers.
+    const currentId = action?.kind === 'CLASSWORK' ? item.submissionId : item.assignmentId;
+    return !(heroAssignmentId && currentId === heroAssignmentId);
+  });
   const practiceDue = practice.due.length;
   const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && action?.kind === 'PRACTICE');
   const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
   const partialDue = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
-  const showDue = Boolean(tasks.length || showPractice || practiceUnavailable || partialDue);
-  const dueShown = tasks.slice(0, 2);
   const practiceSummary = practiceSummaryFor(practice, t);
+
+  /* ── Today priority ───────────────────────────────────────────────────── */
+  // Server data decides what matters now: a class task due within a week, then
+  // new teacher feedback, then due practice. Recent drafts remain available as
+  // a quiet secondary action instead of becoming the default hero.
+  const dueWord = item => {
+    if (!item?.dueDate) return t('Next class task');
+    const days = daysUntil(item.dueDate);
+    if (days < 0) return t('Overdue');
+    if (days === 0) return t('Due today');
+    if (days === 1) return t('Due tomorrow');
+    return t('Due soon');
+  };
+  const classTask = activeDue.find(item => item.dueDate && daysUntil(item.dueDate) <= 7) || null;
+  const feedbackTask = feedbackItems[0] || null;
+  const fallbackClassTask = activeDue[0] || null;
+  const taskToday = item => item ? {
+    kind: 'classwork', row: item.row, title: item.title, dueDate: item.dueDate,
+    meta: [item.row.subject, item.row.name, item.state === 'draft' ? classes('Draft saved')
+      : item.state === 'returned' ? classes('Returned for revision') : null].filter(Boolean).join(' · '),
+    kicker: dueWord(item),
+    route: classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId }),
+    primaryLabel: classes('Open classwork'),
+  } : null;
+  const feedbackToday = feedbackTask ? {
+    kind: 'feedback', row: feedbackTask.row, title: feedbackTask.title,
+    meta: [feedbackTask.row.subject, feedbackTask.row.name].filter(Boolean).join(' · '),
+    kicker: t('Feedback ready'),
+    route: classroomLink(feedbackTask.row.classId, { assignment: feedbackTask.assignmentId, submission: feedbackTask.submissionId }),
+    primaryLabel: t('Review feedback'),
+  } : null;
+  const practiceToday = showPractice ? {
+    kind: 'practice', title: t('Practice due'), meta: practiceSummary,
+    kicker: null,
+    route: '/dashboard/practice', primaryLabel: t('Open Practice'),
+  } : null;
+  const todayPriority = classTask ? taskToday(classTask) : feedbackToday || practiceToday || taskToday(fallbackClassTask);
+  const remainingTasks = todayPriority?.kind === 'classwork'
+    ? tasks.filter(item => classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId }) !== todayPriority.route)
+    : tasks;
+  const dueShown = remainingTasks.slice(0, 2);
+  const showPracticeRow = showPractice && todayPriority?.kind !== 'practice';
+  const showDue = Boolean(remainingTasks.length || showPracticeRow || practiceUnavailable || partialDue);
 
   /* ── Your subjects ───────────────────────────────────────────────────── */
   const subjectDenied = unavailable(subjectsQuery.error);
@@ -305,6 +355,34 @@ export default function StudentHome({ work, account, active, locale, recommendat
     </section>;
   }
 
+  function renderToday() {
+    const continuity = action && !firstStep && action.route !== todayPriority.route;
+    return <section className="sp-continue sp-today" data-feature="" data-color={todayPriority.kind === 'practice' ? 'blue' : 'teal'}
+      aria-labelledby="home-next-step" aria-label={t('Today')}>
+      <HomeCover>
+        {todayPriority.row
+          ? <CourseArtwork subject={todayPriority.row.subject} title={todayPriority.title} />
+          : <StudyArt activity="practice" featured />}
+      </HomeCover>
+      <div className="sp-continue-body">
+        {todayPriority.kicker && <p className="sp-kicker sp-eyebrow"><ClipboardList size={16} strokeWidth={1.75} aria-hidden="true" /><span>{todayPriority.kicker}</span></p>}
+        <h2 id="home-next-step" className="sp-continue-title">{todayPriority.title}</h2>
+        {todayPriority.meta && <p className="sp-continue-context">{todayPriority.meta}</p>}
+        {todayPriority.dueDate && <div className="sp-continue-due"><AssignmentDueDate dueDate={todayPriority.dueDate} locale={locale} t={classes} /></div>}
+        {switchError && <p role="alert" className="sp-continue-context">{classes('Your saved workspace could not be opened.')}</p>}
+      </div>
+      <div className="sp-continue-actions">
+        <ProductAction variant="primary" to={todayPriority.route}>
+          <span>{todayPriority.primaryLabel}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+        </ProductAction>
+        {continuity && <ProductAction variant="quiet" to={targetWorkspace ? undefined : action.route}
+          onClick={targetWorkspace ? openInWorkspace : undefined} busy={switching}>
+          {primaryLabel}
+        </ProductAction>}
+      </div>
+    </section>;
+  }
+
   return <div className="v-page sp-home" lang={locale}>
     <header className="sp-home-header">
       <HomeHeading locale={locale}>
@@ -314,7 +392,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
         subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
     </header>
 
-    {renderContinue()}
+    {todayPriority ? renderToday() : renderContinue()}
 
     {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
     {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
@@ -346,12 +424,12 @@ export default function StudentHome({ work, account, active, locale, recommendat
 
     {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
       <div className="sp-section-head">
-        <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPractice ? 'Assignments' : 'Due next')}</h2>
+        <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPracticeRow ? 'Assignments' : 'Due next')}</h2>
         {(tasks.length > 0 || partialDue) && <Link className="sp-section-link" to="/dashboard/classes">
           {classes('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>}
       </div>
-      {(dueShown.length > 0 || showPractice) && <ul className="sp-group">
+      {(dueShown.length > 0 || showPracticeRow) && <ul className="sp-group">
         {dueShown.map(item => {
           const status = item.state === 'draft' ? classes('Draft saved') : item.state === 'returned' ? classes('Returned for revision') : null;
           const metaText = [item.row.subject, item.row.name, status].filter(Boolean).join(' · ');
@@ -370,7 +448,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
             </Link>
           </li>;
         })}
-        {showPractice && <li>
+        {showPracticeRow && <li>
           <Link className="sp-row" to="/dashboard/practice">
             <span className="sp-row-glyph"><SubjectGlyph glyph="practice" /></span>
             <span className="sp-row-main">
@@ -450,7 +528,7 @@ export default function StudentHome({ work, account, active, locale, recommendat
         </div>
         {showInvite && <div className="sp-first-class">
           <span className="sp-row-meta">{classes('Enter the 8-digit code from your teacher.')}</span>
-          <WorkspaceInvite scope={classScope} directory />
+          <WorkspaceInvite scope={classScope} directory secondary />
         </div>}
         {pendingClasses.length > 0 && <ul className="sp-group">
           {pendingClasses.map(row => <li key={row.classId}>
@@ -476,7 +554,12 @@ export default function StudentHome({ work, account, active, locale, recommendat
                 <span className="v-class-task-copy">
                   <strong dir="auto">{row.name.replaceAll(' · ', '\u00a0· ')}</strong>
                   {row.subject && row.subject !== row.name && <span className="v-muted" dir="auto">{row.subject}</span>}
-                  {row.teacherName && <span className="v-muted" dir="auto">{row.teacherName}</span>}
+                  {row.teacherName && <span className="class-banner-person">
+                    <span className="class-banner-person-avatar" aria-hidden="true">
+                      <AvatarFace name={row.teacherName} photo={row.teacherPhoto} />
+                    </span>
+                    <span className="class-banner-person-name" dir="auto">{row.teacherName}</span>
+                  </span>}
                   {workState && <span className="v-muted">{workState}</span>}
                 </span>
               </Link>

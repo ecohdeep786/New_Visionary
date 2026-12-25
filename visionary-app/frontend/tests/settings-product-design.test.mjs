@@ -26,13 +26,17 @@ test('Settings is merged into Personalization and the old route redirects', () =
   assert.match(workspaceSettings, /Reduce motion/);
 });
 
-test('The preferences component preserves its standalone personalization route', () => {
-  assert.match(preferences, /AccountPreferences\(\{ embedded = false \}\)/);
-  assert.match(preferences, /embedded \? 'settings-group settings-preferences' : 'v-page v-trust'/);
-  assert.match(preferences, /embedded \? 'h2' : 'h1'/);
-  assert.match(preferences, /embedded \? 'h3' : 'h2'/);
-  assert.match(preferences, /role === 'organization'/);
-  assert.match(preferences, /to="\/dashboard\/privacy"/);
+test('Personalization is independent of identity and settings sync, and retains approved history transfer', () => {
+  assert.match(preferences, /return <WorkspaceSettingsPage personalization \/>/);
+  assert.doesNotMatch(preferences, /GuidePreferences|preference\?\.settings|Organization settings/);
+  assert.match(preferences, /mentor_history_transfer/);
+  assert.match(preferences, /<ConnectedMentorHistory/);
+  assert.match(workspaceSettings, /htmlFor="settings-interface-language"/);
+  assert.match(workspaceSettings, /updateDisplaySettings/);
+  assert.match(workspaceSettings, /Applied until you reload/);
+  const navigation = read('src/components/dashboard/SavedSectionNavigation.jsx');
+  assert.match(navigation, /Boolean\(preference\?\.settings\)/);
+  assert.match(navigation, /item.anchor === visible/);
 });
 
 test('Security remains visible, operable and focused on real session behavior', () => {
@@ -56,10 +60,10 @@ test('Settings controls use semantic surfaces and remain full-size at every widt
 });
 
 test('The new settings labels have English fallback plus Hindi and Bengali copy', () => {
-  for (const key of ['Settings', 'Organization settings', 'Organization preferences', 'Settings sections', 'Preferences', 'Guide preferences', 'Appearance', 'Account security']) {
+  for (const key of ['Settings', 'Organization settings', 'Organization preferences', 'Settings sections', 'Preferences', 'Ask preferences', 'Appearance', 'Account security']) {
     assert.ok(copy.includes(`'${key}':`), `${key} has localized copy`);
   }
-  assert.match(copy, /Manage Guide preferences, appearance and account security\./);
+  assert.match(copy, /Manage Ask preferences, appearance and account security\./);
   assert.match(copy, /Manage organization preferences and account security\./);
 });
 

@@ -112,6 +112,49 @@
     & > svg { display: none; }
   }
   & :is(.v-class-task,.teaching-class):has(> .class-banner):is(:hover,:focus-visible) .class-banner { filter: brightness(1.07); }
+  /* People belong to the class identity, not the background art: one dark
+     glass circle (or the person's photo) at the leading edge, then the name. */
+  & :is(.v-class-link,.teaching-class):has(> .class-banner) :is(span.class-banner-person,span.class-banner-people) {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 1.3;
+  }
+  & :is(.v-class-link,.teaching-class):has(> .class-banner) span.class-banner-person-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: rgb(7 25 52 / .34);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .36);
+    font-size: .6875rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    line-height: 1;
+  }
+  & :is(.v-class-link,.teaching-class):has(> .class-banner) span.class-banner-person-avatar .v-avatar-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+  & :is(.v-class-link,.teaching-class):has(> .class-banner) span.class-banner-more {
+    background: rgb(7 25 52 / .54);
+    font-size: .625rem;
+    letter-spacing: 0;
+  }
+  & :is(.v-class-link,.teaching-class):has(> .class-banner) span.class-banner-person-name {
+    min-width: 0;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
   & .v-class-overview .v-class-summary:has(.class-banner) {
     min-height: clamp(9.75rem,20cqi,13.375rem);
     padding-block: var(--desk-gap);
@@ -314,6 +357,11 @@
 @media (forced-colors: active) {
   .class-banner { visibility:hidden; }
   .visionary-workspace #main :has(> .class-banner) { border: 1px solid CanvasText; }
+  .visionary-workspace #main :is(.v-class-link,.teaching-class):has(> .class-banner) :is(.class-banner-person-avatar,.class-banner-more) {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
 }
 
 /* Keep room for the subject illustration as the main column narrows. */

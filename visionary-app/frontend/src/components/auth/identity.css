@@ -45,7 +45,7 @@
 .identity-bottom { background:#f5f5f7; color:var(--identity-copy); font-size:.8125rem; line-height:1.45; }
 .identity-bottom .identity-frame { min-height:4.3rem; }
 .identity-bottom nav { display:flex; flex-wrap:wrap; column-gap:1rem; }
-.identity-bottom p { margin:.45rem 0; }
+.identity-bottom p { margin:.45rem 0; font-size:1rem; line-height:1.5; }
 .identity-bottom p a { display:inline; text-decoration:underline; text-underline-offset:.16em; }
 .identity-bottom a { color:inherit; }
 .identity-content .auth-field { display:grid; gap:.4rem; min-width:0; border:0; }

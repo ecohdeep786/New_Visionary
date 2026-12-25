@@ -143,7 +143,7 @@ await journey('J2', 'profile display-name persists across a full reload', async 
   await page.goto(base + '/dashboard/profile', { waitUntil: 'load', timeout: 90000 });
   await page.waitForTimeout(1500);
   await page.locator('#connected-display-name').fill(renamed);
-  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.waitForTimeout(1800);
   await step('renamed through the profile form', `submitted "${renamed}"`);
   await page.reload({ waitUntil: 'load' });

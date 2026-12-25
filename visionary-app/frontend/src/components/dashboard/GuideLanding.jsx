@@ -10,10 +10,10 @@ import RequestReference from '@/components/ui/RequestReference';
 import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 
 const starters = [
-  ['Explain an idea', Lightbulb, 'Explain this in simple terms'],
-  ['Work through a problem', PencilLine, 'Show me how to solve this step by step'],
-  ['Review my attempt', ListChecks, 'Check my reasoning and suggest a correction'],
-  ['Plan a next step', Map, 'Help me plan what to do next'],
+  ['Draft a question', Lightbulb, 'Write my question about this topic'],
+  ['Describe a problem', PencilLine, 'Describe the problem I want to work through'],
+  ['Record my reasoning', ListChecks, 'Write what I tried and where I got stuck'],
+  ['Plan a next step', Map, 'Write my next study step'],
 ];
 
 export default function GuideLanding({ ready, blocked, canSend, starting, startFailed, onStart, locale, t, availability, example, reading, setReading, text, setText }) {
@@ -99,7 +99,7 @@ export default function GuideLanding({ ready, blocked, canSend, starting, startF
     <form className="guide-landing-composer" onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="guide-landing-field">
         <textarea ref={field} id="guide-landing-input" className="guide-landing-input" rows={3} value={text} maxLength={4000}
-          aria-label={t('Ask a question')} placeholder={t('Ask in your own words…')}
+          aria-label={t('Draft a question')} placeholder={t('Write a question or note in your own words…')}
           aria-describedby={exceedsLimit ? 'question-length' : reading ? 'question-reading' : undefined}
           aria-invalid={exceedsLimit || undefined}
           disabled={!ready || blocked || starting}
@@ -134,21 +134,21 @@ export default function GuideLanding({ ready, blocked, canSend, starting, startF
           {t('Save question')}
         </button> : <span className="guide-landing-privacy" role="status">
           <LockKeyhole size={15} aria-hidden="true" />
-          {t(ready && !blocked ? 'AI replies are unavailable. You can save a private draft.' : 'Only you can see your draft.')}
+          {t(ready && !blocked ? 'AI replies are not enabled yet. You can save a private draft.' : 'Only you can see your draft.')}
         </span>}
         {canSend ? <button type="submit" className="guide-landing-send" aria-label={t('Send message')}
           title={t('Send message')} disabled={!canSubmit} aria-busy={starting || undefined}>
           <ArrowUp size={20} aria-hidden="true" />
         </button> : <button type="submit" className="guide-landing-send" disabled={!canSubmit} aria-label={t('Save question')} title={t('Save question')}
           aria-busy={starting || undefined}>
-          {t('Save')}
+          {t('Save draft')}
         </button>}
       </div>
       {starting && <span role="status">{t('Opening your conversations…')}</span>}
     </form>
     {canSend && <p className="ai-disclosure guide-ai-disclosure" role="note">
       <Info size={15} strokeWidth={1.75} aria-hidden="true" />
-      {aiT('Guide uses your question and any lesson you attach. AI replies are generated and can be wrong; check important facts.')}
+      {aiT('Ask uses your question and any lesson you attach. AI replies can be wrong. Check important facts.')}
     </p>}
     {blocker.state === 'blocked' && <div className="guide-leave-notice" role="alert">
       <p>{t('Your latest edits are still on this page.')}</p>

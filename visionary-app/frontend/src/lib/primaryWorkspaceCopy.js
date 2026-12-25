@@ -1,5 +1,6 @@
 import { legacyLearningCopy } from './legacyLearningCopy.js';
 const rows = [
+['1 student','1 विद्यार्थी','১ জন শিক্ষার্থী'],
 ['Loading plans…','योजनाएँ खोल रहे हैं…','পরিকল্পনা খোলা হচ্ছে…'],
 ['Plans & usage','योजनाएँ और उपयोग','পরিকল্পনা ও ব্যবহার'],
 ['Choose how you learn and build. All billing here is simulated.','सीखने और बनाने की योजना चुनें। यहाँ बिलिंग केवल अनुकरण है।','শেখা ও তৈরির পরিকল্পনা বাছুন। এখানে বিলিং কেবল অনুকরণ।'],

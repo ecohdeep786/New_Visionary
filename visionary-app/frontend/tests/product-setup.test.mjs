@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productSetupSteps, setupStepReady, setupPayload } from '../src/lib/productSetup.js';
+import { productSetupSteps, setupProgress, setupStepReady, setupPayload } from '../src/lib/productSetup.js';
+
+test('Progress consistently represents the required steps in each role’s flow', () => {
+  for (const identity of ['student', 'professional', 'teacher', 'parent', 'organization']) {
+    const steps = productSetupSteps({ identity });
+    const labels = setupProgress(steps);
+    assert.equal(labels.length, steps.length + 2);
+    assert.deepEqual(labels.slice(0, 2), ['Your role', 'About you']);
+    assert.equal(labels.at(-1), 'Review');
+    assert.ok(labels.every(Boolean));
+    assert.equal(labels.includes('Your focus'), identity === 'student');
+  }
+});
 
 test('open school choices require a class offered by the selected programme', () => {
   const context = { id: 'context' };

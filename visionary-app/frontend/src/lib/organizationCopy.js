@@ -173,6 +173,8 @@ const entries = [
  ["Enter a whole number from 1 to 100,000.","1 से 100,000 के बीच पूर्ण संख्या दर्ज करें।","১ থেকে ১,০০,০০০-এর মধ্যে একটি পূর্ণসংখ্যা দিন।"],
  ["Review request","अनुरोध की समीक्षा करें","অনুরোধ পর্যালোচনা করুন"],
  ["Pending review","समीक्षा बाकी है","পর্যালোচনার অপেক্ষায়"],
+ ["1 requested seat","1 अनुरोधित सीट","১টি আসনের অনুরোধ"],
+ ["1 requested seat for {workspace}","{workspace} के लिए 1 अनुरोधित सीट","{workspace}-এর জন্য ১টি আসনের অনুরোধ"],
  ["{count} requested seats","{count} अनुरोधित सीटें","{count}টি আসনের অনুরোধ"],
  ["{count} requested seats for {workspace}","{workspace} के लिए {count} अनुरोधित सीटें","{workspace}-এর জন্য {count}টি আসনের অনুরোধ"],
  ["Submitted {date} UTC","{date} UTC को भेजा गया","{date} UTC-তে পাঠানো হয়েছে"],
@@ -219,6 +221,14 @@ const entries = [
  ["Cohort records could not be confirmed.","समूह के रिकॉर्ड की पुष्टि नहीं हो सकी।","দলের রেকর্ড নিশ্চিত করা যায়নি।"],
  ["Refresh cohorts","समूह रीफ़्रेश करें","দলগুলো রিফ্রেশ করুন"],
  ["Loading cohorts…","समूह लोड हो रहे हैं…","দলগুলো লোড হচ্ছে…"],
+ ["Cohorts","समूह","দল"],
+ ["Workspaces","कार्यक्षेत्र","কর্মক্ষেত্র"],
+ ["Create cohort","समूह बनाएँ","দল তৈরি করুন"],
+ ["Search cohorts","समूह खोजें","দল খুঁজুন"],
+ ["Clear search","खोज साफ़ करें","অনুসন্ধান মুছুন"],
+ ["Archived","संग्रहित","আর্কাইভ করা হয়েছে"],
+ ["Cancel","रद्द करें","বাতিল করুন"],
+ ["Member name unavailable","सदस्य का नाम उपलब्ध नहीं है","সদস্যের নাম পাওয়া যাচ্ছে না"],
  ["Cohort name","समूह का नाम","দলের নাম"],
  ["Review cohort","समूह की समीक्षा करें","দলটি পর্যালোচনা করুন"],
  ["Save this cohort?","यह समूह सहेजें?","এই দলটি সংরক্ষণ করবেন?"],
@@ -316,7 +326,7 @@ const entries = [
  ["Curriculum assignment withdrawn","पाठ्यक्रम आवंटन वापस लिया गया","পাঠ্যক্রম বরাদ্দ প্রত্যাহার করা হয়েছে"],
  ["Cohort curriculum","समूह का पाठ्यक्रम","দলের পাঠ্যক্রম"],
  ["Organization analytics","संगठन विश्लेषण","প্রতিষ্ঠানের বিশ্লেষণ"],
- ["Organization insights","संगठन की जानकारी","প্রতিষ্ঠানের সারসংক্ষেপ"],
+ ["Organization insights","संगठन की जानकारी","প্রতিষ্ঠানের তথ্য"],
  ["Choose an approved organization workspace where you can view analytics.","मंज़ूरी प्राप्त संगठन कार्यक्षेत्र चुनें जहाँ आप विश्लेषण देख सकें।","এমন অনুমোদিত প্রতিষ্ঠানের কর্মক্ষেত্র বেছে নিন যেখানে আপনি বিশ্লেষণ দেখতে পারেন।"],
  ["Analytics records could not be confirmed.","विश्लेषण रिकॉर्ड की पुष्टि नहीं हो सकी।","বিশ্লেষণের রেকর্ড নিশ্চিত করা যায়নি।"],
  ["The analytics snapshot could not be loaded.","विश्लेषण स्नैपशॉट लोड नहीं हो सका।","বিশ্লেষণের স্ন্যাপশট লোড করা যায়নি।"],
@@ -328,8 +338,10 @@ const entries = [
  ["Checking your saved analytics view…","सहेजे गए विश्लेषण दृश्य की जाँच हो रही है…","সংরক্ষিত বিশ্লেষণের দৃশ্য যাচাই করা হচ্ছে…"],
  ["The saved analytics view changed. Review the current snapshot.","सहेजा गया विश्लेषण दृश्य बदल गया। मौजूदा स्नैपशॉट देखें।","সংরক্ষিত বিশ্লেষণ দৃশ্য বদলেছে। বর্তমান স্ন্যাপশট দেখুন।"],
  ["Analytics views","विश्लेषण दृश्य","বিশ্লেষণ দৃশ্য"],
+ ["Analysis","विश्लेषण","বিশ্লেষণ"],
+ ["Highlights","मुख्य बातें","মূল তথ্য"],
  ["Analytics","विश्लेषण","বিশ্লেষণ"],
- ["Insights","जानकारी","সারসংক্ষেপ"],
+ ["Insights","जानकारी","তথ্য"],
  ["Snapshot filters","स्नैपशॉट फ़िल्टर","স্ন্যাপশট ফিল্টার"],
  ["Activity source","गतिविधि स्रोत","কার্যকলাপের উৎস"],
  ["All activity","सभी गतिविधियाँ","সব কার্যকলাপ"],
@@ -371,6 +383,8 @@ const entries = [
 ];
 export function organizationCopy(locale, key, params = {}) {
  key = typeof key === 'string' ? key : 'unavailable';
+ if (params.count === 1 && key === '{count} requested seats') key = '1 requested seat';
+ if (params.count === 1 && key === '{count} requested seats for {workspace}') key = '1 requested seat for {workspace}';
  const entry = entries.find(row => row[0] === key);
  const value = entry ? entry[locale === 'hi' ? 1 : locale === 'bn' ? 2 : 0] : roleNotificationCopy(locale)(key);
  return value.replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match));

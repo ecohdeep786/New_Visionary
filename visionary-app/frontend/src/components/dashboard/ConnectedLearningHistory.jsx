@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { onlineManager, useQuery } from '@tanstack/react-query';
@@ -6,6 +7,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createLearningClosure, listRecentLearning } from '@/services/connectedLearning';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { dateLocale } from '@/lib/datetime';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { conceptLabel } from '@/lib/learningSessionPresentation';
 import { connectedReadState } from '@/lib/connectedReadState';
@@ -160,8 +162,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
     }
   }
 
-  const formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
-  const archiveDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const formatter = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
+  const archiveDate = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' });
   const Heading = embedded ? 'h2' : 'h1';
   const sessionState = item => item.status === 'completed' ? deviceTransferCopy(locale, 'Earlier completed lesson')
     : item.archivedExample ? t('Earlier example') : item.status === 'cancelled' ? t('Closed')
@@ -193,12 +195,12 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
       </div>
     </header>
     {offline && <p className="v-muted" role="status">{t('Reconnect to update your learning history.')}</p>}
-    {!offline && readState === 'pending' && <p role="status">{t('Checking your saved sessions…')}</p>}
+    {!offline && readState === 'pending' && <WorkspaceSkeleton label={t('Checking your saved sessions…')} variant="compact" rows={3} />}
     {!reading && query.isPaused && <p role="status" className="mt-4">{t(items.length ? 'Could not refresh. The sessions below are from the last successful check.' : 'Reconnect to check your saved learning.')}</p>}
     {query.isError && !offline && !query.isPaused && <div role="alert" className="v-error">
       <p>{loadError}</p><RequestReference id={query.error?.requestId} locale={locale} />
     </div>}
-    {waitingForReading && readState !== 'pending' && <p role="status" className="v-muted">{t('Checking your recent reading…')}</p>}
+    {waitingForReading && readState !== 'pending' && <WorkspaceSkeleton label={t('Checking your recent reading…')} variant="compact" rows={3} />}
     {showReading && reading.isError && !offline && <div className="v-progress-retry" role="status">
       <p>{t(readingLost ? 'Check your personal workspace to find this reading history.' : 'Recent reading could not be checked.')}</p>
       {places.length > 0 && <p className="v-muted">{t('Showing the last saved reading places.')}</p>}

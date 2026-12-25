@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, Lightbulb, MessageCircle, Blocks } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, Lightbulb, MessageCircle, Blocks, BookOpenCheck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { exampleParams, examplePath } from '@/lib/curriculumLinks';
 import { exampleContent, exampleCopy, exampleSettings } from '@/lib/chapterExamples';
+import { useExploreChecks } from '@/hooks/useExploreChecks';
 import ProductAction from '@/components/ui/ProductAction';
 import ExampleDiagram from './ExampleDiagram';
 import './study-example.css';
@@ -31,7 +31,7 @@ function Comparisons({ content, setting, choose }) {
   </div>;
 }
 
-export default function StudyExample({ model, node, locale: defaultLocale, lang, heading, memoryKey }) {
+export default function StudyExample({ model, node, locale: defaultLocale, lang, heading, subject = '' }) {
   const [params, updateParams] = useSearchParams();
   const state = exampleParams(params);
   const locale = state.teach ?? defaultLocale;
@@ -39,6 +39,9 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
   const t = exampleCopy(locale);
   const setting = exampleSettings(model, Number(state.setting));
   const checking = Boolean(state.check);
+  const { summary, record } = useExploreChecks();
+  const previous = summary.attempts.find(item => item.nodeId === node.id && item.example === model) ?? null;
+  const [savedState, setSavedState] = useState(null);
   function updateStep(value, check) {
     const next = new URLSearchParams(params);
     next.set('setting', String(value));
@@ -46,16 +49,13 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
     else next.delete('check');
     updateParams(next, { replace: true, preventScrollReset: true });
   }
-  // Keep only this tab's unfinished work for a short trip to Ask or Build.
-  // It never enters a URL, a server mutation or the learning evidence cache.
-  const cache = useQueryClient();
+  // The attempt survives reload and tab close on this device and feeds Practice
+  // and Progress as an ungraded self-check. It is never presented as a grade.
   const [{ choice, answered }, setAnswer] = useState(() =>
-    (checking && cache.getQueryData(memoryKey)) || { choice: null, answered: false });
+    (checking && previous) ? { choice: previous.choice, answered: true } : { choice: null, answered: false });
   function changeAnswer(next, checked = false) {
-    const answer = { choice: next, answered: checked };
-    setAnswer(answer);
-    if (next === null) cache.removeQueries({ queryKey: memoryKey, exact: true });
-    else cache.setQueryData(memoryKey, answer);
+    setAnswer({ choice: next, answered: checked });
+    if (next === null) setSavedState(null);
   }
   const correct = choice === content.correct;
   const panel = useRef(null);
@@ -72,7 +72,7 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
         <ChevronLeft size={18} aria-hidden="true"/>{t('Back to chapter')}
       </Link>
       <ProductAction variant="quiet" to={examplePath('ask', node.id, options)}>
-        <MessageCircle size={19} aria-hidden="true"/>{t('Ask')}
+        <MessageCircle size={19} aria-hidden="true"/>{t('Draft a question')}
       </ProductAction>
     </header>
     <div className="example-title">
@@ -124,10 +124,26 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
             <Blocks size={18} aria-hidden="true"/>{t('Start a project')}
           </ProductAction> : <ProductAction variant="primary" disabled={choice === null || answered}
             onClick={() => {
+              const isCorrect = choice === content.correct;
               changeAnswer(choice, true);
+              setSavedState(record({ nodeId: node.id, example: model, title: content.name || node.title, subject, choice, correct: isCorrect }));
               requestAnimationFrame(() => feedback.current?.scrollIntoView({ block: 'nearest' }));
             }}>{t('Check answer')}</ProductAction>}
-          <small className="v-muted">{t('Ungraded · Kept temporarily in this tab')}</small>
+          {answered && <div className="example-saved" role="status" aria-live="polite">
+            <BookOpenCheck size={17} aria-hidden="true" />
+            <span>{savedState === false ? t('Couldn’t save this check on this device.') : t('Self-check saved on this device.')}</span>
+            <Link className="v-action-link" to="/dashboard/practice">{t('Practice again')}</Link>
+            <Link className="v-action-link" to={'/dashboard/notes?' + new URLSearchParams({
+              new: '1', title: `${content.name} — notes`,
+              body: `${content.why}\n\n${content.brief}`,
+              sourceKind: 'curriculum', sourceId: node.id, sourceTitle: node.title,
+            })}>{t('Save a note')}</Link>
+            <Link className="v-action-link" to={'/dashboard/tasks?' + new URLSearchParams({
+              new: '1', title: `${content.name} — review check`,
+              notes: `Review this Explore self-check from ${subject || node.title}. Re-open the example and explain the idea in your own words.`,
+            })}>{t('Add revision task')}</Link>
+          </div>}
+          {!answered && <small className="v-muted">{t('Ungraded self-check · saved when you check your answer')}</small>}
           <ProductAction variant="quiet" onClick={() => switchStep(false)}>
             <ArrowLeft size={16} aria-hidden="true"/>{t('Go back to the example')}
           </ProductAction>

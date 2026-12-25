@@ -28,9 +28,9 @@ const sections = [
   { key: 'security', anchor: 'settings-security', label: 'Account security' },
 ];
 
-function SaveNotice({ action, retry, t }) {
+function SaveNotice({ action, retry, t, temporary = false }) {
   if (action.pending) return <p className="v-muted text-sm" role="status">{t('Saving…')}</p>;
-  if (action.status === 'saved') return <p className="v-muted text-sm" role="status">{t('Saved to your account')}</p>;
+  if (action.status === 'saved') return <p className="v-muted text-sm" role="status">{t(temporary ? 'Applied until you reload' : 'Saved to your account')}</p>;
   if (!action.status) return null;
   return <div className="flex flex-wrap items-center gap-2" role="status">
     <p className="v-muted text-sm">{t(action.status === 'conflict'
@@ -46,35 +46,36 @@ function SaveNotice({ action, retry, t }) {
 export default function WorkspaceSettingsPage({ personalization = false }) {
   const scope = useWorkspace();
   const { account } = useAuth();
-  const { ctx, active, preference, saveAccountSettings } = scope;
+  const { ctx, active, preference, updateDisplaySettings, displaySettings } = scope;
   const { locale, role, personId } = ctx;
-  const settings = preference.settings;
+  const temporary = !preference?.settings;
   const t = workspaceSettingsCopy(locale);
   const action = useSettingsAction();
   const restoring = useIsRestoring();
   const disabled = restoring || action.pending;
   const [intent, setIntent] = useState(null);
-  const lastChange = useRef(null);
+  const [lastChange, setLastChange] = useState(null);
   // MigrationReview can be unavailable even for owners. Keep the navigation in sync with its panel.
   const [transferWorkspace, setTransferWorkspace] = useState(null);
   const legacy = active.role === 'OWNER' && (active.isPersonal && ['student', 'professional', 'teacher'].includes(role) ||
     !active.isPersonal && role === 'organization' && account.account_features?.organization_seat_requests);
   const sectionsHere = sections.filter(item => item.key !== 'legacy' || (legacy && transferWorkspace === active.id)).map(item => ({
-    ...item, label: t(item.label), icon: ['student', 'teacher'].includes(role) ? settingIcons[item.key] : undefined,
+    ...item, label: t(item.label), icon: settingIcons[item.key],
   }));
   const select = async payload => {
     if (disabled) return;
-    lastChange.current = payload;
+    setLastChange(payload);
     setIntent(payload);
-    try { await action.run(payload, preference.revision, saveAccountSettings); }
+    try { await action.run(payload, preference.revision, updateDisplaySettings); }
     finally { setIntent(null); }
   };
-  const displayed = { ...settings, ...intent };
+  const displayed = { ...displaySettings, ...intent };
+  const statusFor = key => lastChange && Object.hasOwn(lastChange, key) &&
+    <SaveNotice action={action} retry={() => select(lastChange)} t={t} temporary={temporary} />;
   return <div className="v-page settings-page" lang={locale}>
-    <header className="v-workspace-intro settings-heading">
-      <div className="v-workspace-intro-copy">
-        <h1 className="v-title">{t(personalization ? 'Personalization' : 'Settings')}</h1>
-      </div>
+    <header className="settings-heading">
+      <h1 className="v-title">{t(personalization ? 'Personalization' : 'Settings')}</h1>
+      {temporary && <p className="v-muted mt-2">{t('Language, theme and motion changes last until you reload this tab.')}</p>}
     </header>
     <SavedSectionNavigation preferenceKey="settingsSection" sections={sectionsHere} label={t('Settings sections')} locale={locale} />
     <div className="settings-groups">
@@ -85,6 +86,7 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
           onChange={event => select({ interfaceLocale: event.target.value })}>
           {languageOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
         </select>
+        {statusFor('interfaceLocale')}
       </ProductPanel>
       <ProductPanel id="settings-appearance" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-appearance-title">
         <h2 id="settings-appearance-title" className="settings-section-title">{t('Appearance')}</h2>
@@ -96,16 +98,17 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
           onChange={event => select({ theme: event.target.value })}>
           {appearanceModes.map(mode => <option key={mode} value={mode}>{t(modes[mode])}</option>)}
         </select>
+        {statusFor('theme')}
       </ProductPanel>
       <ProductPanel id="settings-accessibility" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-accessibility-title">
         <h2 id="settings-accessibility-title" className="settings-section-title">{t('Accessibility & Motion')}</h2>
-        <label className={['teacher', 'student'].includes(role) ? 'preference-switch' : 'flex min-h-11 items-center gap-3'}>
+        <label className="preference-switch">
           <input className="h-5 w-5" type="checkbox" role="switch" checked={displayed.reducedMotion} disabled={disabled}
             onChange={event => select({ reducedMotion: event.target.checked })} />
           {t('Reduce motion')}
         </label>
+        {statusFor('reducedMotion')}
       </ProductPanel>
-      <SaveNotice action={action} retry={lastChange.current ? () => select(lastChange.current) : undefined} t={t} />
       {role === 'teacher' && account.account_features?.notifications === true &&
         <ClassNotifications key={JSON.stringify([personId, ctx.workspaceId])} ctx={ctx} />}
       <DefaultWorkspace scope={scope} t={t} />

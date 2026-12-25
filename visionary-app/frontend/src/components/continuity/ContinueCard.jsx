@@ -1,11 +1,12 @@
 import { HomeCover } from '@/components/dashboard/HomeFeature';
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import { useState, useSyncExternalStore } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, ContactRound, Boxes, ChevronDown, ChevronRight, ClipboardCheck, NotebookPen, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, BriefcaseBusiness, Building2, ContactRound, Boxes, ChevronDown, ChevronRight, ClipboardCheck, NotebookPen, Sparkles } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
-import ProductState from '@/components/ui/ProductState';
+import ReadRecovery from '@/components/dashboard/ReadRecovery';
 import RequestReference from '@/components/ui/RequestReference';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
@@ -260,6 +261,13 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
       <ProductAction className="justify-self-start" to={action.career.route}>{career('Continue career goal')}</ProductAction>
     </ProductPanel>}
   </>;
+  if (!checking && !action) return <>
+    <ReadRecovery title={student ? t('Learning state could not be checked.') : classes('Saved activity could not be checked.')}
+      error={recommendation.error} offline={!online || recommendation.isPaused} busy={recommendation.isFetching}
+      onRetry={() => recommendation.refetch()} alternative={!teaching && browse?.path
+        ? { to: browse.path, label: browse.label } : undefined} />
+    {bottom}
+  </>;
   if (student && firstStep) {
     /* First use: no saved-work Continue card and no invented progress — one
        calm guided start that leads straight to choosing a subject. */
@@ -289,15 +297,7 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
             <h2 id="home-next-step" className="sr-only">{curriculum('Checking where you left off…')}</h2>
             <span className="v-home-loading-lines" aria-hidden="true"><span /><span /><span /><span /></span>
           </div>
-        </> : !action ? <div className="v-continue-copy v-continue-error">
-          <ProductState icon={RotateCcw} titleId="home-next-step"
-            title={t('Learning state could not be checked.')}
-            description={recommendation.isPaused ? classes('Reconnect to check your saved activity.') : t('Try again to check your saved activity.')}
-            live="alert" actions={<>
-              <ProductAction variant="primary" disabled={!online} busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction>
-              <Link className="v-home-secondary" to={browse.path}>{browse.label}</Link>
-            </>} />
-        </div> : <>
+        </> : <>
           {reading ? <LessonArtwork title={title} subject={subject} /> : <LessonArtwork title={title} />}
           <div className="v-continue-copy">
             <p className="v-continue-kicker">{studentKicker}</p>
@@ -323,6 +323,7 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
   return <>
     <ProductPanel variant="soft" className={teaching ? 'v-home-task' : 'v-home-priority v-student-hero'} aria-labelledby="home-next-step" data-role={role} data-feature={teaching && action && !checking ? '' : undefined} data-intro={firstStep && student || undefined} data-state={student ? panelState : undefined}>
       {teaching && action && !checking && <HomeCover>{cover}</HomeCover>}
+      {role === 'professional' && roleStart && !workspaceStart && !checking && <EmptyArtwork kind="career" />}
       <div className="v-home-priority-copy">
         {checking ? <>
           <p className="v-home-priority-label"><CueIcon size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{copy('Next for you')}</p>
@@ -333,13 +334,7 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
             <h2 id="home-next-step">{curriculum('Checking where you left off…')}</h2>
             <span className="v-home-loading-lines" aria-hidden="true"><span /><span /></span>
           </>}
-        </> : !action ? <ProductState icon={RotateCcw} titleId="home-next-step"
-          title={role === 'student' ? t('Learning state could not be checked.') : classes('Saved activity could not be checked.')}
-          description={recommendation.isPaused ? classes('Reconnect to check your saved activity.') : t('Try again to check your saved activity.')}
-          live="alert" actions={<>
-            <ProductAction variant="primary" disabled={!online} busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction>
-            {!teaching && <Link className="v-home-secondary" to={browse.path}>{browse.label}</Link>}
-          </>} /> : <>
+        </> : <>
           {source ? <details className="v-home-source" key={action.route + action.updatedAt}>
             <summary className="v-home-priority-label" aria-label={subject && subject !== title ? curriculum('Source section') + ' · ' + subject : undefined}>
               <BookOpen size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
@@ -347,7 +342,7 @@ export default function ContinueCard({ role, locale, priority, recommendation, c
               <ChevronDown size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
             </summary>
             <p className="v-muted v-home-source-title">{source}{when && <span>{when}</span>}</p>
-          </details> : firstStep && student && setupContext?.length ? <p className="v-home-priority-label v-home-setup-context"><span className="v-home-setup-parts">{Array.isArray(setupContext) ? setupContext.map(part => <span key={part} className="v-home-setup-part">{part}</span>) : setupContext}</span></p> : roleStart && !teaching && !workspaceStart ? <CueIcon className="v-home-role-symbol" size={38} strokeWidth={1.55} aria-hidden="true" /> : !firstStep && <p className="v-home-priority-label"><CueIcon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />{
+          </details> : firstStep && student && setupContext?.length ? <p className="v-home-priority-label v-home-setup-context"><span className="v-home-setup-parts">{Array.isArray(setupContext) ? setupContext.map(part => <span key={part} className="v-home-setup-part">{part}</span>) : setupContext}</span></p> : roleStart && !teaching && !workspaceStart ? role !== 'professional' && <CueIcon className="v-home-role-symbol" size={38} strokeWidth={1.55} aria-hidden="true" /> : !firstStep && <p className="v-home-priority-label"><CueIcon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />{
             action.kind === 'TEACHING_PREPARATION' ? classes('Lesson draft')
               : firstStep || sharedReport ? copy('Next for you') : action.dueSoon ? classes('Assignment due soon')
               : action.queued ? classes('Awaiting review') : t(due ? 'Practice due' : 'Continue where you left off')

@@ -18,7 +18,7 @@ export class GuideController extends ProductRequestAuthority {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
     if (this.config.get('DATA_GUIDE_ENABLED') !== 'true') {
-      throw new NotFoundException({ code: 'guide_disabled', message: 'Guide conversations are unavailable.' });
+      throw new NotFoundException({ code: 'guide_disabled', message: 'Ask conversations aren’t available in this workspace.' });
     }
     await this.service.rateLimit('guide-' + operation, uid, limit);
     return { uid, workspaceId: guideWorkspace(workspaceId) };

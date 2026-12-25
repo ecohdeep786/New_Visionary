@@ -2,9 +2,6 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
-  'Link to Drive, YouTube or a website, or write or import a text document.': ['Drive, YouTube या वेबसाइट का लिंक दें। आप टेक्स्ट दस्तावेज़ भी लिख या आयात कर सकते हैं।', 'Drive, YouTube বা ওয়েবসাইটের লিঙ্ক দিন। টেক্সট নথি লিখতে বা আনতেও পারেন।'],
-  'Open Students to see your classes and review submitted work.': ['अपनी कक्षाएँ और जमा किया गया काम देखने के लिए विद्यार्थी खोलें।', 'আপনার ক্লাস ও জমা দেওয়া কাজ দেখতে শিক্ষার্থী খুলুন।'],
-  'You can still join a class and see work from your teachers.': ['आप कक्षा से जुड़कर अपने शिक्षकों का दिया काम देख सकते हैं।', 'আপনি ক্লাসে যোগ দিয়ে শিক্ষকদের দেওয়া কাজ দেখতে পারেন।'],
   'Present on this screen': ['इस स्क्रीन पर प्रस्तुत करें', 'এই পর্দায় দেখান'],
   'Presentation': ['प्रस्तुति', 'উপস্থাপনা'],
   'Present': ['प्रस्तुत करें', 'দেখান'],
@@ -45,7 +42,7 @@ const labels = {
   'Some results are unavailable.': ['कुछ परिणाम उपलब्ध नहीं हैं।', 'কিছু ফলাফল পাওয়া যাচ্ছে না।'],
   'No matching curriculum': ['कोई पाठ्यक्रम नहीं मिला', 'কোনও পাঠ্যক্রম পাওয়া যায়নি'],
   'Class {number}': ['कक्षा {number}', 'শ্রেণি {number}'],
-  'Clear search': ['खोज हटाएँ', 'অনুসন্ধান মুছুন'],
+  'Clear search': ['खोज साफ़ करें', 'অনুসন্ধান মুছুন'],
   'Subject, chapter or topic': ['विषय, अध्याय या पाठ', 'বিষয়, অধ্যায় বা পাঠ'],
   'Create draft': ['मसौदा बनाएँ', 'খসড়া তৈরি করুন'],
   'Curriculum library': ['पाठ्यक्रम पुस्तकालय', 'পাঠ্যক্রমের লাইব্রেরি'],
@@ -561,6 +558,9 @@ const labels = {
   '{name} will see your feedback on {title} and can submit a revision.': ['{name} को {title} पर आपकी प्रतिक्रिया दिखेगी और वे संशोधित काम जमा कर सकेंगे।', '{name} {title} সম্পর্কে আপনার মতামত দেখতে পাবে এবং সংশোধিত কাজ জমা দিতে পারবে।'],
   '{name} will see your feedback and {points} of {total} points for {title}.': ['{name} को {title} पर आपकी प्रतिक्रिया और {total} में से {points} अंक दिखेंगे।', '{name} {title} সম্পর্কে আপনার মতামত এবং {total} এর মধ্যে {points} নম্বর দেখতে পাবে।'],
   'Prepare a lesson': ['पाठ तैयार करें', 'পাঠ প্রস্তুত করুন'],
+  'Lesson drafts': ['पाठ के ड्राफ़्ट', 'পাঠের খসড়া'],
+  'All drafts': ['सभी ड्राफ़्ट', 'সব খসড়া'],
+  'Edited {date}': ['{date} को संपादित', 'সম্পাদিত {date}'],
   'Private lesson drafts': ['निजी पाठ ड्राफ़्ट', 'ব্যক্তিগত পাঠের খসড়া'],
   'New lesson title': ['नए पाठ का शीर्षक', 'নতুন পাঠের শিরোনাম'],
   'Create lesson draft': ['पाठ का ड्राफ़्ट बनाएँ', 'পাঠের খসড়া তৈরি করুন'],

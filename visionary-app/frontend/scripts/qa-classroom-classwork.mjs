@@ -86,11 +86,11 @@ async function openServerPage(page, url, expectedText) {
   return html;
 }
 
-async function command(page, path, buttonName, confirmation) {
+async function command(page, path, buttonName, confirmation, confirmLabel = 'Confirm') {
   const posted = page.waitForResponse(response => response.url() === base + path && response.request().method() === 'POST');
   await button(page, buttonName).click();
   if (confirmation) {
-    await page.getByRole('dialog', { name: confirmation }).getByRole('button', { name: 'Confirm', exact: true }).click();
+    await page.getByRole('dialog', { name: confirmation }).getByRole('button', { name: confirmLabel, exact: true }).click();
   }
   const response = await posted;
   const data = expectStatus({ status: response.status(), body: await response.json() });
@@ -304,7 +304,7 @@ try {
   await button(tp, 'Publish version').click();
   await tp.getByRole('dialog', { name: 'Publish assignment version?' }).getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(expectStatus(await read(firstTeacher, assignmentPath)).published, null);
-  const published = await command(tp, api(firstTeacher, assignmentPath + '/publish'), 'Publish version', 'Publish assignment version?');
+  const published = await command(tp, api(firstTeacher, assignmentPath + '/publish'), 'Publish version', 'Publish assignment version?', 'Publish');
   await tp.getByText('Published version 1', { exact: true }).waitFor();
   assert.deepEqual(expectStatus(await call(tp, api(firstTeacher, assignmentPath + '/publish'), tm.personId, published.request)), published.data);
   const storedVersion = expectStatus(await read(firstTeacher, assignmentPath)).published;

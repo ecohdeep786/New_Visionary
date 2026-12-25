@@ -36,7 +36,8 @@ import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publi
   readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
 import { curriculumDraftSelection, earlierClassroomStudySelection, earlierClassroomSubmissionSelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
-import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
+import { accountLocale, workspaceErrorCopy, workspaceErrorKey } from './hooks/ConnectedWorkspaceProvider';
+import { readFailure } from './lib/readRecovery';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
 import { liveVoiceClient, voiceScopeKey } from './services/liveVoiceClient';
 import { requestReference } from './lib/requestReference';
@@ -120,8 +121,7 @@ async function learningPage(url, account, workspace, read, preference) {
       const status = Number.isInteger(cause?.status) ? cause.status : 503;
       const code = ['library_unavailable', 'edition_changed', 'curriculum_source_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
         ? cause.code : undefined;
-      const requestId = requestReference(cause?.requestId);
-      return { key, error: { status, code, ...(requestId && { requestId }) } };
+      return { key, error: { ...readFailure(cause), status, code } };
     }));
   }
   const family = guardianMode(account, workspace, pathname);
@@ -336,7 +336,7 @@ async function pageSession(url, read) {
     account = await read('/auth/me?passive=1');
     if (typeof account?.id !== 'string' || typeof account.onboarding_complete !== 'boolean') throw Error();
   } catch (error) {
-    return { account: null, ...(error?.status !== 401 && { unavailable: true, requestId: requestReference(error?.requestId) }) };
+    return { account: null, ...(error?.status !== 401 && { unavailable: true, failure: readFailure(error), requestId: requestReference(error?.requestId) }) };
   }
   const session = { account };
   if (url.pathname === '/onboarding/verification' && account.account_features?.admission) {
@@ -410,7 +410,8 @@ async function pageSession(url, read) {
         const classes = classroomClient(scope, () => true, () => uid, read);
         session.classroom = await loadClassroomPage(classes, classPath?.[1], classroomSelection(url.searchParams)).then(
           data => ({ workspaceId: active.id, data }),
-          error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId: active.id, retry: true });
+          error => ({ workspaceId: active.id, failure: readFailure(error),
+            ...([400, 401, 403, 404, 409].includes(error?.status) ? { unavailable: true } : { retry: true }) }));
       }
     }
     if (['/dashboard/library', '/dashboard/learners'].includes(url.pathname) && account.identity === 'teacher') {
@@ -421,7 +422,7 @@ async function pageSession(url, read) {
         : classes.curriculumCatalog(curriculumCatalogSelection(url.searchParams));
       session[learners ? 'classroomLearners' : 'classroomCatalog'] = await response.then(
         data => ({ workspaceId: active.id, data }),
-        error => ({ workspaceId: active.id, ...([400, 401, 403, 404, 409].includes(error?.status)
+        error => ({ workspaceId: active.id, failure: readFailure(error), ...([400, 401, 403, 404, 409].includes(error?.status)
           ? { unavailable: true } : { retry: true }) }),
       );
     }
@@ -443,6 +444,7 @@ async function pageSession(url, read) {
     }
   } catch (error) {
     session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error),
+      failure: readFailure(error), errorKey: workspaceErrorKey(error?.status),
       requestId: requestReference(error?.requestId) };
   }
   return session;

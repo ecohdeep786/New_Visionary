@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, RotateCw, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
+import ReadRecovery from './ReadRecovery';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ProductAction from '@/components/ui/ProductAction';
@@ -244,20 +246,16 @@ function RosterGroup({ label, rows, pending = false, t }) {
   </div>;
 }
 
-function PendingStudents({ requests, pending, t }) {
+function PendingStudents({ requests, pending, t, close }) {
   const paused = requests?.isPaused;
   const loading = requests?.isPending;
   const failed = requests?.isError;
   const quiet = !pending.length;
   let body;
   if (paused) body = <p className="v-invite-roster-note" role="status">{t('Reconnect to check students.')}</p>;
-  else if (failed) body = <div className="v-invite-roster-note" role="status">
-    <p>{t('Students could not be loaded.')}</p>
-    <button type="button" className="v-invite-inline-action" onClick={() => requests.refetch()}>
-      {t('Try again')}
-    </button>
-  </div>;
-  else if (loading && quiet) body = <p className="v-invite-roster-note" role="status">{t('Loading students…')}</p>;
+  else if (failed) body = <ReadRecovery error={requests.error} title={t('Students could not be loaded.')} headingLevel={3}
+    onRetry={() => requests.refetch()} busy={requests.isFetching} alternative={{ onClick: close, label: t('Cancel') }} />;
+  else if (loading && quiet) body = <WorkspaceSkeleton label={t('Loading students…')} rows={2} />;
   else if (quiet) body = <div className="v-invite-empty" role="status">
     <span className="v-invite-empty-icon" aria-hidden="true"><UserRoundPlus size={24} strokeWidth={1.7} /></span>
     <p className="v-invite-empty-title">{t('No new join requests')}</p>
@@ -327,8 +325,8 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
     retry: false,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: 8_000,
-    refetchOnWindowFocus: 'always',
+    refetchInterval: query => query.state.error ? false : 8_000,
+    refetchOnWindowFocus: query => query.state.error ? false : 'always',
   });
   const pending = requests.data?.pages.flatMap(page => page.items) ?? [];
   const pendingCount = pending.length;
@@ -476,24 +474,20 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
   }
 
   let content;
-  if (list.isError || list.isPaused) content = <>
+  const failure = list.isError || list.isPaused ? list :
+    currentAbsent && !selected && (currentClass.isError || currentClass.isPaused) ? currentClass : null;
+  if (failure) content = <>
     <div className="v-invite-body v-invite-body-compact">
-      <DialogDescription className="v-invite-lede">
-        {t(list.isPaused ? 'Reconnect to check your classes.' : 'The classroom could not be loaded.')}
-      </DialogDescription>
+      <DialogDescription className="sr-only">{t('The classroom could not be loaded.')}</DialogDescription>
+      <ReadRecovery error={failure.error} offline={failure.isPaused} item={failure === currentClass}
+        title={t('The classroom could not be loaded.')} busy={failure.isFetching} headingLevel={3}
+        onRetry={() => failure.isFetchNextPageError ? failure.fetchNextPage() : failure.refetch()}
+        alternative={{ onClick: close, label: t('Cancel') }} />
     </div>
-    <InviteFooter>
-      <button type="button" className="v-invite-footer-action" disabled={list.isPaused}
-        onClick={() => list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()}>
-        <RotateCw size={20} aria-hidden="true" />{t('Try again')}
-      </button>
-    </InviteFooter>
   </>;
-  else if (!list.data) content = <div className="v-invite-body v-invite-body-compact">
-    <DialogDescription className="v-invite-lede" role="status">{t('Checking your classes…')}</DialogDescription>
-  </div>;
-  else if (currentAbsent && !selected && currentClass.isPending) content = <div className="v-invite-body v-invite-body-compact">
-    <DialogDescription className="v-invite-lede" role="status">{t('Checking your classes…')}</DialogDescription>
+  else if (!list.data || currentAbsent && !selected && currentClass.isPending) content = <div className="v-invite-body v-invite-body-compact">
+    <DialogDescription className="sr-only">{t('Checking your classes…')}</DialogDescription>
+    <WorkspaceSkeleton label={t('Checking your classes…')} rows={2} />
   </div>;
   else if (creating) content = <form id={formId} className="v-invite-body v-invite-create-body" onSubmit={createClass}>
     <DialogDescription className="sr-only">{t('Give your class a name. You’ll get a code to share with your students.')}</DialogDescription>
@@ -529,7 +523,7 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
           {selected.subject && !selected.name.toLocaleLowerCase(scope.locale).includes(selected.subject.toLocaleLowerCase(scope.locale)) &&
             <p className="v-invite-class-subject">{selected.subject}</p>}
         </header>
-        <PendingStudents requests={requests} pending={pending} t={t} />
+        <PendingStudents requests={requests} pending={pending} t={t} close={close} />
         {pendingCount > 0 && !requests.isError && !requests.hasNextPage && <ProductAction variant="primary" className="v-approve-requests"
           disabled={!online || action.readOnly || requests.isPaused || requests.isFetching} busy={action.busy} onClick={approve}>
           {t('Approve all requests')}
@@ -630,7 +624,7 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
   </div>;
 }
 
-export default function WorkspaceInvite({ scope, directory = false, recipientPicker }) {
+export default function WorkspaceInvite({ scope, directory = false, secondary = false, recipientPicker }) {
   const queries = useQueryClient();
   const [open, setOpen] = useState(false);
   const destination = useRef(null);
@@ -666,7 +660,7 @@ export default function WorkspaceInvite({ scope, directory = false, recipientPic
   }
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger asChild>
-      {directory ? <ProductAction variant={teacher ? 'secondary' : 'primary'}>
+      {directory ? <ProductAction variant={teacher || secondary ? 'secondary' : 'primary'}>
         {teacher && <Icon size={18} aria-hidden="true" />}{t(teacher ? 'Invite students' : 'Join a class')}
       </ProductAction>
         : <button type="button" className="workspace-invite-trigger">

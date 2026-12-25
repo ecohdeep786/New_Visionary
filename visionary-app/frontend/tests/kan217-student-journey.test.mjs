@@ -26,11 +26,11 @@ const copy = read("lib/connectedSurfaceCopy.js");
 test("Home renders the connected student dashboard from saved state", () => {
   const studentHome = read("components/student/StudentHome.jsx");
   assert.match(accountHome, /const personalStudent = role === 'student' && active\.isPersonal && active\.role === 'OWNER'/);
-  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome key=\{work\.scope\} work=\{work\} account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
+  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
   assert.match(accountHome, /useContinuityNext\(account\.id, active\.id, role\)/);
   assert.match(studentHome, /const classScope = \{ personId: account\.id, workspaceId: active\.id, role: 'student', locale, detailLimit: 4 \}/);
   assert.match(studentHome, /useClassroomHome\(classScope\)/);
-  assert.match(studentHome, /<WorkspaceInvite scope=\{classScope\} directory \/>/);
+  assert.match(studentHome, /<WorkspaceInvite scope=\{classScope\} directory secondary \/>/);
   assert.match(studentHome, /usePracticeQueue\(\)/);
   assert.match(studentHome, /useCurriculumOutline\(account\.id, active\.id\)/);
   assert.match(studentHome, /useCurriculumProgress\(account\.id, active\.id, true, \{ includeRecent: true \}\)/);

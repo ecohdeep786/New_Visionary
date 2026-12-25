@@ -104,7 +104,7 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   // From-scratch Student Home: AccountRoleHome hands the student surface to
   // StudentHome; header date is local to the locale and rendered as a machine date.
   const studentHome = read('components/student/StudentHome.jsx');
-  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome key=\{work\.scope\} work=\{work\} account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
+  assert.match(accountHome, /if \(role === 'student'\) \{[\s\S]*?<StudentHome account=\{account\} active=\{active\} locale=\{locale\} recommendation=\{recommendation\} setupContext=\{setupContext\} \/>/);
   assert.match(studentHome, /className="sp-home-title">\{workspaceText\(locale, 'home'\)\}/);
   const feature = read('components/dashboard/HomeFeature.jsx');
   assert.match(studentHome, /<HomeHeading locale=\{locale\}>/);

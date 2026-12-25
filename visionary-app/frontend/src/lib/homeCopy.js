@@ -64,7 +64,7 @@ const rows = [
   ['View or clear memory','मेमोरी देखें या साफ़ करें','মেমরি দেখুন বা মুছুন'],
   ['Need help along the way?','आगे बढ़ने में सहायता चाहिए?','এগিয়ে যেতে সাহায্য দরকার?'],
   ['Ask a question or continue a saved conversation.','प्रश्न पूछें या सहेजी बातचीत जारी रखें।','প্রশ্ন করুন বা সংরক্ষিত কথোপকথন চালিয়ে যান।'],
-  ['Ask Visionary Guide','Visionary Guide से पूछें','Visionary Guide-কে জিজ্ঞাসা করুন'],
+  ['Ask Visionary','Visionary से पूछें','Visionary-কে জিজ্ঞাসা করুন'],
   ['Local preview · Saved on this device. No live model or cloud sync.','स्थानीय प्रीव्यू · इस डिवाइस पर सहेजा गया। लाइव मॉडल या क्लाउड सिंक नहीं जुड़ा है।','স্থানীয় প্রিভিউ · এই ডিভাইসে সংরক্ষিত। লাইভ মডেল বা ক্লাউড সিঙ্ক যুক্ত নেই।'],
   ['Sharing is always scoped','साझा करना अनुमति के दायरे में है','তথ্য ভাগ করা অনুমতির সীমার মধ্যে'],
   ['Only connected work belongs here','यहाँ केवल जुड़ा कार्य दिखता है','এখানে শুধু সংযুক্ত কাজ থাকে'],

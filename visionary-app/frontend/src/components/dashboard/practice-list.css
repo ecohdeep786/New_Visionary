@@ -1,0 +1,42 @@
+/* Both the due list and saved practice records have a leading subject mark. */
+#main .v-practice-list .v-practice-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(.75rem, 2vw, 1rem);
+  border-radius: .875rem;
+  padding: 1rem .5rem;
+  scroll-margin-block: 1rem;
+  & > div { min-width: 0; }
+  & .font-medium { text-wrap: pretty; }
+  &:hover { background: color-mix(in srgb, var(--v-text) 4%, transparent); }
+  &:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
+}
+
+#main .v-practice-evidence .practice-results {
+  display: grid;
+  margin: 0;
+  padding: 0 .5rem;
+  list-style: none;
+  & li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    padding-block: .875rem;
+  }
+  & li + li { border-block-start: 1px solid var(--workspace-seam); }
+  & li[data-passed="false"] { font-weight: 600; }
+  & svg { flex: none; color: var(--v-action-on-soft); }
+  & span { flex: 1 1 9rem; min-width: 0; }
+  & time { font-weight: 400; font-variant-numeric: tabular-nums; }
+}
+
+#main .v-progress-history .v-saved-learning-row:not(.v-progress-reading) {
+  padding: .625rem clamp(.875rem, 2cqi, 1.25rem) 1rem;
+}
+
+#main .v-progress-sources > .v-product-action { margin-inline-start: 0; }
+
+@media (max-width: 30rem) {
+  #main .v-practice-list .v-practice-row { padding-inline: .25rem; }
+  #main .v-practice-evidence .practice-results time { flex-basis: 100%; padding-inline-start: calc(18px + .75rem); }
+}

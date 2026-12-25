@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policy, checkJson, checkText, checkPage, checkStream, checkRetry } from '../request-limits.mjs';
+import { serviceAttachedOperations } from '../authority-audit.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
@@ -60,8 +61,20 @@ test('policy proposals remain distinct from observed enforcement and cover regis
     }
   }
   assert.deepEqual(classes, foundClasses.sort(), 'Registered controller set changed: review route inventory');
+  for (const row of serviceAttachedOperations()) routes.push(row.route);
   assert.deepEqual(routes.sort(), Object.keys(policy.currentRoutes).sort(), 'Route inventory drift');
   for (const profile of Object.values({ ...policy.currentRoutes, ...policy.proposedOperations })) assert.ok(policy.profiles[profile]);
+  for (const [route, profile] of Object.entries({
+    'POST /api/workspaces/:workspaceId/apps/meetings/lookup': 'existing-json',
+    'PATCH /api/workspaces/:workspaceId/apps/meetings/:meetingId': 'existing-json',
+    'DELETE /api/workspaces/:workspaceId/apps/meetings/:meetingId': 'existing-json',
+    'POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/participants': 'existing-json',
+    'POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/deny/:participantUid': 'existing-json',
+    'POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/remove/:participantUid': 'existing-json',
+    'POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/hands/:participantUid/lower': 'existing-json',
+    'GET /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal': 'existing-json',
+    'POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal': 'existing-json',
+  })) assert.equal(policy.currentRoutes[route], profile);
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');

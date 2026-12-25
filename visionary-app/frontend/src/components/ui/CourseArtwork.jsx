@@ -152,8 +152,48 @@ function Plate({ kind, title }) {
         <path d="M-85 -21 0 -63 85 -21ZM-76 -15H76V-7H-76ZM-81 54H81V60H-81ZM-89 65H89V72H-89Z"/>
         {sequence(6, i => <path key={i} d="M-9 -2H9L7 5V42L9 49H-9L-7 42V5Z" transform={'translate('+(i*26-65)+' 0)'} opacity={.68+i*.06}/>)}
       </g>;
-    case 'psychology':
     case 'computer':
+      return <g transform="translate(120 75)" strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="#c8edff" fill="none" strokeWidth="2">
+          {sequence(4, i => <g key={i} transform={'rotate(' + i * 90 + ')'}>
+            <path d="M-21 -38V-54H-33M0 -38V-62M21 -38V-54H33" />
+            <circle cx="-36" cy="-54" r="3" /><circle cy="-62" r="3" /><circle cx="36" cy="-54" r="3" />
+          </g>)}
+          <path d="M-38 0H-91M38 0H91" /><circle cx="-95" r="4" /><circle cx="95" r="4" />
+        </g>
+        <rect x="-38" y="-38" width="76" height="76" rx="9" fill="#163d66" stroke="#fff" strokeWidth="3" />
+        {sequence(4, i => <rect key={i} x={i % 2 * 26 - 23} y={i < 2 ? -23 : 3}
+          width="20" height="20" rx="3" fill={i === 1 ? '#ffda8a' : '#a2edff'} />)}
+      </g>;
+    case 'music':
+      return <g transform="translate(120 75) rotate(-8)" fill="#fff">
+        {sequence(5, i => <path key={i} d={'M-101 ' + (i * 15 - 25) + 'q50-22 101 0t101 0'}
+          fill="none" stroke="#c5edff" strokeWidth="1.6" opacity=".68" />)}
+        <path d="M-22 35V-42L56-52V25H50V-31L-16-23V35Z" />
+        <ellipse cx="-35" cy="35" rx="19" ry="14" transform="rotate(-20 -35 35)" fill="#ffda8a" />
+        <ellipse cx="37" cy="25" rx="19" ry="14" transform="rotate(-20 37 25)" />
+      </g>;
+    case 'sports':
+      return <g transform="translate(121 75) rotate(-22)" stroke="#14446c" fill="none" strokeWidth="3">
+        <circle r="58" fill="#ffcf85" stroke="#fff" />
+        <path d="M-58 0H58M0-58V58M-43-39Q5 0-43 39M43-39Q-5 0 43 39" />
+        <path d="M-72-13H-93M-70 0H-107M-72 13H-92" stroke="#c5edff" strokeLinecap="round" />
+      </g>;
+    case 'arts':
+      return <g transform="translate(120 75) rotate(-18)">
+        <path d="M-77 7C-77-44-24-61 12-54C72-43 80-8 57 8C40 19 17 3 14 21C12 37 25 57-12 56C-43 56-77 38-77 7Z" fill="#fff3d7" />
+        <ellipse cx="-11" cy="25" rx="12" ry="9" fill="#205475" />
+        <circle cx="-52" cy="5" r="11" fill="#ed946c" />
+        <circle cx="-33" cy="-21" r="11" fill="#e1ae43" />
+        <circle cy="-31" r="11" fill="#27a692" />
+        <circle cx="33" cy="-20" r="11" fill="#6956ae" />
+        <g transform="translate(53 30) rotate(55)">
+          <path d="M-5-14Q-4-73 0-76Q4-73 5-14Z" fill="#fff" />
+          <path d="M-6-15H6V2H-6Z" fill="#b5eaff" />
+          <path d="M-6 2H6C16 16 0 26-12 29Q-5 20-8 14Q-10 8-6 2Z" fill="#ffcb80" />
+        </g>
+      </g>;
+    case 'psychology':
       return <g transform="translate(120 75)" fill="none">
         {sequence(13,i=><circle key={i} cx={-51+i*8.5} r={35+16*Math.sin(i*Math.PI/12)} stroke={i===6?'#ffde9e':'#f2e5ff'} opacity=".84" strokeWidth={i===6?3:1.15}/>)}
       </g>;

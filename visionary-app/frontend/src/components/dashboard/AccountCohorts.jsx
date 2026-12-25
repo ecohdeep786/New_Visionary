@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
@@ -9,6 +9,8 @@ import { organizationClient, orgPeopleKey } from '@/services/organizationClient'
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const savedSelection = { view: null, membersAfter: null };
@@ -35,13 +37,12 @@ export default function AccountCohorts({ account, active, locale }) {
   </div>;
 }
 
-function CohortAccess({ t }) {
+function CohortAccess({ t, error }) {
   return <>
     <header><h1 className="v-title">{t('Cohorts')}</h1></header>
-    <ProductPanel>
-      <p className="v-muted">{t('Choose an approved organization workspace where you can manage cohorts.')}</p>
-      <ProductAction to="/dashboard/workspaces" className="mt-4">{t('Workspaces')}</ProductAction>
-    </ProductPanel>
+    <ReadRecovery blocked error={error} title={t('Organization records are currently unavailable.')}
+      detail={t('Choose an approved organization workspace where you can manage cohorts.')}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }} />
   </>;
 }
 
@@ -53,16 +54,14 @@ function ScopedCohorts({ uid, workspace, t, locale, curriculum }) {
   const key = cohortsKey(uid, workspace, selection);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(selection, signal),
     retry: false, retryOnMount: false });
-  if (denied(query.error)) return <CohortAccess t={t} />;
+  if (denied(query.error)) return <CohortAccess t={t} error={query.error} />;
   if (!query.data) return <>
     <header><h1 className="v-title">{t('Cohorts')}</h1></header>
-    <ProductPanel>
-      {query.isError ? <>
-        <p role="alert">{t('Cohort records could not be confirmed.')}</p>
-        <ProductAction className="mt-4" onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh cohorts')}</ProductAction>
-        {selection.view && <Link to="/dashboard/cohorts" className="v-action-link mt-4">{t('Load saved view')}</Link>}
-      </> : <p role="status" className="v-muted">{t('Loading cohorts…')}</p>}
-    </ProductPanel>
+    {query.isError || query.isPaused ? <ReadRecovery title={t('Cohort records could not be confirmed.')}
+      error={query.error} offline={query.isPaused} busy={query.isFetching}
+      onRetry={() => query.refetch()} retryLabel={t('Refresh cohorts')}
+      alternative={selection.view ? { to: '/dashboard/cohorts', label: t('Load saved view') } : undefined} />
+      : <WorkspaceSkeleton label={t('Loading cohorts…')} />}
   </>;
   return <CohortWorkspace {...{ uid, workspace, selection, setParams, client, directory, t, locale, curriculum }}
     current={query.data} uncertain={query.isError} />;
@@ -268,8 +267,9 @@ function CohortFilters({ position, t, blocked, apply }) {
       <select id="cohort-status" className="v-field mt-2" value={status} onChange={event => setStatus(event.target.value)}>
         {menu.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
       </select></div>
-    <div><label className="block text-sm" htmlFor="cohort-search">{t('Search cohorts')}</label>
-      <input id="cohort-search" className="v-field mt-2" maxLength={80} value={search} onChange={event => setSearch(event.target.value)} /></div>
+    <div><label className="block text-sm" id="cohort-search-label" htmlFor="cohort-search">{t('Search cohorts')}</label>
+      <SearchField className="mt-2" value={search} onValueChange={setSearch} label={t('Cohort name')} clearLabel={t('Clear search')}
+        inputProps={{ id: 'cohort-search', 'aria-labelledby': 'cohort-search-label', maxLength: 80 }} /></div>
     <ProductAction className="self-end" type="submit" disabled={blocked}>{t('Apply filters')}</ProductAction>
   </form>;
 }
@@ -315,10 +315,11 @@ function MemberPicker({ uid, workspace, directory, selected, t, blocked, add }) 
   const [candidate, setCandidate] = useState('');
   const query = useQuery({ queryKey: orgPeopleKey(uid, workspace, { role: 'all', after }),
     queryFn: ({ signal }) => directory.people({ role: 'all', after }, signal), retry: false });
-  if (!query.data) return <div className="mt-4">
-    <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'The workspace roster could not be loaded.' : 'Loading people…')}</p>
-    {query.isError && <ProductAction className="mt-3" onClick={() => query.refetch()}>{t('Refresh people')}</ProductAction>}
-  </div>;
+  if (!query.data || denied(query.error)) return query.isPaused || query.isError
+    ? <ReadRecovery error={query.error} offline={query.isPaused} title={t('The workspace roster could not be loaded.')}
+      alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }}
+      busy={query.isFetching} onRetry={() => query.refetch()} retryLabel={t('Refresh people')} />
+    : <WorkspaceSkeleton label={t('Loading people…')} rows={2} />;
   const candidates = query.data.entries.filter(person => person.role !== 'GUEST' && !selected.members.some(member => member.id === person.id));
   const valid = candidates.some(person => person.id === candidate);
   return <form className="mt-4 grid gap-3" onSubmit={event => {

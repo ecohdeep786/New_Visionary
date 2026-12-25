@@ -31,6 +31,13 @@ test('the workspace search command accepts only an unmodified primary shortcut',
   ]) assert.equal(shouldOpenWorkspaceSearch(event, rootWithoutOverlay), false);
 });
 
+test('the page finder yields to the native example browser and confirmation dialogs', () => {
+  const dialog = overlay({ state: null });
+  dialog.hasAttribute = name => name === 'open';
+  const root = rootWith(dialog, selector => assert.match(selector, /dialog\[open\]/));
+  assert.equal(shouldOpenWorkspaceSearch(shortcut(), root), false);
+});
+
 test('the workspace search command yields to every visible open keyboard-owning overlay', () => {
   for (const role of ['dialog', 'alertdialog', 'menu', 'listbox']) {
     let inspected = '';

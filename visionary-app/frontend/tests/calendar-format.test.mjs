@@ -7,7 +7,8 @@ import {
 } from '../src/lib/calendarFormat.js';
 
 test('calendar event colors and reminder options are bounded and labeled', () => {
-  assert.equal(EVENT_COLORS.length, 7);
+  assert.equal(EVENT_COLORS.length, 24);
+  assert.equal(new Set(EVENT_COLORS.map(color => color.label)).size, 24);
   assert.equal(eventColorLabel('#8B5CF6'), 'Purple');
   assert.equal(eventColorLabel('#000000'), '');
   assert.ok(REMINDER_OPTIONS.some(item => item.value === '10' && item.label === '10 minutes before'));

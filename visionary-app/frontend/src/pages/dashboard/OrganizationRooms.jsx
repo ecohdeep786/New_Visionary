@@ -12,6 +12,8 @@ import TeacherInsights from '@/components/dashboard/TeacherInsights';
 import MemberCohorts from '@/components/dashboard/MemberCohorts';
 import { memberCohortsEnabled } from '@/services/memberCohortsClient';
 import { useAuth } from '@/lib/AuthContext';
+import RoleSetup from '@/components/dashboard/RoleSetup';
+import { hasOrganizationRole } from '@/lib/roleSetup';
 
 export default function OrganizationRooms({ area }) {
   const { ctx, active } = useWorkspace();
@@ -19,6 +21,7 @@ export default function OrganizationRooms({ area }) {
   const { account } = useAuth();
   const t = primaryWorkspaceCopy(locale);
   const unavailable = roomCopy(locale).unavailable;
+  if (role === 'organization' && !hasOrganizationRole(active)) return <RoleSetup area={area} />;
   if (area === 'curriculum' || area === 'library') {
     return <AccountOrganizationCurriculum {...{ account, active, locale }} library={area === 'library'} />;
   }

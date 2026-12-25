@@ -707,11 +707,25 @@ export class LearningService {
     return db.runTransaction(async tx => {
       const latest = (await tx.get(query)).docs[0];
       if (!latest) return null;
-      const position = await tx.get(latest.ref.collection('resume').doc('current'));
-      const { session, practice } = this.resumeView(latest.data(), uid, workspaceId, latest.id, position.data());
-      if (!learningId.test(latest.id) || !session.authoredExample || !practice?.question) {
-        throw new ServiceUnavailableException('Your practice position could not be checked.');
+      const data = latest.data();
+      const invalid = () => new ServiceUnavailableException('Your practice position could not be checked.');
+      if (!learningId.test(latest.id) || data.uid !== uid || data.workspaceId !== workspaceId || data.sessionId !== latest.id) {
+        throw invalid();
       }
+      const pin = this.publishedPin(data);
+      const material = pin ? await this.sourceCatalogue().confirm(uid, workspaceId, pin) : undefined;
+      const position = await tx.get(latest.ref.collection('resume').doc('current'));
+      const { session, resume, practice } = this.resumeView(data, uid, workspaceId, latest.id, position.data(), material);
+      if (!practice?.question) throw invalid();
+      // Published questions share the active index but already have their own
+      // queue row. Only the emulator's authored examples use currentPractice.
+      if (pin) {
+        const progress = data.reviewedPractice;
+        if (data.authoredExample !== undefined || !resume || progress?.round !== practice.round ||
+            progress.total !== practice.total || progress.subject !== material?.trail[0]) throw invalid();
+        return null;
+      }
+      if (!session.authoredExample) throw invalid();
       return { sessionId: latest.id, example: session.authoredExample, round: practice.round, total: practice.total };
     }, { readOnly: true });
   }

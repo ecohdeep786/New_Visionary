@@ -18,3 +18,10 @@ export function assignmentPreview(items, today) {
   if (next) return [next, ...sorted.filter(item => item !== next).slice(0, 5)];
   return sorted.slice(0, 6);
 }
+
+// The API uses an ID cursor. Sort a copy of the loaded page without
+// changing that cursor, or repeating the draft already featured on Home.
+export function lessonDraftsOnPage(rows, featuredId) {
+  return rows.filter(row => row.id !== featuredId)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+}

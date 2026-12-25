@@ -26,16 +26,22 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
 
   private async actor(req: Request, workspace: string, write = false) {
     if (write) this.csrf(req);
-    const { uid } = await this.commandAccount(req, write);
+    const { uid, sessionId } = await this.commandAccount(req, write);
     if (!this.authority.enabled()) throw new ServiceUnavailableException({ code: 'apps_unavailable', message: 'Workspace apps are not available right now.' });
     await this.service.rateLimit(write ? 'workspace-apps-write' : 'workspace-apps-read', uid, write ? 240 : 480);
-    return { uid, workspaceId: workspaceId(workspace) };
+    return { uid, workspaceId: workspaceId(workspace), sessionId };
   }
 
   @Get('activity')
   @Header('Cache-Control', 'no-store')
   async activity(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
     return this.native.activity(await this.actor(req, workspace), query);
+  }
+
+  @Get('directory')
+  @Header('Cache-Control', 'no-store')
+  async directory(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.native.directory(await this.actor(req, workspace), query);
   }
 
   // ---------- Native apps: documents, notes, sheets, slides, forms, canvas, projects ----------
@@ -69,6 +75,54 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
     return this.native.save(await this.actor(req, workspace, true), itemId, input);
   }
 
+  @Get('items/:itemId/media/:fileId')
+  async embeddedMedia(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('fileId') fileId: string, @Res() res: Response) {
+    const media = await this.native.embeddedMedia(await this.actor(req, workspace), itemId, fileId);
+    res.setHeader('Content-Type', media.mimeType);
+    res.setHeader('Content-Length', String(media.bytes.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(media.name)}`);
+    res.end(media.bytes);
+  }
+
+  @Post('items/:itemId/rename')
+  @Header('Cache-Control', 'no-store')
+  async rename(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.rename(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/trash')
+  @Header('Cache-Control', 'no-store')
+  async trash(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.trash(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/restore')
+  @Header('Cache-Control', 'no-store')
+  async restore(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.restore(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Delete('items/:itemId')
+  @Header('Cache-Control', 'no-store')
+  async deleteForever(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.deleteForever(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Delete('trash')
+  @Header('Cache-Control', 'no-store')
+  async emptyTrash(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>, @Body() input: unknown) {
+    return this.native.emptyTrash(await this.actor(req, workspace, true), query, input);
+  }
+
+  @Post('items/:itemId/collab-ticket')
+  @Header('Cache-Control', 'no-store')
+  async collabTicket(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string) {
+    return this.native.collabTicket(await this.actor(req, workspace, true), itemId);
+  }
+
   @Get('items/:itemId/revisions')
   @Header('Cache-Control', 'no-store')
   async revisions(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string) {
@@ -94,10 +148,47 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
     return this.native.addComment(await this.actor(req, workspace, true), itemId, input);
   }
 
+  @Patch('comments/:commentId')
+  @Header('Cache-Control', 'no-store')
+  async editComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.native.editComment(await this.actor(req, workspace, true), commentId, input);
+  }
+
+  @Delete('comments/:commentId')
+  @Header('Cache-Control', 'no-store')
+  async deleteComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.native.deleteComment(await this.actor(req, workspace, true), commentId, input);
+  }
+
+  @Post('comments/:commentId/assign')
+  @Header('Cache-Control', 'no-store')
+  async assignComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.native.assignComment(await this.actor(req, workspace, true), commentId, input);
+  }
+
+  @Post('comments/:commentId/reactions')
+  @Header('Cache-Control', 'no-store')
+  async reactComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.native.reactComment(await this.actor(req, workspace, true), commentId, input);
+  }
+
   @Post('comments/:commentId/resolve')
   @Header('Cache-Control', 'no-store')
   async resolveComment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
     return this.native.resolveComment(await this.actor(req, workspace, true), commentId, input);
+  }
+
+  @Post('comments/:commentId/accept')
+  @Header('Cache-Control', 'no-store')
+  async acceptSuggestion(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('commentId') commentId: string, @Body() input: unknown) {
+    return this.native.acceptSuggestion(await this.actor(req, workspace, true), commentId, input);
+  }
+
+  @Post('items/:itemId/suggestions/:suggestionId/decision')
+  @Header('Cache-Control', 'no-store')
+  async inlineSuggestionDecision(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('suggestionId') suggestionId: string, @Body() input: unknown) {
+    return this.native.decideInlineSuggestion(await this.actor(req, workspace, true), itemId, suggestionId, input);
   }
 
   // ---------- Forms ----------
@@ -105,6 +196,12 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async publishForm(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
     return this.native.publishForm(await this.actor(req, workspace, true), itemId, input);
+  }
+
+  @Post('items/:itemId/responder-link')
+  @Header('Cache-Control', 'no-store')
+  async formResponderLink(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.formResponderLink(await this.actor(req, workspace, true), itemId, input);
   }
 
   @Post('items/:itemId/responses')
@@ -125,9 +222,39 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
     return this.native.formResponses(await this.actor(req, workspace), itemId);
   }
 
+  @Patch('items/:itemId/responses/:responseId')
+  @Header('Cache-Control', 'no-store')
+  async updateFormResponse(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('responseId') responseId: string, @Body() input: unknown) {
+    return this.native.updateFormResponse(await this.actor(req, workspace, true), itemId, responseId, input);
+  }
+
+  @Delete('items/:itemId/responses/:responseId')
+  @Header('Cache-Control', 'no-store')
+  async deleteFormResponse(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Param('responseId') responseId: string, @Body() input: unknown) {
+    return this.native.deleteFormResponse(await this.actor(req, workspace, true), itemId, responseId, input);
+  }
+
+  @Delete('items/:itemId/responses')
+  @Header('Cache-Control', 'no-store')
+  async deleteAllFormResponses(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Body() input: unknown) {
+    return this.native.deleteAllFormResponses(await this.actor(req, workspace, true), itemId, input);
+  }
+
   @Get('items/:itemId/export.csv')
   async exportFormCsv(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Res() res: Response) {
     const data = await this.native.exportFormCsv(await this.actor(req, workspace), itemId);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(data.filename)}`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(data.csv);
+  }
+
+  @Get('items/:itemId/sheets/export.csv')
+  async exportSheetCsv(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string, @Res() res: Response) {
+    const data = await this.native.exportSheetCsv(await this.actor(req, workspace), itemId);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(data.filename)}`);
     res.setHeader('Cache-Control', 'private, no-store');
@@ -302,6 +429,66 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async reportMessage(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
     return this.messages.reportMessage(await this.actor(req, workspace, true), messageId, input);
+  }
+
+  @Get('messages/mentions')
+  @Header('Cache-Control', 'no-store')
+  async messageMentions(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.messages.mentions(await this.actor(req, workspace), query);
+  }
+
+  @Get('messages/starred')
+  @Header('Cache-Control', 'no-store')
+  async starredMessages(@Req() req: Request, @Param('workspaceId') workspace: string) {
+    return this.messages.starred(await this.actor(req, workspace));
+  }
+
+  @Get('messages/conversations/:conversationId/pinned')
+  @Header('Cache-Control', 'no-store')
+  async pinnedMessages(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('conversationId') conversationId: string) {
+    return this.messages.pinnedMessages(await this.actor(req, workspace), conversationId);
+  }
+
+  @Post('messages/conversations/:conversationId/unread')
+  @Header('Cache-Control', 'no-store')
+  async unreadConversation(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('conversationId') conversationId: string, @Body() input: unknown) {
+    return this.messages.markUnread(await this.actor(req, workspace, true), conversationId, input);
+  }
+
+  @Get('messages/messages/:messageId/thread')
+  @Header('Cache-Control', 'no-store')
+  async messageThread(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Query() query: Record<string, unknown>) {
+    return this.messages.thread(await this.actor(req, workspace), messageId, query);
+  }
+
+  @Post('messages/messages/:messageId/thread/read')
+  @Header('Cache-Control', 'no-store')
+  async readMessageThread(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
+    return this.messages.markThreadRead(await this.actor(req, workspace, true), messageId, input);
+  }
+
+  @Post('messages/messages/:messageId/follow')
+  @Header('Cache-Control', 'no-store')
+  async followMessageThread(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
+    return this.messages.setThreadFollow(await this.actor(req, workspace, true), messageId, input);
+  }
+
+  @Post('messages/messages/:messageId/star')
+  @Header('Cache-Control', 'no-store')
+  async starMessage(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
+    return this.messages.toggleMessageStar(await this.actor(req, workspace, true), messageId, input);
+  }
+
+  @Post('messages/messages/:messageId/pin')
+  @Header('Cache-Control', 'no-store')
+  async pinMessage(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
+    return this.messages.toggleMessagePin(await this.actor(req, workspace, true), messageId, input);
+  }
+
+  @Post('messages/messages/:messageId/forward')
+  @Header('Cache-Control', 'no-store')
+  async forwardMessage(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('messageId') messageId: string, @Body() input: unknown) {
+    return this.messages.forwardMessage(await this.actor(req, workspace, true), messageId, input);
   }
 
   @Post('meetings/:meetingId/messages')

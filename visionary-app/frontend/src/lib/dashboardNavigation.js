@@ -1,14 +1,14 @@
+import { homeActivityCopy } from './homeActivityCopy.js';
 import {localizedNavigation} from './workspaceStrings.js';
-import VisionaryBotIcon from '../components/dashboard/visionaryBotIcon.js';
-import { Home,BookOpen,ClipboardCheck,Blocks,CreditCard,GraduationCap,BarChart3,Users,HeartHandshake,LibraryBig,NotebookPen,Briefcase,FolderClock,Shield,Bell,SlidersHorizontal } from 'lucide-react';
+import { Home,BookOpen,ClipboardCheck,Blocks,CreditCard,GraduationCap,BarChart3,Users,HeartHandshake,LibraryBig,NotebookPen,Briefcase,FolderClock,Shield,Bell,SlidersHorizontal,FilePenLine } from 'lucide-react';
 const item=(key,label,icon)=>({key,label,icon,to:'/dashboard/'+key});
 function primaryNavigation(role){switch(role){
  case 'teacher':return [item('home','Home',Home),item('prepare','Prepare',NotebookPen),item('classes','Classes',GraduationCap),item('learners','Students',Users),item('insights','Insights',BarChart3)];
- case 'parent':return [item('home','Home',Home),item('child','Children',HeartHandshake),item('reports','Reports',BarChart3),item('connections','Connections',Users),item('ask','Ask',VisionaryBotIcon)];
+ case 'parent':return [item('home','Home',Home),item('child','Children',HeartHandshake),item('reports','Reports',BarChart3),item('connections','Connections',Users),item('ask','Ask',FilePenLine)];
  case 'organization':return [item('home','Home',Home),item('people','People',Users),item('cohorts','Cohorts',GraduationCap),item('curriculum','Curriculum',LibraryBig),item('analytics','Insights',BarChart3)];
- case 'professional':return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',VisionaryBotIcon),item('practice','Practice',ClipboardCheck),item('build','Build',Blocks),item('career','Career',Briefcase)];
- default:return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',VisionaryBotIcon),item('practice','Practice',ClipboardCheck),item('build','Build',Blocks)];}}
-function secondaryItems(role){const common=[item('progress','Progress',BarChart3),item('notifications','Notifications',Bell),item('personalization','Personalization',SlidersHorizontal),item('privacy','Privacy',Shield),item('subscription','Plans & usage',CreditCard)];if(role==='teacher')return [item('ask','Ask',VisionaryBotIcon),item('growth','Teacher Growth',BookOpen),item('library','Library',LibraryBig),item('build','Build',Blocks),...common];if(role==='organization')return [item('ask','Ask',VisionaryBotIcon),item('build','Build',Blocks),item('library','Content',LibraryBig),item('audit','Audit',FolderClock),...common.filter(i=>i.key!=='progress').map(i=>i.key==='subscription'?{...i,label:'Seats & billing'}:i)];if(role==='student'||role==='professional')return [item('classes','Classes',GraduationCap),item('connections','Connections',Users),...common];return role==='parent'?[item('build','Build',Blocks),...common.filter(i=>i.key!=='progress')]:common;}
+ case 'professional':return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',FilePenLine),item('practice','Practice',ClipboardCheck),item('build','Build',Blocks),item('career','Career',Briefcase)];
+ default:return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',FilePenLine),item('practice','Practice',ClipboardCheck),item('build','Build',Blocks)];}}
+function secondaryItems(role){const common=[item('progress','Progress',BarChart3),item('notifications','Notifications',Bell),item('personalization','Personalization',SlidersHorizontal),item('privacy','Privacy',Shield),item('subscription','Plans & usage',CreditCard)];if(role==='teacher')return [item('ask','Ask',FilePenLine),item('growth','Teacher Growth',BookOpen),item('library','Library',LibraryBig),item('build','Build',Blocks),...common];if(role==='organization')return [item('ask','Ask',FilePenLine),item('build','Build',Blocks),item('library','Content',LibraryBig),item('audit','Audit',FolderClock),...common.filter(i=>i.key!=='progress').map(i=>i.key==='subscription'?{...i,label:'Seats & billing'}:i)];if(role==='student'||role==='professional')return [item('classes','Classes',GraduationCap),item('connections','Connections',Users),...common];return role==='parent'?[item('build','Build',Blocks),...common.filter(i=>i.key!=='progress')]:common;}
 export function canAccessDashboardPath(role, path) {
   const section = path.split('/')[2] || 'home';
   if (['profile','settings','support','workspaces','ask','guide','connections','learn','practice','build','portfolio',
@@ -38,4 +38,10 @@ const areaOwners={prepare:'teacher',learners:'teacher',insights:'teacher',growth
 export function dashboardAreaOwner(section){return areaOwners[section]||null;}
 
 export function navigationFor(role,locale="en"){return localizedNavigation(primaryNavigation(role),locale);}
-export function secondaryNavigation(role,locale="en"){return localizedNavigation(secondaryItems(role),locale);}
+export function secondaryNavigation(role, locale = "en") {
+  const items = localizedNavigation(secondaryItems(role), locale);
+  if (role !== 'teacher') return items;
+  return items.map(item => item.key === 'ask'
+    ? { ...item, label: homeActivityCopy(locale)('askVisionary') }
+    : item);
+}

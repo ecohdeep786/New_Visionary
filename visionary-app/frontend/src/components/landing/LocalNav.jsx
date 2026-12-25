@@ -1,3 +1,4 @@
+import { useCurrentLink } from '@/hooks/useCurrentLink';
 import { Link, useLocation } from "react-router-dom";
 import { fontStack } from "@/components/landing/system/tokens";
 
@@ -36,6 +37,7 @@ const DEFAULT_ITEMS = [
 export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" }) {
   const { pathname, hash } = useLocation();
   const current = items.find(item => item.to === pathname + hash || item.fragments?.includes(hash)) ?? items.find(item => item.to === pathname);
+  const row = useCurrentLink(current?.to);
   return (
     <nav
       data-policy-local-nav=""
@@ -53,7 +55,7 @@ export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" 
           <span className="shrink-0 whitespace-nowrap text-[21px] font-semibold leading-none tracking-[-0.01em] text-[#1d1d1f]">
             {title}
           </span>
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={row} className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {items.map(({ to, label }) => {
               const active = current?.to === to;
               return (
@@ -61,9 +63,9 @@ export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" 
                   key={to}
                   to={to}
                   aria-current={active ? (to.includes("#") ? "location" : "page") : undefined}
-                  className={`group inline-flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-[12px] tracking-[-0.005em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 motion-reduce:transition-none ${
+                  className={`group inline-flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-[12px] tracking-[-0.005em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-inset motion-reduce:transition-none ${
                     active
-                      ? "font-medium text-[#1d1d1f]"
+                      ? "font-medium text-[#1d1d1f] underline decoration-2 underline-offset-[5px]"
                       : "font-normal text-[#6e6e73] hover:text-[#1d1d1f]"
                   }`}
                 >

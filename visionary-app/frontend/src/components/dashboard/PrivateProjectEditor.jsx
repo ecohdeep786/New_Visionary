@@ -2,7 +2,7 @@ import WorkRing from '@/components/ui/WorkRing';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, Eye, FileCode, FileText, Info, ListChecks, Paperclip, PenLine, Play, Rocket, Sparkles, History } from 'lucide-react';
+import { ArrowLeft, Bookmark, ChevronDown, Eye, FileCode, FileText, Info, ListChecks, Paperclip, PenLine, Play, Rocket, Sparkles, History } from 'lucide-react';
 import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
 import RequestReference from '@/components/ui/RequestReference';
@@ -422,6 +422,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
     setReload(value => value + 1);
     reloadPosition();
   }
+  const versionSaved = message === 'Project saved.' && !dirty && !sourceState?.unsaved;
   const brief = suggestedProjectBrief(projectIdea, record, draft, locale);
   const blocked = busy || copilotApplying || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
   const saveBlocked = !online || blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
@@ -432,7 +433,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   const allBuildTools = Boolean(client.sources && client.runs && client.deployments && client.copilot);
   const completed = draft?.milestones.filter(Boolean).length ?? 0;
   const stageLinks = record ? [
-    { id: 'project-stage-canvas', label: t('Canvas'), Icon: FileText },
+    { id: 'project-stage-canvas', label: t('Document'), Icon: FileText },
     ...(client.sources ? [{ id: 'project-stage-sources', label: t('Sources'), Icon: FileCode }] : []),
     ...(client.runs ? [{ id: 'project-runs-panel', label: t('Runs'), Icon: Play }] : []),
     ...(client.deployments ? [{ id: 'project-releases-panel', label: t('Releases'), Icon: Rocket }] : []),
@@ -562,15 +563,18 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                 <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
                   ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
               </> : <>
-                <ProductAction variant="quiet" busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
-                  onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
-                {(draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
+                <ProductAction variant="quiet" title={t('Remember this view when you reopen the project')} busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
+                  onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>
+                  <Bookmark size={15} aria-hidden="true" />{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}
+                </ProductAction>
+                {(!versionSaved || positionState === 'retry') && (draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
                   {positionState === 'retry' ? copy('Your project position could not be checked.')
                     : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
                 </p>}
               </>}
             </>
           )}
+          {versionSaved && positionState !== 'retry' && <p className="v-muted text-sm" role="status">{t('Project saved.')}</p>}
         </div>}
       </header>
       {record && stageLinks.length > 1 && <nav className="v-project-stage-bar" aria-label={t('Project tools')}>
@@ -593,7 +597,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
         <Info size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         {t(!hasAgent ? 'AI assistance is unavailable in this workspace.' : 'Some Build tools are not enabled in this workspace yet.')}
       </p>}
-      {message && !(message === 'Project saved.' && (dirty || sourceState?.unsaved)) && (
+      {message && message !== 'Project saved.' && (
         <p role="status" className="v-notice [overflow-wrap:anywhere]">
           {message === 'The source draft changed. Check the latest files before saving.' ? sourceText(message) : t(message, { name: unavailableFile?.name ?? '' })}
         </p>
@@ -658,7 +662,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                   <div className="v-project-canvas-heading">
                     <span className="v-project-doc-mark" aria-hidden="true"><FileText size={18} strokeWidth={1.75} /></span>
                     <div className="v-project-doc-title">
-                      <h2 id={workingDocumentId + '-title'} aria-label={t('Your working document')}>{t('Canvas')}</h2>
+                      <h2 id={workingDocumentId + '-title'}>{t('Document')}</h2>
                     </div>
                   </div>
                   <ProductAction variant="quiet" className="v-project-preview-toggle" aria-controls={workingDocumentId + '-preview'}

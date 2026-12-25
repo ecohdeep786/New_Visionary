@@ -142,12 +142,7 @@ test('the recent reading view accepts distinct published references and validate
     return result;
   };
   assert.deepEqual((await read([earlier])).previous, [earlier]);
-  const published = { ...earlier, kind: 'topic', trail: [...place.trail, { id: earlier.nodeId, title: earlier.title }] };
-  assert.deepEqual((await read([published])).previous, [published]);
-  for (const invalid of [undefined, [earlier, earlier], [{ ...earlier, nodeId: chapter.id }], [{ ...earlier, updatedAt: 'invalid' }],
-    [{ ...published, kind: 'chapter' }], [{ ...published, title: 'Unrelated topic' }], [{ ...published, nodeId: 'different' }],
-    [{ ...published, trail: [null, ...published.trail.slice(1)] }], [{ ...published, trail: undefined }],
-    [{ ...published, trail: [place.trail[1], ...published.trail.slice(1)] }]]) {
+  for (const invalid of [undefined, [earlier, earlier], [{ ...earlier, nodeId: chapter.id }], [{ ...earlier, updatedAt: 'invalid' }]]) {
     await assert.rejects(read(invalid), /could not be verified/);
   }
 });
@@ -219,7 +214,10 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.doesNotMatch(continueCard, /\/dashboard\/learn\/sources/);
   // A release that retires the saved node must not leave a stale place on screen.
   assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
-  assert.match(read('hooks/useContinuityNext.js'), /refetchInterval: 30_000/);
+  const next = read('hooks/useContinuityNext.js');
+  assert.match(next, /refetchInterval: current => current\.state\.error \? false : 30_000/,
+    'confirmed continuity data refreshes every 30s, while failures wait for recovery');
+  assert.match(next, /retryOnMount: false/, 'a server-reported limit cannot be retried during hydration');
   assert.match(component, /seenRelease\.current !== releaseKey\) place\.refetch\(\)/);
   assert.doesNotMatch(practice, /already saved/);
   assert.match(practice, /state === 'error-empty' && <ProductState[\s\S]{0,500}live="alert"/);

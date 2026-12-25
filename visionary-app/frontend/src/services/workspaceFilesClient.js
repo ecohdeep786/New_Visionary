@@ -228,11 +228,39 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     async links(id, signal) {
       return call(itemPath(id) + '/links', { signal });
     },
-    async createLink(id, capability, expiresInHours, signal) {
-      return call(itemPath(id) + '/links', { method: 'POST', body: command({ capability, expiresInHours }), signal });
+    async createLink(id, capability, expires, signal) {
+      // Older callers pass hours (or null); the expiry editor passes an absolute
+      // ISO instant so the chosen date and time survive time zone changes.
+      const body = typeof expires === 'number' ? { capability, expiresInHours: expires }
+        : typeof expires === 'string' ? { capability, expiresAt: expires }
+        : expires && typeof expires === 'object' ? { capability, ...expires }
+        : { capability, expiresInHours: null };
+      return call(itemPath(id) + '/links', { method: 'POST', body: command(body), signal });
+    },
+    async updateLink(id, linkId, change, signal) {
+      const result = await call(itemPath(id) + '/links/' + encodeURIComponent(checkedId(linkId)), { method: 'POST', signal, body: command({
+        capability: change.capability, expiresAt: change.expiresAt,
+        expectedCapability: change.expectedCapability, expectedExpiresAt: change.expectedExpiresAt,
+      }) });
+      if (result?.itemId !== id || result?.link?.id !== linkId) throw Error('Invalid link response.');
+      return result;
     },
     async revokeLink(id, linkId, signal) {
       return call(itemPath(id) + '/links/' + encodeURIComponent(checkedId(linkId)) + '/revoke', { method: 'POST', body: command({}), signal });
+    },
+    async emptyBin(signal) {
+      const result = await call(root + '/trash/empty', { method: 'POST', body: command({}), signal });
+      if (!result || !Number.isSafeInteger(result.deleted) || result.deleted < 0) throw Error('Invalid bin response.');
+      return result;
+    },
+    async activity(after = null, signal) {
+      const result = await call(root + '/activity' + (after ? '?after=' + encodeURIComponent(after) : ''), { signal });
+      if (!result || !Array.isArray(result.items)) throw Error('Invalid activity response.');
+      for (const event of result.items) {
+        if (!event || typeof event.id !== 'string' || typeof event.kind !== 'string' || !Number.isFinite(Date.parse(event.at)) ||
+          !event.item || !uuid.test(event.item.id) || typeof event.item.name !== 'string') throw Error('Invalid activity response.');
+      }
+      return result;
     },
     async redeemLink(token, signal) {
       return call(root + '/links/redeem', { method: 'POST', body: command({ token }), signal });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
@@ -8,6 +8,8 @@ import { completeSeatDraft, seatDraftValue, seatHistoryCursor, seatRequestsClien
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 
 const accessChanged = cause => [401, 403, 404].includes(cause?.status);
 const earlierStatus = {
@@ -16,11 +18,11 @@ const earlierStatus = {
   cancelled: 'Cancelled on the earlier device',
 };
 
-function SeatUnavailable({ copy: t, disabled = false }) {
-  return <ProductPanel id="plan-seats" aria-labelledby="seat-heading">
-    <h2 id="seat-heading" className="text-lg font-medium">{t('Request seats')}</h2>
-    <p className="v-muted mt-3">{t(disabled ? 'Seat requests are currently unavailable.' : 'Choose an approved workspace you own to manage seat requests.')}</p>
-    <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
+function SeatUnavailable({ copy: t, disabled = false, error }) {
+  return <ProductPanel id="plan-seats">
+    <ReadRecovery error={error} blocked title={t('Seat requests are currently unavailable.')}
+      detail={disabled ? undefined : t('Choose an approved workspace you own to manage seat requests.')}
+      alternative={disabled ? undefined : { to: '/dashboard/workspaces', label: t('Workspaces') }} />
   </ProductPanel>;
 }
 
@@ -39,19 +41,20 @@ function SeatRequests({ uid, workspaceId, copy: t, locale }) {
   const key = seatRequestsKey(uid, workspaceId, after);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(after, signal),
     retry: false, retryOnMount: false });
-  if (accessChanged(query.error)) return <SeatUnavailable copy={t} />;
+  if (accessChanged(query.error)) return <SeatUnavailable copy={t} error={query.error} />;
   if (!query.data) return <ProductPanel id="plan-seats" aria-labelledby="seat-heading">
     <h2 id="seat-heading" className="text-lg font-medium">{t('Request seats')}</h2>
-    {query.isError ? <>
-      <p role="alert" className="v-muted mt-3">{t('Seat requests are currently unavailable.')}</p>
-      <ProductAction className="mt-4" onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh requests')}</ProductAction>
-      {after && <Link to="/dashboard/subscription?section=seats#plan-seats" className="v-action-link mt-4">{t('First page')}</Link>}
-    </> : <p className="v-muted mt-3" role="status">{t('Loading seat requests…')}</p>}
+    {query.isError || query.isPaused
+      ? <ReadRecovery title={t('Seat requests are currently unavailable.')} error={query.error}
+        offline={query.isPaused} busy={query.isFetching} onRetry={() => query.refetch()} retryLabel={t('Refresh requests')}
+        alternative={after ? { to: '/dashboard/subscription?section=seats#plan-seats', label: t('First page') } : undefined} />
+      : <WorkspaceSkeleton label={t('Loading seat requests…')} rows={2} />}
   </ProductPanel>;
-  return <SeatEditor {...{ uid, workspaceId, client, after, locale, params }} copy={t} value={query.data} uncertain={query.isError} />;
+  return <SeatEditor {...{ uid, workspaceId, client, after, locale, params }} copy={t} value={query.data}
+    uncertain={query.isError} refresh={query.refetch} failure={query.error} checking={query.isFetching} />;
 }
 
-function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, value, uncertain }) {
+function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, value, uncertain, refresh, failure, checking }) {
   const cache = useQueryClient();
   const [intent, setIntent] = useState(null);
   const [pending, setPending] = useState(false);
@@ -138,7 +141,10 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
     <ProductPanel id="plan-seats" aria-labelledby="seat-heading">
       <h2 id="seat-heading" className="text-lg font-medium" tabIndex={-1}>{t('Request seats')}</h2>
       <p className="v-muted mt-3">{t('Choose the number of seats to request for {workspace}. Billing confirms active seats separately.', { workspace: value.workspaceName })}</p>
-      {uncertain && <p className="v-notice v-error mt-3" role="alert">{t('Your latest seat requests could not be checked.')}</p>}
+      {uncertain && <div className="v-notice v-error mt-3">
+        <p role="alert">{t('Your latest seat requests could not be checked.')}</p>
+        <RetryRead busy={checking} error={failure} locale={locale} onRetry={() => refresh()} label={t('Refresh requests')} />
+      </div>}
       <form className="mt-4 grid max-w-xl gap-4" onSubmit={event => { event.preventDefault(); if (!reviewDisabled) begin('submit'); }}>
         <div>
           <label htmlFor="organization-seat-count" className="block text-sm font-medium">{t('Requested seats')}</label>

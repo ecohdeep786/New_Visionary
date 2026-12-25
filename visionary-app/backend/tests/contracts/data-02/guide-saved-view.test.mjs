@@ -52,7 +52,7 @@ test('Guide titles and snapshots replay under scoped grants and restore only pri
   assert.equal((await guide.rename(owner, thread, title)).replayed, true);
   await assert.rejects(guide.rename(owner, thread, { ...title, title: 'Changed replay' }), { status: 409 });
   await assert.rejects(guide.rename(other, thread, title), { status: 404 });
-  assert.throws(() => historyQuery({ q: 'Growth at 50%' }), /Invalid Guide request/);
+  assert.throws(() => historyQuery({ q: 'Growth at 50%' }), /Invalid Ask request/);
 
   const position = { ...emptyGuidePosition(), conversationId: thread, q: '50%', filter: 'general',
     before: 9, anchor: 5, offset: 8, listScroll: 24 };

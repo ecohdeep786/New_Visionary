@@ -1,11 +1,14 @@
+import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
 import ExampleLibrary, { InstructionExample } from './ExampleLibrary';
 import { exampleContent, teachingModel } from '@/lib/chapterExamples';
+import LessonDraftList from './LessonDraftList';
+import { lessonDraftsOnPage } from '@/lib/homeAgenda';
 import CourseArtwork from '@/components/ui/CourseArtwork';
-import { ChevronLeft, ChevronRight, Eye, LibraryBig, Plus, X } from 'lucide-react';
+import { ChevronLeft, Eye, LibraryBig, LockKeyhole, Plus, X } from 'lucide-react';
 import ProductPanel from '@/components/ui/ProductPanel';
-import RequestReference from '@/components/ui/RequestReference';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -32,21 +35,17 @@ const valid = value => validTitle(value.title) && validInstructions(value.instru
 const normalize = value => ({ title: value.title.trim(), instructions: value.instructions, curriculum: value.curriculum,
   editorPosition: classroomEditorPosition(value.editorPosition), checks: writtenQuestionValues(value.checks) });
 
-function ReadNotice({ query, noun, t, locale }) {
-  if (query.isPaused) return <p role="status" className="v-muted">{t('Reconnect to check your lesson drafts.')}</p>;
-  if (query.isError) return <>
-    <p className="v-muted" role="alert">{t(denied(query.error) ? 'This lesson draft is unavailable.' : 'Lesson drafts could not be loaded.')}</p>
-    <RequestReference id={query.error?.requestId} locale={locale} />
-    {!denied(query.error) && <ProductAction busy={query.isFetching} onClick={() => query.refetch()}>{t('Retry')}</ProductAction>}
-  </>;
-  return <p className="v-muted" role="status">{t(noun)}</p>;
+function ReadNotice({ query, noun, t, item }) {
+  if (query.isPaused || query.isError) return <ReadRecovery error={query.error} item={item} offline={query.isPaused}
+    title={t(item && denied(query.error) ? 'This lesson draft is unavailable.' : 'Lesson drafts could not be loaded.')}
+    busy={query.isFetching} onRetry={() => query.refetch()} retryLabel={t('Retry')} />;
+  return <WorkspaceSkeleton label={t(noun)} rows={2} />;
 }
 
 export default function TeacherPreparation({ scope, classes, client, t, locale }) {
   const { personId, workspaceId } = scope;
   const [params] = useSearchParams();
   const status = useContext(WorkspaceWriteContext);
-  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const { lesson, after } = preparationSelection(params);
   const navigate = useNavigate();
   const cache = useQueryClient();
@@ -70,9 +69,9 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   const title = entry?.key === titleKey ? entry.title : material && validTitle(material.topic.title) ? material.topic.title : '';
   const ready = Boolean(!topic || material);
 
-  const list = useQuery({ queryKey: preparationListKey(personId, workspaceId, after), retry: false, enabled: !lesson,
+  const list = useQuery({ queryKey: preparationListKey(personId, workspaceId, after), retry: false, retryOnMount: false, enabled: !lesson,
     queryFn: ({ signal }) => client.preparations(after, signal) });
-  const document = useQuery({ queryKey: preparationKey(personId, workspaceId, lesson), retry: false, enabled: classroomId(lesson),
+  const document = useQuery({ queryKey: preparationKey(personId, workspaceId, lesson), retry: false, retryOnMount: false, enabled: classroomId(lesson),
     queryFn: ({ signal }) => client.preparation(lesson, signal) });
   const refreshList = () => cache.invalidateQueries({ queryKey: preparationListKey(personId, workspaceId).slice(0, -1) });
 
@@ -92,7 +91,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
 
   const selected = Boolean(lesson);
   const heading = <h1 className="v-title" id="preparation-title">{t('Prepare a lesson')}</h1>;
-  const notice = (query, noun) => <ReadNotice query={query} noun={noun} t={t} locale={locale} />;
+  const notice = (query, noun) => <ReadNotice query={query} noun={noun} t={t} item={selected} />;
   const visible = query => query.data && !denied(query.error);
 
   if (selected) return <div className="v-preparation-detail">
@@ -100,7 +99,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       <ChevronLeft size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
       {t('Back to lesson drafts')}
     </Link>
-    {!classroomId(lesson) ? <>{heading}<p role="alert">{t('This lesson draft is unavailable.')}</p></>
+    {!classroomId(lesson) ? <>{heading}<ReadRecovery blocked item title={t('This lesson draft is unavailable.')} /></>
       : visible(document) ? <WorkspaceWriteContext.Provider value={document.isError || document.isPaused ? 'retry' : status}>
         {(document.isError || document.isPaused) && notice(document, 'Opening lesson draft…')}
         <PreparationEditor key={lesson} record={document.data} client={client} classes={classes} t={t} locale={locale}
@@ -108,7 +107,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       </WorkspaceWriteContext.Provider> : <>{heading}{notice(document, 'Opening lesson draft…')}</>}
   </div>;
 
-  const drafts = visible(list) ? list.data.items : [];
+  const drafts = visible(list) ? lessonDraftsOnPage(list.data.items) : [];
   const canCollapse = !topic && drafts.length > 0;
   const canSearch = drafts.length > 4 && !after && !list.data.nextAfter;
   const matching = !canSearch ? drafts : drafts.filter(row =>
@@ -118,7 +117,9 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
     <header className="v-preparation-heading">
       {heading}
       <div className="lesson-preview-actions">
-        {classes.items.length > 0 && <Link className="v-action-link" to="/dashboard/classes">{t('Your classes')}</Link>}
+        <Link className="v-action-link lesson-library-link" to="/dashboard/library">
+          <LibraryBig size={18} aria-hidden="true" />{t('Curriculum library')}
+        </Link>
         {canCollapse && !creating && <ProductAction ref={createTrigger} variant="primary" disabled={create.readOnly}
           onClick={() => { setCreating(true); requestAnimationFrame(() => titleField.current?.focus()); }}>
           <Plus size={18} aria-hidden="true"/>{t('New lesson')}
@@ -135,9 +136,9 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       </> : <div>
         {topic.invalid || source.isError || source.isPaused
           ? <p role="alert">{t('This curriculum selection is unavailable.')}</p>
-          : <p role="status">{t('Opening curriculum…')}</p>}
-        {!topic.invalid && (source.isError || source.isPaused) &&
-          <ProductAction onClick={() => source.refetch()}>{t('Retry')}</ProductAction>}
+          : <WorkspaceSkeleton label={t('Opening curriculum…')} rows={2} />}
+        {!topic.invalid && source.isError && !denied(source.error) && !source.isPaused &&
+          <RetryRead error={source.error} locale={locale} busy={source.isFetching} onRetry={() => source.refetch()} label={t('Retry')} />}
       </div>}
       <ProductAction variant="quiet" disabled={create.busy} onClick={() => {
         setCreating(true);
@@ -169,42 +170,29 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       </ProductAction>
     </form>}
     {create.notice && <p role="alert" className="v-notice">{t(create.notice)}</p>}
-    {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
-      disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {
-        setEntry({ key: titleKey, title: exampleContent(key, locale).name });
-        setCreating(true);
-        requestAnimationFrame(() => titleField.current?.focus());
-      }}/>}
     <section aria-labelledby="preparation-list-title">
-      <div className="drafts-heading">
-        <h2 id="preparation-list-title">{t('Private lesson drafts')}</h2>
-        <Link to="/dashboard/library"><LibraryBig size={18} aria-hidden="true" />{t('Curriculum library')}</Link>
-      </div>
+      <header className="drafts-heading">
+        <h2 id="preparation-list-title">{t('Lesson drafts')}</h2>
+        <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>
+      </header>
       {(list.isError || !list.data) && notice(list, 'Opening lesson drafts…')}
       {visible(list) && <>
-        {canSearch && <input className="v-field draft-search" type="search" value={search}
-          aria-label={t('Find a lesson draft')} placeholder={t('Find a lesson draft')}
-          onChange={event => setSearch(event.target.value)}/>}
-        {matching.length ? <ul aria-label={t('Private lesson drafts')} className="v-lesson-index">
-          {matching.map(row => <li key={row.id}>
-            <Link className="v-preparation-row" to={preparationLink(row.id, after)}>
-              <CourseArtwork title={row.title} />
-              <span className="v-preparation-copy">
-                <span data-type="item">{row.title}</span>
-                <time dateTime={row.updatedAt} className="v-muted">
-                  {dates.format(new Date(row.updatedAt))}
-                </time>
-              </span>
-              <ChevronRight size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          </li>)}
-        </ul> : list.isSuccess && <p className="v-muted" role="status">{t(drafts.length ? 'No drafts match this search.' : 'No lesson drafts yet.')}</p>}
+        {canSearch && <SearchField label={t('Find a lesson draft')} value={search}
+          clearLabel={t('Clear search')} onValueChange={setSearch} />}
+        {matching.length ? <LessonDraftList drafts={matching} after={after} locale={locale} t={t}
+          labelledBy="preparation-list-title" /> : list.isSuccess && <p className="v-muted" role="status">{t(drafts.length ? 'No drafts match this search.' : 'No lesson drafts yet.')}</p>}
         {(after || list.data.nextAfter) && <nav className="v-classroom-actions" aria-label={t('Lesson draft pages')}>
           {after && <ProductAction to={preparationLink(lesson)}>{t('First page')}</ProductAction>}
           {list.data.nextAfter && <ProductAction to={preparationLink(lesson, list.data.nextAfter)}>{t('More lesson drafts')}</ProductAction>}
         </nav>}
       </>}
     </section>
+    {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
+      disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {
+        setEntry({ key: titleKey, title: exampleContent(key, locale).name });
+        setCreating(true);
+        requestAnimationFrame(() => titleField.current?.focus());
+      }}/>}
   </div>;
 }
 

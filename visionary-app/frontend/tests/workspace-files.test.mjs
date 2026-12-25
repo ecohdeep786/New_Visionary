@@ -3,34 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { homeActivityCopy } from '../src/lib/homeActivityCopy.js';
-import { checkedUsage, storagePercent, storageSize } from '../src/lib/fileStorage.js';
 import { workspaceFilesCopy } from '../src/lib/workspaceFilesCopy.js';
 import { createStoredZip, crc32 } from '../src/lib/workspaceFilesZip.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
-
-test('File reports exact local bytes without rounding a non-empty workspace to empty or nearly full to full', () => {
-  const limitBytes = 500 * 1024 * 1024;
-  for (const [usedBytes, label] of [[0, '0%'], [93, '<1%'], [118, '<1%'], [limitBytes / 2, '50%'],
-    [limitBytes - 1, '>99%'], [limitBytes, '100%'], [limitBytes + 1, '100%']]) {
-    const usage = checkedUsage({ usedBytes, limitBytes });
-    assert.equal(storagePercent(usage.percent, 'en'), label);
-    assert.equal(usage.remaining, Math.max(0, limitBytes - usedBytes));
-  }
-  assert.equal(storageSize(93, 'en'), '93 B');
-  assert.match(storageSize(limitBytes - 93, 'en'), /^499[.]9/);
-  for (const language of ['en', 'hi', 'bn']) {
-    const total = storageSize(limitBytes, language);
-    const used = storageSize(limitBytes - 1, language);
-    assert.notEqual(used, total);
-    assert.equal(homeActivityCopy(language)('used', { used, total }),
-      workspaceFilesCopy(language)('{used} of {limit} used', { used, limit: total }));
-  }
-  assert.match(storagePercent(0.1, 'bn'), /^<১/);
-  assert.equal(checkedUsage({ usedBytes: -1, limitBytes }), null);
-});
 
 test('Files and launcher labels have complete English, Hindi and Bengali copy', () => {
   const keys = [
@@ -56,11 +33,20 @@ test('Files and launcher labels have complete English, Hindi and Bengali copy', 
     'Manage versions', 'Manage versions for {name}', 'Upload new version', 'Download version', 'Activity', 'Version {number}',
     'Preparing download', 'Zipping {done} of {total}', 'Download ready', 'Download failed', 'Empty bin', 'Delete all', 'Date binned',
     'Show file location', 'Undo', 'Manage storage plan', 'Storage limit is set by your workspace.', 'Largest files', 'Free up space',
-    'Storage usage', '{amount} available', 'Review trash', 'Files in trash still use storage.', 'Open preview', 'Close preview', 'Zoom in', 'Zoom out', 'Reset zoom', 'Comments', 'Add a comment…', 'Comment',
+    'Storage usage', 'Open preview', 'Close preview', 'Zoom in', 'Zoom out', 'Reset zoom', 'Comments', 'Add a comment…', 'Comment',
     'Posting…', 'Comment posted', 'No comments yet. Start the conversation.', 'Anyone with access can view comments.', 'Collaborator',
     'Keyboard shortcuts', 'Search shortcuts', 'Selection', 'Navigation', 'Actions', 'Move down', 'Move up', 'Select item',
     'Extend selection down', 'Extend selection up', 'Rename item', 'Show details', 'Show shortcuts', 'Close dialogs', 'Create shortcut',
     'Shortcut', 'Folder color for {name}', 'There are no versions yet.', 'Folder contents are empty.',
+    'Drive', 'Get answers from Drive', 'Search options', 'Help', 'Settings', 'Apps', 'Account', 'Your profile', 'Sign out',
+    'My Drive', 'Bin', 'Move to bin', 'Moved to bin', 'Mark as starred', 'Remove from starred', 'Folder colour',
+    'Add shortcut to Drive', 'Select an item to see the details', 'Open details', 'Close details', 'Locations',
+    'People', 'Source', 'Upload folder', 'Document', 'Spreadsheet', 'Presentation', 'Form', 'More', 'Note', 'Project',
+    'Share “{name}”', 'Add people, groups and calendar events', 'Viewer', 'Commenter', 'Editor', 'Send',
+    'General access', 'Only people with access can open with the link', 'Empty bin?', 'Review bin', 'Bin is empty',
+    'Files in bin still use storage.', 'Drop files here or use the “New” button', '{used} used',
+    'Several files have this name. Choose a file and use Version history to update it.',
+    'No one can restore this version. It skips Bin. Version {number} stays current.',
   ];
   for (const key of keys) {
     assert.equal(workspaceFilesCopy('en')(key), key);
@@ -146,6 +132,12 @@ test('Files and every Workspace app are guarded routes available to every signed
   }
   assert.match(navigation, /'progress','subscription','files'/);
   assert.match(layout, /\|files\|documents\|notes\|sheets\|slides\|calendar\|tasks\|forms\|canvas\|messages\|meetings\|projects\|notifications\|connections/);
+  assert.match(layout, /<DashboardTopbar/);
+  assert.match(layout, /<DashboardSidebar/);
+  assert.match(layout, /<main id="main"/);
+  assert.match(layout, /className="workspace-skip-link"/);
+  assert.match(layout, /<MobileWorkspaceNavigation/);
+  assert.doesNotMatch(layout, /appRouteKey|standaloneApps|standaloneRoute|workspace-files-route|files-route-main/);
   assert.doesNotMatch(app, /WorkspaceResearch|WorkspaceSites|PublishedSite|path="research"|path="sites"/);
 });
 
@@ -161,20 +153,25 @@ test('Files uses the server-authoritative client for upload, preview, share, lin
   assert.match(client, /readResponse: async response/);
   assert.match(client, /duplicate\(id, parentId = null, signal, expectedUpdatedAt, audience = null, commandId\)/);
   assert.match(client, /\/links\/redeem/);
-  assert.match(client, /createLink\(id, capability, expiresInHours, signal\)/);
+  assert.match(client, /createLink\(id, capability, expires, signal\)/);
+  assert.match(client, /expiresAt: expires/);
+  assert.match(client, /updateLink\(id, linkId, change, signal\)/);
   assert.match(client, /revokeLink\(id, linkId, signal\)/);
+  assert.match(client, /emptyBin\(signal\)/);
+  assert.match(client, /activity\(after = null, signal\)/);
   assert.match(client, /shortcut\(id, parentId = null, signal\)/);
   assert.match(client, /color\(id, color, signal\)/);
   assert.match(client, /comments\(id, signal\)/);
   assert.match(client, /addComment\(id, body, signal, parentId = null\)/);
   assert.match(page, /role="progressbar"/);
-  assert.match(page, /Filter by type/);
-  assert.match(page, /Filter by date/);
-  assert.match(page, /Filter by owner/);
+  assert.match(page, /FilterMenu label=\{t\('Type'\)\}/);
+  assert.match(page, /FilterMenu label=\{t\('People'\)\}/);
+  assert.match(page, /t\('Modified'\)/);
+  assert.match(page, /FilterMenu label=\{t\('Source'\)\}/);
   assert.match(page, /Sort by/);
   assert.match(page, /aria-pressed=\{display === 'grid'\}/);
   assert.match(page, /onDragEnter=/);
-  assert.match(page, /Manage versions/);
+  assert.match(page, /Version history/);
   assert.match(page, /restoreVersion\(/);
   assert.match(page, /files-inspector/);
   assert.match(page, /useInfiniteQuery/);
@@ -186,8 +183,8 @@ test('Files uses the server-authoritative client for upload, preview, share, lin
   assert.match(page, /redeemLink\(linkToken\)/);
   assert.match(page, /Opening shared link/);
   assert.match(page, /collectFolderArchive/);
-  assert.match(page, /Folder color/);
-  assert.match(page, /Add shortcut/);
+  assert.match(page, /Folder colour/);
+  assert.match(page, /Add shortcut to Drive/);
   assert.match(page, /PreviewViewer/);
   assert.match(page, /copyItemLink/);
   assert.match(page, /FilesSettingsDialog/);

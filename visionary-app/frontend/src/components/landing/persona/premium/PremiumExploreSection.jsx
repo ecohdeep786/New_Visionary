@@ -29,13 +29,12 @@ const PremiumExploreCard = React.memo(function PremiumExploreCard({ category, im
     <Link
       to={`/${category.slug}`}
       data-card
-      aria-label={category.detail ? undefined : `Learn more about ${category.chip}`}
       className={category.detail ? "home-role-card stagger-child group" : "stagger-child group relative block w-[82vw] sm:w-[88vw] lg:w-[calc(100vw-315px)] lg:max-w-[1150px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white transition-transform duration-300 ease-apple hover:-translate-y-1 sm:rounded-[22px] lg:rounded-[28px]"}
     >
       <div className="media-settle relative aspect-[4/5] overflow-hidden bg-white sm:aspect-[4/3] lg:aspect-[15/8]">
         <LazyImage
           src={image}
-          alt={category.detail ? "" : category.alt}
+          alt=""
           decoding="async"
           draggable="false"
           className="absolute left-1/2 top-[15%] h-[112%] w-auto max-w-none -translate-x-1/2 select-none transition-transform duration-500 ease-apple lg:top-[14%] lg:h-[118%] group-hover:scale-[1.03]"
@@ -48,7 +47,7 @@ const PremiumExploreCard = React.memo(function PremiumExploreCard({ category, im
           <ChevronIcon className="mt-4 h-5 w-5 text-[#0066cc]" />
         </div>
       ) : (
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-6 p-6 sm:p-8 lg:p-12">
+        <div className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-5 sm:gap-6 sm:p-8 lg:p-12">
           <div>
             <h3
               data-type="feature"

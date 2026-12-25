@@ -28,7 +28,7 @@
   border-radius: 999px;
   background: var(--sp-fill-2, var(--v-soft));
   color: var(--sp-ink, var(--v-text));
-  font-size: .6875rem;
+  font-size: .75rem;
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: .02em;

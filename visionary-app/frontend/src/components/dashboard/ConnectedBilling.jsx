@@ -10,12 +10,14 @@ import { useAuth } from '@/lib/AuthContext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { billingCopy } from '@/lib/billingCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { readFailure, recoveryText } from '@/lib/readRecovery';
+import { workspaceText } from '@/lib/workspaceStrings';
 import { authLink } from '@/lib/authReturnTo';
 import { workspaceSettingsCopy } from '@/lib/workspaceSettingsCopy';
 import SavedSectionNavigation from './SavedSectionNavigation';
-import ProductAction from '@/components/ui/ProductAction';
-import ProductPanel from '@/components/ui/ProductPanel';
-import ProductState from '@/components/ui/ProductState';
+import ReadRecovery from './ReadRecovery';
+import RequestReference from '@/components/ui/RequestReference';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import '@/styles/billing.css';
 
 const money = amount => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100);
@@ -33,7 +35,7 @@ export default function ConnectedBilling({ profile }) {
   const [interval, setInterval] = useState(initial?.interval || 'monthly');
   const [selected, setSelected] = useState(initial?.plan || null);
   const [catalog, setCatalog] = useState(null), [data, setData] = useState(null);
-  const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState('');
+  const [failure, setFailure] = useState(null), [notice, setNotice] = useState(''), [busy, setBusy] = useState('');
   const [agreed, setAgreed] = useState(false), [cancel, setCancel] = useState(false), [receipt, setReceipt] = useState(null);
   const [email, setEmail] = useState(''), [inviteLink, setInviteLink] = useState(''), [invitation, setInvitation] = useState(null);
   const mounted = useRef(true), active = useRef(false), popup = useRef(null), sequence = useRef(0), command = useRef(null);
@@ -43,9 +45,12 @@ export default function ConnectedBilling({ profile }) {
   const check = useCallback(() => { if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) throw new Error(t('Your account changed. Return to Plans before continuing.')); }, [uid, t]);
   const reportFailure = useCallback(failure => {
     if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) return;
-    setError(failure.status === 401 ? t('Your session ended. Sign in again; your saved payments are kept.') : failure.message || t('Payment status is unavailable. Refresh before trying again.'));
+    // These are the two provider configuration errors, distinct from an
+    // interrupted account read. Never present a provider response verbatim.
+    const disabled = failure.status === 503 && /^(?:Test|Live) billing is not configured\. Please retry later\.$/.test(failure.message);
+    setFailure({ ...readFailure(failure), disabled });
     if (failure.status === 401) void checkUserAuth({ quiet: true });
-  }, [uid, checkUserAuth, t]);
+  }, [uid, checkUserAuth]);
   const apply = useCallback(value => {
     check(); if (value?.uid !== uid || !Array.isArray(value.invoices) || !names[value.plan]) throw new Error(t('Billing could not be read safely. Please reload.'));
     setData(previous => previous && previous.revision > value.revision ? previous : value);
@@ -85,7 +90,7 @@ export default function ConnectedBilling({ profile }) {
   }, [search, uid, client, reportFailure]);
   async function action(label, task) {
     if (active.current) return;
-    active.current = true; setBusy(label); setError(''); setNotice('');
+    active.current = true; setBusy(label); setFailure(null); setNotice('');
     try { await task(); }
     catch (failure) { reportFailure(failure); }
     finally { active.current = false; if (mounted.current) setBusy(''); }
@@ -135,18 +140,21 @@ export default function ConnectedBilling({ profile }) {
     const next = new URLSearchParams(search); next.delete('plan'); next.delete('billing'); setSearch(next, { replace: true });
   }, [selected, blocksSelection, search, setSearch, t]);
   const surface = connectedSurfaceCopy(locale);
-  const paymentsOff = Boolean(error) && /not configured/i.test(error);
-  if (!profile) return <div lang={locale} className="v-page" role="status">{t('Loading your account…')}</div>;
-  if (!data || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
-    <header className="billing-heading"><div><h1 className="v-title">{t('Plans & payments')}</h1></div></header>
-    <ProductPanel variant="soft" className="billing-state">
-      <ProductState icon={CreditCard} titleId="billing-state-title"
-        title={paymentsOff ? surface('Payments unavailable') : t('Payment status')}
-        description={paymentsOff ? surface('You can still use your learning tools.') : error || t('Loading your saved plan and payment history…')}
-        live={error && !paymentsOff ? 'alert' : 'status'}
-        actions={error && !paymentsOff ? <ProductAction variant="secondary" busy={Boolean(busy)}
-          onClick={() => action(t('Loading billing…'), async () => { const [c, a] = await Promise.all([client.catalog(), client.account()]); check(); setCatalog(c); apply(a); })}>{t('Retry billing')}</ProductAction> : undefined} />
-    </ProductPanel>
+  const paymentsOff = failure?.disabled;
+  const error = !failure ? '' : failure.status === 401 ? t('Your session ended. Sign in again; your saved payments are kept.')
+    : paymentsOff ? surface('Plan payments are not switched on here yet. Your learning is unaffected.')
+      : failure.status === 429 ? recoveryText(locale, 'pause') : t('Payment status is unavailable. Refresh before trying again.');
+  if (!profile || !data || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
+    <header className="billing-heading"><div><h1 className="v-title">{workspaceText(locale, 'plans')}</h1></div></header>
+    {!error ? <WorkspaceSkeleton label={t(profile ? 'Loading your saved plan and payment history…' : 'Loading your account…')} /> :
+      <ReadRecovery icon={CreditCard} blocked={paymentsOff} error={failure} busy={Boolean(busy)}
+        title={paymentsOff ? surface('Payments unavailable') : recoveryText(locale, 'plans')}
+        detail={paymentsOff ? surface('You can still use your learning tools.') : undefined}
+        onRetry={() => action(t('Loading billing…'), async () => {
+          const [c, a] = await Promise.all([client.catalog(), client.account()]);
+          check(); setCatalog(c); apply(a);
+        })} retryLabel={t('Retry billing')}
+        alternative={{ to: '/dashboard/home', label: workspaceText(locale, 'home') }} />}
   </div>;
   const settingsCopy = workspaceSettingsCopy(locale);
   const billingSections = [
@@ -156,10 +164,14 @@ export default function ConnectedBilling({ profile }) {
     { key: 'invoices', anchor: 'plan-invoices', label: settingsCopy('Invoices') },
   ];
   return <div lang={locale} className="v-page billing-page" data-font-surface="product">
-    <header className="billing-heading"><div><h1 className="v-title">{t('Plans & payments')}</h1></div>{live ? <span className="billing-test-badge" data-billing-mode="live"><ShieldCheck size={14} aria-hidden="true" />{t('Secure checkout · Razorpay')}</span> : <span className="billing-test-badge" data-billing-mode="test"><ShieldCheck size={14} aria-hidden="true" />{t('Test mode · No real charges')}</span>}</header>
+    <header className="billing-heading"><div><h1 className="v-title">{workspaceText(locale, 'plans')}</h1></div>{live ? <span className="billing-test-badge" data-billing-mode="live"><ShieldCheck size={14} aria-hidden="true" />{t('Secure checkout · Razorpay')}</span> : <span className="billing-test-badge" data-billing-mode="test"><ShieldCheck size={14} aria-hidden="true" />{t('Test mode · No real charges')}</span>}</header>
     {preference?.settings && <SavedSectionNavigation preferenceKey="planSection" sections={billingSections}
       label={settingsCopy('Plan sections')} locale={locale} />}
-    {error && <div role="alert" className="v-notice v-error"><p>{error}</p>{error === t('Your session ended. Sign in again; your saved payments are kept.') && <Link className="underline" to={authLink('/login')}>{t('Sign in again')}</Link>}</div>}
+    {error && <div role="alert" className="v-notice v-error">
+      <p>{error}</p>
+      {failure.status === 401 && <Link className="underline" to={authLink('/login')}>{t('Sign in again')}</Link>}
+      <RequestReference id={failure.requestId} locale={locale} />
+    </div>}
     {notice && <p role="status" className="v-notice">{notice}</p>}
     {busy && <p role="status" aria-live="polite" className="v-muted">{busy}</p>}
     {invitation && <section className="v-card"><h2 className="text-lg font-medium">{t('Join {name}’s billing family', { name: invitation.ownerName })}</h2><p className="v-muted mt-2">{t('This shares plan benefits only. Your conversations, learning activity and reports remain private.')}</p><button className="v-button primary mt-4" disabled={!!busy} onClick={() => action(t('Joining family…'), async () => { apply(await client.accept(invitation.id)); setInvitation(null); setSearch({}, { replace: true }); setNotice(t('Family membership saved. Your private activity is unchanged.')); })}>{t('Accept Family invitation')}</button></section>}

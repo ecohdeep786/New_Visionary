@@ -486,7 +486,7 @@ async function verifyPreparationTransfer({ teacher, teacherEmail, learner, learn
   await expectStatus(await read(learner, assignmentPath), 404);
   await button(fresh.page, 'Publish version').click();
   const publishedCommand = fresh.page.waitForResponse(reply => reply.url().endsWith(assignmentPath + '/publish'));
-  await button(fresh.page.getByRole('dialog', { name: 'Publish assignment version?', exact: true }), 'Confirm').click();
+  await button(fresh.page.getByRole('dialog', { name: 'Publish assignment version?', exact: true }), 'Publish').click();
   await expectStatus(await publishedCommand);
   const published = await expectStatus(await read(learner, assignmentPath));
   assert.equal(published.published.instructions, instructions);

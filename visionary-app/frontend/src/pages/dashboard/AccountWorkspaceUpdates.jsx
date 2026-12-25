@@ -1,11 +1,13 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Bell } from 'lucide-react';
+import ProductAction from '@/components/ui/ProductAction';
+import { StateMessage } from '@/components/ui/WorkspaceFeedback';
+import { workspaceText } from '@/lib/workspaceStrings';
+import { useLocation } from 'react-router-dom';
 import { guardianMode } from '@/services/guardianClient';
 import AccountGuardian from '@/components/dashboard/AccountGuardian';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { roleNotificationCopy } from '@/lib/roleNotificationCopy';
 import AccountOrganization from '@/components/dashboard/AccountOrganization';
-import { roomCopy } from '@/lib/roomCopy';
-import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import AccountNotificationInbox from '@/components/dashboard/AccountNotificationInbox';
 import AccountOrganizationNotifications from '@/components/dashboard/AccountOrganizationNotifications';
 import { organizationNotificationMode } from '@/services/organizationNotificationsClient';
@@ -16,7 +18,6 @@ export default function AccountWorkspaceUpdates({ audit = false }) {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const t = roleNotificationCopy(locale);
-  const unavailable = roomCopy(locale).unavailable;
   if (audit) return <AccountOrganization area="audit" />;
   if (guardianMode(user, active, pathname) === 'notifications') return <AccountGuardian mode="notifications" />;
   if (organizationNotificationMode(user)) return <AccountOrganizationNotifications />;
@@ -24,11 +25,12 @@ export default function AccountWorkspaceUpdates({ audit = false }) {
   const parent = role === 'parent';
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t(parent ? 'Family updates' : role === 'organization' ? 'Organization updates' : 'Notifications')}</h1></header>
-    {parent && <><WorkspaceDetails title={t('Digest preferences')}><p className="v-muted">{unavailable}</p></WorkspaceDetails>
-      <section className="v-card"><h2 className="text-lg font-medium">{t('Sharing status')}</h2>
-        <Link className="v-button mt-3" to="/dashboard/connections">{t('Connections')}</Link></section>
-      <WorkspaceDetails title={t('Summary preview')}><p className="v-muted">{unavailable}</p></WorkspaceDetails></>}
-    <section className="v-card"><h2 className="text-lg font-medium">{t(parent ? 'Sharing event history' : 'Recent updates')}</h2>
-      <p className="v-muted mt-3">{unavailable}</p></section>
+    <StateMessage icon={Bell} tone="blocked" title={t('Notifications are unavailable in this workspace.')}
+      detail={t(parent ? 'Check Connections for changes to progress sharing.' : 'You can still open your saved work from Home.')}>
+      <ProductAction variant="primary" to={parent ? '/dashboard/connections' : '/dashboard/home'}>
+        {parent ? t('Connections') : workspaceText(locale, 'home')}
+      </ProductAction>
+      <ProductAction variant="quiet" to="/dashboard/support">{workspaceText(locale, 'support')}</ProductAction>
+    </StateMessage>
   </div>;
 }

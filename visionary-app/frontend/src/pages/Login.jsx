@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import AuthEntry from "@/components/auth/AuthEntry";
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
@@ -20,7 +21,11 @@ const titles = {
 };
 
 export default function Login() {
-  const { user, isAuthenticated, isLoadingAuth, signInViaEmailPassword, authError } = useAuth();
+  return <AuthEntry><LoginForm /></AuthEntry>;
+}
+
+function LoginForm() {
+  const { signInViaEmailPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { view, email, openStep, setEmail, entryKey, isCurrent, role } = useIdentityEntry();
@@ -37,9 +42,6 @@ export default function Login() {
     setError("");
     setBadCredentials(false);
   }, [entryKey]);
-
-  if (isLoadingAuth) return <div data-font-surface="product" role="status" aria-label="Loading your account" className="min-h-screen grid place-items-center"><Spinner /></div>;
-  if (isAuthenticated) return <Navigate to={authDestination(user)} replace />;
 
   function go(next) {
     setError("");
@@ -89,7 +91,6 @@ export default function Login() {
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Sign in"} />
     {methods && <div className="identity-stack">
       <AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
-      {authError && <p role="alert" className="identity-error">{authError.message}</p>}
       <Link className="identity-link" to={authLink("/forgot-user-id", location)}>Forgot your sign-in email?</Link>
     </div>}
     {view === "email" && <div className="identity-stack">

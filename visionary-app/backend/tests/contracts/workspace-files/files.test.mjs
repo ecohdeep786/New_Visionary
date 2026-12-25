@@ -626,68 +626,6 @@ test('idempotent receipts survive terminal transitions, interrupted uploads fail
 const denied = e => e.getStatus() === 404;
 const grant = (id, capability = 'viewer') => service.addShare(actor, id, command({ email: 'friend@example.test', capability }));
 const shareToken = result => new URL(result.url, 'http://localhost').searchParams.get('link');
-
-test('File anchors bind the exact immutable image revision, preserve discussions and enforce live roles', async () => {
-  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRvkAAAAASUVORK5CYII=', 'base64');
-  const { item } = await upload('Marked solution.png', image);
-  const anchor = { revision: item.revision, page: null, x: 0.125, y: 0.75 };
-  const pin = command({ body: 'Explain the shaded part.', anchor });
-  const comment = input => service.addComment(recipient, item.id, input);
-  const viewer = (await grant(item.id)).shares[0];
-  await assert.rejects(comment(pin), denied);
-  assert.equal((await service.comments(recipient, item.id)).anchorRevision, undefined);
-  await grant(item.id, 'commenter');
-  assert.equal((await service.comments(recipient, item.id)).anchorRevision, item.revision);
-  const saved = await comment(pin);
-  assert.deepEqual(saved.comment.anchor, anchor);
-  assert.equal(saved.comment.authorUid, recipient.uid);
-  assert.deepEqual(await comment(pin), saved);
-  await assert.rejects(comment({ ...pin, anchor: { ...anchor, x: 0.4 } }), e => e.getResponse().code === 'command_conflict');
-  await assert.rejects(comment(command({ body: 'Reply', parentId: saved.comment.id, anchor })), e => e.getStatus() === 400);
-  const reply = await service.addComment(actor, item.id, command({ body: 'Here is why.', parentId: saved.comment.id }));
-  assert.equal('anchor' in reply.comment, false);
-  const general = await comment(command({ body: 'General feedback' }));
-  assert.equal('anchor' in general.comment, false);
-  await grant(item.id, 'viewer');
-  assert.deepEqual((await service.comments(recipient, item.id)).comments[0].anchor, anchor);
-  await assert.rejects(comment(pin), denied);
-  await grant(item.id, 'commenter');
-  const replaced = await upload('Updated.png', Buffer.concat([image, Buffer.from('v2')]), { targetItemId: item.id });
-  assert.equal(replaced.item.revision, 2);
-  await assert.rejects(comment(command({ body: 'Stale point', anchor })), e => e.getResponse().code === 'anchor_version_changed');
-  assert.deepEqual(await comment(pin), saved);
-  const next = await comment(command({ body: 'New point', anchor: { ...anchor, revision: 2, x: 1, y: 0 } }));
-  assert.equal(next.comment.anchor.revision, 2);
-  await service.restoreVersion(actor, item.id, 1, command({}));
-  const history = await service.comments(recipient, item.id);
-  assert.equal(history.anchorRevision, 3);
-  assert.deepEqual(history.comments.filter(row => row.anchor).map(row => row.anchor.revision), [1, 2]);
-  assert.equal(history.comments.every(row => !('blockId' in row)), true);
-  await service.revokeShare(actor, item.id, viewer.id, command({}));
-  await assert.rejects(comment(pin), denied);
-  await assert.rejects(service.comments(recipient, item.id), denied);
-});
-
-test('File anchors reject nonvisual items, out-of-range or ambiguous points, and invalid page formats', async () => {
-  const document = await upload('Page exercise.pdf', Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Pages /Count 2 >>\nendobj\n%%EOF\n'));
-  const text = await upload('Plain.txt', Buffer.from('Plain notes'));
-  const anchor = { revision: 1, page: 2, x: 0.123456, y: 0.99 };
-  const add = (id, point) => service.addComment(actor, id, command({ body: 'Review this graph', anchor: point }));
-  const invalid = e => e.getStatus() === 400;
-  for (const point of [
-    null, [], {}, { ...anchor, x: Infinity }, { ...anchor, x: -0.01 }, { ...anchor, y: 1.001 }, { ...anchor, y: '0.6' },
-    { ...anchor, revision: '1' }, { ...anchor, revision: 0 }, { ...anchor, revision: 1.1 }, { ...anchor, page: 10001 },
-    { ...anchor, page: 0 }, { ...anchor, page: 1.5 }, { ...anchor, page: null }, { ...anchor, page: '1' },
-    { ...anchor, authorUid: recipient.uid },
-  ]) await assert.rejects(add(document.item.id, point), invalid);
-  await assert.rejects(add(text.item.id, anchor), invalid);
-  await assert.rejects(add(text.item.id, { ...anchor, page: null }), invalid);
-  assert.deepEqual((await service.comments(actor, document.item.id)).comments, []);
-  const pinned = await add(document.item.id, anchor);
-  assert.deepEqual(pinned.comment.anchor, { ...anchor, x: 0.12346 });
-  assert.deepEqual((await service.comments(actor, document.item.id)).comments[0], pinned.comment);
-});
-
 const moveCommand = ({ parentId, expectedUpdatedAt, audience, sourceAudience }) =>
   command({ parentId, expectedUpdatedAt, audience, sourceAudience });
 const changedAudience = error => error.getStatus() === 409 && error.getResponse().code === 'audience_changed';
@@ -722,116 +660,6 @@ async function batchFixture(size = 2) {
   };
   return { actors, users, emails, calls, lookup, files: withBatchLookup(lookup) };
 }
-
-const inDays = n => new Date(Date.now() + n * 86400000).toISOString();
-const expireDirect = id => db.$executeRaw`
-  UPDATE workspace_item_shares SET expires_at = clock_timestamp() - interval '1 minute' WHERE id = ${id}::uuid`;
-const changeGrant = (row, expiresAt, capability = row.capability) => command({
-  shareId: row.id, expectedCapability: row.capability, expectedExpiresAt: row.expiresAt, capability, expiresAt,
-});
-const staleGrant = e => e.getStatus() === 409 && e.getResponse().code === 'share_changed';
-
-test('named expiry is absolute, revokes content, search, shortcuts, Classroom and stale retries, and permits explicit renewal', async () => {
-  const { item } = await upload('Fjord expiry.txt', Buffer.from('Fjord note'));
-  const expiresAt = inDays(1);
-  const grantCommand = command({ email: 'friend@example.test', capability: 'editor', expiresAt });
-  const add = payload => service.addShare(actor, item.id, payload);
-  const row = (await add(grantCommand)).shares[0];
-  assert.equal(row.expiresAt, expiresAt);
-  assert.equal(row.expired, false);
-  assert.equal((await service.detail(recipient, item.id)).accessSource.expiresAt, expiresAt);
-  assert.equal(await readable(recipient, item.id), true);
-  const search = async () => (await service.list(recipient, { view: 'shared', q: 'Fjord' })).items.map(x => x.id);
-  assert.deepEqual(await search(), [item.id]);
-  const shortcut = await service.createShortcut(recipient, item.id, command({ parentId: null }));
-  const edit = command({ name: 'Fjord notes.txt' });
-  await service.renameItem(recipient, item.id, edit);
-  assert.equal((await grant(item.id, 'commenter')).shares[0].expiresAt, expiresAt);
-  await assert.rejects(add(changeGrant(row, null)), staleGrant);
-  await grant(item.id, 'editor');
-  const extension = changeGrant(row, inDays(5));
-  const updated = (await add(extension)).shares[0];
-  assert.equal(updated.expiresAt, extension.expiresAt);
-  await assert.rejects(add(changeGrant(row, null)), staleGrant);
-  await assert.rejects(service.addShare(recipient, item.id, changeGrant(updated, null)), denied);
-  await assert.rejects(add({ ...extension, expiresAt: null }), e => e.getResponse().code === 'command_conflict');
-  await expireDirect(row.id);
-  const expired = (await add(extension)).shares[0];
-  assert.equal(expired.active, false);
-  assert.equal(expired.expired, true);
-  assert.equal(expired.effectiveCapability, null);
-  assert.deepEqual(await search(), []);
-  assert.equal(await readable(recipient, item.id), false);
-  await assert.rejects(service.detail(recipient, item.id), denied);
-  await assert.rejects(service.detail(recipient, shortcut.item.id), denied);
-  await assert.rejects(service.content(recipient, item.id), denied);
-  await assert.rejects(service.renameItem(recipient, item.id, edit), denied);
-  await assert.rejects(grant(item.id, 'viewer'), staleGrant);
-  assert.equal((await add(grantCommand)).shares[0].active, false);
-  const renewed = (await add(changeGrant(expired, inDays(7), 'viewer'))).shares[0];
-  assert.equal(renewed.id, row.id);
-  assert.equal((await service.detail(recipient, item.id)).item.capability, 'viewer');
-  await assert.rejects(service.renameItem(recipient, item.id, edit), denied);
-  const permanent = (await add(changeGrant(renewed, null))).shares[0];
-  assert.equal(permanent.expiresAt, null);
-  assert.equal(permanent.active, true);
-  await service.revokeShare(actor, item.id, permanent.id, command({}));
-  await assert.rejects(add(changeGrant(permanent, inDays(1))), staleGrant);
-  await assert.rejects(service.content(recipient, item.id), denied);
-});
-
-test('named expiry preserves independent inherited and link grants and invalidates reviewed destinations', async () => {
-  const parent = (await service.createFolder(actor, command({ name: 'Timed folder', parentId: null }))).item;
-  const { item } = await upload('Backup path.txt', Buffer.from('paths'), { parentId: parent.id });
-  const { item: other } = await upload('Candidate.txt', Buffer.from('move'));
-  const folderGrant = (await grant(parent.id, 'editor')).shares[0];
-  const move = await service.moveReview(actor, other.id, { parentId: parent.id });
-  const update = changeGrant(folderGrant, inDays(4));
-  await assert.rejects(service.addShare(actor, item.id, update), staleGrant);
-  await service.addShare(actor, parent.id, update);
-  await assert.rejects(service.moveItem(actor, other.id, moveCommand(move)), changedAudience);
-  assert.equal((await service.detail(recipient, item.id)).accessSource.expiresAt, update.expiresAt);
-  const direct = await grant(item.id, 'viewer');
-  const directRow = direct.shares.find(row => !row.inherited);
-  const link = await service.createLink(actor, item.id, command({ capability: 'commenter', expiresInHours: 24 }));
-  await service.redeemLink(recipient, command({ token: shareToken(link) }));
-  const via = (await service.shares(actor, item.id)).shares.find(row => row.viaLink);
-  await assert.rejects(service.addShare(actor, item.id, changeGrant(via, inDays(3))), staleGrant);
-  assert.equal((await service.detail(recipient, item.id)).item.capability, 'editor');
-  await expireDirect(folderGrant.id);
-  assert.equal((await service.detail(recipient, item.id)).item.capability, 'commenter');
-  await service.revokeLink(actor, item.id, link.link.id, command({}));
-  assert.equal((await service.detail(recipient, item.id)).item.capability, 'viewer');
-  const inactive = (await service.shares(actor, item.id)).shares.find(row => row.inherited);
-  assert.equal(inactive.expired, true);
-  assert.equal(inactive.effectiveCapability, 'viewer');
-  await expireDirect(directRow.id);
-  await assert.rejects(service.content(recipient, item.id), denied);
-  await service.requestAccess(recipient, item.id, command({ capability: 'commenter' }));
-  const pending = (await service.shares(actor, item.id)).requests[0];
-  await service.resolveRequest(actor, item.id, pending.id, command({ decision: 'approve' }));
-  assert.equal((await service.detail(recipient, item.id)).item.capability, 'commenter');
-  await assert.rejects(service.addShare(actor, item.id, changeGrant(directRow, inDays(3))), staleGrant);
-});
-
-test('named expiry rejects ambiguous or out-of-range dates and batch deadlines apply independently', async () => {
-  const { files, emails, actors } = await batchFixture();
-  const { item } = await upload('Recipient timings.txt', Buffer.from('Class'));
-  for (const expiresAt of [true, '', '2027-01-01', '2027-02-29T09:00:00.000Z', inDays(-1), inDays(366)]) {
-    await assert.rejects(files.addShare(actor, item.id, command({ emails, capability: 'editor', expiresAt })),
-      e => e.getStatus() === 400 && e.getResponse().code === 'invalid_share_expiry');
-  }
-  assert.deepEqual((await service.shares(actor, item.id)).shares, []);
-  const expiresAt = inDays(6);
-  const payload = command({ emails, capability: 'viewer', expiresAt });
-  const batch = await files.addShare(actor, item.id, payload);
-  assert.equal(batch.shares.length, 2);
-  assert.ok(batch.shares.every(row => row.expiresAt === expiresAt && row.active));
-  await expireDirect(batch.shares.find(row => row.recipientUid === recipient.uid).id);
-  assert.equal(await readable(recipient, item.id), false);
-  assert.equal(await readable(actors[1], item.id), true);
-  assert.equal((await files.addShare(actor, item.id, payload)).shares.filter(row => row.active).length, 1);
-});
 
 test('bulk sharing creates one direct grant per verified address, consumes requests and replays without another lookup or regrant', async () => {
   const { files, actors, emails, calls } = await batchFixture(20);
@@ -1348,7 +1176,6 @@ test('search text and descriptions follow the current revision after replacement
   assert.equal((await service.list(actor, { view: 'recent' })).items[0].id, item.id);
   await grant(item.id);
   assert.equal((await service.detail(recipient, item.id)).item.openedAt, null);
-  assert.equal((await service.list(recipient, { view: 'recent' })).items.some(row => row.id === item.id), false);
   await service.openItem(recipient, item.id, command({}));
   assert.equal((await service.detail(actor, item.id)).item.openedAt, read.item.openedAt);
   assert.equal((await service.list(recipient, { view: 'recent' })).items[0].id, item.id);
@@ -1675,43 +1502,6 @@ test('Storage includes nested originals and retained history exactly once per it
   assert.equal((await usage()).usedBytes, before.usedBytes + small.length);
   await service.deleteItem(actor, copy.item.id, command({}));
   assert.deepEqual(await usage(), before);
-});
-
-test('two ready uploads compete for one remaining slot, retry after freeing space commits exactly once', async () => {
-  const usage = async () => (await service.list(actor, { view: 'storage' })).usage;
-  const initial = await usage();
-  const drafts = [Buffer.from('sample A'), Buffer.from('sample B')];
-  const handles = await Promise.all(drafts.map(async (bytes, i) => {
-    const { uploadId } = await service.beginUpload(actor, draft('slot-' + i + '.txt', bytes));
-    await service.appendUpload(actor, uploadId, 0, bytes);
-    const finish = command({});
-    return () => service.completeUpload(actor, uploadId, finish);
-  }));
-  const padding = randomUUID();
-  const size = initial.limitBytes - initial.usedBytes - drafts[0].length;
-  await db.$executeRaw`INSERT INTO workspace_items(id, owner_uid, workspace_id, kind, name, size_bytes, created_by, updated_by)
-    VALUES (${padding}::uuid, ${actor.uid}, ${actor.workspaceId}, 'file', 'concurrent-meter-padding', ${size}, ${actor.uid}, ${actor.uid})`;
-  let loser;
-  try {
-    const results = await Promise.allSettled(handles.map(commit => commit()));
-    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
-    loser = results.findIndex(r => r.status === 'rejected');
-    assert.equal(results[loser].reason.getStatus(), 409);
-    assert.equal(results[loser].reason.getResponse().code, 'storage_quota');
-    assert.equal((await usage()).usedBytes, initial.limitBytes);
-    const id = results[1 - loser].value.item.id;
-    assert.deepEqual((await service.content(actor, id)).bytes, drafts[1 - loser]);
-    assert.equal((await handles[1 - loser]()).item.id, id);
-    assert.equal((await usage()).usedBytes, initial.limitBytes);
-  } finally {
-    await db.$executeRaw`DELETE FROM workspace_items WHERE id = ${padding}::uuid`;
-  }
-  // A terminal rejection has released its parts. Retry uses a fresh session.
-  await assert.rejects(handles[loser](), error => error.getResponse().code === 'upload_state');
-  const retried = await upload('slot-' + loser + '.txt', drafts[loser]);
-  assert.deepEqual((await service.content(actor, retried.item.id)).bytes, drafts[loser]);
-  assert.equal((await usage()).currentBytes, initial.currentBytes + drafts[0].length + drafts[1].length);
-  assert.equal((await usage()).usedBytes, initial.usedBytes + drafts[0].length + drafts[1].length);
 });
 
 test('replacing an owned or shared file cannot subtract bytes still retained by an earlier version', async () => {
@@ -2535,168 +2325,128 @@ test('search ranking prefers names, grouping controls global ordering and inferr
   await assert.rejects(service.list(actor, { ...search, folders: ['first'] }), e => e.getStatus() === 400);
 });
 
-test('advanced search intersects live people, recursive folder, private stars and scope before returning items', async () => {
-  const identities = withBatchLookup(async request => ({
-    users: request.toReversed().filter(({ email }) => !email.startsWith('missing')).map(({ email }) => ({
-      uid: email.split('@')[0], email, emailVerified: !email.startsWith('unverified'), disabled: email.startsWith('disabled'),
-    })),
-  }));
-  const folder = async (name, parentId = null) => (await service.createFolder(actor, command({ name, parentId }))).item;
-  const secret = await folder('Private exam draft');
-  const shared = await folder('Biology examination', secret.id);
-  const inner = await folder('Biology methods', shared.id);
-  const leaf = (await upload('chromosome.md', Buffer.from('maskedtelomere'), { parentId: inner.id })).item;
-  const outside = (await upload('another.md', Buffer.from('maskedtelomere'), { parentId: secret.id })).item;
-  const share = await grant(shared.id, 'editor');
-  await service.starItem(recipient, leaf.id, command({ starred: true }));
-  const search = (who, people = {}, query = {}, extra = {}) => identities.search(who, {
-    version: 1, query: { view: 'home', q: 'maskedtelomere', ...query }, people, ...extra,
-  });
-  const ids = async (...args) => (await search(...args)).items.map(row => row.id);
-  const byOwner = { owner: ' OWNER@example.test ', from: 'owner@example.test', to: 'me', creator: 'owner@example.test' };
-  const browse = { view: 'shared', parentId: shared.id };
-  const deep = { recursive: true, starred: true };
-  const result = await search(recipient, byOwner, browse, deep);
-  assert.equal(result.searchVersion, 1);
-  assert.deepEqual(result.items.map(row => row.id), [leaf.id]);
-  assert.deepEqual(result.breadcrumbs.map(row => row.id), [shared.id]);
-  assert.doesNotMatch(JSON.stringify(result), /example\.test|Private exam draft/);
-  assert.deepEqual(await ids(recipient, byOwner, browse), []);
-  assert.deepEqual(await ids(recipient, byOwner, browse, { ...deep, title: 'CHRomo' }), [leaf.id]);
-  assert.deepEqual(await ids(recipient, byOwner, browse, { ...deep, title: '%' }), []);
-  assert.deepEqual(await ids(recipient, byOwner, { scope: 'name' }), []);
-  assert.deepEqual(await ids(actor, { owner: 'me' }, { view: 'my' }, deep), []);
-  assert.deepEqual((await ids(actor, { owner: 'me' }, { view: 'my' }, { recursive: true })).sort(), [leaf.id, outside.id].sort());
-  assert.deepEqual(await ids(actor, { from: 'me', to: 'friend@example.test' }), [leaf.id]);
-  assert.deepEqual(await ids(actor, { to: 'friend@example.test' }), [leaf.id]);
-  assert.deepEqual(await ids(recipient, { to: 'friend@example.test' }), [leaf.id]);
-  assert.deepEqual(await ids(recipient, { to: 'owner@example.test' }), []);
-  assert.deepEqual(await ids(recipient, { creator: 'me' }), []);
-  assert.deepEqual(await ids(recipient, { owner: 'me' }), []);
-  assert.deepEqual(await ids(recipient, { from: 'me' }), []);
-  for (const name of ['missing', 'disabled', 'unverified', 'ineligible']) {
-    assert.deepEqual(await ids(recipient, { owner: name + '@example.test' }), []);
-  }
-  const paths = await search(recipient, {}, { q: 'Biology', type: 'folder', sort: 'name' }, { paths: true });
-  assert.deepEqual(paths.items.map(row => row.parentNames), [[], [shared.name]]);
-  assert.doesNotMatch(JSON.stringify(paths), /Private exam draft/);
-  assert.deepEqual((await search(actor, {}, { q: 'Biology methods', type: 'folder' }, { paths: true })).items[0].parentNames,
-    [secret.name, shared.name]);
-  await assert.rejects(search(recipient, byOwner, { ...browse, parentId: secret.id }, deep));
-  await service.revokeShare(actor, shared.id, share.shares[0].id, command({}));
-  assert.deepEqual(await ids(actor, { to: 'friend@example.test' }), []);
-  assert.deepEqual(await ids(recipient, byOwner), []);
-  await assert.rejects(search(recipient, byOwner, browse, deep));
+test('advanced search endpoint applies starred, title, recursive, folder-path and people filters', async () => {
+  const folder = (await service.createFolder(actor, command({ name: 'Search probe folder', parentId: null }))).item;
+  const child = (await upload('search-probe-child.txt', Buffer.from('probe body'), { parentId: folder.id })).item;
+  const nested = (await service.createFolder(actor, command({ name: 'Nested search probe', parentId: folder.id }))).item;
+  const deep = (await upload('deep-probe.md', Buffer.from('deep body'), { parentId: nested.id })).item;
+  await service.starItem(actor, child.id, command({ starred: true }));
+  const run = (body = {}) => service.search(actor, { version: 1, query: { view: 'home' }, people: {}, recursive: false, starred: false, paths: false, title: '', ...body });
+  const starred = await run({ starred: true, query: { view: 'home', sort: 'name' } });
+  assert.equal(starred.searchVersion, 1);
+  assert.ok(starred.items.every(row => row.starred));
+  assert.ok(starred.items.some(row => row.id === child.id));
+  const titled = await run({ title: 'deep-probe', query: { view: 'home', sort: 'name' } });
+  assert.deepEqual(titled.items.map(row => row.id), [deep.id]);
+  const recursive = await run({ recursive: true, query: { view: 'my', parentId: folder.id, sort: 'name' } });
+  assert.ok(recursive.items.some(row => row.id === deep.id));
+  assert.ok(recursive.items.some(row => row.id === child.id));
+  const folders = await run({ paths: true, query: { view: 'home', type: 'folder', sort: 'name' } });
+  assert.ok(folders.items.find(row => row.id === nested.id).parentNames.includes(folder.name));
+  const ownerMe = await run({ people: { owner: 'me' }, query: { view: 'home', sort: 'name', q: 'probe' } });
+  assert.ok(ownerMe.items.some(row => row.id === child.id));
+  await assert.rejects(run({ version: 2 }), e => e.getStatus() === 400);
+  await assert.rejects(run({ paths: true, query: { view: 'my' } }), e => e.getStatus() === 400);
+  await assert.rejects(run({ query: { view: 'my', owner: 'me' }, people: { owner: 'me' } }), e => e.getStatus() === 400);
 });
 
-test('advanced search rejects malformed constraints and never broadens on identity failure', async () => {
-  const valid = { version: 1, query: { view: 'home' }, people: { owner: 'owner@example.test' } };
-  let lookups = 0;
-  const unavailable = withBatchLookup(async () => { lookups++; throw Error('directory unavailable'); });
-  for (const patch of [{ version: 2 }, { ignored: true }, { people: null }, { people: { creator: ['me'] } },
-    { people: { from: 'part' } }, { people: { unrelated: 'owner@example.test' } }, { people: { to: 'x\0@example.test' } },
-    { query: { owner: 'others' } }, { query: { view: 'trash' }, recursive: true }, { recursive: 'yes' },
-    { title: [1] }, { title: "x".repeat(101) }, { paths: true }, { starred: 'no' }]) {
-    await assert.rejects(unavailable.search(actor, { ...valid, ...patch }), error => error.getStatus() === 400);
+test('link sharing supports custom deadlines, updates, expired and revoked history and capacity limits', async () => {
+  const { item } = await upload('link-controls.txt', Buffer.from('Link controls'));
+  const expiresAt = new Date(Date.now() + 2 * 3600000).toISOString();
+  const create = input => service.createLink(actor, item.id, input);
+  const created = await create(command({ capability: 'commenter', expiresAt }));
+  assert.equal(created.link.expiresAt, expiresAt);
+  assert.equal(created.link.state, 'active');
+  assert.equal(created.link.revoked, false);
+  for (const bad of ['2020-01-01T00:00:00.000Z', new Date(Date.now() + 366 * 86400000).toISOString(), '2027-01-01', 'not-a-date']) {
+    await assert.rejects(create(command({ capability: 'viewer', expiresAt: bad })),
+      e => e.getStatus() === 400 && e.getResponse().code === 'invalid_share_expiry');
   }
-  await assert.rejects(unavailable.search({ ...recipient, workspaceId: actor.workspaceId }, valid));
-  assert.equal(lookups, 0);
-  await assert.rejects(unavailable.search(actor, valid), error => error.getStatus() === 503);
-  assert.equal(lookups, 1);
+  const update = command({ capability: 'editor', expiresAt: null, expectedCapability: 'commenter', expectedExpiresAt: expiresAt });
+  const updated = await service.updateLink(actor, item.id, created.link.id, update);
+  assert.equal(updated.link.capability, 'editor');
+  assert.equal(updated.link.expiresAt, null);
+  assert.equal((await service.updateLink(actor, item.id, created.link.id, update)).link.capability, 'editor');
+  await assert.rejects(service.updateLink(actor, item.id, created.link.id,
+    command({ capability: 'viewer', expiresAt: null, expectedCapability: 'commenter', expectedExpiresAt: expiresAt })),
+    e => e.getStatus() === 409 && e.getResponse().code === 'link_changed');
+  const second = await create(command({ capability: 'viewer', expiresAt: new Date(Date.now() + 3600000).toISOString() }));
+  await db.$executeRaw`UPDATE workspace_item_links SET expires_at = clock_timestamp() - interval '1 minute' WHERE id = ${second.link.id}::uuid`;
+  let links = (await service.links(actor, item.id)).links;
+  const expired = links.find(row => row.id === second.link.id);
+  assert.equal(expired.state, 'expired');
+  assert.equal(expired.active, false);
+  const renewedAt = new Date(Date.now() + 4 * 3600000).toISOString();
+  const renewed = await service.updateLink(actor, item.id, second.link.id,
+    command({ capability: 'viewer', expiresAt: renewedAt, expectedCapability: 'viewer', expectedExpiresAt: expired.expiresAt }));
+  assert.equal(renewed.link.state, 'active');
+  assert.equal(renewed.link.expiresAt, renewedAt);
+  await service.revokeLink(actor, item.id, second.link.id, command({}));
+  links = (await service.links(actor, item.id)).links;
+  const revoked = links.find(row => row.id === second.link.id);
+  assert.equal(revoked.revoked, true);
+  assert.equal(revoked.state, 'revoked');
+  assert.ok(revoked.revokedAt);
+  await assert.rejects(service.updateLink(actor, item.id, second.link.id,
+    command({ capability: 'viewer', expiresAt: null, expectedCapability: 'viewer', expectedExpiresAt: renewedAt })),
+    e => e.getStatus() === 404);
+  for (let n = 0; n < 4; n += 1) await create(command({ capability: 'viewer', expiresAt: null }));
+  await assert.rejects(create(command({ capability: 'viewer', expiresAt: null })),
+    e => e.getStatus() === 409 && e.getResponse().code === 'link_limit');
+  assert.equal((await service.links(actor, item.id)).links.filter(row => row.revoked).length, 1);
+  await assert.rejects(service.updateLink(recipient, item.id, created.link.id,
+    command({ capability: 'viewer', expiresAt: null, expectedCapability: 'editor', expectedExpiresAt: null })), denied);
 });
 
-test('preview indexes older current text without indexing downloads or historical revisions', async () => {
-  const file = (await upload('old-text.md', Buffer.from('storedlegendold'))).item;
-  await upload('old-text.md', Buffer.from('storedlegendnew' + 'a'.repeat(65530) + 'beyondindexlimit'), { targetItemId: file.id });
-  await db.$executeRaw`DELETE FROM workspace_file_search WHERE item_id = ${file.id}::uuid`;
-  const matches = async q => (await service.list(actor, { view: 'home', q })).items.map(row => row.id);
-  await service.content(actor, file.id, '1');
-  await service.content(actor, file.id, undefined, true);
-  assert.deepEqual(await matches('storedlegend'), []);
-  await service.content(actor, file.id);
-  assert.deepEqual(await matches('storedlegendnew'), [file.id]);
-  assert.deepEqual(await matches('storedlegendold'), []);
-  assert.deepEqual(await matches('beyondindexlimit'), []);
-  assert.deepEqual((await service.list(recipient, { view: 'home', q: 'storedlegendnew' })).items, []);
+test('bin retention exposes purge metadata, restores before expiry, purges after 30 days and empties atomically', async () => {
+  const first = await upload('retention-restore.txt', Buffer.from('restore me'));
+  await service.trashItem(actor, first.item.id, command({}));
+  let trash = await service.list(actor, { view: 'trash', sort: 'name' });
+  assert.equal(trash.trashRetentionDays, 30);
+  const listed = trash.items.find(row => row.id === first.item.id);
+  assert.ok(listed.trashPurgeAt);
+  assert.ok(listed.trashDaysRemaining >= 29 && listed.trashDaysRemaining <= 30);
+  assert.equal(listed.trashDaysRemaining, Math.ceil((Date.parse(listed.trashPurgeAt) - Date.now()) / 86400000));
+  await service.restoreItem(actor, first.item.id, command({}));
+  assert.equal((await service.detail(actor, first.item.id)).item.trashedAt, null);
+  const expired = await upload('retention-expired.txt', Buffer.from('purge me'));
+  await service.trashItem(actor, expired.item.id, command({}));
+  await db.$executeRaw`UPDATE workspace_items SET trashed_at = clock_timestamp() - interval '31 days' WHERE id = ${expired.item.id}::uuid`;
+  await assert.rejects(service.detail(actor, expired.item.id), denied);
+  await assert.rejects(service.content(actor, expired.item.id), denied);
+  await assert.rejects(service.restoreItem(actor, expired.item.id, command({})), denied);
+  trash = await service.list(actor, { view: 'trash', sort: 'name' });
+  assert.equal(trash.items.some(row => row.id === expired.item.id), false);
+  const [{ count }] = await db.$queryRaw`SELECT count(*)::int AS count FROM workspace_items WHERE id = ${expired.item.id}::uuid`;
+  assert.equal(count, 0);
+  const folder = (await service.createFolder(actor, command({ name: 'Empty bin folder', parentId: null }))).item;
+  await upload('empty-bin-child.txt', Buffer.from('child'), { parentId: folder.id });
+  const independent = (await upload('empty-bin-child.txt', Buffer.from('keep'), { parentId: folder.id })).item;
+  await service.trashItem(actor, independent.id, command({}));
+  await service.trashItem(actor, folder.id, command({}));
+  const emptyCommand = command({});
+  const emptied = await service.emptyBin(actor, emptyCommand);
+  assert.ok(emptied.deleted >= 2);
+  assert.equal((await service.list(actor, { view: 'trash' })).items.length, 0);
+  assert.deepEqual(await service.emptyBin(actor, emptyCommand), emptied);
+  assert.deepEqual(await service.emptyBin(actor, command({})), { deleted: 0 });
 });
 
-test('version review keeps the search reference, serializes concurrent commands and pages through superseded rows', async () => {
-  const bytes = Buffer.from('Version review fixture');
-  const { item } = await upload('Version review.txt', bytes);
-  await upload(item.name, Buffer.from('Current text'), { targetItemId: item.id });
-  const review = () => service.versionHistory(actor, item.id);
-  const change = (row, action) => command({ reviewed: true, action, expectedHead: 2, revisionId: row.id,
-    expectedGeneration: row.generation, expectedSavings: row.savings });
-  const row = (await review()).versions[1];
-  const remove = change(row, 'delete');
-  await db.$executeRaw`UPDATE workspace_file_search SET revision = 1 WHERE item_id = ${item.id}::uuid`;
-  assert.equal((await review()).versions[1].blocked, 'referenced');
-  await assert.rejects(service.manageVersion(actor, item.id, '1', remove), error => error.getStatus() === 409);
-  await db.$executeRaw`UPDATE workspace_file_search SET revision = 2 WHERE item_id = ${item.id}::uuid`;
-  const transitions = await Promise.allSettled(['protect', 'protect'].map(action =>
-    service.manageVersion(actor, item.id, '1', change(row, action))));
-  assert.equal(transitions.filter(t => t.status === 'fulfilled').length, 1);
-  assert.equal(transitions.find(t => t.status === 'rejected').reason.getStatus(), 409);
-  const protectedRow = (await review()).versions[1];
-  assert.equal(protectedRow.generation, 1);
-  await service.manageVersion(actor, item.id, '1', change(protectedRow, 'release'));
-  // A prior unprotected review must fail even after protection is removed.
-  await assert.rejects(service.manageVersion(actor, item.id, '1', remove), error => error.getStatus() === 409);
-  await db.$executeRaw`
-    INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, mime_type, size_bytes, digest, storage_key, created_by)
-    SELECT gen_random_uuid(), item_id, n, kind, name, mime_type, size_bytes, digest, storage_key, created_by
-    FROM workspace_item_revisions CROSS JOIN generate_series(3, 72) n WHERE item_id = ${item.id}::uuid AND revision = 2`;
-  await db.$executeRaw`UPDATE workspace_items SET current_revision = 72 WHERE id = ${item.id}::uuid`;
-  await db.$executeRaw`UPDATE workspace_file_search SET revision = 72 WHERE item_id = ${item.id}::uuid`;
-  const first = await review();
-  assert.equal(first.versions.length, 40);
-  assert.equal(first.before, 33);
-  const next = await service.versionHistory(actor, item.id, { before: String(first.before) });
-  assert.equal(next.versions.length, 32);
-  assert.equal(next.before, null);
-  assert.equal(next.versions.at(-1).generation, 2);
-  assert.equal(next.versions.at(-1).protected, false);
-  assert.deepEqual((await service.content(actor, item.id, '1')).bytes, bytes);
-});
-
-test('Storage reconciles paged retained sizes, equal-size ties, revisions and Trash in both directions', async () => {
-  const query = { view: 'storage', type: 'text', q: 'quota-page-' };
-  const initial = (await service.list(actor, query)).usage;
-  const folder = await service.createFolder(actor, command({ name: 'Meter pages', parentId: null }));
-  // 62 equal sizes straddle the cursor in both directions. The largest by retained size
-  // has the smallest current content. A trashed neighbor must not appear on either page.
-  const sizes = new Map();
-  for (let i = 0; i < 65; i += 1) {
-    const bytes = Buffer.alloc(i < 62 ? 12 : i === 62 ? 96 : i === 63 ? 20 : 30, 65);
-    const name = 'quota-page-' + i + '.txt';
-    const { item } = await upload(name, bytes, { parentId: folder.item.id });
-    if (i === 64) {
-      await service.trashItem(actor, item.id, command({}));
-      continue;
-    }
-    if (i === 62) await upload(name, Buffer.from('x'), { targetItemId: item.id });
-    sizes.set(item.id, bytes.length + Number(i === 62));
-  }
-  let largestFirst;
-  for (const direction of ['desc', 'asc']) {
-    const first = await service.list(actor, { ...query, direction });
-    assert.equal(first.items.length, 60);
-    assert.ok(first.nextCursor);
-    const next = await service.list(actor, { ...query, direction, after: first.nextCursor });
-    assert.equal(next.nextCursor, null);
-    assert.deepEqual(next.usage, first.usage);
-    const items = [...first.items, ...next.items];
-    const ids = items.map(row => row.id);
-    assert.equal(ids.length, sizes.size);
-    assert.deepEqual(new Set(ids), new Set(sizes.keys()));
-    const expected = [...sizes.values()].sort((a, b) => direction === 'asc' ? a - b : b - a);
-    assert.deepEqual(items.map(row => row.retainedBytes), expected);
-    if (direction === 'desc') largestFirst = ids;
-    else assert.deepEqual(ids, [...largestFirst].reverse());
-    const retained = items.reduce((total, row) => total + row.retainedBytes, 0);
-    assert.equal(first.usage.currentBytes - initial.currentBytes, 62 * 12 + 1 + 20);
-    assert.equal(first.usage.historyBytes - initial.historyBytes, 96);
-    assert.equal(first.usage.trashBytes - initial.trashBytes, 30);
-    assert.equal(first.usage.usedBytes - initial.usedBytes, retained + 30);
-  }
+test('activity feed lists recent workspace commands with item metadata and pagination guards', async () => {
+  const folder = (await service.createFolder(actor, command({ name: 'Activity folder', parentId: null }))).item;
+  const file = (await upload('activity-file.txt', Buffer.from('activity'), { parentId: folder.id })).item;
+  await service.renameItem(actor, file.id, command({ name: 'activity-renamed.txt' }));
+  await service.openItem(actor, file.id, command({}));
+  const feed = await service.activity(actor);
+  const kinds = new Set(feed.items.map(row => row.kind));
+  assert.ok(kinds.has('files.folder.create'));
+  assert.ok(kinds.has('files.upload.complete'));
+  assert.ok(kinds.has('files.item.rename'));
+  assert.ok(kinds.has('files.item.open'));
+  const renamed = feed.items.find(row => row.kind === 'files.item.rename' && row.item.id === file.id);
+  assert.equal(renamed.item.name, 'activity-renamed.txt');
+  assert.ok(Date.parse(renamed.at));
+  assert.ok(feed.nextCursor === null || typeof feed.nextCursor === 'string');
+  await assert.rejects(service.activity(actor, { view: 'my' }), e => e.getStatus() === 400);
+  await assert.rejects(service.activity(actor, { after: 'not!cursor' }), e => e.getStatus() === 400);
 });

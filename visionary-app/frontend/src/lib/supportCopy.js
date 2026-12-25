@@ -10,10 +10,10 @@ const copy={
   common:[
    ['Connections and access','Enrollment, active membership and accepted sharing scopes govern access. Expired or revoked permissions close access. A paid plan does not grant guardian permission.','Review connections'],
    ['Teaching and interface languages','The interface follows the language saved during setup. Navigation and supported learning controls ship in English, Hindi and Bengali; some screens and service errors remain English. Changing the interface language in Settings is coming soon.','Review language setup'],
-   ['Voice and text','Guide voice is not connected yet. The Ask page shows the current availability. When a teaching service is connected, text remains available if audio is off or unavailable.','Open Ask'],
+   ['Voice and text','Voice in Ask is not connected yet. The Ask page shows the current availability. When a teaching service is connected, text remains available if audio is off or unavailable.','Open Ask'],
    ['Recover unfinished work','Reopen the same workspace and browser tab for supported editor drafts. If saving fails, keep the page open, export edits and retry. Review a newer saved version before replacing it. Local recovery is not cloud backup.','Review storage and export'],
    ['Stored records','Account and workspace records are saved to your account. Use Privacy to review exports, retention and your sharing scopes.','Open Privacy'],
-   ['Connected services','Check Plans for your account’s billing status. Learning library, assessment, progress and Guide model services show their current connection state; they are not implied by navigation.','Review plans and usage'],
+   ['Connected services','Check Plans for your account’s billing status. Learning library, assessment, progress and AI services show their current connection state; they are not implied by navigation.','Review plans and usage'],
   ]},
  hi:{title:'आपके कार्यक्षेत्र के लिए सहायता',intro:'मदद पाने या अपना टूल खोलने के लिए एक विषय चुनें।',loading:'कार्य क्षेत्र की सहायता पढ़ी जा रही है…',restricted:'यह भाग आपके संगठन की अनुमति के बाहर है। स्वामी पहुँच की समीक्षा कर सकता है।',
   roles:{
@@ -26,10 +26,10 @@ const copy={
   common:[
    ['संबंध और पहुँच','नामांकन, सक्रिय सदस्यता और स्वीकृत साझा दायरे से पहुँच मिलती है। अनुमति समाप्त या वापस लेने पर पहुँच बंद होती है। भुगतान वाला प्लान अभिभावक की अनुमति नहीं देता।','संबंधों की समीक्षा करें'],
    ['शिक्षण और इंटरफ़ेस की भाषा','इंटरफ़ेस सेटअप के समय सहेजी भाषा का पालन करता है। नेविगेशन और समर्थित अध्ययन नियंत्रण अंग्रेज़ी, हिन्दी और बांग्ला में हैं; कुछ स्क्रीन और सेवा त्रुटियाँ अंग्रेज़ी में रहती हैं। सेटिंग्स में इंटरफ़ेस भाषा बदलना जल्द आ रहा है।','भाषा सेटअप देखें'],
-   ['आवाज़ और पाठ','Guide की आवाज़ अभी जुड़ी नहीं है। Ask पृष्ठ वर्तमान उपलब्धता दिखाता है। शिक्षण सेवा जुड़ने पर ऑडियो बंद या अनुपलब्ध होने पर भी पाठ उपलब्ध रहता है।','प्रश्न पूछें'],
+   ['आवाज़ और पाठ','Ask की आवाज़ अभी जुड़ी नहीं है। Ask पृष्ठ वर्तमान उपलब्धता दिखाता है। शिक्षण सेवा जुड़ने पर ऑडियो बंद या अनुपलब्ध होने पर भी पाठ उपलब्ध रहता है।','प्रश्न पूछें'],
    ['अधूरा काम वापस पाएँ','समर्थित संपादक ड्राफ़्ट उसी कार्यक्षेत्र और ब्राउज़र टैब में फिर खोलें। सहेजना विफल हो तो पेज खुला रखें, संपादन निर्यात करें और फिर प्रयास करें। बदलने से पहले नए सहेजे गए संस्करण को जाँचें। स्थानीय रिकवरी क्लाउड बैकअप नहीं है।','संग्रह और निर्यात देखें'],
    ['सहेजे गए रिकॉर्ड','खाते और कार्यक्षेत्र के रिकॉर्ड आपके खाते में सहेजे जाते हैं। निर्यात, प्रतिधारण और साझा दायरे की समीक्षा गोपनीयता में करें।','गोपनीयता खोलें'],
-   ['जुड़ी सेवाएँ','अपने खाते की बिलिंग स्थिति Plans में देखें। अध्ययन संग्रह, मूल्यांकन, प्रगति और Guide मॉडल सेवाएँ अपनी वर्तमान कनेक्शन स्थिति दिखाती हैं; नेविगेशन से उनकी उपलब्धता सिद्ध नहीं होती।','प्लान और उपयोग देखें'],
+   ['जुड़ी सेवाएँ','अपने खाते की बिलिंग स्थिति Plans में देखें। अध्ययन संग्रह, मूल्यांकन, प्रगति और Ask मॉडल सेवाएँ अपनी वर्तमान कनेक्शन स्थिति दिखाती हैं; नेविगेशन से उनकी उपलब्धता सिद्ध नहीं होती।','प्लान और उपयोग देखें'],
   ]},
  bn:{title:'আপনার কর্মক্ষেত্রের সাহায্য',intro:'সহায়তা পেতে বা দরকারি টুল খুলতে একটি বিষয় বেছে নিন।',loading:'কর্মক্ষেত্রের সাহায্য পড়া হচ্ছে…',restricted:'এই অংশ আপনার প্রতিষ্ঠানের অনুমতির বাইরে। মালিক প্রবেশাধিকার পর্যালোচনা করতে পারেন।',
   roles:{
@@ -42,10 +42,10 @@ const copy={
   common:[
    ['সংযোগ ও প্রবেশাধিকার','নথিভুক্তি, সক্রিয় সদস্যপদ ও গৃহীত ভাগ করার পরিধি প্রবেশাধিকার নিয়ন্ত্রণ করে। মেয়াদ শেষ বা প্রত্যাহার হলে প্রবেশ বন্ধ হয়। অর্থপ্রদত্ত প্ল্যান অভিভাবকের অনুমতি দেয় না।','সংযোগ পর্যালোচনা করুন'],
    ['শিক্ষণ ও ইন্টারফেসের ভাষা','ইন্টারফেস সেটআপের সময় সংরক্ষিত ভাষা অনুসরণ করে। নেভিগেশন ও সমর্থিত শেখার নিয়ন্ত্রণ ইংরেজি, হিন্দি ও বাংলায় আছে; কিছু স্ক্রিন ও পরিষেবার ত্রুটি ইংরেজিতে থাকে। সেটিংসে ইন্টারফেস ভাষা বদলানো শীঘ্রই আসছে।','ভাষা সেটআপ দেখুন'],
-   ['কণ্ঠ ও পাঠ্য','Guide-এর ভয়েস এখনও সংযুক্ত নয়। Ask পৃষ্ঠা বর্তমান প্রাপ্যতা দেখায়। শিক্ষাসেবা যুক্ত হলে অডিও বন্ধ বা অনুপলব্ধ থাকলেও লেখা পাওয়া যায়।','প্রশ্ন করুন'],
+   ['কণ্ঠ ও পাঠ্য','Ask-এর ভয়েস এখনও সংযুক্ত নয়। Ask পৃষ্ঠা বর্তমান প্রাপ্যতা দেখায়। শিক্ষাসেবা যুক্ত হলে অডিও বন্ধ বা অনুপলব্ধ থাকলেও লেখা পাওয়া যায়।','প্রশ্ন করুন'],
    ['অসমাপ্ত কাজ ফিরিয়ে আনুন','সমর্থিত সম্পাদকের খসড়া একই কর্মক্ষেত্র ও ব্রাউজার ট্যাবে আবার খুলুন। সংরক্ষণ ব্যর্থ হলে পেজ খোলা রাখুন, সম্পাদনা রপ্তানি করুন ও আবার চেষ্টা করুন। প্রতিস্থাপনের আগে নতুন সংরক্ষিত সংস্করণ দেখুন। স্থানীয় পুনরুদ্ধার ক্লাউড ব্যাকআপ নয়।','সংরক্ষণ ও রপ্তানি দেখুন'],
    ['সংরক্ষিত রেকর্ড','অ্যাকাউন্ট ও কর্মক্ষেত্রের রেকর্ড আপনার অ্যাকাউন্টে সংরক্ষিত থাকে। রপ্তানি, সংরক্ষণ ও ভাগের পরিধি গোপনীয়তায় পর্যালোচনা করুন।','গোপনীয়তা খুলুন'],
-   ['যুক্ত পরিষেবা','আপনার অ্যাকাউন্টের বিলিং অবস্থা Plans-এ দেখুন। শেখার গ্রন্থাগার, মূল্যায়ন, অগ্রগতি ও Guide মডেল পরিষেবা তাদের বর্তমান সংযোগ অবস্থা দেখায়; নেভিগেশন তাদের প্রাপ্যতা প্রমাণ করে না।','প্ল্যান ও ব্যবহার দেখুন'],
+   ['যুক্ত পরিষেবা','আপনার অ্যাকাউন্টের বিলিং অবস্থা Plans-এ দেখুন। শেখার গ্রন্থাগার, মূল্যায়ন, অগ্রগতি ও Ask মডেল পরিষেবা তাদের বর্তমান সংযোগ অবস্থা দেখায়; নেভিগেশন তাদের প্রাপ্যতা প্রমাণ করে না।','প্ল্যান ও ব্যবহার দেখুন'],
   ]},
 };
 export const supportCopy=locale=>copy[locale]||copy.en;

@@ -1,5 +1,5 @@
-// Leave unfamiliar trails intact. For a known reading, show the subject and
-// chapter alongside the current title without repeating the book and topic.
+// The saved outline uses subject › book › chapter › topic › concept.
+// Home already shows the last title. Preserve unfamiliar paths in full.
 export function readingContext({ title, subtitle }) {
   if (!subtitle) return '';
   const path = subtitle.split(' › ');

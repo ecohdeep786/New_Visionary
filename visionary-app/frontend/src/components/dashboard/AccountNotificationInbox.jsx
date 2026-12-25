@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, ClipboardCheck, FileCheck2, MessageSquareText } from 'lucide-react';
+import { ArrowUpRight, Bell, ClipboardCheck, FileCheck2, MessageSquareText } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import ProductAction from '@/components/ui/ProductAction';
+import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductPanel from '@/components/ui/ProductPanel';
 import RequestReference from '@/components/ui/RequestReference';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { recoveryText } from '@/lib/readRecovery';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { useAccountUpdatePosition } from '@/hooks/useAccountUpdatePosition';
@@ -30,20 +33,22 @@ function Inbox({ context: { locale, personId } }) {
   const selection = inboxSelection(search);
   const client = useMemo(() => accountUpdatesClient(personId, () => firebaseAuth.currentProfile()?.id), [personId]);
   const query = useQuery({ queryKey: inboxKey(personId, selection),
-    queryFn: ({ signal }) => client.inbox(selection, signal), retry: false, retryOnMount: false, refetchInterval: 15000 });
+    queryFn: ({ signal }) => client.inbox(selection, signal), retry: false, retryOnMount: false,
+    refetchInterval: current => current.state.error ? false : 15000,
+    refetchOnWindowFocus: current => !current.state.error });
   const t = accountUpdatesCopy(locale);
   const data = updatesAccessLost(query.error) ? null : query.data;
   return <div className="v-page v-inbox-page grid gap-5" lang={locale}>
     <header><h1 className="v-title">{t('Notifications')}</h1></header>
     {data ? <InboxView key={JSON.stringify(data.page)} {...{ client, data, t, locale, personId }} />
-      : <ProductPanel className="grid gap-3" role="status">
-        <p>{t(query.error ? updatesAccessLost(query.error) ? 'This account record is unavailable.' : 'Your account records could not be refreshed.' : 'Checking your account…')}</p>
-        <RequestReference id={query.error?.requestId} locale={locale} />
-        {query.error && <ProductAction className="justify-self-start" onClick={() => query.refetch()}>{t('Try again')}</ProductAction>}
-      </ProductPanel>}
+      : query.error || query.isPaused ? <ReadRecovery error={query.error} offline={query.isPaused}
+        title={recoveryText(locale, 'notifications')} busy={query.isFetching} onRetry={() => query.refetch()}
+        alternative={selection.after || selection.filter ? { to: '/dashboard/notifications', label: t('Notifications') } : undefined} />
+        : <WorkspaceSkeleton label={t('Checking your account…')} />}
     {data && query.error && <div className="v-notice" role="status">
       <p>{t('Your account records could not be refreshed.')}</p>
       <RequestReference id={query.error.requestId} locale={locale} />
+      {!query.isPaused && <RetryRead error={query.error} busy={query.isFetching} locale={locale} onRetry={() => query.refetch()} />}
     </div>}
   </div>;
 }
@@ -74,10 +79,10 @@ function InboxView({ client, data, t, locale, personId }) {
         </ProductAction>)}
       </nav>
       <span className="v-inbox-count text-sm v-muted" role="status">{t('{count} unread', { count: data.unread })}</span>
-      <ProductAction variant="quiet" disabled={!data.unread || !data.through} busy={action.pending}
+      {data.unread > 0 && <ProductAction variant="quiet" disabled={!data.through} busy={action.pending}
         onClick={() => action.run('all:' + data.through, async commandId => { await client.markAll(data.through, commandId); await changed(); })}>
         {t('Mark all as read')}
-      </ProductAction>
+      </ProductAction>}
     </div>
     {action.notice && <div className="v-notice v-error" role="alert">
       <p>{t(action.notice)}</p>
@@ -106,7 +111,7 @@ function InboxView({ client, data, t, locale, personId }) {
             {!row.readAt && <ProductAction variant="quiet" disabled={action.pending} onClick={() => mark(row)}>{t('Mark as read')}</ProductAction>}
           </div>
         </li>)}
-      </ul> : <p className="v-inbox-empty v-muted">{t(data.page.filter === 'unread' ? 'You have no unread notifications.' : 'No notifications yet.')}</p>}
+      </ul> : <StateMessage icon={Bell} title={t(data.page.filter === 'unread' ? 'You have no unread notifications.' : 'No notifications yet.')} />}
     </div>
     <div className="v-inbox-pagination flex flex-wrap gap-2">
       {data.page.after && <ProductAction variant="quiet" to={updatesURL(path, { filter: data.page.filter })}>{t('Latest notifications')}</ProductAction>}

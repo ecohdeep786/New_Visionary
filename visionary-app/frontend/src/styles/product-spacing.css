@@ -16,7 +16,10 @@
   --space-row: .75rem;
   --space-group: 1rem;
   --space-panel: 1rem;
-  --space-section: 1.5rem;
+  /* Captions attach to headings. Independent sections have at least twice
+     the space between a heading and its first item. */
+  --space-heading: .75rem;
+  --space-section: 2rem;
   --space-gutter: 1rem;
   --page-start: 1.25rem;
   --page-gutter: var(--space-gutter);
@@ -26,12 +29,13 @@
     --space-gutter: 1.25rem;
     --space-panel: 1.25rem;
     --space-group: 1.25rem;
-    --space-section: 1.75rem;
+    --space-section: 2.25rem;
     --page-start: 1.5rem;
   }
   @media (min-width: 40rem) {
     --space-gutter: 1.5rem;
-    --space-section: 2rem;
+    --space-section: 2.5rem;
+    --space-heading: 1rem;
     --space-row: 1rem;
     --page-start: 1.75rem;
   }
@@ -39,20 +43,22 @@
     --space-gutter: 2rem;
     --space-panel: 1.5rem;
     --space-group: 1.5rem;
-    --space-section: 2.25rem;
+    --space-section: 2.75rem;
     --page-start: 2rem;
   }
   @media (min-width: 75rem) {
     --space-gutter: 2.5rem;
-    --space-section: 2.5rem;
+    --space-section: 3rem;
     --page-start: 2.25rem;
   }
   @media (min-width: 90rem) {
     --space-gutter: 3rem;
+    --space-section: 3.5rem;
     --page-start: 2.5rem;
   }
   &[data-density="compact"] {
-    --space-section: 1.25rem;
+    --space-section: 1.75rem;
+    --space-heading: .75rem;
     --space-group: 1rem;
     --space-panel: 1rem;
     --space-row: .75rem;
@@ -74,9 +80,25 @@
     --v-content-inset: var(--space-panel);
     --journey-space: var(--space-section);
     --journey-inset: var(--space-panel);
-    & > .workspace-surface > .v-page:not(.v-ask,.settings-page,.v-classroom,.v-learn-page,.v-home,.sp-home) {
-      row-gap: var(--space-section);
+    /* Keep absolute labels within the scrolling page. Otherwise a long
+       library can give the document a second scrollbar behind the shell. */
+    & > .workspace-surface { position: relative; }
+
+    /* Route themes also set an important gap on both axes. Only take over
+       the vertical axis of page stacks, leaving split panes and editors intact. */
+    & > .workspace-surface > .v-page:not(.v-ask,.settings-page,.v-classroom,.v-home,.sp-home,.v-project-editor-page),
+    & > .workspace-surface > .v-classroom:has(> .v-class-index-heading) {
+      row-gap: var(--space-section) !important;
+      & > :is(.v-workspace-intro,.v-class-index-heading,.billing-heading,.v-trust-heading):first-child:not(:only-child),
+      &.v-build-page > .v-project-heading:first-child:not(:only-child),
+      &.learner-index > .v-class-context:first-child:not(:only-child),
+      &.teacher-insights > .v-class-summary:first-child:not(:only-child),
+      &:is(.v-record-page,.v-inbox-page) > header:first-child:not(:only-child),
+      &.v-connections-page > .v-title:first-child:not(:only-child) {
+        margin-block-end: calc(var(--space-group) - var(--space-section));
+      }
     }
+    & .v-learn-page > .v-learning-options { margin-block-start: 0; }
     & :is(.v-workspace-intro,.v-project-heading,.v-class-hub-heading,.v-preparation-heading,
           .v-saved-learning-heading,.v-inbox-head,.billing-heading,.settings-heading) {
       gap: var(--space-inline) var(--space-group);
@@ -102,17 +124,41 @@
     & .v-details-body > p + p { margin-block-start: var(--space-inline); }
     & .workspace-feedback-footer { padding-block: 0 var(--space-group); }
 
-    /* The page grid supplies the interval before each shelf. Header text,
-       subject metadata and actions stay together at each breakpoint. */
+    /* Home has one continuous reading order, including the lower columns
+       when they wrap. Each collection owns the space below its heading. */
     & :is(.v-page.sp-home,.v-page.v-home[data-home="teacher"]) {
-      row-gap: var(--space-section);
       & > :is(.sp-home-header,.v-home-header) {
         margin-block: 0 calc(var(--space-group) - var(--space-section));
       }
-      & :is(.sp-subjects,.teaching-subjects) { row-gap: var(--space-group); }
-      & .sp-section-heading { row-gap: .25rem; }
-      & .sp-home-lower :is(.sp-class-list,.sp-recent) { margin-block-start: var(--space-inline); }
-      & .hw-updates > h2 { margin-block-end: var(--space-group); }
+      & :is(.sp-home-lower,.teaching-day) { row-gap: var(--space-section); }
+      & :is(.sp-section,.teaching-subjects,.v-home-collection) { row-gap: var(--space-heading); }
+      & .sp-section-head { margin-block: 0; min-inline-size: 0; }
+      & .teaching-subjects > header {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) fit-content(44%);
+        column-gap: var(--space-inline);
+        & h2 { text-wrap: balance; overflow-wrap: anywhere; }
+        & .v-action-link { justify-self: end; text-align: end; overflow-wrap: anywhere; }
+        & svg { flex: none; }
+      }
+      & :is(.sp-subjects,.teaching-subjects) .course-progress { max-width: none; }
+      & .sp-home-lower :is(.sp-class-list,.sp-recent) { margin-block-start: 0; }
+      & .hw-updates > h2 { margin-block-end: var(--space-heading); }
+
+      /* The lead already has a surface. Only separate adjacent open groups.
+         The rule sits inside the gap so it never moves the content. */
+      & > :is(.sp-subjects,.teaching-subjects) + :is(.sp-home-lower,.teaching-day),
+      & > .hw-updates {
+        position: relative;
+        &::before {
+          content: "";
+          position: absolute;
+          inset-inline: 0;
+          inset-block-start: calc(var(--space-section) / -2);
+          border-block-start: 1px solid var(--journey-rule);
+          pointer-events: none;
+        }
+      }
     }
 
     /* An unbroken column of text needs a shorter measure than a list of
@@ -131,10 +177,10 @@
       margin-block: 0;
       padding-block-start: 0;
       border-block-start: 0;
-      & > header { margin-block-end: var(--space-inline); }
+      & > header { margin-block-end: var(--space-heading); }
     }
     & .v-build-page {
-      & .v-project-collection { gap: var(--space-group); }
+      & .v-project-collection { row-gap: var(--space-heading); }
       & .v-project-collection-body .project-index-link { padding-block: var(--space-row); }
       & :is(.v-project-create-card,.v-project-form-copy) {
         row-gap: var(--space-group);
@@ -145,6 +191,7 @@
     }
     & .v-ask {
       & .v-ask-header { padding-block-end: var(--space-inline); }
+      & .v-ask-layout .guide-account-thread { row-gap: var(--space-group); }
       & :is(.guide-account-history,.guide-history-form,.guide-thread-turns,.guide-draft-panel) {
         row-gap: var(--space-group);
       }
@@ -160,8 +207,10 @@
       & .v-practice-question label { padding-block: var(--space-inline); }
     }
     & :is(.v-progress-page,.v-learning-evidence,.teacher-insights,.learner-index) {
+      & > .progress-story { margin-block-end: 0; }
       & :is(.v-progress-history,.v-learning-milestone,.v-insight-list,.v-saved-learning-list,
-            .v-learning-milestone-evidence,.v-enrollments) { row-gap: var(--space-group); }
+            .v-learning-milestone-evidence) { row-gap: var(--space-group); }
+      & :is(.v-saved-learning,.v-enrollments) { row-gap: var(--space-heading); }
       & :is(.v-saved-learning-tools,.v-evidence-metrics,.learner-find,.v-progress-sources) {
         row-gap: var(--space-inline);
       }
@@ -173,7 +222,7 @@
        spacing. Keep help and error text attached to their own field. */
     & .settings-page {
       & .settings-groups {
-        gap: var(--space-group);
+        gap: var(--space-section) var(--space-group);
         & > .settings-group {
           padding: var(--space-panel) !important;
           gap: var(--space-inline) var(--space-group);
@@ -228,6 +277,11 @@
       & .library-unavailable { padding-inline: 0; gap: var(--space-inline); }
       & .library-passage { padding: var(--space-panel); }
       & .library-passage p { max-inline-size: 68ch; }
+    }
+    & .membership-page {
+      & .membership-invite { margin-block-start: var(--space-section); }
+      & .membership-invite label { margin-block-end: var(--space-field); }
+      & .membership-invite form { padding-block: var(--space-inline) var(--space-panel); }
     }
     & .membership-header {
       gap: var(--space-inline);

@@ -11,6 +11,10 @@
 
   & .pc-layout { row-gap: var(--space-section); }
   & .pc-pane { row-gap: var(--space-group); }
+  /* A saved chapter is a separate destination. Keep search and the books
+     under the subjects heading together when returning to the catalogue. */
+  &:has(> .pc-continue) { row-gap: var(--space-section); }
+  & .pc-layout[data-kind="root"] .pc-pane { row-gap: var(--space-heading); }
 
   /* These are direct grid children. Standalone versions keep their margins. */
   & .pc-layout .pc-pane > :is(.pc-level, .pc-start, .pc-study-tools, .pc-prerequisites, .v-study-entry) {
@@ -43,6 +47,17 @@
 /* Class detail, assignment, and feedback. Only the vertical axis changes
    on layouts that split into writing and review columns. */
 .visionary-workspace:is([data-role="student"], [data-role="teacher"]) #main .v-class-main.v-classroom {
+  /* Keep the teacher's tab bar near the class title. Archived classes
+     start a separate group below the active class cards. */
+  & > .v-class-memberships {
+    row-gap: var(--space-group);
+    & > .archived-classes { margin-block-start: calc(var(--space-section) - var(--space-group)); }
+  }
+  /* The class title and tabs stay together, then the selected view begins. */
+  &:has(> .v-class-overview) { row-gap: var(--space-section) !important; }
+  & :is(.teaching-overview,.desk-class-aside,.v-learner-work,.v-class-handout),
+  & .v-class-directory-content,
+  & .v-class-directory-content > .v-class-memberships,
   & :is(.v-class-worklist, .v-assignment-plan, .v-classroom-submission-layout, .desk-reviews) {
     row-gap: var(--space-section);
   }
@@ -52,7 +67,16 @@
     row-gap: var(--space-group);
   }
 
-  & :is(.v-class-group, .v-assignment-instructions, .v-assignment-start, .desk-review-room) {
+  & :is(.v-class-agenda, .v-class-index, .v-class-waiting, .v-class-group, .class-deadlines),
+  & .teaching-work > section { row-gap: var(--space-heading); }
+
+  & .teaching-work {
+    row-gap: var(--space-group);
+    & > section + section { margin-block-start: calc(var(--space-section) - var(--space-group)); }
+    & .v-class-tasks { margin-block-start: 0; }
+  }
+
+  & :is(.v-assignment-instructions, .v-assignment-start, .desk-review-room) {
     row-gap: var(--space-inline);
   }
 
@@ -91,10 +115,13 @@
 
 /* The full teaching library has space for groups of books and chapters.
    The compact picker inside an assignment keeps its own measurements. */
+.visionary-workspace[data-role="teacher"] #main .v-library-page:has(> .v-library-catalog) {
+  row-gap: var(--space-group);
+}
 .visionary-workspace[data-role="teacher"] #main .v-library-page .v-curriculum-catalog {
   & :is(.board-shelf, .teacher-topics) { row-gap: var(--space-section); }
-  & .board-group { row-gap: var(--space-group); }
-  & .teacher-topics section { row-gap: var(--space-inline); }
+  & .board-group { row-gap: var(--space-heading); }
+  & .teacher-topics section { row-gap: var(--space-heading); }
   & .teacher-topic-head { margin-block-end: 0; column-gap: var(--space-group); }
   & .teacher-topic-head p { margin-block-start: var(--space-field); }
   & .teacher-topic-fold > summary,
@@ -108,6 +135,9 @@
    The handoff form may sit alongside the draft or stack underneath it. */
 .visionary-workspace[data-role="teacher"] #main .v-prepare-page {
   & :is(.v-preparation-list, .v-lesson-editor) { row-gap: var(--space-section); }
+  & .v-preparation-list > .v-preparation-heading:first-child:not(:only-child) {
+    margin-block-end: calc(var(--space-group) - var(--space-section));
+  }
   & :is(.v-lesson-content, .v-preparation-detail) { row-gap: var(--space-group); }
   & .v-preparation-list > .v-lesson-create { padding-block: var(--space-panel); }
   & .v-preparation-list .v-lesson-index .v-preparation-row { padding-block: var(--space-group); }

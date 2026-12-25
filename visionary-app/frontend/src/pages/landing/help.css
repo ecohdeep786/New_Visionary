@@ -15,14 +15,15 @@
 .help-page main :is(h1, h2, h3) { text-wrap: balance; }
 .help-intro { padding-block: clamp(2.5rem, 5vw, 5rem) clamp(2rem, 3.8vw, 3.5rem); text-align: center; }
 .help-intro h1 { font-size: min(clamp(2.75rem, 5.3vw, 5rem), 15vw); font-weight: 600; letter-spacing: -.045em; line-height: 1.04; }
-.help-search { display: flex; align-items: center; gap: .8rem; width: min(100%, 37rem); min-height: 3.5rem; padding-inline: 1.05rem .4rem; margin: 1.65rem auto 0; border: 1px solid #83838b; border-radius: .75rem; text-align: left; }
-.help-search:focus-within { outline: 3px solid #0066cc; outline-offset: 2px; }
-.help-search > svg { flex-shrink: 0; color: var(--help-muted); }
-.help-search input { width: 100%; min-width: 0; min-height: 3.35rem; background: transparent; border: 0; outline: 0; font: inherit; font-size: 1.125rem; }
-.help-search input::placeholder { color: var(--help-muted); opacity: 1; }
-.help-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
-.help-search button { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--help-muted); }
-.help-search button:hover { background: var(--help-ground); }
+.help-search {
+  --v-soft: var(--help-ground);
+  --v-text: var(--help-ink);
+  --v-muted: var(--help-muted);
+  --v-action: #0066cc;
+  width: min(100%, 37rem);
+  margin: 1.65rem auto 0;
+  text-align: start;
+}
 .help-shortcuts { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.7rem; margin-top: 1rem; }
 .help-page main a svg, .help-page main summary svg { flex-shrink: 0; }
 .help-directory, #help-directory-title { scroll-margin-top: 4.25rem; }

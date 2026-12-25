@@ -1,0 +1,11 @@
+.progress-story { display: grid; gap: .75rem; margin-bottom: 1.25rem; padding: 1.25rem 1.375rem; border-radius: 20px; }
+.progress-story h2 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; }
+.progress-story-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: .25rem 0 0; }
+.progress-story-metric { display: grid; gap: .25rem; padding: .75rem .875rem; border-radius: 14px; background: var(--v-soft, #f5f5f7); }
+.progress-story-metric dt { display: flex; align-items: center; gap: .4rem; color: var(--v-muted, #6e6e73); font-size: .8rem; font-weight: 600; }
+.progress-story-metric dd { margin: 0; font-size: 1.65rem; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.progress-story-highlight { margin: .15rem 0 0; font-size: .95rem; line-height: 1.5; }
+.progress-story-note { margin: 0; color: var(--v-muted, #6e6e73); font-size: .78rem; line-height: 1.45; }
+.progress-story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .25rem; }
+@media (max-width: 620px) { .progress-story-metrics { grid-template-columns: 1fr; } }
+@media (forced-colors: active) { .progress-story-metric { border: 1px solid CanvasText; } }

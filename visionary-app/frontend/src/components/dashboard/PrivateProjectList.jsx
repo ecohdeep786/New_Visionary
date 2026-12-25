@@ -8,10 +8,11 @@ import { studyArt } from '@/lib/studyArt';
 import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import ExampleLibrary from './ExampleLibrary';
 import { ExamplePrint } from './ExampleDiagram';
-import GuideMark from './GuideMark';
+import VisionaryBotIcon from './visionaryBotIcon';
 import StudyArt from '@/components/ui/StudyArt';
+import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
-import { ChevronRight, PenLine, Plus, Search, X } from 'lucide-react';
+import { ChevronRight, PenLine, Plus, Search } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
@@ -252,7 +253,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
       <header className="v-project-heading">
         <h1 className="v-title">{surface('Build')}</h1>
         <ProductAction className="v-companion-tool" variant="quiet" to="/dashboard/ask">
-          <GuideMark size={18} />{surface('Ask')}
+          <VisionaryBotIcon size={18} />{surface('Ask')}
         </ProductAction>
         {!fromLesson && (hasProjects || filtered || indexed || query) && !empty && start}
       </header>
@@ -269,16 +270,9 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
             <Search size={17} aria-hidden="true"/>{t('Search and filter')}
           </button>}
           <div id="project-filters" hidden={!filtersVisible}>
-            <div className="project-find">
-              <Search size={18} aria-hidden="true" />
-              <input ref={searchInput} type="search" disabled={!ready || busy} value={query} maxLength={180}
-                onChange={event => changeFilter({ status, query: event.target.value })}
-                autoComplete="off" aria-label={t('Find a project')} placeholder={t('Find a project')} />
-              {query && <button type="button" aria-label={t('Clear search')} disabled={busy || !ready}
-                onClick={() => { changeFilter({ status, query: '' }); searchInput.current.focus(); }}>
-                <X size={17} aria-hidden="true" />
-              </button>}
-            </div>
+            <SearchField className="project-find" inputRef={searchInput} label={t('Find a project')}
+              inputProps={{ disabled: !ready || busy, maxLength: 180, autoComplete: 'off' }}
+              value={query} onValueChange={value => changeFilter({ status, query: value })} clearLabel={t('Clear search')} />
             <select className="v-field" aria-label={t('Project status')} disabled={!ready || busy}
               value={status} onChange={event => changeFilter({ query, status: event.target.value })}>
               {['all', 'draft', 'in-progress', 'completed'].map(s =>
@@ -292,7 +286,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
             actions={<ProductAction busy={busy} onClick={() => page?.next ? more() : setReload(n => n + 1)}>{t('Retry')}</ProductAction>}>
             <RequestReference id={error.requestId} locale={locale} />
           </ProductState></div>}
-          {!page && !error && online && <p role="status" className="v-muted v-project-loading">{t('Loading projects…')}</p>}
+          {!page && !error && online && <WorkspaceSkeleton label={t('Loading projects…')} />}
           {empty && online && <ProductState className="v-project-start" artwork={<EmptyArtwork kind="project" />} title={t('No projects yet')}
             description={personal && !fromLesson ? t('Start with a private document or choose an idea.') : t('Your projects are private.')}
             actions={start} />}

@@ -13,8 +13,28 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:378, infrastructure:8, proposed:12, future:15, productGroups:53 });
+  assert.deepEqual(verifyMapping(mapping), { registered:417, infrastructure:8, proposed:12, future:15, productGroups:53 });
+  assert.equal(route('GET /api/workspaces/:workspaceId/apps/directory').profile, 'workspaceAppsRead');
+  assert.equal(route('GET /api/workspaces/:workspaceId/apps/items/:itemId/media/:fileId').profile, 'workspaceAppsRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/apps/items/:itemId/responder-link').profile, 'workspaceAppsWrite');
   assert.equal(route('GET /api/workspaces/:workspaceId/files/items/:itemId/move-review').profile, 'workspaceFilesRead');
+  for (const row of [
+    ['POST /api/workspaces/:workspaceId/apps/meetings/lookup', 'workspaceAppsWrite'],
+    ['PATCH /api/workspaces/:workspaceId/apps/meetings/:meetingId', 'workspaceAppsWrite'],
+    ['DELETE /api/workspaces/:workspaceId/apps/meetings/:meetingId', 'workspaceAppsWrite'],
+    ['POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/participants', 'workspaceAppsWrite'],
+    ['POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/deny/:participantUid', 'workspaceAppsWrite'],
+    ['POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/remove/:participantUid', 'workspaceAppsWrite'],
+    ['POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/hands/:participantUid/lower', 'workspaceAppsWrite'],
+    ['GET /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal', 'workspaceAppsRead'],
+    ['POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal', 'workspaceAppsWrite'],
+  ]) {
+    const entry = route(row[0]);
+    assert.equal(entry.profile, row[1]);
+    assert.equal(entry.exposure, 'service-attached');
+    assert.equal(entry.controller, 'WorkspaceMeetingsService');
+    assert.equal(entry.sourceFile, 'backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts');
+  }
   assert.equal(route('GET /api/workspaces/:workspaceId/classes/file-assignments').profile, 'classroomTeachingRead');
   for (const suffix of ['open', 'visibility', 'description', 'requests', 'requests/:requestId/resolve', 'comments/:commentId/resolution']) {
     assert.equal(route('POST /api/workspaces/:workspaceId/files/items/:itemId/' + suffix).profile, 'workspaceFilesWrite');

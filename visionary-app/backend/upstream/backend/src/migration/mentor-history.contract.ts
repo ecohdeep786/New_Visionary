@@ -3,7 +3,7 @@ import { classroomId } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
 
-const invalid = () => new BadRequestException('This earlier Guide history record is invalid.');
+const invalid = () => new BadRequestException('This earlier Ask history record is invalid.');
 const reference = /^[A-Za-z0-9:._~-]{1,170}$/;
 const opaqueReference = /^ref-[a-f0-9]{16}$/;
 const apps = ['LEARN', 'ASK', 'PRACTICE', 'BUILD', 'COMMUNITY'] as const;

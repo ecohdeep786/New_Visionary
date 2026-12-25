@@ -77,7 +77,7 @@ export default function PublishedStudyEntry({ accountId, workspaceId, topicId, l
     <span className="v-study-entry-mark" aria-hidden="true"><BookOpen size={22} /></span>
     <div className="v-study-entry-copy">
       <h2 id="published-study-title">{t('Study session')}</h2>
-      <p className="v-muted">{t('Learn this topic, check your understanding and keep your place.')}</p>
+      {!saved && !status && <p className="v-muted">{t('Read the source and save your place. Some topics include practice questions.')}</p>}
       {status && <p className="v-muted" role={position.isError ? 'alert' : 'status'}>{t(status)}</p>}
       {position.isError && <RequestReference id={position.error?.requestId} locale={locale} />}
       {position.isSuccess && !position.isPaused && <div id="published-study-position" className="v-study-entry-position">

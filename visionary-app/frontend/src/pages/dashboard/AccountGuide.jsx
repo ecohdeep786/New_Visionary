@@ -1,3 +1,5 @@
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronLeft } from 'lucide-react';
 import RequestReference from '@/components/ui/RequestReference';
@@ -12,7 +14,7 @@ import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { studyArt } from '@/lib/studyArt';
 import { exampleCopy, exampleFor } from '@/lib/chapterExamples';
-import { exampleParams, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
+import { curriculumLinkKind, exampleParams, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
@@ -135,10 +137,12 @@ export default function AccountGuide() {
         </div>
       </ProductPanel>;
     }
+    const linkedKind = attached?.state === 'ready' && attached.kind === 'curriculum' && curriculumLinkKind(attached.id);
     const view = attached?.state === 'ready'
       ? { title: attached.title, to: '/dashboard/learn?' + new URLSearchParams({
         [attached.kind === 'lesson' ? 'session' : 'node']: attached.id,
-      }), label: t('Open lesson') }
+      }), label: attached.kind === 'lesson' ? t('Open lesson') : linkedKind === 'chapter' ? curriculumCopy('Back to chapter')
+        : linkedKind === 'topic' ? curriculumCopy('Back to topic') : t('Back to Learn') }
       : attached?.state === 'unavailable' ? { title: t('This learning session is unavailable'), to: '/dashboard/learn', label: t('Back to Learn') }
       : lessonContext;
     const checkingContext = attached === undefined && checking;
@@ -146,7 +150,10 @@ export default function AccountGuide() {
     const empty = starting && !attached && !contextCandidate && !checkingContext && !showWarning &&
       !denied && !requestedLearning && !explicitNode && !sessions.more;
     const failure = contextReads.find(query => query.error)?.error;
-    if (contextChoice && !showWarning && !checkingContext) {
+    if (checkingContext) return <div className="ask-source">
+      <WorkspaceSkeleton label={t('Checking your saved sessions…')} variant="compact" rows={2} />
+    </div>;
+    if (contextChoice && !showWarning) {
       return <div className="ask-source" data-included={included}>
         {view.to && <ProductAction variant="quiet" to={view.to}>
           <ChevronLeft size={17} aria-hidden="true"/>{view.label}
@@ -159,15 +166,17 @@ export default function AccountGuide() {
       </div>;
     }
     return <ProductPanel variant="soft" className="guide-context-card" data-linked={attached?.state === 'ready' || undefined}
-      data-empty={empty || undefined} aria-labelledby="guide-context-title" aria-busy={checkingContext}>
-      <span className="guide-context-mark" aria-hidden="true">
+      data-empty={empty || undefined} aria-labelledby="guide-context-title">
+      {!attached && !contextCandidate && !denied && !showWarning && !saved && !latest && !requestedLearning && !explicitNode && owner
+        ? <EmptyArtwork kind="ask" /> : <span className="guide-context-mark" aria-hidden="true">
         {empty ? <GuideMark size={48} /> : <StudyArt subject={attached ? undefined : selectedNode?.subject} title={view.title} activity="library" featured />}
-      </span>
-      {!empty && <p className="v-section-label">{selectedNode && !attached
+      </span>}
+      {!empty && <p className="v-section-label">{linkedKind
+        ? curriculumCopy({ chapter: 'Chapter', topic: 'Topic', concept: 'Concept' }[linkedKind])
+        : selectedNode && !attached
         ? curriculumCopy(selectedNode.kind === 'chapter' ? 'Ask about this chapter' : 'Ask about this topic')
         : t(starting && contextCandidate ? 'Ask about this lesson' : 'Lesson context')}</p>}
       <h2 id="guide-context-title" className="v-ask-topic" lang={!empty ? view.lang : undefined}>{empty ? copy('What would you like help with?') : view.title}</h2>
-      {checkingContext && <p className="sr-only" role="status">{t('Checking your saved sessions…')}</p>}
       {view.detail && !empty && (!showWarning || view.to) &&
         <p className="v-muted v-ask-detail" lang={saved && !requestedLearning && !attached ? view.lang : undefined}>{view.detail}</p>}
       {showWarning && <div className="v-ask-warning" role={contextOffline ? 'status' : 'alert'}>
@@ -182,7 +191,7 @@ export default function AccountGuide() {
       </div>}
     </ProductPanel>;
   }
-  return <section lang={locale} className="v-page v-ask" aria-label={copy('Guide conversation')}>
+  return <section lang={locale} className="v-page v-ask" aria-label={copy('Ask conversation')}>
     <GuideConversations key={JSON.stringify([account.id, workspaceId])} uid={account.id} workspaceId={workspaceId}
       contextBlocked={owner && (checking || contextFailed || denied || requestedLearning && !requested)}
       attachmentLabel={selectedNode?.kind === 'chapter' ? curriculumCopy('Use this chapter') : undefined}

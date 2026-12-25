@@ -266,14 +266,13 @@ export function parseSearchRequest(input: unknown) {
     people[key as keyof FilePeople] = address === 'me' ? 'me' : email(address);
   }
   const { recursive = false, starred = false, paths = false, title = '' } = body;
-  if (typeof title !== 'string' || title.length > 100 || /[ -]/u.test(title)) throw invalid();
+  if (typeof title !== 'string' || title.length > 100 || /[\x00-\x1f\x7f]/u.test(title)) throw invalid();
   if (typeof recursive !== 'boolean' || typeof starred !== 'boolean' || typeof paths !== 'boolean'
     || (people.owner && query.owner !== 'any')
     || ((recursive || query.parentId) && !['my', 'shared', 'home'].includes(query.view))
     || (paths && (query.view !== 'home' || query.type !== 'folder' || query.parentId))) throw invalid();
   return { query, people, recursive, starred, paths, title: title.trim() };
 }
-
 export function nextCursor(offset: number) {
   return Buffer.from(JSON.stringify({ v: 1, offset })).toString('base64url');
 }

@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
-import { CircleUserRound } from 'lucide-react';
-import RecoveryScreen from '@/components/ui/RecoveryScreen';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-import RequestReference from '@/components/ui/RequestReference';
+
+const SessionRetry = lazy(() => import('@/components/auth/AuthEntry').then(module => ({ default: module.SessionRetry })));
 
 const DefaultFallback = () => (
   <div data-font-surface="product" role="status" aria-busy="true" className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-white">
@@ -31,13 +30,9 @@ export default function ProtectedRoute({ fallback = <DefaultFallback /> }) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     }
-    return (
-      <RecoveryScreen surface="product" icon={CircleUserRound} title="We couldn’t open your account"
-        action="Retry loading account" onRetry={checkUserAuth}>
-        <p role="alert">{authError.message || 'Check your connection and try again.'}</p>
-        <RequestReference id={authError.requestId} locale="en" />
-      </RecoveryScreen>
-    );
+    return <Suspense fallback={fallback}>
+      <SessionRetry error={authError} check={checkUserAuth} protectedPage />
+    </Suspense>;
   }
 
   if (!isAuthenticated) {

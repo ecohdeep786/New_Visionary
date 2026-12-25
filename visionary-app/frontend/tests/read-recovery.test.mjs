@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createAuthTransport } from '../src/api/firebase/authTransport.js';
 import { readFailure, readState, recoveryText, retryDeadline } from '../src/lib/readRecovery.js';
+import { workspaceText } from '../src/lib/workspaceStrings.js';
+import { organizationCopy } from '../src/lib/organizationCopy.js';
 
 const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
 const reference = '00000000-0000-4000-8000-000000000010';
@@ -55,7 +57,7 @@ test('access restrictions, interrupted reads and sign-in recovery stay distinct'
   assert.equal(readState({ status: 429 }, { offline: true }), 'offline');
 });
 
-test('recovery messages are localized for all three interface languages', () => {
+test('recovery, plans and organization report modes are localized and align with navigation', () => {
   const keys = ['retry','countdown','offline','expired','limited','support','details','missing','classes','teaching','career','plans','notifications',
     'connections', 'classroomAlternative', 'learnAlternative', 'sessions'];
   for (const key of keys) {
@@ -63,4 +65,18 @@ test('recovery messages are localized for all three interface languages', () => 
     assert.ok(values.every(text => text && !text.includes('{')));
     assert.equal(new Set(values).size, 3);
   }
+  for (const locale of ['en','hi','bn']) {
+    const heading = workspaceText(locale, 'insights');
+    const tabs = ['Analysis', 'Highlights'].map(term => organizationCopy(locale, term));
+    assert.equal(new Set([heading, ...tabs]).size, 3);
+  }
+  assert.match(source('components/dashboard/AccountOrganizationAnalytics.jsx'), /const title = workspaceText\(locale, 'insights'\)/);
+  assert.equal(source('components/dashboard/ConnectedBilling.jsx').match(/workspaceText\(locale, 'plans'\)/g)?.length, 2);
+  assert.doesNotMatch(source('components/dashboard/ConnectedBilling.jsx'), /failure\.message \|\|/);
+  const fallback = source('pages/dashboard/AccountRelationships.jsx');
+  assert.match(fallback, /recoveryText\(locale, 'connections'\)[\s\S]*?to="\/contact"/);
+  assert.doesNotMatch(fallback, /to="\/dashboard\/(?:classes|learners)"/);
+  const security = source('components/dashboard/ConnectedAccountSecurity.jsx');
+  assert.match(security, /<ReadRecovery[^>]*?error=\{query.error\}/);
+  assert.match(security, /query\.isPending \? <WorkspaceSkeleton label=\{t\('Checking account sessions…'\)\}/);
 });

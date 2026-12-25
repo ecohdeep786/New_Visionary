@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
@@ -159,6 +160,7 @@ function PublishedStudySource({ lesson, locale, t }) {
   const verifiedOn = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(source.verifiedOn + 'T00:00:00Z'));
   return <div className="v-study-source">
+    {!study && <p className="v-reading">{t('Use the official source for this topic. There are no published questions yet.')}</p>}
     {study && <div className="v-reading space-y-3" lang={lesson.locale}>
       {study.explanation.map((paragraph, index) => <p key={index} className="break-words"
         data-lesson-anchor={index < 64 ? 'source-paragraph-' + index : undefined}>{paragraph}</p>)}
@@ -446,7 +448,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   if (state === 'pending') return <ProductPanel className="v-study-workspace v-study-state-panel" role="status" aria-busy="true"
       aria-labelledby="resume-loading-title">
     <h1 id="resume-loading-title" className="v-study-state-title">{t('Lesson')}</h1>
-    <p className="v-muted">{t('Checking your saved position…')}</p>
+    <WorkspaceSkeleton label={t('Checking your saved position…')} variant="compact" rows={3} />
   </ProductPanel>;
 
   if (!data) return <ProductPanel className="v-study-workspace v-study-state-panel" aria-labelledby="resume-error-title">

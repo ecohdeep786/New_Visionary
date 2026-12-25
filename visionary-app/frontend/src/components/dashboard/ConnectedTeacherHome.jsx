@@ -1,6 +1,8 @@
-import { assignmentPreview, homeDate, isDraft } from '@/lib/homeAgenda';
+import { assignmentPreview, homeDate, isDraft, lessonDraftsOnPage } from '@/lib/homeAgenda';
+import LessonDraftList from './LessonDraftList';
 import TeachingSubjects from './TeachingSubjects';
 import { HomeUpdates } from './HomeWorkspace';
+import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import { useSyncExternalStore } from 'react';
 import { onlineManager, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -11,11 +13,15 @@ import SubjectCover from '@/components/ui/SubjectCover';
 import TeachingCalendar from './TeachingCalendar';
 import ContinueCard from '@/components/continuity/ContinueCard';
 import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
+import { AvatarFace } from '@/components/ProfileAvatar';
 import ProductAction from '@/components/ui/ProductAction';
-import RequestReference from '@/components/ui/RequestReference';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
+import { workspaceText } from '@/lib/workspaceStrings';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { dateLocale } from '@/lib/datetime';
 import { classroomLink, preparationLink, preparationListKey } from '@/services/classroomClient';
 import { classroomHomeKinds, homeReviewLinks } from '@/services/continuityClient';
@@ -51,18 +57,44 @@ function HomeRow({ to, title, children, icon: Icon, due, locale }) {
 }
 
 function HomeReadError({ message, error, busy, retry, locale, t }) {
-  return <div className="v-home-read-error" role="alert">
-    <div>
-      <p className="v-muted">{message}</p>
-      <RequestReference id={error?.requestId} locale={locale} />
-    </div>
-    {!denied(error) && <ProductAction busy={busy} onClick={retry}>{t('Try again')}</ProductAction>}
-  </div>;
+  return <ReadRecovery title={message} error={error} blocked={denied(error)} busy={busy} onRetry={retry}
+    retryLabel={t('Try again')} alternative={{ to: '/dashboard/ask', label: workspaceText(locale, 'ask') }} />;
+}
+
+/* A class card names its teacher on the student side; the teacher side returns
+   the favour with the first few enrolled learners. The count above remains the
+   authoritative total, while these circles are just the human preview. */
+function ClassRosterPeek({ row, scope, client }) {
+  const enabled = Boolean(scope.personId && scope.workspaceId && row.learners > 0 && !denied(row.error));
+  const roster = useQuery({
+    queryKey: ['account', scope.personId, 'class-roster-preview', scope.workspaceId, row.classId],
+    queryFn: ({ signal }) => client.roster(row.classId, null, signal),
+    enabled,
+    retry: false,
+    retryOnMount: false,
+    gcTime: 0,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  const people = roster.data?.items ?? [];
+  if (!enabled || !people.length) return null;
+  const shown = people.slice(0, 4);
+  const total = row.learners ?? people.length;
+  const extra = Math.max(0, total - shown.length);
+  const single = total === 1 && shown.length === 1;
+  return <span className="class-banner-people" aria-hidden={single ? undefined : 'true'}>
+    {shown.map(item => <span className="class-banner-person-avatar" key={item.enrollmentId} aria-hidden="true">
+      <AvatarFace name={item.name} photo={item.photo} />
+    </span>)}
+    {extra > 0 && <span className="class-banner-person-avatar class-banner-more" aria-hidden="true">+{extra}</span>}
+    {single && <span className="class-banner-person-name" dir="auto">{shown[0].name}</span>}
+  </span>;
 }
 
 export default function ConnectedTeacherHome({ work, scope, recommendation, priority }) {
   const { personId, workspaceId, locale } = scope;
   const t = classroomCopy(locale);
+  const surface = connectedSurfaceCopy(locale);
   const home = useClassroomHome(scope);
   const client = useClassroomClient(scope);
   const lessons = useQuery({
@@ -70,25 +102,29 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
     queryFn: ({ signal }) => client.preparations(null, signal),
     enabled: Boolean(personId && workspaceId),
     retry: false,
+    retryOnMount: false,
     gcTime: 0,
     staleTime: 30_000,
-    refetchOnReconnect: 'always',
-    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
+    refetchOnWindowFocus: query => query.state.error ? false : 'always',
   });
   const online = useSyncExternalStore(subscribe, isOnline, serverOnline);
   const number = new Intl.NumberFormat(locale);
-  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
   const { classes, insights, rows } = home;
   const activity = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
   const personal = activity && activity.kind !== 'FIRST_STEP' && !classroomHomeKinds.includes(activity.kind);
   const reviews = homeReviewLinks(activity?.secondary);
-  const drafts = denied(lessons.error) ? [] : (lessons.data?.items ?? [])
-    .filter(item => preparationLink(item.id) !== activity?.route).slice(0, 3);
+  const featuredLesson = activity?.route?.startsWith('/dashboard/prepare?')
+    ? new URLSearchParams(activity.route.split('?')[1]).get('lesson') : null;
+  const drafts = denied(lessons.error) ? []
+    : lessonDraftsOnPage(lessons.data?.items ?? [], featuredLesson).slice(0, 3);
   const classesDenied = denied(classes.error);
   const offline = !online || home.paused || lessons.isPaused || insights.isPaused;
   const detailError = rows.find(row => row.failed)?.error;
   const readError = classes.error || detailError || (rows.length > 0 && insights.error);
+  const bothUnavailable = !offline && readError && lessons.isError && !rows.length && !drafts.length;
   const empty = classes.isSuccess && rows.length === 0 && !offline;
+  const checkingFirstStep = !offline && (recommendation.isPending || (activity?.kind === 'FIRST_STEP' && (classes.isPending || lessons.isPending)));
   const firstClass = empty && !readError && activity?.kind === 'FIRST_STEP' &&
     activity.route === '/dashboard/prepare' && !activity.secondary.length && !drafts.length;
   // An active preparation has a more specific route than its assignment.
@@ -96,6 +132,13 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
   const assignments = !classesDenied ? assignmentPreview(home.assignments.filter(item =>
     activity?.kind !== 'CLASSROOM_PREPARATION' || activity.activityId !== item.assignmentId
   ), homeDate(new Date())) : [];
+  const showDrafts = !bothUnavailable && (drafts.length > 0 || (!offline && (lessons.isPending || lessons.isError)));
+  const reviewClasses = rows.filter(row => !denied(row.error) && (row.pendingReviews ?? 0) > 0)
+    .sort((a, b) => (b.pendingReviews ?? 0) - (a.pendingReviews ?? 0));
+  // Show a total only after the authorized insights query succeeds. Deadlines
+  // and unpublished work already have direct links in Assignments.
+  const pendingTotal = insights.isSuccess && !offline && !classesDenied
+    ? home.totals?.pendingReviews ?? reviewClasses.reduce((sum, row) => sum + row.pendingReviews, 0) : 0;
 
   const current = activity && !classesDenied && rows.find(row =>
     activity.route.startsWith(classroomLink(row.classId)) && !denied(row.error));
@@ -105,18 +148,37 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
         : <StudyArt title={activity?.title} activity="prepare" featured />} />
   </div>;
 
+  if (checkingFirstStep) return <WorkspaceSkeleton variant="page" label={t('Checking your classes…')} rows={3} />;
   return <>
     {firstClass ? <section className="teaching-welcome" aria-labelledby="teacher-start">
-      <StudyArt activity="classes" />
+      <EmptyArtwork kind="teacher" />
       <h2 id="teacher-start">{t('Create your first class')}</h2>
       <p className="v-muted">{t('Invite students with a class code, then share assignments and review their work.')}</p>
       <div>
         <ProductAction variant="primary" to="/dashboard/classes#new-class"><Plus size={18} aria-hidden="true" />{t('Create class')}</ProductAction>
         <Link className="v-action-link" to="/dashboard/prepare">{t('Prepare a lesson')}<ChevronRight size={16} aria-hidden="true" /></Link>
       </div>
-    </section> : !personal && continuation}
+    </section> : !personal && !bothUnavailable && continuation}
     {offline && <p className="v-muted" role="status">{t('Reconnect to check your classes.')}</p>}
-    {reviews.length > 0 && <section className="v-home-collection" aria-labelledby="teacher-review-title">
+    {pendingTotal > 0 && <section className="v-home-collection teacher-today" aria-labelledby="teacher-today-title">
+      <div className="teacher-today-head">
+        <h2 id="teacher-today-title">{t(pendingTotal === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: number.format(pendingTotal) })}</h2>
+        <ProductAction variant="secondary" to="/dashboard/classes?view=review">{surface('Review submissions')}</ProductAction>
+      </div>
+      <ul className="teacher-today-list">
+        {reviewClasses.map(row => <li key={row.classId}>
+          <Link className="teacher-today-row" to={classroomLink(row.classId, { tab: 'review' })}>
+            <span className="teacher-today-mark" aria-hidden="true"><ClipboardCheck size={19} strokeWidth={1.75} /></span>
+            <span className="teacher-today-copy">
+              <strong dir="auto">{row.name}</strong>
+              <span>{t(row.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: number.format(row.pendingReviews) })}</span>
+            </span>
+            <ChevronRight size={17} aria-hidden="true" />
+          </Link>
+        </li>)}
+      </ul>
+    </section>}
+    {reviews.length > 0 && !(pendingTotal > 0) && <section className="v-home-collection" aria-labelledby="teacher-review-title">
       <h2 id="teacher-review-title">{t('Work awaiting review')}</h2>
       <ul className="v-class-work-list">
         {reviews.map(item => <HomeRow key={item.route} to={item.route} title={item.title} icon={ClipboardCheck}>
@@ -130,7 +192,11 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
     {/* Reserve room for the assignment column while class details load.
         Otherwise Students can move under the pointer as the first result arrives. */}
     <div className="teaching-day" data-loading-assignments={home.pending && !offline || undefined}>
-      {!firstClass && <section className="v-home-collection" aria-labelledby="teacher-classes-title">
+      {bothUnavailable && <HomeReadError message={t('Classes and lesson drafts couldn’t be loaded.')}
+        error={denied(readError) || lessons.error?.retryAt > (readError.retryAt || 0) ? lessons.error : readError}
+        busy={home.refreshing || lessons.isFetching}
+        retry={() => Promise.all([home.refetch(), !denied(lessons.error) && lessons.refetch()])} locale={locale} t={t} />}
+      {!firstClass && !bothUnavailable && <section className="v-home-collection" aria-labelledby="teacher-classes-title">
         <div className="v-class-hub-heading">
           <h2 id="teacher-classes-title">{t('Your classes')}</h2>
           {!classesDenied && rows.length > 0 && <div className="teaching-class-actions">
@@ -145,7 +211,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
           message={denied(readError) ? t('This classroom is unavailable.') : readError === insights.error
             ? t('Review counts could not be checked.') : t("We couldn't load your classes. Please try again.")}
           error={readError} busy={home.refreshing} retry={home.refetch} locale={locale} t={t} />}
-        {!offline && classes.isPending && <p className="v-muted teaching-loading" role="status">{t('Checking your classes…')}</p>}
+        {!offline && classes.isPending && <WorkspaceSkeleton label={t('Checking your classes…')} rows={2} />}
         {empty && <div className="v-home-first-class">
           <p className="v-muted">{t('No classes yet')}</p>
           <ProductAction to="/dashboard/classes#new-class"><Plus size={18} aria-hidden="true" />{t('Create class')}</ProductAction>
@@ -160,6 +226,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
                   {row.subject && row.subject !== row.name && <bdi>{row.subject}</bdi>}
                   {row.learners != null && <span>{t(row.learners === 1 ? '{number} student' : '{number} students', { number: number.format(row.learners) })}</span>}
                 </span>
+                <ClassRosterPeek row={row} scope={scope} client={client} />
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
@@ -176,32 +243,34 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
         </ul>}
       </section>}
 
-      {assignments.length > 0 && <section className="v-home-collection" aria-labelledby="teacher-classwork-title">
-        <h2 id="teacher-classwork-title">{t('Assignments')}</h2>
-        <ul className="v-class-work-list">
-          {assignments.map(item => <HomeRow key={item.assignmentId} title={item.title} icon={isDraft(item) ? NotebookPen : ClipboardCheck}
-            due={item.dueDate} locale={locale}
-            to={classroomLink(item.classId, { assignment: item.assignmentId })}>
-            <span className="v-muted"><bdi>{item.className}</bdi>{isDraft(item) && <>
-              {' · '}{t(item.version === null ? 'Unpublished draft' : 'Unpublished changes')}
-            </>}</span>
-          </HomeRow>)}
-        </ul>
-      </section>}
+      {(assignments.length > 0 || showDrafts) && <div className="teaching-plans">
+        {assignments.length > 0 && <section className="v-home-collection" aria-labelledby="teacher-classwork-title">
+          <h2 id="teacher-classwork-title">{t('Assignments')}</h2>
+          <ul className="v-class-work-list">
+            {assignments.map(item => <HomeRow key={item.assignmentId} title={item.title} icon={isDraft(item) ? NotebookPen : ClipboardCheck}
+              due={item.dueDate} locale={locale}
+              to={classroomLink(item.classId, { assignment: item.assignmentId })}>
+              <span className="v-muted"><bdi>{item.className}</bdi>{isDraft(item) && <>
+                {' · '}{t(item.version === null ? 'Unpublished draft' : 'Unpublished changes')}
+              </>}</span>
+            </HomeRow>)}
+          </ul>
+        </section>}
+        {showDrafts && <section className="v-home-collection" aria-labelledby="teacher-preparation-title">
+          <div className="teacher-drafts-heading">
+            <h2 id="teacher-preparation-title">{t('Lesson drafts')}</h2>
+            <Link className="v-action-link" to={preparationLink()}>
+              {t('All drafts')}<ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          {!offline && lessons.isPending && <WorkspaceSkeleton rows={2} label={t('Opening lesson drafts…')} />}
+          {!offline && lessons.isError && <HomeReadError
+            message={t(denied(lessons.error) ? 'This lesson draft is unavailable.' : 'Lesson drafts could not be loaded.')}
+            error={lessons.error} busy={lessons.isFetching} retry={() => lessons.refetch()} locale={locale} t={t} />}
+          {drafts.length > 0 && <LessonDraftList drafts={drafts} locale={locale} t={t} labelledBy="teacher-preparation-title" />}
+        </section>}
+      </div>}
     </div>
-    {(drafts.length > 0 || (!offline && (lessons.isPending || lessons.isError))) &&
-      <section className="v-home-collection" aria-labelledby="teacher-preparation-title">
-        <h2 id="teacher-preparation-title">{t('Private lesson drafts')}</h2>
-        {!offline && lessons.isPending && <p role="status" className="v-muted">{t('Opening lesson drafts…')}</p>}
-        {!offline && lessons.isError && <HomeReadError
-          message={t(denied(lessons.error) ? 'This lesson draft is unavailable.' : 'Lesson drafts could not be loaded.')}
-          error={lessons.error} busy={lessons.isFetching} retry={() => lessons.refetch()} locale={locale} t={t} />}
-        {drafts.length > 0 && <ul className="v-class-work-list">
-          {drafts.map(item => <HomeRow key={item.id} to={preparationLink(item.id)} title={item.title} icon={NotebookPen}>
-            <time className="v-muted" dateTime={item.updatedAt}>{date.format(new Date(item.updatedAt))}</time>
-          </HomeRow>)}
-        </ul>}
-      </section>}
     {personal && continuation}
     <HomeUpdates key={work.scope} work={work} />
   </>;

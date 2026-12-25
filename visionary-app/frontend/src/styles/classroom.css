@@ -1542,3 +1542,8 @@
 }
 .v-selected-class-label svg {flex: none}
 .v-classroom-class-subject {overflow-wrap: anywhere}
+
+.v-classroom-next-step { display: grid; justify-items: start; gap: .45rem; margin-block: .75rem 1rem; padding: 1rem 1.125rem; border: 1px solid var(--v-border, #d2d2d7); border-radius: 18px; background: var(--v-surface, #fff); }
+.v-classroom-next-step p { margin: 0; }
+.v-classroom-next-step .v-section-label { color: var(--v-muted, #6e6e73); font-size: .75rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+@media (forced-colors: active) { .v-classroom-next-step { border-color: CanvasText; } }

@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { privateProjects } from '@/services/privateProjects';
@@ -48,8 +49,8 @@ function ProjectAccess({scope, personal}) {
   },[client,attempt]);
   const t = projectCopy(locale);
   if (available === null || available === 'error') return <div className="v-page v-build-page" lang={locale}>
-    <h1 className="v-title">{t('My projects')}</h1>
-    {available === null ? <p className="v-muted" role="status">{t('Loading projects…')}</p> :
+    <h1 className="v-title">{t('Build')}</h1>
+    {available === null ? <WorkspaceSkeleton label={t('Loading projects…')} /> :
       <div role="alert">
         <ProductState title={t('Projects could not be loaded.')}
           actions={<ProductAction onClick={() => { setAvailable(null); setAttempt(n => n + 1); }}>{t('Retry')}</ProductAction>}>
@@ -124,7 +125,7 @@ function ProjectPreview({locale}) {
     <ProductAction className="justify-self-start" to="/dashboard/learn">{messages.learning}</ProductAction>
   </div>;
   return <div className="v-page v-build-page" lang={locale}>
-    <h1 className="v-title">{t('Build something of your own')}</h1>
+    <h1 className="v-title">{t('Build')}</h1>
     <ProductState className="v-project-start" title={t('My projects')} description={messages.projects}
       actions={<>
         <ProductAction to="/dashboard/learn">{messages.learning}</ProductAction>

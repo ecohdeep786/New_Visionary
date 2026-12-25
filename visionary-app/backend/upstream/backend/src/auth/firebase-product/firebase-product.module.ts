@@ -52,6 +52,7 @@ import { PrivacyJobsController } from '../../privacycore/privacy-jobs.controller
 import { PrivacyJobsService } from '../../privacycore/privacy-jobs.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EmailModule } from '../../email/email.module';
 import { FirebaseAdminModule } from '../firebase/firebase-admin.module';
 import { FirebaseProductController } from './firebase-product.controller';
 import { FirebaseProductService } from './firebase-product.service';
@@ -112,6 +113,8 @@ import { WorkspaceFilesService } from '../../workspace-files/workspace-files.ser
 import { WorkspaceFileStorage } from '../../workspace-files/workspace-files.storage';
 import { WorkspaceAppsAuthority } from '../../workspace-apps/workspace-apps.authority';
 import { WorkspaceAppsController } from '../../workspace-apps/workspace-apps.controller';
+import { WorkspaceCollabHub } from '../../workspace-apps/workspace-collab.hub';
+import { DocumentCollabSocket } from '../../workspace-apps/document-collab.socket';
 import { WorkspaceCalendarService } from '../../workspace-apps/workspace-calendar.service';
 import { WorkspaceMeetingsService } from '../../workspace-apps/workspace-meetings.service';
 import { WorkspaceMessagesService } from '../../workspace-apps/workspace-messages.service';
@@ -119,7 +122,7 @@ import { WorkspaceNativeService } from '../../workspace-apps/workspace-native.se
 import { WorkspaceTasksService } from '../../workspace-apps/workspace-tasks.service';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule, EmailModule],
   controllers: [
     AdmissionController, AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
@@ -137,7 +140,7 @@ import { WorkspaceTasksService } from '../../workspace-apps/workspace-tasks.serv
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService, WorkspaceFileStorage, WorkspaceFilesService,
     WorkspaceAppsAuthority, WorkspaceNativeService, WorkspaceCalendarService, WorkspaceTasksService,
-    WorkspaceMessagesService, WorkspaceMeetingsService,
+    WorkspaceMessagesService, WorkspaceMeetingsService, WorkspaceCollabHub, DocumentCollabSocket,
   ],
 })
 export class FirebaseProductModule {}

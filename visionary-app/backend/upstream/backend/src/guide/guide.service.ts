@@ -29,7 +29,7 @@ const PAGE_SIZE = 20;
 const unavailable = () => new NotFoundException({ code: 'guide_unavailable', message: 'This conversation or workspace is unavailable.' });
 const changed = () => new ConflictException({ code: 'revision_conflict', message: 'This conversation changed on another device.' });
 const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
-const runActive = () => new ConflictException({ code: 'guide_run_active', message: 'Guide is already working on this question.' });
+const runActive = () => new ConflictException({ code: 'guide_run_active', message: 'A reply is already in progress for this question.' });
 const contextChanged = () => new ConflictException({ code: 'curriculum_source_changed', message: 'Open the current lesson to send a question about it.' });
 const careerContextChanged = () => new ConflictException({ code: 'career_goal_changed', message: 'Open the saved goal to continue mentoring with its current direction.' });
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -180,7 +180,7 @@ export class GuideService {
     if (!row) return { revision: 0, position: emptyGuidePosition() };
     let position: GuidePosition;
     try { position = readGuidePosition(row.position); }
-    catch { throw new ServiceUnavailableException('Your saved Guide view could not be checked.'); }
+    catch { throw new ServiceUnavailableException('Your saved conversation view could not be checked.'); }
     if (!guideAskEnabled(this.config)) delete position.modelView;
     if (position.conversationId) {
       const [visible] = await tx.$queryRaw<{ id: string }[]>`

@@ -12,7 +12,7 @@ const nativeListLimit = 120;
 
 export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view }) {
   return online && !folderId && !selectedId && !linkToken &&
-    ['home', 'my'].includes(view) &&
+    ['home', 'my', 'recent'].includes(view) &&
     error?.status === 404 && error?.code === 'files_unavailable';
 }
 

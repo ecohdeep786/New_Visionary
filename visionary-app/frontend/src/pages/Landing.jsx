@@ -186,7 +186,7 @@ function AudienceDirectory() {
       <div className="path-frame">
         <div className="path-intro">
           <h2 id="audiences-title" data-type="section">Find your role.</h2>
-          <p id="path-status" className="path-note" data-type="metadata">Preview guided tools in development.</p>
+          <p id="path-status" className="path-note">Preview guided tools in development.</p>
         </div>
         <nav id="audience-paths" aria-label="Audience pages" aria-describedby="path-status" className="path-row">
           {AUDIENCES.map((role) => (

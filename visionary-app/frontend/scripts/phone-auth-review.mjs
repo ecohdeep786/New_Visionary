@@ -72,7 +72,7 @@ try {
   assert.equal((await me()).profile.id, first.id);
   const peer = page; page = issuer;
   pass('independent-desktop-device-sees-shared-completed-phone-account');
-  await page.click('[aria-label="Open account menu"]'); await click('Sign out on all devices'); await see('Continue with Email');
+  await page.click('[aria-label^="Open account menu"]'); await click('Sign out on all devices'); await see('Continue with Email');
   assert.equal((await me()).status, 401);
   assert.equal(await peer.evaluate(async () => (await fetch('/api/auth/me?passive=1')).status), 401);
   await peerContext.close();

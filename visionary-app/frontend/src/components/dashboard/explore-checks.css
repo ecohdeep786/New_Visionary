@@ -1,0 +1,17 @@
+.explore-checks-panel { display: grid; gap: .75rem; margin-top: 1.25rem; padding: 1rem 1.125rem; border: 1px solid var(--v-border, #d2d2d7); border-radius: 18px; background: var(--v-surface, #fff); }
+.explore-checks-panel > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .5rem 1rem; }
+.explore-checks-panel h2 { margin: 0; font-size: 1.0625rem; font-weight: 650; letter-spacing: -.015em; }
+.explore-checks-kicker { margin: 0 0 .15rem; color: var(--v-muted, #6e6e73); font-size: .75rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.explore-checks-summary { margin: 0; color: var(--v-muted, #6e6e73); font-size: .875rem; }
+.explore-checks-panel ul { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.explore-checks-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 48px; padding: .5rem .25rem; color: inherit; text-decoration: none; border-radius: 12px; }
+.explore-checks-row:hover { background: var(--v-soft, #f5f5f7); }
+.explore-checks-row:focus-visible { outline: 2px solid var(--v-action, #0071e3); outline-offset: 2px; }
+.explore-checks-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--v-action, #0071e3) 10%, transparent); color: var(--v-action, #0071e3); }
+.explore-checks-icon[data-due] { background: color-mix(in srgb, #b25000 12%, transparent); color: #9a4500; }
+.explore-checks-copy { display: grid; min-width: 0; gap: .1rem; }
+.explore-checks-copy strong { overflow: hidden; font-size: .9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.explore-checks-copy span { color: var(--v-muted, #6e6e73); font-size: .8125rem; }
+.explore-checks-action { display: inline-flex; align-items: center; gap: .2rem; color: var(--v-action, #0071e3); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+@media (forced-colors: active) { .explore-checks-panel { border-color: CanvasText; } .explore-checks-row:focus-visible { outline-color: Highlight; } }
+@media (max-width: 480px) { .explore-checks-row { grid-template-columns: auto minmax(0, 1fr); } .explore-checks-action { grid-column: 2; justify-self: start; } }

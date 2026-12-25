@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -164,7 +165,8 @@ function LibraryContents({ accountId, locale, explore }) {
     {pub && <dl className="library-source">{[
       ['Publisher', pub.provider], ['Edition', pub.edition], ...(pub.version ? [['Source version', pub.version]] : []), ['Source language', languageName(locale, pub.language)],
     ].map(([term, value]) => <div key={term}><dt>{t(term)}</dt><dd>{value}</dd></div>)}</dl>}
-    {loading && <p className="library-status" role="status">{t('Checking available sources…')}</p>}
+    {loading && (!page ? <WorkspaceSkeleton label={t('Checking available sources…')} />
+      : <span className="sr-only" role="status">{t('Checking available sources…')}</span>)}
     {disabled && ready && <p className="library-unavailable" role="status"><LibraryBig size={22} strokeWidth={1.5} aria-hidden="true" />{t(problem)}</p>}
     {unavailable && !disabled && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
@@ -359,7 +361,7 @@ function TopicReading({ visible, reading, node, edition, locale, t, bookmark, bo
       <article ref={article} className="library-passage" lang={passage.language}>
       <h2 tabIndex={-1} data-reading-line="0">{passage.title}</h2>
       {passage.contentType === 'text/markdown'
-        ? <div className="library-markdown"><Suspense fallback={<p lang={locale} role="status">{t('Opening passage…')}</p>}>
+        ? <div className="library-markdown"><Suspense fallback={<WorkspaceSkeleton label={t('Opening passage…')} variant="compact" />}>
           <ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown>
         </Suspense></div>
         : <p data-reading-line="1">{passage.text}</p>}
@@ -390,7 +392,7 @@ function SavedSessions({ accountId, workspaceId, after, locale, t }) {
   const items = verified ? query.data.items : [];
   return <section aria-labelledby="library-saved"><h2 id="library-saved">{t('Your saved sessions')}</h2>
     {query.isPaused || query.isError ? <p role="status">{t('Saved sessions could not be checked.')} <button className="library-inline" type="button" onClick={() => query.refetch()}>{t('Try again')}</button></p>
-      : query.isPending || query.isFetching ? <p role="status">{t('Checking your saved sessions…')}</p>
+      : query.isPending || query.isFetching ? <WorkspaceSkeleton label={t('Checking your saved sessions…')} variant="compact" />
       : !items.length && <p className="library-status">{t(after ? 'No saved sessions on this page.' : 'No saved sessions in this workspace yet.')}</p>}
     {items.length > 0 && <ul className="library-rows">{items.map(row => <li key={row.id}>
       <Link to={root + '?' + new URLSearchParams(after ? { session: row.id, savedAfter: after } : { session: row.id })}><BookOpen size={22} aria-hidden="true" />
@@ -436,7 +438,7 @@ function SavedSource({ accountId, workspaceId, sessionId, ready, workspaceStatus
       }}>{t('Try again')}</button>
     </div>;
   }
-  if (!ready || query.isPending || query.isFetching) return <p className="library-status" role="status">{t(ready ? 'Opening saved source…' : 'Checking your workspaces…')}</p>;
+  if (!ready || query.isPending || query.isFetching) return <WorkspaceSkeleton label={t(ready ? 'Opening saved source…' : 'Checking your workspaces…')} />;
   const record = query.data;
   return <section><h2 tabIndex={-1} ref={resultFocus}>{record.conceptId}</h2><p className="library-status">{t('Source recorded with this session.')}</p>
     <dl className="library-source">{[['Provider', record.provider], ['Source reference', record.sourceId], ['Version', record.sourceVersion]].map(([term, value]) =>

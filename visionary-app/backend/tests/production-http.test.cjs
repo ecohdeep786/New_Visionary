@@ -19,11 +19,13 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  let ready = true;
  try{assert.throws(()=>configureProductionHttp(app,{publicRoot:root,origin:'http://app.visionary.org.in',trustedProxyHops:hops,firebaseAuthDomain:'visionary-research.firebaseapp.com',releaseCommit:'0123456789abcdef0123456789abcdef01234567'}));configureProductionHttp(app,{publicRoot:root,origin:'https://app.visionary.org.in',trustedProxyHops:hops,firebaseAuthDomain:'visionary-research.firebaseapp.com',releaseCommit:'0123456789abcdef0123456789abcdef01234567',readiness: async () => ready,requestTelemetry(event){telemetry.push(event);if(event.route==='/api/probe/:value')throw Error('synthetic sink outage');}});await app.listen(0,'127.0.0.1');const base=await app.getUrl();
  const page=await fetch(base+'/dashboard/learn');assert.equal(page.status,200);assert.match(await page.text(),/Product fixture/);assert.equal(page.headers.get('cache-control'),'no-cache');assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(page.headers.get('x-frame-options'),'DENY');
+ assert.equal(page.headers.get('permissions-policy'),'camera=(self), geolocation=(), microphone=(self), display-capture=(self)');
  const csp=page.headers.get('content-security-policy');for(const directive of ['script-src','frame-src','connect-src'])assert.match(csp.split('; ').find(value=>value.startsWith(directive+' ')),/https:\/\/www\.google\.com\/recaptcha\//);assert.doesNotMatch(csp,/script-src[^;]*'unsafe-inline'|script-src[^;]*\*/);
  assert.match(csp, /img-src 'self' data: blob: /);
  assert.match(csp, /media-src 'self' blob:;/);
  assert.doesNotMatch(csp, /(?:frame|script|object)-src[^;]*blob:/);
  const login = await fetch(base + '/login');
+ assert.equal(login.headers.get('permissions-policy'),'camera=(), geolocation=(), microphone=()');
  const frameSources = value => value.split('; ').find(directive => directive.startsWith('frame-src '));
  assert.equal(frameSources(login.headers.get('content-security-policy')), frameSources(csp));
  assert.match(frameSources(csp), /https:\/\/app\.visionary\.org\.in\/api\/workspaces\/ /);

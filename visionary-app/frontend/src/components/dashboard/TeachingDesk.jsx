@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
@@ -66,7 +67,7 @@ function ReviewList({ scope, client, rooms, reviewed, t }) {
     queryFn: ({ signal }) => collectReviews(client, rooms, reviewed, signal),
   });
   if (query.isError || query.isPaused) return <LoadError {...{ query, t }} />;
-  if (!query.data) return <p className="v-muted" role="status">{t('Checking submissions…')}</p>;
+  if (!query.data) return <WorkspaceSkeleton label={t('Checking submissions…')} variant="compact" rows={3} />;
   if (!query.data.length) return <ProductState live="status" artwork={<EmptyArtwork kind={reviewed ? 'reviewed' : 'assignments'} />}
     title={t(reviewed ? 'No reviewed work yet' : 'Nothing to review')}
     description={t(reviewed ? 'Work appears here after you return it or release a grade.'
@@ -88,7 +89,7 @@ function AcrossClasses({ scope, client, t }) {
     queryFn: ({ signal }) => collect(signal, after => client.list(after, signal), 'items'),
   });
   if (query.isError || query.isPaused) return <LoadError {...{ query, t }} />;
-  if (!query.data) return <p role="status">{t('Checking your classes…')}</p>;
+  if (!query.data) return <WorkspaceSkeleton label={t('Checking your classes…')} variant="compact" rows={3} />;
   if (!query.data.length) return <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No classes yet')}
     actions={<ProductAction to="/dashboard/classes">{t('Your classes')}</ProductAction>} />;
   const active = query.data.find(item => item.classId === params.get('class'));

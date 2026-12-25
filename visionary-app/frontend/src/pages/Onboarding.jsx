@@ -5,7 +5,7 @@ import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useAuth } from '@/lib/AuthContext';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
 import { changeOnboardingField, changeOnboardingRole } from '@/lib/onboardingDraft';
-import { productSetupSteps, setupPayload, setupRoles, setupStepReady } from '@/lib/productSetup';
+import { productSetupSteps, setupPayload, setupProgress, setupRoles, setupStepReady } from '@/lib/productSetup';
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
 import ProductSetupFields from '@/components/onboarding/ProductSetupFields';
 import IdentitySelection from '@/components/onboarding/steps/IdentitySelection';
@@ -60,8 +60,8 @@ function ProductSetup({ decision, verifiedAge }) {
   const data = useMemo(() => verifiedAge ? { ...draft.value.data, age_band: verifiedAge } : draft.value.data, [draft.value.data, verifiedAge]);
   const steps = useMemo(() => productSetupSteps(data), [data]);
   const current = steps.find(candidate => candidate.id === step) || steps[0];
-  const index = steps.indexOf(current), total = steps.length + 2;
-  const labels = data.identity === 'student' ? ['Your role', 'About you', 'Your focus', 'Details', 'Review'] : ['Your role', 'About you', 'Preferences', 'Review'];
+  const index = steps.indexOf(current);
+  const labels = setupProgress(steps);
   function move(nextStep, details = data) {
     if (lock.current) return;
     setError('');
@@ -171,15 +171,15 @@ function ProductSetup({ decision, verifiedAge }) {
       ...(data.identity === 'organization' ? [['Organization', data.org_name], ['Organization type', data.org_type]] : []), ['Goal or interest', data.career_goal]].filter(([, value]) => value);
     return <OnboardingLayout title={data.identity === 'teacher' ? 'Review your teaching profile' : 'Ready to start with Visionary?'}
       subtitle={data.identity === 'teacher' ? 'You can create your first class from Home.' : 'Review the details for your personal workspace.'}
-      step={total} totalSteps={total} stepLabels={labels} accountEmail={accountEmail}
+      step={labels.length} stepLabels={labels} accountEmail={accountEmail}
       onBack={() => move(steps.at(-1).id)} onContinue={finish} canContinue={readyToFinish} {...accountActions} continueLabel="Start using Visionary">
       {alerts}
-      <div className="mb-5 flex flex-wrap gap-4">{!verifiedAge && <button type="button" onClick={() => move('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button>}<button type="button" onClick={() => move('about')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">{!verifiedAge && <button type="button" onClick={() => move('identity')} className="min-h-11 rounded-xl bg-[#eff6ff] px-4 font-medium text-[#0066cc] hover:underline">Change role</button>}<button type="button" onClick={() => move('about')} className="min-h-11 rounded-xl bg-[#eff6ff] px-4 font-medium text-[#0066cc] hover:underline">Edit details</button></div>
       <dl className="divide-y divide-[#d2d2d7]/60 text-sm">{rows.map(([label, value]) => <div key={label} className="grid gap-1 py-3 sm:grid-cols-2 sm:gap-4"><dt className="text-[#6e6e73]">{label}</dt><dd className="break-words font-medium leading-6">{value}</dd></div>)}</dl>
 
     </OnboardingLayout>;
   }
-  return <OnboardingLayout step={index + 2} totalSteps={total} stepLabels={labels} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={accountEmail}
+  return <OnboardingLayout step={index + 2} stepLabels={labels} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={accountEmail}
     onBack={verifiedAge && index === 0 ? undefined : back} onContinue={next} canContinue={setupStepReady(current, data, verifiedAge)}
     {...accountActions} optional={current.optional} onSkip={next}>
     {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}:${draft.restoration}`} step={current} data={data}

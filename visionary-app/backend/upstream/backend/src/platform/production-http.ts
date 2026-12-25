@@ -116,7 +116,12 @@ export function configureProductionHttp(app: any, options: {
     const document = !/^\/(?:api|assets)(?:\/|$)/.test(req.path) && !extname(req.path);
     const microphone = (options.microphone && workspace || options.clipMicrophone && document) ? '(self)' : '()';
     const documentCsp = microphone === '(self)' ? voiceCsp : csp;
-    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
+    // Workspace documents host local Meetings capture. Keep other pages on the
+    // original conservative policy; live voice and Guide clips retain their flags.
+    const permissions = workspace && document
+      ? 'camera=(self), geolocation=(), microphone=(self), display-capture=(self)'
+      : 'camera=(), geolocation=(), microphone=' + microphone;
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': permissions, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
   app.use(productJson); app.use(cookieParser());

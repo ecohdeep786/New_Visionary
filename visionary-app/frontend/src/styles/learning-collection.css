@@ -24,7 +24,7 @@
 /* Keep the sidebar subordinate to the work. Selected, hover and focus still
    use the account accent. On tablets the existing rail keeps its labels. */
 .visionary-workspace.workspace-shell:is([data-role="student"], [data-role="teacher"]) {
-  --collection-gap: clamp(1.875rem, 3vw, 2.75rem);
+  --collection-gap: var(--space-section, clamp(1.875rem, 3vw, 2.75rem));
   --collection-radius: clamp(.875rem, 1.3vw, 1.125rem);
   --collection-surface: color-mix(in srgb, var(--v-soft) 78%, var(--v-surface));
 }
@@ -66,7 +66,7 @@
   max-width: 78rem !important;
   margin-inline: auto;
   padding: clamp(1.5rem, 2.4vw, 2.5rem) clamp(1.125rem, 4vw, 3.5rem) 3.5rem !important;
-  gap: var(--collection-gap) !important;
+  row-gap: var(--collection-gap) !important;
   align-content: start;
   container-type: inline-size;
 }
@@ -191,27 +191,25 @@
 #main .sp-subjects .sp-section-heading h2 { margin: 0; }
 #main .sp-subjects .sp-section-link { width: auto; min-height: 44px; padding: 0; }
 #main .sp-home .sp-subjects, #main .pc-subjects { gap: 1.25rem; }
-/* Give the grade, board and year the whole second line on narrow screens. */
-@container (max-width: 36rem) {
-  #main .sp-home .sp-subjects .sp-section-head {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) fit-content(48%);
-    gap: .625rem .5rem;
-    align-items: center;
-  }
-  #main .sp-home .sp-subjects .sp-section-heading { display: contents; }
-  #main .sp-subjects .sp-section-caption { grid-column: 1 / -1; grid-row: 2; }
-  #main .sp-subjects .sp-section-link {
-    grid-column: 2;
-    grid-row: 1;
-    white-space: normal;
-    text-align: end;
-    justify-self: end;
-    /* Keep the full 44px touch target centered on the heading baseline. */
-    margin-block: -.5625rem;
-  }
-  #main .sp-subjects .sp-section-link svg { flex: none; }
+/* Keep the subject link beside its title. The class, board and year own the next line. */
+#main .sp-home .sp-subjects .sp-section-head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) fit-content(48%);
+  gap: var(--space-field) .5rem;
+  align-items: center;
 }
+#main .sp-home .sp-subjects .sp-section-heading { display: contents; }
+#main .sp-subjects .sp-section-caption { grid-column: 1 / -1; grid-row: 2; }
+#main .sp-subjects .sp-section-link {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: normal;
+  text-align: end;
+  justify-self: end;
+  /* Keep the full 44px touch target centered on the heading baseline. */
+  margin-block: -.5625rem;
+}
+#main .sp-subjects .sp-section-link svg { flex: none; }
 #main .sp-home .sp-section-head:not(.sp-subjects .sp-section-head) { margin-bottom: .375rem; }
 #main :is(.sp-subject-grid,.pc-subject-grid,.sp-skeleton-grid) {
   display: grid;
@@ -307,7 +305,7 @@
 }
 #main .teaching-day .v-class-hub-heading { flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; }
 #main .teaching-classes, #main .teaching-day .v-class-work-list { margin: 0; }
-#main .teaching-day:is(:has(> section + section),[data-loading-assignments]) .teaching-classes { grid-template-columns: minmax(0,1fr); }
+#main .teaching-day:is(:has(> section + .teaching-plans),[data-loading-assignments]) .teaching-classes { grid-template-columns: minmax(0,1fr); }
 #main .teaching-classes > li, #main .teaching-day .v-class-work-list > li {
   background: var(--collection-surface);
   border: 0;
@@ -323,6 +321,8 @@
   display: flex;
 }
 #main .teaching-class-links a {
+  /* Anchor the screen-reader class name to its own link inside the scroll area. */
+  position: relative;
   flex: 1 1 auto;
   justify-content: center;
   background: var(--v-surface);
@@ -360,37 +360,6 @@
 #main .teaching-day .teaching-classes { row-gap: 1rem; }
 #main .teaching-class-actions { gap: 0 .875rem; }
 #main .teaching-class-actions a:first-child, #main .teaching-calendar > button { min-width: 44px; justify-content: center; }
-#main .v-teaching-tools { display: grid; gap: 1.25rem; }
-#main .v-teaching-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
-  gap: 1rem;
-  margin: 0;
-}
-#main .v-teaching-links a {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: start;
-  gap: .875rem;
-  padding: 1.125rem;
-  background: var(--collection-surface);
-  border-radius: var(--collection-radius);
-  min-height: 7.25rem;
-  font-weight: 550;
-  line-height: 1.35;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  border: none;
-}
-#main .v-teaching-links .study-art {
-  width: 2rem;
-  background: none;
-  color: var(--subject-color);
-  border-radius: 0;
-}
-#main .v-teaching-links .study-art svg { width: 100%; color: var(--subject-color) !important; }
-.dark #main .v-teaching-links .study-art svg { color: color-mix(in srgb,var(--subject-color) 56%,white) !important; }
 #main .teaching-welcome > .study-art {
   width: clamp(4rem,9cqi,5rem);
   border-radius: 22%;
@@ -408,18 +377,13 @@
   #main .teaching-day .teaching-class-actions > a:first-child span,
   #main .teaching-day .teaching-calendar > button > span { display: none; }
 }
-@container (max-width: 52rem) {
-  #main .v-teaching-links { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
 @container (max-width: 36rem) {
-  #main .v-teaching-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
   #main .teaching-classes > li, #main .teaching-day .v-class-work-list > li { padding: .875rem; }
   #main .teaching-day .teaching-class-actions { gap: 0; }
   #main .teaching-day .v-home-collection { gap: .375rem; }
 }
 @media (hover: hover) {
   #main :is(.sp-subject-card,.pc-subject-card):hover .study-art { background: color-mix(in srgb, var(--subject-color) 90%,black); }
-  #main .v-teaching-links a:hover { background: color-mix(in srgb,var(--v-action) 8%,var(--collection-surface)); }
 }
 @media (forced-colors: active) {
   #main :is(.sp-subject-card,.pc-subject-card) { border: 1px solid LinkText !important; }
@@ -638,17 +602,11 @@
 .settings-symbol {
   display: grid;
   place-items: center;
-  width: 2.125rem;
+  width: 1.375rem;
   aspect-ratio: 1;
-  background: #0871db;
-  color: white;
-  border-radius: .55rem;
+  color: currentColor;
   flex: none;
 }
-.settings-symbol[data-section="workspace"] { background: #00886b; }
-.settings-symbol[data-section="appearance"] { background: #783dd3; }
-.settings-symbol[data-section="legacy"] { background: #526477; }
-.settings-symbol[data-section="security"] { background: #c04432; }
 #main .settings-page:has(.settings-symbol) .settings-groups {
   width: 100%;
   max-width: none;
@@ -688,12 +646,13 @@
 }
 #main .v-progress-first:has(.study-art) .v-product-state-copy { flex: 1 1 17rem; min-width: 0; }
 .visionary-workspace[data-area="growth"] #main header:has(> .study-art) {
-  grid-template-columns: auto minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr) auto;
   align-items: center;
   column-gap: 1.25rem;
 }
 .visionary-workspace[data-area="growth"] #main header > .study-art {
   width: 4rem;
+  grid-column: 2;
   grid-row: 1 / span 2;
   aspect-ratio: 1;
   border-radius: 1.25rem;

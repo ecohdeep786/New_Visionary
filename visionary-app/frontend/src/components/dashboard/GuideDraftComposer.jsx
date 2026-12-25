@@ -228,7 +228,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
           <span className="v-muted" id="guide-draft-privacy">{t('Only you can see your draft.')}</span>
         </div>
         <textarea id="guide-account-draft" ref={field} className="v-field v-ask-writing" maxLength={4000} value={displayed.text} rows={1}
-          readOnly={restoring || !ready || readOnly || archiving || active || runAction !== null} placeholder={t('Ask in your own words…')}
+          readOnly={restoring || !ready || readOnly || archiving || active || runAction !== null} placeholder={t('Write a question or note in your own words…')}
           aria-describedby="guide-draft-privacy guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
           onBlur={() => { if (dirty && status === 'idle') void save(); }} />
         <div className="guide-draft-actions">

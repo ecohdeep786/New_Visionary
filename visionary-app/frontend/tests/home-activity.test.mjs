@@ -139,11 +139,12 @@ test('Account and storage scopes keep unverified files out of Home during failur
   assert.deepEqual(activitySources({ ...inputs, blocked: true }), []);
   const error = { status: 404, code: 'files_unavailable' };
   for (const view of ['home', 'my', 'recent', 'trash', 'shared']) {
-    assert.equal(canReadAppWork(error, { online: true, view }), ['home', 'my'].includes(view));
+    assert.equal(canReadAppWork(error, { online: true, view }), ['home', 'my', 'recent'].includes(view));
   }
 });
 
 test('Home cards and the File finder have distinct, localized labels', () => {
+  const drafts = { en: 'Question drafts', hi: 'प्रश्न के मसौदे', bn: 'প্রশ্নের খসড়া' };
   for (const lang of ['en', 'hi', 'bn']) {
     const home = homeActivityCopy(lang);
     const file = workspaceFilesCopy(lang);
@@ -154,7 +155,7 @@ test('Home cards and the File finder have distinct, localized labels', () => {
       assert.notEqual(file('Find in apps'), 'Find in apps');
     }
     assert.ok(home('openedIn', { app: 'File' }).includes('File'));
-    assert.ok(home('askVisionary').includes('Visionary'));
+    assert.equal(home('askVisionary'), drafts[lang]);
   }
   assert.equal(homeActivityCopy('en')('updates'), 'Recent updates');
   assert.equal(homeActivityCopy('en')('storage'), 'Your Storage');

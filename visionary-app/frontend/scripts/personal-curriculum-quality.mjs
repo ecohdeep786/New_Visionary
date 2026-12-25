@@ -521,8 +521,8 @@ try {
   // The title is the final node. Its breadcrumb only needs the parent path.
   assert.equal(await guideContext.locator('.v-ask-detail').innerText(), 'Science › Science-Textbook for class IX-NCERT Publication › Cell');
   assert.equal((await guideContext.innerText()).split('Discovery of Cell').length, 2);
-  await page.getByRole('status').filter({ hasText: 'Guide conversations are unavailable.' }).waitFor();
-  assert.equal(await page.getByRole('textbox', { name: 'Message Visionary Guide', exact: true }).count(), 0);
+  await page.getByText('Ask conversations aren’t available in this workspace.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Question draft', exact: true }).count(), 0);
   const guideContinue = guideContext.getByRole('link', { name: 'Continue', exact: true });
   assert.ok((await guideContinue.getAttribute('href')).includes(encodeURIComponent(askNodeId)));
   for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
@@ -670,7 +670,7 @@ try {
   await openLearn(page); await pc.waitFor();
   await step('non-personal workspace denial is explicit and recoverable');
 
-  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('button', { name: /^Open account menu(?: · |$)/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   // Let the server sign-out finish; navigating earlier would keep the old session.
   await page.waitForURL(/\/login/, { timeout: 45_000 });
@@ -695,7 +695,7 @@ try {
   assert.match(await pc.locator('.pc-trail').innerText(), /Mathematics.*Mathematics \(51\).*Pure Arithmetic.*Rational and Irrational Numbers/s);
   await step('account switch replaces CBSE data with contrasting CISCE hierarchy');
 
-  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('button', { name: /^Open account menu(?: · |$)/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   // Let the server sign-out finish; navigating earlier would keep the old session.
   await page.waitForURL(/\/login/, { timeout: 45_000 });

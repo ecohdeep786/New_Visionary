@@ -9,7 +9,8 @@ import { memberCohortLink, memberCohortSelection, memberCohortsClient, memberCoh
 import { CurriculumDetails } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
-import RequestReference from '@/components/ui/RequestReference';
+import ReadRecovery from './ReadRecovery';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 
@@ -51,23 +52,21 @@ export default function MemberCohorts({ account, active, locale }) {
   const cohortPage = useQuery({
     queryKey: memberCohortsKey(account.id, active.id, selection),
     queryFn: ({ signal }) => client.list(selection, signal),
-    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    retry: false, retryOnMount: false, gcTime: 0, staleTime: 0,
+    refetchOnWindowFocus: query => query.state.error?.retryAt > Date.now() ? false : 'always',
+    refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
   });
   const page = !cohortPage.isError && cohortPage.data;
   const denied = [401, 403, 404].includes(cohortPage.error?.status);
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t('Your cohorts')}</h1><p className="v-muted">{active.name}</p></header>
-    {cohortPage.isPaused && <p role="status">{t('Reconnect to check your cohorts.')}</p>}
-    {cohortPage.isPending && !cohortPage.isPaused && <p role="status">{t('Opening your cohorts…')}</p>}
-    {cohortPage.isError && <ProductPanel>
-      <p role="alert">{t(denied ? 'This cohort or topic is no longer shared with you.' : 'Your cohort records could not be opened.')}</p>
-      <RequestReference id={cohortPage.error?.requestId} locale={locale} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        {cohortId && <ProductAction to={memberCohortLink()}>{t('Your cohorts')}</ProductAction>}
-        {denied ? <ProductAction to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
-          : <ProductAction onClick={() => cohortPage.refetch()} busy={cohortPage.isFetching}>{classroom('Retry')}</ProductAction>}
-      </div>
-    </ProductPanel>}
+    {cohortPage.isPending && !cohortPage.isPaused && <WorkspaceSkeleton label={t('Opening your cohorts…')} />}
+    {(cohortPage.isPaused || cohortPage.isError) && <ReadRecovery
+      title={t(denied ? 'This cohort or topic is no longer shared with you.' : 'Your cohort records could not be opened.')}
+      error={cohortPage.error} offline={cohortPage.isPaused} item={Boolean(cohortId)} busy={cohortPage.isFetching}
+      onRetry={() => cohortPage.refetch()} retryLabel={classroom('Retry')}
+      alternative={cohortId ? { to: memberCohortLink(), label: t('Your cohorts') }
+        : { to: '/dashboard/workspaces', label: t('Workspaces') }} />}
     {page && <>
       {page.cohort && <ProductAction to={memberCohortLink()}>{t('All your cohorts')}</ProductAction>}
       {page.selected && <ProductPanel aria-labelledby="assigned-curriculum-title">

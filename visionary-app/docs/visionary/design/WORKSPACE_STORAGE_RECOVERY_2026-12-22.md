@@ -1,12 +1,8 @@
 # Workspace Files recovery and hosted acceptance
 
-22 December 2026 · Development worktree · Private File storage enabled on this computer
+22 December 2026 · Development worktree · Service disabled on the two signed-in sites
 
-## Recovery on the main development ports
-
-Student 5197 and Teacher 5198 can now create folders, upload, reload, preview, protect versions and check storage through the signed-in development sites. Both sites label the local storage scope. See the [live results and limits](VISIONARY_FILE_2026-12-22.md) and [development setup](../../../backend/scripts/LOCAL_FILES.md). The underlying hosted outage and isolated release requirements below remain open.
-
-## Earlier hosted behavior
+## Current behavior
 
 The signed-in development workspaces exposed through Student 5197 and Teacher 5198 returned a Files-specific 404. The inspected staging service revision was missing the Workspace Files settings. The two expected private bucket names also returned 404 to the read-only checks. The existing project-upload buckets belong to a separate pipeline.
 

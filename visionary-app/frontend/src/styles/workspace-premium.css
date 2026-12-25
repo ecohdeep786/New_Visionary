@@ -1677,24 +1677,6 @@
     align-self: center;
   }
 }
-.v-teaching-tools {display: grid; gap: var(--v-space-3)}
-.v-teaching-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  column-gap: var(--v-space-6);
-}
-.v-teaching-links a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--v-space-3);
-  padding-block: var(--v-space-3);
-  min-height: 56px;
-  border-block-start: 1px solid var(--workspace-seam);
-  color: var(--v-text);
-  overflow-wrap: anywhere;
-}
-.v-teaching-links a svg {color: var(--v-muted)}
 .visionary-workspace[data-role="teacher"] :is(.v-class-entry,.v-curriculum-catalog,.v-classroom-table) {
   border-color: var(--workspace-seam);
 }
@@ -2063,13 +2045,13 @@
 }
 .v-class-work-copy strong {font-size: var(--v-type-item); font-weight: 500; line-height: var(--v-item-leading)}
 .v-class-work-copy .v-muted {font-size: var(--v-type-label)}
-:is(.v-teaching-links,.v-class-work-list) a {
+.v-class-work-list a {
   transition: color var(--motion-duration-fast) var(--ease-out-apple);
 }
-:is(.v-teaching-links,.v-class-work-list) a:is(:hover,:focus-visible),
-:is(.v-teaching-links,.v-class-work-list) a:is(:hover,:focus-visible) > svg {color: var(--v-action)}
+.v-class-work-list a:is(:hover,:focus-visible),
+.v-class-work-list a:is(:hover,:focus-visible) > svg {color: var(--v-action)}
 @media (prefers-reduced-motion: reduce) {
-  :is(.v-teaching-links,.v-class-work-list) a {transition: none}
+  .v-class-work-list a {transition: none}
 }
 @media (prefers-reduced-motion: reduce) {
   .visionary-workspace :is(.v-home-row,.v-home-class-row,.v-subject-card,.v-student-action,.v-project-card) {transition: none}

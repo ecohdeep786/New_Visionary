@@ -4,6 +4,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { listAccountDevices } from '@/services/accountDevices';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { recoveryText } from '@/lib/readRecovery';
+import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadRecovery from './ReadRecovery';
 
 const statusLabels = { active: 'Active', expired: 'Expired', revoked: 'Signed out', unknown: 'Status unknown' };
 
@@ -25,9 +28,10 @@ export default function ConnectedAccountSecurity({ embedded = false }) {
   const query = useQuery({
     queryKey: ['account', accountId, 'devices', cursor],
     queryFn: () => listAccountDevices(accountId, cursor),
-    refetchOnWindowFocus: 'always',
-    refetchOnReconnect: 'always',
+    refetchOnWindowFocus: current => current.state.error ? false : 'always',
+    refetchOnReconnect: current => current.state.error?.retryAt > Date.now() ? false : 'always',
     retry: false,
+    retryOnMount: false,
     gcTime: 0,
   });
 
@@ -53,14 +57,19 @@ export default function ConnectedAccountSecurity({ embedded = false }) {
     <Heading className={embedded ? 'settings-section-title' : 'text-2xl font-semibold'}>{t('Account security')}</Heading>
     <Subheading className={embedded ? 'settings-subheading' : 'mt-6 text-lg font-semibold'}>{t('Browser sessions')}</Subheading>
     <p className="mt-2 v-muted">{t('Review where your account has been signed in.')}</p>
-    <button className="v-button mt-3" type="button" disabled={query.isFetching} onClick={() => query.refetch()}>{t('Refresh sessions')}</button>
-    {query.isFetching && <p className="mt-3" role="status">{t('Checking account sessions…')}</p>}
-    {query.isError && <p className="mt-3" role="alert">{t('Could not check your account sessions. Try refreshing.')}</p>}
+    {query.isError || query.isPaused ? <ReadRecovery title={recoveryText(locale, 'sessions')} headingLevel={embedded ? 3 : 2}
+      error={query.error} offline={query.isPaused} busy={query.isFetching} onRetry={() => query.refetch()}
+      retryLabel={t('Refresh sessions')} alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
+      : query.isPending ? <WorkspaceSkeleton label={t('Checking account sessions…')} rows={2} />
+        : <>
+          <button className="v-button mt-3" type="button" disabled={query.isFetching} onClick={() => query.refetch()}>{t('Refresh sessions')}</button>
+          {query.isFetching && <p className="mt-3" role="status">{t('Checking account sessions…')}</p>}
+        </>}
     {query.isSuccess && <>
       {query.data.items.length === 0 && <p className="mt-4">{t('No sessions on this page.')}</p>}
       <ul className={embedded ? 'settings-session-list' : 'mt-3 divide-y'}>
         {query.data.items.map(item => <li className={embedded ? 'settings-session-row' : 'py-3'} key={item.id}>
-          <p className="settings-session-name">{item.current ? t('This browser') : t('Another browser')} · {status(item.status)}</p>
+          <p className="settings-session-name">{item.current ? t('This browser') : `${t('Browser session')} · ${String(item.id).slice(-4).toUpperCase()}`} · {status(item.status)}</p>
           {item.lastSeenAt && <p className="mt-1 text-sm v-muted">{t('Last active')} <time dateTime={item.lastSeenAt}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.lastSeenAt))}</time></p>}
         </li>)}
       </ul>

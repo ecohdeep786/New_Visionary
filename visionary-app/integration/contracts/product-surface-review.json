@@ -170,6 +170,19 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/auth/AuthEntry.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Retry verifies the current session through the signed-in account provider. Only an unauthenticated response opens sign-in. Offline, rate-limit and temporary errors preserve the requested route.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/me"
+      ]
+    },
     "frontend/src/components/dashboard/AssignmentFilePicker.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -474,9 +487,7 @@
         "PLAT-01"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/continuity/next",
-        "GET /api/workspaces/:workspaceId/apps/activity",
-        "GET /api/workspaces/:workspaceId/files"
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ]
     },
     "frontend/src/components/continuity/ContinueCard.jsx": {
@@ -1839,8 +1850,7 @@
       "endpoints": [
         "GET /api/account/learning/curriculum/node",
         "GET /api/account/learning/sessions/published/position",
-        "POST /api/account/learning/sessions/published",
-        "GET /api/account/learning/practice/tracks"
+        "POST /api/account/learning/sessions/published"
       ]
     },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
@@ -2033,7 +2043,31 @@
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "Ungraded, optional local explanations on verified chapters. No answers, score or completion are recorded. Ask and project links open separately authorized account flows.",
+      "reason": "Ungraded, optional local explanations on verified chapters. Self-check attempts are stored only on this device and are not grades; Practice, note, task, Ask-draft and project links open separately authorized account flows.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/ExploreChecksPanel.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Lists device-local Explore self-checks and links to separately authorized Practice and Learn routes. No grades, score, transcript or cross-device claim.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/ProgressStory.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Weekly learning story combines authorized reading and practice reads with device-local Explore self-checks. Local checks are not grades and are not synced across devices; links open authorized Practice and Learn routes.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -2691,8 +2725,7 @@
         "GET /api/account/learning/curriculum/node",
         "POST /api/account/learning/curriculum/preparation",
         "GET /api/account/learning/curriculum/progress",
-        "POST /api/account/learning/curriculum/progress",
-        "GET /api/account/learning/practice/tracks"
+        "POST /api/account/learning/curriculum/progress"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceRecordIndex.jsx": {
@@ -2800,11 +2833,7 @@
         "GET /api/account/learning/curriculum",
         "GET /api/account/learning/curriculum/progress",
         "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/workspaces/:workspaceId/apps/activity",
-        "GET /api/workspaces/:workspaceId/files",
-        "GET /api/account/learning/practice/tracks",
-        "GET /api/account/learning/curriculum/node"
+        "GET /api/account/learning/practice"
       ]
     },
     "frontend/src/components/dashboard/ClassCodePanel.jsx": {
@@ -3030,7 +3059,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "client",
-      "reason": "Connect opens twelve integrated applications. The session remembers an app key and timestamp per account, workspace and role, with no content or search terms.",
+      "reason": "The top-bar nine-dot launcher opens the 14 working in-product Workspace apps (Files, Documents, Sheets, Slides, Notes, Calendar, Tasks, Forms, Canvas, Messages, Meetings, Research, Projects, Sites) and keeps Reading hidden until its real slice ships. It is navigation only and performs no server write itself.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
@@ -3086,10 +3115,7 @@
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
         "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
         "POST /api/workspaces/:workspaceId/apps/:app/items",
-        "GET /api/workspaces/:workspaceId/apps/:app/items",
-        "POST /api/workspaces/:workspaceId/files/search",
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage"
+        "GET /api/workspaces/:workspaceId/apps/:app/items"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceAppsShared.jsx": {
@@ -3124,11 +3150,41 @@
         "GET /api/workspaces/:workspaceId/files"
       ]
     },
+    "frontend/src/components/dashboard/DocumentBlocks.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Document block renderers for rich text editing, Files/URL images and presentation mode. Editing permissions, persistence and content authority remain with the owning Documents editor and server contract.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/DocumentMenuBar.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Accessible document menubar, nested submenus and menu search. Every item delegates to the shared Command Registry owned by the Documents editor; no independent authority is created here.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/DocumentToolbar.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Document toolbar controls rendering and invoking Command Registry entries for the active Documents editor. All mutations remain server-authorized by the owning editor.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
     "frontend/src/pages/dashboard/WorkspaceDocuments.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Documents edits structured document blocks with autosave, word processing tools, images from Files, comments, revisions, sharing and server-authoritative native resources.",
+      "reason": "Documents hub and Google Docs-class editor with Command Registry menu bar/toolbar, template gallery, paged/pageless canvas, ruler, page setup, comments with text-range anchors, suggestions, named version history, recovery, exports and server-authoritative native/Files resources.",
       "followUp": [
         "FILE-01",
         "FILE-02",
@@ -3377,7 +3433,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Meetings creates rooms with join codes, invitations, waiting rooms, host admission, presence, leave and end controls. Pre-call camera/microphone checks are real, while audio/video transport stays honestly blocked until an approved WebRTC/SFU provider with TURN, consent and moderation is configured.",
+      "reason": "Meetings creates rooms with join codes, invitations, waiting rooms, host admission, presence and complete lifecycle and host controls. Browser peer-to-peer camera, microphone and screen capture, SDP/ICE signaling, reactions, live captions, presence and host media controls use the authenticated same-origin signal room. TURN relay and multi-instance signaling remain explicit follow-ups.",
       "followUp": [
         "FILE-01",
         "FILE-02",
@@ -3392,7 +3448,26 @@
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/join",
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/admit/:participantUid",
         "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/leave",
-        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/end"
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/end",
+        "POST /api/workspaces/:workspaceId/apps/meetings/lookup",
+        "PATCH /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "DELETE /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/participants",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/deny/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/remove/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/hands/:participantUid/lower",
+        "GET /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal"
+      ]
+    },
+    "frontend/src/components/dashboard/EditorToolPanel.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Groups secondary editor commands in a keyboard accessible popover. Editing permissions remain with each editor.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
       ]
     },
     "frontend/src/components/dashboard/ReadRecovery.jsx": {
@@ -3400,6 +3475,16 @@
       "state": "connected",
       "execution": "client",
       "reason": "Selects a retry, a session check or an alternate destination after a failed read. The caller owns the data request and permissions.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/RoleSetup.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Routes parents and organizations to a permitted setup step, invitation or contact path without granting access.",
       "followUp": [
         "SCOPE-06",
         "ACCEPT-05"
@@ -3526,32 +3611,6 @@
         "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
       ]
     },
-    "frontend/src/components/ProtectedRoute.jsx": {
-      "profile": "retained-source-only",
-      "state": "intentionally-unreleased",
-      "execution": "not-route-reachable",
-      "reason": "No import path from any declared route entry; retained component/source is not evidence of an exposed feature.",
-      "followUp": [
-        "SCOPE-01",
-        "SCOPE-06"
-      ]
-    },
-    "frontend/src/pages/dashboard/AccountPreferences.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings. Earlier Guide history loads from the verified personal workspace.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/account/preferences",
-        "PATCH /api/account/preferences",
-        "GET /api/workspaces/:workspaceId/preferences",
-        "PATCH /api/workspaces/:workspaceId/preferences"
-      ]
-    },
     "frontend/src/components/dashboard/FileAdvancedSearch.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3567,28 +3626,33 @@
         "GET /api/workspaces/:workspaceId/files/folders"
       ]
     },
-    "frontend/src/components/dashboard/HomeWorkspace.jsx": {
+    "frontend/src/components/dashboard/FileCommentPoints.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Home searches accessible items by title and shows the active account’s recent work. The quota comes from File. Opening a result rechecks authorization.",
+      "reason": "Image locations and PDF page coordinates apply only to the version being viewed. File authorization is checked again when a comment is saved.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/apps/activity",
-        "GET /api/workspaces/:workspaceId/files"
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments/:commentId/resolution"
       ]
     },
-    "frontend/src/components/dashboard/FileOffice.jsx": {
+    "frontend/src/components/dashboard/FileFolderTree.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "An isolated worker prepares bounded local previews from authorized originals. It ignores active content and external references.",
+      "execution": "server",
+      "reason": "The keyboard and touch tree opens accessible folders and restores the current location when expanded.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
       ]
     },
     "frontend/src/components/dashboard/FileGrantExpiry.jsx": {
@@ -3609,61 +3673,6 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
       ]
     },
-    "frontend/src/components/dashboard/FileCommentPoints.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Image locations and PDF page coordinates apply only to the version being viewed. File authorization is checked again when a comment is saved.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/comments",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/comments/:commentId/resolution"
-      ]
-    },
-    "frontend/src/components/dashboard/FileMedia.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Native playback and optional local WebVTT captions use a private preview session. No transcript is uploaded.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ]
-    },
-    "frontend/src/components/dashboard/FileVersionHistory.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "An owner reviews the retention or permanent removal of a specific version. The service checks authorization, the current revision and referenced bytes before changing storage.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
-      ]
-    },
-    "frontend/src/components/dashboard/FileFolderTree.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "The keyboard and touch tree opens accessible folders and restores the current location when expanded.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/files",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
-      ]
-    },
     "frontend/src/components/dashboard/FileHome.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3680,6 +3689,16 @@
         "POST /api/workspaces/:workspaceId/files/uploads"
       ]
     },
+    "frontend/src/components/dashboard/FileMedia.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Native playback and optional local WebVTT captions use a private preview session. No transcript is uploaded.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
+    },
     "frontend/src/components/dashboard/FileMoveSuggestion.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3694,6 +3713,16 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/move"
       ]
     },
+    "frontend/src/components/dashboard/FileOffice.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "An isolated worker prepares bounded local previews from authorized originals. It ignores active content and external references.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
+    },
     "frontend/src/components/dashboard/HomeStorageLink.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3704,6 +3733,20 @@
         "FILE-01"
       ],
       "endpoints": [
+        "GET /api/workspaces/:workspaceId/files"
+      ]
+    },
+    "frontend/src/components/dashboard/HomeWorkspace.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Home searches accessible items by title and shows the active account’s recent work. The quota comes from File. Opening a result rechecks authorization.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/activity",
         "GET /api/workspaces/:workspaceId/files"
       ]
     },
@@ -3723,6 +3766,35 @@
         "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
         "GET /api/workspaces/:workspaceId/classroom/library"
+      ]
+    },
+    "frontend/src/components/dashboard/FileVersionHistory.jsx": {
+      "profile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "reason": "Version history listing, protection and permanent removal still call file version endpoints absent from the selected runtime. Restore and download require a reviewed version-history endpoint before this panel is connected.",
+      "followUp": [
+        "SCOPE-06",
+        "FILE-01"
+      ]
+    },
+    "frontend/src/components/dashboard/DocumentVisualBlocks.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Document drawing and chart block editors render and update bounded visual payloads supplied by the owning Documents editor. Persistence, sharing and content authority remain with that editor and the server contract.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonDraftList.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Renders provided lesson-preparation drafts and links to their separately authorized preparation routes. It performs no independent server mutation.",
+      "followUp": [
+        "SCOPE-06"
       ]
     }
   },
@@ -5046,17 +5118,7 @@
         "frontend/src/services/workspaceFilesClient.js",
         "frontend/src/lib/workspaceFilesCopy.js",
         "frontend/src/lib/workspaceFilesCopyExtra.js",
-        "frontend/src/lib/workspaceFilesZip.js",
-        "frontend/src/components/dashboard/FileAdvancedSearch.jsx",
-        "frontend/src/components/dashboard/FileOffice.jsx",
-        "frontend/src/components/dashboard/FileGrantExpiry.jsx",
-        "frontend/src/components/dashboard/FileCommentPoints.jsx",
-        "frontend/src/components/dashboard/FileMedia.jsx",
-        "frontend/src/components/dashboard/FileVersionHistory.jsx",
-        "frontend/src/components/dashboard/FileFolderTree.jsx",
-        "frontend/src/components/dashboard/FileHome.jsx",
-        "frontend/src/components/dashboard/FileMoveSuggestion.jsx",
-        "frontend/src/components/dashboard/HomeStorageLink.jsx"
+        "frontend/src/lib/workspaceFilesZip.js"
       ],
       "reason": "Workspace Files is a real server-backed app with verified sessions/account binding, CSRF on commands, workspace/share/link authority, quota/type/signature validation, idempotent receipts, folder colours, shortcuts, version management and file comments. Hosted GCS/quarantine remains an explicit follow-up before enabling it in hosted production.",
       "followUp": [
@@ -5094,11 +5156,7 @@
         "POST /api/workspaces/:workspaceId/files/uploads",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
         "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
-        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset",
-        "POST /api/workspaces/:workspaceId/files/search",
-        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/open"
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
       ]
     },
     {
@@ -5134,10 +5192,9 @@
         "frontend/src/pages/dashboard/WorkspaceMeetings.jsx",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
-        "frontend/src/styles/workspace-apps.css",
-        "frontend/src/components/dashboard/HomeWorkspace.jsx"
+        "frontend/src/styles/workspace-apps.css"
       ],
-      "reason": "All 12 approved Workspace apps share server-authoritative native resources, domain services, membership/workspace guards, idempotent commands and signed-in sharing. Browser QA verified persistence, comments, revisions, forms/scoring, formulas, calendar ICS, tasks, messages, meeting waiting rooms with honestly blocked media and room chat/hand raise, plus project updates/roadmap. Research and Sites were removed from the product. Hosted object storage and media transport remain explicit follow-ups.",
+      "reason": "All 12 approved Workspace apps share server-authoritative native resources, domain services, membership/workspace guards, idempotent commands and signed-in sharing. Browser QA verified persistence, comments, revisions, forms/scoring, formulas, calendar ICS, tasks, messages, meeting waiting rooms with peer-to-peer media signaling, reactions, captions and room chat/hand raise, plus project updates/roadmap. Research and Sites were removed from the product. Hosted object storage, TURN relay and multi-instance signaling remain explicit follow-ups.",
       "followUp": [
         "FILE-01",
         "FILE-02",
@@ -5204,7 +5261,18 @@
         "GET /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/links/:linkId/revoke",
-        "GET /api/workspaces/:workspaceId/apps/activity"
+        "POST /api/workspaces/:workspaceId/apps/meetings/lookup",
+        "PATCH /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "DELETE /api/workspaces/:workspaceId/apps/meetings/:meetingId",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/participants",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/deny/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/remove/:participantUid",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/hands/:participantUid/lower",
+        "GET /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal",
+        "POST /api/workspaces/:workspaceId/apps/meetings/:meetingId/signal",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId/media/:fileId",
+        "GET /api/workspaces/:workspaceId/apps/directory",
+        "POST /api/workspaces/:workspaceId/apps/items/:itemId/responder-link"
       ]
     }
   ],

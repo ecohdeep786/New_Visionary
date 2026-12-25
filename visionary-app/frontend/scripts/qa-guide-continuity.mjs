@@ -173,7 +173,7 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     await textarea(desktopPage).fill(draft);
     await saved(desktopPage).waitFor();
     await desktopPage.getByRole('button', { name: 'Send question', exact: true }).click();
-    await desktopPage.getByText('Guide is still working…', { exact: true }).waitFor();
+    await desktopPage.getByText('Preparing a reply…', { exact: true }).waitFor();
     const sent = (await api(desktopPage, endpoint, me.personId)).body;
     assert.equal(sent.run.status, 'pending');
     const foreign = '/api/workspaces/' + me.workspaceId + '/guide/runs/' + sent.run.id + '/events';
@@ -183,7 +183,7 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     const phonePage = await openLearner(phone);
     const pendingDocument = await phonePage.goto(realm.base + path);
     const onlyMarkup = text => text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    assert.match(onlyMarkup(await pendingDocument.text()), /Guide is still working/);
+    assert.match(onlyMarkup(await pendingDocument.text()), /Preparing a reply/);
     assert.equal(await textarea(phonePage).inputValue(), draft);
     const threadTop = await phonePage.getByRole('heading', { name: 'Discovery of Cell', exact: true }).first()
       .evaluate(node => node.getBoundingClientRect().top);
@@ -206,7 +206,7 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     assert.match(completedMarkup, /Count the cells/);
     assert.ok(completedMarkup.includes(equation));
     assert.match(completedMarkup, /&lt;cell count&gt;/);
-    assert.equal(await phonePage.getByRole('region', { name: 'Guide conversation' }).locator('pre code').textContent(), code);
+    assert.equal(await phonePage.getByRole('list', { name: 'Ask conversation' }).locator('pre code').textContent(), code);
     await phonePage.getByRole('button', { name: 'Open 3D model', exact: true }).click();
     await phonePage.getByRole('slider', { name: 'Rotate', exact: true }).and(phonePage.locator(':enabled')).press('End');
     await phonePage.getByRole('button', { name: 'Cell boundary', exact: true }).click();
@@ -251,7 +251,7 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
 }
 
 async function layout(page) {
-  const region = page.getByRole('region', { name: 'Guide conversation' });
+  const region = page.locator('.v-ask-layout');
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const check = await region.evaluate(element => ({
@@ -485,7 +485,7 @@ try {
   })) });
   const readingDesktop = await open(desktop, email);
   const viewRoute = '/api/workspaces/' + me.workspaceId + '/guide/view';
-  const historyFilter = readingDesktop.getByRole('textbox', { name: 'Title contains' });
+  const historyFilter = readingDesktop.getByRole('searchbox', { name: 'Title contains' });
   await readingDesktop.goto(realm.base + ask + '?history=1');
   assert.equal(await readingDesktop.getByRole('searchbox').count(), 0);
   assert.equal(await historyFilter.isVisible(), false);
@@ -501,7 +501,7 @@ try {
   await readingDesktop.getByRole('link', { name: 'Older messages', exact: true }).click();
   await readingDesktop.waitForURL(url => url.searchParams.get('conversation') === older && url.searchParams.get('before') === '11');
   const olderMarker = new URL(readingDesktop.url()).searchParams.get('before');
-  const messages = readingDesktop.getByRole('list', { name: 'Guide conversation', exact: true });
+  const messages = readingDesktop.getByRole('list', { name: 'Ask conversation', exact: true });
   const anchorMessage = messages.locator('[data-sequence="5"]');
   await anchorMessage.waitFor();
   await Promise.all([
@@ -529,7 +529,7 @@ try {
   const current = new URL(readingPhone.url());
   await readingPhone.waitForURL(url => url.searchParams.get('conversation') === older && url.searchParams.get('before') === olderMarker);
   await readingPhone.getByRole('button', { name: 'Conversations', exact: true }).click();
-  assert.equal(await readingPhone.getByRole('textbox', { name: 'Title contains' }).inputValue(), snapshot.q);
+  assert.equal(await readingPhone.getByRole('searchbox', { name: 'Title contains' }).inputValue(), snapshot.q);
   assert.equal(await readingPhone.getByLabel('Topic', { exact: true }).inputValue(), snapshot.filter);
   const resultList = readingPhone.getByRole('list', { name: 'Conversation results' });
   assert.equal(await resultList.getByRole('link').count(), 4);

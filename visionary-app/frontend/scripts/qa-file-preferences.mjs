@@ -410,7 +410,9 @@ try {
   const context = await browser.newContext({ viewport:wide, hasTouch:false, reducedMotion:'reduce' });
   desktop = await context.newPage();
   await loginViaUi(desktop, base, { email:emails[0], password });
-  await wait(desktop.getByText('Teaching tools', { exact:true }));
+  await wait(desktop.getByRole('heading', { name:'Home', exact:true }));
+  await wait(desktop.locator('aside a[href="/dashboard/prepare"]:visible').first());
+  assert.equal(await desktop.getByRole('navigation', { name:'Teaching tools' }).count(), 0);
   await verify('DR-009', () => desktop, startPage);
   await desktop.goto(home + '?view=my');
   await uploadPicture(desktop);

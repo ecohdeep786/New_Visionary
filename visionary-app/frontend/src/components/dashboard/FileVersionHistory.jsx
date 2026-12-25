@@ -82,7 +82,7 @@ export default function FileVersionHistory({
         </div>
         <div id="version-consequences">
           {removing ? <>
-            <p>{t('No one can restore this version. It skips Trash. Version {number} stays current.', { number: expectedHead })}</p>
+            <p>{t('No one can restore this version. It skips Bin. Version {number} stays current.', { number: expectedHead })}</p>
             <p>{expectedSavings ? t('Frees {size} of workspace storage.', { size: bytes(expectedSavings) })
               : t('Another version uses these bytes. Storage usage will stay the same.')}</p>
           </> : <p>{action === 'protect'

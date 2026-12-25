@@ -22,6 +22,7 @@ import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
 import ConnectedTeacherHome from './ConnectedTeacherHome';
 import StagePresentationSummary from './StagePresentationSummary';
+import { RoleSetupCard } from './RoleSetup';
 import StudentHome from '@/components/student/StudentHome';
 import ProductAction from '@/components/ui/ProductAction';
 import ContinueCard from '@/components/continuity/ContinueCard';
@@ -119,8 +120,12 @@ export default function AccountRoleHome() {
   const personalStudent = role === 'student' && active.isPersonal && active.role === 'OWNER';
   const setupContext = personalStudent ? learningSetupContextParts(onboardingLearningContext(account)) : [];
   if (role === 'student') {
-    return <StudentHome key={work.scope} work={work} account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
+    return <StudentHome account={account} active={active} locale={locale} recommendation={recommendation} setupContext={setupContext} />;
   }
+  const setup = (role === 'parent' && recommendation.data?.kind === 'FIRST_STEP') ||
+    (role === 'organization' && recommendation.data?.kind === 'FIRST_STEP' && recommendation.data.route === '/dashboard/workspaces') ||
+    (role === 'organization' && active.isPersonal && !recommendation.data) ||
+    (role === 'parent' && !account.account_features?.guardian);
   return <div className={'v-page v-home stage-' + presentation.tier} data-home={role === 'teacher' ? role : undefined} lang={locale}>
     <header className="v-home-header">
       {role === 'teacher'
@@ -135,7 +140,8 @@ export default function AccountRoleHome() {
       {cohortCopy(locale)('Open your cohorts')}
     </ProductAction>}
     {role === 'teacher' ? <ConnectedTeacherHome work={work} scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
-      <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />
+      {setup ? <RoleSetupCard /> :
+        <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />}
     </div>}
     {role !== 'teacher' && <HomeUpdates key={work.scope} work={work} />}
     {role === 'professional' && <div className="v-home-secondary-context">

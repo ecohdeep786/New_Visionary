@@ -254,7 +254,7 @@ export function reviewDeviceMentorHistory(uid: string, role: 'student' | 'profes
    const seen = new Set<string>();
    const deviceCutoff = existing.space.memoryDeletedAt;
    for (const [kind, key] of mentorGroups) {
-     for (const raw of array(existing.space[key], 'Guide history')) {
+     for (const raw of array(existing.space[key], 'Ask history')) {
        try {
          const row = legacyMentorRecord(raw, kind, owner);
          if (kind === 'memory' && (memoryClearedAt && row.at <= memoryClearedAt ||
@@ -299,7 +299,7 @@ export function removeConfirmedMentorRecords(review: DeviceMentorReview, transfe
    } catch { /* Incompatible records stay available on the device. */ }
    return true;
  };
- for (const [kind, key] of mentorGroups) existing.space[key] = array(existing.space[key], 'Guide history').filter(row => keep(row, kind));
+ for (const [kind, key] of mentorGroups) existing.space[key] = array(existing.space[key], 'Ask history').filter(row => keep(row, kind));
  if (selected.size) return false;
  if (mentorGroups.every(([, key]) => (existing.space[key] as unknown[]).length === 0)) delete existing.spaces[review.sourceWorkspaceId];
  try {

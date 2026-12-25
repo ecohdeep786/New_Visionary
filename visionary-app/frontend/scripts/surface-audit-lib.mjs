@@ -163,6 +163,49 @@ export function inspectControllers(moduleText, read) {
   return endpoints.sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
 }
 
+export function inspectServiceAttached(file, text) {
+  const sf = parse(file, text), endpoints = [];
+  let installed = false;
+  walk(sf, node => {
+    if (!ts.isFunctionDeclaration(node) || node.name?.text !== 'installMeetingsSignaling' || !node.body) return;
+    installed = true;
+    const constants = new Map();
+    walk(node.body, child => {
+      if (ts.isVariableDeclaration(child) && ts.isIdentifier(child.name) && child.initializer && ts.isStringLiteralLike(child.initializer)) constants.set(child.name.text, child.initializer.text);
+    });
+    const resolve = expression => {
+      if (ts.isStringLiteralLike(expression)) return expression.text;
+      if (ts.isParenthesizedExpression(expression)) return resolve(expression.expression);
+      if (ts.isIdentifier(expression)) return constants.get(expression.text);
+      if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+        const left = resolve(expression.left), right = resolve(expression.right);
+        return left !== undefined && right !== undefined ? left + right : undefined;
+      }
+      return undefined;
+    };
+    walk(node.body, child => {
+      if (!ts.isCallExpression(child) || !ts.isPropertyAccessExpression(child.expression)) return;
+      const receiver = child.expression.expression.getText(sf);
+      const verb = child.expression.name.text.toUpperCase();
+      if (receiver !== 'app' || !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(verb)) return;
+      const route = resolve(child.arguments[0]);
+      if (!route?.startsWith('/api/')) throw new Error(`Unresolved service-attached endpoint: ${file}`);
+      let handler = 'attached';
+      let found;
+      const callback = child.arguments[1];
+      if (callback) walk(callback, inner => {
+        if (found || !ts.isCallExpression(inner) || !ts.isPropertyAccessExpression(inner.expression)) return;
+        const service = inner.expression.expression.getText(sf), name = inner.expression.name.text;
+        if ((service === 'meetings' || service === 'signaling') && /^[A-Za-z]\w*$/.test(name)) found = name;
+      });
+      if (found) handler = found;
+      endpoints.push({ method: verb, path: route, controller: 'WorkspaceMeetingsService', handler, file, ...position(sf, child) });
+    });
+  });
+  if (!installed) throw new Error(`Unresolved service-attached installer: ${file}`);
+  return endpoints;
+}
+
 export function collectSurface(root) {
   const files = new Map();
   const visit = dir => { for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -192,10 +235,17 @@ export function collectSurface(root) {
     route.sourceFiles = closure(seeds);
   }
   const modulePath = 'backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts';
-  const endpoints = inspectControllers(fs.readFileSync(path.join(root, modulePath), 'utf8'), specifier => {
+  const moduleText = fs.readFileSync(path.join(root, modulePath), 'utf8');
+  const controllerEndpoints = inspectControllers(moduleText, specifier => {
     const file = normalize(path.posix.join(path.posix.dirname(modulePath), specifier + '.ts'));
     return { file, text: fs.readFileSync(path.join(root, file), 'utf8') };
   });
+  const serviceAttached = [];
+  if (/\bWorkspaceMeetingsService\b/.test(moduleText)) {
+    const file = 'backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts';
+    serviceAttached.push(...inspectServiceAttached(file, fs.readFileSync(path.join(root, file), 'utf8')));
+  }
+  const endpoints = [...controllerEndpoints, ...serviceAttached].sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
   const controls = [...files.values()].flatMap(f => f.controls).map(c => ({ ...c, routeIds: routes.filter(r => r.sourceFiles.includes(c.file) || c.file === 'frontend/src/App.jsx').map(r => r.id) }));
   const entrypoint = 'backend/upstream/backend/src/main-auth.ts';
   if (!/NestFactory\.create\(FirebaseProductModule/.test(fs.readFileSync(path.join(root, entrypoint), 'utf8'))) throw new Error('Selected backend entrypoint changed; review the audit adapter.');

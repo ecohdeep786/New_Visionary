@@ -16,6 +16,9 @@ const invite = read('src/components/dashboard/WorkspaceInvite.jsx');
 const review = read('src/components/dashboard/ClassroomReviewQueue.jsx');
 const gradebook = read('src/components/dashboard/ClassroomGradebook.jsx');
 const work = read('src/components/dashboard/ClassroomWorkPanels.jsx');
+const studentHome = read('src/components/student/StudentHome.jsx');
+const teacherHome = read('src/components/dashboard/ConnectedTeacherHome.jsx');
+const workspace = read('src/styles/classroom-workspace.css');
 const css = read('src/styles/workspace-premium.css');
 const design = read('src/components/dashboard/workspace-design.css');
 
@@ -62,6 +65,11 @@ test('Classroom people carry their photo through teacher, learner and work surfa
   assert.match(review, /item\.learnerPhoto/);
   assert.match(gradebook, /row\.learnerPhoto/);
   assert.match(work, /photo=\{view\.learnerPhoto\}/);
+  assert.match(studentHome, /photo=\{row\.teacherPhoto\}/);
+  assert.match(studentHome, /className="class-banner-person"/);
+  assert.match(teacherHome, /client\.roster\(row\.classId, null, signal\)/);
+  assert.match(teacherHome, /photo=\{item\.photo\}/);
+  assert.match(workspace, /span\.class-banner-person-avatar/);
   assert.match(css, /\.profile-photo-editor/);
   assert.match(css, /\.profile-photo-remove/);
   assert.match(css, /\.profile-photo-trigger/);

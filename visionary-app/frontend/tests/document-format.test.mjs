@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  activeDocumentTab, blockLabel, blockPlainText, cloneBlock, contentWithActiveBlocks, documentToHtml, documentToMarkdown, documentToPlainText,
+  activeDocumentTab, blockLabel, blockPlainText, cloneBlock, contentWithActiveBlocks, documentToHtml, documentToMarkdown, documentToPlainText, findDocumentText,
   isDocumentBlank, newBlock, normalizeDocumentContent, parseImportedDocument, runsText, textRuns,
 } from '../src/lib/documentFormat.js';
 
@@ -177,4 +177,32 @@ test('imported text and Markdown become editable document blocks', () => {
   assert.equal(empty.blocks.length, 1);
   assert.equal(empty.blocks[0].type, 'paragraph');
   assert.equal(parseImportedDocument('x'.repeat(400) + '.txt', 'Body').title.length, 180);
+});
+
+test('document find counts and replaces the same literal text across tabs, blocks and formatting runs', () => {
+  const blocks = [
+    { ...paragraph('p'), runs: [{ text: 'Start ca', bold: true }, { text: 't. CAT. end', italic: true }] },
+    { id: 'l', type: 'checklist', items: [{ text: 'Cat.', done: true }] },
+    { id: 't', type: 'table', rows: [['cat.', 'cats']] },
+  ];
+  const extra = [
+    { id: 'c', type: 'code', code: 'cat.' },
+    { id: 'm', type: 'math', text: 'Cat.' },
+    { id: 'b', type: 'bookmark', title: 'CAT.', url: 'https://cat.com' },
+  ];
+  const document = { tabs: [{ id: 'a', blocks }, { id: 'b', blocks: extra }], activeTabId: 'b', blocks: extra };
+  const found = findDocumentText(document, 'cat.');
+  assert.equal(found.count, 7);
+  assert.equal(found.matches.size, 6);
+  assert.equal(found.content, document);
+  const next = findDocumentText(document, 'cat.', '$&');
+  assert.equal(next.count, found.count);
+  assert.deepEqual(next.content.tabs[0].blocks[0].runs, [{ text: 'Start $&', bold: true }, { text: ' $& end', italic: true }]);
+  assert.deepEqual(next.content.tabs[0].blocks[1].items, [{ text: '$&', done: true }]);
+  assert.deepEqual(next.content.tabs[0].blocks[2].rows, [['$&','cats']]);
+  assert.equal(next.content.blocks[0].code, '$&');
+  assert.equal(next.content.blocks[2].url, 'https://cat.com');
+  assert.equal(findDocumentText(next.content, 'cat.').count, 0);
+  assert.equal(findDocumentText(document, '').count, 0);
+  assert.equal(findDocumentText(document, 'cat.').count, 7);
 });

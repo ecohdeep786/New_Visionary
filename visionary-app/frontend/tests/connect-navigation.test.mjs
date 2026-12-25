@@ -55,3 +55,20 @@ test('Every enabled app has a localized purpose and a unique route', () => {
     assert.match(workspaceAppsCopy('bn')(key), /\p{Script=Bengali}/u);
   }
 });
+
+test('The seven native editors use server permissions and preserve pending work on navigation', () => {
+  const source = name => readFileSync(new URL('../src/' + name + '.jsx', import.meta.url), 'utf8');
+  const shared = source('components/dashboard/WorkspaceAppsShared');
+  assert.ok(shared.includes("capabilities?.edit === false ? 'Viewing' : 'Saved'"));
+  assert.ok(shared.includes('onShare && capabilities?.share === true'));
+  assert.ok(shared.includes("window.addEventListener('beforeunload', warn)"));
+  assert.ok(shared.includes("!pending && blocker.state === 'blocked'"));
+  for (const app of ['Documents', 'Sheets', 'Canvas', 'Projects']) {
+    const page = source('pages/dashboard/Workspace' + app);
+    assert.ok(page.includes('<EditorHeader capabilities={query.data.capabilities}'), app);
+    assert.ok(page.includes('<VersionHistoryPanel canRestore={query.data.capabilities?.edit === true}'), app);
+  }
+  assert.ok(source('pages/dashboard/WorkspaceSlides').includes('<VersionHistoryPanel'));
+  assert.ok(source('pages/dashboard/WorkspaceNotes').includes('VersionHistoryDialog'));
+  assert.ok(source('pages/dashboard/WorkspaceForms').includes("client.appCreate('forms'"));
+});

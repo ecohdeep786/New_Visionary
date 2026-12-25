@@ -23,6 +23,7 @@ import { classroomEditorPosition, classroomLink } from '@/services/classroomClie
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
   practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
@@ -599,7 +600,12 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       <MaterialList items={assignment.materials} t={t} />
       <AssignedCurriculum compact={sharedBrief} curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
-      {role === 'learner' && <ProductAction to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
+      {role === 'learner' && latestReview && <div className="v-classroom-next-step">
+        <p className="v-section-label">{connectedSurfaceCopy(locale)('Next step')}</p>
+        <p>{connectedSurfaceCopy(locale)('Turn this feedback into a short practice review.')}</p>
+        <ProductAction variant="primary" to="/dashboard/practice">{connectedSurfaceCopy(locale)('Practice this feedback')}</ProductAction>
+      </div>}
+      {role === 'learner' && <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
         submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">

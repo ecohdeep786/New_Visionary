@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import VisionaryLogo from '@/components/VisionaryLogo';
+import { accountContact } from '@/lib/accountContact';
 import { Spinner, primaryBtnAutoClass } from '@/components/auth/AuthUI';
 import './product-onboarding.css';
 
-export default function OnboardingLayout({ step = 1, totalSteps = 4, stepLabels = ['Your role', 'About you', 'Preferences', 'Review'], title, subtitle,
+export default function OnboardingLayout({ step = 1, stepLabels = [], title, subtitle,
   onBack, onContinue, canContinue, isSubmitting, children, showNav = true,
   continueLabel = 'Continue', optional = false, onSkip, accountEmail, onChangeAccount, canChangeAccount = true, isSwitchingAccount }) {
   const heading = useRef(null);
+  const contact = accountContact(accountEmail);
+  const totalSteps = stepLabels.length;
   const completed = Math.max(0, step - 1);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -25,20 +28,21 @@ export default function OnboardingLayout({ step = 1, totalSteps = 4, stepLabels 
       </div>
     </header>
     <main id="main" tabIndex={-1} aria-labelledby="onboarding-title">
-      {showNav && <div className="setup-progress">
+      {showNav && totalSteps > 0 && <div className="setup-progress">
         <div><span>{stepLabels[step - 1]}</span><span>Step {step} of {totalSteps}</span></div>
         <div role="progressbar" aria-label="Completed setup steps" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={completed}>
           <div style={{ width: `${completed / totalSteps * 100}%` }} />
         </div>
         <ol aria-label="Setup steps">{stepLabels.map((label, index) =>
           <li key={label} aria-current={index + 1 === step ? 'step' : undefined}>
-            <span>{index < completed ? <Check size={14} aria-hidden="true" /> : index + 1}</span>{label}
+            <span aria-hidden="true">{index < completed ? <Check size={14} /> : index + 1}</span>
+            {index < completed && <b className="sr-only">Completed </b>}{label}
           </li>)}</ol>
       </div>}
       <section className="setup-content">
         <h1 ref={heading} tabIndex={-1} id="onboarding-title">{title}</h1>
         {subtitle && <p>{subtitle}</p>}
-        {accountEmail && <p className="setup-account">Using <bdi>{accountEmail}</bdi></p>}
+        {contact && <p className="setup-account">Using <bdi>{contact}</bdi></p>}
         {optional && <p className="setup-optional">Optional · You can add these details later.</p>}
         <fieldset disabled={isSubmitting}>{children}</fieldset>
         {showNav && <footer className="setup-navigation">

@@ -401,7 +401,7 @@ try {
   if (!await restoredFile.isVisible()) await fileInTree.click();
   await restoredFile.waitFor();
   assert.equal(await restoredFile.inputValue(), initialJs);
-  await second.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await second.getByRole('button', { name: /^Open account menu(?: · |$)/ }).click();
   await second.getByRole('menuitem', { name: /^Sign out(?: on all devices)?$/ }).click();
   await second.waitForURL('**/login');
   await loginViaUi(second, realm.base, { email: other, password });

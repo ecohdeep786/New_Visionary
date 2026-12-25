@@ -121,7 +121,7 @@ export function FileFolderDialog({ onClose, t, ...props }) {
   return <>
     <DialogHeader>
       <DialogTitle>{t('Folders')}</DialogTitle>
-      <DialogDescription>{t('My files')}</DialogDescription>
+      <DialogDescription>{t('My Drive')}</DialogDescription>
     </DialogHeader>
     <div className="file-tree-branches file-folder-browser"><Directory {...props} t={t} autoFocus /></div>
     <DialogFooter className="files-dialog-actions"><ProductAction onClick={onClose}>{t('Close')}</ProductAction></DialogFooter>

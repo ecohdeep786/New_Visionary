@@ -1,46 +1,41 @@
-/* Personalization uses one Apple Settings canvas and geometry for both roles. */
-.visionary-workspace:is([data-role=student],[data-role=teacher]) #main:has(.workspace-surface > .settings-page),
-.visionary-workspace:is([data-role=student],[data-role=teacher]) .workspace-surface:has(> .settings-page) {
-  background: var(--sp-canvas) !important;
-  color: var(--sp-ink);
+/* Personalization and Profile use the same layout for every identity. */
+.visionary-workspace[data-role] #main:has(.workspace-surface > .settings-page),
+.visionary-workspace[data-role] .workspace-surface:has(> .settings-page) {
+  background: var(--v-canvas) !important;
+  color: var(--v-text);
 }
-/* Preferences, Help and teaching tools use the same spacing as Learn. */
-.visionary-workspace:is([data-role=student],[data-role=teacher]) #main {
+/* Keep the main pane as the only scroll container for the section index. */
+.visionary-workspace[data-role] #main > .workspace-surface:has(> .settings-page) {
+  overflow: clip;
+}
+.visionary-workspace[data-role] #main {
   & .settings-page:has(.settings-jump) {
     container: preferences / inline-size;
     display: grid;
-    grid-template-columns: 15.5rem minmax(0,1fr);
+    grid-template-columns: minmax(0, 16rem) minmax(0,1fr);
     align-content: start;
     align-items: start;
     width: 100%;
-    max-width: 64rem !important;
+    max-width: var(--page-frame, 74rem);
     margin-inline: auto !important;
     padding: clamp(1.5rem,4vw,2.5rem) clamp(1.25rem,3.5vw,2.5rem) 4.5rem !important;
     gap: 1.5rem !important;
-    color: var(--sp-ink);
+    color: var(--v-text);
     font-size: 1.0625rem;
     line-height: 1.47;
     & .profile-photo-trigger .profile-avatar.profile-photo-avatar {
       width: 100% !important; height: 100% !important;
       inline-size: 100% !important; block-size: 100% !important;
     }
-    & .settings-heading { grid-column: 1/-1; padding: 0; margin: 0; border: 0; }
-    & .settings-heading .v-workspace-intro-copy { display: block; max-width: none; }
-    & .settings-heading h1 {
-      margin: 0;
-      color: var(--sp-ink);
-      font-size: clamp(1.75rem,1.45rem + .65vw,2rem) !important;
-      line-height: 1.16 !important;
-      font-weight: 600 !important;
-      letter-spacing: -.026em !important;
-    }
+    & .settings-heading { grid-column: 1/-1; padding: 0; margin: 0; border: 0; background: transparent !important; }
+    & .settings-heading h1 { margin: 0; color: var(--v-text); }
     & .settings-jump { display: grid; min-width: 0; align-items: start; gap: .75rem; }
     & .settings-jump-trigger {
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      color: var(--v-action);
+      color: var(--v-action-on-soft);
       min-height: 44px;
       justify-self: start;
       text-align: start;
@@ -51,13 +46,12 @@
       display: grid;
       grid-template-columns: minmax(0,1fr);
       gap: .125rem;
-      background: var(--sp-surface);
+      background: var(--v-surface);
       padding: .5rem;
       border-radius: 1.25rem;
-      & a { flex-direction: row; align-items: center; padding: .625rem; line-height: 1.4; color: var(--sp-ink) !important; background: transparent; }
-      & a:is(:hover,[aria-current]) { background: var(--sp-tint-blue); color: var(--v-action) !important; }
-      & .settings-symbol[data-section=photo] { background: var(--v-action); }
-      & .settings-symbol[data-section=learning] { background: var(--v-success, var(--v-action)); }
+      & a { display: flex; min-height: 44px; flex-direction: row; align-items: center; padding: .625rem .75rem; line-height: 1.4; color: var(--v-text) !important; background: transparent; }
+      & a:hover { background: var(--v-soft); }
+      & a[aria-current] { background: color-mix(in srgb, var(--v-action) 8%, var(--v-surface)); color: var(--v-action-on-soft) !important; }
     }
     & .settings-groups {
       display: grid;
@@ -87,7 +81,10 @@
         & .settings-session-row { padding-block: 1rem; gap: .25rem .75rem; }
         & .settings-session-name { font-weight: 550; }
         & .settings-form-actions { gap: .75rem; }
-        & .settings-field-label { color: var(--sp-ink-2); }
+        & .settings-field-label { color: var(--v-text); }
+        & [role=status] { min-width: 0; grid-column: 1/-1; }
+        & .settings-profile-form .v-classroom-actions { margin-block: .5rem; }
+        & .profile-photo-email { overflow-wrap: anywhere; max-width: 100%; text-align: center; }
       }
       & #settings-accessibility .preference-switch { width: 100%; }
       & #settings-appearance {
@@ -97,16 +94,15 @@
           display: grid;
           aspect-ratio: 1.36;
           grid-template-columns: 28% minmax(0,1fr);
-          border: 1px solid var(--sp-line);
+          border: 1px solid var(--v-border);
           border-radius: .625rem;
           overflow: hidden;
           align-self: center;
           background: var(--v-surface);
-          box-shadow: var(--sp-shadow-sm);
         }
         & .appearance-sidebar {
           padding: 22% 12%;
-          background: var(--sp-fill);
+          background: var(--v-raised);
           &::before { content: ""; display: block; height: 16%; border-radius: .1875rem; background: var(--v-action); }
         }
         & .appearance-document {
@@ -114,7 +110,7 @@
           flex-direction: column;
           gap: 10%;
           padding: 16% 12%;
-          & span { display: block; height: 8%; background: var(--sp-fill-2); border-radius: 1rem; }
+          & span { display: block; height: 8%; background: var(--v-raised); border-radius: 1rem; }
           & span:first-child { height: 13%; width: 58%; background: var(--v-text); margin-bottom: 6%; }
           & span:last-child { width: 80%; }
         }
@@ -136,7 +132,7 @@
       position: sticky;
       top: 1.5rem;
       margin-inline-end: 0;
-      inline-size: clamp(14rem,26cqi,17rem);
+      inline-size: 100%;
       & .settings-jump-trigger { display: none; }
     }
     & .settings-page .settings-jump + .settings-groups { grid-area: 2/2; width: 100%; min-width: 0; }
@@ -147,31 +143,23 @@
       & > select#settings-default-workspace { grid-row: 1 / span 3; align-self: center; }
     }
   }
+  @container preferences (width < 23rem) {
+    & .settings-page .settings-groups #settings-appearance { grid-template-columns: minmax(0,1fr); }
+    & .settings-page .settings-groups #settings-appearance .appearance-sample { display: none; }
+  }
+  @media (forced-colors: active) {
+    & .settings-page:has(.settings-jump) .settings-index:has(.settings-symbol),
+    & .settings-page:has(.settings-jump) .settings-jump-trigger,
+    & .settings-page:has(.settings-jump) .settings-groups > .settings-group { border: 1px solid CanvasText !important; }
+    & .settings-page:has(.settings-jump) .settings-index a[aria-current] { outline: 2px solid Highlight; }
+    & .appearance-sample { display: none !important; }
+  }
+}
+.visionary-workspace:is([data-role=student],[data-role=teacher]) #main {
   & .learner-index {
     & .v-class-context { row-gap: 1.5rem; }
     & .learner-find { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-    & .learner-search {
-      display: flex;
-      width: min(100%,29rem);
-      align-items: center;
-      background: var(--sp-fill);
-      border-radius: .875rem;
-      gap: .5rem;
-      padding-left: 1rem;
-      &:focus-within { outline: 2px solid var(--v-action); outline-offset: 2px; }
-      & input {
-        flex: 1;
-        min-width: 0;
-        background: transparent !important;
-        border: 0 !important;
-        box-shadow: none !important;
-        font-size: 1rem;
-        padding: 0;
-        min-height: 46px;
-        outline: 0;
-      }
-      & button { min-height: 44px; width: 46px; padding: .375rem; }
-    }
+    & .learner-find > .workspace-search { width: min(100%, 29rem); flex: 1 1 10rem; }
     & .v-enrollments {
       border-radius: 1.25rem;
       background: var(--collection-surface);
@@ -252,23 +240,6 @@
     & .learner-index .v-enrollments .v-enrollment-action { padding-inline: 0; }
   }
   @media (forced-colors: active) {
-    & .settings-page:has(.settings-jump) .settings-index:has(.settings-symbol),
-    & .settings-page:has(.settings-jump) .settings-jump-trigger,
-    & .settings-page:has(.settings-jump) .settings-groups > .settings-group { border: 1px solid CanvasText !important; }
-    & .settings-page:has(.settings-jump) .settings-index a[aria-current] { outline: 2px solid Highlight; }
-    & .appearance-sample { display: none !important; }
-    & .learner-search { border: 1px solid CanvasText; }
-  }
-}
-/* Match the product page-title role on Personalization for both roles. */
-@layer product-typography {
-  body:has(.visionary-workspace, [data-font-surface="product"]) {
-    & .visionary-workspace:is([data-role=student],[data-role=teacher]) #main .settings-page:has(.settings-jump) .settings-heading h1 {
-      font-size: clamp(1.75rem,1.45rem + .65vw,2rem) !important;
-      line-height: 1.18 !important;
-      font-weight: 600 !important;
-      letter-spacing: -.026em !important;
-    }
   }
 }
 
