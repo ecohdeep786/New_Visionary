@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonCopy } from '@/lib/visualLesson';
@@ -119,14 +119,14 @@ function usePlayback({playing,play,step,frame,advance,locale,narrate,mute,progre
 }
 
 export default function ExploreStage({model,content,frames,locale,state,step,number=1,onState,title,heading,subject,
-  teacher=false,onBack,savePlace,placeStatus,onAsk,source,tools,practice,completion}) {
+  teacher=false,onBack,savePlace,placeStatus,onAsk,source,tools,practice,completion,live}) {
   const t=lessonCopy(locale), frame=frames[step], setting=frame.setting;
   const last=step===frames.length-1, reading=model==='reading', checking=Boolean(state.check);
   const transcript=Boolean(state.transcript);
   const [playing,play]=useState(false);
   const [annotations,annotate]=useState({});
-  const words=content.nodes?.map((text,k)=>annotations[k]?.trim() || text);
-  const startPlaying=useRef(!teacher && !checking && !state.frame && !state.setting);
+  const words=useMemo(()=>content.nodes?.map((text,k)=>annotations[k]?.trim() || text),[content.nodes,annotations]);
+  const startPlaying=useRef(!live && !teacher && !checking && !state.frame && !state.setting);
   useEffect(()=>{
     if(startPlaying.current && !stage.current?.closest('[data-motion="reduced"]') &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) play(true);
@@ -158,7 +158,15 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     if(checking) check.current?.focus({preventScroll:true});
   },[explain,checking]);
   const pause=()=>play(false);
-  const running=playing && !checking && !explain && !index;
+  const following=live?.following;
+  const running=playing && !following && !checking && !explain && !index;
+  useEffect(()=>{
+    if(following) {
+      play(false);
+      showExplanation(false);
+      showIndex(false);
+    }
+  },[following,step]);
   const move=(n,auto=false)=>{
     if(!auto) pause();
     showIndex(false); showExplanation(false);
@@ -167,6 +175,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   };
   const failed=usePlayback({playing:running,play,step,frame,advance:()=>move(step+1,true),locale,narrate,mute:speak,progress});
   function toggle() {
+    if(following) return;
     if(running) pause();
     else {
       if(last) move(0);
@@ -198,7 +207,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const caption=cc?frame.text:failed?t('Voice unavailable. Follow the transcript.'):'';
   const captionHasResult=caption.includes(readout);
   return <article ref={stage} className="lesson-stage" lang={locale} data-full={full || undefined}
-    data-check={checking || undefined} data-teacher={teacher || undefined} onKeyDown={event=>{
+    data-check={checking || undefined} data-teacher={teacher || undefined} data-live={live?.mode} onKeyDown={event=>{
       if(event.target.closest('input,textarea,select') || event.altKey || event.metaKey || event.ctrlKey) return;
       if(event.key==='Escape' && (index || explain || (full && !document.fullscreenElement))) {
         event.preventDefault(); event.stopPropagation();
@@ -213,8 +222,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     }}>
     <header className="lesson-head">
       <div className="lesson-title">
-        <Tool icon={teacher?X:ChevronLeft} name={t(teacher?'Close':'Back')} onClick={onBack}/>
-        <div><span title={title}>{subject}{subject && title!==content.name?'  /  ':''}{title!==content.name?title:''}</span>
+        <Tool icon={teacher||live?X:ChevronLeft} name={live?.closeLabel || t(teacher?'Close':'Back')} onClick={onBack}/>
+        <div><span title={title}>{live?.label}{subject}{subject && title!==content.name?'  /  ':''}{title!==content.name?title:''}</span>
           <h1 ref={heading} tabIndex={-1} title={content.name}>{content.name}</h1></div>
       </div>
       <div className="lesson-tabs" role="group" aria-label={content.name}>
@@ -238,6 +247,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       <div className="lesson-body">
         <div className="lesson-display" hidden={transcript}>
           <LessonCanvas key={model} model={model} label={content.name+' · '+content.settings[setting]+' · '+readout}
+            pose={live?.pose} onCamera={live?.onCamera}
             linkedParts={content.linkedParts?content.settings:undefined} onSelect={n=>move(n+1)} words={words}
             setting={setting} locale={locale} onPause={pause} playing={running && !transcript}/>
           {caption && <p className="lesson-caption" aria-live={captionHasResult?'polite':undefined}>{caption}</p>}
@@ -277,10 +287,11 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         <div>
           <Tool icon={Captions} name={t('Captions')} aria-pressed={cc} onClick={()=>{captions(!cc);if(transcript) tab(false);}}/>
           <Tool icon={ChevronLeft} name={t('Previous step')} disabled={step===0} onClick={()=>move(step-1)}/>
-          <Tool icon={running?Pause:last?RotateCcw:Play} solid={running || !last} name={t(running?'Pause':'Play')} onClick={toggle}/>
+          {following ? live.followControl :
+            <Tool icon={running?Pause:last?RotateCcw:Play} solid={running || !last} name={t(running?'Pause':'Play')} onClick={toggle}/>}
           <Tool icon={ChevronRight} name={t('Next step')} disabled={last} onClick={()=>move(step+1)}/>
-          <Tool icon={narrate?Volume2:VolumeX} name={t('Narration')} aria-pressed={narrate}
-            onClick={()=>{speak(!narrate);if(!narrate) play(true);}}/>
+          {!following && <Tool icon={narrate?Volume2:VolumeX} name={t('Narration')} aria-pressed={narrate}
+            onClick={()=>{speak(!narrate);if(!narrate) play(true);}}/>}
         </div>
       </div>
     </>}

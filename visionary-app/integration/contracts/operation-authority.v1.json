@@ -154,6 +154,18 @@
     }
   },
   "profiles": {
+    "classroomLive": {
+      "actor": "Exact origin, current device, session and expected account, with Classroom enabled",
+      "workspace": "The owner teacher controls one session per class on the relay. Learners require active enrollment. Membership and host scope are renewed during the connection",
+      "object": "Transient model, frame, camera and revision in the relay process. No database writes or saved participation records",
+      "source": "The server accepts only listed model ids, bounded camera values and known frame numbers. Students have read-only access",
+      "consent": "Teachers choose the class preview and explicitly start sharing. Learner answers, drafts, narration and private exploration stay on device",
+      "stores": [
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "classroomTeachingRead": {
       "actor": "Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget",
       "workspace": "Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks",
@@ -4491,6 +4503,12 @@
       "profile": "liveVoice",
       "sourceFile": "backend/upstream/backend/src/voice/voice-socket.ts",
       "exposure": "device-bound-websocket"
+    },
+    {
+      "route": "WS /api/workspaces/:workspaceId/classes/:classId/live-3d",
+      "profile": "classroomLive",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
+      "exposure": "device-bound-websocket"
     }
   ],
   "infrastructure": [
@@ -5965,7 +5983,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "0e04aff923c0b92068e1e76d5d3c54edd07160e25895dee7f006cf3962bea80e"
+      "sha256Lf": "8dc1868848f3e6cd51196fa940b49e9001742d59d58ceb15d4d07669a75fc639"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -6352,6 +6370,18 @@
       "sha256Lf": "e626c5b7c6048bea680214b31153ecb2e8db50cc13dfe4c15a3a23ee2dce4ffd"
     },
     {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
+      "sha256Lf": "a6c27f94467a7ad8c0a03d60572e5a36ef9908533098529be7bd82d99dfa0fc4"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.hub.ts",
+      "sha256Lf": "4d686d3e6f6c2de13c8044b9b2999bc5b95c693ecc3a6ff88650c58d88a1fea9"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.models.ts",
+      "sha256Lf": "e6bd2388e230ce1cdedf1ddf80d792b427c8d68f70e2242b70cf2cc7b5246ea7"
+    },
+    {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
       "sha256Lf": "0431c9b7c070c5ca5ba50f425e53febed7aeed45fe0c32619491b179ddefe301"
     },
@@ -6725,11 +6755,11 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "e999ea82c4d34ba71b6d94b590a90ea2a85e7feea23c50ad70789bb49dc5a2a5"
+      "sha256Lf": "c65540abd7c721faa0f7a14c59e9b72814e67079740dd7684b976e30d63207e6"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "eac3c781a1ab8573bb2699d52bae4aafbae2114310671779846ed69bcaae555e"
+      "sha256Lf": "9b19166ea05556fab59ce415b11e8bf1f7cbad6ea6b72aca9ef2401407e8c5d8"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
@@ -6829,7 +6859,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "559699637a85195ef6279733bde9f6bb089edacecfb6feb6bf5eef4491ceaef8"
+      "sha256Lf": "d8dd153abdb4f53dbc6e24b129755185af0e5e176f2687a6950fcfa334d491dd"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

@@ -43,6 +43,10 @@ test('committed source inventory is complete and reproducible', () => {
   }
   assert.equal(mapping.registeredUpgrades[0].route, 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId');
   assert.equal(mapping.registeredUpgrades[0].profile, 'liveVoice');
+  const live = mapping.registeredUpgrades.find(row => row.route === 'WS /api/workspaces/:workspaceId/classes/:classId/live-3d');
+  assert.equal(live.profile, 'classroomLive');
+  assert.equal(live.exposure, 'device-bound-websocket');
+  assert.ok(mapping.profiles.classroomLive);
   assert.equal(route('POST /api/auth/admission/command').profile, 'studentAdmission');
   assert.equal(route('POST /api/workspaces/:workspaceId/continuity/deferrals').profile, 'planDeferralWrite');
   assert.equal(route('POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns').profile, 'guideRunCommands');

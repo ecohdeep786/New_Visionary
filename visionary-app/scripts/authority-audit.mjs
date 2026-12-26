@@ -66,6 +66,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'projects/project-app.contract.ts', 'projects/project-app-authority.ts', 'projects/project-app-runtime.ts',
   'projects/project-apps.ts', 'projects/project-app-frame.ts',
   'classroom/classroom-contract.ts', 'classroom/classroom-announcements.ts', 'classroom/classroom-database.ts', 'classroom/classroom-scope.ts',
+  'classroom/classroom-live.socket.ts', 'classroom/classroom-live.hub.ts', 'classroom/classroom-live.models.ts',
   'classroom/classroom.service.ts', 'classroom/classwork.service.ts', 'classroom/classroom-home.service.ts',
   'classroom/classroom-gradebook.service.ts', 'classroom/classwork-study.service.ts', 'classroom/classroom-curriculum.ts', 'classroom/classroom-teaching.service.ts',
   'billing/billing.service.ts', 'billing/billing.repository.ts', 'billing/razorpay.provider.ts',
@@ -105,6 +106,11 @@ const provenanceFiles = [...controllerFiles, ...[
 
 const profile = (actor, workspace, object, source, consent, stores, state = 'observed') => ({ actor, workspace, object, source, consent, stores, state });
 export const profiles = {
+  classroomLive: profile('Exact origin, current device, session and expected account, with Classroom enabled',
+    'The owner teacher controls one session per class on the relay. Learners require active enrollment. Membership and host scope are renewed during the connection',
+    'Transient model, frame, camera and revision in the relay process. No database writes or saved participation records',
+    'The server accepts only listed model ids, bounded camera values and known frame numbers. Students have read-only access',
+    'Teachers choose the class preview and explicitly start sharing. Learner answers, drafts, narration and private exploration stay on device', ['classroom', 'auth']),
   classroomTeachingRead: profile('Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget', 'Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks', 'Learner directory pages contain the enrollment display name and class. Review queue pages contain pending submissions and whether a review draft exists. Insights count owned classes, active learners, assignments and pending reviews. File references require the teacher’s own authorized original and include current draft and publication links in their active classes', 'Submission titles and timestamps come from the immutable submitted revision', 'Class membership permits teacher review of assigned submissions within the owned class. Private responses and study stay outside the directory and queue', ['classroom', 'auth']),
   classroomCurriculumRead: profile('Verified onboarded adult teacher or currently enrolled learner, enabled classroom runtime and per-account read budget', 'Current workspace and account scope, with class ownership or active enrollment for the class library', 'The teacher catalogue reads current published releases. A class library returns each authorized assignment and its exact published version', 'The source link is resolved against the original curriculum digest. A withdrawn or changed source appears unavailable', 'The source link grants no access to private learner work or licensed passage text', ['classroom', 'curriculum', 'auth']),
   deviceTransfer: profile('Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.', 'The transfer checks personal workspace ownership or a uniquely matched approved organization owner before writes and readback.', 'Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits earlier text versions, the saved head, a working draft and import proof in one project transaction.', 'Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Earlier teacher lessons restore as private preparation. Earlier seat requests preserve their prior status in billing history.', 'Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.', ['auth', 'overview', 'learning', 'continuity', 'projects', 'classroom', 'organizationSeats']),
@@ -531,7 +537,9 @@ export function generateMapping(readSource = read) {
     stores: storeDefinitions, profiles,
     registered: registered.sort((a,b) => a.route < b.route ? -1 : a.route > b.route ? 1 : 0),
     registeredUpgrades: [{ route: 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId', profile: 'liveVoice',
-      sourceFile: backend + 'voice/voice-socket.ts', exposure: 'device-bound-websocket' }],
+      sourceFile: backend + 'voice/voice-socket.ts', exposure: 'device-bound-websocket' },
+      { route: 'WS /api/workspaces/:workspaceId/classes/:classId/live-3d', profile: 'classroomLive',
+        sourceFile: backend + 'classroom/classroom-live.socket.ts', exposure: 'device-bound-websocket' }],
     infrastructure: bounds.infrastructureSurfaces.routes.map(route => ({ route, profile: 'public', sourceFile: backend + 'platform/production-http.ts', exposure: 'production-public-fixed-shape' })),
     proposed,
     future: futureOperations.map(([operation, profileId]) => ({ operation, profile: profileId, exposure: 'unregistered-required-boundary' })),
