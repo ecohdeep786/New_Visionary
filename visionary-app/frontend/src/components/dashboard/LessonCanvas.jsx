@@ -59,10 +59,14 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
       height=canvas.clientHeight;
       if(!width || !height) return;
       const dpr=Math.min(2,window.devicePixelRatio || 1,2400/width);
-      canvas.width=Math.round(width*dpr);
-      canvas.height=Math.round(height*dpr);
+      const w=Math.round(width*dpr), h=Math.round(height*dpr);
+      if(canvas.width!==w) canvas.width=w;
+      if(canvas.height!==h) canvas.height=h;
       ctx.setTransform(dpr,0,0,dpr,0,0);
-      if(active) draw();
+      // Resizing clears the bitmap. Paint the paused scene immediately even
+      // when visibility events lag behind a dialog opening or a tab switch.
+      // Off-screen previews still exit above. Only sync() starts animation.
+      draw();
     }
     const visible=new IntersectionObserver(([entry])=>{
       active=entry.isIntersecting;
