@@ -128,6 +128,7 @@
     display:flex; align-items:center; justify-content:space-between; gap:.75rem;
     padding:.375rem clamp(.75rem,1.75cqi,1.625rem) 1.0625rem;
     & > div { display:flex; align-items:center; border-radius:100px; padding:3px; background:var(--ls-quiet); min-width:0; overflow-x:auto; }
+    & > div:only-child { margin-inline:auto; }
     & > div > button { flex:none; max-width:15rem; padding-block:.45rem; }
     & output { min-width:0; max-width:52%; text-wrap:pretty; overflow-wrap:anywhere; }
     & button { padding-inline:.94rem; font-size:.925rem; font-weight:520; }

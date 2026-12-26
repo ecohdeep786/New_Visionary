@@ -196,6 +196,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   }
   const readout=content.results[setting];
   const caption=cc?frame.text:failed?t('Voice unavailable. Follow the transcript.'):'';
+  const captionHasResult=caption.includes(readout);
   return <article ref={stage} className="lesson-stage" lang={locale} data-full={full || undefined}
     data-check={checking || undefined} data-teacher={teacher || undefined} onKeyDown={event=>{
       if(event.target.closest('input,textarea,select') || event.altKey || event.metaKey || event.ctrlKey) return;
@@ -239,7 +240,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           <LessonCanvas key={model} model={model} label={content.name+' · '+content.settings[setting]+' · '+readout}
             linkedParts={content.linkedParts?content.settings:undefined} onSelect={n=>move(n+1)} words={words}
             setting={setting} locale={locale} onPause={pause} playing={running && !transcript}/>
-          {caption && <p className="lesson-caption">{caption}</p>}
+          {caption && <p className="lesson-caption" aria-live={captionHasResult?'polite':undefined}>{caption}</p>}
           {reading && <label className="lesson-map-label">
             <input aria-label={t('Label this point')+' · '+content.settings[setting]} maxLength={36} value={annotations[setting]??''}
               placeholder={content.nodes[setting]} onFocus={pause} onChange={e=>annotate({...annotations,[setting]:e.target.value})}/>
@@ -250,7 +251,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
               {content.settings.map((value,n)=><button type="button" key={value} aria-pressed={setting===n}
                 onClick={()=>move(n+1)}>{value}</button>)}
             </div>
-            <output aria-live="polite">{readout}</output>
+            {!captionHasResult && <output aria-live="polite">{readout}</output>}
           </div>
         </div>
         {transcript && <Transcript frames={frames} step={step} t={t} select={move}/>}

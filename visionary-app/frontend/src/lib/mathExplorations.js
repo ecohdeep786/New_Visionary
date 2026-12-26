@@ -454,7 +454,7 @@ export const mathExplorations = {
       'कीमत 5 पर दोनों वक्रों के बीच बिना बिकी इकाइयाँ दिखाएँ। विक्रेता कीमत क्यों घटा सकते हैं?',
       'দাম 5 হলে দুই রেখার মাঝে অবিক্রীত পরিমাণ চিহ্নিত করো। বিক্রেতারা কেন দাম কমাতে পারে বোঝাও।'),
   }),
-  ceiling: economics(/^(?:(?:simple )?applications?|price ceilings?|price control|कीमत की उच्चतम सीमा|দামের ঊর্ধ্বসীমা)$/iu, {
+  ceiling: economics(/^(?:(?:simple )?applications?|price ceilings?|(?:applications of )?price controls?|कीमत की उच्चतम सीमा|দামের ঊর্ধ্বসীমা)$/iu, {
     name: tr('A ceiling on prices', 'कीमत की ऊपरी सीमा', 'দামের ঊর্ধ্বসীমা'),
     input: tr('Maximum price', 'अधिकतम कीमत', 'সর্বোচ্চ দাম'), settings: ['5','4','3'],
     results: tr(['The price stays at 4 and 6 units trade.','The ceiling equals the market price.','Demand is 7, supply is 5. The shortage is 2.'],

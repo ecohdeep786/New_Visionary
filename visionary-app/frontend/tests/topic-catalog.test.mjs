@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { exampleFor, exampleContent, exampleModels, teachingModel, exampleSubject } from '../src/lib/chapterExamples.js';
 import { studyArt } from '../src/lib/studyArt.js';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
+import { lessonTitles } from '../src/lib/lessonCourses.js';
+import { worldScenes } from '../src/lib/worldScenes.js';
+import { projection } from '../src/lib/lessonProjection.js';
 
 // UK-UBSE Class 12 English outline. Duplicate and truncated published titles
 // are deliberate. This inventory never supplies application data or access.
@@ -219,6 +222,35 @@ test('all 169 published chapter entries open their authored model in both roles'
     }
   }
   assert.deepEqual(errors,[]);
+});
+
+test('teacher search aliases and localized activities reopen within the intended subject',()=>{
+  for(const [key,title] of Object.entries(lessonTitles)) for(const alias of title.split(' · ')) {
+    assert.equal(teachingModel(alias,exampleSubject(key)),key,alias);
+    assert.equal(exampleFor(alias,exampleSubject(key)),key,alias);
+  }
+  for(const key of exampleModels) for(const lang of ['en','hi','bn']) {
+    const {name}=exampleContent(key,lang);
+    assert.equal(teachingModel(name),key,name);
+    assert.equal(teachingModel(name,exampleSubject(key)),key,name);
+  }
+  assert.equal(teachingModel('A ceiling on prices','physics'),undefined);
+  assert.equal(teachingModel('Applications of Price Controls','mathematics'),undefined);
+});
+
+test('the customer sends orders and payment in the opposite direction to deliveries',()=>{
+  function routes(scene,setting) {
+    const s=projection({},600,340,{yaw:0,pitch:0,zoom:1});
+    const directions=[];
+    s.arrow=([start],[end])=>{if(start!==end) directions.push(Math.sign(end-start));};
+    worldScenes[scene](s,setting,0);
+    return directions;
+  }
+  assert.deepEqual(routes('services',0),[-1]);
+  assert.deepEqual(routes('services',1),[1]);
+  assert.deepEqual(routes('transport',0),[1]);
+  assert.deepEqual(routes('transport',1),[-1]);
+  assert.deepEqual(routes('transport',2),[1,-1]);
 });
 
 test('learner checks, teacher answers and each reading remain aligned in all languages',()=>{

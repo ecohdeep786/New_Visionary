@@ -257,8 +257,11 @@ function cargo(s,i,t,kind) {
     }
     s.mark('Carrier',[x,-.15,.51]);
   }
-  const dir=kind==='transport'&&i===1?-1:1;
+  // The customer sends the order and payment back to the supplier.
+  const reverse=(kind==='transport' && i===1) || (kind==='services' && i===0);
+  const dir=reverse?-1:1;
   move(s,[-2.1*dir,1.59,0],[2.1*dir,1.59,0],t,dir===1?blue:gold);
+  if(kind==='transport' && i===2) move(s,[2.1,1.07,0],[-2.1,1.07,0],t,teal);
   if(i!==1) focus(s,(i-1)*2.98,0,t);
 }
 

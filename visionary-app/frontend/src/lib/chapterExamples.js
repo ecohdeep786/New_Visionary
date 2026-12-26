@@ -40,7 +40,7 @@ const topicExperiments = {
     ['chance', /^(?:probability of an event|equally likely outcomes)$/iu],
     ['map', /^(?:functions|relations and functions|संबंध एवं फलन|সম্বন্ধ ও ফাংশন)$/iu],
     ['balance', /^(?:linear equations? in one variable|solving linear equations)$/iu],
-    ['vector', /^(?:vectors?|vector algebra|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
+    ['vector', /^(?:vectors?|vector algebra|vectors and three(?:\s*[-–]\s*|\s+)dimensional geometry|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
     ['region', /^(?:feasible region|graphical method of solving linear programming problems)$/iu],
     ['arcsin', /^(?:inverse sine function|arcsin|inverse sine)$/iu],
     ['matrix', /^(?:multiplication of a matrix by a scalar|scalar multiplication of matrices|आव्यूह|ম্যাট্রিক্স)$/iu],
@@ -128,16 +128,18 @@ export function subjectExample(data,id) {
 let teachingTitles;
 export function teachingModel(title,subject) {
   if(!title?.trim()) return undefined;
-  // A catalog selection always carries its subject. Only a teacher's freeform
-  // draft or a search may look up a demonstration by its display name alone.
-  if(subject) return exampleFor(title,subject) || undefined;
+  // Prefer the actual chapter within the given subject. A saved demonstration
+  // may also have its localized activity name instead of the chapter title.
+  const chapter=subject && exampleFor(title,subject);
+  if(chapter) return chapter;
   if(!teachingTitles) {
     teachingTitles=new Map();
     for(const key of exampleModels) for(const lang of ['en','hi','bn'])
       teachingTitles.set(exampleContent(key,lang).name.toLowerCase(),key);
   }
   const display=teachingTitles.get(title.trim().toLowerCase());
-  if(display) return display;
+  if(display && (!subject || exampleSubject(display)===subject)) return display;
+  if(subject) return undefined;
   for(const course of Object.keys(courses)) {
     const match=exampleFor(title,course);
     if(match) return match;
