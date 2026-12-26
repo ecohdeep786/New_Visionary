@@ -1,0 +1,298 @@
+import { exampleContent, exampleCopy, exampleSettings } from './chapterExamples.js';
+import { notesFor } from './chapterNotes.js';
+
+const labels = {
+  '3D / Video': ['3D / वीडियो','3D / ভিডিও'],
+  'Transcript': ['प्रतिलिपि','প্রতিলিপি'],
+  'Re-explain': ['फिर समझाएँ','আবার বোঝাও'],
+  'Practice': ['अभ्यास','অনুশীলন'],
+  'Build': ['बनाएँ','তৈরি করো'],
+  'Ask': ['पूछें','প্রশ্ন করো'],
+  'I have a doubt': ['मेरा एक सवाल है','আমার একটি প্রশ্ন আছে'],
+  'Attach this reading': ['यह परिणाम जोड़ें','এই ফলাফল যোগ করো'],
+  'Dictate question': ['सवाल बोलें','প্রশ্ন বলো'],
+  'Type your question here': ['यहाँ अपना सवाल लिखें','এখানে প্রশ্ন লেখো'],
+  'Listening…': ['सुन रहे हैं…','শুনছি…'],
+  'Open question draft': ['प्रश्न का मसौदा खोलें','প্রশ্নের খসড়া খোলো'],
+  'Back': ['वापस','পিছনে'],
+  'Close': ['बंद करें','বন্ধ করো'],
+  'Save my place': ['मेरी जगह सहेजें','এখানেই রাখো'],
+  'Next topic': ['अगला विषय','পরবর্তী বিষয়'],
+  'Self-check complete': ['स्वयं जाँच पूरी','নিজের যাচাই শেষ'],
+  'Back to subject': ['विषय पर लौटें','বিষয়ে ফেরো'],
+  'Overview': ['परिचय','পরিচিতি'],
+  'Key idea': ['मुख्य विचार','মূল ধারণা'],
+  'Lesson steps': ['पाठ के चरण','পাঠের ধাপ'],
+  'Captions': ['उपशीर्षक','ক্যাপশন'],
+  'Narration': ['वाचन','পড়ে শোনাও'],
+  'Voice unavailable. Follow the transcript.': ['आवाज़ उपलब्ध नहीं है। प्रतिलिपि पढ़ें।','কণ্ঠস্বর নেই। প্রতিলিপি পড়ো।'],
+  'Full screen': ['पूरी स्क्रीन','সম্পূর্ণ পর্দা'],
+  'Play': ['चलाएँ','চালাও'],
+  'Pause': ['रोकें','থামাও'],
+  'Previous step': ['पिछला चरण','আগের ধাপ'],
+  'Next step': ['अगला चरण','পরের ধাপ'],
+  'Zoom in': ['बड़ा करें','বড় করো'],
+  'Zoom out': ['छोटा करें','ছোট করো'],
+  'Reset view': ['मूल दृश्य','আগের দৃশ্য'],
+  'Inspect': ['देखें','দেখো'],
+  'Inspect parts': ['भागों को पहचानें','অংশগুলো চেনো'],
+  'Next part': ['अगला भाग','পরের অংশ'],
+  'Eye': ['आँख','চোখ'],
+  'Moist skin': ['नम त्वचा','আর্দ্র ত্বক'],
+  'Webbed foot': ['झिल्लीदार पैर','জালিকাযুক্ত পা'],
+  'Forelimb': ['अगला पैर','সামনের পা'],
+  'Spine': ['रीढ़','মেরুদণ্ড'],
+  'Hind limb': ['पिछला पैर','পিছনের পা'],
+  'Heart': ['हृदय','হৃৎপিণ্ড'],
+  'Lung': ['फेफड़ा','ফুসফুস'],
+  'Container': ['पात्र','পাত্র'],
+  'Particle': ['कण','কণা'],
+  'Positive plate': ['धनात्मक प्लेट','ধনাত্মক পাত'],
+  'Negative plate': ['ऋणात्मक प्लेट','ঋণাত্মক পাত'],
+  'Plate separation': ['प्लेटों की दूरी','পাতের মধ্যবর্তী দূরত্ব'],
+  'Left charge': ['बायाँ आवेश','বাঁ দিকের আধান'],
+  'Right charge': ['दायाँ आवेश','ডান দিকের আধান'],
+  'Midpoint': ['मध्यबिंदु','মধ্যবিন্দু'],
+  'Resistor': ['प्रतिरोधक','রোধক'],
+  'Battery': ['बैटरी','ব্যাটারি'],
+  'Wire': ['तार','তার'],
+  'North pole': ['उत्तरी ध्रुव','উত্তর মেরু'],
+  'South pole': ['दक्षिणी ध्रुव','দক্ষিণ মেরু'],
+  'Magnetic field': ['चुंबकीय क्षेत्र','চৌম্বক ক্ষেত্র'],
+  'Centre': ['केंद्र','কেন্দ্র'],
+  'Input A': ['इनपुट A','ইনপুট A'],
+  'Input B': ['इनपुट B','ইনপুট B'],
+  'Input': ['इनपुट','ইনপুট'],
+  'Output': ['आउटपुट','আউটপুট'],
+  'First wave': ['पहली तरंग','প্রথম তরঙ্গ'],
+  'Second wave': ['दूसरी तरंग','দ্বিতীয় তরঙ্গ'],
+  'Combined wave': ['परिणामी तरंग','লব্ধি তরঙ্গ'],
+  'Positive peak': ['धनात्मक शिखर','ধনাত্মক শীর্ষ'],
+  'Negative peak': ['ऋणात्मक शिखर','ঋণাত্মক শীর্ষ'],
+  'Wave': ['तरंग','তরঙ্গ'],
+  'Photon energy': ['फोटॉन की ऊर्जा','ফোটনের শক্তি'],
+  'Crest': ['शिखर','তরঙ্গশীর্ষ'],
+  'Trough': ['गर्त','তরঙ্গখাত'],
+  'Initial flux': ['आरंभिक फ्लक्स','প্রাথমিক ফ্লাক্স'],
+  'Final flux': ['अंतिम फ्लक्स','অন্তিম ফ্লাক্স'],
+  'Nucleus': ['नाभिक','নিউক্লিয়াস'],
+  'Electron': ['इलेक्ट्रॉन','ইলেকট্রন'],
+  'Undecayed isotope': ['अक्षयित समस्थानिक','অক্ষয়িত সমস্থানিক'],
+  'Decay product': ['क्षय उत्पाद','ক্ষয়জাত পদার্থ'],
+  'Incident ray': ['आपतित किरण','আপতিত রশ্মি'],
+  'Normal': ['अभिलंब','অভিলম্ব'],
+  'Reflected ray': ['परावर्तित किरण','প্রতিফলিত রশ্মি'],
+  'Favourable outcome': ['अनुकूल परिणाम','অনুকূল ফলাফল'],
+  'Other outcome': ['अन्य परिणाम','অন্য ফলাফল'],
+  'Original entry': ['मूल अवयव','মূল উপাদান'],
+  'Scaled entry': ['गुणा के बाद अवयव','গুণের পর উপাদান'],
+  'Unknown length': ['अज्ञात लंबाई','অজানা দৈর্ঘ্য'],
+  'Fixed units': ['निश्चित इकाइयाँ','নির্দিষ্ট একক'],
+  'Point of contact': ['स्पर्श बिंदु','স্পর্শবিন্দু'],
+  'Tangent': ['स्पर्श रेखा','স্পর্শক'],
+  'Point on circle': ['वृत्त पर बिंदु','বৃত্তের উপর বিন্দু'],
+  'Selected corner': ['चयनित शीर्ष','নির্বাচিত শীর্ষবিন্দু'],
+  'Feasible region': ['सुसंगत क्षेत्र','সম্ভবপর অঞ্চল'],
+  'Width': ['चौड़ाई','প্রস্থ'],
+  'Height': ['ऊँचाई','উচ্চতা'],
+  'Origin': ['मूलबिंदु','মূলবিন্দু'],
+  'Vector tip': ['सदिश का सिरा','ভেক্টরের অগ্রভাগ'],
+  'Drag or use the arrow keys to rotate': ['घुमाने के लिए खींचें या तीर कुंजियाँ दबाएँ','ঘোরাতে টানো বা তীরচিহ্নের কী ব্যবহার করো'],
+  'Explore in 3D': ['3D में देखें','3D তে দেখো'],
+  'Guided reading': ['निर्देशित पठन','নির্দেশিত পাঠ'],
+  'Focus': ['ध्यान दें','লক্ষ্য করো'],
+  'Explain': ['समझाएँ','বোঝাও'],
+  'Review': ['दोहराएँ','ফিরে দেখো'],
+  'Open source': ['स्रोत खोलें','উৎস খোলো'],
+  'Reveal answer': ['उत्तर दिखाएँ','উত্তর দেখাও'],
+  'Ask the class': ['कक्षा से पूछें','ক্লাসকে প্রশ্ন করো'],
+  'Finish': ['समाप्त करें','শেষ করো'],
+  'Apply it': ['प्रयोग करें','প্রয়োগ করো'],
+  'Start with the source. Read one short section, then close it and recall the main idea.':
+    ['स्रोत का एक छोटा हिस्सा पढ़ें। उसे बंद करके मुख्य विचार याद करें।','উৎস থেকে একটি ছোট অংশ পড়ো। সেটি বন্ধ করে মূল ধারণা মনে করো।'],
+  'Check your explanation against the source. Use Build to keep your notes.':
+    ['अपने उत्तर को स्रोत से मिलाएँ। नोट्स के लिए बनाएँ चुनें।','উৎসের সঙ্গে উত্তর মেলাও। নোট রাখতে তৈরি করো বেছে নাও।'],
+};
+export const lessonCopy = language => key =>
+  labels[key]?.[language === 'hi' ? 0 : language === 'bn' ? 1 : -1] ?? exampleCopy(language)(key);
+
+const explanations = {
+  slope: [
+    'Start to the left of the lowest point. At x = −1 the tangent falls two units for every unit you move right.',
+    'At the bottom of the curve the tangent is flat. The slope is zero.',
+    'Now move to x = 1. The tangent rises two units for each unit to the right.',
+    'At x = 2 the tangent is steeper. Its slope has doubled from 2 to 4.',
+  ],
+  chance: [
+    'Imagine rolling one die. The six tiles show its possible results. Three are even, so the probability of an even number is one half.',
+    'Now count only results above four. Two of the six faces qualify, 5 and 6.',
+    'Only one face has six dots. One outcome out of six gives a probability of one sixth.',
+  ],
+  tracks: [
+    'The magnetic force bends the path without changing the speed. Call the radius of this first circle r.',
+    'Leave the field and the particle unchanged. At twice the speed, the path has twice the radius.',
+    'At three times the starting speed, the radius is 3r. Notice that the particle still takes the same time to make one turn.',
+  ],
+  torque: [
+    'The magnet points along the field. There is no turning effect in this position.',
+    'At 30 degrees the component across the field is half the full magnetic moment. The torque is half its maximum.',
+    'At a right angle the magnet is perpendicular to the field. The turning effect is strongest here.',
+  ],
+  flux: [
+    'Follow the line from zero to six webers. The flux changes in one second, giving an induced voltage of magnitude six volts.',
+    'The same change now takes two seconds. The slope halves and the induced voltage drops to three volts.',
+    'Spread the change over three seconds. The slope is shallower and the induced voltage is two volts.',
+  ],
+  ac: [
+    'At the start of the cycle the voltage is zero and rising.',
+    'One quarter of a cycle later the voltage reaches its positive peak of four volts.',
+    'At half a cycle the voltage passes through zero on its way down.',
+    'At three quarters of a cycle the voltage reaches minus four volts. Its polarity is reversed.',
+  ],
+  spectrum: [
+    'The spacing between repeating points is one metre. About 300 million cycles pass a fixed point each second.',
+    'Two metres now separate successive crests. At the same wave speed the frequency halves.',
+    'Each wave now occupies three metres. Only one third as many cycles pass the same point each second.',
+  ],
+  mirror: [
+    'The dashed line is perpendicular to the mirror. Measure from that line to either ray. Both angles are 15 degrees.',
+    'Move the incoming ray to 30 degrees. The outgoing ray moves through the same angle on the other side of the normal.',
+    'At 60 degrees both rays lie closer to the mirror. Their angles to the normal are still equal.',
+  ],
+  waves: [
+    'The crests of the first two waves line up. The combined wave at the bottom has twice the amplitude.',
+    'Shift the second wave by half a wavelength. Each crest meets a trough. The sum is a flat line.',
+    'One full wavelength brings the crests back into alignment. Their amplitudes add again.',
+  ],
+  photon: [
+    'Start with frequency f. The height of the gold bar represents the energy of one photon.',
+    'Double the frequency. Twice as many cycles fit in the same interval and each photon has twice the energy.',
+    'At three times the frequency, the energy bar is three times as high. The wave amplitude stayed the same.',
+  ],
+  atom: [
+    'The smallest orbit represents the ground state. Its radius is one Bohr radius.',
+    'The second allowed orbit has four times the original radius. Follow the blue electron around the larger ring.',
+    'The third orbit has nine times the original radius. Compare its size with the two inner rings.',
+  ],
+  decay: [
+    'The coloured spheres represent 80 grams of undecayed material. Start counting time here.',
+    'After one half-life, 40 grams of the original isotope remain. Grey spheres represent material that has decayed.',
+    'After two half-lives the remaining mass has halved again, from 40 grams to 20.',
+    'A third half-life leaves 10 grams. The same fraction decays each time, even as the amount gets smaller.',
+  ],
+  gate: [
+    'Both inputs are low. Follow the two wires into the AND gate. The output is off.',
+    'Raise the second input only. One high input is insufficient to turn the output on.',
+    'Swap the inputs. The output stays off because one input is still low.',
+    'Both inputs are high now. The lamp lights up, representing an output of one.',
+  ],
+  map: [
+    'Trace the first arrow. Double one, then add one to get three.',
+    'At the next input, double two and add one. The output is five.',
+    'For an input of three, the same rule produces seven. Every input has exactly one output.',
+  ],
+  balance: [
+    'The lower row has six units. Set aside two units and split the remaining four into two equal bars.',
+    'Increase the total to eight. After removing two units, each blue bar must be three units long.',
+    'Start with ten units. The two fixed units still take up the same space, leaving four for each blue bar.',
+  ],
+  vector: [
+    'Move three units to the right without moving up. The vector lies along the horizontal axis.',
+    'Now move only upward. The vertical component gives a length of four units.',
+    'Combine the two moves. The diagonal runs from the origin to the opposite corner and is five units long.',
+  ],
+  region: [
+    'Both coordinates are zero at the origin, so the objective value is zero.',
+    'At the right corner the horizontal coordinate is four. The vertical coordinate adds nothing.',
+    'At the top corner the vertical coordinate is four. It counts twice in the objective, giving eight.',
+  ],
+  arcsin: [
+    'The radius points to the right. The height is zero, which corresponds to an angle of zero.',
+    'Move the point to a height of one half. The radius rises 30 degrees above the horizontal.',
+    'At the top of the unit circle the height is one. The radius is vertical and the angle is 90 degrees.',
+  ],
+  matrix: [
+    'Follow the blue entry in the second row and first column. Multiplying by one leaves every entry unchanged.',
+    'Multiply each entry by two. The blue three becomes six, and it stays in the same position.',
+    'Multiply the original matrix by three. The blue entry is now nine. The rows and columns stay in the same order.',
+  ],
+  area: [
+    'The first rectangle is one unit wide and two units high. Count two unit squares.',
+    'Keep the height fixed and double the width. The rectangle now contains four squares.',
+    'At a width of three, each of the two rows contains three squares. The determinant equals the area, six.',
+  ],
+  plates: [
+    'Start with the plates a distance d apart. Call their capacitance C. The arrows point from the positive plate to the negative plate.',
+    'Double the gap to 2d. The plates now store half as much charge at the same voltage, so capacitance falls to C/2.',
+    'Move the plates to 3d. Nothing else changes. The capacitance is now one third of the original value.',
+  ],
+  field: [
+    'Both charges are positive. Imagine a tiny positive charge halfway between them. Each charge pushes it away equally, in opposite directions.',
+    'Now make the right charge negative. It pulls the test charge to the right, the same direction the left charge pushes. The two fields add.',
+  ],
+  current: [
+    'Start with a 3 volt battery. Dividing by 3 ohms gives a current of 1 ampere. Follow the direction of conventional current around the circuit.',
+    'Double the voltage to 6 volts. The same resistor now carries 2 amperes. Twice as much charge passes a point each second.',
+    'Raise the voltage to 9 volts. With the same 3 ohms of resistance, the current reaches 3 amperes.',
+  ],
+  frog: [
+    'Start at the eyes and follow the moist skin along the trunk. Oxygen can pass through this thin surface into the blood.',
+    'Trace a hind limb from the hip to the folded knee and back towards the ankle. Straightening the long limb pushes the frog off the ground.',
+    'Find the two lungs beside the heart. The adult frog’s three-chambered heart pumps blood around the body. Its skin and lungs both help it breathe.',
+  ],
+  matter: [
+    'In a solid the particles still move, but they vibrate about fixed positions. This helps the solid keep its shape.',
+    'In a liquid neighbouring particles can slip past one another. The liquid flows and takes the shape of the bottom of the box.',
+    'In a gas the particles travel much farther between collisions. They spread throughout the box, even though we kept their number the same.',
+  ],
+};
+
+export function lessonContent(model,language,title,subject,outline) {
+  if(model!=='reading') return exampleContent(model,language);
+  const t=lessonCopy(language), guide=notesFor(subject,language);
+  const related=[outline?.prerequisites?.[0]?.title,outline?.children?.[0]?.title,outline?.children?.[1]?.title];
+  const reference=[title,outline?.node?.sourceSection].filter(Boolean).join(' · ');
+  const results=guide.prompts.map((prompt,i)=>related[i] ? related[i]+' — '+prompt : prompt);
+  return {name:title, input:t('Guided reading'), settings:['Focus','Explain','Review'].map(t),results,
+    note:reference+'. '+t('Start with the source. Read one short section, then close it and recall the main idea.'),
+    why:t('Check your explanation against the source. Use Build to keep your notes.'),brief:guide.brief, hint:guide.prompts[0]};
+}
+
+export function lessonFrames(model,content,locale) {
+  const t=lessonCopy(locale);
+  const topics=content.settings.map((name,index)=>{
+    const result=content.results[index];
+    const sentence=locale==='en' && explanations[model]?.[index];
+    const reading=model==='reading' ? result : content.input+' · '+name+'. '+result;
+    return {name,setting:index,text:sentence || reading};
+  });
+  return [{name:t('Overview'),setting:exampleSettings(model),text:content.note},...topics,
+    {name:t('Apply it'),setting:topics.length-1,
+      text:model==='reading' ? content.why : content.brief}];
+}
+
+export function lessonPosition(frames,state) {
+  const step=state.frame ?? (Number(state.setting)<frames.length-2 ? Number(state.setting)+1 : 0);
+  return frames[step] ? Number(step) : 0;
+}
+
+// A sibling is trusted only after re-reading the same branch of this edition.
+// A stale query result or a different account must never supply a destination.
+export function lessonRoute(outline, parents) {
+  const {node,trail,release,children}=outline;
+  if(outline.status!=='ready' || trail.at(-1)?.id!==node.id) return {next:undefined,number:null};
+  const first=children.find(item=>['topic','concept'].includes(item.kind));
+  let next=first, number;
+  for(let n=trail.length-2;n>=1;n--) {
+    const parent=parents.find(p=>p?.node?.id===trail[n].id);
+    if(!parent || parent.status!=='ready' || parent.uid!==outline.uid || parent.workspaceId!==outline.workspaceId ||
+      parent.release.id!==release.id || parent.release.manifestDigest!==release.manifestDigest ||
+      parent.release.medium!==release.medium || parent.trail.length!==n+1 ||
+      !parent.trail.every((p,k)=>p.id===trail[k].id)) break;
+    const index=parent.children.findIndex(row=>row.id===trail[n+1].id);
+    if(index<0) break;
+    if(trail[n+1].kind==='chapter') number=index+1;
+    next ??= parent.children[index+1];
+  }
+  return {next,number:number || node.pointNumber?.match(/^\d+/)?.[0] || null};
+}

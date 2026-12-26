@@ -220,7 +220,12 @@ function ConnectedWorkspaceShell() {
   const directory = /^\/dashboard\/(home|classes|class\/[^/]+|learn|learners|prepare|insights|library|files|documents|notes|sheets|slides|calendar|tasks|forms|canvas|messages|meetings|projects|notifications|connections|progress|growth|settings|personalization|profile|privacy|subscription|practice|support|help|workspaces)$/.test(location.pathname) ||
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [workspaceExpanded, setSidebarExpanded] = useState(false);
+  // Leave the regular navigation preference untouched while exploring a lesson.
+  const inLesson = location.pathname === '/dashboard/learn' && new URLSearchParams(location.search).get('explore') === '1';
+  const [lessonExpanded, setLessonExpanded] = useState(false);
+  const sidebarExpanded = inLesson ? lessonExpanded : workspaceExpanded;
+  const setNavigationExpanded = inLesson ? setLessonExpanded : setSidebarExpanded;
   const [searchHost, setSearchHost] = useState(null);
   // Mounting the Home search portal changes the context above the route.
   // Let the server-rendered page finish hydrating before updating it.
@@ -230,13 +235,13 @@ function ConnectedWorkspaceShell() {
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
-    setSidebarExpanded(true);
+    setNavigationExpanded(true);
     requestAnimationFrame(() => {
       const target = document.querySelector('#dashboard-navigation .workspace-nav-section .workspace-nav-link')
         || document.querySelector('#dashboard-navigation .workspace-nav-link');
       target?.focus({ preventScroll: true });
     });
-  }, []);
+  }, [setNavigationExpanded]);
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
@@ -312,7 +317,7 @@ function ConnectedWorkspaceShell() {
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} appFeedback={feedback} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
-          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
+          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setNavigationExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
           <span role="status">{shell.stale} {connected.failure?.status === 429 && shell.limited}</span>

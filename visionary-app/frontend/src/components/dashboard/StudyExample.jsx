@@ -1,16 +1,20 @@
-import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, Lightbulb, MessageCircle, Blocks, BookOpenCheck } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, CheckCircle2, Lightbulb, Blocks, BookOpenCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { exampleParams, examplePath } from '@/lib/curriculumLinks';
-import { exampleContent, exampleCopy, exampleSettings } from '@/lib/chapterExamples';
+import { lessonCopy, lessonFrames, lessonPosition, lessonContent, lessonRoute } from '@/lib/visualLesson';
+import { studyArt } from '@/lib/studyArt';
+import { holdQuestion } from '@/lib/lessonQuestion';
 import { useExploreChecks } from '@/hooks/useExploreChecks';
+import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import ProductAction from '@/components/ui/ProductAction';
-import ExampleDiagram from './ExampleDiagram';
+import LessonCanvas from './LessonCanvas';
+import ExploreStage from './ExploreStage';
 import './study-example.css';
 
 export function ExampleFigure({ model, content, setting, onSelect }) {
   return <figure className="example-figure">
-    <ExampleDiagram model={model} value={setting}/>
+    <LessonCanvas preview model={model} setting={setting}/>
     <figcaption>
       <fieldset>
         <legend>{content.input}</legend>
@@ -31,79 +35,66 @@ function Comparisons({ content, setting, choose }) {
   </div>;
 }
 
-export default function StudyExample({ model, node, locale: defaultLocale, lang, heading, subject = '' }) {
+function useParent(accountId, workspaceId, row) {
+  const query=useCurriculumOutline(row ? accountId : null,workspaceId,row?.id);
+  return query.isSuccess && !query.isPaused ? query.data : null;
+}
+
+export default function StudyExample({model,outline,locale:defaultLocale,heading,accountId,workspaceId,savePlace,placeStatus}) {
   const [params, updateParams] = useSearchParams();
-  const state = exampleParams(params);
-  const locale = state.teach ?? defaultLocale;
-  const content = exampleContent(model, locale);
-  const t = exampleCopy(locale);
-  const setting = exampleSettings(model, Number(state.setting));
-  const checking = Boolean(state.check);
-  const { summary, record } = useExploreChecks();
-  const previous = summary.attempts.find(item => item.nodeId === node.id && item.example === model) ?? null;
-  const [savedState, setSavedState] = useState(null);
-  function updateStep(value, check) {
-    const next = new URLSearchParams(params);
-    next.set('setting', String(value));
-    if (check) next.set('check', '1');
-    else next.delete('check');
-    updateParams(next, { replace: true, preventScrollReset: true });
+  const navigate=useNavigate();
+  const {node,trail,source}=outline;
+  const subject=trail[0].title;
+  const [parent,ancestor,book]=[trail.at(-2),trail.at(-3),trail.at(-4)];
+  const route=lessonRoute(outline,[
+    useParent(accountId,workspaceId,parent),
+    useParent(accountId,workspaceId,ancestor?.kind!=='subject' && ancestor),
+    useParent(accountId,workspaceId,book?.kind==='book' && book),
+  ]);
+  const state=exampleParams(params);
+  const locale=state.teach ?? defaultLocale;
+  const t=lessonCopy(locale);
+  const content=lessonContent(model,locale,node.title,studyArt({subject}),outline);
+  const frames=lessonFrames(model,content,locale);
+  const step=lessonPosition(frames,state);
+  const setting=frames[step].setting;
+  const options={...state,frame:String(step),setting:String(setting)};
+  const build=examplePath('build',node.id,options);
+  const {summary,record}=useExploreChecks();
+  const previous=summary.attempts.find(item=>item.nodeId===node.id && item.example===model);
+  const [savedState,setSavedState]=useState(null);
+  const feedback=useRef(null);
+  const [{choice,answered},setAnswer]=useState({choice:null,answered:false});
+  const openingCheck=useRef(Boolean(state.check));
+  useEffect(()=>{
+    if(openingCheck.current && previous) setAnswer({choice:previous.choice,answered:true});
+    openingCheck.current=false;
+  },[previous]);
+  function changeAnswer(next,checked=false) {
+    setAnswer({choice:next,answered:checked});
+    if(next===null) setSavedState(null);
   }
-  // The attempt survives reload and tab close on this device and feeds Practice
-  // and Progress as an ungraded self-check. It is never presented as a grade.
-  const [{ choice, answered }, setAnswer] = useState(() =>
-    (checking && previous) ? { choice: previous.choice, answered: true } : { choice: null, answered: false });
-  function changeAnswer(next, checked = false) {
-    setAnswer({ choice: next, answered: checked });
-    if (next === null) setSavedState(null);
+  const correct=choice===content.correct;
+  function update(changes) {
+    const next=new URLSearchParams(params);
+    if(changes.check==='1' && !state.check) changeAnswer(null);
+    for(const [key,value] of Object.entries(changes)) {
+      if(value===undefined) next.delete(key);
+      else next.set(key,value);
+    }
+    updateParams(next,{replace:true,preventScrollReset:true});
   }
-  const correct = choice === content.correct;
-  const panel = useRef(null);
-  const feedback = useRef(null);
-  const options = { ...(state.teach && { teach: state.teach }), setting: String(setting), ...(checking && { check: '1' }) };
-  function switchStep(toCheck) {
-    changeAnswer(null);
-    updateStep(setting, toCheck);
-    requestAnimationFrame(() => panel.current?.focus());
-  }
-  return <article className="example-page" lang={locale}>
-    <header>
-      <Link className="v-action-link" to={'/dashboard/learn?' + new URLSearchParams({ node: node.id })}>
-        <ChevronLeft size={18} aria-hidden="true"/>{t('Back to chapter')}
-      </Link>
-      <ProductAction variant="quiet" to={examplePath('ask', node.id, options)}>
-        <MessageCircle size={19} aria-hidden="true"/>{t('Draft a question')}
-      </ProductAction>
-    </header>
-    <div className="example-title">
-      <div className="example-language">
-        <p lang={lang} className="v-muted">{node.title}</p>
-        <select aria-label={t('Example language')} value={locale} onChange={event => {
-          const next = new URLSearchParams(params);
-          next.set('teach', event.target.value);
-          updateParams(next, { replace: true, preventScrollReset: true });
-        }}>
-          <option lang="en" value="en">English</option>
-          <option lang="hi" value="hi">हिन्दी</option>
-          <option lang="bn" value="bn">বাংলা</option>
-        </select>
-      </div>
-      <h1 ref={heading} tabIndex={-1} className="v-title">{content.name}</h1>
-    </div>
-    <div className="example-body">
-      <ExampleFigure model={model} content={content} setting={setting} onSelect={value => updateStep(value, checking)}/>
-      <section className="example-text" aria-labelledby="example-step">
-        <h2 id="example-step" className={checking ? undefined : 'sr-only'} ref={panel} tabIndex={-1}>{t(checking ? 'Check your understanding' : 'Visionary example')}</h2>
-        {!checking ? <>
-          <p>{content.note}</p>
-          <ProductAction variant="primary" onClick={() => switchStep(true)}>
-            {t('Try a question')}<ArrowRight size={18} aria-hidden="true"/>
-          </ProductAction>
-          <details className="example-compare">
-            <summary>{t('Compare values')}</summary>
-            <Comparisons content={content} setting={setting} choose={value => updateStep(value, false)}/>
-          </details>
-        </> : <>
+  const back=id=>'/dashboard/learn?'+new URLSearchParams({node:id});
+  const nextLink=route.next ? examplePath('learn',route.next.id,{teach:state.teach}) : back(trail[0].id);
+  const completion=<Link className="lesson-next" to={nextLink} title={route.next?.title || subject}>
+    <span>{route.next ? t('Next topic') : t('Back to subject')}{route.next && <small>{route.next.title}</small>}</span>
+    <ArrowRight size={18} aria-hidden="true"/></Link>;
+  const practice=model==='reading' ? <div className="lesson-reflect">
+    <h2>{content.name}</h2>
+    {content.results.map(prompt=><p key={prompt}>{prompt}</p>)}
+    <Link className="v-action-link" to={build}>{t('Start notes')}</Link>
+  </div> : <div className="example-page">
+    <section className="example-text" aria-label={t('Check your understanding')}>
           <fieldset className="example-question">
             <legend>{content.question}</legend>
             {content.choices.map((label, index) => <label key={label}>
@@ -116,13 +107,11 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
               <strong>{correct ? <CheckCircle2 size={20} aria-hidden="true"/> : <Lightbulb size={20} aria-hidden="true"/>}
                 {t(correct ? 'That’s right' : 'Try again')}</strong>
               <p>{correct ? content.why : content.hint}</p>
-              {!correct && <Comparisons content={content} setting={setting} choose={value => updateStep(value, true)}/>}
+              {!correct && <Comparisons content={content} setting={setting} choose={value => update({setting:String(value),frame:String(value+1)})}/>}
               {correct && <p className="example-reflect">{content.brief}</p>}
             </>}
           </div>
-          {answered && correct ? <ProductAction variant="primary" to={examplePath('build', node.id, options)}>
-            <Blocks size={18} aria-hidden="true"/>{t('Start a project')}
-          </ProductAction> : <ProductAction variant="primary" disabled={choice === null || answered}
+          {!(answered && correct) && <ProductAction variant="primary" disabled={choice === null || answered}
             onClick={() => {
               const isCorrect = choice === content.correct;
               changeAnswer(choice, true);
@@ -144,11 +133,16 @@ export default function StudyExample({ model, node, locale: defaultLocale, lang,
             })}>{t('Add revision task')}</Link>
           </div>}
           {!answered && <small className="v-muted">{t('Ungraded self-check · saved when you check your answer')}</small>}
-          <ProductAction variant="quiet" onClick={() => switchStep(false)}>
-            <ArrowLeft size={16} aria-hidden="true"/>{t('Go back to the example')}
-          </ProductAction>
-        </>}
-      </section>
-    </div>
-  </article>;
+    </section>
+  </div>;
+  return <ExploreStage model={model} content={content} frames={frames} step={step} state={state}
+    title={node.kind==='subject'?content.name:node.title} locale={locale} number={route.number ?? (node.kind==='subject'?1:null)} heading={heading} subject={subject}
+    onState={update} onBack={()=>navigate(back(node.id))} practice={practice}
+    savePlace={savePlace} placeStatus={placeStatus} source={source?.officialUrl}
+    onAsk={(text,attach)=>{
+      const lessonKey=text && holdQuestion(accountId,workspaceId,node.id,text,attach);
+      navigate(examplePath('ask',node.id,options),{state:{lessonKey}});
+    }}
+    tools={<Link to={build}><Blocks size={17} aria-hidden="true"/>{t('Build')}</Link>}
+    completion={(!state.check || (answered && correct) || model==='reading') && completion}/>;
 }

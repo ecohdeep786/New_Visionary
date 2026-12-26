@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { exampleContent, exampleSettings } from '@/lib/chapterExamples';
+import { takeQuestion } from '@/lib/lessonQuestion';
 import { Archive, ArrowLeft, Blocks, BookOpen, ChevronDown, ClipboardCheck, History, Info, LibraryBig, MessageSquareText, Search, SquarePen, Target, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -209,6 +211,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   }, [id, detail]);
 
   const canStart = ready && !draftPending && !(contextBlocked && (scope.learning || !id));
+  const lessonKey = useLocation().state?.lessonKey;
+  useEffect(() => {
+    const node = contextCandidate?.kind === 'curriculum' ? contextCandidate.id : example?.localSubject;
+    if (!canStart || id || hasDraft || !includeLesson || !node) return;
+    const draft = takeQuestion(lessonKey, uid, workspaceId, node);
+    if (!draft) return;
+    setQuestion(draft.text);
+    if (draft.attach && example) {
+      const { model, language = locale } = example;
+      const content = exampleContent(model, language);
+      const setting = exampleSettings(model, example.setting);
+      setAttachedExample({ model, setting, language, suggestion: null,
+        line: content.name + ' · ' + content.input + ' ' + content.settings[setting] + ' → ' + content.results[setting] });
+    }
+  }, [canStart, id, hasDraft, includeLesson, contextCandidate, lessonKey, uid, workspaceId, example, locale]);
   async function start(initialText = '', send = false) {
     if (!canStart || createAbort.current) return;
     const controller = new AbortController();

@@ -1,4 +1,8 @@
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import { examplePath } from '@/lib/curriculumLinks';
+import { lessonCopy } from '@/lib/visualLesson';
+import { exampleFor } from '@/lib/chapterExamples';
+import { studyArt } from '@/lib/studyArt';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
@@ -798,6 +802,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
           <p className="v-reading mt-2 whitespace-pre-wrap break-words" lang={earlier.locale}>{earlier.explanation}</p>
         </div> : view.id === 'explain' && published ? <div className="mt-3 space-y-4">
+          {!closed && !stale && exampleFor(published.title, studyArt({ subject: published.trail[0] })) &&
+            <ProductAction variant="quiet" to={examplePath('learn',published.topicId)} disabled={editsLocked || dirty || tutor.dirty}>
+              {lessonCopy(locale)('Explore in 3D')}<ArrowRight size={17} aria-hidden="true"/>
+            </ProductAction>}
           {tutor.state?.explanation?.status !== 'ready' && <PublishedStudySource lesson={published} locale={locale} t={t} />}
           <div data-lesson-anchor="lesson-tutor">
             <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />

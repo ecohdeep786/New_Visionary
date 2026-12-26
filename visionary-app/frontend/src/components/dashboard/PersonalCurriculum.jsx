@@ -1,5 +1,7 @@
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useSubjectProgress } from '@/hooks/useSubjectProgress';
+import { useExploreChecks } from '@/hooks/useExploreChecks';
+import { lessonCopy } from '@/lib/visualLesson';
 import { SubjectProgress } from './SubjectProgress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,7 +13,7 @@ import StudyExample from './StudyExample';
 import { studyArt } from '@/lib/studyArt';
 import { dateLocale } from '@/lib/datetime';
 import { curriculumAskLink, examplePath } from '@/lib/curriculumLinks';
-import { exampleContent, exampleFor, exampleCopy } from '@/lib/chapterExamples';
+import { exampleContent, exampleFor, exampleCopy, subjectExample } from '@/lib/chapterExamples';
 import CourseArtwork from '@/components/ui/CourseArtwork';
 import ChapterPlate from '@/components/ui/ChapterPlate';
 import { hasPrintedNumber, matchingRows, savedInBook } from '@/lib/courseOutline';
@@ -113,6 +115,10 @@ function ChapterRows({ rows, subject, headingId, locale, filter, current, ...pro
 
 function OutlineRows({ rows, bookRows, subject, medium, locale, description, current, saved, onNavigate }) {
   const t = personalCurriculumCopy(locale);
+  const {summary} = useExploreChecks();
+  const [hydrated, ready] = useState(false);
+  useEffect(()=>ready(true),[]);
+  const completed = new Set(hydrated ? summary.attempts.filter(item=>item.correct).map(item=>item.nodeId) : []);
   const numbered = bookRows && hasPrintedNumber(bookRows);
   const sharedSection = !current && rows.length > 1 && rows[0].kind === 'chapter' && rows[0].sourceSection &&
     rows.every(row => row.sourceSection === rows[0].sourceSection) ? rows[0].sourceSection : null;
@@ -131,6 +137,7 @@ function OutlineRows({ rows, bookRows, subject, medium, locale, description, cur
             <span className="pc-item-copy">
               <strong>{item.title}</strong>
               {detail && <span lang={locale} className="pc-meta">{detail}</span>}
+              {completed.has(item.id) && <span className="pc-meta" lang={locale}>{lessonCopy(locale)('Self-check complete')}</span>}
               {bookRows && !sharedSection && !current && item.sourceSection && <span className="sr-only">{item.sourceSection}</span>}
               {item.pointNumber && <span lang={locale} className="sr-only">{t('Derived outline reference: {number}', { number: item.pointNumber })}</span>}
               {saved?.nodeId === item.id && <span lang={locale} className="pc-bookmark">
@@ -489,12 +496,14 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     accountId, workspaceId, outline: data, filter, locale, description: outlineDetails, saved, refresh: query.refetch, position,
   };
   const showSubject = selected?.kind === 'subject';
-  const model = selected?.kind === 'chapter' && exampleFor(title, studyArt({ subject: trail[0].title }));
-  if (model && params.get('explore') === '1') {
-    return <StudyExample key={viewKey + ':' + releaseKey} heading={heading} model={model} locale={locale}
-      subject={trail[0]?.title || ''} node={selected} lang={source.medium} />;
+  const featured = showSubject && subjectExample(data,nodeId);
+  const canExplore = featured || learnable.includes(selected?.kind);
+  const model = canExplore && (featured?.model || exampleFor(title, studyArt({ subject: trail[0].title })));
+  if (canExplore && params.get('explore') === '1') {
+    return <StudyExample key={viewKey + ':' + releaseKey} heading={heading} model={model || 'reading'} locale={locale}
+      accountId={accountId} workspaceId={workspaceId} outline={data} savePlace={featured ? undefined : recordPlace} placeStatus={placeStatus} />;
   }
-  const guide = !model && selected?.kind === 'chapter' && notesFor(studyArt({ subject: trail[0].title }), locale);
+  const guide = !model && canExplore && notesFor(studyArt({ subject: trail[0].title }), locale);
   const resumeBook = savedInBook(saved, trail[0]?.id, singleBook?.id || (selected?.kind === 'book' ? selected.id : null));
   return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>
     {!isRoot && <nav className="pc-trail" aria-label={t('Curriculum navigation')}>
@@ -551,15 +560,23 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
             </div>
           </header>}
         {selected?.kind === 'topic' && studyEntry}
+        {featured && <Link className="pc-featured-visual" to={examplePath('learn',selected.id)}>
+          <ExamplePrint model={model}/>
+          <span>
+            <small>{exampleCopy(locale)('Visionary example')}</small>
+            <strong>{exampleContent(model,locale).name}</strong>
+            <span><Play size={14} aria-hidden="true" fill="currentColor"/>{lessonCopy(locale)('Explore in 3D')}</span>
+          </span>
+        </Link>}
         {learnable.includes(selected?.kind) && <div className="pc-study-tools">
-          {model && <Link to={examplePath('learn', selected.id)} className="pc-example"
-            aria-label={exampleCopy(locale)('Explore an example')} aria-describedby="pc-example-title">
-            <ExamplePrint model={model}/>
+          <Link to={examplePath('learn', selected.id)} className="pc-example"
+            aria-label={model ? exampleCopy(locale)('Explore an example') : lessonCopy(locale)('Guided reading')} aria-describedby="pc-example-title">
+            <ExamplePrint model={model || 'reading'}/>
             <span className="pc-example-label">
-              <strong id="pc-example-title">{exampleContent(model, locale).name}</strong>
+              <strong id="pc-example-title">{model ? exampleContent(model, locale).name : lessonCopy(locale)('Guided reading')}</strong>
               <span className="pc-play"><Play size={14} fill="currentColor" aria-hidden="true"/>{exampleCopy(locale)('Explore')}</span>
             </span>
-          </Link>}
+          </Link>
           {guide && <Link className="pc-example pc-notes" to={'/dashboard/build?' +
             new URLSearchParams({ curriculum: selected.id, notes: '1' })}>
             <span className="pc-note-page">

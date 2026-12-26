@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useExploreChecks } from '@/hooks/useExploreChecks';
+import { lessonCopy } from '@/lib/visualLesson';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -17,6 +19,8 @@ export default function PublishedChapterTopics({ practice, accountId, workspaceI
   const edition = outline.release.manifestDigest;
   const page = chapterStudyPage(outline.children, after);
   const { afterTopic, items } = page;
+  const { summary } = useExploreChecks();
+  const completed = new Set(summary.attempts.filter(item=>item.correct).map(item=>item.nodeId));
   const status = useQuery({
     queryKey: chapterStudyPositionsKey(accountId, workspaceId, chapterId, edition, afterTopic),
     queryFn: ({ signal }) => readChapterStudyPositions({ accountId, workspaceId, chapterId, edition, afterTopic }, currentAccount, signal),
@@ -62,6 +66,7 @@ export default function PublishedChapterTopics({ practice, accountId, workspaceI
               <strong>{item.title}</strong>
               {description(item) && <span lang={locale} className="pc-meta">{description(item)}</span>}
               {verified && <TopicProgress name={item.title} saved={saved} locale={locale} index={practice} topicId={item.id} />}
+              {verified && completed.has(item.id) && <span lang={locale} className="pc-meta">{lessonCopy(locale)('Self-check complete')}</span>}
             </span>
             <span className="pc-row-chevron" aria-hidden="true"><ChevronRight className="shrink-0" size={18} strokeWidth={1.75} /></span>
           </Link>

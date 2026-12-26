@@ -1,9 +1,12 @@
 import { notesTemplate } from './chapterNotes.js';
+import { livingExamples } from './livingExamples.js';
 import { labContent, labFor, labKeys } from './chapterLabs.js';
 
 // These small, ungraded activities are authored by Visionary. They aren't
 // publisher lessons, AI responses, or server-backed practice attempts.
 const topics = [
+  ['frog', 'biology', /^(?:frog(?:s| anatomy)?|anatomy of (?:a |the )?frog|structural organisation in animals|मेंढक|ব্যাঙ)$/iu],
+  ['matter', 'chemistry', /^(?:matter in our surroundings|states of matter|हमारे आस-पास के पदार्थ|পদার্থের অবস্থা)$/iu],
   ['field', 'physics', /^(?:electric charges and fields|superposition of electric fields|electric fields? at the midpoint|वैद्युत आवेश तथा क्षेत्र|তড়িৎ আধান ও ক্ষেত্র)$/iu],
   ['current', 'physics', /^(?:current electricity|ohm['’]s law|विद्युत धारा|তড়িৎ প্রবাহ)$/iu],
   ['plates', 'physics', /^(?:electrostatic potential and capacitance|parallel plate capacitors?|स्थिरवैद्युत विभव तथा धारिता|স্থির তড়িৎ বিভব ও ধারকত্ব)$/iu],
@@ -11,9 +14,44 @@ const topics = [
   ['chance', 'mathematics', /^(?:probability|प्रायिकता|সম্ভাবনা)$/iu],
 ];
 
+// A chapter and a more specific topic can point to the same experiment.
+// Preserve subject and full-name matching for curriculum and project links.
+const topicExperiments = {
+  physics: [
+    ['current', /^(?:electric current|voltage and current|resistance and ohm['’]s law|ओम का नियम|ওহমের সূত্র)$/iu],
+    ['plates', /^(?:capacitors? and capacitance|capacitance|the parallel plate capacitor|धारिता|ধারকত্ব)$/iu],
+    ['field', /^(?:electric field|superposition principle|electric field due to a system of charges|विद्युत क्षेत्र|তড়িৎ ক্ষেত্র)$/iu],
+    ['tracks', /^(?:motion in a magnetic field|motion of a charged particle in a uniform magnetic field)$/iu],
+    ['torque', /^(?:the bar magnet|magnetic dipole in a uniform magnetic field|bar magnet)$/iu],
+    ['flux', /^(?:magnetic flux|faraday['’]s laws? of induction|faraday['’]s law of electromagnetic induction)$/iu],
+    ['spectrum', /^(?:electromagnetic spectrum|विद्युतचुंबकीय तरंगें|তড়িৎচুম্বকীয় তরঙ্গ)$/iu],
+    ['ac', /^(?:ac voltage applied to a resistor|प्रत्यावर्ती धारा|পরিবর্তী প্রবাহ)$/iu],
+    ['mirror', /^(?:reflection of light|laws of reflection|plane mirrors?|प्रकाश का परावर्तन|আলোর প্রতিফলন)$/iu],
+    ['waves', /^(?:interference of light|interference of waves|constructive and destructive interference)$/iu],
+    ['photon', /^(?:photons?|particle nature of light|photon energy)$/iu],
+    ['atom', /^(?:bohr['’]s? model of (?:the )?hydrogen atom|bohr model|hydrogen atom|परमाणु|পরমাণু)$/iu],
+    ['decay', /^(?:half[- ]life|radioactive decay|radioactivity|रेडियोधर्मिता|তেজস্ক্রিয়তা)$/iu],
+    ['gate', /^(?:logic gates?|and gate|digital electronics and logic gates|semiconductor electronics[: ]+materials,? devices and simple circuits)$/iu],
+  ],
+  mathematics: [
+    ['slope', /^(?:tangents? and normals?|derivatives?|geometric interpretation of (?:the )?derivative)$/iu],
+    ['chance', /^(?:probability of an event|equally likely outcomes)$/iu],
+    ['map', /^(?:functions|relations and functions|संबंध एवं फलन|সম্বন্ধ ও ফাংশন)$/iu],
+    ['balance', /^(?:linear equations? in one variable|solving linear equations)$/iu],
+    ['vector', /^(?:vectors?|vector algebra|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
+    ['region', /^(?:feasible region|graphical method of solving linear programming problems)$/iu],
+    ['arcsin', /^(?:inverse sine function|arcsin|inverse sine)$/iu],
+    ['matrix', /^(?:multiplication of a matrix by a scalar|scalar multiplication of matrices|आव्यूह|ম্যাট্রিক্স)$/iu],
+    ['area', /^(?:geometric interpretation of determinants|सारणिक|নির্ণায়ক)$/iu],
+  ],
+};
+
 export function exampleFor(title, subject) {
   const label = title?.trim().replace(/^(?:chapter[\s–—-]*)?\d+[. :–—-]+\s*/iu, '').replace(/\s+/gu, ' ');
-  return topics.find(([, course, pattern]) => course === subject && pattern.test(label))?.[0] ?? labFor(label, subject);
+  return topics.find(([, course, pattern]) => (course === subject ||
+    (['library', 'science'].includes(subject) && ['biology','chemistry'].includes(course))) &&
+    pattern.test(label))?.[0] ?? labFor(label, subject) ??
+    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || null);
 }
 
 const english = {
@@ -70,8 +108,19 @@ const english = {
 };
 
 export const exampleModels = [...topics.map(([model]) => model), ...labKeys];
+
+// An optional Visionary example is separate from a publisher's chapter list.
+// A subject id can return to this visual, but cannot be attached as a lesson.
+export function subjectExample(data,id) {
+  if(!id || data?.status!=='ready' || data.node?.id!==id || data.node.kind!=='subject' ||
+     data.trail?.length!==1 || data.trail[0].id!==id) return null;
+  const title=data.node.title.trim();
+  const model=/^(?:biology|जीव विज्ञान|जीवविज्ञान|জীববিজ্ঞান)$/iu.test(title) ? 'frog' :
+    /^(?:chemistry|science|रसायन विज्ञान|रसायन|রসায়ন|বিজ্ঞান)$/iu.test(title) ? 'matter' : null;
+  return model && {model,nodeId:id,title,kind:'subject',subject:id,locale:data.source.medium,trail:data.trail};
+}
 export function teachingModel(title) {
-  return exampleFor(title, 'physics') || exampleFor(title, 'mathematics') ||
+  return exampleFor(title, 'physics') || exampleFor(title, 'mathematics') || exampleFor(title, 'science') ||
     exampleModels.find(key => ['en', 'hi', 'bn'].some(lang => exampleContent(key, lang).name === title?.trim()));
 }
 
@@ -87,6 +136,7 @@ export const exampleSettings = (key, value) => {
 };
 
 export function exampleContent(key, locale) {
+  if (Object.hasOwn(livingExamples, key)) return livingExamples[key][locale] ?? livingExamples[key].en;
   if (!Object.hasOwn(english, key)) return labContent(key, locale);
   const example = english[key];
   return { ...example, ...translations[locale]?.[key] };

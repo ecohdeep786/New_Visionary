@@ -2039,6 +2039,27 @@
         "SYNC-02"
       ]
     },
+    "frontend/src/components/dashboard/ExploreStage.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Shows local lesson playback and transcript, opt-in device narration and dictation, and navigation to a private question draft. No automatic submission.",
+      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+    },
+    "frontend/src/components/dashboard/LessonCanvas.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Interactive local perspective projection of authored subject examples. The camera and animation are transient.",
+      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+    },
+    "frontend/src/components/dashboard/TeacherLesson.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "On-screen curriculum presentation and answer reveal for the teacher, without saved attempts or broadcasts.",
+      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+    },
     "frontend/src/components/dashboard/StudyExample.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
