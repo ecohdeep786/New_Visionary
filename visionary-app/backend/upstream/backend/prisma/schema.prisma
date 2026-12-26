@@ -3472,7 +3472,7 @@ model WorkspaceFormResponse {
   updatedAt        DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
   formItem         WorkspaceItem @relation(fields: [formItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([formItemId, respondentUid, submittedAt], map: "workspace_form_responses_respondent_idx")
+  @@index([formItemId, respondentUid, submittedAt(sort: Desc)], map: "workspace_form_responses_respondent_idx")
   @@index([formItemId, submittedAt], map: "workspace_form_responses_form_idx")
   @@map("workspace_form_responses")
 }
@@ -3527,6 +3527,8 @@ model WorkspaceMessage {
   deletedAt      DateTime?                  @map("deleted_at") @db.Timestamptz(6)
   createdAt      DateTime                   @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
   conversation   WorkspaceConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  forwardedFrom  WorkspaceMessage?          @relation("MessageForwards", fields: [forwardedFromId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "workspace_messages_forwarded_from_fkey")
+  forwards       WorkspaceMessage[]         @relation("MessageForwards")
   reactions      WorkspaceMessageReaction[]
   reports        WorkspaceMessageReport[]
   attachments    WorkspaceMessageAttachment[]
@@ -3542,7 +3544,7 @@ model WorkspaceMessageAttachment {
   messageId String           @map("message_id") @db.Uuid
   itemId    String           @map("item_id") @db.Uuid
   position  Int              @default(0)
-  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_attachments_message_fkey")
 
   @@id([messageId, itemId])
   @@index([messageId], map: "workspace_message_attachments_message_idx")
@@ -3553,7 +3555,7 @@ model WorkspaceMessageStar {
   messageId String           @map("message_id") @db.Uuid
   uid       String
   createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
-  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_stars_message_fkey")
 
   @@id([messageId, uid])
   @@index([uid], map: "workspace_message_stars_uid_idx")
@@ -3564,7 +3566,7 @@ model WorkspaceMessagePin {
   messageId String           @id @map("message_id") @db.Uuid
   pinnedBy  String           @map("pinned_by")
   createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
-  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_pins_message_fkey")
 
   @@map("workspace_message_pins")
 }
@@ -3575,7 +3577,7 @@ model WorkspaceThreadFollow {
   following  Boolean          @default(true)
   lastReadAt DateTime?        @map("last_read_at") @db.Timestamptz(6)
   updatedAt  DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
-  message    WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message    WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_thread_follows_message_fkey")
 
   @@id([messageId, uid])
   @@map("workspace_thread_follows")

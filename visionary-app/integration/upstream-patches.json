@@ -1478,6 +1478,22 @@
           "afterSha256": "51ca8f72499391d6225af562c0d12999524f0b0cce3532b56e2b59246d92dc42"
         }
       ]
+    },
+    {
+      "id": "2026-12-26-workspace-relation-metadata",
+      "date": "2026-12-26",
+      "decision": "D-056. Reconcile the dev data check with the existing versioned migrations 105 and 106.",
+      "reason": "Map the forwarding relation, four existing message constraint names and descending response index in Prisma. No database or migration changes.",
+      "diff": "integration/upstream-patches/2026-12-26-workspace-relation-metadata.patch",
+      "diffSha256": "7db52c9cb4b9ea929560107170b2769f39dc63bfdcba6e8972b12e744fd29551",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ec6bebb04057f30965a004be9a99d49f6b1b8163f786decf9aa4293a20aef3b3",
+          "afterSha256": "45481357e0a20498b3970fdf07bd94859dd66900728262408fd75825ebfffba5"
+        }
+      ]
     }
   ]
 }
