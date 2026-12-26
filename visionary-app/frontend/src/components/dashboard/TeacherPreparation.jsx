@@ -3,6 +3,7 @@ import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
 import ExampleLibrary, { InstructionExample } from './ExampleLibrary';
 import { exampleContent, teachingModel } from '@/lib/chapterExamples';
+import { studyArt } from '@/lib/studyArt';
 import LessonDraftList from './LessonDraftList';
 import { lessonDraftsOnPage } from '@/lib/homeAgenda';
 import CourseArtwork from '@/components/ui/CourseArtwork';
@@ -59,7 +60,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   });
   const material = topic && !topic.invalid && source.isSuccess && source.fetchStatus === 'idle'
     ? source.data.material : null;
-  const previewModel = material && teachingModel(material.topic.title);
+  const previewModel = material && teachingModel(material.topic.title,studyArt({subject:material.topic.subject}));
   const titleKey = JSON.stringify([personId, workspaceId, topic?.releaseId, topic?.topicId]);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');

@@ -36,11 +36,11 @@ function TeachingView({model,initialSetting,onSettingChange,locale:language,titl
 
 // The class sees only the lesson. No personal question, place or attempt is read.
 export default function TeacherLesson({locale='en',title,subject,source,demonstration,label,ariaLabel,initialSetting,onSettingChange}) {
-  const model=demonstration || teachingModel(title) || 'reading';
+  const model=demonstration || teachingModel(title,subject && studyArt({subject})) || 'reading';
   const dialog=useRef(null);
   const [open,show]=useState(false);
   const t=lessonCopy(locale);
-  const action=label || t(model==='reading'?'Guided reading':'Explore in 3D');
+  const action=label || t(model==='reading'?'3D topic map':'Explore in 3D');
   return <>
     <ProductAction variant="quiet" aria-haspopup="dialog" aria-label={ariaLabel || action}
       onClick={()=>{show(true);dialog.current.showModal();}}>

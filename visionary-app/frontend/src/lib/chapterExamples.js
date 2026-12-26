@@ -1,6 +1,8 @@
 import { notesTemplate } from './chapterNotes.js';
 import { livingExamples } from './livingExamples.js';
 import { labContent, labFor, labKeys } from './chapterLabs.js';
+import { authoredContent, authoredFor, authoredKeys, authoredSubject, topicLabel } from './authoredExplorations.js';
+import { courses } from './lessonCourses.js';
 
 // These small, ungraded activities are authored by Visionary. They aren't
 // publisher lessons, AI responses, or server-backed practice attempts.
@@ -38,7 +40,7 @@ const topicExperiments = {
     ['chance', /^(?:probability of an event|equally likely outcomes)$/iu],
     ['map', /^(?:functions|relations and functions|संबंध एवं फलन|সম্বন্ধ ও ফাংশন)$/iu],
     ['balance', /^(?:linear equations? in one variable|solving linear equations)$/iu],
-    ['vector', /^(?:vectors?|vector algebra|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
+    ['vector', /^(?:vectors?|vector algebra|vectors and three(?:\s*[-–]\s*|\s+)dimensional geometry|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
     ['region', /^(?:feasible region|graphical method of solving linear programming problems)$/iu],
     ['arcsin', /^(?:inverse sine function|arcsin|inverse sine)$/iu],
     ['matrix', /^(?:multiplication of a matrix by a scalar|scalar multiplication of matrices|आव्यूह|ম্যাট্রিক্স)$/iu],
@@ -47,11 +49,11 @@ const topicExperiments = {
 };
 
 export function exampleFor(title, subject) {
-  const label = title?.trim().replace(/^(?:chapter[\s–—-]*)?\d+[. :–—-]+\s*/iu, '').replace(/\s+/gu, ' ');
+  const label = topicLabel(title);
   return topics.find(([, course, pattern]) => (course === subject ||
     (['library', 'science'].includes(subject) && ['biology','chemistry'].includes(course))) &&
     pattern.test(label))?.[0] ?? labFor(label, subject) ??
-    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || null);
+    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || authoredFor(label,subject));
 }
 
 const english = {
@@ -107,7 +109,11 @@ const english = {
   },
 };
 
-export const exampleModels = [...topics.map(([model]) => model), ...labKeys];
+export const exampleModels = [...topics.map(([model]) => model), ...labKeys, ...authoredKeys];
+
+export function exampleSubject(key) {
+  return authoredSubject(key) ?? topics.find(([model])=>key===model)?.[1] ?? labContent(key,'en')?.subject;
+}
 
 // An optional Visionary example is separate from a publisher's chapter list.
 // A subject id can return to this visual, but cannot be attached as a lesson.
@@ -119,9 +125,26 @@ export function subjectExample(data,id) {
     /^(?:chemistry|science|रसायन विज्ञान|रसायन|রসায়ন|বিজ্ঞান)$/iu.test(title) ? 'matter' : null;
   return model && {model,nodeId:id,title,kind:'subject',subject:id,locale:data.source.medium,trail:data.trail};
 }
-export function teachingModel(title) {
-  return exampleFor(title, 'physics') || exampleFor(title, 'mathematics') || exampleFor(title, 'science') ||
-    exampleModels.find(key => ['en', 'hi', 'bn'].some(lang => exampleContent(key, lang).name === title?.trim()));
+let teachingTitles;
+export function teachingModel(title,subject) {
+  if(!title?.trim()) return undefined;
+  // Prefer the actual chapter within the given subject. A saved demonstration
+  // may also have its localized activity name instead of the chapter title.
+  const chapter=subject && exampleFor(title,subject);
+  if(chapter) return chapter;
+  if(!teachingTitles) {
+    teachingTitles=new Map();
+    for(const key of exampleModels) for(const lang of ['en','hi','bn'])
+      teachingTitles.set(exampleContent(key,lang).name.toLowerCase(),key);
+  }
+  const display=teachingTitles.get(title.trim().toLowerCase());
+  if(display && (!subject || exampleSubject(display)===subject)) return display;
+  if(subject) return undefined;
+  for(const course of Object.keys(courses)) {
+    const match=exampleFor(title,course);
+    if(match) return match;
+  }
+  return undefined;
 }
 
 export function exampleInstructions(content, index) {
@@ -137,7 +160,7 @@ export const exampleSettings = (key, value) => {
 
 export function exampleContent(key, locale) {
   if (Object.hasOwn(livingExamples, key)) return livingExamples[key][locale] ?? livingExamples[key].en;
-  if (!Object.hasOwn(english, key)) return labContent(key, locale);
+  if (!Object.hasOwn(english, key)) return labContent(key, locale) ?? authoredContent(key,locale);
   const example = english[key];
   return { ...example, ...translations[locale]?.[key] };
 }
@@ -232,6 +255,8 @@ export function suggestedProjectBrief(seed, record, draft, locale) {
 }
 
 const labels = {
+  'All subjects': ['सभी विषय','সব বিষয়'],
+  'Filter by subject': ['विषय चुनें','বিষয় বাছো'],
   'Start notes': ['नोट्स बनाएँ', 'নোট লিখুন'],
   'See all': ['सभी देखें', 'সব দেখুন'],
   'Close': ['बंद करें', 'বন্ধ করুন'],
