@@ -29,6 +29,9 @@
   & .example-saved { display:flex; align-items:center; flex-wrap:wrap; gap:.375rem .625rem; font-size:.875rem; color:var(--v-muted); }
   & .example-saved svg { color:var(--v-action); flex:none; }
 }
+#main .example-print .lesson-preview, #main .example-figure .lesson-preview {
+  display:block; width:100%; min-width:0; height:auto; aspect-ratio:420/224;
+}
 #main .example-figure {
   --demo-blue:light-dark(#1262cb,#70b6ff);
   --demo-orange:light-dark(#b85110,#ffa562);

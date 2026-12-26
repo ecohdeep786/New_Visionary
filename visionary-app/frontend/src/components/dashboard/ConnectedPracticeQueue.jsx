@@ -46,14 +46,14 @@ function LastChapterCheck({ locale }) {
   const enabled = ctx.role === 'student' && active?.isPersonal && active.role === 'OWNER';
   const place = useCurriculumProgress(account.id, ctx.workspaceId, enabled);
   const saved = enabled && place.isSuccess && !place.isPaused && place.data.progress;
-  if (saved?.kind !== 'chapter') return null;
+  if (!['chapter','topic','concept'].includes(saved?.kind)) return null;
   const model = exampleFor(saved.title, studyArt({ subject: saved.trail[0].title }));
   if (!model) return null;
   const t = exampleCopy(locale);
   return <section className="practice-example" aria-labelledby="last-chapter-example">
     <CourseArtwork title={saved.title} subject={saved.trail[0].id}/>
     <div>
-      <p className="v-muted">{t('Your last chapter')}</p>
+      <p className="v-muted">{saved.kind === 'chapter' ? t('Your last chapter') : saved.title}</p>
       <h2 id="last-chapter-example">{exampleContent(model, locale).name}</h2>
       <Link className="v-action-link" to={examplePath('learn', saved.nodeId, { check: '1' })}>
         {t('Try a question')}<ChevronRight size={17} aria-hidden="true" />

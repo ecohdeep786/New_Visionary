@@ -9,7 +9,7 @@ import { ExampleFigure } from './StudyExample';
 import TeachingPresentation from './TeachingPresentation';
 import './example-library.css';
 
-const featured = ['current', 'slope', 'chance', 'field'];
+const featured = ['current', 'frog', 'slope', 'field'];
 
 export function InstructionExample({ editor, disabled, locale, t }) {
   const model = teachingModel(editor.value.title);

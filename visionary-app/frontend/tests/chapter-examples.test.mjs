@@ -188,8 +188,8 @@ const labChecks = [
 
 test('both outlines resolve exact chapter activities without using keywords or leaking between subjects', () => {
   assert.equal(exampleFor('Unit-I: Relations and Functions','mathematics'), 'map');
-  assert.equal(exampleModels.length, 23);
-  assert.equal(new Set(exampleModels).size, 23);
+  assert.equal(exampleModels.length, 25);
+  assert.equal(new Set(exampleModels).size, 25);
   for (const [title, subject, key, answer] of labChecks) {
     assert.equal(exampleFor(title, subject), key);
     assert.equal(teachingModel(title), key);

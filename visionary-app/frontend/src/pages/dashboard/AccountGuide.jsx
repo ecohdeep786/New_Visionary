@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { studyArt } from '@/lib/studyArt';
-import { exampleCopy, exampleFor } from '@/lib/chapterExamples';
+import { exampleCopy, exampleFor, subjectExample } from '@/lib/chapterExamples';
 import { curriculumLinkKind, exampleParams, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -53,8 +53,9 @@ export default function AccountGuide() {
     (lessonAccessLost(requestedRead.error) || requestedRead.error?.code === 'curriculum_source_changed');
   const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
   const latest = lessonAccessLost(sessions.error) ? null : sessions.latest;
-  const selectedNode = owner && explicitNode && outline.isSuccess ? resolvedCurriculum(outline.data, nodeId) : null;
-  const model = example.explore && selectedNode?.kind === 'chapter' &&
+  const featured = owner && example.explore && outline.isSuccess && !outline.isPaused && subjectExample(outline.data,nodeId);
+  const selectedNode = featured || (owner && explicitNode && outline.isSuccess ? resolvedCurriculum(outline.data, nodeId) : null);
+  const model = featured ? featured.model : example.explore && selectedNode &&
     exampleFor(selectedNode.title, studyArt({ subject: selectedNode.trail[0].title }));
   const saved = explicitNode ? selectedNode : lessonAccessLost(place.error) ? null : place.data?.progress ?? null;
   const contextReads = !owner ? [] : explicitNode ? nodeId ? [outline] : [] : requestedLearning ? [requestedRead] : [place, sessions];
@@ -101,7 +102,7 @@ export default function AccountGuide() {
   const contextWarning = contextOffline
     ? (requestedLearning ? requested : saved || latest) ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
     : t('Some saved learning could not be checked. Retry before relying on this context.');
-  const contextCandidate = !owner || denied || checking || contextFailed ? null
+  const contextCandidate = !owner || denied || checking || contextFailed || featured ? null
     : requestedLearning ? requested ? { kind: 'lesson', id: requested.id } : null
     : explicitNode && !selectedNode ? null
     : saved ? { kind: 'curriculum', id: saved.nodeId }
@@ -173,6 +174,7 @@ export default function AccountGuide() {
       </span>}
       {!empty && <p className="v-section-label">{linkedKind
         ? curriculumCopy({ chapter: 'Chapter', topic: 'Topic', concept: 'Concept' }[linkedKind])
+        : featured && !attached ? exampleCopy(locale)('Visionary example')
         : selectedNode && !attached
         ? curriculumCopy(selectedNode.kind === 'chapter' ? 'Ask about this chapter' : 'Ask about this topic')
         : t(starting && contextCandidate ? 'Ask about this lesson' : 'Lesson context')}</p>}
@@ -195,7 +197,8 @@ export default function AccountGuide() {
     <GuideConversations key={JSON.stringify([account.id, workspaceId])} uid={account.id} workspaceId={workspaceId}
       contextBlocked={owner && (checking || contextFailed || denied || requestedLearning && !requested)}
       attachmentLabel={selectedNode?.kind === 'chapter' ? curriculumCopy('Use this chapter') : undefined}
-      example={model && contextCandidate ? { model, setting: Number(example.setting), language: example.teach } : null}
+      example={model && (contextCandidate || featured) ? { model, setting: Number(example.setting), language: example.teach,
+        localSubject: featured?.nodeId } : null}
       locale={locale} contextCandidate={contextCandidate} renderContext={renderContext} unavailableCopy={messages.guide} />
   </section>;
 }

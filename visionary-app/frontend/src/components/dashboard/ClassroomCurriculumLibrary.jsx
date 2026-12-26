@@ -1,6 +1,7 @@
 import { subjectCopy } from '@/lib/subjectCopy';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
 import { TeachingTopicProgress } from './SubjectProgress';
+import TeacherLesson from './TeacherLesson';
 import { TeachingLine } from './TeachingSubjects';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
@@ -254,6 +255,9 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
       <CurriculumDetails material={catalog.material} t={t}>
         {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={catalog.material.topic} />}
         {standalone && <div className="lesson-plan-action">
+          {teaching && <TeacherLesson key={topicId} locale={teaching.locale}
+            title={catalog.material.topic.title} subject={catalog.material.topic.subject}
+            source={catalog.material.source.officialUrl}/>}
           {lookup && <p className="v-muted" role="status">{text(lookup)}</p>}
           {!teaching?.pending && <ProductAction variant="primary"
             to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>

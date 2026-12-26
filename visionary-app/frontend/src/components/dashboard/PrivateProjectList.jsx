@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useIsRestoring } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { exampleContent, exampleCopy, exampleFor, exampleSettings } from '@/lib/chapterExamples';
+import { exampleContent, exampleCopy, exampleFor, exampleSettings, subjectExample } from '@/lib/chapterExamples';
 import { exampleParams, examplePath, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
 import { notesFor } from '@/lib/chapterNotes';
 import { studyArt } from '@/lib/studyArt';
@@ -65,12 +65,13 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
   const outline = useCurriculumOutline(nodeId ? accountId : null, workspaceId, nodeId);
   const chapter = nodeId && !outline.isError && !outline.isPaused && resolvedCurriculum(outline.data, nodeId);
   const [picked, pick] = useState(null);
-  const guide = notes && chapter?.kind === 'chapter' && notesFor(studyArt({ subject: chapter.trail[0].title }), locale);
-  const model = chapter?.kind === 'chapter' ? exampleFor(chapter.title, studyArt({ subject: chapter.trail[0].title }))
+  const featured = example.explore && nodeId && outline.isSuccess && !outline.isPaused && subjectExample(outline.data,nodeId);
+  const model = featured ? featured.model : chapter ? exampleFor(chapter.title, studyArt({ subject: chapter.trail[0].title }))
     : !nodeId && personal && !fromLesson ? picked : null;
+  const guide = chapter && (notes || (example.explore && !model)) && notesFor(studyArt({ subject: chapter.trail[0].title }), example.teach ?? locale);
   const idea = guide ? { ...guide, project: (chapter.title + ' · ' + guide.name).slice(0, 180).replace(/[\uD800-\uDBFF]$/, '') }
     : model && exampleContent(model, example.teach ?? locale);
-  const back = guide ? '/dashboard/learn?' + new URLSearchParams({ node: nodeId })
+  const back = notes ? '/dashboard/learn?' + new URLSearchParams({ node: nodeId })
     : nodeId ? examplePath('learn', nodeId, example) : '/dashboard/build';
   const lesson = checkLesson && !read.isError && !read.isPaused && read.data?.session?.status === 'active' && source
     ? { sessionId: lessonSessionId, sourceRevision: read.data.session.sourceVersion } : null;
@@ -229,7 +230,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
                 {t(busy ? 'Creating…' : pending ? 'Retry' : 'Create project')}
               </ProductAction>
               <ProductAction variant="quiet" disabled={busy} {...(fromLesson || nodeId ? { to: back } : { onClick: cancel })}>
-                {idea && nodeId ? exampleCopy(locale)(guide ? 'Back to chapter' : 'Back to example') : t('Cancel')}
+                {idea && nodeId ? exampleCopy(locale)(notes ? 'Back to chapter' : 'Back to example') : t('Cancel')}
               </ProductAction>
             </div>
           </ProductPanel>
