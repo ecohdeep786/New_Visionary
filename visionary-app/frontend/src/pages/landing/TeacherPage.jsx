@@ -118,9 +118,9 @@ const LANGUAGE_CHIPS = [
 ];
 
 const TEACHER_LANGUAGE_QUESTIONS = [
-  { hi: "Is concept ko simple tarike se kaise samjhaun?", en: "How do I explain this concept simply?", bn: "এই ধারণাটি সহজে কীভাবে বোঝাব?" },
-  { hi: "Kis bachche ko aur madad chahiye?", en: "Which child needs more help?", bn: "কোন শিশুর আরও সাহায্য দরকার?" },
-  { hi: "Agla lesson kaise behtar banaun?", en: "How do I make the next lesson better?", bn: "পরবর্তী পাঠ আরও ভালো কীভাবে করব?" },
+  { hi: "इस अवधारणा को आसान भाषा में कैसे समझाऊँ?", en: "How do I explain this concept simply?", bn: "এই ধারণাটি সহজে কীভাবে বোঝাব?" },
+  { hi: "किस बच्चे को और मदद चाहिए?", en: "Which child needs more help?", bn: "কোন শিশুর আরও সাহায্য দরকার?" },
+  { hi: "अगला पाठ कैसे बेहतर बनाऊँ?", en: "How do I make the next lesson better?", bn: "পরবর্তী পাঠ আরও ভালো কীভাবে করব?" },
 ];
 
 const ACHIEVEMENT_TABS = [

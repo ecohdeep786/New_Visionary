@@ -45,7 +45,7 @@ const controllerGrace = 12000;
 
 // One store per account, workspace, role and class. Only subscribers can open a
 // socket. An old connection can never deliver an event to its replacement.
-export function classroomLive3d({ scope, classId, getProfile,
+export function classroomLive3d({ scope, classId, getProfile, storage,
   createSocket = (url, subprotocol) => new WebSocket(url, subprotocol),
   origin = globalThis.location?.origin, now = () => performance.now() }) {
   const { personId, workspaceId, role } = scope;
@@ -54,6 +54,7 @@ export function classroomLive3d({ scope, classId, getProfile,
   let state = { status: 'connecting', room: null };
   let socket, reconnect, timeout, expiry, throttle;
   let room, held, ending, latest, sent;
+  let lastPublic = null;
   let retries = 0, resumedAt = -1, lastSent = -Infinity, starting = false;
 
   function publish(status, current = null) {
@@ -87,6 +88,7 @@ export function classroomLive3d({ scope, classId, getProfile,
     disconnect();
     release();
     ending = null;
+    lastPublic = null;
     publish(status);
   }
   function lost() {
@@ -141,6 +143,13 @@ export function classroomLive3d({ scope, classId, getProfile,
     if (room && next.revision <= room.revision) return;
     const first = !room;
     room = next;
+    if (!teacher && room.scene) {
+      const { model, frame } = room.scene;
+      // Keep the shared demonstration, even while the viewer is exploring
+      // independently. The question screen has no public answer or controls.
+      if (frame < lastFrame.get(model)) lastPublic = { id: room.sessionId, scene: room.scene };
+      else if (room.sessionId !== lastPublic?.id) lastPublic = { id: room.sessionId, scene: { ...room.scene, frame: 0 } };
+    }
     retries = 0;
     starting = false;
     if (ending && ending !== room.sessionId) ending = null;
@@ -237,5 +246,34 @@ export function classroomLive3d({ scope, classId, getProfile,
       if (listeners.delete(notify) && !listeners.size) leave();
     };
   }
-  return { subscribe, snapshot: () => state, start, move, end, retry, leave };
+  function reviewScene(id) {
+    return authorized() && !teacher && state.status === 'online' && id && lastPublic?.id === id
+      ? { ...lastPublic.scene } : null;
+  }
+  async function savedLesson(action = 'read', id) {
+    const allowed = () => !teacher && state.status === 'online' && authorized();
+    if (!allowed()) throw Error('Lesson unavailable');
+    const scopeBytes = new TextEncoder().encode(JSON.stringify([personId, workspaceId, role, classId]));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', scopeBytes));
+    const key = 'visionary.lesson.v1.' + Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+    if (!allowed()) throw Error('Lesson unavailable');
+    const device = storage ?? globalThis.localStorage;
+    if (action === 'remove') {
+      device.removeItem(key);
+      return null;
+    }
+    if (action === 'save') {
+      const value = reviewScene(id);
+      if (!value || room?.sessionId) throw Error('Lesson unavailable');
+      device.setItem(key, JSON.stringify(value));
+      return value;
+    }
+    const raw = device.getItem(key);
+    if (!raw || raw.length > 512) return null;
+    try {
+      const pose = scene(JSON.parse(raw));
+      return pose && pose.frame < lastFrame.get(pose.model) ? pose : null;
+    } catch { return null; }
+  }
+  return { subscribe, snapshot: () => state, start, move, end, retry, leave, reviewScene, savedLesson };
 }

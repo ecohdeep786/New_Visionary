@@ -8,6 +8,7 @@ import PolicyContents from "@/components/landing/PolicyContents";
 import { ChevronIcon } from "@/components/landing/persona/PersonaSections";
 import { CTA_LAW, fontStack } from "@/components/landing/system/tokens";
 import { LEGAL_META } from "@/data/legalMeta";
+import { learnerActivation } from "@/data/learnerAccess";
 import stageImage from "@/assets/brand/hero-stage.webp";
 import stageAvif from "@/assets/brand/hero-stage.avif";
 import "@/components/landing/policy-reading.css";
@@ -20,7 +21,7 @@ const clauses = [
       <p>You may use Visionary only if you are legally permitted to enter into these Terms.</p>
       <p>For younger learners, use of Visionary may require involvement or permission from a parent or legal guardian, depending on the learner’s age and the applicable law.</p>
       <p>If you are using Visionary on behalf of a school, company, institution, or another organization, you confirm that you have authority to accept these Terms on its behalf.</p>
-      <p>Under-18 workspace activation is currently unavailable while verified guardian setup is in development.</p>
+      <p>{learnerActivation}</p>
       <QuietLink to="/safety">Read about learner safety {arrow}</QuietLink>
     </>,
   },

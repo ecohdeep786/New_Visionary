@@ -370,6 +370,8 @@ const rows = [
   ['Activity', 'गतिविधि', 'কার্যকলাপ'],
   ['No activity yet.', 'अभी कोई गतिविधि नहीं।', 'এখনও কোনো কার্যকলাপ নেই।'],
   ['Version {number}', 'संस्करण {number}', 'সংস্করণ {number}'],
+  ['Restore version {number}?', 'संस्करण {number} बहाल करें?', 'সংস্করণ {number} ফিরিয়ে আনবেন?'],
+  ['Version {number} will stay in history. Restoring creates a new current version.', 'संस्करण {number} इतिहास में रहेगा। बहाल करने पर नया संस्करण मौजूदा बन जाएगा।', 'সংস্করণ {number} ইতিহাসে থাকবে। ফিরিয়ে আনলে একটি নতুন সংস্করণ বর্তমান সংস্করণ হবে।'],
   ['Restored from an earlier version', 'पहले के संस्करण से बहाल', 'আগের সংস্করণ থেকে পুনরুদ্ধার'],
   ['Created item', 'आइटम बनाया गया', 'আইটেম তৈরি হয়েছে'],
   ['Modified item', 'आइटम बदला गया', 'আইটেম পরিবর্তিত হয়েছে'],

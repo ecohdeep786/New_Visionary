@@ -2031,7 +2031,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. Answers stay on the device.",
+      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. A learner can save that public scene on this device for later review in the same authorized classroom. Answers stay private.",
       "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/classes/:classId"]
     },
@@ -3049,6 +3049,17 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassJoinApproval.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The teacher confirms the displayed pending enrollment IDs. A changed review requires fresh confirmation. The server checks the owner and all requests together and leaves new arrivals pending.",
+      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "POST /api/workspaces/:workspaceId/classes/:classId/join-requests"
       ]
     },
     "frontend/src/components/dashboard/ClassManagement.jsx": {
@@ -4782,6 +4793,7 @@
       ],
       "files": [
         "frontend/src/components/dashboard/WorkspaceInvite.jsx",
+        "frontend/src/components/dashboard/ClassJoinApproval.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
         "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",

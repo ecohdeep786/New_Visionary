@@ -4,7 +4,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { canReadWorkspaceFile } from '../workspace-files/workspace-files.access';
 import { WorkspaceFilesService } from '../workspace-files/workspace-files.service';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
-  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
+  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type joinApproval, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
@@ -12,6 +12,8 @@ import { classEnvelope, classHostAuthority, classRole, classView, classroomComma
 
 const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
 const pageSize = 20;
+// Matches liveDocumentReference in the web client. Ordinary notes can also mention the label.
+const liveDocumentMarker = '^Visionary live document · [a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$';
 
 /* Eight digits are easy to read aloud and still leave enough space for a
    unique class code. Retry inside the same write transaction if a code is
@@ -177,11 +179,15 @@ export class ClassroomService {
               teacher_device,teacher_photo,cover_design,cover_tint,cover_photo)
             VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${await freshClassCode(tx)},
               ${actor.name},${source.teacher_device},${actor.photo},${source.cover_design},${source.cover_tint},${source.cover_photo})`;
-          // Copy each current draft once, with a fresh identity and no release, due date, audience or student data.
+          // A live document is bound to the original assignment and class. Leave it there.
           await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,
               curriculum_link,rubric,checks,materials,plan)
             SELECT gen_random_uuid(),${id}::uuid,title,instructions,max_points,practice_questions,curriculum_link,
-              rubric,checks,materials,jsonb_build_object('recipients','[]'::jsonb,'topic',coalesce(plan->>'topic',''),
+              rubric,checks,COALESCE((
+                SELECT jsonb_agg(item ORDER BY position)
+                FROM jsonb_array_elements(materials) WITH ORDINALITY AS material(item, position)
+                WHERE NOT (item->>'kind'='note' AND item->>'content' ~ ${liveDocumentMarker})
+              ), '[]'::jsonb),jsonb_build_object('recipients','[]'::jsonb,'topic',coalesce(plan->>'topic',''),
                 'releaseAt',null,'dueTime',null)
             FROM assignments WHERE classroom_id=${classId}::uuid`;
           return { id };
@@ -341,15 +347,19 @@ export class ClassroomService {
     });
   }
 
-  approveJoinRequests(actor: ClassroomActor, classId: string, input: { commandId: string }) {
+  approveJoinRequests(actor: ClassroomActor, classId: string, input: ReturnType<typeof joinApproval>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, true);
       return classroomCommand(tx, actor, 'approve_join_requests', classId, input, async () => {
-        const approved = await tx.$queryRaw<{ id: string }[]>`UPDATE classroom_enrollments
+        const approved = await tx.$executeRaw`UPDATE classroom_enrollments e
           SET status='active',joined_at=clock_timestamp()
-          WHERE classroom_id=${classId}::uuid AND status='pending' AND revoked_at IS NULL RETURNING id`;
-        return { id: classId, state: 'joined', approved: approved.length };
+          WHERE e.classroom_id=${classId}::uuid AND e.status='pending' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+            AND e.id IN (${Prisma.join(input.enrollmentIds.map(id => Prisma.sql`${id}::uuid`))})`;
+        if (approved !== input.enrollmentIds.length) {
+          throw classroomConflict('join_requests_changed', 'Check the latest join requests before approving.');
+        }
+        return { id: classId, state: 'joined', approved };
       });
     });
   }

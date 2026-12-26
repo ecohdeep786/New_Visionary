@@ -1,6 +1,7 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { computerWorkspace } from '../lib/workspaceProvider.js';
 import { nativeFileQuery } from '../lib/fileStorageScope.js';
+import { versionRestorer } from '../lib/fileVersionHistory.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -125,10 +126,26 @@ export function createWorkspaceAppsClient({ getAccountId, workspaceId, request =
       return call(root + '/trash?app=' + encodeURIComponent(app), { method: 'DELETE', body: command({}), signal });
     },
     revisions(id, signal) { return call(itemPath(id) + '/revisions', { signal }); },
-    restoreRevision(id, revision, signal) {
-      return call(itemPath(id) + '/revisions/' + encodeURIComponent(String(revision)) + '/restore', { method: 'POST', body: command({}), signal });
+    restoreRevision: versionRestorer((id, revision, options) => call(itemPath(id) + '/revisions/' + revision + '/restore', options)),
+    async comments(id, signal) {
+      // Replies, filters and suggestion counts all consume the same thread
+      // list. Never return a partial list as a complete conversation.
+      const path = itemPath(id) + '/comments';
+      const accountId = getAccountId();
+      const comments = [], cursors = new Set();
+      let after = null;
+      do {
+        signal?.throwIfAborted();
+        const page = await call(path + (after ? '?after=' + after : ''), { signal });
+        if (accountId !== getAccountId() || page?.itemId !== id || !Array.isArray(page.comments) || page.comments.length > 400)
+          throw Error('Invalid app response.');
+        comments.push(...page.comments);
+        after = page.after == null ? null : checkedId(page.after);
+        if (after && (after !== page.comments.at(-1)?.id || cursors.has(after))) throw Error('Invalid app response.');
+        if (after) cursors.add(after);
+      } while (after);
+      return { itemId: id, comments };
     },
-    comments(id, signal) { return call(itemPath(id) + '/comments', { signal }); },
     addComment(id, { body, blockId = null, kind = 'comment', parentId = null }, signal) {
       return call(itemPath(id) + '/comments', { method: 'POST', body: command({ body, blockId, kind, parentId }), signal });
     },

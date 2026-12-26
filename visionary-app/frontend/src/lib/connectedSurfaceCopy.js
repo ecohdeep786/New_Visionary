@@ -332,6 +332,7 @@ const entries = [
 	['Accepting…', 'स्वीकार हो रहा है…', 'গ্রহণ হচ্ছে…'],
 	['Your session has ended. Sign in and try again.', 'आपका सत्र समाप्त हो गया। साइन इन करके फिर प्रयास करें।', 'আপনার সেশন শেষ। সাইন ইন করে আবার চেষ্টা করুন।'],
 	['This account could not accept the invitation. Check the account you’re signed in with.', 'इस खाते से निमंत्रण स्वीकार नहीं हुआ। अपना साइन-इन खाता जाँचें।', 'এই অ্যাকাউন্ট থেকে আমন্ত্রণ গ্রহণ হয়নি। সাইন-ইন অ্যাকাউন্ট দেখুন।'],
+	['Administrator access requires an organization profile. Ask the sender to invite your organization account or send a member invitation.', 'प्रशासक बनने के लिए संगठन प्रोफ़ाइल चाहिए। निमंत्रण भेजने वाले से कहें कि वे आपके संगठन के खाते को आमंत्रित करें या आपको सदस्य के रूप में निमंत्रण भेजें।', 'প্রশাসক হতে প্রতিষ্ঠানের প্রোফাইল প্রয়োজন। প্রেরককে বলুন আপনার প্রতিষ্ঠানের অ্যাকাউন্টে আমন্ত্রণ পাঠাতে অথবা আপনাকে সদস্য হিসেবে আমন্ত্রণ জানাতে।'],
 	['The invitation could not be found. Check the code or ask for a new one.', 'निमंत्रण नहीं मिला। कोड जाँचें या नया माँगें।', 'আমন্ত্রণ পাওয়া যায়নি। কোড দেখুন বা নতুন চান।'],
 	['The invitation could not be accepted in its current state. Refresh your workspaces.', 'निमंत्रण की वर्तमान स्थिति में स्वीकार नहीं हुआ। अपने कार्यक्षेत्र फिर पढ़ें।', 'আমন্ত্রণের বর্তমান অবস্থায় গ্রহণ হয়নি। কর্মক্ষেত্র রিফ্রেশ করুন।'],
 	['This invitation is no longer active. Ask for a new one.', 'यह निमंत्रण अब सक्रिय नहीं है। नया माँगें।', 'এই আমন্ত্রণ আর সক্রিয় নেই। নতুন চান।'],

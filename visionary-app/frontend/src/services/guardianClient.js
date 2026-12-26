@@ -61,6 +61,8 @@ export const guardianKey = (accountId, workspaceId, mode, selection) => [
   selection.child, selection.period, selection.question, selection.filter,
 ];
 
+export const guardianSummaryKey = (accountId, workspaceId) => ['account', accountId, 'guardian', workspaceId, 'unread-count'];
+
 export function guardianClient(accountId, workspaceId, currentAccount, request = transport) {
   const guard = () => { if (currentAccount() !== accountId) throw unavailable(); };
   const base = '/workspaces/' + encodeURIComponent(workspaceId) + '/guardian';
@@ -76,6 +78,24 @@ export function guardianClient(accountId, workspaceId, currentAccount, request =
     optionalId(value.id) && (value.revision === undefined || number(value.revision)), undefined, body);
   const paged = (path, after, signal) => send(writeURL(path, { after: after ? id(after) : null }), value =>
     page(value, link) && (value.position === null || position(value.position)), signal);
+  const notifications = ({ after, filter }, signal) => send(writeURL('/notifications', { after: after ? id(after) : null, filter }),
+    value => page(value, notice), signal);
+  async function summary(signal) {
+    // The family inbox authorizes each page against the current sharing links.
+    // Only the count enters the bell cache. The badge stops at 99+.
+    const seen = new Set();
+    let after = null;
+    do {
+      const page = await notifications({ after, filter: 'unread' }, signal);
+      for (const item of page.items) {
+        if (item.readAt || seen.has(item.id)) throw unconfirmed();
+        seen.add(item.id);
+      }
+      if (page.next && page.items.at(-1)?.id !== page.next) throw unconfirmed();
+      after = page.next;
+    } while (after && seen.size < 100);
+    return { unread: seen.size };
+  }
   return {
     links: (after, signal) => paged('/links', after, signal),
     children: (after, signal) => paged('/children', after, signal),
@@ -104,8 +124,7 @@ export function guardianClient(accountId, workspaceId, currentAccount, request =
     },
     question: (questionId, signal) => send('/questions/' + id(questionId), value => value.id === questionId && thread(value) &&
       known(value.linkId) && known(value.snapshotId) && number(value.count) && period(value) && date(value.capturedAt), signal),
-    notifications: ({ after, filter }, signal) => send(writeURL('/notifications', { after: after ? id(after) : null, filter }),
-      value => page(value, notice), signal),
+    notifications, summary,
     markRead: body => command('/notifications', body),
   };
 }

@@ -6,7 +6,7 @@ import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import {ArrowUpRight} from 'lucide-react';
 import StudyArt from '@/components/ui/StudyArt';
 const starts={student:'/dashboard/learn',professional:'/dashboard/career',teacher:'/dashboard/prepare',parent:'/dashboard/reports',organization:'/dashboard/curriculum'};
-const commonPaths=['/dashboard/connections','/dashboard/settings','/dashboard/ask','/dashboard/privacy','/dashboard/privacy','/dashboard/subscription'];
+const commonPaths=['/dashboard/connections','/dashboard/personalization?section=language#settings-language','/dashboard/ask','/dashboard/privacy','/dashboard/privacy','/dashboard/subscription'];
 export default function Support(){
  const {ctx,data,error}=useWorkspace();const locale=data?.preferences.interfaceLocale||'en';const t=supportCopy(locale);
  if(error)return <div className="v-page" role="alert" lang="en">{error}</div>;

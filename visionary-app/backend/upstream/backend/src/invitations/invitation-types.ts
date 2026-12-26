@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'GUEST';
 export class InvitationPolicyError extends Error {
-  constructor(readonly code: 'invalid_command' | 'unauthorized' | 'invalid_token' | 'not_found' | 'expired' | 'revoked' | 'already_accepted' | 'conflict' | 'unavailable') { super(code); }
+  constructor(readonly code: 'invalid_command' | 'unauthorized' | 'organization_profile_required' | 'invalid_token' | 'not_found' | 'expired' | 'revoked' | 'already_accepted' | 'conflict' | 'unavailable') { super(code); }
 }
 export const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex');

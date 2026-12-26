@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import ChoiceGrid from './ChoiceGrid';
-import { openSchoolLevels } from '@/lib/productSetup';
-import { BOARDS, CLASSES, INDIAN_STATES, LANGUAGES, UI_LANGUAGE_NOTE, COMPETITIVE_TARGETS, TEACHER_CATEGORIES, ORG_TYPES } from './stepConfigs';
+import { schoolLevelsFor } from '@/lib/productSetup';
+import { BOARDS, INDIAN_STATES, LANGUAGES, UI_LANGUAGE_NOTE, COMPETITIVE_TARGETS, TEACHER_CATEGORIES, ORG_TYPES } from './stepConfigs';
 
 const schoolBoards = [...BOARDS, { id: 'NIOS', label: 'National Institute of Open Schooling (NIOS)' },
   { id: 'Assam State Open School', label: 'Assam State Open School' },
@@ -24,7 +24,6 @@ function Subjects({ value, onChange }) {
   return <Text label="Subjects or interests (optional)" value={text} maximum={500} placeholder="For example, mathematics, design" onChange={next => { setText(next); onChange([...new Set(next.split(',').map(item => item.trim().slice(0, 100)).filter(Boolean))].slice(0, 20)); }} />;
 }
 export default function ProductSetupFields({ step, data, updateData, verifiedAge, guardianAction }) {
-  const schoolLevels = openSchoolLevels.get(data.board) || CLASSES;
   // FAP-72: the full list is a saved content-interest preference, never a UI
   // switch — the honest note sits under it so no language is implied switchable.
   const language = <div><Select label="Preferred learning language" value={data.preferred_language || data.medium || 'English'} options={LANGUAGES} onChange={value => updateData('preferred_language', value)} /><p className="mt-1 text-xs leading-5 text-[#6e6e73]">{UI_LANGUAGE_NOTE}</p></div>;
@@ -46,13 +45,9 @@ export default function ProductSetupFields({ step, data, updateData, verifiedAge
     </>}
     {step.id === 'context' && <>
       {data.education_stage === 'school' && <>
-        <Select label="School board" value={data.board} options={schoolBoards} onChange={value => {
-          updateData('board', value);
-          if (value !== 'State') updateData('state', null);
-          if (openSchoolLevels.get(value)?.every(level => level.id !== data.grade_level)) updateData('grade_level', null);
-        }} />
+        <Select label="School board" value={data.board} options={schoolBoards} onChange={value => updateData('board', value)} />
         {data.board === 'State' && <Select label="State or union territory" value={data.state} options={INDIAN_STATES} onChange={value => updateData('state', value)} />}
-        <Select label="Class" value={data.grade_level} options={schoolLevels} onChange={value => updateData('grade_level', value)} />
+        <Select label="Class" value={data.grade_level} options={schoolLevelsFor(data.board)} onChange={value => updateData('grade_level', value)} />
       </>}
       {data.education_stage === 'competitive' && <Select label="Exam" value={data.target_exam} options={[...COMPETITIVE_TARGETS, { id: 'Other', label: 'Another examination' }]} onChange={value => updateData('target_exam', value)} />}
       {data.education_stage === 'higher_ed' && <Text label="Course or degree (optional)" value={data.degree_program} onChange={value => updateData('degree_program', value)} placeholder="For example, B.Sc. Computer Science" />}

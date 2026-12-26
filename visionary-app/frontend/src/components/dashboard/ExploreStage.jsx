@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import { lessonCopy } from '@/lib/visualLesson';
+import { lessonCopy, lessonGuidance } from '@/lib/visualLesson';
 import { questionDictation } from '@/lib/lessonQuestion';
 import LessonCanvas from './LessonCanvas';
 import './explore-stage.css';
@@ -12,11 +12,14 @@ function Tool({name,icon:Icon,solid,...props}) {
   </button>;
 }
 
-function Question({locale,onAsk,pause,reading}) {
+function Question({locale,onAsk,pause,reading,guidance}) {
   const t=lessonCopy(locale);
+  const hintId=useId();
+  const [focused,focus]=useState(false);
   const [text,change]=useState('');
   const [attach,include]=useState(false);
   const [listening,listen]=useState(false);
+  const showHint=focused && !text && !listening && guidance;
   const [failure,fail]=useState(false);
   const speech=useRef(null), field=useRef(null);
   useEffect(()=>{
@@ -42,10 +45,15 @@ function Question({locale,onAsk,pause,reading}) {
   }}>
     {!reading && <Tool name={t('Attach this reading')} icon={Paperclip} aria-pressed={attach}
       onClick={()=>{include(!attach);field.current.focus();}}/>}
-    <input ref={field} value={text} onChange={e=>change(e.target.value)} maxLength={3500} onFocus={pause}
-      aria-label={t('Draft a question')} placeholder={t(listening?'Listening…':failure?'Type your question here':'I have a doubt')}/>
+    <input ref={field} value={text} onChange={e=>change(e.target.value)} maxLength={3500}
+      onFocus={()=>{pause();focus(true);}} onBlur={()=>focus(false)} onKeyDown={e=>{if(e.key==='Escape') focus(false);}}
+      aria-describedby={showHint?hintId:undefined} aria-label={t('Draft a question')}
+      placeholder={t(listening?'Listening…':failure?'Type your question here':'Draft a question')}/>
     <Tool icon={Mic} name={t('Dictate question')} aria-pressed={listening} onClick={dictate}/>
-    <Tool icon={ArrowUp} name={t('Open question draft')} type="submit" disabled={listening}/>
+    <Tool icon={NotebookPen} name={t('Open question draft')} type="submit" disabled={listening}/>
+    {showHint && <span id={hintId} className="lesson-guidance">
+      <strong>{t('From this lesson')}</strong>{guidance}
+    </span>}
     <span role="status" className="sr-only">{failure?t('Type your question here'):listening?t('Listening…'):''}</span>
   </form>;
 }
@@ -134,6 +142,23 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const [cc,captions]=useState(false), [narrate,speak]=useState(false);
   const [full,expand]=useState(false), [index,showIndex]=useState(false), [explain,showExplanation]=useState(false);
   const stage=useRef(null), progress=useRef(null);
+  const canContinue=Boolean((last || checking) && completion);
+  useLayoutEffect(()=>{
+    if(!canContinue || teacher || live) return;
+    const area=stage.current, next=area.querySelector('.lesson-actions > .lesson-next');
+    if(!next) return;
+    // Keep focus on the learner's control. Scroll only the player, and only
+    // as far as necessary when a new action would be outside its viewport.
+    function reveal() {
+      const clipped=next.getBoundingClientRect().bottom+8-area.getBoundingClientRect().bottom;
+      if(clipped>0) area.scrollTop+=Math.ceil(clipped);
+    }
+    reveal();
+    const resize=new ResizeObserver(reveal);
+    resize.observe(area);
+    resize.observe(next.parentElement);
+    return ()=>resize.disconnect();
+  },[canContinue,teacher,live,checking,locale,model]);
   const explanation=useRef(null), check=useRef(null);
   const choices=useRef(null);
   useEffect(()=>{
@@ -275,7 +300,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         {explain && <aside ref={explanation} tabIndex={-1} className="lesson-explanation" aria-label={t('Re-explain')}>
           <header><h2>{t('Re-explain')}</h2>
             <Tool icon={X} name={t('Close')} onClick={()=>showExplanation(false)}/></header>
-          <p>{step===0 ? frames[setting+1].text : content.note}</p>
+          <p>{lessonGuidance(frames,frame)}</p>
           <div className="lesson-compare">{content.settings.map((value,n)=>
             <button key={value} type="button" aria-pressed={setting===n} onClick={()=>move(n+1)}>
               <strong>{value}</strong><span>{content.results[n]}</span></button>)}</div>
@@ -301,8 +326,9 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       {!checking && <button type="button" onClick={()=>practiceMode(true)}>{t(teacher?'Ask the class':'Practice')}</button>}
       {tools}
       {reading && source && <a href={source} target="_blank" rel="noopener noreferrer" onClick={pause}>{t('Open source')}</a>}
-      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading}/>}
       {(last || checking) && completion}
+      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading}
+        guidance={!checking && !explain && lessonGuidance(frames,frame)}/>}
     </footer>
   </article>;
 }

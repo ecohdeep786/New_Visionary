@@ -128,7 +128,7 @@ test('native apps persist content, autosave revisions, restore, comment and enfo
   const revisions = await native.revisions(owner, id);
   assert.equal(revisions.versions.length, 2);
   assert.equal(revisions.versions[0].current, true);
-  const restored = await native.restoreRevision(owner, id, '1', command({}));
+  const restored = await native.restoreRevision(owner, id, '1', command({ expectedHead: 2 }));
   assert.equal(restored.revision, 3);
   assert.equal(restored.content.blocks.length, 1);
   const comment = await native.addComment(owner, id, command({ body: 'Check the table values', blockId: 'block-1', kind: 'comment', parentId: null }));
@@ -745,7 +745,7 @@ test('File grants govern native detail, comments, history, list and replay after
   await native.resolveComment(friend, response.comment.id, command({ resolved: true }));
   const save = command({ content: doc.content, expectedRevision: 1 });
   await assert.rejects(() => native.save(friend, id, save), denied);
-  await assert.rejects(() => native.restoreRevision(friend, id, '1', command({})), denied);
+  await assert.rejects(() => native.restoreRevision(friend, id, '1', command({ expectedHead: 1 })), denied);
   await assert.rejects(() => native.revisions(friend, id), denied);
 
   await grant(parentId, 'editor');
@@ -2395,4 +2395,65 @@ test('meeting admission, chat, hand state and removal remain independent for two
   await assert.rejects(meetings.sendChat(friend, room.id, command({ body: 'Denied' })), err => err.getStatus() === 404);
   const ended = await meetings.end(owner, room.id, command({}));
   assert.deepEqual(ended.messages.map(message => message.body), ['First topic', 'Second topic']);
+});
+
+test('native restore requires the reviewed head and a retry cannot create a second revision', async () => {
+  const doc = await native.create(owner, 'documents', command({ name: 'Restore review', content: null }));
+  const id = doc.item.id;
+  const restore = input => native.restoreRevision(owner, id, 1, input);
+  await native.save(owner, id, command({ content: doc.content, expectedRevision: 1 }));
+  await native.save(owner, id, command({ content: doc.content, expectedRevision: 2 }));
+  for (const fields of [{}, { expectedHead: '3' }, { expectedHead: null }, { expectedHead: 0 }]) {
+    await assert.rejects(restore(command(fields)), error => error.getStatus() === 400);
+  }
+  await assert.rejects(restore(command({ expectedHead: 2 })), e => e.getResponse().code === 'revision_conflict');
+  const retry = command({ expectedHead: 3 });
+  const replies = await Promise.all([restore(retry), restore(retry)]);
+  assert.deepEqual(replies.map(result => result.revision), [4, 4]);
+  await assert.rejects(restore({ ...retry, expectedHead: 4 }), e => e.getResponse().code === 'command_conflict');
+  assert.equal((await native.detail(owner, id)).revision, 4);
+});
+
+test('a named document revision stays available after 80 later saves and survives restoring it', async () => {
+  const doc = await native.create(owner, 'documents', command({ name: 'Long history', content: null }));
+  const id = doc.item.id;
+  const namedVersions = { 1: 'Reviewed draft' };
+  for (let rev = 1; rev <= 81; rev++) {
+    const content = { ...doc.content, namedVersions, blocks: [{ id: 'text', type: 'paragraph', runs: [{ text: 'Edit ' + rev }] }] };
+    await native.save(owner, id, command({ content, expectedRevision: rev }));
+  }
+  const { versions } = await native.revisions(owner, id);
+  assert.equal(versions[0].revision, 82);
+  assert.equal(versions[0].current, true);
+  assert.equal(versions.at(-1).revision, 1);
+  assert.deepEqual(versions.at(-1).content, doc.content);
+  assert.equal(versions.length, 81);
+  const result = await native.restoreRevision(owner, id, 1, command({ expectedHead: 82 }));
+  assert.deepEqual(result.content.namedVersions, namedVersions);
+  assert.deepEqual((await native.detail(owner, id)).content.namedVersions, namedVersions);
+});
+
+test('comment paging includes replies and reactions after 400 entries, with equal timestamps and access checked on each page', async () => {
+  const doc = await native.create(owner, 'documents', command({ name: 'Long discussion', content: null }));
+  const id = doc.item.id;
+  await db.$executeRaw`INSERT INTO workspace_resource_comments (id, item_id, author_uid, body, created_at)
+    SELECT gen_random_uuid(), ${id}::uuid, ${owner.uid}, 'Question ' || i, CURRENT_TIMESTAMP
+    FROM generate_series(1, 400) i`;
+  const first = await native.comments(owner, id);
+  assert.equal(first.comments.length, 400);
+  assert.ok(!first.after);
+  const parentId = first.comments[0].id;
+  const reply = await native.addComment(owner, id, command({ body: 'Reply 401', parentId, kind: 'comment', blockId: null }));
+  await native.reactComment(owner, reply.comment.id, command({ emoji: '👍' }));
+  const page = await native.comments(owner, id);
+  assert.equal(page.comments.length, 400);
+  assert.equal(page.after, page.comments.at(-1).id);
+  const next = await native.comments(owner, id, { after: page.after });
+  assert.equal(next.comments.length, 1);
+  assert.equal(next.comments[0].parentId, parentId);
+  assert.equal(next.comments[0].body, 'Reply 401');
+  assert.deepEqual(next.comments[0].reactions, [{ emoji: '👍', count: 1, mine: true }]);
+  assert.ok(!next.after);
+  await assert.rejects(native.comments(friend, id, { after: page.after }), e => e.getStatus() === 404);
+  await assert.rejects(native.comments(owner, id, { after: 'bad' }), e => e.getStatus() === 400);
 });

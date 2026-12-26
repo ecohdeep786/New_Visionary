@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { onlineManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
 import ReadRecovery from './ReadRecovery';
-import { approveClassRequests, joinRequestOptions, pendingStudents } from './classJoinRequests';
+import { joinRequestOptions, moreJoinRequests, pendingStudents } from './classJoinRequests';
+import ClassJoinApproval from './ClassJoinApproval';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -263,7 +264,7 @@ function PendingStudents({ requests, pending, t, close }) {
   </div>;
   else body = <>
     <RosterGroup label={t('New join requests')} rows={pending} pending t={t} />
-    {requests.hasNextPage && <button type="button" className="v-invite-inline-action" disabled={requests.isFetching}
+    {moreJoinRequests(requests, pending) && <button type="button" className="v-invite-inline-action" disabled={requests.isFetching}
       onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</button>}
   </>;
   return <section className={`v-invite-roster${quiet ? ' is-quiet' : ''}`} aria-label={t('Students')} aria-live="polite">
@@ -409,18 +410,6 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
     }
   }
 
-  async function approve() {
-    if (!selected) return;
-    if (!pendingCount) {
-      close();
-      return;
-    }
-    await action.run('approve-joins:' + selected.classId, async commandId => {
-      await approveClassRequests({ scope, client, classId: selected.classId, requests, queries, commandId });
-      close();
-    });
-  }
-
   function beginCreate() {
     setCreateFrom(allClasses.length ? (selected ? 'class' : 'chooser') : 'empty');
     setCreating(true);
@@ -515,10 +504,8 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
             <p className="v-invite-class-subject">{selected.subject}</p>}
         </header>
         <PendingStudents requests={requests} pending={pending} t={t} close={close} />
-        {pendingCount > 0 && !requests.isError && !requests.hasNextPage && <ProductAction variant="primary" className="v-approve-requests"
-          disabled={!online || action.readOnly || requests.isPaused || requests.isFetching} busy={action.busy} onClick={approve}>
-          {t('Approve all requests')}
-        </ProductAction>}
+        {pendingCount > 0 && <ClassJoinApproval {...{ scope, client, requests, queries, action, t }} classId={selected.classId}
+          className="v-approve-requests" disabled={!online} onApproved={() => { if (!requests.hasNextPage) close(); }} />}
         {action.notice && <p className="v-join-error" role="alert">{t(action.notice)}</p>}
       </div>
       <section className="v-invite-code-section" aria-label={t('Class code')}>

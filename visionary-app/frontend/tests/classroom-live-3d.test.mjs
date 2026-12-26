@@ -79,6 +79,55 @@ test('same-origin socket authenticates and waits for confirmation before showing
   assert.equal(c.start(pose), false);
 });
 
+test('ending a lesson retains the latest public pose, including when the class ends on a private question', async t => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, raw) => data.set(key, raw), removeItem: key => data.delete(key) };
+  const c = setup(t, 'student', { storage });
+  const ws = c.join(active);
+  const final = { ...pose, frame: 3, yaw: .7, zoom: 1.35 };
+  ws.receive({ ...active, revision: 2, scene: final });
+  ws.receive({ ...active, revision: 3, scene: { ...final, frame: liveFrameCounts[pose.model] - 1 } });
+  ws.receive({ ...idle, revision: 4 });
+  assert.deepEqual(c.reviewScene(sessionId), final);
+  assert.equal(c.reviewScene(another), null);
+  assert.equal(data.size, 0);
+  assert.deepEqual(await c.savedLesson('save', sessionId), final);
+  const [[key, raw]] = data;
+  assert.equal(key.includes('uid_1') || key.includes(classId), false);
+  assert.deepEqual(JSON.parse(raw), final);
+  assert.deepEqual(await c.savedLesson(), final);
+  data.set(key, JSON.stringify({ ...final, answer: 'private' }));
+  assert.equal(await c.savedLesson(), null);
+  data.set(key, JSON.stringify({ ...final, frame: 99 }));
+  assert.equal(await c.savedLesson(), null);
+  data.set(key, raw);
+  await c.savedLesson('remove');
+  assert.equal(data.size, 0);
+  c.profile.id = 'other';
+  assert.equal(c.reviewScene(sessionId), null);
+  await assert.rejects(c.savedLesson('save', sessionId));
+  assert.equal(data.size, 0);
+});
+
+test('class bookmarks are isolated and require live authorization, including after reloading', async t => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, raw) => data.set(key, raw) };
+  const c = setup(t, 'student', { storage });
+  c.join(active).receive({ ...idle, revision: 2 });
+  await c.savedLesson('save', sessionId);
+  t.mock.timers.reset();
+  const other = setup(t, 'student', { storage, classId: another });
+  other.join(idle);
+  assert.equal(await other.savedLesson(), null);
+  t.mock.timers.reset();
+  const next = setup(t, 'student', { storage });
+  await assert.rejects(next.savedLesson());
+  const ws = next.join(idle);
+  assert.deepEqual(await next.savedLesson(), pose);
+  ws.lose(1008);
+  await assert.rejects(next.savedLesson());
+});
+
 test('students join mid-step and follow all authored frames plus the final private practice step', t => {
   const c = setup(t, 'student', { origin: 'http://student.localhost:5197' });
   const ws = c.join(active);

@@ -2,6 +2,9 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
+  'Resume rehearsal': ['अभ्यास जारी रखें', 'অনুশীলন চালিয়ে যাও'],
+  'Try the task again. What would you change after reading the feedback?': ['कार्य फिर से करें। प्रतिक्रिया पढ़ने के बाद आप क्या बदलेंगे?', 'কাজটি আবার করো। মতামত পড়ে তুমি কী বদলাবে?'],
+  'Compare with my submission': ['अपने जमा किए गए उत्तर से तुलना करें', 'আমার জমা দেওয়া উত্তরের সঙ্গে মেলাও'],
   'Present on this screen': ['इस स्क्रीन पर प्रस्तुत करें', 'এই পর্দায় দেখান'],
   'Presentation': ['प्रस्तुति', 'উপস্থাপনা'],
   'Present': ['प्रस्तुत करें', 'দেখান'],
@@ -76,6 +79,7 @@ const labels = {
   'Alerts on for {name}.': ['{name} की सूचनाएँ चालू हैं।', '{name}-এর বিজ্ঞপ্তি চালু।'],
   'Edit class': ['कक्षा बदलें', 'ক্লাস সম্পাদনা করুন'],
   'Copy class': ['कक्षा की कॉपी बनाएँ', 'ক্লাসের কপি তৈরি করুন'],
+  'Live documents stay in the original class. Attach them again before publishing.': ['लाइव दस्तावेज़ मूल कक्षा में ही रहेंगे। प्रकाशित करने से पहले उन्हें फिर से जोड़ें।', 'লাইভ ডকুমেন্টগুলো মূল ক্লাসেই থাকবে। প্রকাশ করার আগে সেগুলো আবার সংযুক্ত করুন।'],
   'Move to bottom': ['सबसे नीचे ले जाएँ', 'সবার নিচে নিন'],
   'Archive class': ['कक्षा संग्रहित करें', 'ক্লাস আর্কাইভ করুন'],
   'Restore class': ['कक्षा वापस लाएँ', 'ক্লাস ফিরিয়ে আনুন'],
@@ -370,7 +374,11 @@ const labels = {
   'Remove learner': ['विद्यार्थी को हटाएँ', 'শিক্ষার্থীকে সরান'],
   'Join requests': ['जुड़ने के अनुरोध', 'যোগদানের অনুরোধ'],
   'Show more requests': ['और अनुरोध देखें', 'আরও অনুরোধ দেখুন'],
-  'Approve all requests': ['सभी अनुरोध स्वीकार करें', 'সব অনুরোধ অনুমোদন করুন'],
+  'Review requests': ['अनुरोध देखें', 'অনুরোধগুলো দেখুন'],
+  'Approve 1 request': ['1 अनुरोध स्वीकार करें', '১টি অনুরোধ অনুমোদন করুন'],
+  'Approve {number} requests': ['{number} अनुरोध स्वीकार करें', '{number}টি অনুরোধ অনুমোদন করুন'],
+  'Join requests changed. Review the list again.': ['जुड़ने के अनुरोध बदल गए हैं। सूची फिर से देखें।', 'যোগদানের অনুরোধ বদলেছে। তালিকাটি আবার দেখুন।'],
+  'The classroom change could not be confirmed. Retry to check the same command.': ['कक्षा में बदलाव की पुष्टि नहीं हो सकी। उसी अनुरोध की स्थिति जाँचने के लिए फिर से कोशिश करें।', 'ক্লাসের পরিবর্তন নিশ্চিত করা যায়নি। একই অনুরোধের অবস্থা জানতে আবার চেষ্টা করুন।'],
   'Joining as': ['इस नाम से जुड़ रहे हैं', 'এই নামে যোগ দিচ্ছেন'],
   'Join your first class': ['अपनी पहली कक्षा से जुड़ें', 'আপনার প্রথম ক্লাসে যোগ দিন'],
   'Enter the 8-digit code from your teacher.': ['अपने शिक्षक से मिला 8 अंकों का कोड दर्ज करें।', 'শিক্ষকের দেওয়া ৮ সংখ্যার কোডটি লিখুন।'],

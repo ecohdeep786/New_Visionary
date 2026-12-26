@@ -31,7 +31,7 @@ const routes = [
   ['DELETE', 'trash', 'native', 'emptyTrash', true],
   ['GET', 'items/:id/revisions', 'native', 'revisions'],
   ['POST', 'items/:id/revisions/:id/restore', 'native', 'restoreRevision'],
-  ['GET', 'items/:id/comments', 'native', 'comments'],
+  ['GET', 'items/:id/comments', 'native', 'comments', true],
   ['POST', 'items/:id/comments', 'native', 'addComment'],
   ['PATCH', 'comments/:id', 'native', 'editComment'],
   ['DELETE', 'comments/:id', 'native', 'deleteComment'],

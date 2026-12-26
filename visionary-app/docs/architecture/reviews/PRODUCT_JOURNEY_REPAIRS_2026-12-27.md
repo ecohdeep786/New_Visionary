@@ -1,0 +1,34 @@
+# Product journey repairs
+
+**27 December 2026 · India time · Development only**
+
+This follow-up covers the [product check](PRODUCT_JOURNEY_CHECK_2026-12-27.md). The starting point was [dev at 6941a25f7](https://github.com/ecohdeep786/New_Visionary/commit/6941a25f7cf2185d6bdcfcba98edcca771288fc7). Codex and the restore, membership, onboarding, organization and portfolio workers implemented the fixes on `codex/visionary-live-product`. This was a direct product request. The dev merge record carries the independent decision and exact commit IDs.
+
+## What changed for people
+
+| Journey | Expected behavior and evidence |
+| --- | --- |
+| Review a marked task | **Practice this feedback** opens private study for the same submission. Only feedback released for that version and revision appears. A learner can rehearse, see an explanation, and return. Without questions they can reread the instructions and compare the original response. The signed-in browser covered the latter case. Current React and controller tests cover the rehearsal, including a choice previously saved in Question mode. |
+| Learn, ask, build and continue | On a narrow phone the player uses the screen until Back restores the dashboard. A question starts as a draft. The learner sees the lesson's own selected reading before typing. The private handoff preserves the lesson, without putting the question in the URL. Build returned to the same step. At 375 × 667 and 320 × 710 the full next-chapter link, Back and the question field fit without scrolling. Checks included manual and keyboard advance, timed playback, captions and switching example languages. |
+| Review after a live class | A learner followed the teacher at 9 V, explored 3 V independently, followed again and saw the private question. Review after End returned to 9 V and 3 A. **Save for later** kept this view after a page reload. Removing the test bookmark cleared the shortcut. One public model, frame and camera per learner, workspace and class can be kept on that device. The bookmark excludes session IDs, attendance, drafts and answers. A fresh authorized classroom connection is required to see it. |
+| Admit learners and copy a class | Both teacher entry points confirm the reviewed request IDs. The server checks all of them in the transaction, leaving new requests pending. The batch limit is 500. Copying creates private drafts and omits class-bound live document references. Teachers are prompted to reattach. Existing copies and grants remain unchanged. |
+| Restore work | A restore requires the head revision shown during review. An uncertain retry uses the same command. Documents blocks unsaved work and keeps late edits. A matching earlier socket refresh is recognized. Version history includes older named milestones. At the 100-name limit a new name is refused before mutating the editor. Comments page past 400, and failed refreshes hide cached discussions and offer a retry. See the [restore contract](../../../backend/tests/contracts/workspace-files/ACCESS.md). |
+| Get started and find help | Partial open-school drafts omit an invalid class and a definitive rejection allows correction. Unknown write outcomes preserve the original command. Teacher subjects survive a context change. Public pages explain guardian verification before registration and identify previews. Help in both portals led to Personalization → Language & Region with three choices. |
+| Join a meeting | A phone gets a full row for the code and a full navigation row. Time sits above the meeting name. The 320 px sample had about 165 px for its title, up from 14 px. The options menu opened. The sample showed single-line navigation at 320, 375 and 390 px. |
+| Family, career and organization | The parent bell reads the same authorized event list as the family inbox. Marking a report read clears its unread state. Portfolio owners see the permitted name when available, link identifier, time and revision before revoking. Administrator invitations check the organization account profile and enabled service before a new receipt. Existing memberships are preserved. Synthetic tests checked denial as well as eligible access to People, Audit, Curriculum and Analytics. |
+
+## Reproducible checks
+
+Use Node 24 from the product root. Test database commands require disposable loopback PostgreSQL 16 fixtures. Never point them at the running computer workspace.
+
+- `npm run check` passed with 1,952 frontend tests and 233 results in the other groups. This includes import provenance, authority and surface inventory checks, lint, type checks and both builds.
+- The combined Classroom, workspace-apps, workspace-files, local HTTP, socket and recovery command passed 171 tests with no skips. It used a disposable cluster with the setup role required by the recovery scripts. A separate India-time run checked the date boundary. These groups overlap other checks.
+- The [Classroom contract](../../../backend/tests/contracts/classroom/classroom.test.mjs) created synthetic teacher, student and peer identities. It covered publication, submission, return, private study, repeated checking of an answer, explanation, revision, grading and loss of access. The [student panel regression](../../../frontend/tests/classroom-feedback-journey.test.mjs) exercises the current React components.
+- Both [student 5197](http://student.localhost:5197/dashboard/home) and [teacher 5198](http://teacher.localhost:5198/dashboard/home) were used in signed-in browser sessions on one machine. In each signed-out route sweep, 83 distinct paths returned 30 HTML pages, 51 login redirects, one careers redirect and the expected missing page. No unexpected responses.
+- Loopback WebSocket checks delivered 1,053 frames across all 175 models to three simulated learners. A separate 31-learner run exercised late arrival, two disconnects, recovery and ending. The unrelated class received zero updates in both runs.
+
+## Operating limits
+
+This is development evidence. The loopback portals use a private remote development authority for some account and classroom requests. The revised server contracts for approvals, invitations, copies and restores must run with their matching clients. Use the tested server and client together when a hosted rollout is separately authorized. No schema migration or permissions expansion is required. The previous dev tree is the rollback reference. Existing bookmarks contain only public scene controls and can be removed on the device.
+
+The live relay still requires one process for all participants in a class. Independent physical devices, a fresh hosted grading cycle, real family identities, provider-backed media, complete language and assistive-technology coverage, and a seven-day return study remain unverified. The signed-in sessions offered private question drafts. AI replies, payments and guardian operations were not enabled by this work. No production deployment or Jira change was performed.

@@ -646,7 +646,9 @@ try {
       await roomCall(student, '/classes/join', {
         code: classroom.joinCode
       });
-      assert.equal((await roomCall(teacher, cls + '/join-requests', {})).approved, 1);
+      const pending = await roomCall(teacher, cls + '/join-requests');
+      assert.equal(pending.items.length, 1);
+      assert.equal((await roomCall(teacher, cls + '/join-requests', { enrollmentIds: [pending.items[0].enrollmentId] })).approved, 1);
       const task = (await roomCall(teacher, cls + '/assignments', {
         title: lesson,
         instructions: 'Complete the worksheet before class.',

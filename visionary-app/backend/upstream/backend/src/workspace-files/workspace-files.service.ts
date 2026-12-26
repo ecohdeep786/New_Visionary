@@ -9,7 +9,7 @@ import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-
 import {
   WORKSPACE_FILE_CHUNK_BYTES,
   allowedFileType, capability, declaredSize, digest as fileDigest, email, fileDescription, fileId, folderColor, linkExpiryHours, linkToken,
-  mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, parseSearchRequest, recipientEmails, revisionNumber, verifyFileBytes,
+  mimeDetails, nextCursor, optionalParent, parseCommand, parseListQuery, parseSearchRequest, parseVersionRestore, recipientEmails, revisionNumber, verifyFileBytes,
   workspaceFileConflict, workspaceFileMissing, workspaceFilesUnavailable, workspaceLinkUnavailable, workspaceName,
 } from './workspace-files.contract';
 import { actionableFileRequests, eligibleRecipient, incomingWorkspaceFiles, liveFileShare, managedFileShare, validFileOwner } from './workspace-files.access';
@@ -1494,13 +1494,14 @@ export class WorkspaceFilesService {
     this.requireStorage();
     const id = fileId(itemId);
     const revision = revisionNumber(revisionValue);
-    const command = parseCommand(input, [] as const);
-    const payloadDigest = sha(['item.version.restore', id, revision]);
+    const command = parseVersionRestore(input);
+    const payloadDigest = sha(['item.version.restore', id, revision, command.expectedHead]);
     return this.transaction(async tx => {
       const access = await this.lockItemForEdit(tx, actor, id);
       if (access.item.kind !== 'file') throw invalidRequest('Folders do not have file versions.');
       const replay = await this.replayCommand(tx, actor, access.item.workspace_id, command.commandId, 'files.item.version.restore', payloadDigest);
       if (replay) return replay;
+      if (access.item.current_revision !== command.expectedHead) throw historyChanged();
       const [source] = await tx.$queryRaw<RevisionRow[]>`
         SELECT * FROM workspace_item_revisions WHERE item_id = ${id}::uuid AND revision = ${revision}`;
       if (!source || !source.storage_key || !source.mime_type) throw workspaceFileMissing();

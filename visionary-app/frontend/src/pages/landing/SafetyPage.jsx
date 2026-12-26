@@ -7,6 +7,7 @@ import SpotIllustration from "@/components/landing/SpotIllustration";
 import { ChevronIcon } from "@/components/landing/persona/PersonaSections";
 import { CTA_LAW, fontStack } from "@/components/landing/system/tokens";
 import { LEGAL_META, RESPONSE_TIMES } from "@/data/legalMeta";
+import { learnerActivation } from "@/data/learnerAccess";
 import "./safety.css";
 
 const mailbox = "safety@visionary.org.in";
@@ -55,7 +56,8 @@ export default function SafetyPage() {
           <div className="safety-frame safety-columns">
             <div id="statement-title"><h2 id="protections" tabIndex={-1}><span id="protections-title">Age and account setup.</span></h2></div>
             <div className="safety-prose">
-              <p>Setup asks for an age range. Adults can finish setup after verifying their account. People under 18 need a verified guardian connection. Guardian setup is still in development, so they can’t activate a workspace yet.</p>
+              <p>Setup asks for an age range. Adults can finish setup after verifying their account. {learnerActivation}</p>
+              <p>Where verification is available, an independent reviewer checks both people’s ages and their relationship. The guardian must then confirm consent. Sharing progress reports requires separate permission.</p>
               <p>Choosing a parent, teacher or organization role alone gives someone no access to another learner’s account.</p>
               <MoreLink to="/help">Get help with an account</MoreLink>
             </div>

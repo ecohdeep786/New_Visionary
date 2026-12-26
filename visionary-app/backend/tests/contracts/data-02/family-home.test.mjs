@@ -77,6 +77,15 @@ test('Family Home and report conversations retain each view through migration an
   const service = new GuardianService({ get: () => reviewer },
     new GuardianDatabase({ connect: () => ({ client: runtime, identity }) }), {});
   const listing = await service.links(guardian, null, true);
+  const noticeId = randomUUID();
+  await db.$executeRaw`INSERT INTO guardian_notifications(id,link_id,snapshot_id,event)
+    VALUES (${noticeId}::uuid,${first.linkId}::uuid,${first.snapshotId}::uuid,'shared')`;
+  const unread = () => service.notifications(guardian, { after: null, filter: 'unread' });
+  assert.deepEqual((await unread()).items.map(item => item.id), [noticeId]);
+  const markRead = { commandId: randomUUID(), id: noticeId };
+  await service.readNotification(guardian, markRead);
+  await service.readNotification(guardian, markRead);
+  assert.deepEqual((await unread()).items, []);
   assert.ok(listing.next);
   assert.ok(!listing.items.some(item => item.id === first.linkId));
   const legacy = await service.home(guardian);

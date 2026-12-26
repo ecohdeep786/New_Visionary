@@ -2033,7 +2033,7 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
   });
   const EMPTY_COMMENTS = useMemo(() => [], []);
   const EMPTY_INLINE = useMemo(() => [], []);
-  const allComments = (verified && commentsQuery.data?.comments) || EMPTY_COMMENTS;
+  const allComments = (verified && commentsQuery.isSuccess && commentsQuery.data?.comments) || EMPTY_COMMENTS;
   const shareSummaryQuery = useQuery({
     queryKey: ['apps-share', account?.id, ctx?.workspaceId, itemId, 'summary'],
     enabled: Boolean(verified?.capabilities?.share), retry: false,
@@ -2204,7 +2204,9 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
 
   // Serialize saves and renames so an older response cannot roll back newer edits.
   function queueWrite(operation) {
-    const result = writesRef.current.then(operation, operation);
+    const session = syncRef.current;
+    session.pendingWrites = (session.pendingWrites || 0) + 1;
+    const result = writesRef.current.then(operation, operation).finally(() => { session.pendingWrites -= 1; });
     writesRef.current = result;
     return result;
   }
@@ -4338,23 +4340,49 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
       } else setSaveMessage(t('Star update failed'));
     }
   }
-  function restored(result) {
-    const names = contentRef.current?.namedVersions || {};
-    const base = normalizeDocumentContent(result.content);
-    const normalized = normalizeDocumentContent({ ...base, namedVersions: { ...base.namedVersions, ...names } });
+  function canRestoreNow(expectedHead) {
+    return canEdit && sourceSaved() && revisionRef.current === expectedHead &&
+      !syncRef.current.pendingWrites && !savingRef.current && !recoveryRef.current &&
+      !reconnectRef.current && !pendingSnapshotRef.current && navigator.onLine !== false;
+  }
+  function restored(result, expectedHead) {
+    if (syncRef.current.closed || result?.item?.id !== itemId || result.app !== 'documents' || !result.content ||
+        result.revision !== expectedHead + 1) return false;
+    // The server can announce the restore before its HTTP response arrives.
+    // A matching refresh is already applied. Never replay it over newer typing.
+    if (revisionRef.current === result.revision) {
+      if (!canRestoreNow(result.revision) || !sameSavedDocument(result, itemId, expectedHead, contentRef.current)) return false;
+      setSaveMessage(t('Version restored'));
+      setPanel(null);
+      return true;
+    }
+    if (revisionRef.current !== expectedHead) return false;
+    // Keyboard commands, a delayed input or another save can change the
+    // document after Restore was clicked. Keep that draft and its Undo stack.
+    if (!canRestoreNow(expectedHead)) {
+      if (!sourceSaved() && !blockedRef.current) {
+        blockedRef.current = true; setSaveState('conflict');
+        if (offlineAvailableRef.current) persistOfflineSnapshot();
+      }
+      return false;
+    }
+    const normalized = normalizeDocumentContent(result.content);
     contentRef.current = normalized; setContent(normalized);
     revisionRef.current = result.revision; setRevision(result.revision);
-    lastSavedRef.current = JSON.stringify(base); setLastSavedJson(lastSavedRef.current);
-    blockedRef.current = false; setSaveState('saved'); setSaveMessage(t('Version restored'));
-    setLastSavedAt(new Date().toISOString());
-    queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...result, content: base });
+    lastSavedRef.current = JSON.stringify(normalized); setLastSavedJson(lastSavedRef.current);
+    setSaveState('saved'); setSaveMessage(t('Version restored'));
+    setLastSavedAt(result.updatedAt || new Date().toISOString());
+    queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...result, content: normalized });
+    if (offlineAvailableRef.current) persistOfflineSnapshot(normalized, result);
     setUndoStack([]); setRedoStack([]); editSessionRef.current = null; setResetToken(value => value + 1);
     setPanel(null);
+    return true;
   }
   async function nameVersion(revisionNumber, name) {
     const current = contentRef.current;
     const names = { ...(current.namedVersions || {}) };
     if (name) names[String(revisionNumber)] = name.slice(0, 120); else delete names[String(revisionNumber)];
+    if (Object.keys(names).length > 100) throw Error(t('You can name up to 100 versions. Clear an older name first.'));
     const updated = { ...current, namedVersions: names };
     contentRef.current = updated; setContent(updated);
     const result = await saveNow();
@@ -5552,6 +5580,8 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
       </DropdownMenu>
     </div>}
     {panel === 'history' && canHistory ? <VersionHistoryPanel canRestore={dataCapabilities.edit === true} itemId={itemId} client={client} onRestored={restored} t={t} locale={locale}
+      restoreBlocked={saveState !== 'saved' || recoveryBusy || JSON.stringify(content) !== lastSavedJson}
+      canRestoreNow={canRestoreNow} onHistoryChanged={() => pullRemote(true)}
       onClose={() => setPanel(null)} content={content} currentRevision={revision} onNameVersion={nameVersion} onMakeCopy={makeVersionCopy} onPrintVersion={printVersion}
       documentTitle={itemName} currentUid={account?.id} />
       : <div className={`apps-editor-layout ${panel ? 'has-panel' : ''}`}>

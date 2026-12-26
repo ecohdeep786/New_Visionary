@@ -555,7 +555,7 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
   </section>;
 }
 
-function ReleasedFeedback({ review, current = false, t }) {
+export function ReleasedFeedback({ review, current = false, t }) {
   const Heading = current ? 'h2' : 'h5';
   return <div className="v-classroom-feedback">
     <Heading>{t('Teacher feedback')}</Heading>
@@ -572,7 +572,7 @@ function ReleasedFeedback({ review, current = false, t }) {
   </div>;
 }
 
-function SubmittedWork({ item, assignment, t, showReview = true }) {
+export function SubmittedWork({ item, assignment, t, showReview = true }) {
   return <>
     {item.responses ? <WrittenAnswers checks={assignment.checks} responses={item.responses} /> : <p className="v-classroom-prose">{item.answer}</p>}
     {showReview && item.review && <ReleasedFeedback review={item.review} t={t} />}
@@ -589,6 +589,9 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
   const { submission, assignment, history, role } = view;
   const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
   const latestReview = student && currentSubmissionReview(submission, history);
+  const studyLink = role === 'learner' && classroomLink(view.classroom.classId, {
+    assignment: assignment.assignmentId, submission: submission.submissionId, step: 'study',
+  });
   const sharedBrief = student || role === 'teacher';
   const writeStatus = useContext(WorkspaceWriteContext);
   const [draftView, setDraftView] = useState(view);
@@ -626,10 +629,11 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       {role === 'learner' && latestReview && <div className="v-classroom-next-step">
         <p className="v-section-label">{connectedSurfaceCopy(locale)('Next step')}</p>
         <p>{connectedSurfaceCopy(locale)('Turn this feedback into a short practice review.')}</p>
-        <ProductAction variant="primary" to="/dashboard/practice">{connectedSurfaceCopy(locale)('Practice this feedback')}</ProductAction>
+        <ProductAction variant="primary" to={studyLink} state={{ practiceFeedback: true }}>
+          {connectedSurfaceCopy(locale)('Practice this feedback')}
+        </ProductAction>
       </div>}
-      {role === 'learner' && <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
-        submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
+      {role === 'learner' && !latestReview && <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">
       {history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>

@@ -7,6 +7,8 @@ import { runInNewContext } from 'node:vm';
 // Exercise the actual editor closures with deterministic network and cache
 // boundaries. No browser session, user document or live provider is involved.
 const source = readFileSync(new URL('../src/pages/dashboard/WorkspaceDocuments.jsx', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const panel = readFileSync(new URL('../src/components/dashboard/WorkspaceAppsShared.jsx', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const panelActions = panel.slice(panel.indexOf('  async function restore(revision)'), panel.indexOf('  async function makeCopy(revision)'));
 function section(start, end) {
   const from = source.indexOf(start);
   const to = source.indexOf(end, from + start.length);
@@ -18,12 +20,13 @@ const actions = [
   section('  function queueWrite(operation)', '  useEffect(() => {'),
   section('  async function pullRemote(', '  pullRemoteRef.current = pullRemote;'),
   section('  async function resolveConflict(', '  function hubUrl()'),
+  section('  async function toggleStar()', '  function sourceSaved()'),
   section('  function sourceSaved()', '  function printVersion('),
   section('  async function createDocument(', '  function newDocument()'),
   section('  function queueOfflineEdit()', '  function toggleOffline()'),
   'const socket = {}, disposed = false;',
   section('        socket.onmessage = event => {', '        socket.onclose = event => {'),
-  '({pendingDocumentEdit,ownerSnapshot,suspendOfflineCopy,saveNow,pullRemote,resolveConflict,queuedHere,createDocument,makeVersionCopy,receive: socket.onmessage})',
+  '({pendingDocumentEdit,ownerSnapshot,suspendOfflineCopy,saveNow,pullRemote,resolveConflict,queuedHere,createDocument,makeVersionCopy,restored,nameVersion,canRestoreNow: head => canRestoreNow(head),receive: socket.onmessage})',
 ].join('\n');
 
 function editor({ writable = true, enabled = true } = {}) {
@@ -71,7 +74,7 @@ function editor({ writable = true, enabled = true } = {}) {
     },
   };
   for (const key of ['Content', 'Revision', 'LastSavedJson', 'SaveState', 'SaveMessage', 'LastSavedAt',
-    'RecoveryBusy', 'RecoveryError', 'ConfirmReload', 'TitleDraft', 'UndoStack', 'RedoStack', 'ResetToken', 'OfflineSnapshot', 'OfflineAvailable', 'Starred']) {
+    'RecoveryBusy', 'RecoveryError', 'ConfirmReload', 'TitleDraft', 'UndoStack', 'RedoStack', 'ResetToken', 'OfflineSnapshot', 'OfflineAvailable', 'Starred', 'Panel']) {
     scope['set' + key] = value => { state[key] = typeof value === 'function' ? value(state[key]) : value; };
   }
   state.TitleDraft = data.item.name;
@@ -79,6 +82,146 @@ function editor({ writable = true, enabled = true } = {}) {
   scope.pullRemoteRef.current = callbacks.pullRemote;
   return { scope, state, remote, ...callbacks };
 }
+
+function openHistory(editor, nameDirty = false) {
+  const { state, scope, restored, canRestoreNow } = editor;
+  const props = {
+    itemId: 'doc', client: scope.client, t: scope.t, busy: false, canRestore: true, restoreDisabled: false,
+    head: 3, currentRevision: 3, canRestoreNow, onRestored: restored, onHistoryChanged: null, nameDirty,
+    setBusy() {}, setNotice(text) { state.notice = text; }, setError(text) { state.error = text; },
+    setSelectedRevision(revision) { state.selection = revision; },
+    query: { refetch: async () => { state.refetched = true; } },
+  };
+  return runInNewContext(panelActions + '\nrestore', props);
+}
+
+test('restore checks current editor state at click time, even when history opened on a clean revision', async () => {
+  for (const reason of ['typing', 'saving', 'queued', 'conflict', 'offline', 'newer', 'name', 'clean']) {
+    const e = editor();
+    const { scope, remote } = e;
+    scope.contentRef.current = scope.verified.content;
+    scope.navigator.onLine = true;
+    const sent = [];
+    scope.client.restoreRevision = async (...args) => { sent.push(args); return remote; };
+    const restore = openHistory(e, reason === 'name');
+    if (reason === 'typing') scope.contentRef.current = { text: 'late edit' };
+    if (reason === 'saving') scope.savingRef.current = true;
+    if (reason === 'queued') void e.saveNow();
+    if (reason === 'conflict') scope.blockedRef.current = true;
+    if (reason === 'offline') scope.navigator.onLine = false;
+    if (reason === 'newer') scope.revisionRef.current = 4;
+    await restore(1);
+    assert.deepEqual(sent, reason === 'clean' ? [['doc', 1, 3]] : [], reason);
+    if (reason === 'typing') assert.equal(scope.contentRef.current.text, 'late edit');
+  }
+});
+
+test('a stale document review reloads history and selects the latest version before another attempt', async () => {
+  const e = editor();
+  e.scope.contentRef.current = e.scope.verified.content;
+  e.scope.navigator.onLine = true;
+  e.scope.client.restoreRevision = async () => { throw { code: 'revision_conflict', status: 409 }; };
+  await openHistory(e)(1);
+  assert.equal(e.state.refetched, true);
+  assert.equal(e.state.selection, null);
+  assert.equal(e.scope.contentRef.current.text, 'original');
+});
+
+test('making a copy from history uses the older version selected in the panel', async () => {
+  const e = editor();
+  e.scope.contentRef.current = e.scope.verified.content;
+  e.scope.navigator.onLine = true;
+  const version = { revision: 1, content: { text: 'Reviewed draft' } };
+  const actions = panel.slice(panel.indexOf('  async function makeCopy(revision)'), panel.indexOf('  async function saveName('));
+  const copy = runInNewContext(actions + '\nmakeCopy', {
+    busy: false, onMakeCopy: e.makeVersionCopy, versions: [version], t: key => key,
+    setBusy() {}, setError() {}, setNotice() {},
+  });
+  await copy(1);
+  assert.equal(e.state.copies[0]?.[2]?.text, 'Reviewed draft');
+  assert.match(e.state.copies[0][1], /version 1/);
+});
+
+test('a late restore response cannot erase edits, a pending save, an offline draft, or a conflict', async () => {
+  for (const reason of ['typing', 'saving', 'conflict', 'offline', 'closed', 'newer', 'other document']) {
+    const { state, scope, remote, restored, saveNow } = editor();
+    if (reason === 'offline') await saveNow();
+    scope.navigator.onLine = true;
+    scope.blockedRef.current = reason === 'conflict';
+    scope.savingRef.current = reason === 'saving';
+    scope.syncRef.current.closed = reason === 'closed';
+    if (reason === 'newer') scope.revisionRef.current = 5;
+    if (reason === 'other document') remote.item = { ...remote.item, id: 'other' };
+    if (!['typing', 'conflict', 'offline'].includes(reason)) scope.contentRef.current = scope.verified.content;
+    const before = scope.contentRef.current;
+    state.UndoStack = ['last edit'];
+    restored(remote, 3);
+    assert.equal(scope.contentRef.current, before, reason);
+    assert.equal(scope.revisionRef.current, reason === 'newer' ? 5 : 3, reason);
+    assert.deepEqual(state.UndoStack, ['last edit'], reason);
+    if (reason === 'conflict') assert.equal(scope.blockedRef.current, true);
+    if (reason === 'offline') assert.equal(state.cached.content.text, 'my edit');
+    if (reason === 'typing') {
+      assert.equal(state.SaveState, 'conflict');
+      assert.equal(state.cached.content.text, 'my edit');
+      assert.equal(state.cached.pending, true);
+    }
+  }
+});
+
+test('a push that applies the confirmed restore before the POST returns succeeds without a second reset', async () => {
+  for (const outcome of ['same', 'typing', 'different']) {
+    const e = editor();
+    const { scope, remote, state } = e;
+    scope.navigator.onLine = true;
+    scope.contentRef.current = scope.verified.content;
+    scope.client.restoreRevision = async () => {
+      await e.pullRemote(true);
+      assert.equal(scope.revisionRef.current, 4);
+      if (outcome === 'typing') scope.contentRef.current = { text: 'new edit' };
+      state.UndoStack = ['after notification'];
+      return outcome === 'different' ? { ...remote, content: { text: 'other' } } : remote;
+    };
+    await openHistory(e)(1);
+    assert.equal(state.notice === 'Version restored', outcome === 'same', outcome);
+    assert.equal(scope.contentRef.current.text, outcome === 'typing' ? 'new edit' : remote.content.text);
+    assert.deepEqual(state.UndoStack, ['after notification']);
+  }
+});
+
+test('a 101st version name never poisons later edits and clearing an older name frees a slot', async () => {
+  const { scope, state, nameVersion, saveNow } = editor();
+  scope.navigator.onLine = true;
+  scope.revisionRef.current = 101;
+  const namedVersions = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + 1, 'Draft ' + (i + 1)]));
+  const before = { text: 'Main text', namedVersions };
+  scope.contentRef.current = before;
+  scope.lastSavedRef.current = JSON.stringify(before);
+  await assert.rejects(nameVersion(101, 'One too many'), /100/);
+  assert.equal(scope.contentRef.current, before);
+  assert.equal(state.writes.length, 0);
+  scope.contentRef.current = { ...before, text: 'Later edit' };
+  await saveNow();
+  assert.equal(state.writes[0].content.text, 'Later edit');
+  await nameVersion(1, '');
+  assert.equal(Object.keys(scope.contentRef.current.namedVersions).length, 99);
+  assert.equal(scope.contentRef.current.text, 'Later edit');
+});
+
+test('a clean restore advances the editor and its opted-in offline copy without another autosave', async () => {
+  const { state, scope, remote, restored, saveNow } = editor();
+  scope.navigator.onLine = true;
+  scope.contentRef.current = scope.verified.content;
+  remote.content = { text: 'restored', namedVersions: { 1: 'Reviewed copy' } };
+  restored(remote, 3);
+  assert.equal(scope.contentRef.current.text, 'restored');
+  assert.equal(scope.revisionRef.current, 4);
+  assert.equal(state.cached?.revision, 4);
+  assert.equal(state.cached?.pending, false);
+  assert.equal(state.cached?.content.text, 'restored');
+  await saveNow();
+  assert.equal(state.writes.length, 0);
+});
 
 test('new documents and copies cannot leave behind a blocked, failed or still-changing original', async () => {
   for (const create of [e => e.createDocument('blank'), e => e.createDocument('', { copy: true }), e => e.makeVersionCopy(e.remote)]) {

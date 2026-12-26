@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { classroomBackoff } from './classroomUpdates.js';
+import { classroomId, joinApprovalLimit } from '../../services/classroomClient.js';
 
 // The roster, class overview and invitation sheet must agree on the same
 // pending list. Only teacher accounts can read or approve these requests.
@@ -35,13 +37,65 @@ export function pendingStudents(requests) {
   return requests.data.pages.flatMap(page => page.items);
 }
 
-export async function approveClassRequests({ scope, client, classId, requests, queries, commandId }) {
-  // This endpoint approves the whole class, not the current page.
-  if (scope.role !== 'teacher' || requests.isFetching || requests.hasNextPage || !pendingStudents(requests).length
-    || requests.data.pages.some(page => page.classId !== classId)) throw Error('Join requests changed.');
-  const receipt = await client.approveJoinRequests(classId, { commandId });
-  if (receipt.id !== classId || receipt.commandId !== commandId || receipt.state !== 'joined'
-    || !Number.isSafeInteger(receipt.approved) || receipt.approved < 0) throw Error('Unconfirmed class approval.');
+export const moreJoinRequests = (requests, pending) => requests.hasNextPage && pending.length < joinApprovalLimit;
+
+export function reviewClassRequests(scope, classId, requests) {
+  const ids = pendingStudents(requests).map(row => row.enrollmentId);
+  if (scope.role !== 'teacher' || !ids.length || ids.length > joinApprovalLimit ||
+      moreJoinRequests(requests, ids) ||
+      ids.some((id, i) => !classroomId(id) || (i > 0 && id <= ids[i - 1]))) return null;
+  const { pages, pageParams } = requests.data;
+  if (pages.some((page, i) => page.classId !== classId || page.role !== 'teacher' ||
+      page.uid !== scope.personId || page.workspaceId !== scope.workspaceId ||
+      (pageParams && pageParams[i] !== (i ? pages[i - 1].nextAfter : null)) ||
+      (page.nextAfter !== null && page.nextAfter !== page.items.at(-1)?.enrollmentId) ||
+      (i < pages.length - 1 ? !page.nextAfter : Boolean(page.nextAfter) !== Boolean(requests.hasNextPage)))) return null;
+  return Object.freeze(ids);
+}
+
+// Polls can replace the list between review and confirmation. An identical
+// review can retry the same command, a different review needs a new decision.
+export function useJoinApproval({ scope, classId, requests, client, queries, action, onApproved }) {
+  const [review, setReview] = useState(null);
+  const ids = reviewClassRequests(scope, classId, requests);
+  const key = ids && JSON.stringify(['approve-joins', scope.personId, scope.workspaceId, classId, ids]);
+  const confirming = Boolean(key && review?.key === key);
+  function cancel() {
+    action.clearNotice();
+    setReview(null);
+  }
+  async function submit() {
+    if (!ids || requests.isFetching || action.readOnly || action.busy) return;
+    if (!confirming) {
+      action.clearNotice();
+      setReview({ key, ids });
+      return;
+    }
+    await action.run(key, async commandId => {
+      try {
+        await approveClassRequests({ scope, client, classId, requests, queries, commandId, review: review.ids });
+      } catch (error) {
+        if (error?.status === 409) setReview(null);
+        throw error;
+      }
+      setReview(null);
+      onApproved();
+    });
+  }
+  return { count: ids?.length ?? 0, confirming, changed: Boolean(review && !confirming), submit, cancel };
+}
+
+export async function approveClassRequests({ scope, client, classId, requests, queries, commandId, review }) {
+  const current = reviewClassRequests(scope, classId, requests);
+  if (requests.isFetching || !current || current.length !== review?.length ||
+      current.some((id, i) => id !== review[i])) throw Error('Join requests changed.');
+  let receipt;
+  try {
+    receipt = await client.approveJoinRequests(classId, { commandId, enrollmentIds: review });
+  } catch (error) {
+    if (error?.status === 409) refreshClassMembership(scope, classId, queries);
+    throw error;
+  }
   refreshClassMembership(scope, classId, queries);
   return receipt;
 }

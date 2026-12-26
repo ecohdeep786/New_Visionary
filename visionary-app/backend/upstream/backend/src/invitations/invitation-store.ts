@@ -10,7 +10,8 @@ type Tx = Prisma.TransactionClient;
  * to the workspace and current issuer/recipient authority until commit. */
 export class PostgresInvitationStore implements InvitationStore {
   constructor(private readonly db: PrismaClient, private readonly target: { role: string; schema: string; database: string }, private readonly institutionReviewers: ReadonlySet<string> = new Set(),
-    private readonly adultReviewers?: ReadonlySet<string>) {}
+    private readonly adultReviewers?: ReadonlySet<string>,
+    private readonly administratorProfile?: (uid: string) => Promise<boolean | null>) {}
   private transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     return this.db.$transaction(async tx => {
       try { await assertWorkspaceRuntimeIdentity(tx, this.target); }
@@ -183,7 +184,15 @@ export class PostgresInvitationStore implements InvitationStore {
       return result;
     });
   }
-  accept(uid: string, tokenHash: string, verifiedEmail: string, at: Date) {
+  private assertRecipientRole(role: WorkspaceRole, administratorProfile: boolean | null | undefined) {
+    if (role !== 'ADMIN') return;
+    if (administratorProfile === false) throw new InvitationPolicyError('organization_profile_required');
+    if (administratorProfile !== true) throw new InvitationPolicyError('unavailable');
+  }
+  async accept(uid: string, tokenHash: string, verifiedEmail: string, at: Date) {
+    // Resolve account authority before taking SQL locks. Apply it only to the
+    // actual role after verifying the token, current email and institution.
+    const administratorProfile = await this.administratorProfile?.(uid);
     return this.transaction(async tx => {
       // A token cannot create an identity; the canonical UID also fences events.
       await this.anchor(tx, uid);
@@ -205,6 +214,7 @@ export class PostgresInvitationStore implements InvitationStore {
         if (i.acceptedByUid !== uid) throw new InvitationPolicyError('already_accepted');
         await this.assertAcceptanceReceipt(tx, uid, i);
         const membershipRole = await this.member(tx, i.workspaceId, uid, 0);
+        this.assertRecipientRole(membershipRole, administratorProfile);
         return this.view(i, true, membershipRole);
       }
       if (i.status !== 'PENDING') throw new InvitationPolicyError('conflict');
@@ -227,6 +237,7 @@ export class PostgresInvitationStore implements InvitationStore {
       // Invites create membership, never perform a role change or owner transfer.
       const existing = await tx.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid, workspaceId: i.workspaceId } } });
       const membershipRole = existing ? await this.member(tx, i.workspaceId, uid, 0) : i.role;
+      this.assertRecipientRole(membershipRole, administratorProfile);
       if (!existing) await tx.workspaceMembership.create({ data: { uid, workspaceId: i.workspaceId, role: i.role, source: 'invitation', sourceVersion: 'v1' } });
       const saved = await tx.invitation.update({ where: { id: i.id }, data: { status: 'ACCEPTED', acceptedAt, acceptedByUid: uid } });
       const result = this.view(saved, false, membershipRole); await this.record(tx, uid, saved, 'accepted', result);
@@ -248,7 +259,8 @@ export class PostgresInvitationStore implements InvitationStore {
     }
   }
 
-  acceptedMembership(uid: string, workspaceId: string, invitationId: string) {
+  async acceptedMembership(uid: string, workspaceId: string, invitationId: string) {
+    const administratorProfile = await this.administratorProfile?.(uid);
     return this.transaction(async tx => {
       await this.anchor(tx, uid);
       await this.requireAdult(tx, uid);
@@ -262,7 +274,9 @@ export class PostgresInvitationStore implements InvitationStore {
       }
       await this.lockApproval(tx, workspace, invitation.institutionApprovalId);
       await this.assertAcceptanceReceipt(tx, uid, invitation);
-      return { workspaceId, role: await this.member(tx, workspaceId, uid, 0) };
+      const role = await this.member(tx, workspaceId, uid, 0);
+      this.assertRecipientRole(role, administratorProfile);
+      return { workspaceId, role };
     });
   }
 

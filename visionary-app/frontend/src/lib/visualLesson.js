@@ -10,7 +10,7 @@ const labels = {
   'Practice': ['अभ्यास','অনুশীলন'],
   'Build': ['बनाएँ','তৈরি করো'],
   'Ask': ['पूछें','প্রশ্ন করো'],
-  'I have a doubt': ['मेरा एक सवाल है','আমার একটি প্রশ্ন আছে'],
+  'From this lesson': ['इस पाठ से','এই পাঠ থেকে'],
   'Attach this reading': ['यह परिणाम जोड़ें','এই ফলাফল যোগ করো'],
   'Dictate question': ['सवाल बोलें','প্রশ্ন বলো'],
   'Type your question here': ['यहाँ अपना सवाल लिखें','এখানে প্রশ্ন লেখো'],
@@ -277,6 +277,12 @@ export function lessonFrames(model,content,locale) {
   return [{name:t('Overview'),setting:exampleSettings(model),text:content.note},...topics,
     {name:t('Apply it'),setting:topics.length-1,
       text:model==='reading' ? content.why : content.brief}];
+}
+
+// The overview and application steps still point to a real model setting.
+// Its reading is authored with the lesson and never depends on a typed draft.
+export function lessonGuidance(frames,frame) {
+  return frames[frame.setting+1].text;
 }
 
 export function lessonPosition(frames,state) {

@@ -7,7 +7,7 @@ import { CareerService, ownedGoal, touchGoal } from './career.service';
 import { careerEnvelope, careerUnavailable, portfolioUnavailable, type CareerActor, type GoalDraft, type ProjectPin, type revokeCommand, type shareCommand } from './career-contract';
 
 type Snapshot = Awaited<ReturnType<CareerService['pinnedProject']>>;
-type SharedVersion = { id: string; projectId: string; revision: number; createdAt: Date; revokedAt: Date | null; title: string };
+type SharedVersion = { id: string; projectId: string; revision: number; createdAt: Date; revokedAt: Date | null; title: string; recipientUid: string | null };
 const snapshotDigest = ({ title, body, savedAt, files }: Snapshot) =>
   createHash('sha256').update(JSON.stringify([title, body, savedAt, files.map(file => [file.path, file.text])])).digest('hex');
 const pinChanged = () => new ConflictException({ code: 'portfolio_pin_changed', message: 'Preview the currently selected saved revision before sharing.' });
@@ -22,20 +22,47 @@ export class PortfolioService {
     return this.db.scoped(actor, async () => ({ ...careerEnvelope(actor), ...pin, snapshot, digest: snapshotDigest(snapshot) }));
   }
 
-  list(actor: CareerActor, goalId: string, after: string | null) {
-    return this.db.scoped(actor, async tx => {
+  async list(actor: CareerActor, goalId: string, after: string | null) {
+    const rows = await this.db.scoped(actor, async tx => {
       await ownedGoal(tx, actor, goalId);
-      const rows = await tx.$queryRaw<SharedVersion[]>`
+      return tx.$queryRaw<SharedVersion[]>`
         SELECT s.id,s.project_id AS "projectId",s.project_revision AS revision,s.created_at AS "createdAt",
-          s.revoked_at AS "revokedAt",s.snapshot->>'title' AS title
+          s.revoked_at AS "revokedAt",s.snapshot->>'title' AS title,
+          CASE WHEN s.revoked_at IS NULL AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d
+            WHERE d.uid=s.recipient_uid AND d."resourceType"='person') THEN s.recipient_uid END AS "recipientUid"
         FROM portfolio_shares s WHERE s.goal_id=${goalId}::uuid
           AND (${after}::uuid IS NULL OR (s.created_at,s.id) < (SELECT created_at,id FROM portfolio_shares
             WHERE id=${after}::uuid AND goal_id=s.goal_id))
         ORDER BY s.created_at DESC,s.id DESC LIMIT 21`;
-      return { ...careerEnvelope(actor), goalId, items: rows.slice(0,20).map(row => ({
-        ...row, createdAt: row.createdAt.toISOString(), revokedAt: row.revokedAt?.toISOString() ?? null,
-      })), next: rows.length > 20 ? rows[19].id : null };
     });
+    const page = rows.slice(0, 20);
+    const names = await this.recipientNames(page);
+    return { ...careerEnvelope(actor), goalId, items: page.map(({ id, projectId, revision, title, createdAt, revokedAt, recipientUid }) => ({
+      id, projectId, revision, title, createdAt: createdAt.toISOString(), revokedAt: revokedAt?.toISOString() ?? null,
+      recipientName: recipientUid ? names.get(recipientUid) ?? null : null,
+    })), next: rows.length > 20 ? rows[19].id : null };
+  }
+
+  // Resolve only active recipients on this owner's page. Revocation must still
+  // work when the identity provider cannot supply a public display name.
+  private async recipientNames(page: SharedVersion[]) {
+    const names = new Map<string, string>();
+    const uids = new Set(page.flatMap(row => row.recipientUid ? [row.recipientUid] : []));
+    if (!uids.size) return names;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const records = await Promise.race([
+        this.firebase.getAuth().getUsers([...uids].map(uid => ({ uid }))),
+        new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 1500); }),
+      ]);
+      for (const user of records?.users ?? []) {
+        const name = user.displayName?.trim();
+        if (user.emailVerified && !user.disabled && name && name.length <= 120 &&
+            name !== user.uid && !/[@\p{Cc}\p{Bidi_Control}]/u.test(name)) names.set(user.uid, name);
+      }
+    } catch { return names; }
+    finally { clearTimeout(timer); }
+    return names;
   }
 
   private async recipient(email: string) {

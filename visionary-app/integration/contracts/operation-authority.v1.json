@@ -5919,7 +5919,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "sha256Lf": "bf8aecdb7144fd1cebf96dbb5d0df6ac3b8847d6181242543c522f4b0e0d6abd"
+      "sha256Lf": "4c45decdaf5a7137da24269716a69331ab74a92041a8465cde4b7e18f7b48270"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -5935,7 +5935,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "49b0004f8c549a76c9846a90c13f88b6169bc4e59662ac1ef7472248a5a8ba02"
+      "sha256Lf": "db2f90f4d4cdfebe176729cbca335c3569be729516c0bf30f4752b27d82239dc"
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
@@ -5979,7 +5979,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts",
-      "sha256Lf": "6f02c8a8edac4641054cbd94397418aa4e2b03513d26e409c52cf92bc078a5fc"
+      "sha256Lf": "a1889d5f3e6c82c48c4f5905a1833acb17ba9c988e282ad89b2666c6ec7aae88"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -6251,7 +6251,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
-      "sha256Lf": "59b543845a60f471c83d641cf03221dc87c386f63a12440e5ce90a6f51e064f2"
+      "sha256Lf": "619a6630481bf1c92f9b00513213860ff0a4151d85a6e86ad7c1d4837ed7a77a"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
@@ -6355,7 +6355,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "92843a6efa786502e90a0fcae94c493a78dbecf82a61ff1a10719765ec10edc6"
+      "sha256Lf": "4f85908cd7119b84cee931ded25cbc49ac876c44992bba8cd5c10fccc0c50249"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-announcements.ts",
@@ -6383,7 +6383,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "0431c9b7c070c5ca5ba50f425e53febed7aeed45fe0c32619491b179ddefe301"
+      "sha256Lf": "6f66dbada4e9677f5e03db2541af4352876861a2092a3e553baae924a4bb318d"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
@@ -6599,7 +6599,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
-      "sha256Lf": "2971f38d550dd8cf4b33e73a0936dbbf27b792c51ab12ddf50e5e0083631e331"
+      "sha256Lf": "61b7b78bd8a7dd5136722e023807153868931fbe2b293bcb15bd556b67950a26"
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation.service.ts",
@@ -6607,7 +6607,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "831fcd5f8604bbdfb5104fff769ee8f7d9ee16029e1506863367b4d2569eb4c6"
+      "sha256Lf": "7a3cf9c50bf6fb76a1852a7f0930e6d97a9ce6a5b6fe0ae375526fc0d11ac3c2"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
@@ -6615,11 +6615,11 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.contract.ts",
-      "sha256Lf": "f7e56dd0ac1a3df9ed8cbb8a7db008e0bd6b8ca18ed2878fe1a1ac90a2f1eebb"
+      "sha256Lf": "1a8bacf32f23e008e0103cd230a5b47e6478068308defeb91d0d2691f4274e7f"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "e484b4233c2b9671332bf24c1a818976ebf84ec4734a600ea51ce50294a5dc94"
+      "sha256Lf": "75cec58b9f06a17f2c5430c719834cbb44ead8f049a9ddf906b7884139c6dba8"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -6807,7 +6807,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.contract.ts",
-      "sha256Lf": "121daf8c0b34f061129a9adbc8ad2e66aaf76208d9057a63005e7592d13aebdd"
+      "sha256Lf": "c785602cfe7aafe377c4c556cd96fe5fc4adb8496c50889e64f86c2b81b1fc53"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.storage.ts",
@@ -6819,7 +6819,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.service.ts",
-      "sha256Lf": "698f973859dc49beb58e46e78f68016dfbef27182ee103d11fdce696d1e463af"
+      "sha256Lf": "3f8503f32499cf5396018b0daaf89aa2d174b1d032ce6c3290ae50790e5b4505"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts",
@@ -6827,7 +6827,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.authority.ts",
-      "sha256Lf": "c5e7e017dc4a637597134e142b649ac1419efb6f4460a7cbf9e41474bfa3a26a"
+      "sha256Lf": "95ca39bd6f55ea641b3153e48c8b64c105053929d1743499e7adeb734a0af488"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-sheet-formula.ts",
@@ -6835,7 +6835,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-native.service.ts",
-      "sha256Lf": "ba6970800ab2f99ab26dbc999a7f36e8f5f1f15c84440098d843cf1ca5bc28c3"
+      "sha256Lf": "34598c988195ced73e608e32ce8c12cae33552f8018f0def877a84f725ca333e"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-calendar.service.ts",
@@ -6859,7 +6859,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d8dd153abdb4f53dbc6e24b129755185af0e5e176f2687a6950fcfa334d491dd"
+      "sha256Lf": "ed3062aaa03a32971d238e51b31e5942dcf5a53c3ceadfa0368974d8dd03bf8e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

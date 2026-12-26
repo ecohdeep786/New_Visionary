@@ -633,11 +633,16 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
   const [error, setError] = useState('');
   const queryKey = [...queryRoot, 'apps', 'comments', itemId];
   const query = useQuery({ queryKey, enabled: Boolean(itemId), retry: false, queryFn: ({ signal }) => client.comments(itemId, signal) });
-  const comments = query.data?.comments || [];
+  const comments = query.isSuccess ? query.data?.comments || [] : [];
   useEffect(() => { setKind(defaultKind === 'suggestion' ? 'suggestion' : 'comment'); }, [defaultKind]);
   useEffect(() => { setFilter(initialFilter); }, [initialFilter]);
   const roots = comments.filter(comment => !comment.parentId);
-  const repliesFor = id => comments.filter(comment => comment.parentId === id);
+  const replies = new Map();
+  for (const comment of comments) {
+    if (!comment.parentId) continue;
+    if (!replies.has(comment.parentId)) replies.set(comment.parentId, []);
+    replies.get(comment.parentId).push(comment);
+  }
   const openSuggestions = roots.filter(comment => comment.kind === 'suggestion' && !comment.resolvedAt);
   const openInline = Array.isArray(inlineSuggestions) ? inlineSuggestions : [];
   const openSuggestionCount = openSuggestions.length + openInline.length;
@@ -769,7 +774,7 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
     </li>;
   }
   function renderComment(comment, reply = false) {
-    const children = reply ? [] : repliesFor(comment.id);
+    const children = reply ? [] : replies.get(comment.id) || [];
     const anchor = parseCommentAnchor(comment.blockId);
     const blockText = describeBlock && anchor.blockId ? describeBlock(anchor.blockId) : '';
     const own = comment.authorUid === currentUid;
@@ -821,6 +826,15 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
       </form>}
     </li>;
   }
+  if (!query.isSuccess) return <aside className="apps-side-panel apps-comments" aria-label={t('Comments')}>
+    <EditorPanelHeader icon={MessageSquare} title={t('Comments')} closeLabel={t('Close')} onClose={onClose} />
+    <div className="apps-side-scroll">
+      {query.isError ? <>
+        <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>
+        <ProductAction busy={query.isFetching} onClick={() => void query.refetch()}>{t('Try again')}</ProductAction>
+      </> : <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} />}
+    </div>
+  </aside>;
   return <aside className="apps-side-panel apps-comments" aria-label={t('Comments')}>
     <EditorPanelHeader icon={MessageSquare} title={t('Comments')} closeLabel={t('Close')} onClose={onClose} />
     <div className="apps-side-scroll">
@@ -832,10 +846,8 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
         {onRejectAllSuggestions && <button type="button" disabled={bulkBusy} onClick={() => void runBulk(onRejectAllSuggestions)}>{t('Reject all')}</button>}
         {onAcceptAllSuggestions && <button type="button" disabled={bulkBusy} onClick={() => void runBulk(onAcceptAllSuggestions)}>{t('Accept all')}</button>}
       </div>}
-      {query.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} />}
-      {query.isError && <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>}
-      {!query.isPending && !hasAnyEntries && <p className="apps-muted">{t('No comments yet. Select text or add a note for collaborators.')}</p>}
-      {!query.isPending && hasAnyEntries && !hasVisibleEntries && <p className="apps-muted">{t('No comments match this filter.')}</p>}
+      {!hasAnyEntries && <p className="apps-muted">{t('No comments yet. Select text or add a note for collaborators.')}</p>}
+      {hasAnyEntries && !hasVisibleEntries && <p className="apps-muted">{t('No comments match this filter.')}</p>}
       <ul className="apps-comment-list">
         {visibleInline.map(suggestion => renderInlineSuggestion(suggestion))}
         {visible.map(comment => renderComment(comment))}
@@ -857,7 +869,8 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
   </aside>;
 }
 
-export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t, locale, onClose, content = null, currentRevision = null, onNameVersion = null, onMakeCopy = null, onPrintVersion = null, documentTitle = '', currentUid = null }) {
+export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t, locale, onClose, content = null, currentRevision = null,
+  restoreBlocked = false, canRestoreNow = null, onHistoryChanged = null, onNameVersion = null, onMakeCopy = null, onPrintVersion = null, documentTitle = '', currentUid = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -865,36 +878,67 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
   const [onlyNamed, setOnlyNamed] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
-  const query = useQuery({ queryKey: ['apps-revisions', itemId], enabled: Boolean(itemId), retry: false, queryFn: ({ signal }) => client.revisions(itemId, signal) });
-  const versions = query.data?.versions || [];
+  const query = useQuery({ queryKey: ['apps-revisions', itemId], enabled: Boolean(itemId), retry: false, gcTime: 0,
+    refetchOnMount: 'always', queryFn: ({ signal }) => client.revisions(itemId, signal) });
+  const versions = query.isSuccess ? query.data?.versions || [] : [];
+  const head = versions.find(version => version.current)?.revision;
+  const stale = currentRevision !== null && head != null && currentRevision !== head;
+  const restoreDisabled = busy || nameBusy || restoreBlocked || query.isFetching || query.isError || !head || stale;
+  useEffect(() => {
+    if (!stale || restoreBlocked) return;
+    if (head < currentRevision) void query.refetch();
+    else void onHistoryChanged?.();
+  }, [currentRevision, head, restoreBlocked]);
   const isDocument = Boolean(content && Array.isArray(content.tabs));
   const namedVersions = content?.namedVersions || {};
-  const selected = versions.find(version => version.revision === selectedRevision) || versions.find(version => version.current) || versions[0] || null;
-  useEffect(() => {
-    if (selectedRevision !== null && versions.some(version => version.revision === selectedRevision)) return;
-    const current = versions.find(version => version.current) || versions[0];
-    if (current) setSelectedRevision(current.revision);
-  }, [versions, selectedRevision]);
+  const nameDirty = isDocument && nameDraft.trim() !== (namedVersions[String(currentRevision)] || '');
+  // A background refresh that changes the head also ends the old review.
+  const selected = (selectedRevision?.head === head && versions.find(version => version.revision === selectedRevision?.revision))
+    || versions.find(version => version.current) || versions[0] || null;
   useEffect(() => {
     if (!isDocument) return;
     setNameDraft(namedVersions[String(currentRevision)] || '');
   }, [isDocument, namedVersions, currentRevision]);
   async function restore(revision) {
-    if (busy) return;
+    if (!canRestore || restoreDisabled || nameDirty || revision >= head) return;
+    if (canRestoreNow && !canRestoreNow(head)) {
+      setError(t('Save your changes or resolve the conflict before restoring a version.'));
+      return;
+    }
     setBusy(true); setError(''); setNotice('');
-    try { const result = await client.restoreRevision(itemId, revision); await onRestored?.(result); setNotice(t('Version restored')); }
-    catch (cause) { setError(cause?.message || t('Version could not be restored.')); } finally { setBusy(false); }
+    try {
+      const result = await client.restoreRevision(itemId, revision, head);
+      if (await onRestored?.(result, head) === false) {
+        setError(t('Version history changed. Review the latest versions.'));
+        await query.refetch();
+        setSelectedRevision(null);
+        return;
+      }
+      setNotice(t('Version restored'));
+    } catch (cause) {
+      if (cause?.code === 'revision_conflict' || cause?.code === 'history_changed') {
+        setError(t('Version history changed. Review the latest versions.'));
+        await Promise.all([query.refetch(), onHistoryChanged?.()]);
+        setSelectedRevision(null);
+      } else setError(t('Version could not be restored.'));
+    } finally { setBusy(false); }
   }
   async function makeCopy(revision) {
-    if (busy || !onMakeCopy) return;
+    const version = versions.find(row => row.revision === revision);
+    if (busy || !onMakeCopy || !version) return;
     setBusy(true); setError(''); setNotice('');
-    try { await onMakeCopy(revision); } catch (cause) { setError(cause?.message || t('Copy could not be created.')); } finally { setBusy(false); }
+    try { await onMakeCopy(version); } catch (cause) { setError(cause?.message || t('Copy could not be created.')); } finally { setBusy(false); }
   }
-  async function saveName(event) {
+  async function saveName(event, clearRevision = null) {
     event.preventDefault();
-    if (!onNameVersion || nameBusy || currentRevision === null) return;
+    if (!onNameVersion || restoreDisabled || (clearRevision === null && !nameDirty) || currentRevision === null) return;
     setNameBusy(true); setError(''); setNotice('');
-    try { await onNameVersion(currentRevision, nameDraft.trim()); setNotice(nameDraft.trim() ? t('Version named') : t('Version name cleared')); }
+    const name = clearRevision === null ? nameDraft.trim() : '';
+    try {
+      await onNameVersion(clearRevision ?? currentRevision, name);
+      if (!name) setNameDraft('');
+      setNotice(name ? t('Version named') : t('Version name cleared'));
+    }
     catch (cause) { setError(cause?.message || t('Version could not be named.')); }
     finally { setNameBusy(false); }
   }
@@ -908,7 +952,7 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
         {versions.map(version => <li key={version.revision} data-current={version.current || undefined}>
           <div><strong>{t('Version {number}', { number: version.revision })}</strong><span>{formatWhen(version.createdAt, locale)}</span></div>
           {version.current ? <span className="apps-current"><Check size={14} aria-hidden="true" />{t('Current')}</span>
-            : canRestore && <ProductAction variant="quiet" disabled={busy} onClick={() => restore(version.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore')}</ProductAction>}
+            : canRestore && <ProductAction variant="quiet" disabled={restoreDisabled} onClick={() => restore(version.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore')}</ProductAction>}
         </li>)}
       </ol>
     </div>
@@ -925,6 +969,8 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
       </div>
     </header>
     {error && <p className="files-dialog-error doc-history-error" role="alert">{error}</p>}
+    {(restoreBlocked || nameDirty) && <p className="apps-muted doc-history-notice" role="status">{t('Save your changes or resolve the conflict before restoring a version.')}</p>}
+    {stale && !restoreBlocked && !error && <p className="apps-muted doc-history-notice" role="status">{t('Version history changed. Review the latest versions.')}</p>}
     {notice && <p className="apps-muted doc-history-notice" role="status">{notice}</p>}
     {query.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="editor" rows={4} />}
     {query.isError && <p className="files-dialog-error" role="alert">{t('Version history could not be loaded.')}</p>}
@@ -933,21 +979,21 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
         {canRestore && onNameVersion && <form className="doc-history-name" onSubmit={saveName}>
           <label htmlFor="doc-current-version-name"><Tag size={14} aria-hidden="true" />{t('Name current version')}</label>
           <div>
-            <input id="doc-current-version-name" className="v-field" maxLength={120} value={nameDraft} disabled={nameBusy}
+            <input id="doc-current-version-name" className="v-field" maxLength={120} value={nameDraft} disabled={busy || nameBusy}
               onChange={event => setNameDraft(event.target.value)} placeholder={t('e.g. Reviewed draft')} />
-            <ProductAction variant="secondary" type="submit" busy={nameBusy} disabled={nameDraft.trim() === (namedVersions[String(currentRevision)] || '')}>{t('Save')}</ProductAction>
+            <ProductAction variant="secondary" type="submit" busy={nameBusy} disabled={restoreDisabled || !nameDirty}>{t('Save')}</ProductAction>
           </div>
         </form>}
         {!visibleVersions.length && <p className="apps-muted">{t('No named versions yet. Name the current version to keep an important milestone.')}</p>}
         <ol className="apps-history-list doc-history-list">
-          {visibleVersions.map((version, index) => {
+          {visibleVersions.map(version => {
             const previous = versions[versions.findIndex(row => row.revision === version.revision) + 1];
-            const diff = previous ? diffDocumentContent(previous.content, version.content) : null;
+            const diff = previous?.revision === version.revision - 1 ? diffDocumentContent(previous.content, version.content) : null;
             const name = namedVersions[String(version.revision)];
             const authorYou = currentUid && version.createdBy === currentUid;
             return <li key={version.revision} data-current={version.current || undefined} data-selected={selected?.revision === version.revision || undefined}>
               <button type="button" className="doc-history-version" aria-current={selected?.revision === version.revision ? 'true' : undefined}
-                onClick={() => setSelectedRevision(version.revision)}>
+                onClick={() => setSelectedRevision({ revision: version.revision, head })}>
                 <span className="doc-history-dot" data-you={authorYou || undefined} aria-hidden="true">{authorYou ? 'Y' : (version.createdBy || 'V').slice(0, 1).toUpperCase()}</span>
                 <span className="doc-history-version-copy">
                   <strong>{name || t('Version {number}', { number: version.revision })}{version.current && <span className="apps-current"><Check size={12} aria-hidden="true" />{t('Current')}</span>}</strong>
@@ -967,9 +1013,11 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
               <span>{formatWhen(selected.createdAt, locale)}{selected.current ? ' · ' + t('Current version') : ''}</span>
             </div>
             <div className="doc-history-preview-actions">
+              {selectedName && canRestore && onNameVersion && <ProductAction variant="quiet" disabled={restoreDisabled}
+                onClick={event => void saveName(event, selected.revision)}>{t('Clear version name')}</ProductAction>}
               {onPrintVersion && <button type="button" className="apps-tool" disabled={busy} onClick={() => onPrintVersion(selected)}><Printer size={15} aria-hidden="true" /><span>{t('Print')}</span></button>}
               {onMakeCopy && <button type="button" className="apps-tool" disabled={busy} onClick={() => void makeCopy(selected.revision)}><Copy size={15} aria-hidden="true" /><span>{t('Make a copy')}</span></button>}
-              {canRestore && !selected.current && <ProductAction variant="primary" busy={busy} onClick={() => void restore(selected.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore this version')}</ProductAction>}
+              {canRestore && !selected.current && <ProductAction variant="primary" busy={busy} disabled={restoreDisabled || nameDirty} onClick={() => void restore(selected.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore this version')}</ProductAction>}
             </div>
           </div>
           <iframe className="doc-history-frame" title={previewTitle} sandbox="allow-same-origin" srcDoc={documentToHtml(selected.content, documentTitle || content.title || 'Document')} />

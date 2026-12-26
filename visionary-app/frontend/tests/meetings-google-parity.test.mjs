@@ -41,6 +41,16 @@ const BASELINE_COPY_KEYS = [
   'Chat is read-only here. Send messages and raise a hand in the host’s workspace.',
 ];
 
+test('phone meetings give navigation and the code field a complete row and stack time above the title', () => {
+  const css = read('src/styles/meetings-google-material3.css');
+  const phone = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
+  assert.match(phone, /\.meet-page-body\s*\{[^}]*flex-direction:\s*column/);
+  assert.match(phone, /\.meet-rail\s*\{[^}]*width:\s*100%[^}]*flex-direction:\s*row/);
+  assert.match(phone, /\.meet-join\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  assert.match(phone, /\.meet-meeting-row\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+  assert.match(phone, /\.meet-meeting-row > svg\s*\{[^}]*grid-row:\s*1\s*\/\s*3/);
+});
+
 test('Meet surface loads stylesheets in order and exposes the full-window home, prejoin and call structure', () => {
   const page = read('src/pages/dashboard/WorkspaceMeetings.jsx');
   const css = read('src/styles/meetings-google-material3.css');

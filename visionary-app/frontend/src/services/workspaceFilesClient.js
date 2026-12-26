@@ -1,7 +1,7 @@
 import { computerWorkspace } from '../lib/workspaceProvider.js';
 import { nativeFileQuery } from '../lib/fileStorageScope.js';
 import { checkedMoveReview } from '../lib/fileMoveReview.js';
-import { checkedVersionHistory, checkedVersionChange } from '../lib/fileVersionHistory.js';
+import { checkedVersionHistory, checkedVersionChange, versionRestorer } from '../lib/fileVersionHistory.js';
 import { sameCommentPoint, validCommentPoint } from '../lib/fileCommentPoints.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
@@ -343,9 +343,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
       });
       return checkedVersionChange(reply, review);
     },
-    async restoreVersion(id, revision, signal) {
-      return call(itemPath(id) + '/versions/' + encodeURIComponent(revision) + '/restore', { method: 'POST', body: command({}), signal });
-    },
+    restoreVersion: versionRestorer((id, revision, options) => call(itemPath(id) + '/versions/' + revision + '/restore', options)),
     async content(id, { version = null, download = false, signal } = {}) {
       const query = new URLSearchParams();
       if (version) query.set('version', String(version));

@@ -152,7 +152,7 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
               ? <NewGoal teaching={teaching} key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
                 path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
               : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
-              client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
+              client={client} scope={scope} panel={visible.panel} t={t} locale={locale} path={path} showGoal={showGoal} reload={reload}
               catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
         </WorkspaceWriteContext.Provider>
       </section>
@@ -292,7 +292,7 @@ function NewGoal({ client, t, scope, catalogue, path, cancel, teaching }) {
   </form>;
 }
 
-function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring, catalogue }) {
+function CareerGoal({ goal, step, client, scope, panel, t, locale, path, showGoal, reload, mentoring, catalogue }) {
   const [confirmed, setConfirmed] = useState(goal);
   const record = goal.data.step === step && goal.revision > confirmed.revision ? goal : confirmed;
   const writeStatus = useContext(WorkspaceWriteContext);
@@ -337,12 +337,12 @@ function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reloa
           onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
       : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
-      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t}
+      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} locale={locale}
         showGoal={showGoal} reload={reload} mentoring={mentoring} catalogue={catalogue} />}
   </>;
 }
 
-function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, mentoring, catalogue }) {
+function GoalDraft({ record, client, step, scope, panel, t, locale, showGoal, reload, mentoring, catalogue }) {
   const seed = { revision: record.revision, value: record.data };
   const draft = useServerDraft(seed, {
     write: (value, commandId, expectedRevision) => client.saveGoal({ id: record.id, commandId, expectedRevision, data: value }),
@@ -362,7 +362,7 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, me
       {mentoring && <MentoringAction client={client} id={record.id} revision={draft.saved.revision} ready={ready} t={t} />}
     </section>}
     {step === 'evidence' && <CareerEvidence {...props} />}
-    {step === 'portfolio' && <CareerPortfolio {...props} />}
+    {step === 'portfolio' && <CareerPortfolio {...props} locale={locale} />}
     <DraftStatus draft={draft} t={t} />
   </>;
 }

@@ -13,6 +13,7 @@ const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtim
 const { ClassroomDatabase, verifyClassroomAccess } = req('./dist/src/classroom/classroom-database.js');
 const { ClassroomService } = req('./dist/src/classroom/classroom.service.js');
 const { ClassworkService } = req('./dist/src/classroom/classwork.service.js');
+const { ClassworkStudyService } = req('./dist/src/classroom/classwork-study.service.js');
 const { ClassroomController } = req('./dist/src/classroom/classroom.controller.js');
 
 const command = (fields = {}) => ({ version: 1, commandId: randomUUID(), ...fields });
@@ -23,6 +24,7 @@ const conflict = error => error.getStatus?.() === 409;
 const profiles = {
   teacher: { identity: 'teacher' }, other: { identity: 'teacher' },
   student: { identity: 'student' }, peer: { identity: 'student' },
+  ...Object.fromEntries(Array.from({ length: 21 }, (_, i) => ['applicant' + i, { identity: 'student' }])),
   minor: { identity: 'student', age_band: 'minor', admission: { status: 'admitted', classification: 'minor' } },
   pending: { identity: 'student', age_band: 'minor', admission: { status: 'pending', classification: 'minor' } },
   incorrect: { identity: 'student', age_band: 'minor', admission: { status: 'admitted', classification: 'adult' } },
@@ -40,6 +42,7 @@ function request(uid, headers = {}) {
 }
 const call = (uid, method, ...args) => controller[method](request(uid), workspaces.get(uid), ...args);
 const newClass = () => command({ name: 'Mechanics', subject: 'Physics' });
+const reviewed = (...pages) => command({ enrollmentIds: pages.flatMap(page => page.items.map(row => row.enrollmentId)) });
 
 before(async () => {
   f = await stagingDatabase();
@@ -84,7 +87,8 @@ before(async () => {
     me: async uid => ({ full_name: uid, onboarding_complete: true, age_band: 'adult', ...profiles[uid] }),
     rateLimit: async () => {},
   };
-  controller = new ClassroomController(accounts, config, new ClassroomService(db), new ClassworkService(db, config));
+  controller = new ClassroomController(accounts, config, new ClassroomService(db), new ClassworkService(db, config),
+    undefined, new ClassworkStudyService(db, config));
 });
 after(async () => {
   await connection?.onModuleDestroy();
@@ -107,9 +111,10 @@ test('joining requires a suitable profile, teacher approval and an active enroll
   for (const uid of ['pending', 'incorrect', 'teacher']) await assert.rejects(join(uid), denied);
   assert.equal((await join('minor')).state, 'pending');
   await assert.rejects(call('minor', 'detail', id, {}), denied);
-  await assert.rejects(call('other', 'approveJoinRequests', id, command()), denied);
-  assert.equal((await call('teacher', 'joinRequests', id, {})).items.length, 1);
-  assert.equal((await call('teacher', 'approveJoinRequests', id, command())).approved, 1);
+  const requests = await call('teacher', 'joinRequests', id, {});
+  assert.equal(requests.items.length, 1);
+  await assert.rejects(call('other', 'approveJoinRequests', id, reviewed(requests)), denied);
+  assert.equal((await call('teacher', 'approveJoinRequests', id, reviewed(requests))).approved, 1);
   const admission = profiles.minor.admission;
   profiles.minor.admission = { status: 'pending', classification: 'minor' };
   try {
@@ -125,17 +130,103 @@ test('joining requires a suitable profile, teacher approval and an active enroll
   await assert.rejects(call('minor', 'detail', id, {}), denied);
 });
 
+test('approval requires a nonempty, unique list of reviewed enrollment IDs and rejects a stale batch atomically', async () => {
+  const { id } = await call('teacher', 'create', newClass());
+  const { classroom } = await call('teacher', 'detail', id, {});
+  for (const uid of ['student', 'peer']) await call(uid, 'join', command({ code: classroom.joinCode }));
+  const pending = () => call('teacher', 'joinRequests', id, {});
+  const [first, second] = (await pending()).items;
+  const approve = body => call('teacher', 'approveJoinRequests', id, body);
+  for (const enrollmentIds of [undefined, [], null, first.enrollmentId, ['bad'], [first.enrollmentId, first.enrollmentId],
+    Array.from({ length: 501 }, () => randomUUID())]) {
+    await assert.rejects(approve(command(enrollmentIds === undefined ? {} : { enrollmentIds })), error => error.getStatus() === 400);
+  }
+  const other = await call('teacher', 'create', newClass());
+  await call('student', 'join', command({ code: (await call('teacher', 'detail', other.id, {})).classroom.joinCode }));
+  const foreign = (await call('teacher', 'joinRequests', other.id, {})).items[0];
+  await assert.rejects(approve(command({ enrollmentIds: [first.enrollmentId, foreign.enrollmentId] })), conflict);
+  assert.deepEqual((await call('teacher', 'joinRequests', other.id, {})).items, [foreign]);
+  assert.equal((await pending()).items.length, 2);
+  await call('teacher', 'revoke', id, first.enrollmentId, command());
+  await assert.rejects(approve(command({ enrollmentIds: [first.enrollmentId, second.enrollmentId] })), conflict);
+  assert.deepEqual((await pending()).items, [second]);
+  assert.equal((await call('teacher', 'roster', id, {})).items.length, 0);
+});
+
+test('paginated review excludes arrivals, competing teacher tabs conflict and an uncertain retry replays only its receipt', async () => {
+  const { id } = await call('teacher', 'create', newClass());
+  const { classroom } = await call('teacher', 'detail', id, {});
+  const join = uid => call(uid, 'join', command({ code: classroom.joinCode }));
+  for (let i = 0; i < 21; i++) await join('applicant' + i);
+  const first = await call('teacher', 'joinRequests', id, {});
+  assert.equal(first.items.length, 20);
+  const last = await call('teacher', 'joinRequests', id, { after: first.nextAfter });
+  assert.equal(last.items.length, 1);
+  assert.equal(last.nextAfter, null);
+  const tabs = [reviewed(first, last), reviewed(first, last)];
+  await join('student');
+  await join('student');
+  const approve = body => call('teacher', 'approveJoinRequests', id, body);
+  const results = await Promise.allSettled(tabs.map(approve));
+  const winner = results.findIndex(result => result.status === 'fulfilled');
+  assert.notEqual(winner, -1);
+  assert.equal(results[winner].value.approved, 21);
+  assert.ok(conflict(results[1 - winner].reason));
+  await join('peer');
+  const late = await call('teacher', 'joinRequests', id, {});
+  assert.deepEqual(late.items.map(row => row.name).sort(), ['peer', 'student']);
+  assert.deepEqual(await approve(tabs[winner]), results[winner].value);
+  await assert.rejects(approve({ ...reviewed(late), commandId: tabs[winner].commandId }), conflict);
+  assert.deepEqual((await call('teacher', 'joinRequests', id, {})).items, late.items);
+  await assert.rejects(call('student', 'detail', id, {}), denied);
+  await assert.rejects(call('peer', 'detail', id, {}), denied);
+  assert.equal((await call('teacher', 'detail', id, {})).learnerCount, 21);
+});
+
+test('copying a class strips only assignment-bound live documents before a copied draft can be published', async () => {
+  const { id } = await call('teacher', 'create', newClass());
+  const { classroom } = await call('teacher', 'detail', id, {});
+  const live = { kind: 'note', title: 'Model', content: 'Visionary live document · ' + randomUUID() };
+  const note = { kind: 'note', title: 'Notes', content: 'Visionary live document · how to attach one' };
+  const link = { kind: 'link', title: 'Practice', content: 'https://example.org/test' };
+  const draft = materials => call('teacher', 'createAssignment', id, command({
+    title: materials.length === 1 ? 'Live only' : 'Mixed', instructions: 'Explain the model.', maxPoints: 10, materials,
+  }));
+  const source = await draft([note, live, link]);
+  await draft([live]);
+  const copy = command({ action: 'copy', expectedRevision: classroom.managementRevision, name: 'Second class', subject: 'Physics' });
+  const duplicate = await call('teacher', 'manage', id, copy);
+  assert.deepEqual(await call('teacher', 'manage', id, copy), duplicate);
+  const destination = await call('teacher', 'detail', duplicate.id, {});
+  assert.equal(destination.assignments.length, 2);
+  const mixed = destination.assignments.find(row => row.title === 'Mixed');
+  const only = destination.assignments.find(row => row.title === 'Live only');
+  assert.deepEqual((await call('teacher', 'assignment', only.assignmentId)).draft.materials, []);
+  const { draft: copied, published } = await call('teacher', 'assignment', mixed.assignmentId);
+  assert.equal(published, null);
+  assert.deepEqual(copied.materials, [note, link]);
+  assert.deepEqual((await call('teacher', 'assignment', source.id)).draft.materials, [note, live, link]);
+  await call('teacher', 'publish', mixed.assignmentId, command({ expectedRevision: copied.revision }));
+  await call('student', 'join', command({ code: destination.classroom.joinCode }));
+  const requests = await call('teacher', 'joinRequests', duplicate.id, {});
+  await call('teacher', 'approveJoinRequests', duplicate.id, reviewed(requests));
+  assert.deepEqual((await call('student', 'assignment', mixed.assignmentId)).published.materials, [note, link]);
+});
+
 test('assignment, private draft, submission, review, return, revision, grade and revocation stay scoped', async () => {
   const create = newClass();
   const { id } = await call('teacher', 'create', create);
   assert.equal((await call('teacher', 'create', create)).id, id);
   const { classroom } = await call('teacher', 'detail', id, {});
   for (const uid of ['student', 'peer']) await call(uid, 'join', command({ code: classroom.joinCode }));
-  assert.equal((await call('teacher', 'approveJoinRequests', id, command())).approved, 2);
+  const requests = await call('teacher', 'joinRequests', id, {});
+  assert.equal((await call('teacher', 'approveJoinRequests', id, reviewed(requests))).approved, 2);
   const enrollment = (await call('teacher', 'roster', id, {})).items.find(row => row.name === 'student');
   await assert.rejects(call('student', 'roster', id, {}), denied);
+  const rehearsal = { id: randomUUID(), prompt: 'What is the change in momentum if external impulse is zero?',
+    options: ['Zero', 'It doubles'], answerIndex: 0, explanation: 'Change in momentum equals external impulse.' };
   const assignment = await call('teacher', 'createAssignment', id, command({
-    title: 'Momentum', instructions: 'Explain conservation of momentum.', maxPoints: 10,
+    title: 'Momentum', instructions: 'Explain conservation of momentum.', maxPoints: 10, practice: [rehearsal],
   }));
   await assert.rejects(call('student', 'assignment', assignment.id), denied);
   const publish = command({ expectedRevision: assignment.revision });
@@ -175,6 +266,28 @@ test('assignment, private draft, submission, review, return, revision, grade and
   assert.equal(returned.history[0].review.feedback, feedback.feedback);
   assert.equal(returned.history[0].review.points, null);
   assert.equal(returned.draft.step, 'revise');
+  const study = await student('study', {});
+  assert.equal(study.assignmentId, assignment.id);
+  assert.equal(study.assignmentVersion, returned.history[0].assignmentVersion);
+  assert.equal(study.questions[0].prompt, rehearsal.prompt);
+  assert.equal(study.questions[0].answerIndex, undefined);
+  assert.equal(study.result, null);
+  for (const uid of ['peer', 'teacher']) await assert.rejects(call(uid, 'study', started.id, {}), denied);
+  const selection = await student('saveStudy', command({
+    assignmentVersion: study.assignmentVersion, expectedRevision: study.draft.revision,
+    mode: 'practice', question: 'Private question', choice: 0, position: 0,
+  }));
+  const check = command({ expectedRevision: selection.revision, assignmentVersion: study.assignmentVersion,
+    position: 0, round: study.draft.round });
+  const attempt = await student('answerStudy', check);
+  assert.deepEqual(await student('answerStudy', check), attempt);
+  const checked = await student('study', { assignmentVersion: String(study.assignmentVersion) });
+  assert.equal(checked.result.correct, true);
+  assert.equal(checked.attempts.length, 1);
+  assert.equal(checked.result.explanation, rehearsal.explanation);
+  assert.equal(checked.draft.question, 'Private question');
+  assert.doesNotMatch(JSON.stringify(await read('teacher')), /Private question/);
+  assert.equal((await read('student')).draft.revision, returned.draft.revision);
   const revision = await student('draftSubmission', command({
     answer: 'The external impulse is zero.', expectedRevision: returned.draft.revision, step: 'review',
   }));
@@ -192,6 +305,7 @@ test('assignment, private draft, submission, review, return, revision, grade and
   await call('teacher', 'revoke', id, enrollment.enrollmentId, command());
   for (const uid of ['student', 'teacher']) await assert.rejects(read(uid), denied);
   await assert.rejects(student('submit', submit), denied);
+  await assert.rejects(student('study', {}), denied);
   await assert.rejects(call('student', 'assignment', assignment.id), denied);
   assert.equal((await call('peer', 'assignment', assignment.id)).published.title, 'Momentum');
 });
