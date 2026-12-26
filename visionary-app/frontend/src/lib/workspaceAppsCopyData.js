@@ -3698,4 +3698,12 @@ Workspace member suggestions are unavailable.|वर्कस्पेस सद
 You can add up to {count} images.|आप अधिकतम {count} छवियाँ जोड़ सकते हैं।|আপনি সর্বোচ্চ {count}টি ছবি যোগ করতে পারেন।
 You do not have access to this file.|आपके पास इस फ़ाइल तक पहुँच नहीं है।|আপনার এই ফাইলে অ্যাক্সেস নেই।
 Add questions, import them from another form and preview the respondent view before publishing.|प्रश्न जोड़ें, दूसरे फ़ॉर्म से आयात करें और प्रकाशित करने से पहले उत्तरदाता दृश्य का पूर्वावलोकन करें।|প্রশ্ন যোগ করুন, অন্য ফর্ম থেকে আমদানি করুন এবং প্রকাশের আগে উত্তরদাতার দৃশ্য প্রিভিউ করুন।
+Import from Files…|फ़ाइलों से आयात करें…|ফাইল থেকে আমদানি করুন…
+Choose a PowerPoint (.pptx) or OpenDocument (.odp) presentation.|पावरपॉइंट (.pptx) या ओपनडॉक्यूमेंट (.odp) प्रस्तुति चुनें।|পাওয়ারপয়েন্ট (.pptx) বা ওপেনডকুমেন্ট (.odp) উপস্থাপনা বেছে নিন।
+This presentation could not be read. It may be damaged or in an unsupported format.|यह प्रस्तुति नहीं पढ़ी जा सकी। यह क्षतिग्रस्त या अयोग्य प्रारूप में हो सकती है।|উপস্থাপনাটি পড়া যায়নি। এটি ক্ষতিগ্রস্ত বা অসমর্থিত বিন্যাসের হতে পারে।
+This presentation is too large to import.|यह प्रस्तुति आयात के लिए बहुत बड़ी है।|উপস্থাপনাটি আমদানির জন্য খুব বড়।
+This presentation has no slides to import.|इस प्रस्तुति में आयात करने योग्य कोई स्लाइड नहीं है।|এই উপস্থাপনায় আমদানির যোগ্য কোনো স্লাইড নেই।
+The presentation text could not be decoded.|प्रस्तुति का टेक्स्ट डिकोड नहीं हो सका।|উপস্থাপনার লেখা ডিকোড করা যায়নি।
+This presentation contains unsafe content and cannot be imported.|यह प्रस्तुति असुरक्षित सामग्री रखती है और इसे आयात नहीं किया जा सकता।|এই উপস্থাপনায় অসুরক্ষিত সামগ্রী আছে এবং এটি আমদানি করা যাবে না।
+PowerPoint (.pptx) and OpenDocument (.odp) files import as editable slides. Embedded images, charts and media are skipped. The original stays on your device.|पावरपॉइंट (.pptx) और ओपनडॉक्यूमेंट (.odp) फ़ाइलें संपादन योग्य स्लाइड के रूप में आयात होती हैं। एम्बेडेड छवियाँ, चार्ट और मीडिया छोड़ दिए जाते हैं। मूल फ़ाइल आपके डिवाइस पर ही रहती है।|পাওয়ারপয়েন্ট (.pptx) ও ওপেনডকুমেন্ট (.odp) ফাইল সম্পাদনাযোগ্য স্লাইড হিসেবে আমদানি হয়। এমবেড করা ছবি, চার্ট ও মিডিয়া বাদ পড়ে। মূল ফাইল আপনার ডিভাইসেই থাকে।
 `.trim().split('\n').map(row => row.trimEnd());

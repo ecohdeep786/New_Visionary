@@ -6749,7 +6749,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.contract.ts",
-      "sha256Lf": "920f8cd8791137070c784120aea7e7fe5e2d08f497fa454aeaeb2822427f451f"
+      "sha256Lf": "121daf8c0b34f061129a9adbc8ad2e66aaf76208d9057a63005e7592d13aebdd"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.storage.ts",

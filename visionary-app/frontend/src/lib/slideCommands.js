@@ -61,6 +61,7 @@ export function buildSlideCommands(ctx) {
   add('file.newBlank', 'Blank presentation', 'FilePlus', '', { keywords: 'new create presentation', disabled: () => !canEdit(), reason: () => ctx.t('You can view this presentation but not edit it.'), execute: ctx.newPresentation });
   add('file.newTemplate', 'From template gallery', 'LayoutTemplate', '', { keywords: 'new template design gallery', disabled: () => !canEdit(), reason: () => ctx.t('You can view this presentation but not edit it.'), execute: () => ctx.openTemplateGallery?.() });
   add('file.open', 'Open…', 'FolderOpen', 'Mod+O', { keywords: 'browse presentations home library', execute: ctx.goBack });
+  add('file.import', 'Import from Files…', 'Upload', '', { keywords: 'import pptx odp powerpoint opendocument presentation file upload', execute: () => ctx.openImport?.() });
   add('file.makeCopy', 'Make a copy', 'Copy', '', { available: () => ctx.canMakeCopy !== false, keywords: 'duplicate presentation clone', execute: () => ctx.makeCopy?.() });
   add('file.share', 'Share', 'Share2', '', { available: () => ctx.canShare !== false, keywords: 'people access link', execute: ctx.openShare });
   add('file.shareChat', 'Share in Chat', 'MessageSquare', '', { available: () => ctx.canShareChat === true, keywords: 'chat messages send conversation', execute: () => ctx.openShareChat?.() });
@@ -279,7 +280,7 @@ export function buildSlideMenus(ctx, commands) {
   const commentsMenu = ctx.canComment === true ? [sub('view.commentsMenu', 'Comments', 'MessageSquare', [cmd('view.comments.show'), cmd('view.comments.hide')])] : [];
   const shareChatItems = ctx.canShareChat === true ? [cmd('file.shareChat')] : [];
   const fileMenu = { id: 'file', label: 'File', items: [
-    sub('file.newMenu', 'New', 'FilePlus', [cmd('file.newBlank'), cmd('file.newTemplate')]), cmd('file.open'), sep(),
+    sub('file.newMenu', 'New', 'FilePlus', [cmd('file.newBlank'), cmd('file.newTemplate')]), cmd('file.open'), cmd('file.import'), sep(),
     cmd('file.makeCopy'), cmd('file.share'), ...shareChatItems, sub('file.download', 'Download', 'Download', SLIDE_EXPORTS.map(([format]) => cmd('file.download.' + format))), sep(),
     cmd('file.rename'), cmd('file.move'), cmd('file.shortcut'), cmd('file.moveToBin'), ...historyMenu, sep(), cmd('file.print'),
   ] };

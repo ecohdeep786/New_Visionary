@@ -153,6 +153,7 @@ function typeLabel(item, t) {
   if (item.mimeType.includes('wordprocessingml')) return 'DOCX';
   if (item.mimeType.includes('spreadsheetml')) return 'XLSX';
   if (item.mimeType.includes('presentationml')) return 'PPTX';
+  if (item.mimeType.includes('opendocument.presentation')) return 'ODP';
   return item.mimeType.split('/').pop()?.toUpperCase() || t('File');
 }
 function triggerDownload(blob, fileName) {
@@ -2539,10 +2540,10 @@ export default function WorkspaceFiles() {
     onDragLeave={event => { if (event.currentTarget === event.target) setDragOver(false); }}
     onDrop={onDrop} data-dragging={dragOver || undefined}>
     <input ref={fileInput} type="file" hidden multiple tabIndex={-1} aria-hidden="true"
-      accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.zip,.mp3,.wav,.mp4,.webm" onChange={onFileInput} />
+      accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.odp,.zip,.mp3,.wav,.mp4,.webm" onChange={onFileInput} />
     <input ref={folderInput} type="file" webkitdirectory="" multiple hidden tabIndex={-1} aria-hidden="true" onChange={onFileInput} />
     <input ref={versionInput} type="file" hidden tabIndex={-1} aria-hidden="true"
-      accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.zip,.mp3,.wav,.mp4,.webm" onChange={onVersionInput} />
+      accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.odp,.zip,.mp3,.wav,.mp4,.webm" onChange={onVersionInput} />
 
     <header className="files-topbar">
       <div className="files-topbar-start">

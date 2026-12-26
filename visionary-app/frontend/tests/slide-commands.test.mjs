@@ -34,6 +34,7 @@ function context(overrides = {}) {
     printDeck: noop('printDeck'), makeCopy: noop('makeCopy'), trashDeck: noop('trashDeck'), openTemplateGallery: noop('openTemplateGallery'),
     openMediaDialog: noop('openMediaDialog'), openLink: noop('openLink'), canTrash: true,
     openDestination: noop('openDestination'), openShareChat: noop('openShareChat'), openSheetChartDialog: noop('openSheetChartDialog'),
+    openImport: noop('openImport'),
   };
   return { ctx: { ...base, ...overrides }, calls };
 }
@@ -70,7 +71,7 @@ test('menus keep only backed Google items and drop invalid/extraneous placement'
   const tools = menus.find(menu => menu.id === 'tools');
   const help = menus.find(menu => menu.id === 'help');
 
-  assert.deepEqual(labels(file.items), ['Open…', 'Make a copy', 'Share', 'Rename…', 'Move', 'Add a shortcut to Drive', 'Move to bin', 'Print']);
+  assert.deepEqual(labels(file.items), ['Open…', 'Import from Files…', 'Make a copy', 'Share', 'Rename…', 'Move', 'Add a shortcut to Drive', 'Move to bin', 'Print']);
   assert.equal(flatMenuHas(file, 'file.shareChat'), false);
   assert.deepEqual(labels(submenu(file, 'file.download').items), ['Microsoft PowerPoint (.pptx)', 'OpenDocument Presentation (.odp)', 'PDF Document (.pdf)', 'JPEG image (.jpg)', 'PNG image (.png)', 'Scalable Vector Graphics (.svg)', 'Plain Text (.txt)']);
   assert.deepEqual(labels(submenu(file, 'file.newMenu').items), ['Blank presentation', 'From template gallery']);
@@ -206,6 +207,8 @@ test('commands run real context actions and respect selection and read-only reas
   assert.deepEqual(calls.pop(), ['printDeck']);
   commands.get('file.makeCopy').execute();
   assert.deepEqual(calls.pop(), ['makeCopy']);
+  commands.get('file.import').execute();
+  assert.deepEqual(calls.pop(), ['openImport']);
   commands.get('file.move').execute();
   assert.deepEqual(calls.pop(), ['openDestination', 'move']);
   commands.get('file.shortcut').execute();
@@ -257,6 +260,8 @@ test('commands run real context actions and respect selection and read-only reas
   assert.equal(commandState(readOnlyCommands.get('edit.undo')).disabled, true);
   assert.equal(commandState(readOnlyCommands.get('slide.new')).disabled, true);
   assert.equal(commandState(readOnlyCommands.get('file.move')).disabled, true);
+  assert.equal(commandState(readOnlyCommands.get('file.import')).available, true, 'importing a new deck is not gated by edit access');
+  assert.equal(commandState(readOnlyCommands.get('file.import')).disabled, false);
   assert.match(commandState(readOnlyCommands.get('insert.text')).reason, /view this presentation/i);
 });
 

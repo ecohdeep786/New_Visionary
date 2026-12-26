@@ -3547,3 +3547,7 @@ body:has(.v-slides-page) .slide-shortcuts-scroll dl > div { padding: 6px 10px; b
   }
 }
 
+
+/* Import from Files: the device slot inside the portalled picker dialog. */
+.slide-import-devices { display: grid; gap: 10px; }
+.slide-device-import { display: grid; gap: 6px; }

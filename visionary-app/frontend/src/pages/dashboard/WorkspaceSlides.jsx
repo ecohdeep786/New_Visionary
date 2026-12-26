@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  BarChart3, Bold, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, EyeOff, FileText, Film, Folder, FolderOpen, Highlighter, History, Image as ImageIcon, Italic,
+  BarChart3, Bold, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, EyeOff, FileText, FileUp, Film, Folder, FolderOpen, Highlighter, History, Image as ImageIcon, Italic,
   Keyboard, LayoutGrid, LayoutTemplate, Link as LinkIcon, List, ListOrdered, Maximize2, MessageSquare, MonitorPlay, MoreHorizontal, MousePointer2, Music, Paintbrush, Pause, Play, Plus,
   Presentation, Printer, RotateCcw, RotateCw, Search, Share2, Shapes, SlidersHorizontal, Table2, Timer, Trash2, Type, Underline, Upload, X,
   ZoomIn, ZoomOut,
@@ -43,6 +43,8 @@ import {
 import {
   buildSlideOdp, buildSlidePdf, buildSlidePptx, buildSlideSvgSlides, buildSlideTextExport, createStoredZip, renderSlideDeckRaster, slideExportMime,
 } from '@/lib/slideExport';
+import { isImportableSlideFile, parseSlideDeck, SlideImportError, slideImportFormat, SLIDE_IMPORT_LIMITS } from '@/lib/slideImport';
+import { deviceImportCopy } from '@/lib/deviceImportCopy';
 import { buildSlideCommands, buildSlideMenus, SLIDE_INSERT_CHART_IDS, SLIDE_VISIONARY_EXPORTS, SLIDE_ZOOMS, SLIDE_ZOOM_LABELS } from '@/lib/slideCommands';
 import { commandState, matchesShortcut, shortcutLabel } from '@/lib/documentCommands';
 import { moveConsent } from '@/lib/fileMoveReview';
@@ -501,12 +503,79 @@ function TemplateGalleryDialog({ open, onOpenChange, onPick, t, busy = false }) 
   </Dialog>;
 }
 
-function SlidesHome({ client, queryRoot, t, locale }) {
+function slideImportErrorMessage(cause, t) {
+  if (cause instanceof SlideImportError) {
+    const messages = {
+      unsupported: t('Choose a PowerPoint (.pptx) or OpenDocument (.odp) presentation.'),
+      corrupt: t('This presentation could not be read. It may be damaged or in an unsupported format.'),
+      limit: t('This presentation is too large to import.'),
+      empty: t('This presentation has no slides to import.'),
+      encoding: t('The presentation text could not be decoded.'),
+      unsafe: t('This presentation contains unsafe content and cannot be imported.'),
+    };
+    return messages[cause.code] || t('Import failed.');
+  }
+  return cause?.message || t('Import failed.');
+}
+
+// Local-file import slot inside the shared picker. Mirrors the Sheets device
+// import: parse on the client, then create a native deck. The original file
+// never leaves the device.
+function SlideDeckImport({ locale, t, client, onBusyChange, onImported }) {
+  const copy = deviceImportCopy(locale);
+  const input = useRef(null);
+  const pending = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => () => {
+    if (pending.current) {
+      pending.current.abort();
+      pending.current = null;
+      onBusyChange?.(false);
+    }
+  }, [onBusyChange]);
+  async function choose(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || busy || pending.current) return;
+    const controller = pending.current = new AbortController();
+    setBusy(true); setError(''); onBusyChange?.(true);
+    try {
+      if (file.size > SLIDE_IMPORT_LIMITS.fileBytes) throw new SlideImportError('limit');
+      if (slideImportFormat(file.name, file.type) === 'unknown') throw new SlideImportError('unsupported');
+      const title = file.name.replace(/\.[^.]+$/, '').trim() || t('Untitled presentation');
+      const { deck } = await parseSlideDeck(file, { name: file.name, mimeType: file.type, title, signal: controller.signal });
+      controller.signal.throwIfAborted();
+      const created = await client.appCreate('slides', title, deck, controller.signal);
+      if (controller.signal.aborted) return;
+      onImported?.(created);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      if (cause instanceof SlideImportError) setError(slideImportErrorMessage(cause, t));
+      else if (cause?.status >= 400 && cause.status < 500) setError(copy.failed);
+      else setError(copy.uncertain);
+    } finally {
+      if (!controller.signal.aborted) { pending.current = null; setBusy(false); onBusyChange?.(false); }
+    }
+  }
+  return <div className="files-dialog-form slide-device-import">
+    <input ref={input} hidden type="file" accept=".pptx,.odp,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.presentation" onChange={choose} disabled={busy} />
+    <ProductAction variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+      <FileUp size={17} aria-hidden="true" />{busy ? copy.reading : copy.choose}
+    </ProductAction>
+    <p className="apps-muted" role="status">{busy ? copy.reading : t('PowerPoint (.pptx) and OpenDocument (.odp) files import as editable slides. Embedded images, charts and media are skipped. The original stays on your device.')}</p>
+    {error && <p className="files-dialog-error" role="alert">{error}</p>}
+  </div>;
+}
+
+function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, accountId }) {
   const [, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
   const [homeTab, setHomeTab] = useState('recent');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState(null);
@@ -597,6 +666,25 @@ function SlidesHome({ client, queryRoot, t, locale }) {
     finally { setBusy(false); }
   }
   function openItem(id) { setParams({ item: id }); }
+  function openImportedDeck(created) {
+    queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
+    void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'slides', 'list'] });
+    setImportOpen(false);
+    setParams({ item: created.item.id });
+  }
+  async function importFromFiles(file) {
+    if (importBusy) return;
+    setImportBusy(true); setError('');
+    try {
+      const { blob } = await filesClient.content(file.id);
+      const title = String(file.name || '').replace(/\.[^.]+$/, '').trim() || t('Untitled presentation');
+      const { deck } = await parseSlideDeck(blob, { name: file.name, mimeType: file.mimeType, title });
+      const created = await client.appCreate('slides', title, deck);
+      openImportedDeck(created);
+    } catch (cause) {
+      setError(slideImportErrorMessage(cause, t));
+    } finally { setImportBusy(false); }
+  }
   return <div className="v-page v-apps-page v-slides-home" lang={locale}>
     <header className="slide-home-head">
       <div className="slide-home-title"><h1>{t('Slides')}</h1></div>
@@ -605,6 +693,7 @@ function SlidesHome({ client, queryRoot, t, locale }) {
           <Search size={17} aria-hidden="true" />
           <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Search in Slides')} aria-label={t('Search in Slides')} />
         </label>
+        <ProductAction variant="secondary" busy={importBusy} disabled={busy || importBusy} onClick={() => { setError(''); setImportOpen(true); }}><FileUp size={16} aria-hidden="true" />{importBusy ? t('Importing…') : t('Import')}</ProductAction>
         <ProductAction variant="primary" busy={busy} disabled={busy} onClick={() => void createBlank()}><Plus size={16} aria-hidden="true" />{t('New')}</ProductAction>
       </div>
     </header>
@@ -676,6 +765,12 @@ function SlidesHome({ client, queryRoot, t, locale }) {
       </ul>}
     </section>
     <TemplateGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} onPick={id => void createFromTemplate(id)} t={t} busy={busy} />
+    <FilesPickerDialog locale={locale} open={importOpen} onOpenChange={open => { if (!importBusy) setImportOpen(open); }} onPick={importFromFiles} t={t}
+      workspaceId={workspaceId} accountId={accountId} title={deviceImportCopy(locale).slides} busy={importBusy}
+      deviceImport={importOpen && <div className="slide-import-devices">
+        <SlideDeckImport locale={locale} t={t} client={client} onBusyChange={setImportBusy} onImported={openImportedDeck} />
+      </div>}
+      filter={isImportableSlideFile} />
     <Dialog open={Boolean(renameTarget)} onOpenChange={open => { if (!open) setRenameTarget(null); }}>
       <DialogContent className="files-dialog slide-rename-dialog">
         <DialogHeader><DialogTitle>{t('Rename')}</DialogTitle><DialogDescription>{t('Enter a new name for this presentation.')}</DialogDescription></DialogHeader>
@@ -714,8 +809,9 @@ export default function WorkspaceSlides() {
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const [params] = useSearchParams(); const itemId = params.get('item');
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
-  if (!itemId) return <SlidesHome client={client} queryRoot={queryRoot} t={t} locale={locale} />;
+  if (!itemId) return <SlidesHome client={client} queryRoot={queryRoot} t={t} locale={locale} filesClient={filesClient} workspaceId={ctx?.workspaceId} accountId={account?.id} />;
   return <SlideEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
 }
 
@@ -1008,6 +1104,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [marquee, setMarquee] = useState(null);
   const [panel, setPanel] = useState(null); const [shareOpen, setShareOpen] = useState(false); const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState('new');
+  const [importOpen, setImportOpen] = useState(false); const [importBusy, setImportBusy] = useState(false);
   const [contextPanel, setContextPanel] = useState(null);
   const [mode, setMode] = useState('editing');
   const [railVisible, setRailVisible] = useState(true); const [showNotesEditor, setShowNotesEditor] = useState(false);
@@ -1854,6 +1951,26 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
       setParams({ item: created.item.id });
     } catch (cause) { setMessage(cause?.message || t('Could not create a presentation.')); }
   }
+  async function openImportedDeck(created) {
+    queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
+    void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'slides', 'list'] });
+    await saveNow();
+    setParams({ item: created.item.id });
+  }
+  async function importFromFiles(file) {
+    if (importBusy) return;
+    setImportBusy(true); setMessage('');
+    try {
+      const { blob } = await filesClient.content(file.id);
+      const title = String(file.name || '').replace(/\.[^.]+$/, '').trim() || t('Untitled presentation');
+      const { deck } = await parseSlideDeck(blob, { name: file.name, mimeType: file.mimeType, title });
+      const created = await client.appCreate('slides', title, deck, undefined, query.data?.item?.parentId || null);
+      await openImportedDeck(created);
+    } catch (cause) {
+      setMessage(slideImportErrorMessage(cause, t));
+    } finally { setImportBusy(false); }
+  }
+  function openImport() { setImportOpen(true); }
   function openShare() { setShareOpen(true); }
   function openHistory() { setContextPanel(null); setPanel(panel === 'history' ? null : 'history'); setLayoutDialog(null); }
   function toggleComments() { setContextPanel(null); setPanel(panel === 'comments' ? null : 'comments'); }
@@ -2108,7 +2225,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     moveSlideTo, moveSlideToEdge, applyBackgroundToAll, applyTransitionToAll, setSlideTransition, toggleSlideNumbers,
     openTableDialog: () => { setTableDraft({ rows: 3, cols: 3 }); setTableHover(null); setTableDialogOpen(true); },
     openSlideNumbers, openPreferences, setLayoutDialog, openContextPanel, openShortcuts, openMenuSearch,
-    makeCopy, trashDeck, openTemplateGallery, openMediaDialog, openLink: openLinkEditor,
+    makeCopy, trashDeck, openTemplateGallery, openImport, openMediaDialog, openLink: openLinkEditor,
     openDestination, openSheetChartDialog: () => setSheetChartOpen(true),
   };
   const commands = buildSlideCommands(commandCtx);
@@ -3040,6 +3157,13 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     <FilesPickerDialog locale={locale} open={mediaPickerOpen} onOpenChange={setMediaPickerOpen} onPick={pickMedia} t={t} workspaceId={ctx?.workspaceId} accountId={account?.id}
       filter={file => mediaKindForFile(file) === mediaPickerKind}
       title={mediaPickerKind === 'audio' ? t('Choose an audio file from Files') : t('Choose a video file from Files')} />
+    <FilesPickerDialog locale={locale} open={importOpen} onOpenChange={open => { if (!importBusy) setImportOpen(open); }} onPick={importFromFiles} t={t}
+      workspaceId={ctx?.workspaceId} accountId={account?.id} title={deviceImportCopy(locale).slides} busy={importBusy}
+      deviceImport={importOpen && <div className="slide-import-devices">
+        <SlideDeckImport locale={locale} t={t} client={client} onBusyChange={setImportBusy}
+          onImported={created => { setImportOpen(false); void openImportedDeck(created); }} />
+      </div>}
+      filter={isImportableSlideFile} />
     <TemplateGalleryDialog open={templateGalleryOpen} onOpenChange={setTemplateGalleryOpen} onPick={id => void createFromTemplate(id)} t={t} />
     <Dialog open={Boolean(mediaDialog)} onOpenChange={open => { if (!open && !mediaUploading) setMediaDialog(null); }}>
       <DialogContent className="files-dialog slide-media-dialog">

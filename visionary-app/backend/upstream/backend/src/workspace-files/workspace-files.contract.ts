@@ -113,6 +113,9 @@ const types: Record<string, FileMime> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
     mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', extension: 'pptx', preview: 'none', binary: true,
   },
+  'application/vnd.oasis.opendocument.presentation': {
+    mime: 'application/vnd.oasis.opendocument.presentation', extension: 'odp', preview: 'none', binary: true,
+  },
   'audio/mpeg': { mime: 'audio/mpeg', extension: 'mp3', preview: 'audio', binary: true },
   'audio/wav': { mime: 'audio/wav', extension: 'wav', preview: 'audio', binary: true },
   'video/mp4': { mime: 'video/mp4', extension: 'mp4', preview: 'video', binary: true },
@@ -126,6 +129,7 @@ const byExtension: Record<string, FileMime> = {
   docx: types['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   xlsx: types['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
   pptx: types['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  odp: types['application/vnd.oasis.opendocument.presentation'],
   mp3: types['audio/mpeg'], wav: types['audio/wav'], mp4: types['video/mp4'], webm: types['video/webm'],
   zip: types['application/zip'],
 };
@@ -157,6 +161,7 @@ export function verifyFileBytes(mime: string, bytes: Buffer) {
       : ['application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'application/vnd.oasis.opendocument.presentation',
           'application/zip'].includes(info.mime)
         ? bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05)/* ZIP local / empty archive */
         : recognizedWorkspaceMedia(mime, bytes);

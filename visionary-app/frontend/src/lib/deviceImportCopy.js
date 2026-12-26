@@ -8,6 +8,7 @@ const rows = {
   action: ['Import', 'आयात करें', 'আমদানি করুন'],
   documents: ['Import a document', 'दस्तावेज़ आयात करें', 'নথি আমদানি করুন'],
   sheets: ['Import a spreadsheet', 'स्प्रेडशीट आयात करें', 'স্প্রেডশিট আমদানি করুন'],
+  slides: ['Import a presentation', 'प्रस्तुति आयात करें', 'উপস্থাপনা আমদানি করুন'],
   choose: ['Import from device', 'डिवाइस से आयात करें', 'ডিভাইস থেকে আমদানি করুন'],
   chooseAgain: ['Choose another file', 'दूसरी फ़ाइल चुनें', 'অন্য ফাইল বাছুন'],
   documentType: ['Choose a UTF-8 TXT or Markdown file up to 20 KB.', '20 KB तक की UTF-8 TXT या Markdown फ़ाइल चुनें।', '২০ KB পর্যন্ত UTF-8 TXT বা Markdown ফাইল বাছুন।'],
