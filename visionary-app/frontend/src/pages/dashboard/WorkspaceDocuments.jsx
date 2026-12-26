@@ -4360,12 +4360,27 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
     const result = await saveNow();
     if (!result) throw Error(t('Version name could not be saved.'));
   }
+  function sourceSaved() {
+    return !syncRef.current.closed && !blockedRef.current && JSON.stringify(contentRef.current) === lastSavedRef.current;
+  }
+  async function createAndOpenDocument(name, body) {
+    await saveNow();
+    if (!sourceSaved()) return;
+    const created = await client.appCreate('documents', name, body(), undefined, queryItem?.parentId || null);
+    if (syncRef.current.closed) return;
+    queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
+    // An author may type in the original while the new item is being created.
+    if (!sourceSaved()) {
+      void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] });
+      setSaveMessage(t('Unsaved changes'));
+      return;
+    }
+    navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
+  }
   async function makeVersionCopy(version) {
     const baseName = itemName || contentRef.current?.title || 'Document';
     const name = `${baseName} (version ${version.revision})`.slice(0, 180);
-    const created = await client.appCreate('documents', name, cloneForCopy(version.content, name), undefined, queryItem?.parentId || null);
-    queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
-    navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
+    return createAndOpenDocument(name, () => cloneForCopy(version.content, name));
   }
   function printVersion(version) {
     const baseName = itemName || 'Document';
@@ -4377,20 +4392,12 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
   }
   async function createDocument(templateId, { copy = false } = {}) {
     if (copy) {
-      await saveNow();
       const title = copyName(itemName || contentRef.current?.title || 'Document');
-      const created = await client.appCreate('documents', title, cloneForCopy(contentRef.current, title), undefined, queryItem?.parentId || null);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
-      navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
-      return;
+      return createAndOpenDocument(title, () => cloneForCopy(contentRef.current, title));
     }
-    await saveNow();
     const template = templates.find(row => row.id === templateId) || templates[0];
     const name = template.id === 'blank' ? t('Untitled document') : t(template.label);
-    const createdContent = typeof template.content === 'function' ? template.content(name) : template.content;
-    const created = await client.appCreate('documents', name, createdContent ?? null, undefined, queryItem?.parentId || null);
-    queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
-    navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
+    return createAndOpenDocument(name, () => (typeof template.content === 'function' ? template.content(name) : template.content) ?? null);
   }
   function newDocument() { void createDocument('blank').catch(cause => setSaveMessage(cause?.message || t('Could not create document.'))); }
   function newFromTemplate(templateId) { void createDocument(templateId).catch(cause => setSaveMessage(cause?.message || t('Could not create document.'))); }

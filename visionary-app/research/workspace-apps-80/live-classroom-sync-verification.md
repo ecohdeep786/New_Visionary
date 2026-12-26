@@ -17,6 +17,8 @@ The live attachment holds the public label and an opaque reference. The private 
 
 The [local setup guide](../../backend/scripts/LOCAL_FILES.md) describes the repeatable upgrade through migration 106 and the additional private reference table. The upgrade ran twice against a test fixture and once on the configured development instance. No hosted schema was changed. To withdraw a test, revoke the live attachments, remove the labels and switch the development browser back to online apps. This leaves local work intact.
 
+Copying a class can carry an old live marker into a different assignment. The copied marker cannot authorize a read there. Remove it from the new draft and review and attach the intended tab again before publishing.
+
 ## Signed-in end-to-end results
 
 | Check | Observed result |
@@ -39,12 +41,20 @@ Ran from `visionary-app` with Node 24 and the compiled backend. The browser fixt
 
 | Check | Result |
 | --- | --- |
-| `npm run check` | Exit 0. Lint, both type checks, 1,853 frontend tests with zero skips, both Vite builds, contracts and inventory checks passed. Vite warned about the existing static and dynamic imports of StudentPage. |
+| `npm run check` | Exit 0 on the initial review candidate. Lint, both type checks, 1,853 frontend tests with zero skips, both Vite builds, contracts and inventory checks passed. Vite warned about the existing static and dynamic imports of StudentPage. |
 | `node --test infrastructure/gcp/tests/*.test.mjs` | Exit 0, 113 passed with the installed Python interpreter on PATH. The initial Windows app alias failed to launch twice. These checks inspect local plans and fixtures. No deployment ran. |
 | [Backend contracts](../../backend/tests/contracts/workspace-apps/apps.test.mjs) and [local adapter](../../backend/tests/local-files/local-workspace-contract.mjs) | Exit 0, 163 passed, zero skipped in 66.1 s. Includes Classroom, workspace apps, File, local provider and recovery tests. The adapter's 18 scenarios include both roles, copied references, unpublished and revoked access, changed tabs, and socket checks. |
 | [Document browser checks](../../frontend/scripts/qa-document-sync.mjs) | Both `node frontend/scripts/qa-document-sync.mjs` and its `--computer` mode passed. The latter uses `NODE_ENV=test` and a disposable `DATA_TEST_DATABASE_URL`. Three isolated profiles exercised the real editor, HTTP, CSRF, WebSocket and PostgreSQL. Five edits reached revisions 2–6. A stale write returned 409. A second owner session read the saved work with a fresh local store. A named editor could neither enable offline copies nor read the recovery copy, and access stayed denied after removal and reload. |
 | [Meeting browser check](../../frontend/scripts/qa-meeting-media.mjs) | `node frontend/scripts/qa-meeting-media.mjs` passed. Two Chromium peers used the compiled signaling channel, synthetic membership and generated media. Both received audio and decoded frames. Mute, camera loss, recovery, simultaneous negotiation, presentation changes and teardown passed. Switching cameras while presenting previously sent camera frames. The receiver now keeps the presentation until sharing ends. |
 | [Matched recovery](../../backend/tests/local-files/local-file-recovery.mjs) | Restored synthetic records and matching objects into a second cluster with recreated roles and a new password on the same host. Verified quotas, revisions, authorized downloads, denials, interruption and corruption detection. Snapshot capture blocks competing writes. The optional local backup command creates an unencrypted archive. No recurring job or private backup was created in this pass. |
+
+### Review corrections
+
+The first independent review demonstrated that the caption recognizer could remain active while muted. Incoming captions now stay readable while speech recognition starts only with a live, enabled meeting input. The client passes that track to the browser, aborts recognition on self, host or hardware mute and discards old results across restarts and device changes. The browser test substitutes synthetic recognition events. The receiving peer got only the results before mute and after unmute. Browser-specific speech services and physical microphones remain unverified.
+
+New documents, ordinary copies and version copies now wait for the original to save. A failed or blocked save keeps the author in the original. If the author types during creation, the new document remains in the library and the editor stays on the original. The focused recovery tests for both apps passed 44 of 44. Both document browser modes and the meeting test passed again. After restart, the four adjusted headings were present in both signed-in roles with no horizontal overflow.
+
+### Database test selection
 
 The database suite used the following test selection with both disposable cluster URLs set. The test hosts were stopped after the checks.
 
@@ -53,6 +63,8 @@ node --test --test-concurrency=2 backend/tests/contracts/workspace-apps/*.test.m
 ```
 
 The suite reconciled 210 form submissions in groups of three with the linked sheet, then checked scoring, deletion, duplicate delivery, capacity races and overflow. Respondent receipts no longer disclose private workbook identifiers. CSV now includes populated rows beyond 200 and columns beyond Z. A sparse 1,000-row workbook included evaluated formulas. Additional contracts covered a recurring class across daylight-saving time, stale concurrent board, deck, checklist and project edits, three-member task and project handoff, group message history, and two meeting guests with separate permissions.
+
+The linked worksheet currently holds 999 responses plus its header. On overflow it keeps the last complete sheet, and can catch up once enough responses are removed. The Forms summary and response CSV read up to the most recent 1,000 responses.
 
 ## Remaining pilot checks
 

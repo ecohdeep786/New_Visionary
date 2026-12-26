@@ -304,6 +304,7 @@ export class MeetingMediaSession {
 
   emit() {
     if (this.stopped) return;
+    if (this.captioner && this.captioner.track !== this.captionInput()) this.stopCaptioner();
     this.snapshot.localStream = this.localStream;
     this.snapshot.screenStream = this.screenStream;
     this.snapshot.remotes = [...this.peers.values()].map(entry => ({
@@ -463,6 +464,7 @@ export class MeetingMediaSession {
       this.replaceSenderTrack(kind);
       track.addEventListener('ended', () => this.handleTrackEnded(kind, track));
       if (kind === 'audio') {
+        this.watchCaptionInput(track);
         this.removeAnalyser('self');
         this.ensureAnalyser('self', this.localStream);
       }
@@ -584,6 +586,7 @@ export class MeetingMediaSession {
       track.enabled = true;
       this.snapshot.micOn = true;
       this.snapshot.audioError = '';
+      this.syncCaptioner();
       this.emit();
       this.sendPresence();
       return;
@@ -706,6 +709,7 @@ export class MeetingMediaSession {
       if (targetKind === 'audio') {
         this.snapshot.micOn = wasAudioOn;
         this.snapshot.audioError = '';
+        this.watchCaptionInput(track);
         this.removeAnalyser('self');
         this.ensureAnalyser('self', this.localStream);
       } else {
@@ -756,6 +760,7 @@ export class MeetingMediaSession {
   }
 
   setCaptions(enabled, language) {
+    if (this.stopped) return false;
     const lang = language || this.settings.captionsLanguage || 'en-US';
     this.settings = { ...this.settings, captionsLanguage: lang };
     this.snapshot.captionError = '';
@@ -766,30 +771,61 @@ export class MeetingMediaSession {
       return false;
     }
     if (!meetingSpeechSupported()) {
+      this.stopCaptioner();
       this.snapshot.captionsOn = false;
       this.snapshot.captionError = 'Captions aren\'t available in this browser.';
       this.emit();
       this.notice(this.snapshot.captionError);
       return false;
     }
+    this.snapshot.captionsOn = true;
+    this.syncCaptioner();
+    this.emit();
+    return this.snapshot.captionsOn;
+  }
+
+  // Reading the room's captions must never open a microphone. Recognition
+  // follows the live input selected by the call, including hardware mute.
+  captionInput() {
+    if (this.stopped || !this.snapshot.captionsOn || !this.snapshot.micOn) return null;
+    const track = this.currentAudioTrack();
+    return track?.enabled && !track.muted ? track : null;
+  }
+
+  watchCaptionInput(track) {
+    const changed = () => {
+      if (this.stopped || track !== this.currentAudioTrack()) return;
+      this.syncCaptioner();
+      this.emit();
+    };
+    track.addEventListener('mute', changed);
+    track.addEventListener('unmute', changed);
+    this.syncCaptioner();
+  }
+
+  syncCaptioner() {
+    const track = this.captionInput();
+    const lang = this.settings.captionsLanguage || 'en-US';
+    if (track && this.captioner?.track === track && this.captioner.lang === lang) return;
     this.stopCaptioner();
+    if (!track) return;
     const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
     let recognition;
     try { recognition = new Recognition(); }
     catch {
       this.snapshot.captionsOn = false;
       this.snapshot.captionError = 'Captions aren\'t available in this browser.';
-      this.emit();
       this.notice(this.snapshot.captionError);
-      return false;
+      return;
     }
-    const entry = { recognition, stopped: false, fatal: false, lang };
+    const entry = { recognition, track, lang, restart: null };
     this.captioner = entry;
+    const current = () => this.captioner === entry && this.captionInput() === track;
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = lang;
     recognition.onresult = event => {
-      if (this.captioner !== entry || entry.stopped) return;
+      if (!current()) return;
       let interim = '';
       let final = '';
       for (let index = event.resultIndex || 0; index < event.results.length; index += 1) {
@@ -802,50 +838,50 @@ export class MeetingMediaSession {
       const isFinal = Boolean(final);
       try { this.onCaption?.({ client: this.clientId, uid: this.uid, self: true, text, final: isFinal, lang, at: Date.now() }); }
       catch { /* UI callback */ }
-      if (isFinal) void this.channel?.send('caption', { text, final: true, lang }).catch(() => {});
+      if (isFinal && current()) void this.channel?.send('caption', { text, final: true, lang }).catch(() => {});
     };
     recognition.onerror = event => {
-      if (this.captioner !== entry) return;
+      if (!current()) return;
       const code = String(event?.error || '');
       if (code === 'no-speech' || code === 'aborted') return;
       const message = meetingCaptionError(code);
       this.snapshot.captionError = message;
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'language-not-supported') {
-        entry.fatal = true;
+        this.stopCaptioner();
         this.snapshot.captionsOn = false;
         this.notice(message);
         this.emit();
       }
     };
     recognition.onend = () => {
-      if (this.captioner !== entry || entry.stopped || entry.fatal || this.stopped) return;
-      setTimeout(() => {
-        if (this.captioner !== entry || entry.stopped || entry.fatal || this.stopped) return;
-        try { recognition.start(); } catch { /* already starting */ }
+      if (!current() || entry.restart !== null) return;
+      entry.restart = setTimeout(() => {
+        entry.restart = null;
+        if (!current()) return;
+        try { recognition.start(track); } catch { /* already starting */ }
       }, 250);
     };
-    try { recognition.start(); }
+    try { recognition.start(track); }
     catch {
-      this.captioner = null;
+      this.stopCaptioner();
       this.snapshot.captionsOn = false;
       this.snapshot.captionError = 'Captions aren\'t available in this browser.';
-      this.emit();
-      return false;
+      this.notice(this.snapshot.captionError);
     }
-    this.snapshot.captionsOn = true;
-    this.emit();
-    return true;
   }
 
   stopCaptioner() {
     const entry = this.captioner;
     this.captioner = null;
     if (!entry) return;
-    entry.stopped = true;
+    if (entry.restart !== null) clearTimeout(entry.restart);
     try { entry.recognition.onend = null; } catch { /* ignore */ }
     try { entry.recognition.onresult = null; } catch { /* ignore */ }
     try { entry.recognition.onerror = null; } catch { /* ignore */ }
-    try { entry.recognition.stop(); } catch { /* ignore */ }
+    try {
+      if (typeof entry.recognition.abort === 'function') entry.recognition.abort();
+      else entry.recognition.stop();
+    } catch { /* already ended */ }
   }
 
   async sendReaction(emoji) {
@@ -1154,6 +1190,7 @@ export class MeetingMediaSession {
     try { void this.audioContext?.close?.(); } catch { /* closed */ }
     this.audioContext = null;
     this.snapshot.status = 'idle';
+    this.snapshot.captionsOn = false;
     this.snapshot.micOn = false;
     this.snapshot.cameraOn = false;
     this.snapshot.sharing = false;

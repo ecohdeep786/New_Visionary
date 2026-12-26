@@ -63,7 +63,19 @@ async function participant(uid) {
     const { MeetingMediaSession } = await import('/lib/meetingMedia.js');
     const { createMeetingSignalTransport } = await import('/services/meetingsClient.js');
     const input = new AudioContext();
-    const captures = [], timers = [];
+    const captures = [], timers = [], captions = [], recognizers = [];
+    // Keep speech synthetic while using the same live tracks and signaling
+    // as the call. Never open a real microphone or contact a speech provider.
+    Object.defineProperty(window, 'SpeechRecognition', { value: class {
+      start(track) {
+        if (!track?.enabled || track.readyState !== 'live' || track.kind !== 'audio') throw Error('Missing audio');
+        const result = this.onresult;
+        this.emit = text => result({ results: [Object.assign([{ transcript: text }], { isFinal: true })] });
+        this.track = track;
+        recognizers.push(this);
+      }
+      abort() { this.aborted = true; }
+    } });
     function syntheticAudio() {
       const tone = input.createOscillator();
       const gain = input.createGain();
@@ -106,6 +118,7 @@ async function participant(uid) {
     const session = new MeetingMediaSession({
       meeting: { id: meetingId }, uid, clientId: 'client-' + uid, iceServers: [],
       settings: { cameraOn: true, microphoneOn: true },
+      onCaption: ({ self, text }) => { if (!self) captions.push(text); },
       createSignalTransport: clientId => createMeetingSignalTransport({
         getAccountId: () => uid, workspaceId, meetingId, clientId,
         async request(path, { accountId, method = 'GET', signal, beforeSend, body }) {
@@ -146,7 +159,7 @@ async function participant(uid) {
         [...peers].every(pc => pc.connectionState === 'closed' && !pc.getConfiguration().iceServers.length) &&
         captures.length > 0 && captures.every(track => track.readyState === 'ended');
     }
-    window.qa = { session, captures, peer, color, stats, stop };
+    window.qa = { session, captures, peer, color, stats, stop, captions, recognizers };
     await session.start();
   }, { uid, workspaceId, meetingId });
   return page;
@@ -169,6 +182,7 @@ try {
   await Promise.all([connected(teacher), connected(student)]);
   for (const page of [teacher, student]) {
     assert.equal(await page.evaluate(() => qa.captures.length), 0, 'Capture must be off on entry');
+    assert.ok(await page.evaluate(() => qa.session.setCaptions(true) && qa.recognizers.length === 0));
   }
   stage = 'two-way audio and video';
   await Promise.all([teacher, student].map(page => page.evaluate(async () => {
@@ -178,11 +192,29 @@ try {
   await Promise.all([connected(teacher), connected(student)]);
   const inbound = await Promise.all([verifyInbound(teacher, 'green'), verifyInbound(student, 'red')]);
   console.log('Two-way synthetic WebRTC received', inbound);
+  stage = 'captions and host mute';
+  assert.ok(await student.evaluate(() => {
+    qa.recognizers[0].emit('before mute');
+    return qa.recognizers[0].track === qa.session.currentAudioTrack();
+  }));
+  await teacher.waitForFunction(() => qa.captions.includes('before mute'));
   stage = 'host mute and participant unmute';
   assert.ok(await teacher.evaluate(() => qa.session.sendControl('mute', 'student')));
   await student.waitForFunction(() => !qa.session.snapshot.micOn && !qa.session.currentAudioTrack().enabled);
   await teacher.waitForFunction(async () => qa.peer().presence.muted && (await qa.stats()).level < 0.001);
+  assert.ok(await student.evaluate(() => {
+    qa.recognizers[0].emit('muted result');
+    return qa.recognizers[0].aborted && qa.session.snapshot.captionsOn;
+  }));
+  await teacher.evaluate(() => qa.recognizers[0].emit('still readable'));
+  await student.waitForFunction(() => qa.captions.includes('still readable'));
   await student.evaluate(() => qa.session.setMicEnabled(true));
+  await student.evaluate(() => {
+    qa.recognizers[0].emit('stale result');
+    qa.recognizers[1].emit('after unmute');
+  });
+  await teacher.waitForFunction(() => qa.captions.includes('after unmute'));
+  assert.deepEqual(await teacher.evaluate(() => qa.captions), ['before mute', 'after unmute']);
   await verifyInbound(teacher, 'green');
   stage = 'camera mute and recovery';
   await teacher.evaluate(() => qa.session.setCameraEnabled(false));
@@ -195,6 +227,7 @@ try {
     for (const track of qa.session.localStream.getTracks()) { track.stop(); track.dispatchEvent(new Event('ended')); }
   });
   await teacher.waitForFunction(() => qa.peer().presence.muted && qa.peer().presence.cameraOff);
+  assert.ok(await student.evaluate(() => qa.recognizers.at(-1).aborted && !qa.session.captioner));
   const beforeRecovery = await teacher.evaluate(() => qa.stats());
   assert.ok(await student.evaluate(async () => {
     if (qa.session.snapshot.micOn || qa.session.snapshot.cameraOn || qa.session.localStream.getTracks().length) return false;
@@ -236,7 +269,7 @@ try {
   await teacher.waitForFunction(() => !qa.session.peers.size);
   assert.ok(await teacher.evaluate(() => qa.stop()));
   assert.deepEqual(errors, []);
-  console.log('PASS muted entry, host mute, camera mute, device recovery, virtual presentation and teardown');
+  console.log('PASS muted entry, host mute, caption privacy, camera mute, device recovery, virtual presentation and teardown');
 } catch (error) {
   console.error('Meeting media check failed during ' + stage, errors);
   throw error;

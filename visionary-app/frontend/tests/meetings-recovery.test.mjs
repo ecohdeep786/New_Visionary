@@ -75,6 +75,89 @@ test('saved settings and selecting an inactive input do not request capture on a
   assert.match(source, /pendingInvite \|\| detailQuery\.isError \? null : detailQuery\.data/);
 });
 
+function captionFixture(t) {
+  const recognizers = [], outbound = [], visible = [];
+  mockGlobal(t, 'SpeechRecognition', class {
+    constructor() { this.starts = []; recognizers.push(this); }
+    start(track) { this.starts.push(track); }
+    abort() { this.aborted = true; }
+  });
+  const room = session(t, { getUserMedia: async () => {
+    const audio = Object.assign(new EventTarget(), fakeTrack('audio'));
+    delete audio.addEventListener;
+    return new FakeStream([audio]);
+  } }, { onCaption: event => visible.push(event.text) });
+  room.channel = { async send(kind, body) { if (kind === 'caption') outbound.push(body.text); }, close() {} };
+  const speech = text => ({ results: [Object.assign([{ transcript: text }], { isFinal: true })] });
+  return { room, recognizers, outbound, visible, speech };
+}
+
+test('reading captions on muted entry never captures audio, and host or self mute discards pending speech', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { room, recognizers, outbound, visible, speech } = captionFixture(t);
+  assert.equal(room.setCaptions(true, 'en-US'), true);
+  assert.equal(recognizers.length, 0);
+  room.handleSignal({ type: 'caption', from: 'peer', uid: 'host', text: 'From host', final: true });
+  assert.deepEqual(visible, ['From host']);
+  for (const action of ['mute', 'mute-all', 'self']) {
+    await room.setMicEnabled(true);
+    const rec = recognizers.at(-1);
+    const late = rec.onresult;
+    assert.deepEqual(rec.starts, [room.currentAudioTrack()]);
+    late(speech(action));
+    rec.onend();
+    if (action === 'self') await room.setMicEnabled(false);
+    else room.handleSignal({ type: 'control', targetUid: 'guest', uid: 'host', action });
+    assert.equal(rec.aborted, true);
+    assert.equal(room.snapshot.captionsOn, true);
+    t.mock.timers.tick(500);
+    assert.equal(rec.starts.length, 1);
+    late(speech('private'));
+  }
+  assert.deepEqual(outbound, ['mute', 'mute-all', 'self']);
+  assert.deepEqual(visible, ['From host', ...outbound]);
+});
+
+test('captions follow live input through device mute, replacement, input loss and language changes', async t => {
+  const { room, recognizers, outbound, visible, speech } = captionFixture(t);
+  await room.setMicEnabled(true);
+  room.setCaptions(true);
+  const mic = room.currentAudioTrack();
+  const late = recognizers[0].onresult;
+  mic.muted = true;
+  mic.dispatchEvent(new Event('mute'));
+  assert.equal(recognizers[0].aborted, true);
+  mic.muted = false;
+  mic.dispatchEvent(new Event('unmute'));
+  assert.equal(recognizers[1].starts[0], mic);
+  late(speech('stale'));
+  await room.switchDevice('audioinput', 'new-microphone');
+  assert.equal(recognizers[1].aborted, true);
+  const next = room.currentAudioTrack();
+  assert.notEqual(next, mic);
+  assert.equal(recognizers[2].starts[0], next);
+  room.setCaptions(true, 'hi-IN');
+  const current = recognizers[3];
+  assert.equal(recognizers[2].aborted, true);
+  assert.equal(current.lang, 'hi-IN');
+  assert.equal(current.starts[0], next);
+  const result = current.onresult;
+  result(speech('confirmed'));
+  next.stop();
+  result(speech('lost'));
+  next.dispatchEvent(new Event('ended'));
+  assert.equal(current.aborted, true);
+  await room.setMicEnabled(true);
+  assert.equal(recognizers.length, 5);
+  result(speech('delayed'));
+  room.setCaptions(false);
+  assert.equal(recognizers[4].aborted, true);
+  room.stop();
+  assert.equal(room.setCaptions(true), false);
+  assert.deepEqual(outbound, ['confirmed']);
+  assert.deepEqual(visible, outbound);
+});
+
 test('permission denial leaves both inputs off while signaling remains available', async t => {
   let prompts = 0;
   const room = session(t, { getUserMedia: async () => {

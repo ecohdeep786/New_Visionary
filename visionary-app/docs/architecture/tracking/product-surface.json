@@ -10804,368 +10804,368 @@
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:1784:205",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:1786:65",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:3692:12",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5057:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5058:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5059:47",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5082:12",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5105:124",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5110:43",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5113:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5129:66",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5131:30",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5143:29",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5144:29",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5149:18",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5160:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5164:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5174:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5176:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5179:24",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5181:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5182:68",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5185:103",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5187:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5187:42",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5189:103",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5196:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5197:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5198:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5200:35",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5205:33",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5206:31",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5207:31",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5208:31",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5214:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5269:69",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5064:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5065:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5066:47",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5089:12",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5112:124",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5117:43",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5120:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5136:66",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5138:30",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5150:29",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5151:29",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5156:18",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5167:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5171:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5181:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5183:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5186:24",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5188:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5189:68",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5192:103",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5194:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5194:42",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5196:103",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5203:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5204:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5205:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5207:35",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5212:33",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5213:31",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5214:31",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5215:31",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5221:11",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5276:69",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5301:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5313:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5316:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5324:15",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5328:38",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5331:36",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5338:50",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5341:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5341:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5344:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5345:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5346:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5347:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5349:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5350:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5283:69",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5308:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5320:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5323:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5331:15",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5335:38",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5338:36",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5345:50",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5348:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5348:40",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5351:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5363:12",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5371:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5372:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5373:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5379:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:110",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5382:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5383:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5389:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5390:42",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5391:42",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5393:34",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5394:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5395:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5399:85",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5403:22",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5404:50",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5408:98",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5409:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5419:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5426:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5427:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5435:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5436:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5439:33",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5442:31",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5446:37",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5447:36",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5448:20",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5453:38",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5455:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5461:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5464:37",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5464:167",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5466:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5467:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5468:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5470:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5476:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5477:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5478:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5480:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5352:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5353:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5354:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5356:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5357:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5358:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5370:12",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5378:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5379:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5386:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5387:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5387:110",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5389:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5390:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5396:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5397:42",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5398:42",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5400:34",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5401:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5402:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5406:85",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5410:22",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5411:50",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5415:98",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5416:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5426:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5433:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5434:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5442:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5443:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5446:33",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5449:31",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5453:37",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5454:36",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5455:20",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5460:38",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5462:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5468:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5471:37",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5471:167",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5473:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5474:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5475:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5477:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5483:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5484:9",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5485:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5486:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5487:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5488:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5487:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5492:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5493:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5494:9",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5495:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5499:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5503:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5509:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5511:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5512:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5513:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5515:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5502:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5506:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5510:9",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5516:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5517:146",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5518:146",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5519:119",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5520:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5525:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5526:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5527:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5529:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5530:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5533:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5534:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5535:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5539:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5518:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5519:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5520:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5522:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5523:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5524:146",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5525:146",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5526:119",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5527:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5532:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5533:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5534:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5536:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5537:11",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5540:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5543:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5547:42",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5553:81",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5562:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5563:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5566:23",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5566:52",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5568:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5569:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5570:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5571:38",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5572:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5574:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5541:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5542:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5546:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5547:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5550:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5554:42",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5560:81",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5569:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5570:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5573:23",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5573:52",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5575:25",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5576:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5578:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5577:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5578:38",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5579:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5584:63",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5594:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5606:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5607:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5624:52",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5627:104",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5646:24",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5650:19",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5664:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5665:25",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5667:85",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5677:66",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5681:34",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5692:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5702:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5703:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5704:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5719:7",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5722:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5723:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5724:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5726:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5727:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5581:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5582:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5583:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5585:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5586:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5591:63",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5601:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5613:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5614:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5631:52",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5634:104",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5653:24",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5657:19",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5671:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5672:25",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5674:85",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5684:66",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5688:34",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5699:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5709:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5710:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5711:7",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5726:7",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5729:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5731:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5730:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5731:21",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5733:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5735:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5734:5",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5736:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5737:5",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5738:5",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5740:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5743:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5745:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5746:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5752:19",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5757:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5762:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5766:140",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5742:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5743:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5744:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5745:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5747:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5750:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5752:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5753:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5759:19",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5764:13",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5769:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5775:46",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5779:23",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5784:23",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5793:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5793:172",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5798:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5801:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5803:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5805:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5806:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:175",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5813:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5816:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5817:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5819:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5821:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5823:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5773:140",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5776:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5782:46",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5786:23",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5791:23",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5800:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5800:172",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5805:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5810:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5812:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5813:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5815:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5815:175",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5820:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5823:9",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5824:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5825:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5825:174",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5830:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5833:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5835:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5837:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5839:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5841:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5843:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5845:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5846:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5852:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5859:38",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5861:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5862:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5867:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5871:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5872:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5873:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5874:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5879:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5882:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5884:39",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5885:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5886:55",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5888:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5888:176",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5893:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5896:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5898:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5902:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5903:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5904:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5904:170",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5909:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5914:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5925:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5927:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5928:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5934:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5936:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5950:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5954:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5957:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5959:31",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5960:32",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5961:37",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5963:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5963:174",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5968:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5971:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5972:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5974:39",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5975:39",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5976:40",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5979:44",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5980:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:170",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5986:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5989:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5991:73",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5992:72",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5993:72",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5994:74",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5995:77",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5996:70",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5997:72",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5998:72",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6004:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6013:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6026:19",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6031:19",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5826:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5828:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5830:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5831:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5832:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5832:174",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5837:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5840:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5842:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5844:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5846:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5848:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5850:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5852:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5853:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5859:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5866:38",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5868:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5869:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5874:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5878:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5879:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5880:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5881:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5886:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5889:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5891:39",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5892:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5893:55",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5895:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5895:176",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5900:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5903:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5905:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5909:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5910:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5911:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5911:170",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5916:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5921:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5932:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5934:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5935:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5941:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5943:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5957:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5961:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5964:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5966:31",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5967:32",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5968:37",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5970:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5970:174",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5975:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5978:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5979:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:39",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5982:39",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5983:40",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5986:44",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5987:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5988:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5988:170",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5993:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5996:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5998:73",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5999:72",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6000:72",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6001:74",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6002:77",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6003:70",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6004:72",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6005:72",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6011:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6020:17",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6033:19",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6040:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6041:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6042:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6047:80",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6048:79",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6049:79",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6052:15",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:175",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6060:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6063:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6067:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6069:66",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6070:74",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6071:74",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6072:75",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6081:23",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6083:23",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6090:17",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6097:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6102:64",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6103:75",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6104:73",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6110:52",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6121:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6123:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6125:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6127:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6038:19",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6040:19",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6047:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6048:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6049:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6054:80",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:79",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6056:79",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6059:15",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6062:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6062:175",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6067:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6070:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6074:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6076:66",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6077:74",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6078:74",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6079:75",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6088:23",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6090:23",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6097:17",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6104:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6109:64",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6110:75",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6111:73",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6117:52",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6128:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6130:13",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6132:13",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6134:13",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6136:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6136:175",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6141:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6144:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6152:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6154:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6161:15",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6164:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6164:172",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6169:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6172:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6174:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6176:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6177:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6177:171",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6182:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6185:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6187:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6188:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6188:171",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6193:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6196:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6197:84",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6201:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6201:172",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6205:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6209:149",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6210:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6214:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6217:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6218:136",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6219:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6228:291",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6234:416",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6240:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6244:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6249:357",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6258:497",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6262:50",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6263:300",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6269:293",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6272:104",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6272:274",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6275:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6282:9",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6284:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6285:58",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6285:205",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6290:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6304:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6308:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6311:65",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6313:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6314:11",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6319:5",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6323:56",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6323:173",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6327:21",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6328:164",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:48",
-        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:206"
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6139:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6141:13",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6143:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6143:175",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6148:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6151:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6159:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6161:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6168:15",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6171:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6171:172",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6176:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6179:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6181:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6183:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6184:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6184:171",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6189:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6192:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6194:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6195:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6195:171",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6200:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6203:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6204:84",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:172",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6212:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6215:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6216:149",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6217:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6221:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6224:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6225:136",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6226:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6235:291",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6241:416",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6247:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6251:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6256:357",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6265:497",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6269:50",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6270:300",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6276:293",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:104",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:274",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6282:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6286:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6289:9",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6291:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6292:58",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6292:205",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6297:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6311:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6315:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6318:65",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6320:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6321:11",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6326:5",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:56",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:173",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6334:21",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6335:164",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6337:48",
+        "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6337:206"
       ],
       "operations": [
         "auth-session-profile",
@@ -138410,9 +138410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5057:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5064:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5057,
+      "line": 5064,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -138455,9 +138455,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5058:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5065:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5058,
+      "line": 5065,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -138499,9 +138499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5059:47",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5066:47",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5059,
+      "line": 5066,
       "column": 47,
       "tag": "ProductAction",
       "events": [
@@ -138543,9 +138543,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5082:12",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5089:12",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5082,
+      "line": 5089,
       "column": 12,
       "tag": "div",
       "events": [
@@ -138601,9 +138601,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5105:124",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5112:124",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5105,
+      "line": 5112,
       "column": 124,
       "tag": "button",
       "events": [
@@ -138645,9 +138645,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5110:43",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5117:43",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5110,
+      "line": 5117,
       "column": 43,
       "tag": "input",
       "events": [
@@ -138690,9 +138690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5113:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5120:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5113,
+      "line": 5120,
       "column": 13,
       "tag": "input",
       "events": [
@@ -138756,9 +138756,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5129:66",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5136:66",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5129,
+      "line": 5136,
       "column": 66,
       "tag": "button",
       "events": [
@@ -138802,9 +138802,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5131:30",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5138:30",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5131,
+      "line": 5138,
       "column": 30,
       "tag": "button",
       "events": [
@@ -138847,9 +138847,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5143:29",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5150:29",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5143,
+      "line": 5150,
       "column": 29,
       "tag": "button",
       "events": [
@@ -138893,9 +138893,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5144:29",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5151:29",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5144,
+      "line": 5151,
       "column": 29,
       "tag": "button",
       "events": [
@@ -138939,9 +138939,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5149:18",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5156:18",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5149,
+      "line": 5156,
       "column": 18,
       "tag": "RichBlock",
       "events": [
@@ -139006,9 +139006,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5160:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5167:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5160,
+      "line": 5167,
       "column": 13,
       "tag": "select",
       "events": [
@@ -139050,9 +139050,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5164:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5171:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5164,
+      "line": 5171,
       "column": 11,
       "tag": "textarea",
       "events": [
@@ -139103,9 +139103,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5174:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5181:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5174,
+      "line": 5181,
       "column": 17,
       "tag": "input",
       "events": [
@@ -139157,9 +139157,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5176:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5183:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5176,
+      "line": 5183,
       "column": 17,
       "tag": "input",
       "events": [
@@ -139211,9 +139211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5179:24",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5186:24",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5179,
+      "line": 5186,
       "column": 24,
       "tag": "a",
       "events": [
@@ -139258,9 +139258,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5181:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5188:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5181,
+      "line": 5188,
       "column": 58,
       "tag": "button",
       "events": [
@@ -139302,9 +139302,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5182:68",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5189:68",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5182,
+      "line": 5189,
       "column": 68,
       "tag": "button",
       "events": [
@@ -139347,9 +139347,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5185:103",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5192:103",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5185,
+      "line": 5192,
       "column": 103,
       "tag": "button",
       "events": [
@@ -139391,9 +139391,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5187:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5194:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5187,
+      "line": 5194,
       "column": 13,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -139428,9 +139428,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5187:42",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5194:42",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5187,
+      "line": 5194,
       "column": 42,
       "tag": "button",
       "events": [],
@@ -139465,9 +139465,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5189:103",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5196:103",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5189,
+      "line": 5196,
       "column": 103,
       "tag": "DropdownMenuItem",
       "events": [
@@ -139512,9 +139512,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5196:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5203:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5196,
+      "line": 5203,
       "column": 13,
       "tag": "input",
       "events": [
@@ -139565,9 +139565,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5197:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5204:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5197,
+      "line": 5204,
       "column": 13,
       "tag": "input",
       "events": [
@@ -139618,9 +139618,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5198:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5205:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5198,
+      "line": 5205,
       "column": 13,
       "tag": "input",
       "events": [
@@ -139671,9 +139671,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5200:35",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5207:35",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5200,
+      "line": 5207,
       "column": 35,
       "tag": "a",
       "events": [],
@@ -139708,9 +139708,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5205:33",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5212:33",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5205,
+      "line": 5212,
       "column": 33,
       "tag": "input",
       "events": [
@@ -139761,9 +139761,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5206:31",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5213:31",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5206,
+      "line": 5213,
       "column": 31,
       "tag": "input",
       "events": [
@@ -139814,9 +139814,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5207:31",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5214:31",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5207,
+      "line": 5214,
       "column": 31,
       "tag": "input",
       "events": [
@@ -139867,9 +139867,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5208:31",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5215:31",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5208,
+      "line": 5215,
       "column": 31,
       "tag": "input",
       "events": [
@@ -139920,9 +139920,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5214:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5221:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5214,
+      "line": 5221,
       "column": 11,
       "tag": "input",
       "events": [
@@ -139973,9 +139973,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5269:69",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5276:69",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5269,
+      "line": 5276,
       "column": 69,
       "tag": "button",
       "events": [
@@ -140045,9 +140045,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5276:69",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5283:69",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5276,
+      "line": 5283,
       "column": 69,
       "tag": "button",
       "events": [
@@ -140117,9 +140117,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5301:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5308:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5301,
+      "line": 5308,
       "column": 13,
       "tag": "div",
       "events": [
@@ -140182,9 +140182,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5313:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5320:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5313,
+      "line": 5320,
       "column": 17,
       "tag": "button",
       "events": [
@@ -140226,9 +140226,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5316:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5323:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5316,
+      "line": 5323,
       "column": 17,
       "tag": "button",
       "events": [
@@ -140293,9 +140293,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5324:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5331:15",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5324,
+      "line": 5331,
       "column": 15,
       "tag": "input",
       "events": [
@@ -140346,9 +140346,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5328:38",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5335:38",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5328,
+      "line": 5335,
       "column": 38,
       "tag": "DrawingBlock",
       "events": [
@@ -140407,9 +140407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5331:36",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5338:36",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5331,
+      "line": 5338,
       "column": 36,
       "tag": "ChartBlock",
       "events": [
@@ -140468,9 +140468,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5338:50",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5345:50",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5338,
+      "line": 5345,
       "column": 50,
       "tag": "button",
       "events": [
@@ -140514,9 +140514,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5341:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5348:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5341,
+      "line": 5348,
       "column": 11,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -140551,9 +140551,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5341:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5348:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5341,
+      "line": 5348,
       "column": 40,
       "tag": "button",
       "events": [],
@@ -140588,9 +140588,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5344:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5351:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5344,
+      "line": 5351,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140632,9 +140632,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5345:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5352:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5345,
+      "line": 5352,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140676,9 +140676,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5346:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5353:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5346,
+      "line": 5353,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140722,9 +140722,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5347:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5354:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5347,
+      "line": 5354,
       "column": 40,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140767,9 +140767,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5349:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5356:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5349,
+      "line": 5356,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140811,9 +140811,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5350:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5357:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5350,
+      "line": 5357,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140855,9 +140855,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5351:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5358:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5351,
+      "line": 5358,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -140899,9 +140899,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5363:12",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5370:12",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5363,
+      "line": 5370,
       "column": 12,
       "tag": "button",
       "events": [
@@ -140944,9 +140944,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5371:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5378:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5371,
+      "line": 5378,
       "column": 5,
       "tag": "input",
       "events": [
@@ -140986,9 +140986,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5372:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5379:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5372,
+      "line": 5379,
       "column": 5,
       "tag": "input",
       "events": [
@@ -141028,9 +141028,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5373:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5373,
+      "line": 5380,
       "column": 5,
       "tag": "EditorHeader",
       "events": [
@@ -141074,9 +141074,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5379:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5386:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5379,
+      "line": 5386,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -141118,9 +141118,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5387:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5380,
+      "line": 5387,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -141160,9 +141160,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5380:110",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5387:110",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5380,
+      "line": 5387,
       "column": 110,
       "tag": "FolderInput",
       "events": [],
@@ -141197,9 +141197,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5382:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5389:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5382,
+      "line": 5389,
       "column": 11,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -141234,9 +141234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5383:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5390:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5383,
+      "line": 5390,
       "column": 13,
       "tag": "button",
       "events": [],
@@ -141271,9 +141271,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5389:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5396:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5389,
+      "line": 5396,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [
@@ -141315,9 +141315,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5390:42",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5397:42",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5390,
+      "line": 5397,
       "column": 42,
       "tag": "DropdownMenuItem",
       "events": [
@@ -141359,9 +141359,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5391:42",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5398:42",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5391,
+      "line": 5398,
       "column": 42,
       "tag": "DropdownMenuItem",
       "events": [
@@ -141403,9 +141403,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5393:34",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5400:34",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5393,
+      "line": 5400,
       "column": 34,
       "tag": "DropdownMenuItem",
       "events": [],
@@ -141440,9 +141440,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5394:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5401:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5394,
+      "line": 5401,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [],
@@ -141477,9 +141477,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5395:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5402:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5395,
+      "line": 5402,
       "column": 13,
       "tag": "DropdownMenuItem",
       "events": [],
@@ -141514,9 +141514,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5399:85",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5406:85",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5399,
+      "line": 5406,
       "column": 85,
       "tag": "input",
       "events": [
@@ -141569,9 +141569,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5403:22",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5410:22",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5403,
+      "line": 5410,
       "column": 22,
       "tag": "ProductAction",
       "events": [
@@ -141613,9 +141613,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5404:50",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5411:50",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5404,
+      "line": 5411,
       "column": 50,
       "tag": "ProductAction",
       "events": [
@@ -141655,9 +141655,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5408:98",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5415:98",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5408,
+      "line": 5415,
       "column": 98,
       "tag": "ProductAction",
       "events": [
@@ -141699,9 +141699,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5409:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5416:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5409,
+      "line": 5416,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -141744,9 +141744,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5419:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5426:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5419,
+      "line": 5426,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -141788,9 +141788,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5426:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5433:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5426,
+      "line": 5433,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -141832,9 +141832,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5427:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5434:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5427,
+      "line": 5434,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -141876,9 +141876,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5435:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5442:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5435,
+      "line": 5442,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -141920,9 +141920,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5436:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5443:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5436,
+      "line": 5443,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -141964,9 +141964,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5439:33",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5446:33",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5439,
+      "line": 5446,
       "column": 33,
       "tag": "button",
       "events": [
@@ -142008,9 +142008,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5442:31",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5449:31",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5442,
+      "line": 5449,
       "column": 31,
       "tag": "button",
       "events": [
@@ -142050,9 +142050,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5446:37",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5453:37",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5446,
+      "line": 5453,
       "column": 37,
       "tag": "DocumentToolbar",
       "events": [
@@ -142092,9 +142092,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5447:36",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5454:36",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5447,
+      "line": 5454,
       "column": 36,
       "tag": "button",
       "events": [
@@ -142134,9 +142134,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5448:20",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5455:20",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5448,
+      "line": 5455,
       "column": 20,
       "tag": "button",
       "events": [
@@ -142176,9 +142176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5453:38",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5460:38",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5453,
+      "line": 5460,
       "column": 38,
       "tag": "button",
       "events": [
@@ -142220,9 +142220,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5455:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5462:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5455,
+      "line": 5462,
       "column": 7,
       "tag": "button",
       "events": [
@@ -142264,9 +142264,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5461:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5468:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5461,
+      "line": 5468,
       "column": 7,
       "tag": "input",
       "events": [
@@ -142315,9 +142315,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5464:37",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5471:37",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5464,
+      "line": 5471,
       "column": 37,
       "tag": "button",
       "events": [
@@ -142359,9 +142359,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5464:167",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5471:167",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5464,
+      "line": 5471,
       "column": 167,
       "tag": "button",
       "events": [
@@ -142403,9 +142403,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5466:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5473:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5466,
+      "line": 5473,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142447,9 +142447,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5467:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5474:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5467,
+      "line": 5474,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142491,9 +142491,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5468:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5475:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5468,
+      "line": 5475,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142535,9 +142535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5470:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5477:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5470,
+      "line": 5477,
       "column": 11,
       "tag": "select",
       "events": [
@@ -142579,9 +142579,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5476:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5483:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5476,
+      "line": 5483,
       "column": 9,
       "tag": "input",
       "events": [
@@ -142623,9 +142623,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5477:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5484:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5477,
+      "line": 5484,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -142665,9 +142665,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5478:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5485:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5478,
+      "line": 5485,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -142707,9 +142707,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5480:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5487:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5480,
+      "line": 5487,
       "column": 7,
       "tag": "button",
       "events": [
@@ -142749,9 +142749,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5485:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5492:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5485,
+      "line": 5492,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142793,9 +142793,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5486:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5493:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5486,
+      "line": 5493,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142837,9 +142837,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5487:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5494:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5487,
+      "line": 5494,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142881,9 +142881,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5488:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5495:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5488,
+      "line": 5495,
       "column": 9,
       "tag": "button",
       "events": [
@@ -142925,9 +142925,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5495:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5502:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5495,
+      "line": 5502,
       "column": 9,
       "tag": "input",
       "events": [
@@ -142969,9 +142969,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5499:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5506:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5499,
+      "line": 5506,
       "column": 9,
       "tag": "input",
       "events": [
@@ -143016,9 +143016,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5503:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5510:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5503,
+      "line": 5510,
       "column": 9,
       "tag": "select",
       "events": [
@@ -143060,9 +143060,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5509:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5516:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5509,
+      "line": 5516,
       "column": 9,
       "tag": "input",
       "events": [
@@ -143104,9 +143104,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5511:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5518:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5511,
+      "line": 5518,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143146,9 +143146,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5512:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5519:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5512,
+      "line": 5519,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143188,9 +143188,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5513:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5520:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5513,
+      "line": 5520,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143232,9 +143232,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5515:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5522:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5515,
+      "line": 5522,
       "column": 9,
       "tag": "button",
       "events": [
@@ -143276,9 +143276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5516:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5523:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5516,
+      "line": 5523,
       "column": 9,
       "tag": "button",
       "events": [
@@ -143320,9 +143320,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5517:146",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5524:146",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5517,
+      "line": 5524,
       "column": 146,
       "tag": "button",
       "events": [
@@ -143364,9 +143364,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5518:146",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5525:146",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5518,
+      "line": 5525,
       "column": 146,
       "tag": "button",
       "events": [
@@ -143408,9 +143408,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5519:119",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5526:119",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5519,
+      "line": 5526,
       "column": 119,
       "tag": "input",
       "events": [
@@ -143452,9 +143452,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5520:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5527:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5520,
+      "line": 5527,
       "column": 9,
       "tag": "button",
       "events": [
@@ -143494,9 +143494,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5525:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5532:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5525,
+      "line": 5532,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143536,9 +143536,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5526:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5533:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5526,
+      "line": 5533,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143578,9 +143578,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5527:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5534:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5527,
+      "line": 5534,
       "column": 7,
       "tag": "button",
       "events": [
@@ -143620,9 +143620,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5529:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5536:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5529,
+      "line": 5536,
       "column": 9,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -143657,9 +143657,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5530:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5537:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5530,
+      "line": 5537,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -143694,9 +143694,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5533:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5540:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5533,
+      "line": 5540,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -143736,9 +143736,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5534:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5541:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5534,
+      "line": 5541,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -143778,9 +143778,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5535:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5542:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5535,
+      "line": 5542,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -143820,9 +143820,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5539:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5546:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5539,
+      "line": 5546,
       "column": 9,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -143857,9 +143857,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5540:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5547:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5540,
+      "line": 5547,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -143894,9 +143894,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5543:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5550:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5543,
+      "line": 5550,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -143936,9 +143936,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5547:42",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5554:42",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5547,
+      "line": 5554,
       "column": 42,
       "tag": "VersionHistoryPanel",
       "events": [
@@ -143996,9 +143996,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5553:81",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5560:81",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5553,
+      "line": 5560,
       "column": 81,
       "tag": "button",
       "events": [
@@ -144038,9 +144038,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5562:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5569:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5562,
+      "line": 5569,
       "column": 21,
       "tag": "button",
       "events": [
@@ -144087,9 +144087,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5563:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5570:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5563,
+      "line": 5570,
       "column": 21,
       "tag": "input",
       "events": [
@@ -144136,9 +144136,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5566:23",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5573:23",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5566,
+      "line": 5573,
       "column": 23,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -144173,9 +144173,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5566:52",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5573:52",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5566,
+      "line": 5573,
       "column": 52,
       "tag": "button",
       "events": [],
@@ -144210,9 +144210,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5568:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5575:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5568,
+      "line": 5575,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144254,9 +144254,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5569:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5576:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5569,
+      "line": 5576,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144298,9 +144298,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5570:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5577:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5570,
+      "line": 5577,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144342,9 +144342,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5571:38",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5578:38",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5571,
+      "line": 5578,
       "column": 38,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144386,9 +144386,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5572:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5579:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5572,
+      "line": 5579,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144430,9 +144430,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5574:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5581:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5574,
+      "line": 5581,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144474,9 +144474,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5575:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5582:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5575,
+      "line": 5582,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144518,9 +144518,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5576:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5583:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5576,
+      "line": 5583,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144562,9 +144562,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5578:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5585:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5578,
+      "line": 5585,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144606,9 +144606,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5579:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5586:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5579,
+      "line": 5586,
       "column": 25,
       "tag": "DropdownMenuItem",
       "events": [
@@ -144650,9 +144650,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5584:63",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5591:63",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5584,
+      "line": 5591,
       "column": 63,
       "tag": "button",
       "events": [
@@ -144694,9 +144694,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5594:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5601:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5594,
+      "line": 5601,
       "column": 17,
       "tag": "DocumentRuler",
       "events": [
@@ -144740,9 +144740,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5606:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5613:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5606,
+      "line": 5613,
       "column": 21,
       "tag": "button",
       "events": [
@@ -144782,9 +144782,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5607:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5614:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5607,
+      "line": 5614,
       "column": 21,
       "tag": "button",
       "events": [
@@ -144824,9 +144824,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5624:52",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5631:52",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5624,
+      "line": 5631,
       "column": 52,
       "tag": "button",
       "events": [
@@ -144868,9 +144868,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5627:104",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5634:104",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5627,
+      "line": 5634,
       "column": 104,
       "tag": "input",
       "events": [
@@ -144921,9 +144921,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5646:24",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5653:24",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5646,
+      "line": 5653,
       "column": 24,
       "tag": "article",
       "events": [
@@ -144969,9 +144969,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5650:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5657:19",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5650,
+      "line": 5657,
       "column": 19,
       "tag": "button",
       "events": [
@@ -145013,9 +145013,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5664:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5671:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5664,
+      "line": 5671,
       "column": 25,
       "tag": "button",
       "events": [
@@ -145057,9 +145057,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5665:25",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5672:25",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5665,
+      "line": 5672,
       "column": 25,
       "tag": "button",
       "events": [
@@ -145101,9 +145101,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5667:85",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5674:85",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5667,
+      "line": 5674,
       "column": 85,
       "tag": "button",
       "events": [
@@ -145145,9 +145145,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5677:66",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5684:66",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5677,
+      "line": 5684,
       "column": 66,
       "tag": "DocumentToolsPanel",
       "events": [
@@ -145208,9 +145208,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5681:34",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5688:34",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5681,
+      "line": 5688,
       "column": 34,
       "tag": "CommentsPanel",
       "events": [
@@ -145289,9 +145289,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5692:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5699:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5692,
+      "line": 5699,
       "column": 21,
       "tag": "div",
       "events": [
@@ -145333,9 +145333,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5702:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5709:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5702,
+      "line": 5709,
       "column": 7,
       "tag": "button",
       "events": [
@@ -145381,9 +145381,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5703:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5710:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5703,
+      "line": 5710,
       "column": 7,
       "tag": "button",
       "events": [
@@ -145426,9 +145426,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5704:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5711:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5704,
+      "line": 5711,
       "column": 7,
       "tag": "button",
       "events": [
@@ -145474,9 +145474,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5719:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5726:7",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5719,
+      "line": 5726,
       "column": 7,
       "tag": "button",
       "events": [
@@ -145519,9 +145519,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5722:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5729:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5722,
+      "line": 5729,
       "column": 5,
       "tag": "DocumentMenuSearch",
       "events": [
@@ -145563,9 +145563,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5723:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5730:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5723,
+      "line": 5730,
       "column": 5,
       "tag": "ResourceShareDialog",
       "events": [
@@ -145605,9 +145605,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5724:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5731:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5724,
+      "line": 5731,
       "column": 21,
       "tag": "DestinationDialog",
       "events": [
@@ -145654,9 +145654,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5726:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5733:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5726,
+      "line": 5733,
       "column": 5,
       "tag": "PrintPreviewDialog",
       "events": [
@@ -145698,9 +145698,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5727:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5734:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5727,
+      "line": 5734,
       "column": 5,
       "tag": "FilesPickerDialog",
       "events": [
@@ -145746,9 +145746,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5729:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5736:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5729,
+      "line": 5736,
       "column": 5,
       "tag": "FilesPickerDialog",
       "events": [
@@ -145794,9 +145794,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5731:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5738:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5731,
+      "line": 5738,
       "column": 5,
       "tag": "FilesPickerDialog",
       "events": [
@@ -145840,9 +145840,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5733:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5740:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5733,
+      "line": 5740,
       "column": 5,
       "tag": "FilesPickerDialog",
       "events": [
@@ -145890,9 +145890,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5735:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5742:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5735,
+      "line": 5742,
       "column": 5,
       "tag": "LinkDialog",
       "events": [
@@ -145940,9 +145940,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5736:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5743:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5736,
+      "line": 5743,
       "column": 5,
       "tag": "ChipSourceDialog",
       "events": [
@@ -145988,9 +145988,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5737:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5744:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5737,
+      "line": 5744,
       "column": 5,
       "tag": "FromSheetsDialog",
       "events": [
@@ -146034,9 +146034,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5738:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5745:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5738,
+      "line": 5745,
       "column": 5,
       "tag": "SendToChatDialog",
       "events": [
@@ -146083,9 +146083,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5740:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5747:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5740,
+      "line": 5747,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -146125,9 +146125,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5743:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5750:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5743,
+      "line": 5750,
       "column": 9,
       "tag": "form",
       "events": [
@@ -146167,9 +146167,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5745:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5752:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5745,
+      "line": 5752,
       "column": 13,
       "tag": "button",
       "events": [
@@ -146211,9 +146211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5746:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5753:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5746,
+      "line": 5753,
       "column": 13,
       "tag": "button",
       "events": [
@@ -146255,9 +146255,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5752:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5759:19",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5752,
+      "line": 5759,
       "column": 19,
       "tag": "input",
       "events": [
@@ -146299,9 +146299,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5757:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5764:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5757,
+      "line": 5764,
       "column": 13,
       "tag": "select",
       "events": [
@@ -146343,9 +146343,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5762:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5769:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5762,
+      "line": 5769,
       "column": 11,
       "tag": "select",
       "events": [
@@ -146387,9 +146387,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5766:140",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5773:140",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5766,
+      "line": 5773,
       "column": 140,
       "tag": "input",
       "events": [
@@ -146432,9 +146432,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5769:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5776:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5769,
+      "line": 5776,
       "column": 11,
       "tag": "input",
       "events": [
@@ -146476,9 +146476,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5775:46",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5782:46",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5775,
+      "line": 5782,
       "column": 46,
       "tag": "input",
       "events": [
@@ -146520,9 +146520,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5779:23",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5786:23",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5779,
+      "line": 5786,
       "column": 23,
       "tag": "select",
       "events": [
@@ -146565,9 +146565,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5784:23",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5791:23",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5784,
+      "line": 5791,
       "column": 23,
       "tag": "select",
       "events": [
@@ -146609,9 +146609,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5793:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5800:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5793,
+      "line": 5800,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -146653,9 +146653,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5793:172",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5800:172",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5793,
+      "line": 5800,
       "column": 172,
       "tag": "ProductAction",
       "events": [],
@@ -146690,9 +146690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5798:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5805:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5798,
+      "line": 5805,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -146732,9 +146732,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5801:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5801,
+      "line": 5808,
       "column": 9,
       "tag": "form",
       "events": [
@@ -146774,9 +146774,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5803:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5810:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5803,
+      "line": 5810,
       "column": 11,
       "tag": "input",
       "events": [
@@ -146818,9 +146818,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5805:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5812:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5805,
+      "line": 5812,
       "column": 11,
       "tag": "input",
       "events": [
@@ -146862,9 +146862,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5806:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5813:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5806,
+      "line": 5813,
       "column": 40,
       "tag": "input",
       "events": [
@@ -146906,9 +146906,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5815:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5808,
+      "line": 5815,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -146950,9 +146950,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5808:175",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5815:175",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5808,
+      "line": 5815,
       "column": 175,
       "tag": "ProductAction",
       "events": [],
@@ -146987,9 +146987,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5813:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5820:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5813,
+      "line": 5820,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -147029,9 +147029,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5816:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5823:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5816,
+      "line": 5823,
       "column": 9,
       "tag": "form",
       "events": [
@@ -147071,9 +147071,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5817:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5824:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5817,
+      "line": 5824,
       "column": 40,
       "tag": "input",
       "events": [
@@ -147115,9 +147115,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5819:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5826:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5819,
+      "line": 5826,
       "column": 11,
       "tag": "select",
       "events": [
@@ -147159,9 +147159,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5821:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5828:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5821,
+      "line": 5828,
       "column": 11,
       "tag": "select",
       "events": [
@@ -147203,9 +147203,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5823:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5830:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5823,
+      "line": 5830,
       "column": 11,
       "tag": "select",
       "events": [
@@ -147247,9 +147247,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5824:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5831:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5824,
+      "line": 5831,
       "column": 40,
       "tag": "input",
       "events": [
@@ -147291,9 +147291,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5825:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5832:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5825,
+      "line": 5832,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -147335,9 +147335,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5825:174",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5832:174",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5825,
+      "line": 5832,
       "column": 174,
       "tag": "ProductAction",
       "events": [],
@@ -147372,9 +147372,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5830:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5837:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5830,
+      "line": 5837,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -147414,9 +147414,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5833:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5840:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5833,
+      "line": 5840,
       "column": 9,
       "tag": "form",
       "events": [
@@ -147456,9 +147456,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5835:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5842:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5835,
+      "line": 5842,
       "column": 11,
       "tag": "input",
       "events": [
@@ -147500,9 +147500,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5837:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5844:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5837,
+      "line": 5844,
       "column": 11,
       "tag": "input",
       "events": [
@@ -147545,9 +147545,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5839:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5846:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5839,
+      "line": 5846,
       "column": 11,
       "tag": "input",
       "events": [
@@ -147590,9 +147590,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5841:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5848:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5841,
+      "line": 5848,
       "column": 11,
       "tag": "input",
       "events": [
@@ -147634,9 +147634,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5843:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5850:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5843,
+      "line": 5850,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -147676,9 +147676,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5845:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5852:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5845,
+      "line": 5852,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -147720,9 +147720,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5846:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5853:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5846,
+      "line": 5853,
       "column": 13,
       "tag": "ProductAction",
       "events": [],
@@ -147757,9 +147757,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5852:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5859:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5852,
+      "line": 5859,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -147799,9 +147799,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5859:38",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5866:38",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5859,
+      "line": 5866,
       "column": 38,
       "tag": "input",
       "events": [
@@ -147843,9 +147843,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5861:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5868:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5861,
+      "line": 5868,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -147887,9 +147887,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5862:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5869:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5862,
+      "line": 5869,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -147929,9 +147929,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5867:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5874:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5867,
+      "line": 5874,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -147971,9 +147971,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5871:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5878:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5871,
+      "line": 5878,
       "column": 40,
       "tag": "input",
       "events": [
@@ -148015,9 +148015,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5872:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5879:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5872,
+      "line": 5879,
       "column": 40,
       "tag": "input",
       "events": [
@@ -148059,9 +148059,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5873:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5880:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5873,
+      "line": 5880,
       "column": 40,
       "tag": "input",
       "events": [
@@ -148103,9 +148103,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5874:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5881:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5874,
+      "line": 5881,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -148147,9 +148147,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5879:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5886:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5879,
+      "line": 5886,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -148189,9 +148189,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5882:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5889:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5882,
+      "line": 5889,
       "column": 9,
       "tag": "form",
       "events": [
@@ -148231,9 +148231,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5884:39",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5891:39",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5884,
+      "line": 5891,
       "column": 39,
       "tag": "input",
       "events": [
@@ -148276,9 +148276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5885:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5892:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5885,
+      "line": 5892,
       "column": 56,
       "tag": "input",
       "events": [
@@ -148321,9 +148321,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5886:55",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5893:55",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5886,
+      "line": 5893,
       "column": 55,
       "tag": "input",
       "events": [
@@ -148366,9 +148366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5888:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5895:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5888,
+      "line": 5895,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -148410,9 +148410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5888:176",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5895:176",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5888,
+      "line": 5895,
       "column": 176,
       "tag": "ProductAction",
       "events": [],
@@ -148447,9 +148447,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5893:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5900:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5893,
+      "line": 5900,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -148489,9 +148489,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5896:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5903:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5896,
+      "line": 5903,
       "column": 9,
       "tag": "form",
       "events": [
@@ -148531,9 +148531,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5898:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5905:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5898,
+      "line": 5905,
       "column": 11,
       "tag": "select",
       "events": [
@@ -148576,9 +148576,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5902:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5909:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5902,
+      "line": 5909,
       "column": 11,
       "tag": "input",
       "events": [
@@ -148621,9 +148621,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5903:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5910:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5903,
+      "line": 5910,
       "column": 40,
       "tag": "input",
       "events": [
@@ -148665,9 +148665,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5904:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5911:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5904,
+      "line": 5911,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -148709,9 +148709,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5904:170",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5911:170",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5904,
+      "line": 5911,
       "column": 170,
       "tag": "ProductAction",
       "events": [],
@@ -148746,9 +148746,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5909:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5916:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5909,
+      "line": 5916,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -148791,9 +148791,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5914:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5921:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5914,
+      "line": 5921,
       "column": 11,
       "tag": "select",
       "events": [
@@ -148835,9 +148835,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5925:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5932:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5925,
+      "line": 5932,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -148877,9 +148877,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5927:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5934:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5927,
+      "line": 5934,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -148919,9 +148919,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5928:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5935:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5928,
+      "line": 5935,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -148961,9 +148961,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5934:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5941:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5934,
+      "line": 5941,
       "column": 5,
       "tag": "CompareDocumentsDialog",
       "events": [
@@ -149003,9 +149003,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5936:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5943:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5936,
+      "line": 5943,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -149045,9 +149045,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5950:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5957:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5950,
+      "line": 5957,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -149089,9 +149089,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5954:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5961:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5954,
+      "line": 5961,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -149131,9 +149131,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5957:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5964:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5957,
+      "line": 5964,
       "column": 9,
       "tag": "form",
       "events": [
@@ -149173,9 +149173,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5959:31",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5966:31",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5959,
+      "line": 5966,
       "column": 31,
       "tag": "input",
       "events": [
@@ -149218,9 +149218,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5960:32",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5967:32",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5960,
+      "line": 5967,
       "column": 32,
       "tag": "input",
       "events": [
@@ -149263,9 +149263,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5961:37",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5968:37",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5961,
+      "line": 5968,
       "column": 37,
       "tag": "input",
       "events": [
@@ -149308,9 +149308,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5963:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5970:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5963,
+      "line": 5970,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -149352,9 +149352,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5963:174",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5970:174",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5963,
+      "line": 5970,
       "column": 174,
       "tag": "ProductAction",
       "events": [],
@@ -149389,9 +149389,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5968:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5975:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5968,
+      "line": 5975,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -149431,9 +149431,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5971:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5978:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5971,
+      "line": 5978,
       "column": 9,
       "tag": "form",
       "events": [
@@ -149473,9 +149473,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5972:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5979:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5972,
+      "line": 5979,
       "column": 40,
       "tag": "input",
       "events": [
@@ -149517,9 +149517,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5974:39",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:39",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5974,
+      "line": 5981,
       "column": 39,
       "tag": "input",
       "events": [
@@ -149562,9 +149562,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5975:39",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5982:39",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5975,
+      "line": 5982,
       "column": 39,
       "tag": "select",
       "events": [
@@ -149606,9 +149606,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5976:40",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5983:40",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5976,
+      "line": 5983,
       "column": 40,
       "tag": "input",
       "events": [
@@ -149650,9 +149650,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5979:44",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5986:44",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5979,
+      "line": 5986,
       "column": 44,
       "tag": "input",
       "events": [
@@ -149694,9 +149694,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5980:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5987:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5980,
+      "line": 5987,
       "column": 13,
       "tag": "button",
       "events": [
@@ -149738,9 +149738,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5988:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5981,
+      "line": 5988,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -149782,9 +149782,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5981:170",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5988:170",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5981,
+      "line": 5988,
       "column": 170,
       "tag": "ProductAction",
       "events": [],
@@ -149819,9 +149819,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5986:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5993:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5986,
+      "line": 5993,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -149861,9 +149861,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5989:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5996:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5989,
+      "line": 5996,
       "column": 9,
       "tag": "form",
       "events": [
@@ -149903,9 +149903,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5991:73",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5998:73",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5991,
+      "line": 5998,
       "column": 73,
       "tag": "input",
       "events": [
@@ -149947,9 +149947,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5992:72",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5999:72",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5992,
+      "line": 5999,
       "column": 72,
       "tag": "input",
       "events": [
@@ -149994,9 +149994,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5993:72",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6000:72",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5993,
+      "line": 6000,
       "column": 72,
       "tag": "select",
       "events": [
@@ -150038,9 +150038,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5994:74",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6001:74",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5994,
+      "line": 6001,
       "column": 74,
       "tag": "input",
       "events": [
@@ -150082,9 +150082,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5995:77",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6002:77",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5995,
+      "line": 6002,
       "column": 77,
       "tag": "input",
       "events": [
@@ -150126,9 +150126,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5996:70",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6003:70",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5996,
+      "line": 6003,
       "column": 70,
       "tag": "input",
       "events": [
@@ -150170,9 +150170,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5997:72",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6004:72",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5997,
+      "line": 6004,
       "column": 72,
       "tag": "input",
       "events": [
@@ -150217,9 +150217,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:5998:72",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6005:72",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 5998,
+      "line": 6005,
       "column": 72,
       "tag": "select",
       "events": [
@@ -150261,9 +150261,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6004:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6011:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6004,
+      "line": 6011,
       "column": 17,
       "tag": "input",
       "events": [
@@ -150309,9 +150309,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6013:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6020:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6013,
+      "line": 6020,
       "column": 17,
       "tag": "input",
       "events": [
@@ -150357,9 +150357,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6026:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6033:19",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6026,
+      "line": 6033,
       "column": 19,
       "tag": "select",
       "events": [
@@ -150401,9 +150401,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6031:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6038:19",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6031,
+      "line": 6038,
       "column": 19,
       "tag": "input",
       "events": [
@@ -150448,9 +150448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6033:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6040:19",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6033,
+      "line": 6040,
       "column": 19,
       "tag": "input",
       "events": [
@@ -150492,9 +150492,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6040:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6047:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6040,
+      "line": 6047,
       "column": 13,
       "tag": "button",
       "events": [
@@ -150538,9 +150538,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6041:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6048:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6041,
+      "line": 6048,
       "column": 13,
       "tag": "button",
       "events": [
@@ -150583,9 +150583,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6042:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6049:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6042,
+      "line": 6049,
       "column": 13,
       "tag": "button",
       "events": [
@@ -150628,9 +150628,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6047:80",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6054:80",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6047,
+      "line": 6054,
       "column": 80,
       "tag": "input",
       "events": [
@@ -150672,9 +150672,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6048:79",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:79",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6048,
+      "line": 6055,
       "column": 79,
       "tag": "input",
       "events": [
@@ -150719,9 +150719,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6049:79",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6056:79",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6049,
+      "line": 6056,
       "column": 79,
       "tag": "select",
       "events": [
@@ -150763,9 +150763,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6052:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6059:15",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6052,
+      "line": 6059,
       "column": 15,
       "tag": "button",
       "events": [
@@ -150805,9 +150805,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6062:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6055,
+      "line": 6062,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -150849,9 +150849,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6055:175",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6062:175",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6055,
+      "line": 6062,
       "column": 175,
       "tag": "ProductAction",
       "events": [],
@@ -150886,9 +150886,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6060:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6067:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6060,
+      "line": 6067,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -150928,9 +150928,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6063:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6070:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6063,
+      "line": 6070,
       "column": 9,
       "tag": "form",
       "events": [
@@ -150970,9 +150970,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6067:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6074:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6067,
+      "line": 6074,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151015,9 +151015,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6069:66",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6076:66",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6069,
+      "line": 6076,
       "column": 66,
       "tag": "input",
       "events": [
@@ -151060,9 +151060,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6070:74",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6077:74",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6070,
+      "line": 6077,
       "column": 74,
       "tag": "input",
       "events": [
@@ -151107,9 +151107,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6071:74",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6078:74",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6071,
+      "line": 6078,
       "column": 74,
       "tag": "select",
       "events": [
@@ -151152,9 +151152,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6072:75",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6079:75",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6072,
+      "line": 6079,
       "column": 75,
       "tag": "input",
       "events": [
@@ -151196,9 +151196,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6081:23",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6088:23",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6081,
+      "line": 6088,
       "column": 23,
       "tag": "input",
       "events": [
@@ -151242,9 +151242,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6083:23",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6090:23",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6083,
+      "line": 6090,
       "column": 23,
       "tag": "input",
       "events": [
@@ -151288,9 +151288,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6090:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6097:17",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6090,
+      "line": 6097,
       "column": 17,
       "tag": "button",
       "events": [
@@ -151333,9 +151333,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6097:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6104:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6097,
+      "line": 6104,
       "column": 13,
       "tag": "select",
       "events": [
@@ -151377,9 +151377,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6102:64",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6109:64",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6102,
+      "line": 6109,
       "column": 64,
       "tag": "select",
       "events": [
@@ -151421,9 +151421,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6103:75",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6110:75",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6103,
+      "line": 6110,
       "column": 75,
       "tag": "input",
       "events": [
@@ -151466,9 +151466,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6104:73",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6111:73",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6104,
+      "line": 6111,
       "column": 73,
       "tag": "input",
       "events": [
@@ -151511,9 +151511,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6110:52",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6117:52",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6110,
+      "line": 6117,
       "column": 52,
       "tag": "button",
       "events": [
@@ -151555,9 +151555,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6121:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6128:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6121,
+      "line": 6128,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151600,9 +151600,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6123:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6130:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6123,
+      "line": 6130,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151645,9 +151645,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6125:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6132:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6125,
+      "line": 6132,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151690,9 +151690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6127:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6134:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6127,
+      "line": 6134,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151735,9 +151735,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6132:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6139:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6132,
+      "line": 6139,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151779,9 +151779,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6134:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6141:13",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6134,
+      "line": 6141,
       "column": 13,
       "tag": "input",
       "events": [
@@ -151823,9 +151823,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6136:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6143:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6136,
+      "line": 6143,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -151867,9 +151867,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6136:175",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6143:175",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6136,
+      "line": 6143,
       "column": 175,
       "tag": "ProductAction",
       "events": [],
@@ -151904,9 +151904,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6141:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6148:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6141,
+      "line": 6148,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -151946,9 +151946,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6144:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6151:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6144,
+      "line": 6151,
       "column": 9,
       "tag": "form",
       "events": [
@@ -151988,9 +151988,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6152:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6159:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6152,
+      "line": 6159,
       "column": 21,
       "tag": "input",
       "events": [
@@ -152034,9 +152034,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6154:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6161:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6154,
+      "line": 6161,
       "column": 21,
       "tag": "input",
       "events": [
@@ -152080,9 +152080,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6161:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6168:15",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6161,
+      "line": 6168,
       "column": 15,
       "tag": "button",
       "events": [
@@ -152125,9 +152125,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6164:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6171:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6164,
+      "line": 6171,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -152169,9 +152169,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6164:172",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6171:172",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6164,
+      "line": 6171,
       "column": 172,
       "tag": "ProductAction",
       "events": [],
@@ -152206,9 +152206,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6169:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6176:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6169,
+      "line": 6176,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -152248,9 +152248,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6172:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6179:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6172,
+      "line": 6179,
       "column": 9,
       "tag": "form",
       "events": [
@@ -152290,9 +152290,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6174:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6181:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6174,
+      "line": 6181,
       "column": 11,
       "tag": "input",
       "events": [
@@ -152334,9 +152334,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6176:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6183:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6176,
+      "line": 6183,
       "column": 11,
       "tag": "input",
       "events": [
@@ -152378,9 +152378,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6177:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6184:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6177,
+      "line": 6184,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -152422,9 +152422,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6177:171",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6184:171",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6177,
+      "line": 6184,
       "column": 171,
       "tag": "ProductAction",
       "events": [],
@@ -152459,9 +152459,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6182:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6189:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6182,
+      "line": 6189,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -152501,9 +152501,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6185:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6192:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6185,
+      "line": 6192,
       "column": 9,
       "tag": "form",
       "events": [
@@ -152543,9 +152543,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6187:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6194:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6187,
+      "line": 6194,
       "column": 11,
       "tag": "textarea",
       "events": [
@@ -152587,9 +152587,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6188:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6195:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6188,
+      "line": 6195,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -152631,9 +152631,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6188:171",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6195:171",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6188,
+      "line": 6195,
       "column": 171,
       "tag": "ProductAction",
       "events": [],
@@ -152668,9 +152668,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6193:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6200:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6193,
+      "line": 6200,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -152710,9 +152710,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6196:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6203:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6196,
+      "line": 6203,
       "column": 9,
       "tag": "div",
       "events": [
@@ -152754,9 +152754,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6197:84",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6204:84",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6197,
+      "line": 6204,
       "column": 84,
       "tag": "button",
       "events": [
@@ -152807,9 +152807,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6201:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6201,
+      "line": 6208,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -152851,9 +152851,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6201:172",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:172",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6201,
+      "line": 6208,
       "column": 172,
       "tag": "ProductAction",
       "events": [
@@ -152895,9 +152895,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6205:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6212:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6205,
+      "line": 6212,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -152937,9 +152937,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6208:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6215:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6208,
+      "line": 6215,
       "column": 9,
       "tag": "SearchField",
       "events": [
@@ -152979,9 +152979,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6209:149",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6216:149",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6209,
+      "line": 6216,
       "column": 149,
       "tag": "button",
       "events": [
@@ -153024,9 +153024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6210:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6217:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6210,
+      "line": 6217,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -153068,9 +153068,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6214:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6221:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6214,
+      "line": 6221,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -153110,9 +153110,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6217:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6224:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6217,
+      "line": 6224,
       "column": 9,
       "tag": "SearchField",
       "events": [
@@ -153152,9 +153152,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6218:136",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6225:136",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6218,
+      "line": 6225,
       "column": 136,
       "tag": "button",
       "events": [
@@ -153197,9 +153197,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6219:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6226:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6219,
+      "line": 6226,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -153241,9 +153241,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6228:291",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6235:291",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6228,
+      "line": 6235,
       "column": 291,
       "tag": "button",
       "events": [
@@ -153285,9 +153285,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6234:416",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6241:416",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6234,
+      "line": 6241,
       "column": 416,
       "tag": "button",
       "events": [
@@ -153329,9 +153329,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6240:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6247:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6240,
+      "line": 6247,
       "column": 56,
       "tag": "button",
       "events": [
@@ -153373,9 +153373,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6244:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6251:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6244,
+      "line": 6251,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -153417,9 +153417,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6249:357",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6256:357",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6249,
+      "line": 6256,
       "column": 357,
       "tag": "button",
       "events": [
@@ -153465,9 +153465,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6258:497",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6265:497",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6258,
+      "line": 6265,
       "column": 497,
       "tag": "button",
       "events": [
@@ -153509,9 +153509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6262:50",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6269:50",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6262,
+      "line": 6269,
       "column": 50,
       "tag": "summary",
       "events": [],
@@ -153546,9 +153546,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6263:300",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6270:300",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6263,
+      "line": 6270,
       "column": 300,
       "tag": "button",
       "events": [
@@ -153590,9 +153590,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6269:293",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6276:293",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6269,
+      "line": 6276,
       "column": 293,
       "tag": "button",
       "events": [
@@ -153634,9 +153634,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6272:104",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:104",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6272,
+      "line": 6279,
       "column": 104,
       "tag": "button",
       "events": [
@@ -153678,9 +153678,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6272:274",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:274",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6272,
+      "line": 6279,
       "column": 274,
       "tag": "button",
       "events": [
@@ -153722,9 +153722,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6275:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6282:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6275,
+      "line": 6282,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -153766,9 +153766,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6279:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6286:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6279,
+      "line": 6286,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -153810,9 +153810,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6282:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6289:9",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6282,
+      "line": 6289,
       "column": 9,
       "tag": "form",
       "events": [
@@ -153855,9 +153855,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6284:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6291:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6284,
+      "line": 6291,
       "column": 11,
       "tag": "input",
       "events": [
@@ -153899,9 +153899,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6285:58",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6292:58",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6285,
+      "line": 6292,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -153943,9 +153943,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6285:205",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6292:205",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6285,
+      "line": 6292,
       "column": 205,
       "tag": "ProductAction",
       "events": [],
@@ -153980,9 +153980,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6290:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6297:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6290,
+      "line": 6297,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -154022,9 +154022,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6304:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6311:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6304,
+      "line": 6311,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -154066,9 +154066,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6308:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6315:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6308,
+      "line": 6315,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -154110,9 +154110,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6311:65",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6318:65",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6311,
+      "line": 6318,
       "column": 65,
       "tag": "button",
       "events": [
@@ -154154,9 +154154,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6313:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6320:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6313,
+      "line": 6320,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -154198,9 +154198,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6314:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6321:11",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6314,
+      "line": 6321,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -154242,9 +154242,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6319:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6326:5",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6319,
+      "line": 6326,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -154284,9 +154284,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6323:56",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:56",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6323,
+      "line": 6330,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -154328,9 +154328,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6323:173",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:173",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6323,
+      "line": 6330,
       "column": 173,
       "tag": "ProductAction",
       "events": [
@@ -154372,9 +154372,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6327:21",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6334:21",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6327,
+      "line": 6334,
       "column": 21,
       "tag": "EditorPresentation",
       "events": [
@@ -154416,9 +154416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6328:164",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6335:164",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6328,
+      "line": 6335,
       "column": 164,
       "tag": "button",
       "events": [
@@ -154460,9 +154460,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:48",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6337:48",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6330,
+      "line": 6337,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -154505,9 +154505,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6330:206",
+      "id": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx:6337:206",
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "line": 6330,
+      "line": 6337,
       "column": 206,
       "tag": "ProductAction",
       "events": [
@@ -258093,7 +258093,7 @@
     },
     {
       "file": "frontend/src/lib/meetingMedia.js",
-      "sourceSha256": "d38304efac93880a615870b09511f696fed0779123d36a2391e51aafe684bf4c"
+      "sourceSha256": "6aa84fd2dfc16b226d937ac75c211be41c3b46b2615ed85ca8efaa0dbf8c18d5"
     },
     {
       "file": "frontend/src/lib/messageFormat.js",
@@ -258521,7 +258521,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
-      "sourceSha256": "e278c336aed3e161e7c946bf96b464bffe9d610236ab5cf0c388bac4d7795b12"
+      "sourceSha256": "d9e1a471c8372a53d685d27fd2410e2efb39ef37cdd6faf031a8715fde22e15b"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceFiles.jsx",

@@ -18,10 +18,12 @@ const actions = [
   section('  function queueWrite(operation)', '  useEffect(() => {'),
   section('  async function pullRemote(', '  pullRemoteRef.current = pullRemote;'),
   section('  async function resolveConflict(', '  function hubUrl()'),
+  section('  function sourceSaved()', '  function printVersion('),
+  section('  async function createDocument(', '  function newDocument()'),
   section('  function queueOfflineEdit()', '  function toggleOffline()'),
   'const socket = {}, disposed = false;',
   section('        socket.onmessage = event => {', '        socket.onclose = event => {'),
-  '({pendingDocumentEdit,ownerSnapshot,suspendOfflineCopy,saveNow,pullRemote,resolveConflict,queuedHere,receive: socket.onmessage})',
+  '({pendingDocumentEdit,ownerSnapshot,suspendOfflineCopy,saveNow,pullRemote,resolveConflict,queuedHere,createDocument,makeVersionCopy,receive: socket.onmessage})',
 ].join('\n');
 
 function editor({ writable = true, enabled = true } = {}) {
@@ -54,6 +56,7 @@ function editor({ writable = true, enabled = true } = {}) {
     offlineScope: { accountId: 'learner', workspaceId: 'ws', computer: true },
     offlineSnapshot: null, queryItem: data.item, query: { data }, titleDraft: '', starred: false,
     location: { state: null }, navigate: path => { state.path = path; },
+    itemName: 'Source', templates: [{ id: 'blank' }], copyName: name => 'Copy of ' + name,
     queryClient: { setQueryData(key, detail) { state.verified = detail; } }, queryRoot: [], rememberDocument() {},
     cloneForCopy: (doc, title) => ({ ...doc, title }), sanitizeFilename: name => name, normalizeDocumentContent: value => value,
     navigator: { onLine: false }, editSessionRef: ref(null),
@@ -76,6 +79,32 @@ function editor({ writable = true, enabled = true } = {}) {
   scope.pullRemoteRef.current = callbacks.pullRemote;
   return { scope, state, remote, ...callbacks };
 }
+
+test('new documents and copies cannot leave behind a blocked, failed or still-changing original', async () => {
+  for (const create of [e => e.createDocument('blank'), e => e.createDocument('', { copy: true }), e => e.makeVersionCopy(e.remote)]) {
+    for (const reason of ['failed', 'conflict', 'offline', 'closed', 'typing', 'saved']) {
+      const e = editor({ enabled: false });
+      const { scope, state } = e;
+      scope.navigator.onLine = reason !== 'offline';
+      scope.blockedRef.current = reason === 'conflict';
+      scope.syncRef.current.closed = reason === 'closed';
+      if (reason === 'failed') scope.client.save = async () => { throw Error('Unavailable'); };
+      if (reason === 'typing') {
+        const createItem = scope.client.appCreate;
+        scope.client.appCreate = async (...args) => {
+          scope.contentRef.current = { text: 'new typing' };
+          return createItem(...args);
+        };
+        scope.queryClient.invalidateQueries = () => { state.invalidated = true; };
+      }
+      await create(e);
+      assert.equal(state.copies.length, ['typing', 'saved'].includes(reason) ? 1 : 0, reason);
+      assert.equal(state.path, reason === 'saved' ? '/dashboard/documents?item=new' : undefined, reason);
+      if (reason === 'typing') assert.equal(state.invalidated, true);
+      assert.equal(scope.contentRef.current.text, reason === 'typing' ? 'new typing' : 'my edit');
+    }
+  }
+});
 
 // Two independent editors with distinct local caches, linked only by the
 // versioned provider and the same socket hints the browser receives.
