@@ -2,6 +2,7 @@ import { path, mix, red, blue, gold, teal } from './lessonProjection.js';
 
 export function matter(s,i,t) {
   const extent=[1.95,1.64,1.95];
+  s.mark('Container',[1.95,1.64,1.95]);
   for(const a of [-1,1]) for(const b of [-1,1]) for(let axis=0;axis<3;axis++) {
     const points=[-1,1].map(c=> {
       const p=[a,b];
@@ -19,12 +20,25 @@ export function matter(s,i,t) {
       : i===1 ? [a*.86+.21*Math.sin(k+t),-1.33+b*.622+.093*Math.sin(t*2+k),c*.86+.19*Math.cos(k+t)]
         : extent.map((d,j)=>(d-.244)*bounce(k*[.73,.388,.261][j]+t*(.4+(k%5)*.081)*(j+.74)));
     s.ball(center,i===2?.164:.292,[blue,teal,'#985ad4'][i]);
+    if(k===45) s.mark('Particle',center);
   }
 }
 
 // A schematic cutaway. Coordinates are shared by the skin and skeleton so
 // rotating the view or peeling back a layer preserves every joint position.
 export function frog(s,i,t) {
+  if(i===0) {
+    s.mark('Eye',[-1.989,1.167,.996]);
+    s.mark('Moist skin',[.04,.88,.72]);
+    s.mark('Webbed foot',[2.378,-1.435,2.167]);
+  } else if(i===1) {
+    s.mark('Forelimb',[-.65,-.48,1.29]);
+    s.mark('Spine',[.03,.503,0]);
+    s.mark('Hind limb',[1.4,-.79,1.32]);
+  } else {
+    s.mark('Heart',[-.59,.218,0]);
+    s.mark('Lung',[.198,.135,.655]);
+  }
   const skin=i===0, organs=i===2, bone='#e8ddc5', olive='#869253', dark='#4d5524';
   const breath=.027*Math.sin(t*2.94);
   s.shadow([0,-1.58,0],4.02,.59,.24);

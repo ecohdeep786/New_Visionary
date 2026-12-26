@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonCopy } from '@/lib/visualLesson';
+import { questionDictation } from '@/lib/lessonQuestion';
 import LessonCanvas from './LessonCanvas';
 import './explore-stage.css';
 
@@ -18,25 +19,21 @@ function Question({locale,onAsk,pause,reading}) {
   const [listening,listen]=useState(false);
   const [failure,fail]=useState(false);
   const speech=useRef(null), field=useRef(null);
-  useEffect(()=>()=>{const current=speech.current; speech.current=null; current?.abort();},[locale]);
+  useEffect(()=>{
+    const controller=questionDictation({locale,listen,fail,change,
+      Recognition:window.SpeechRecognition || window.webkitSpeechRecognition});
+    speech.current=controller;
+    const hide=()=>{if(document.hidden) controller.cancel();};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{
+      document.removeEventListener('visibilitychange',hide);
+      speech.current=null;
+      controller.cancel();
+    };
+  },[locale]);
   function dictate() {
     pause();
-    const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
-    if(speech.current) { speech.current.stop(); return; }
-    fail(false);
-    if(!Recognition) { fail(true);field.current.focus();return; }
-    try {
-      const session=new Recognition();
-      session.lang={hi:'hi-IN',bn:'bn-IN',en:'en-IN'}[locale];
-      session.onresult=event=>{
-        if(session===speech.current) change(old=>(old+' '+event.results[0][0].transcript).trim().slice(0,3500));
-      };
-      session.onerror=()=>{if(speech.current===session) fail(true);};
-      session.onend=()=>{if(speech.current===session){speech.current=null;listen(false);}};
-      speech.current=session;
-      session.start();
-      listen(true);
-    } catch { speech.current=null; fail(true); }
+    speech.current?.toggle();
     field.current.focus();
   }
   return <form className="lesson-question" onSubmit={e=>{
@@ -68,6 +65,11 @@ function Transcript({frames,step,select,t}) {
 
 function usePlayback({playing,play,step,frame,advance,locale,narrate,mute,progress}) {
   const [silent,failed]=useState(false);
+  useEffect(()=>{
+    if(!silent) return;
+    const id=setTimeout(()=>failed(false),4200);
+    return ()=>clearTimeout(id);
+  },[silent]);
   const next=useRef(advance);
   useEffect(()=>{next.current=advance;});
   const clock=useRef(0);
@@ -173,7 +175,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     onState({check:enable?'1':undefined,setting:String(setting),frame:String(step)});
   }
   const readout=content.results[setting];
-  const caption=failed?t('Voice unavailable. Follow the transcript.'):cc?frame.text:'';
+  const caption=cc?frame.text:failed?t('Voice unavailable. Follow the transcript.'):'';
   return <article ref={stage} className="lesson-stage" lang={locale} data-full={full || undefined}
     data-check={checking || undefined} data-teacher={teacher || undefined} onKeyDown={event=>{
       if(event.target.closest('input,textarea,select') || event.altKey || event.metaKey || event.ctrlKey) return;

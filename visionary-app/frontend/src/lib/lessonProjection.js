@@ -13,6 +13,31 @@ const tint = (hex, f) => {
   }).join(',') + ')';
 };
 export const copper = '#c96b37', blue = '#347ce5', ink = '#344255', gold = '#ecab3b', teal = '#169d98', red = '#e9554a';
+
+// Put the numbered controls beside the projected points so they don't cover
+// the objects. A short leader keeps small or overlapping parts selectable.
+export function placeLessonPins(parts,width,height) {
+  const pins=[];
+  for(const {label,x,y} of parts) {
+    const above=y<height/2?-1:1, side=x<width/2?-1:1;
+    let best, score=Infinity;
+    for(const radius of [44,68,96]) {
+      for(const [u,v] of [[0,above],[side,0],[-side,0],[0,-above],[side,above],[-side,above],[side,-above],[-side,-above]]) {
+        const top=Math.max(Math.min(76,height/2),Math.min(height-24,y+v*radius));
+        // Leave room for the vertical zoom toolbar on compact screens.
+        const right=width<450 && top<164?74:24;
+        const left=Math.max(24,Math.min(width-right,x+u*radius));
+        const overlap=pins.some(p=>Math.abs(left-p.left)<44 && Math.abs(top-p.top)<44);
+        const covers=parts.some(p=>Math.hypot(left-p.x,top-p.y)<27);
+        const distance=Math.hypot(x-left,y-top)+(overlap?1000:0)+(covers?200:0);
+        if(distance<score) { score=distance; best={label,x,y,left,top}; }
+      }
+    }
+    pins.push(best);
+  }
+  return pins;
+}
+
 const finishes = {
   copper: ['#7c361e','#dc8860','#ffdec0','#da8759','#b5532b','#f5b88a','#9c4426'],
   steel: ['#32475c','#899eb5','#f2f8ff','#98adc3','#506782','#bccede','#4d6176'],
@@ -29,6 +54,12 @@ export function projection(ctx, width, height, camera, dark = false) {
   const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
   const scale = Math.min(width / 10, height / 5.55) * zoom;
   const queue = [];
+  // Annotation anchors use the exact projection used for the geometry.
+  const parts = [];
+  function mark(label,point) {
+    const {x,y}=project(point);
+    parts.push({label,x,y});
+  }
   const text = dark ? '#e6eefb' : '#354152';
   const guide = dark ? '#99a9c1' : '#92a0b4';
   const transform = ([x, y, z]) => {
@@ -192,5 +223,5 @@ export function projection(ctx, width, height, camera, dark = false) {
     queue.sort((a,b)=>a.z-b.z);
     for(const item of queue) item.draw();
   }
-  return { line, face, box, ball, rod, oval, arrow, label, ring, shadow, paint, text, guide, scale, project, dark };
+  return { line, face, box, ball, rod, oval, arrow, label, ring, shadow, paint, text, guide, scale, project, dark, mark, parts };
 }

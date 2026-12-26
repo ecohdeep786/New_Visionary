@@ -20,6 +20,7 @@ function plates(s, i, t) {
       }
     }
     const at = d => [x+sign*d,0,0];
+    s.mark(positive?'Positive plate':'Negative plate',[x,.72,1]);
     s.rod(at(.09),at(1.52),.084,'silver',sign*-.06);
     s.rod(at(.14),at(.27),.295,metal);
     s.rod(at(.29),at(.46),.179,'brass');
@@ -39,6 +40,7 @@ function plates(s, i, t) {
   }
   s.line([[-gap,-1.98,1],[gap,-1.98,1]],s.text,.016);
   s.label([0,-2.2,1],['d','2d','3d'][i],.239);
+  s.mark('Plate separation',[0,-1.98,1]);
 }
 
 function field(s, i, t) {
@@ -61,9 +63,15 @@ function field(s, i, t) {
   s.arrow([0,.23,0],[1.68,.23,0],copper,.066);
   s.arrow([0,-.23,0],[i ? 1.68 : -1.68,-.23,0],blue,.066);
   s.label([0,-1.19,0],i ? 'E →' : 'E = 0',.32);
+  s.mark('Left charge',[-2.84,0,0]);
+  s.mark('Midpoint',[0,0,0]);
+  s.mark('Right charge',[2.84,0,0]);
 }
 
 function current(s,i,t) {
+  s.mark('Resistor',[0,1.37,0]);
+  s.mark('Battery',[0,-1.37,0]);
+  s.mark('Wire',[3,0,0]);
   const corners=[[-3,1.37,0],[3,1.37,0],[3,-1.37,0],[-3,-1.37,0]];
   s.shadow([0,-2,0],4,.4);
   corners.forEach((p,k)=>{
@@ -99,6 +107,9 @@ function torque(s,i) {
   s.label([3.58,2,-.7],'B',.3,blue);
   s.shadow([0,-2.15,0],2.8,.31);
   const p=d=>[Math.cos(a)*d,Math.sin(a)*d,0];
+  s.mark('North pole',p(1.43));
+  s.mark('South pole',p(-1.43));
+  s.mark('Magnetic field',[3,.81,-.7]);
   sides.forEach(sign=>{
     s.rod(p(0),p(1.48*sign),.395,sign>0?red:'#385a8f');
     s.label(p(1.43*sign),sign>0?'N':'S',.35,white);
@@ -113,6 +124,8 @@ function tracks(s,i,t) {
   }
   const r=.635*(i+1),a=-t*1.35;
   const p=[r*Math.cos(a),r*Math.sin(a),0];
+  s.mark('Particle',p);
+  s.mark('Centre',[0,0,0]);
   s.ring(r,[0,0,0],blue,.038,'xy');
   s.line([[0,0,0],p],s.text,.021,{dash:true});
   s.arrow(p,[p[0]+.43*(i+1)*Math.sin(a),p[1]-.43*(i+1)*Math.cos(a),0],teal,.048);
@@ -122,6 +135,9 @@ function tracks(s,i,t) {
 }
 
 function gate(s,i,t) {
+  s.mark('Input A',[-2.56,.32,-.885]);
+  s.mark('Input B',[-2.56,.32,.885]);
+  s.mark('Output',[2.4,.74,0]);
   s.shadow([0,-1.54,0],3.65,.44);
   s.box([0,-.22,0],[7.15,.24,3.22],'#244537',{radius:.059,edge:'#2e765c'});
   const powered=i===3;
@@ -158,23 +174,30 @@ function signal(s,i,t,kind) {
   };
   s.shadow([0,-2.12,0],4,.32);
   if(pair) {
-    wave(1.57,.47,0,blue);
-    wave(.14,.47,i*Math.PI,copper);
-    wave(-1.41,i===1?0:.94,0,teal);
+    s.mark('First wave',wave(1.57,.47,0,blue)(.18));
+    s.mark('Second wave',wave(.14,.47,i*Math.PI,copper)(.54));
+    s.mark('Combined wave',wave(-1.41,i===1?0:.94,0,teal)(.85));
     s.label([-4.05,-1.41,0],'Σ',.34);
   } else {
     const point=wave(0,1.44,0,blue);
     if(ac) {
+      s.mark('Positive peak',point(.25));
+      s.mark('Negative peak',point(.75));
       s.arrow([x(0),-1.89,0],[x(0),2.04,0],s.text,.033);
       s.line([[x(i/4),0,0],point(i/4)],gold,.044);
       s.ball(point(i/4),.18,copper,1,.5);
       s.label([x(i/4),point(i/4)[1]+.44,0],i*90+'°');
     } else if(photon) {
       const h=(i+1)*1.02;
+      s.mark('Wave',point(.38));
+      s.mark('Photon energy',[3.26,h/2-1.71,0]);
       s.box([3.26,h/2-1.71,0],[.88,h,.88],'brass');
       s.label([3.26,h-1.23,0],['E','2E','3E'][i],.33);
     } else {
       const left=x(0), right=x(1/frequency);
+      const shift=(t*.23*frequency)%1;
+      s.mark('Crest',point(((shift+.25)%1)/frequency));
+      s.mark('Trough',point((frequency-1+(shift+.75)%1)/frequency));
       s.line([[left,1.79,0],[left,1.99,0],[right,1.99,0],[right,1.79,0]],s.text);
       s.label([(left+right)/2,2.23,0],i+1+' m');
     }
@@ -184,6 +207,8 @@ function signal(s,i,t,kind) {
 export const electricModels={plates,field,current,tracks,torque,gate,ac:signal,spectrum:signal,waves:signal,photon:signal,
   flux(s,i,t) {
     const start=[-2.95,-1.66,0],end=[start[0]+1.9*(i+1),1.55,0];
+    s.mark('Initial flux',start);
+    s.mark('Final flux',end);
     for(let k=0;k<=3;k++) {
       const x=start[0]+k*1.9;
       s.line([[x,-1.66,0],[x,1.55,0]],s.guide,.016,{dash:true});

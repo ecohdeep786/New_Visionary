@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleModels, exampleFor, exampleSettings, subjectExample } from '../src/lib/chapterExamples.js';
-import { lessonContent, lessonFrames, lessonPosition, lessonRoute } from '../src/lib/visualLesson.js';
+import { lessonContent, lessonCopy, lessonFrames, lessonPosition, lessonRoute } from '../src/lib/visualLesson.js';
 import { drawLesson, initialCamera } from '../src/lib/lessonModels.js';
+import { placeLessonPins, projection } from '../src/lib/lessonProjection.js';
 import { exampleParams, examplePath, studyDestination, resolvedCurriculum } from '../src/lib/curriculumLinks.js';
-import { holdQuestion, takeQuestion } from '../src/lib/lessonQuestion.js';
+import { holdQuestion, takeQuestion, questionDictation } from '../src/lib/lessonQuestion.js';
 
 test('each visual step and each locale round-trip through Learn, Build and Ask without an answer',()=>{
   for(const model of [...exampleModels,'reading']) for(const locale of ['en','hi','bn']) {
@@ -107,6 +108,42 @@ test('a question is a single-use in-memory transfer scoped to the exact account,
   assert.equal(takeQuestion(key,'a','p','node'),null);
 });
 
+test('switching dictation language preserves text, unlocks submission and ignores stale speech',()=>{
+  let listening, failed, text='Typed question', active;
+  class Recognition {
+    start(){ active=this; }
+    abort(){ this.aborted=true; this.onend(); }
+    stop(){ this.onend(); }
+    result(words){ this.onresult({results:[[{transcript:words}]]}); }
+  }
+  const callbacks={Recognition,listen:v=>{listening=v;},fail:v=>{failed=v;},change:f=>{text=f(text);}};
+  const first=questionDictation({...callbacks,locale:'en'});
+  first.toggle();
+  const old=active;
+  assert.equal(listening,true);
+  first.cancel();
+  const second=questionDictation({...callbacks,locale:'hi'});
+  assert.equal(old.aborted,true);
+  assert.equal(listening,false);
+  second.toggle();
+  assert.equal(active.lang,'hi-IN');
+  old.result('stale');old.onerror();old.onend();
+  assert.equal(listening,true);
+  assert.equal(failed,false);
+  assert.equal(text,'Typed question');
+  active.result('नमस्ते');
+  second.toggle();
+  assert.equal(listening,false);
+  assert.equal(text,'Typed question नमस्ते');
+  const blocked=questionDictation({...callbacks,locale:'bn',Recognition:class extends Recognition {
+    start(){ throw new Error('permission denied'); }
+  }});
+  blocked.toggle();
+  assert.equal(listening,false);
+  assert.equal(failed,true);
+  assert.equal(text,'Typed question नमस्ते');
+});
+
 // Exercise the renderer without a GPU and fail on invalid coordinates, colors
 // or invisible scenes. Pixel appearance is checked in the actual product.
 test('every 3D model draws its full setting range at multiple angles on a phone and desktop',()=>{
@@ -128,9 +165,36 @@ test('every 3D model draws its full setting range at multiple angles on a phone 
     for(let i=0;i<content.settings.length;i++) {
       for(const angle of [0,1.7,-2.5]) {
         calls=0;
-        drawLesson(ctx,angle?350:1000,angle?260:480,model,i,4.8,{...camera,yaw:camera.yaw+angle},angle<0);
+        const width=angle?350:1000, height=angle?260:480;
+        const parts=drawLesson(ctx,width,height,model,i,4.8,{...camera,yaw:camera.yaw+angle},angle<0);
         assert.ok(calls>40,model+' at '+angle);
+        const labels=parts.map(p=>p.label);
+        assert.equal(labels.length>0,model!=='reading',model);
+        assert.equal(new Set(labels).size,labels.length,model);
+        if(model==='frog') assert.deepEqual(labels,[['Eye','Moist skin','Webbed foot'],['Forelimb','Spine','Hind limb'],['Heart','Lung']][i]);
+        const pins=placeLessonPins(parts,width,height);
+        for(const {x,y,left,top,label} of pins) {
+          assert.ok([x,y,left,top].every(Number.isFinite),label);
+          assert.ok(left>=22 && left<=width-22 && top>=72 && top<=height-22,label);
+          for(const locale of ['hi','bn']) assert.notEqual(lessonCopy(locale)(label),label);
+        }
+        for(const [k,p] of pins.entries()) for(const q of pins.slice(k+1))
+          assert.ok(Math.abs(p.left-q.left)>=44 || Math.abs(p.top-q.top)>=44,model+' '+p.label+' & '+q.label);
       }
     }
   }
+});
+
+test('inspection anchors follow the camera and layered points remain selectable',()=>{
+  const {mark,parts}=projection({},320,240,initialCamera('frog'));
+  const rotated=projection({},320,240,{...initialCamera('frog'),yaw:1.4});
+  for(const name of ['A','B','C']) {
+    mark(name,[1,0,0]);
+    rotated.mark(name,[1,0,0]);
+  }
+  assert.notEqual(parts[0].x,rotated.parts[0].x);
+  const pins=placeLessonPins(parts,320,240);
+  assert.equal(new Set(pins.map(p=>p.left+','+p.top)).size,3);
+  const [foot]=placeLessonPins([{label:'Foot',x:277,y:120}],288,166);
+  assert.ok(foot.left+22<=288-49 || foot.top-22>=137,'compact zoom controls stay clear');
 });

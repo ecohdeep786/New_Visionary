@@ -7,6 +7,7 @@ const white = '#ffffff';
 const bone = '#e2e6eb';
 
 function atom(s,i,t) {
+  s.mark('Nucleus',origin);
   s.shadow([0,-1.8,0],3,.42);
   for (const n of [1,2,3]) {
     const r = n*n*.38;
@@ -14,6 +15,7 @@ function atom(s,i,t) {
     if(n!==i+1) continue;
     const a=t*1.67/n;
     const e=[r*Math.cos(a),0,r*Math.sin(a)];
+    s.mark('Electron',e);
     s.line([origin,e],blue,.019,{dash:true});
     s.ball(e,.19,blue,.24);
     s.ball(e,.128,blue);
@@ -22,6 +24,8 @@ function atom(s,i,t) {
 }
 
 function decay(s,i) {
+  s.mark('Undecayed isotope',[-2.925,-1.02,-.5]);
+  if(i) s.mark('Decay product',[2.925,1.02,.5]);
   s.shadow([0,-2.03,0],3.72,.35);
   for (let k=0;k<80;k++) {
     const active=(k*17)%80<80/(2**i);
@@ -32,6 +36,9 @@ function decay(s,i) {
 function mirror(s,i,t) {
   const a=[15,30,60][i]*Math.PI/180;
   const mid=[0,-1.56,0], at=(d,r=3.76)=>[d*Math.sin(a)*r,mid[1]+Math.cos(a)*r,0];
+  s.mark('Incident ray',at(-1,3.15));
+  s.mark('Normal',[0,.22,0]);
+  s.mark('Reflected ray',at(1,3.15));
   s.shadow([0,-2,0],3.91,.36);
   s.box([0,-1.7,0],[7.46,.24,1.7],'steel',{trim:'silver',edge:'#8594a7'});
   s.line([mid,[0,2.26,0]],s.text,.02,{dash:true});
@@ -53,6 +60,7 @@ function chance(s,i) {
   patterns.forEach((dots,k)=>{
     const selected=[k%2===1,k>=4,k===5][i];
     const x=(k%3-1)*1.97, y=k<3?.947:-.947, z=selected?.37:0;
+    if(k===0 || k===5) s.mark(selected?'Favourable outcome':'Other outcome',[x,y,z+.663]);
     s.box([x,y,z],[1.43,1.43,1.29],selected?blue:bone,{radius:.17,edge:'#ffffff'});
     dots.forEach(([u,v])=>s.ball([x+u*.382,y+v*.382,z+.663],.095,selected?white:ink,1,.075));
   });
@@ -64,6 +72,7 @@ function matrix(s,i) {
     const x=2.38*d;
     for(const k of [0,1,2,3]) {
       const loc=[x+(k%2-.5)*1.324,(.5-Math.floor(k/2))*1.43,0];
+      if(k===2) s.mark(d<0?'Original entry':'Scaled entry',loc);
       s.box(loc,[1.2,1.28,.32],k===2?blue:bone,{radius:.12});
       s.label(loc,(k+1)*(d>0?i+1:1),.58,k===2?white:ink);
     }
@@ -78,6 +87,10 @@ function map(s,i,t) {
     const color=i===k?blue:'#b6c1cc';
     const y=(1-k)*1.56;
     const start=[-2.35,y,0],end=[2.35,y,0];
+    if(i===k) {
+      s.mark('Input',[-3,y,0]);
+      s.mark('Output',[3,y,0]);
+    }
     s.ball([-3,y,0],.566,color);
     s.label([-3,y,0],k+1,.46,white);
     s.arrow(start,end,color,.06);
@@ -95,6 +108,8 @@ function balance(s,i) {
     s.label([x,-.82,0],1,.32,ink);
   }
   let start=-(i+3)*width;
+  s.mark('Unknown length',[start+(i+2)*width/2,.78,0]);
+  s.mark('Fixed units',[-start-width,.78,0]);
   for (const [index,len] of [i+2,i+2,1,1].entries()) {
     const x=start+len*width/2;
     s.box([x,.78,0],[len*width-.027,1,.81],index<2?blue:copper,{radius:.04});
@@ -118,12 +133,16 @@ function graph(s,i,t,kind) {
   if (slope) {
     const x=i-1, half=x===0?2.29:1.36/Math.abs(x);
     const tangent=u=>point(x+u,x*x+2*x*u);
+    s.mark('Point of contact',tangent(0));
+    s.mark('Tangent',tangent(x>0?-half:half));
     const curve=path(64,u=>point(4.5*(u-.5),Math.pow(4.5*(u-.5),2)));
     s.line(curve,blue,.075);
     s.rod(tangent(-half),tangent(half),.04,copper,.15);
     s.ball(tangent(0),.143,gold,1,.3);
   } else if (arc) {
     const a=[0,Math.PI/6,Math.PI/2][i], p=point(Math.cos(a),Math.sin(a));
+    s.mark('Centre',zero);
+    s.mark('Point on circle',p);
     s.ring(unit,zero,s.guide,.036,'xy');
     s.line([p,point(0,Math.sin(a))],teal,.035,{dash:true});
     s.rod(zero,p,.045,blue,.1);
@@ -131,11 +150,20 @@ function graph(s,i,t,kind) {
     s.ball(p,.142,gold,1,.3);
   } else if(kind==='region') {
     const corners=[zero,point(4,0),point(0,4)];
+    s.mark('Selected corner',corners[i]);
+    s.mark('Feasible region',point(1.2,1.2));
     s.face(corners,blue,{alpha:.26,edge:blue});
     corners.forEach((p,k)=>s.ball(p,i===k?.174:.088,i===k?gold:blue,1,.33));
   } else {
     const area=kind==='area';
     const x=area?i+1:i===1?0:3, y=area?2:i===0?0:4;
+    if(area) {
+      s.mark('Width',point(x/2,0));
+      s.mark('Height',point(0,y/2));
+    } else {
+      s.mark('Origin',zero);
+      s.mark('Vector tip',point(x,y));
+    }
     if(area) for(let col=0;col<x;col++) for(let row=0;row<y;row++) {
       s.box(point(col+.5,row+.5),[unit-.025,unit-.025,.22],blue,{radius:.038});
     }
@@ -176,4 +204,5 @@ export function drawLesson(ctx,width,height,model,value,seconds,camera,dark) {
   const s=projection(ctx,width,height,camera,dark);
   models[model](s,value,seconds,model);
   s.paint();
+  return s.parts;
 }

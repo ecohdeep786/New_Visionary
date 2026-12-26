@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { ChevronRight, Minus, Plus, RotateCcw, ScanSearch, X } from 'lucide-react';
 import { drawLesson, initialCamera } from '@/lib/lessonModels';
+import { placeLessonPins } from '@/lib/lessonProjection';
 import { lessonCopy } from '@/lib/visualLesson';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -9,7 +10,12 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
   const surface=useRef(null), camera=useRef(initialCamera(model)), drag=useRef(null);
   const elapsed=useRef(0), redraw=useRef(null);
   const [unavailable,setUnavailable]=useState(false);
+  const [inspecting,inspect]=useState(false), [pins,setPins]=useState([]), [part,select]=useState(0);
+  const expanded=inspecting && !playing && !preview;
+  const selected=part<pins.length?part:0;
   const t=lessonCopy(locale);
+  useEffect(()=>{ if(playing) inspect(false); },[playing]);
+  useEffect(()=>{ select(0); },[setting]);
   useEffect(()=>{
     const canvas=surface.current;
     const ctx=canvas.getContext('2d');
@@ -24,7 +30,8 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
       // A slow orbit adds parallax to static scenes. Direct manipulation
       // stops the lesson clock so the learner can inspect a precise angle.
       const yaw=view.yaw+(still?0:.105*Math.sin(elapsed.current*.47));
-      drawLesson(ctx,width,height,model,setting,elapsed.current,{...view,yaw},theme.dataset.dark==='true');
+      const parts=drawLesson(ctx,width,height,model,setting,elapsed.current,{...view,yaw},theme.dataset.dark==='true');
+      if(expanded) setPins(placeLessonPins(parts,width,height));
     };
     const frame=now=>{
       if(now-last>=1000/30) {
@@ -71,7 +78,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
       redraw.current=null;
       cancelAnimationFrame(id);
     };
-  },[model,setting,playing,preview]);
+  },[model,setting,playing,preview,expanded]);
   function rotate(dx,dy) {
     camera.current.yaw+=dx;
     camera.current.pitch=clamp(camera.current.pitch+dy,-1.42,1.42);
@@ -107,6 +114,28 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
         if(!delta) return;
         e.preventDefault(); e.stopPropagation(); onPause(); rotate(...delta);
       }}/>
+    {!unavailable && model!=='reading' && <>
+      <div className="lesson-inspector">
+        <button type="button" aria-label={t('Inspect parts')} title={t('Inspect parts')} aria-pressed={expanded}
+          onClick={()=>{onPause();inspect(!expanded);select(0);}}>
+          {expanded?<X size={17}/>:<><ScanSearch size={16}/>{t('Inspect')}</>}
+        </button>
+        {expanded && pins.length>0 && <>
+          <span role="status">{selected+1} · {t(pins[selected].label)}</span>
+          {pins.length>1 && <button type="button" aria-label={t('Next part')} title={t('Next part')}
+            onClick={()=>select((selected+1)%pins.length)}><ChevronRight size={17}/></button>}
+        </>}
+      </div>
+      {expanded && <div className="lesson-pins">
+        <svg aria-hidden="true">{pins.map(({label:name,x,y,left,top},i)=>
+          <g key={name} data-active={i===selected || undefined}>
+            <line x1={x} y1={y} x2={left} y2={top}/><circle cx={x} cy={y} r="3.5"/>
+          </g>)}</svg>
+        {pins.map(({label:name,left,top},i)=>
+          <button type="button" key={name} aria-label={t(name)} aria-pressed={selected===i} title={t(name)}
+            style={{left,top}} onClick={()=>select(i)}><span>{i+1}</span></button>)}
+      </div>}
+    </>}
     {unavailable ? <p>{label}</p> : <div className="lesson-camera">
       {[[Minus,'Zoom out',()=>zoom(1/1.17)],[Plus,'Zoom in',()=>zoom(1.17)],[RotateCcw,'Reset view',reset]].map(([Icon,name,action])=>
         <button type="button" key={name} title={t(name)} aria-label={t(name)} onClick={()=>{onPause();action();}}><Icon size={17}/></button>)}
