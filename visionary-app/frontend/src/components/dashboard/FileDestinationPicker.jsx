@@ -67,7 +67,7 @@ function SelectionReview({ plan, byId, reviews, t }) {
     <ul>{plan.targets.map((item, index) => <li key={item.id}>
       <div className="file-move-source">
         <strong dir="auto">{item.name}</strong>
-        <span dir="auto">{item.parentId ? folderPath(byId.get(item.parentId), byId) : t('My Drive')}</span>
+        <span dir="auto">{item.parentId ? folderPath(byId.get(item.parentId), byId) : t('My files')}</span>
       </div>
       {reviews && <AccessReview review={reviews[index]} t={t} />}
     </li>)}</ul>
@@ -94,7 +94,7 @@ export default function FileDestinationPicker({ folders, mode, item, selection, 
     [folders, byId, blocked, tab, query, recent, destination]);
   const source = item.parentId && byId.get(item.parentId);
   const target = selected && byId.get(selected);
-  const destinationPath = target ? folderPath(target, byId) : selected ? t('Folder unavailable') : t('My Drive');
+  const destinationPath = target ? folderPath(target, byId) : selected ? t('Folder unavailable') : t('My files');
   const current = moving && (multiple ? !plan?.targets.length : (item.parentId || '') === selected);
   const invalid = current || Boolean(selected && (!target || blocked.has(selected)));
   const inspect = moving && canReviewMoves === true && !invalid;
@@ -165,7 +165,7 @@ export default function FileDestinationPicker({ folders, mode, item, selection, 
     </DialogHeader>
     {moving && !multiple && <div className="file-current-path">
       <span>{t('Current location')}</span>
-      <bdi>{source ? folderPath(source, byId) : item.parentId ? t('Folder unavailable') : t('My Drive')}</bdi>
+      <bdi>{source ? folderPath(source, byId) : item.parentId ? t('Folder unavailable') : t('My files')}</bdi>
     </div>}
     <div className="files-picker-tabs" role="tablist" aria-label={t('Select a folder')}>
       {tabs.map(([key, label], i) => <button key={key} type="button" role="tab" id={tabId + key} disabled={busy}
@@ -184,7 +184,7 @@ export default function FileDestinationPicker({ folders, mode, item, selection, 
       <div className="files-picker-list" ref={options} role="listbox" aria-label={t('Select a folder')} onKeyDown={navigateOptions}>
         <button type="button" role="option" data-root="true" disabled={busy} aria-selected={selected === ''} tabIndex={!first ? 0 : -1}
           className="files-picker-row" data-active={selected === '' || undefined} onClick={() => choose('')}>
-          <FolderOpen size={18} aria-hidden="true" /><span><strong>{t('My Drive')}</strong><small>{t('Root folder')}</small></span>
+          <FolderOpen size={18} aria-hidden="true" /><span><strong>{t('My files')}</strong><small>{t('Root folder')}</small></span>
           {selected === '' && <Check size={17} aria-hidden="true" />}
         </button>
         {choices.map(folder => <button key={folder.id} type="button" role="option" aria-selected={selected === folder.id}
@@ -193,7 +193,7 @@ export default function FileDestinationPicker({ folders, mode, item, selection, 
           onClick={() => choose(folder.id)}>
           <FolderOpen size={18} aria-hidden="true" />
           <span><strong dir="auto">{folder.name}</strong>
-            <small>{folder.blocked ? t(mode === 'copy' ? 'A folder cannot be copied inside itself.' : 'A folder cannot be moved inside itself.') : folder.parentId ? folder.path : t('My Drive')}</small>
+            <small>{folder.blocked ? t(mode === 'copy' ? 'A folder cannot be copied inside itself.' : 'A folder cannot be moved inside itself.') : folder.parentId ? folder.path : t('My files')}</small>
           </span>
           {folder.recent ? <Clock aria-label={t('Recent')} role="img" size={15} /> : folder.starred && <Star aria-label={t('Starred')} role="img" size={15} />}
           {selected === folder.id && <Check size={17} aria-hidden="true" />}

@@ -1,5 +1,5 @@
 // Browser meeting media helpers: authenticated long-poll room signaling with
-// same-browser BroadcastChannel fallback, real WebRTC peer mesh, local
+// an explicit local-only transport, real WebRTC peer mesh, local
 // microphone/camera/screen tracks, speaking detection and browser captions.
 // Pure helpers stay import-safe for Node tests.
 
@@ -31,8 +31,10 @@ function isPermissionError(error) {
   return ['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(String(error?.name || ''));
 }
 
-function isMissingRoute(error) {
-  return [404, 405, 501].includes(Number(error?.status));
+export function releaseMeetingStream(stream) {
+  for (const track of stream?.getTracks?.() || []) {
+    try { track.stop(); } catch { /* already stopped */ }
+  }
 }
 
 function isTerminalSignalError(error) {
@@ -59,6 +61,7 @@ export class MeetingSignalChannel {
     this.uid = uid;
     this.email = email;
     this.transport = transport;
+    this.minPollMs = transport?.computer ? 4000 : 200;
     this.onEvent = onEvent;
     this.onStatus = onStatus;
     this.mode = 'none';
@@ -73,30 +76,11 @@ export class MeetingSignalChannel {
   async start() {
     if (this.started || this.closed) return;
     this.started = true;
-    if (this.transport) {
-      const controller = this.controller();
-      try {
-        const first = await this.transport.poll(null, controller.signal);
-        this.controllers.delete(controller);
-        if (this.closed) return;
-        this.mode = 'room';
-        this.cursor = Number.isSafeInteger(first.cursor) ? first.cursor : 0;
-        this.onStatus?.('room');
-        if (Array.isArray(first.participants)) this.onEvent?.({ type: 'peers', participants: first.participants });
-        if (Array.isArray(first.events)) for (const event of first.events) this.handleServerEvent(event);
-        void this.loop();
-        return;
-      } catch (error) {
-        this.controllers.delete(controller);
-        if (this.closed) return;
-        if (!isMissingRoute(error) && error?.name !== 'TypeError') {
-          this.mode = 'unavailable';
-          this.onStatus?.('unavailable', error);
-          return;
-        }
-      }
-    }
-    this.startLocal();
+    if (!this.transport) { this.startLocal(); return; }
+    // A failed authenticated request must never move a room to an
+    // unauthenticated BroadcastChannel, even on the same browser.
+    this.mode = 'connecting';
+    return this.loop();
   }
 
   controller() {
@@ -106,25 +90,42 @@ export class MeetingSignalChannel {
   }
 
   async loop() {
-    while (!this.closed && this.mode === 'room') {
+    let failures = 0;
+    while (!this.closed && (this.mode === 'connecting' || this.mode === 'room')) {
       const controller = this.controller();
+      const startedAt = Date.now();
       try {
         const reply = await this.transport.poll(this.cursor, controller.signal);
-        this.controllers.delete(controller);
         if (this.closed) return;
+        failures = 0;
         this.retry = 300;
         if (Number.isSafeInteger(reply.cursor)) this.cursor = reply.cursor;
+        const first = this.mode === 'connecting';
+        if (first) {
+          this.mode = 'room';
+          this.onStatus?.('room');
+          if (Array.isArray(reply.participants)) this.onEvent?.({ type: 'peers', participants: reply.participants });
+        }
         if (Array.isArray(reply.events)) for (const event of reply.events) this.handleServerEvent(event);
+        if (first) {
+          if (!this.closed) void this.loop();
+          return;
+        }
+        // The server normally waits nine seconds. Rapid event batches or a
+        // saturated waiter queue can return immediately and must not spin.
+        const remaining = this.minPollMs - (Date.now() - startedAt);
+        if (remaining > 0) await wait(remaining, controller.signal);
       } catch (error) {
-        this.controllers.delete(controller);
         if (this.closed || controller.signal.aborted) return;
-        if (isTerminalSignalError(error)) {
+        if (error?.status === 429 || isTerminalSignalError(error) || ++failures >= 4) {
           this.mode = 'closed';
           this.onStatus?.('closed', error);
           return;
         }
         try { await wait(this.retry, controller.signal); } catch { return; }
         this.retry = Math.min(4000, this.retry * 2);
+      } finally {
+        this.controllers.delete(controller);
       }
     }
   }
@@ -210,7 +211,15 @@ export class MeetingSignalChannel {
   async send(type, payload = {}) {
     if (this.closed) return;
     if (this.mode === 'room') {
-      await this.transport.post(type, payload);
+      try {
+        await this.transport.post(type, payload);
+      } catch (error) {
+        if (!this.closed && error?.status === 429) {
+          this.mode = 'closed';
+          this.onStatus?.('closed', error);
+        }
+        throw error;
+      }
       return;
     }
     if (this.mode === 'local') {
@@ -220,14 +229,14 @@ export class MeetingSignalChannel {
     throw Object.assign(Error('Meeting signaling is unavailable.'), { code: 'signal_unavailable' });
   }
 
-  close() {
+  close({ notify = true } = {}) {
     if (this.closed) return;
     this.closed = true;
     for (const controller of this.controllers) { try { controller.abort(); } catch { /* already closed */ } }
     this.controllers.clear();
-    if (this.mode === 'room' && this.transport) {
+    if (notify && this.mode === 'room' && this.transport) {
       void this.transport.post('leave', {}).catch(() => {});
-    } else if (this.mode === 'local' && this.broadcast) {
+    } else if (notify && this.mode === 'local' && this.broadcast) {
       this.postLocal({ type: 'leave' });
     }
     try { this.broadcast?.close(); } catch { /* closed */ }
@@ -236,15 +245,15 @@ export class MeetingSignalChannel {
   }
 }
 
-function emptySnapshot(settings, initialMicOn, initialCameraOn, clientId) {
+function emptySnapshot(initialMicOn, initialCameraOn, clientId) {
   return {
     clientId,
     status: 'idle',
     signalMode: 'connecting',
     localStream: null,
     screenStream: null,
-    micOn: initialMicOn !== undefined ? Boolean(initialMicOn) : Boolean(settings.microphoneOn),
-    cameraOn: initialCameraOn !== undefined ? Boolean(initialCameraOn) : Boolean(settings.cameraOn),
+    micOn: initialMicOn === true,
+    cameraOn: initialCameraOn === true,
     sharing: false,
     audioError: '',
     videoError: '',
@@ -261,7 +270,7 @@ function emptySnapshot(settings, initialMicOn, initialCameraOn, clientId) {
 export class MeetingMediaSession {
   constructor({
     meeting, uid, email = '', clientId, settings, initialMicOn, initialCameraOn,
-    iceServers = [], createSignalTransport, onChange, onReaction, onCaption, onControl, onNotice, onEmptyCall,
+    iceServers = [], createSignalTransport, onChange, onReaction, onCaption, onControl, onNotice, onEmptyCall, onDisconnected,
   }) {
     this.meeting = meeting;
     this.uid = uid;
@@ -276,6 +285,7 @@ export class MeetingMediaSession {
     this.onControl = onControl;
     this.onNotice = onNotice;
     this.onEmptyCall = onEmptyCall;
+    this.onDisconnected = onDisconnected;
     this.localStream = new MediaStream();
     this.screenStream = null;
     this.peers = new Map();
@@ -287,7 +297,8 @@ export class MeetingMediaSession {
     this.stopped = false;
     this.lastPresence = '';
     this.channel = null;
-    this.snapshot = emptySnapshot(this.settings, initialMicOn, initialCameraOn, this.clientId);
+    this.inputRequests = { audio: 0, video: 0 };
+    this.snapshot = emptySnapshot(initialMicOn, initialCameraOn, this.clientId);
     this.snapshot.localStream = this.localStream;
   }
 
@@ -313,7 +324,7 @@ export class MeetingMediaSession {
   }
 
   async start() {
-    if (this.started) return;
+    if (this.started || this.stopped) return;
     this.started = true;
     this.speakingTimer = setInterval(() => this.measureSpeaking(), 280);
     this.engine = setInterval(() => this.emptyCallCheck(), 30000);
@@ -326,11 +337,16 @@ export class MeetingMediaSession {
     let transport = null;
     try {
       transport = this.createSignalTransport?.(this.clientId) || null;
-    } catch { transport = null; }
+    } catch { /* unavailable */ }
+    if (this.createSignalTransport && !transport) {
+      this.disconnect();
+      return;
+    }
     this.channel = new MeetingSignalChannel({
       meetingId: this.meeting?.id, clientId: this.clientId, uid: this.uid, email: this.email, transport,
       onEvent: event => this.handleSignal(event),
-      onStatus: (mode) => {
+      onStatus: (mode, error) => {
+        if (mode === 'closed') { this.disconnect(error); return; }
         this.snapshot.signalMode = mode === 'room' ? 'room' : mode === 'local' ? 'local' : 'unavailable';
         if (mode === 'unavailable') this.notice('Room signaling is unavailable.');
         this.emit();
@@ -338,6 +354,13 @@ export class MeetingMediaSession {
       },
     });
     void this.channel.start();
+  }
+
+  disconnect(error) {
+    if (this.stopped) return;
+    this.stop();
+    this.notice('Room signaling is unavailable.');
+    this.onDisconnected?.(error);
   }
 
   notice(messageKey) {
@@ -355,8 +378,8 @@ export class MeetingMediaSession {
     if (!meetingMediaSupported()) {
       this.snapshot.status = 'unavailable';
       const message = 'Camera and microphone aren\'t supported in this browser.';
-      if (audio) this.snapshot.audioError = message;
-      if (video) this.snapshot.videoError = message;
+      if (audio) { this.snapshot.audioError = message; this.snapshot.micOn = false; }
+      if (video) { this.snapshot.videoError = message; this.snapshot.cameraOn = false; }
       this.emit();
       return;
     }
@@ -366,25 +389,33 @@ export class MeetingMediaSession {
     this.emit();
     const media = globalThis.navigator.mediaDevices;
     if (audio && video) {
+      const micRequest = ++this.inputRequests.audio;
+      const cameraRequest = ++this.inputRequests.video;
       try {
         const stream = await media.getUserMedia({
           audio: meetingAudioConstraints(this.settings), video: meetingVideoConstraints(this.settings),
         });
-        this.attachLocalStream(stream, { audio: true, video: true });
+        if (this.stopped) { releaseMeetingStream(stream); return; }
+        this.attachLocalStream(stream, {
+          audio: micRequest === this.inputRequests.audio,
+          video: cameraRequest === this.inputRequests.video,
+        });
       } catch (error) {
+        if (this.stopped) return;
         if (isPermissionError(error)) {
           const message = meetingMediaErrorMessage(error);
-          this.snapshot.audioError = message;
-          this.snapshot.videoError = message;
-          this.snapshot.status = 'blocked';
-          this.snapshot.micOn = false;
-          this.snapshot.cameraOn = false;
-          this.emit();
-          this.notice(message);
-          return;
+          if (micRequest === this.inputRequests.audio) {
+            this.snapshot.audioError = message;
+            this.snapshot.micOn = false;
+          }
+          if (cameraRequest === this.inputRequests.video) {
+            this.snapshot.videoError = message;
+            this.snapshot.cameraOn = false;
+          }
+        } else {
+          if (micRequest === this.inputRequests.audio) await this.acquireOne('audio');
+          if (cameraRequest === this.inputRequests.video) await this.acquireOne('video');
         }
-        await this.acquireOne('audio');
-        await this.acquireOne('video');
       }
     } else {
       if (audio) await this.acquireOne('audio');
@@ -399,14 +430,17 @@ export class MeetingMediaSession {
 
   async acquireOne(kind) {
     const media = globalThis.navigator?.mediaDevices;
-    if (!media?.getUserMedia) return false;
+    if (this.stopped || !media?.getUserMedia) return false;
+    const request = ++this.inputRequests[kind];
     try {
       const stream = await media.getUserMedia(kind === 'audio'
         ? { audio: meetingAudioConstraints(this.settings) }
         : { video: meetingVideoConstraints(this.settings) });
+      if (this.stopped || request !== this.inputRequests[kind]) { releaseMeetingStream(stream); return false; }
       this.attachLocalStream(stream, { audio: kind === 'audio', video: kind === 'video' });
       return true;
     } catch (error) {
+      if (this.stopped || request !== this.inputRequests[kind]) return false;
       const message = meetingMediaErrorMessage(error);
       if (kind === 'audio') { this.snapshot.audioError = message; this.snapshot.micOn = false; }
       else { this.snapshot.videoError = message; this.snapshot.cameraOn = false; }
@@ -423,31 +457,37 @@ export class MeetingMediaSession {
       const old = kind === 'audio' ? this.localStream.getAudioTracks() : this.localStream.getVideoTracks();
       for (const existing of old) { existing.stop(); this.localStream.removeTrack(existing); }
       this.localStream.addTrack(track);
-      track.enabled = true;
+      track.enabled = kind === 'audio' || !this.snapshot.sharing;
       if (kind === 'audio') this.snapshot.micOn = true;
       else this.snapshot.cameraOn = true;
-      this.replaceSenderTrack(kind, track);
+      this.replaceSenderTrack(kind);
       track.addEventListener('ended', () => this.handleTrackEnded(kind, track));
-      if (kind === 'audio') this.ensureAnalyser('self', this.localStream);
-      this.renegotiatePeers();
+      if (kind === 'audio') {
+        this.removeAnalyser('self');
+        this.ensureAnalyser('self', this.localStream);
+      }
     }
     this.emit();
     this.sendPresence();
   }
 
-  replaceSenderTrack(kind, track) {
+  replaceSenderTrack(kind) {
+    // Resolve the active source at the moment of replacement. Camera changes
+    // during a presentation must never override the shared screen.
+    const track = kind === 'video' ? this.outgoingVideoTrack() : this.currentAudioTrack();
     const senderKind = kind === 'video' ? 'videoSender' : 'audioSender';
     for (const entry of this.peers.values()) {
       const sender = entry[senderKind];
-      if (sender && typeof sender.replaceTrack === 'function') void sender.replaceTrack(track).catch(() => {});
-    }
-  }
-
-  renegotiatePeers() {
-    for (const entry of this.peers.values()) {
-      if (!entry.hadRemoteDescription || entry.makingOffer || this.stopped) continue;
-      if (entry.pc.signalingState !== 'stable') continue;
-      void this.renegotiate(entry);
+      if (sender && typeof sender.replaceTrack === 'function') {
+        // Existing sendrecv transceivers accept a replacement directly.
+        // Sending a new offer from both participants here causes offer glare.
+        void sender.replaceTrack(track).catch(() => {
+          if (!this.stopped && this.peers.get(entry.client) === entry) this.notice(kind === 'video' && this.snapshot.sharing
+            ? 'Screen share could not be started.' : 'Camera or microphone could not be started.');
+        });
+      } else if (entry.hadRemoteDescription && entry.pc.signalingState === 'stable') {
+        void this.renegotiate(entry);
+      }
     }
   }
 
@@ -507,15 +547,15 @@ export class MeetingMediaSession {
   }
 
   handleTrackEnded(kind, track) {
+    if (this.stopped || !this.localStream.getTracks().includes(track)) return;
+    this.localStream.removeTrack(track);
     if (kind === 'audio') {
-      this.localStream.removeTrack(track);
       this.snapshot.micOn = false;
+      this.snapshot.selfSpeaking = false;
+      this.snapshot.micLevel = 0;
       this.removeAnalyser('self');
-    } else if (!this.snapshot.sharing) {
-      this.localStream.removeTrack(track);
-      this.snapshot.cameraOn = false;
-    }
-    this.replaceSenderTrack(kind, null);
+    } else this.snapshot.cameraOn = false;
+    this.replaceSenderTrack(kind);
     this.emit();
     this.sendPresence();
   }
@@ -523,13 +563,14 @@ export class MeetingMediaSession {
   currentAudioTrack() { return this.localStream.getAudioTracks().find(track => track.readyState === 'live') || null; }
   currentVideoTrack() { return this.localStream.getVideoTracks().find(track => track.readyState === 'live') || null; }
   outgoingVideoTrack() {
-    if (this.snapshot.sharing && this.screenStream) return this.screenStream.getVideoTracks()[0] || null;
+    if (this.snapshot.sharing) return this.screenStream?.getVideoTracks().find(track => track.readyState === 'live') || null;
     return this.currentVideoTrack();
   }
 
   async setMicEnabled(enabled) {
     if (this.stopped) return;
     if (!enabled) {
+      this.inputRequests.audio++;
       const track = this.currentAudioTrack();
       if (track) track.enabled = false;
       this.snapshot.micOn = false;
@@ -547,9 +588,7 @@ export class MeetingMediaSession {
       this.sendPresence();
       return;
     }
-    const acquired = await this.acquireOne('audio');
-    if (!acquired) { this.snapshot.micOn = false; this.emit(); }
-    else this.sendPresence();
+    await this.acquireOne('audio');
   }
 
   async toggleMic() { await this.setMicEnabled(!this.snapshot.micOn); }
@@ -557,6 +596,7 @@ export class MeetingMediaSession {
   async setCameraEnabled(enabled) {
     if (this.stopped) return;
     if (!enabled) {
+      this.inputRequests.video++;
       const track = this.currentVideoTrack();
       if (track) track.enabled = false;
       this.snapshot.cameraOn = false;
@@ -566,16 +606,14 @@ export class MeetingMediaSession {
     }
     const track = this.currentVideoTrack();
     if (track) {
-      track.enabled = true;
+      track.enabled = !this.snapshot.sharing;
       this.snapshot.cameraOn = true;
       this.snapshot.videoError = '';
       this.emit();
       this.sendPresence();
       return;
     }
-    const acquired = await this.acquireOne('video');
-    if (!acquired) { this.snapshot.cameraOn = false; this.emit(); }
-    else this.sendPresence();
+    await this.acquireOne('video');
   }
 
   async toggleCamera() { await this.setCameraEnabled(!this.snapshot.cameraOn); }
@@ -593,14 +631,19 @@ export class MeetingMediaSession {
       const stream = await globalThis.navigator.mediaDevices.getDisplayMedia({
         video: surface ? { displaySurface: surface } : true, audio: false,
       });
+      if (this.stopped || this.screenStream) { releaseMeetingStream(stream); return false; }
       const track = stream.getVideoTracks()[0];
-      if (!track) throw Object.assign(Error('No display track.'), { name: 'NotFoundError' });
+      if (track?.readyState !== 'live') { releaseMeetingStream(stream); throw Object.assign(Error('No display track.'), { name: 'NotFoundError' }); }
+      // Pause the camera before attempting replaceTrack. Even if a sender
+      // rejects the replacement, the old camera cannot continue publishing.
+      const camera = this.currentVideoTrack();
+      if (camera) camera.enabled = false;
       this.screenStream = stream;
       this.snapshot.screenStream = stream;
       this.snapshot.sharing = true;
       this.snapshot.screenError = '';
-      this.replaceSenderTrack('video', track);
-      track.addEventListener('ended', () => { void this.stopScreenShare(); });
+      this.replaceSenderTrack('video');
+      track.addEventListener('ended', () => { if (this.screenStream === stream) void this.stopScreenShare(); });
       this.emit();
       this.sendPresence();
       return true;
@@ -620,8 +663,8 @@ export class MeetingMediaSession {
     this.snapshot.sharing = false;
     for (const track of stream?.getTracks?.() || []) { try { track.stop(); } catch { /* stopped */ } }
     const cameraTrack = this.currentVideoTrack();
-    this.replaceSenderTrack('video', cameraTrack && this.snapshot.cameraOn !== false ? cameraTrack : (cameraTrack || null));
     if (cameraTrack) cameraTrack.enabled = Boolean(this.snapshot.cameraOn);
+    this.replaceSenderTrack('video');
     this.emit();
     this.sendPresence();
   }
@@ -634,24 +677,36 @@ export class MeetingMediaSession {
     this.settings = kind === 'audioinput'
       ? { ...this.settings, microphoneId: value }
       : { ...this.settings, cameraId: value };
+    const targetKind = kind === 'audioinput' ? 'audio' : 'video';
+    const request = ++this.inputRequests[targetKind];
+    if (!(targetKind === 'audio' ? wasAudioOn : wasVideoOn)) {
+      // Selecting a device while muted sets a preference, never a capture request.
+      const old = targetKind === 'audio' ? this.currentAudioTrack() : this.currentVideoTrack();
+      if (old) {
+        old.stop();
+        this.localStream.removeTrack(old);
+        if (targetKind === 'audio') this.removeAnalyser('self');
+        this.replaceSenderTrack(targetKind);
+      }
+      return;
+    }
     try {
       const constraints = kind === 'audioinput'
         ? { audio: meetingAudioConstraints(this.settings, value) }
         : { video: meetingVideoConstraints(this.settings, value) };
       const stream = await globalThis.navigator.mediaDevices.getUserMedia(constraints);
       const track = kind === 'audioinput' ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
-      if (!track) return;
-      const targetKind = kind === 'audioinput' ? 'audio' : 'video';
+      if (this.stopped || !track || request !== this.inputRequests[targetKind]) { releaseMeetingStream(stream); return; }
       const old = targetKind === 'audio' ? this.localStream.getAudioTracks() : this.localStream.getVideoTracks();
       for (const existing of old) { existing.stop(); this.localStream.removeTrack(existing); }
       this.localStream.addTrack(track);
-      track.enabled = targetKind === 'audio' ? wasAudioOn : wasVideoOn;
-      this.replaceSenderTrack(targetKind, track);
+      track.enabled = targetKind === 'audio' ? wasAudioOn : wasVideoOn && !this.snapshot.sharing;
+      this.replaceSenderTrack(targetKind);
       track.addEventListener('ended', () => this.handleTrackEnded(targetKind, track));
-      this.renegotiatePeers();
       if (targetKind === 'audio') {
         this.snapshot.micOn = wasAudioOn;
         this.snapshot.audioError = '';
+        this.removeAnalyser('self');
         this.ensureAnalyser('self', this.localStream);
       } else {
         this.snapshot.cameraOn = wasVideoOn;
@@ -660,6 +715,7 @@ export class MeetingMediaSession {
       this.emit();
       this.sendPresence();
     } catch (error) {
+      if (this.stopped || request !== this.inputRequests[targetKind]) return;
       const message = meetingMediaErrorMessage(error);
       if (kind === 'audioinput') this.snapshot.audioError = message;
       else this.snapshot.videoError = message;
@@ -672,25 +728,26 @@ export class MeetingMediaSession {
     this.settings = { ...this.settings, sendResolution: resolution };
     if (this.stopped) return;
     const existing = this.currentVideoTrack();
-    if (!existing) return;
+    if (!existing || !this.snapshot.cameraOn) return;
+    const request = ++this.inputRequests.video;
     const wasOn = this.snapshot.cameraOn;
     try {
       const stream = await globalThis.navigator.mediaDevices.getUserMedia({
         video: meetingVideoConstraints(this.settings),
       });
       const track = stream.getVideoTracks()[0];
-      if (!track) return;
+      if (this.stopped || !track || request !== this.inputRequests.video) { releaseMeetingStream(stream); return; }
       for (const old of this.localStream.getVideoTracks()) { old.stop(); this.localStream.removeTrack(old); }
       this.localStream.addTrack(track);
-      track.enabled = wasOn;
-      this.replaceSenderTrack('video', track);
+      track.enabled = wasOn && !this.snapshot.sharing;
+      this.replaceSenderTrack('video');
       track.addEventListener('ended', () => this.handleTrackEnded('video', track));
-      this.renegotiatePeers();
       this.snapshot.cameraOn = wasOn;
       this.snapshot.videoError = '';
       this.emit();
       this.sendPresence();
     } catch (error) {
+      if (this.stopped || request !== this.inputRequests.video) return;
       const message = meetingMediaErrorMessage(error);
       this.snapshot.videoError = message;
       this.emit();
@@ -811,10 +868,12 @@ export class MeetingMediaSession {
   }
 
   sendPresence() {
-    if (this.stopped || !this.channel || this.channel.mode === 'none' || this.channel.mode === 'unavailable' || this.channel.mode === 'closed') return;
+    if (this.stopped || !['room', 'local'].includes(this.channel?.mode)) return;
     const presence = {
       muted: !this.snapshot.micOn, cameraOff: !this.snapshot.cameraOn,
-      speaking: Boolean(this.snapshot.selfSpeaking), sharing: Boolean(this.snapshot.sharing),
+      // Remote devices measure the incoming audio directly. Do not spend
+      // account-verification calls on transient speaking changes locally.
+      speaking: !this.channel.transport?.computer && Boolean(this.snapshot.selfSpeaking), sharing: Boolean(this.snapshot.sharing),
     };
     const key = JSON.stringify(presence);
     if (key === this.lastPresence) return;
@@ -1073,19 +1132,20 @@ export class MeetingMediaSession {
     if (selfChanged) { this.emit(); this.sendPresence(); }
   }
 
-  stop() {
+  stop(options) {
     if (this.stopped) return;
     this.stopped = true;
-    try { this.channel?.close(); } catch { /* closed */ }
+    try { this.channel?.close(options); } catch { /* closed */ }
     this.stopCaptioner();
     if (this.speakingTimer) clearInterval(this.speakingTimer);
     if (this.engine) clearInterval(this.engine);
     this.speakingTimer = null;
     this.engine = null;
-    for (const track of this.localStream.getTracks()) { try { track.stop(); } catch { /* stopped */ } }
-    for (const track of this.screenStream?.getTracks?.() || []) { try { track.stop(); } catch { /* stopped */ } }
-    this.localStream = new MediaStream();
+    releaseMeetingStream(this.localStream);
+    releaseMeetingStream(this.screenStream);
+    for (const track of this.localStream.getTracks()) this.localStream.removeTrack(track);
     this.screenStream = null;
+    this.snapshot.screenStream = null;
     for (const entry of this.peers.values()) {
       try { entry.pc.onicecandidate = null; entry.pc.ontrack = null; entry.pc.onconnectionstatechange = null; entry.pc.close(); } catch { /* closed */ }
     }

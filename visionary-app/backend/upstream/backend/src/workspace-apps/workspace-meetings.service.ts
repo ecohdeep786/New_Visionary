@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost } from '@nestjs/core';
+import { Prisma } from '@prisma/client';
+import { eligibleRecipient, validFileOwner } from '../workspace-files/workspace-files.access';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FirebaseAdminService } from '../auth/firebase/firebase-admin.service';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -206,10 +208,23 @@ export class WorkspaceMeetingsService implements OnModuleInit, OnModuleDestroy {
     }
     return mapMeeting(meeting, participants, actor, messages);
   }
+  // A join code or a stale invite does not authorize a write. Keep the
+  // participant locked until the message or hand change commits, so concurrent
+  // leave and removal cannot race the check. Never bridge organization scopes.
   private async requireRoomParticipant(tx: Tx, meeting: MeetingRow, actor: Actor) {
-    if (meeting.status === 'ended') throw appConflict('meeting_ended', 'This meeting has ended.');
     const [participant] = await tx.$queryRaw<ParticipantRow[]>`
-      SELECT * FROM workspace_meeting_participants WHERE meeting_id = ${meeting.id}::uuid AND uid = ${actor.uid}`;
+      SELECT * FROM workspace_meeting_participants WHERE meeting_id = ${meeting.id}::uuid AND uid = ${actor.uid} FOR UPDATE`;
+    if (meeting.workspace_id !== actor.workspaceId) {
+      if (participant?.state !== 'joined') throw resourceMissing();
+      const host = Prisma.sql`${meeting.host_uid}`;
+      const guest = Prisma.sql`${actor.uid}`;
+      const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`
+        SELECT ${validFileOwner(host, Prisma.sql`${meeting.workspace_id}::text`)}
+          AND ${validFileOwner(guest, Prisma.sql`${actor.workspaceId}::text`)}
+          AND ${eligibleRecipient(host, guest, Prisma.sql`FALSE`)} AS allowed`;
+      if (!scope?.allowed) throw resourceMissing();
+    }
+    if (meeting.status === 'ended') throw appConflict('meeting_ended', 'This meeting has ended.');
     if (!participant || participant.state !== 'joined') throw appConflict('not_in_room', 'Join the room before using meeting chat or raising your hand.');
     return participant;
   }
@@ -589,7 +604,7 @@ export class WorkspaceMeetingsService implements OnModuleInit, OnModuleDestroy {
     return this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
       const [meeting] = await tx.$queryRaw<MeetingRow[]>`SELECT * FROM workspace_meetings WHERE id = ${meetingId}::uuid FOR UPDATE`;
-      if (!meeting || meeting.workspace_id !== actor.workspaceId) throw resourceMissing();
+      if (!meeting) throw resourceMissing();
       await this.requireRoomParticipant(tx, meeting, actor);
       const id = randomUUID();
       await tx.$executeRaw`
@@ -608,7 +623,7 @@ export class WorkspaceMeetingsService implements OnModuleInit, OnModuleDestroy {
     return this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
       const [meeting] = await tx.$queryRaw<MeetingRow[]>`SELECT * FROM workspace_meetings WHERE id = ${meetingId}::uuid FOR UPDATE`;
-      if (!meeting || meeting.workspace_id !== actor.workspaceId) throw resourceMissing();
+      if (!meeting) throw resourceMissing();
       await this.requireRoomParticipant(tx, meeting, actor);
       await tx.$executeRaw`
         UPDATE workspace_meeting_participants SET hand_raised = ${command.raised}, updated_at = clock_timestamp()

@@ -230,16 +230,7 @@ body:has(.v-tasks-page) :is(.tasks-menu, [role="menu"].tasks-menu) {
   padding: 0;
   border: 0;
   background: var(--tasks-divider);
-  width: 100vw;
-  max-width: none;
-}
-.tasks-divider::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 100vw;
-  background: var(--tasks-divider);
+  width: 100%;
 }
 
 /* ── 41px persistent Add a task row + List options ───────────────────────── */
@@ -1366,8 +1357,6 @@ body:has(.v-tasks-page) .tasks-menu .tasks-menu-item-note {
   .v-tasks-page .workspace-skeleton { display: none !important; }
   .v-tasks-page .tasks-row { break-inside: avoid; background: transparent !important; }
   .v-tasks-page .tasks-row-title { color: #000 !important; }
-  .v-tasks-page .tasks-divider { width: 100% !important; }
-  .v-tasks-page .tasks-divider::before { display: none; }
 }
 
 /* ── Motion / forced colours ────────────────────────────────────────────── */

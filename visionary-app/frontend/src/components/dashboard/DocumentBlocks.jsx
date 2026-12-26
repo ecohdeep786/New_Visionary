@@ -100,15 +100,56 @@ function selectionPrefix(root) {
   } catch { return ''; }
 }
 
+// Local input records its own HTML before React renders. A different value
+// here can be a collaborator's edit to the paragraph still holding the caret.
+function syncRichBlock(el, html, lastHtml, suggesting) {
+  if (!el || lastHtml.current === html) return;
+  const focused = el.ownerDocument.activeElement === el;
+  if (focused && suggesting && runsToHtml(serializeEditable(el)) !== lastHtml.current) return;
+  if (el.innerHTML !== html) {
+    const selection = focused && el.ownerDocument.getSelection();
+    const inside = selection?.rangeCount && el.contains(selection.anchorNode) && el.contains(selection.focusNode);
+    const offset = (node, position) => {
+      const range = el.ownerDocument.createRange();
+      range.selectNodeContents(el);
+      range.setEnd(node, position);
+      return range.toString().length;
+    };
+    const oldText = el.textContent;
+    const anchor = inside && offset(selection.anchorNode, selection.anchorOffset);
+    const focus = inside && offset(selection.focusNode, selection.focusOffset);
+    el.innerHTML = html;
+    if (inside) {
+      // Keep the selection (including its direction) across inline formatting
+      // and shift offsets when the other editor inserts text before it.
+      const text = el.textContent;
+      let prefix = 0;
+      while (prefix < oldText.length && oldText[prefix] === text[prefix]) prefix++;
+      let suffix = 0;
+      while (suffix < Math.min(oldText.length, text.length) - prefix &&
+             oldText[oldText.length - suffix - 1] === text[text.length - suffix - 1]) suffix++;
+      function point(index) {
+        let remaining = index <= prefix ? index : index >= oldText.length - suffix
+          ? index + text.length - oldText.length : Math.min(index, text.length - suffix);
+        const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (remaining <= node.length) return [node, remaining];
+          remaining -= node.length;
+        }
+        return [el, el.childNodes.length];
+      }
+      selection.setBaseAndExtent(...point(anchor), ...point(focus));
+    }
+  }
+  lastHtml.current = html;
+}
+
 export function RichBlock({ block, initialHtml, label, placeholder, onChange, onFocus, onBlurBlock, disabled, onAtTrigger, spellCheck = true, preferences = null, onSelectionChange, suggesting = false, onSuggestRuns = null }) {
   const ref = useRef(null);
   const lastHtml = useRef(null);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || lastHtml.current === initialHtml) return;
-    if (el.innerHTML !== initialHtml && document.activeElement !== el) el.innerHTML = initialHtml;
-    lastHtml.current = initialHtml;
-  }, [initialHtml]);
+    syncRichBlock(ref.current, initialHtml, lastHtml, suggesting);
+  }, [initialHtml, suggesting]);
   function input() {
     if (!ref.current || suggesting) return;
     const runs = serializeEditable(ref.current);

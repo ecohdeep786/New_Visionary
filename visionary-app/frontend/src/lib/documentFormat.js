@@ -2,10 +2,11 @@ import {
   DRAWING_HEIGHT, DRAWING_WIDTH, chartMarkdown, chartPlainText, chartSvg, drawingPlainText, drawingSvg,
   newChartBlock, newDrawingBlock, normalizeChart, normalizeDrawing,
 } from './documentVisuals.js';
+import { readDocumentVisual } from './documentCompatibility.js';
 
 const uid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 const TEXT_BLOCKS = new Set(['paragraph', 'heading1', 'heading2', 'heading3']);
-const MARK_KEYS = ['bold', 'italic', 'underline', 'strike', 'smallCaps', 'superscript', 'subscript', 'href', 'color', 'backgroundColor', 'fontFamily', 'fontSize', 'footnoteId', 'footnoteText', 'direction'];
+const MARK_KEYS = ['bold', 'italic', 'underline', 'strike', 'smallCaps', 'superscript', 'subscript', 'href', 'color', 'backgroundColor', 'fontFamily', 'fontSize', 'footnoteId', 'footnoteText', 'direction', 'fieldKey'];
 const SAFE_FONT = /^[a-zA-Z0-9 ,"'\-\s]{1,80}$/;
 
 export const DOC_FONTS = [
@@ -239,6 +240,7 @@ const escRun = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g,
 export function runsToHtml(runs) {
   return (runs || []).map(run => {
     let html = escRun(run.text || '').replace(/\n/g, '<br>');
+    if (run.fieldKey) html = `<span data-document-field="${escRun(run.fieldKey)}" contenteditable="false">${html}</span>`;
     if (run.footnoteId) html = `<sup class="doc-footnote-ref" data-footnote-id="${escRun(run.footnoteId)}" data-footnote-text="${escRun(run.footnoteText || '')}">${html}</sup>`;
     if (run.superscript && !run.footnoteId) html = `<sup>${html}</sup>`;
     if (run.subscript) html = `<sub>${html}</sub>`;
@@ -259,7 +261,7 @@ function markSnapshot(marks) {
 function appendRun(out, run) {
   if (!run.text) return;
   const last = out[out.length - 1];
-  if (last && markSnapshot(last) === markSnapshot(run)) last.text += run.text;
+  if (last && !run.fieldKey && markSnapshot(last) === markSnapshot(run)) last.text += run.text;
   else out.push(run);
 }
 function serializeNode(node, marks, out) {
@@ -293,6 +295,8 @@ function serializeNode(node, marks, out) {
   const nodeDirection = String(style.direction || node.getAttribute('dir') || '').toLowerCase();
   if (nodeDirection === 'rtl' || nodeDirection === 'ltr') next.direction = nodeDirection;
   else if (nodeDirection === 'auto') delete next.direction;
+  const fieldKey = node.getAttribute('data-document-field');
+  if (fieldKey && /^(?:v:[\w-]{1,80}|c:[\w-]{1,80}:[^:\r\n]{0,24})$/.test(fieldKey)) next.fieldKey = fieldKey;
   const footnoteId = node.getAttribute('data-footnote-id');
   if (footnoteId) {
     next.footnoteId = footnoteId;
@@ -873,14 +877,14 @@ function normalizeNamedVersions(input) {
 }
 export function normalizeDocumentContent(input) {
   const content = input && typeof input === 'object' ? JSON.parse(JSON.stringify(input)) : {};
-  const sourceBlocks = Array.isArray(content.blocks) ? content.blocks : [];
+  const sourceBlocks = Array.isArray(content.blocks) ? content.blocks.map(readDocumentVisual) : [];
   let tabs = Array.isArray(content.tabs) ? content.tabs.filter(tab => tab && typeof tab === 'object').map(tab => ({
     id: String(tab.id || uid()),
     title: String(tab.title || 'Tab 1'),
     icon: typeof tab.icon === 'string' ? tab.icon : '',
     ...(typeof tab.parentId === 'string' && tab.parentId && tab.parentId.length <= 100 ? { parentId: tab.parentId } : {}),
     ...(tab.showOutline === false ? { showOutline: false } : {}),
-    blocks: Array.isArray(tab.blocks) ? tab.blocks : [],
+    blocks: Array.isArray(tab.blocks) ? tab.blocks.map(readDocumentVisual) : [],
   })) : [];
   const tabIds = new Set(tabs.map(tab => tab.id));
   tabs = tabs.map(tab => {
@@ -926,7 +930,7 @@ export function normalizeDocumentContent(input) {
     tabs,
     activeTabId,
     blocks: active.blocks,
-    reusableBlocks: Array.isArray(content.reusableBlocks) ? content.reusableBlocks.filter(row => row && row.id && Array.isArray(row.blocks)) : [],
+    reusableBlocks: Array.isArray(content.reusableBlocks) ? content.reusableBlocks.filter(row => row && row.id && Array.isArray(row.blocks)).map(row => ({ ...row, blocks: row.blocks.map(readDocumentVisual) })) : [],
   };
 }
 export function contentWithActiveBlocks(content, nextBlocks) {
@@ -2238,6 +2242,7 @@ figure.drawing,figure.chart{margin:16px 0;max-width:100%}figure.drawing svg,figu
 .watermark{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;font-size:clamp(48px,7vw,92px);font-weight:700;color:${escHtml(normalized.watermark?.color || '#6e6e73')};opacity:${normalized.watermark?.opacity || .08};transform:rotate(${normalized.watermark?.rotation ?? -30}deg);white-space:nowrap;pointer-events:none;z-index:1;user-select:none}
 .toc{padding:10px 14px;border:1px solid #d2d2d7;border-radius:10px;background:#f5f5f7}.toc ol{list-style:none;padding:0;margin:0}.toc li{padding:3px 0}.toc li[data-level="heading2"]{padding-left:16px}.toc li[data-level="heading3"]{padding-left:32px}
 .line-numbers{position:absolute;inset:0;z-index:5;pointer-events:none}.line-numbers .line-number{position:absolute;width:30px;transform:translateY(-50%);text-align:right;font:11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#5f6368;font-variant-numeric:tabular-nums}
+@media screen and (max-width:560px){body{margin:12px auto;padding:0 10px}main{padding:clamp(16px,6vw,32px);overflow:auto;overflow-wrap:anywhere}}
 @media print{body{margin:0;background:#fff;max-width:none;padding:0}main{box-shadow:none;border-radius:0}.watermark{position:absolute}.doc-header,.doc-footer{position:fixed}.line-numbers .line-number{color:#444}}
 </style></head><body>${cover}<main>${watermark}${lineNumberLayer}${header}${body}${footer}</main>${lineNumberScript}</body></html>`;
 }

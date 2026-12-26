@@ -1,8 +1,9 @@
+import { workspacePeople } from '@/lib/workspacePresence';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, BarChart3, Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Clock, Cloud, CloudOff,
+  BarChart3, Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Clock, Cloud, CloudOff,
   Code, Copy, CornerUpRight, Download, FilePlus, FileText, FileUp, Folder, FolderInput, FolderOpen, FolderPlus, History,
   Image as ImageIcon, LayoutGrid, Link as LinkIcon, List, ListFilter, ListTree, Loader2, Mail, MapPin, MessageSquare, Mic, Minus, MoreHorizontal,
   Move, PanelLeft, Pencil, Play, Plus, Printer, RotateCcw, RotateCw, Search, Send, Settings, Share2, Sigma, Smile, Star, Table2, Tag, Trash2, Type, User, X,
@@ -45,7 +46,7 @@ import {
   normalizeImageBorderStyle, normalizeImageCrop, normalizeImageRecolor, normalizeImageRotation, normalizeLineNumbers,
   normalizeTableCellStyles, normalizeTableColWidths, normalizeTableMerges,
   normalizeTableRowHeights, pageGeometry, PAGE_SIZES, paginateDocumentBlocks, paragraphStyleOf, parseCommentAnchor, parseImportedDocument,
-  resetTableColumnWidths, resetTableRowHeight, resizeTableColumn, rulerIndentPositions, runsText, runsToHtml, serializeEditable,
+  resetTableColumnWidths, resetTableRowHeight, resizeTableColumn, rulerIndentPositions, sliceRuns, runsText, runsToHtml, serializeEditable,
   sequenceLineNumbers, setTableRowHeight, sortTableBlock, stackMarginCards, styleBlockType, TABLE_BORDER_SIDES, TABLE_BORDER_STYLES,
   TABLE_STYLE_DEFAULTS, tableCellBorderStyle, tableCellInputStyle,
   tableCellInlineStyle, tableCellStyleAt, tableColWidths, tableMergeAt, tableRenderRows, tableRowHeights, tableStyleOf, textRuns,
@@ -66,6 +67,12 @@ import {
 } from '@/lib/documentCommands';
 import '@/styles/workspace-apps.css';
 import '@/styles/document-suite.css';
+import '@/styles/document-workspace.css';
+import { checkedDocumentTrash, documentWriter } from '@/lib/documentCompatibility';
+import { nativeLoadIssue } from '@/lib/nativeItemRead';
+import { useWorkspaceDraftScope } from '@/hooks/useWorkspaceDraftScope';
+import DocumentToolsPanel from '@/components/dashboard/DocumentToolsPanel';
+import { updateDocumentFields, withReferences } from '@/lib/documentFields';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 
 const TEXT_TYPES = ['paragraph', 'heading1', 'heading2', 'heading3'];
@@ -83,17 +90,28 @@ function safeHref(href) { return SAFE_LINK.test(String(href || '')) ? String(hre
 function copyName(name) { const prefix = 'Copy of '; return prefix + String(name || 'Document').slice(0, 180 - prefix.length); }
 function isFilesServiceUnavailable(error) {
   if (!error) return false;
-  return [404, 405, 501, 503].includes(error.status) || ['files_unavailable', 'computer_files_503'].includes(error.code);
+  if (['file_unavailable', 'workspace_unavailable'].includes(error.code)) return false;
+  return [405, 501, 503].includes(error.status) || ['online_files_required', 'files_unavailable', 'computer_files_503'].includes(error.code);
 }
+function supportsFileFallback(cause) {
+  return [404, 405, 501].includes(cause?.status) && !['file_unavailable', 'workspace_unavailable'].includes(cause.code);
+}
+
+async function moveDocumentToTrash(client, filesClient, itemId) {
+  if (typeof client.trashItem === 'function') {
+    try { return await client.trashItem(itemId); }
+    catch (cause) { if (!supportsFileFallback(cause)) throw cause; }
+  }
+  return filesClient.trash(itemId);
+}
+
 function fileActionMessage(cause, t) {
+  if (cause?.code === 'online_files_required') return t('This document is online. This action requires online File storage.');
+  if (cause?.status === 404) return t('This item is unavailable or your access has changed.');
   if (isFilesServiceUnavailable(cause)) return t('Workspace Files storage is not connected yet. This action is unavailable until file storage is enabled.');
   return cause?.message || t('Could not complete the action.');
 }
 function sanitizeFilename(name) { return (String(name || 'document').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() || 'document').slice(0, 120); }
-function offlineIndex() { return readOfflineDocumentIndex(); }
-function readOfflineCache(id) { return readOfflineDocument(id); }
-function writeOfflineCache(id, data) { return cacheOfflineDocument(id, data); }
-function setOfflineEnabled(id, enabled) { setOfflineDocumentEnabled(id, Boolean(enabled)); }
 function breakLabel(block, t) {
   const kind = block?.breakType || 'page';
   if (kind === 'column') return t('Column break');
@@ -414,10 +432,9 @@ function PrintPreviewDialog({ open, onOpenChange, html, title, lineNumbers = nul
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="files-dialog doc-print-preview-dialog">
       <DialogHeader><DialogTitle>{t('Print preview')}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
-      {open && <iframe ref={frameRef} className="doc-print-preview-frame" title={t('Print preview')} srcDoc={html} sandbox="allow-same-origin" onLoad={injectLineNumbers} />}
+      {open && <iframe ref={frameRef} className="doc-print-preview-frame" title={t('Print preview')} srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={injectLineNumbers} />}
       <p className="apps-muted">{t('Choose “Save as PDF” as the destination to download a PDF copy.')}</p>
       <DialogFooter className="files-dialog-actions">
-        <ProductAction variant="quiet" type="button" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
         <ProductAction variant="primary" type="button" onClick={print}><Printer size={16} aria-hidden="true" />{t('Print')}</ProductAction>
       </DialogFooter>
     </DialogContent>
@@ -529,7 +546,7 @@ function DestinationDialog({ open, onOpenChange, mode, items, client, filesClien
   const [reviews, setReviews] = useState(null);
   const [accepted, setAccepted] = useState(false);
   const foldersQuery = useQuery({
-    queryKey: [...queryRoot, 'files', 'folders'], enabled: Boolean(open), retry: false,
+    queryKey: [...queryRoot, 'files', 'folders', 'online'], enabled: Boolean(open), retry: false,
     queryFn: ({ signal }) => filesClient.folders(signal),
   });
   useEffect(() => {
@@ -537,7 +554,7 @@ function DestinationDialog({ open, onOpenChange, mode, items, client, filesClien
     setFolderId(''); setQuery(''); setError(''); setBusy(false); setReviews(null); setAccepted(false);
   }, [open]);
   const folderRows = useMemo(() => {
-    const folders = foldersQuery.data || [];
+    const folders = foldersQuery.isSuccess ? foldersQuery.data || [] : [];
     const byParent = new Map();
     for (const folder of folders) {
       const key = folder.parentId || '';
@@ -557,9 +574,9 @@ function DestinationDialog({ open, onOpenChange, mode, items, client, filesClien
     for (const folder of folders) if (!seen.has(folder.id)) rows.push({ ...folder, depth: 0 });
     const term = query.trim().toLowerCase();
     return rows.filter(row => !term || row.name.toLowerCase().includes(term));
-  }, [foldersQuery.data, query]);
+  }, [foldersQuery.data, foldersQuery.isSuccess, query]);
   const unchanged = mode === 'move' && items.length > 0 && items.every(item => (item.parentId || '') === folderId);
-  const invalid = !items.length || unchanged;
+  const invalid = !items.length || unchanged || ((mode !== 'copy' || Boolean(folderId)) && !foldersQuery.isSuccess);
   const consent = reviews ? reviews.map(review => moveConsent(review)).find(Boolean) : null;
   async function submit(event) {
     event.preventDefault();
@@ -615,7 +632,7 @@ function DestinationDialog({ open, onOpenChange, mode, items, client, filesClien
             onClick={() => { setFolderId(folder.id); setReviews(null); setAccepted(false); }}>
             <Folder size={17} aria-hidden="true" /><span><strong dir="auto">{folder.name}</strong>{folder.shared && <small>{t('Shared folder')}</small>}</span>{folderId === folder.id && <Check size={16} aria-hidden="true" />}
           </button>)}
-          {foldersQuery.isError && isFilesServiceUnavailable(foldersQuery.error) && <p className="apps-muted">{t('Folders are unavailable because workspace Files storage is not connected yet.')}</p>}
+          {foldersQuery.isError && (mode !== 'copy' || folderId) && <p className="apps-muted">{fileActionMessage(foldersQuery.error, t)}</p>}
           {!foldersQuery.isPending && !foldersQuery.isError && !folderRows.length && <p className="apps-muted">{t('No matching folders.')}</p>}
         </div>
         {consent && <div className="doc-move-review" role="status">
@@ -653,7 +670,7 @@ function LinkDialog({ open, onOpenChange, initial, onSubmit, onRemove, client, f
     },
   });
   const filesQuery = useQuery({
-    queryKey: [...queryRoot, 'files', 'link-search'], enabled: open && Boolean(filesClient), retry: false,
+    queryKey: [...queryRoot, 'files', 'link-search', 'online'], enabled: open && Boolean(filesClient), retry: false,
     queryFn: async ({ signal }) => {
       try { return (await filesClient.list({ view: 'my', type: 'all', sort: 'updated' }, signal))?.items || []; }
       catch { return []; }
@@ -889,7 +906,7 @@ function ChipSourceDialog({ open, onOpenChange, kind, client, queryRoot, t, loca
   </Dialog>;
 }
 
-function FromSheetsDialog({ open, onOpenChange, client, queryRoot, t, onInsert }) {
+function FromSheetsDialog({ open, onOpenChange, client, queryRoot, locale, t, onInsert }) {
   const [sheetId, setSheetId] = useState('');
   const [tabId, setTabId] = useState('');
   const [range, setRange] = useState('A1:B5');
@@ -960,7 +977,7 @@ function FromSheetsDialog({ open, onOpenChange, client, queryRoot, t, onInsert }
           {sheetItems.map(item => <li key={item.id}>
             <button type="button" onClick={() => { setSheetId(item.id); setError(''); }}>
               <Table2 size={16} aria-hidden="true" />
-              <span><strong dir="auto">{item.name}</strong><small>{formatWhen(item.updatedAt, t('Just now'))}</small></span>
+              <span><strong dir="auto">{item.name}</strong><small>{formatWhen(item.updatedAt, locale)}</small></span>
             </button>
           </li>)}
         </ul>}
@@ -1084,14 +1101,34 @@ function DocumentCardThumb({ item }) {
   </div>;
 }
 
-function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates, description, navigate }) {
+// Per-session ordering never supplies rows or access. Only rank items returned
+// by the active workspace. Keep IDs in memory and never cache document titles.
+function rememberDocument(queryClient, queryRoot, id, action) {
+  const key = [...queryRoot, 'documents', 'order', action];
+  queryClient.setQueryDefaults(key, { gcTime: Infinity });
+  queryClient.setQueryData(key, previous => [id, ...(previous || []).filter(item => item !== id)].slice(0, 120));
+}
+
+function DocumentsLibrary({ client, filesClient, queryRoot, offlineScope, locale, t, templates, navigate }) {
+  const offlineIds = useMemo(() => new Set(readOfflineDocumentIndex(offlineScope)), [offlineScope]);
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const update = () => setOffline(navigator.onLine === false);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
   const copy = deviceImportCopy(locale);
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const viewParam = params.get('view') || 'home';
   const folder = params.get('folder') || '';
-  const sort = params.get('sort') || 'updated';
+  const order = params.get('sort');
+  const sort = order === 'name' || (!folder && ['opened','edited'].includes(order)) ? order : 'updated';
   const owner = params.get('owner') || 'any';
   const [view, setView] = useState(viewParam);
   const [search, setSearch] = useState(params.get('q') || '');
@@ -1142,7 +1179,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     queryFn: async ({ signal }) => {
       const list = await client.appList('documents', trashView ? { trash: 1 } : {}, signal);
       const source = list.items || [];
-      if (trashView) return { ...list, items: source };
+      if (trashView) return checkedDocumentTrash(list);
       const items = await Promise.all(source.slice(0, 16).map(async item => {
         try {
           const detail = await client.detail(item.id, signal);
@@ -1163,7 +1200,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     },
   });
   const docsQuery = useQuery({
-    queryKey: [...queryRoot, 'files', 'documents', view, folder, search.trim(), sort, owner],
+    queryKey: [...queryRoot, 'files', 'documents', 'online', view, folder, search.trim(), sort, owner],
     enabled: usesFiles && !filesDown, retry: false, refetchOnWindowFocus: 'always',
     queryFn: ({ signal }) => filesClient.list({
       view: folder ? 'my' : view,
@@ -1176,7 +1213,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     }, signal),
   });
   const foldersQuery = useQuery({
-    queryKey: [...queryRoot, 'files', 'folders'], enabled: !filesDown, retry: false,
+    queryKey: [...queryRoot, 'files', 'folders', 'online'], enabled: !filesDown, retry: false,
     queryFn: ({ signal }) => filesClient.folders(signal),
   });
   const foldersUnavailable = filesDown || isFilesServiceUnavailable(foldersQuery.error);
@@ -1184,7 +1221,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
   useEffect(() => {
     if (isFilesServiceUnavailable(docsQuery.error) || isFilesServiceUnavailable(foldersQuery.error)) setFilesDown(true);
   }, [docsQuery.error, foldersQuery.error]);
-  let docs = usesFiles ? (filesUsable ? (docsQuery.data?.items || []) : []) : (nativeQuery.data?.items || []);
+  let docs = usesFiles ? (filesUsable ? (docsQuery.data?.items || []) : []) : (nativeQuery.isSuccess ? nativeQuery.data?.items || [] : []);
   if (!usesFiles) {
     const term = search.trim().toLowerCase();
     docs = docs.filter(item => {
@@ -1196,16 +1233,19 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
       if (term && !item.name.toLowerCase().includes(term)) return false;
       return true;
     });
+    const ranked = queryClient.getQueryData([...queryRoot, 'documents', 'order', sort]) || [];
+    const rank = new Map(ranked.map((id, i) => [id, i]));
     docs = [...docs].sort((a, b) => sort === 'name'
-      ? a.name.localeCompare(b.name)
-      : new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+      ? a.name.localeCompare(b.name, locale, { numeric: true })
+      : (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   }
+  const showStarters = !search.trim() && !folder && (view === 'home' || view === 'recent');
   const folderUnavailable = usesFiles && Boolean(folder) && !filesUsable;
   const listLoading = usesFiles ? (docsQuery.isPending && !filesDown) : nativeQuery.isPending;
   const listFailed = usesFiles ? (docsQuery.isError && !isFilesServiceUnavailable(docsQuery.error) && !filesDown) : nativeQuery.isError;
   const breadcrumbs = usesFiles && filesUsable ? (docsQuery.data?.breadcrumbs || []) : [];
   const folderRows = useMemo(() => {
-    const folders = foldersQuery.data || [];
+    const folders = foldersQuery.isSuccess ? foldersQuery.data || [] : [];
     const byParent = new Map();
     for (const row of folders) {
       const key = row.parentId || '';
@@ -1222,10 +1262,10 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     walk('', 0);
     for (const row of folders) if (!seen.has(row.id)) rows.push({ ...row, depth: 0 });
     return rows;
-  }, [foldersQuery.data]);
+  }, [foldersQuery.data, foldersQuery.isSuccess]);
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files', 'documents'] });
-    void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files', 'folders'] });
+    void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files', 'folders', 'online'] });
     void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] });
   };
   function returnSearch() { return params.toString(); }
@@ -1241,7 +1281,9 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     setImporting(true); setImportError('');
     try {
       if (computer) {
-        const created = await createComputerCopy('documents', file, filesClient, client, signal);
+        // Explicit import verifies ownership, revision and bytes before copying.
+        const localFiles = createWorkspaceFilesClient({ getAccountId: () => client.accountId, workspaceId: client.workspaceId });
+        const created = await createComputerCopy('documents', file, localFiles, client, signal);
         if (!signal.aborted) {
           setImportOpen(false);
           void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] });
@@ -1262,7 +1304,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     finally { setImporting(false); }
   }
   async function createFromTemplate(templateId) {
-    if (creating) return;
+    if (creating || (folder && (!filesUsable || !docsQuery.isSuccess))) return;
     setCreating(templateId); setNotice(''); setImportError('');
     try {
       const template = templates.find(row => row.id === templateId) || templates[0];
@@ -1290,7 +1332,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
       if (detail) queryClient.setQueryData([...queryRoot, 'apps', 'item', item.id], { ...detail, content: normalizeDocumentContent(detail.content) });
       return;
     } catch (cause) {
-      if (![404, 405, 501].includes(cause?.status) && typeof client.renameItem === 'function') throw cause;
+      if (!supportsFileFallback(cause)) throw cause;
     }
     try { await filesClient.rename(item.id, name); return; }
     catch (cause) {
@@ -1300,7 +1342,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
       const next = { ...content, title: name, titleOverride: true };
       const saved = await client.save(item.id, next, detail.revision);
       queryClient.setQueryData([...queryRoot, 'apps', 'item', item.id], { ...saved, content: normalizeDocumentContent(saved.content) });
-      setNotice(t('Document renamed. The workspace file name updates when Files is connected.'));
+      setNotice(t(cause?.code === 'online_files_required' ? 'Renamed in Documents. File uses separate storage.' : 'Renamed in Documents. Files is disconnected.'));
     }
   }
   async function emptyTrash() {
@@ -1322,6 +1364,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
       if (!isFilesServiceUnavailable(cause)) throw cause;
       const detail = await client.detail(item.id);
       const content = normalizeDocumentContent(detail.content);
+      if (item.shared || detail.item?.shared || detail.capabilities?.edit === false) throw cause;
       const next = { ...content, starredLocal: starred };
       await client.save(item.id, next, detail.revision);
       setNotice(starred ? t('Document starred') : t('Star removed'));
@@ -1347,8 +1390,8 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     if (actionName === 'move') { setDestination({ mode: 'move', items: chosen }); return; }
     setBusy(true); setNotice('');
     try {
-      if (actionName === 'star') await Promise.all(chosen.map(item => filesClient.star(item.id, true)));
-      if (actionName === 'trash') await Promise.all(chosen.map(item => client.trashItem(item.id)));
+      if (actionName === 'star') await Promise.all(chosen.map(item => starItem(item, true)));
+      if (actionName === 'trash') await Promise.all(chosen.map(item => moveDocumentToTrash(client, filesClient, item.id)));
       if (actionName === 'restore') await Promise.all(chosen.map(item => client.restoreItem(item.id)));
       if (actionName === 'delete') await Promise.all(chosen.map(item => client.deleteItemForever(item.id)));
       setSelected(new Set());
@@ -1361,7 +1404,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     if (!ids?.length || busy) return;
     setBusy(true); setNotice('');
     try {
-      await Promise.all(ids.map(id => mode === 'delete' ? client.deleteItemForever(id) : client.trashItem(id)));
+      await Promise.all(ids.map(id => mode === 'delete' ? client.deleteItemForever(id) : moveDocumentToTrash(client, filesClient, id)));
       setSelected(new Set());
       invalidate();
       setNotice(mode === 'delete' ? t('Documents deleted forever.') : t('Documents moved to trash.'));
@@ -1376,7 +1419,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     try {
       await filesClient.createFolder({ name, parentId: folder || null });
       setNewFolderOpen(false); setFolderName('');
-      void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files', 'folders'] });
+      void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files', 'folders', 'online'] });
       setNotice(t('Folder created'));
     } catch (cause) { setNotice(cause?.message || t('Could not create folder.')); }
     finally { setBusy(false); }
@@ -1386,34 +1429,50 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
   const activeFolder = folder ? folderRows.find(row => row.id === folder) : null;
   const viewTitle = folder
     ? (activeFolder?.name || breadcrumbs.at(-1)?.name || t('Folder'))
-    : ({ home: t('Home'), my: t('My documents'), recent: t('Recent'), starred: t('Starred'), shared: t('Shared with me'), trash: t('Trash') }[view] || t('Home'));
+    : ({ home: t('Recent documents'), my: t('My documents'), recent: t('Recent documents'), starred: t('Starred'), shared: t('Shared with me'), trash: t('Trash') }[view] || t('Recent documents'));
   const emptyTitle = search.trim() ? t('No results') : view === 'trash' ? t('Trash is empty') : view === 'shared' ? t('Nothing shared with you yet') : view === 'starred' ? t('No starred documents') : t('No documents yet');
   const emptyDetail = search.trim() ? t('Try a different search.') : view === 'trash' ? t('Documents you move to trash appear here.') : view === 'shared' ? t('Documents shared with you by other people appear here.') : t('Create a blank document or start from a template.');
   const bulkChoice = docs.filter(item => selected.has(item.id));
+  // Within an already signed-in workspace only explicitly saved owner copies
+  // may be reopened offline. Never display a stale shared library or preview.
+  if (offline) {
+    const copies = [...offlineIds].map(id => ownerSnapshot(offlineScope, id)).filter(Boolean);
+    return <div className="v-page v-apps-page v-docs-hub" lang={locale}>
+      <header className="docs-hub-top"><div className="docs-hub-brand"><h1>{t('Documents')}</h1></div></header>
+      <section className="docs-hub-main">
+        <div className="docs-section-head"><h2>{t('Available offline on this device')}</h2></div>
+        {!copies.length ? <StateMessage icon={CloudOff} title={t('No documents yet')} detail={t('Check your connection and try again in a moment.')} />
+          : <ul className="docs-card-grid">{copies.map(({ item, name, pending }) =>
+            <li key={item.id} className="docs-card">
+              <button type="button" className="docs-card-open" onClick={() => openDoc(item.id)}>
+                <CloudOff aria-hidden="true" size={20} />
+                <span className="docs-card-name" dir="auto">{name || item.name}</span>
+                <span className="docs-card-meta">{t(pending ? 'Saved on this device' : 'Available offline')}</span>
+              </button>
+            </li>)}</ul>}
+      </section>
+    </div>;
+  }
   return <div className="v-page v-apps-page v-docs-hub" lang={locale}>
     <header className="docs-hub-top">
       <div className="docs-hub-brand">
-        <div><h1>{t('Documents')}</h1><p>{description || t('Long-form writing for reports, plans and shared work.')}</p></div>
+        <h1>{t('Documents')}</h1>
       </div>
       <SearchField className="docs-hub-search" label={t('Search documents')} value={search} onValueChange={value => { setSearch(value); updateParams({ q: value }); }} clearLabel={t('Clear search')} />
       <div className="docs-hub-actions">
         <ProductAction variant="secondary" onClick={() => { setImportError(''); setImportOpen(true); }} disabled={importing}><FileUp size={16} aria-hidden="true" />{importing ? t('Importing…') : copy.action}</ProductAction>
-        <DropdownMenu>
+        {!showStarters && (!folder || (filesUsable && docsQuery.isSuccess)) && <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <ProductAction variant="primary" busy={Boolean(creating)}><Plus size={17} aria-hidden="true" />{t('New')}<ChevronDown size={13} aria-hidden="true" /></ProductAction>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
             <DropdownMenuItem onSelect={() => void createFromTemplate('blank')}><FilePlus size={16} aria-hidden="true" />{t('Blank document')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { setGalleryCategory('All'); setGalleryOpen(true); }}><LayoutGrid size={16} aria-hidden="true" />{t('From template gallery')}</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {templates.filter(template => template.id !== 'blank').slice(0, 5).map(template => <DropdownMenuItem key={template.id} onSelect={() => void createFromTemplate(template.id)}><FileText size={15} aria-hidden="true" />{t(template.label)}</DropdownMenuItem>)}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => { setImportError(''); setImportOpen(true); }}><FileUp size={15} aria-hidden="true" />{copy.action}</DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
       </div>
     </header>
-    {!search.trim() && !folder && view === 'home' && <section className="docs-template-strip" aria-label={t('Start a new document')}>
+    {showStarters && <section className="docs-template-strip" aria-label={t('Start a new document')}>
       <div className="docs-section-head">
         <h2>{t('Start a new document')}</h2>
         <button type="button" className="docs-link-button" onClick={() => { setGalleryCategory('All'); setGalleryOpen(true); }}>{t('Template gallery')}<ChevronRight size={14} aria-hidden="true" /></button>
@@ -1432,30 +1491,48 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
     {importError && <div className="files-notice v-doc-import-notice" role="alert"><span>{importError}</span><button type="button" className="files-icon-button" aria-label={t('Close')} onClick={() => setImportError('')}><X size={15} aria-hidden="true" /></button></div>}
     {notice && <div className="apps-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}
     <div className="docs-hub-layout">
-      <aside className="docs-hub-sidebar" aria-label={t('Document locations')}>
-        <nav className="docs-side-nav" aria-label={t('Document views')}>
-          {[['home', 'Home', Clock], ['my', 'My documents', FileText], ['recent', 'Recent', History], ['starred', 'Starred', Star], ['shared', 'Shared with me', Share2], ['trash', 'Trash', Trash2]].map(([key, label, Icon]) => <button key={key} type="button" className="docs-side-item" aria-current={!folder && view === key ? 'page' : undefined}
-            onClick={() => selectView(key)}><Icon size={17} aria-hidden="true" /><span>{t(label)}</span></button>)}
-        </nav>
-        <div className="docs-side-folders">
-          <div className="docs-side-head"><span>{t('Folders')}</span>{!foldersUnavailable && <button type="button" className="docs-side-add" aria-label={t('New folder')} title={t('New folder')} onClick={() => { setFolderName(''); setNewFolderOpen(true); }}><FolderPlus size={16} aria-hidden="true" /></button>}</div>
-          <button type="button" className="docs-side-item docs-side-folder" aria-current={folder === '' && view === 'my' ? 'page' : undefined} onClick={() => selectView('my')}><FolderOpen size={16} aria-hidden="true" /><span>{t('My documents')}</span></button>
-          {foldersQuery.isPending && !foldersUnavailable && <span className="docs-side-loading" role="status">{t('Loading…')}</span>}
-          {folderRows.map(row => <button key={row.id} type="button" className="docs-side-item docs-side-folder" style={{ '--folder-depth': row.depth }} aria-current={folder === row.id ? 'page' : undefined}
-            onClick={() => selectFolder(row.id)}><Folder size={16} aria-hidden="true" /><span dir="auto">{row.name}</span></button>)}
-          {foldersUnavailable && <p className="docs-side-empty">{t('Folders are unavailable in this workspace.')}</p>}
-          {!foldersQuery.isPending && !foldersUnavailable && !folderRows.length && <p className="docs-side-empty">{t('No folders yet')}</p>}
-        </div>
-      </aside>
-      <main className="docs-hub-main">
+      <section className="docs-hub-main" aria-label={viewTitle}>
         <div className="docs-hub-toolbar">
           <div className="docs-hub-heading">
             {folder && <button type="button" className="docs-back-folder" onClick={() => selectView('my')} aria-label={t('Back to My documents')}><ChevronRight size={16} aria-hidden="true" /></button>}
-            <div><h2>{viewTitle}</h2>{folder && breadcrumbs.length > 0 && <nav className="docs-breadcrumbs" aria-label={t('Folder path')}>{breadcrumbs.map((crumb, index) => <button key={crumb.id} type="button" onClick={() => selectFolder(crumb.id)} disabled={index === breadcrumbs.length - 1}>{crumb.name}</button>)}</nav>}</div>
+            <div><h2><DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="docs-view-picker" title={t('Document views')}>
+                  <span dir="auto">{search.trim() && !folder && ['home','recent'].includes(view) ? t('Search results') : viewTitle}</span><ChevronDown size={16} aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="files-action-menu" aria-label={t('Document views')}>
+                {[['home', 'Recent documents', Clock], ['my', 'My documents', FileText], ['starred', 'Starred', Star],
+                  ['shared', 'Shared with me', Share2], ['trash', 'Trash', Trash2]].map(([key, label, Icon]) =>
+                  <DropdownMenuItem key={key} onSelect={() => selectView(key)}>
+                    <Icon size={16} aria-hidden="true" />{t(label)}
+                    {!folder && (view === 'recent' ? 'home' : view) === key && <Check size={16} aria-label={t('Selected')} />}
+                  </DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu></h2>{folder && breadcrumbs.length > 1 && <nav className="docs-breadcrumbs" aria-label={t('Folder path')}>{breadcrumbs.map((crumb, index) => <button key={crumb.id} type="button" onClick={() => selectFolder(crumb.id)} disabled={index === breadcrumbs.length - 1}>{crumb.name}</button>)}</nav>}</div>
           </div>
           <div className="docs-view-controls">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="docs-folder-picker" type="button" title={t('Folders')} aria-label={t('Folders')}><FolderOpen size={18} aria-hidden="true" /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="files-action-menu" aria-label={t('Folders')}>
+                {!foldersUnavailable && <DropdownMenuItem onSelect={() => { setFolderName(''); setNewFolderOpen(true); }}>
+                  <FolderPlus size={16} aria-hidden="true" />{t('New folder')}
+                </DropdownMenuItem>}
+                {folderRows.map(row => <DropdownMenuItem key={row.id} onSelect={() => selectFolder(row.id)}
+                  style={{ paddingInlineStart: 12 + Math.min(6, row.depth) * 14 }}>
+                  <Folder size={16} aria-hidden="true" /><span dir="auto">{row.name}</span>
+                </DropdownMenuItem>)}
+                {(foldersUnavailable || foldersQuery.isPending || !folderRows.length) && <DropdownMenuItem disabled>
+                  {foldersUnavailable ? t('Folders are unavailable in this workspace.') : foldersQuery.isPending ? t('Loading…') : t('No folders yet')}
+                </DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
             {trashView && docs.length > 0 && <ProductAction variant="secondary" className="docs-empty-trash" disabled={busy} onClick={() => setEmptyTrashOpen(true)}><Trash2 size={15} aria-hidden="true" />{t('Empty trash')}</ProductAction>}
-            <label className="docs-control"><span className="sr-only">{t('Sort by')}</span><select className="v-field" aria-label={t('Sort by')} value={sort} onChange={event => updateParams({ sort: event.target.value })}><option value="updated">{t('Last modified')}</option><option value="name">{t('Name')}</option></select></label>
+            <label className="docs-control"><span className="sr-only">{t('Sort by')}</span><select className="v-field" aria-label={t('Sort by')} value={sort} onChange={event => updateParams({ sort: event.target.value })}><option value="updated">{t('Last modified')}</option>
+              {!folder && <><option value="opened">{t('Last opened here')}</option><option value="edited">{t('Last edited here')}</option></>}
+              <option value="name">{t('Name')}</option></select></label>
             <label className="docs-control"><span className="sr-only">{t('Owner')}</span><select className="v-field" aria-label={t('Owner')} value={owner} onChange={event => updateParams({ owner: event.target.value })}><option value="any">{t('Owned by anyone')}</option><option value="me">{t('Owned by me')}</option></select></label>
             <div className="docs-layout-toggle" role="group" aria-label={t('Layout')}>
               <button type="button" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} aria-label={t('Grid view')} title={t('Grid view')}><LayoutGrid size={17} aria-hidden="true" /></button>
@@ -1475,7 +1552,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
         </div>}
         {listLoading && <WorkspaceSkeleton label={t('Loading…')} rows={5} />}
         {listFailed && <StateMessage tone="error" title={t('Could not load documents.')}><ProductAction onClick={() => { void docsQuery.refetch(); void nativeQuery.refetch(); }}>{t('Try again')}</ProductAction></StateMessage>}
-        {folderUnavailable && !listLoading && <StateMessage icon={Folder} title={t('Folder unavailable')} detail={t('Folders require the workspace Files service, which is not connected in this workspace yet.')} />}
+        {folderUnavailable && !listLoading && <StateMessage icon={Folder} title={t('Folder unavailable')} detail={fileActionMessage(docsQuery.error || foldersQuery.error, t)} />}
         {!listLoading && !listFailed && !folderUnavailable && docs.length === 0 && <StateMessage icon={FileText} illustration={search.trim() ? undefined : 'documents'} title={emptyTitle} detail={emptyDetail}>
           {!search.trim() && view !== 'trash' && <ProductAction variant="primary" onClick={() => void createFromTemplate('blank')}><Plus size={16} aria-hidden="true" />{t('Blank document')}</ProductAction>}
           {!search.trim() && view !== 'trash' && <ProductAction variant="secondary" onClick={() => { setGalleryCategory('All'); setGalleryOpen(true); }}><LayoutGrid size={16} aria-hidden="true" />{t('Template gallery')}</ProductAction>}
@@ -1488,7 +1565,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
               <button type="button" className="docs-card-open" onClick={() => openDoc(item.id)}>
                 <DocumentCardThumb item={item} />
                 <span className="docs-card-name" dir="auto">{item.starred && <Star size={13} fill="currentColor" aria-label={t('Starred')} />}{item.name}</span>
-                <span className="docs-card-meta">{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ' · ' + t('Shared') : ''}{Number.isFinite(item.pageCount) && item.pageCount > 1 ? ' · ' + t('{count} pages', { count: item.pageCount }) : ''}{offlineIndex().includes(item.id) ? ' · ' + t('Available offline') : ''}</span>
+                <span className="docs-card-meta">{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ' · ' + t('Shared') : ''}{Number.isFinite(item.pageCount) && item.pageCount > 1 ? ' · ' + t('{count} pages', { count: item.pageCount }) : ''}{offlineIds.has(item.id) ? ' · ' + t('Available offline') : ''}</span>
               </button>
               <div className="docs-card-menu">
                 <DropdownMenu>
@@ -1546,7 +1623,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
             </li>;
           })}
         </ul>}
-      </main>
+      </section>
     </div>
 
     <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
@@ -1621,6 +1698,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, locale, t, templates
 export default function WorkspaceDocuments() {
   const { ctx } = useWorkspace();
   const { account } = useAuth();
+  const offlineScope = useWorkspaceDraftScope(account, ctx);
   const navigate = useNavigate();
   const locale = ctx?.locale || 'en';
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
@@ -1628,14 +1706,39 @@ export default function WorkspaceDocuments() {
   const itemId = params.get('item');
   const client = useMemo(() => {
     const base = createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId });
-    return Object.assign(base, { accountId: account?.id, workspaceId: ctx?.workspaceId });
+    return Object.assign(documentWriter(base), { accountId: account?.id, workspaceId: ctx?.workspaceId });
   }, [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   const templates = useMemo(() => buildTemplates(t, locale), [locale, t]);
-  const description = t('Long-form writing for reports, plans and shared work.');
-  if (!itemId) return <DocumentsLibrary key={JSON.stringify(queryRoot)} client={client} filesClient={filesClient} queryRoot={queryRoot} locale={locale} t={t} templates={templates} description={description} navigate={navigate} />;
-  return <DocumentEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} filesClient={filesClient} templates={templates} />;
+  if (!itemId) return <DocumentsLibrary key={JSON.stringify(queryRoot)} offlineScope={offlineScope} client={client} filesClient={filesClient} queryRoot={queryRoot} locale={locale} t={t} templates={templates} navigate={navigate} />;
+  return <DocumentSession key={JSON.stringify([offlineScope, itemId])} offlineScope={offlineScope} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} filesClient={filesClient} templates={templates} />;
+}
+
+// Tear down the editor, its keyboard shortcuts and live connection together.
+// A retry must start with a fresh permission check, never a cached paragraph.
+function DocumentSession(props) {
+  const { itemId, offlineScope, queryRoot, locale, t } = props;
+  const [denied, setDenied] = useState(false);
+  const cache = useQueryClient();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!denied) return;
+    for (const kind of ['item', 'comments', 'versions', 'history']) {
+      cache.removeQueries({ queryKey: [...queryRoot, 'apps', kind, itemId] });
+    }
+    cache.removeQueries({ queryKey: ['apps-revisions', itemId], exact: true });
+    cache.removeQueries({ queryKey: [...queryRoot, 'apps', 'documents'], type: 'inactive' });
+    suspendOfflineCopy(offlineScope, itemId);
+  }, [cache, denied, itemId, offlineScope, queryRoot]);
+  if (!denied) return <DocumentEditor {...props} onDenied={() => setDenied(true)} />;
+  return <div className="v-page v-apps-page v-doc-page" lang={locale}>
+    <StateMessage tone="error" headingLevel={1} title={t('Document unavailable')}
+      detail={t('This item is no longer available or you do not have access.')}>
+      <ProductAction onClick={() => navigate('/dashboard/documents')}>{t('Back to list')}</ProductAction>
+      <ProductAction onClick={() => setDenied(false)}>{t('Try again')}</ProductAction>
+    </StateMessage>
+  </div>;
 }
 
 function CompareDocumentsDialog({ open, onOpenChange, currentContent, currentTitle, client, queryRoot, t, locale }) {
@@ -1688,16 +1791,79 @@ function CompareDocumentsDialog({ open, onOpenChange, currentContent, currentTit
 const SPECIAL_CHARACTERS = ['©', '®', '™', '§', '¶', '†', '‡', '•', '…', '—', '–', '‘', '’', '“', '”', '«', '»', '°', '±', '×', '÷', '≠', '≤', '≥', '≈', '∞', '√', '∑', '∏', '∫', '∂', '∆', 'π', 'Ω', 'µ', 'α', 'β', 'γ', 'δ', 'θ', 'λ', 'μ', 'σ', 'φ', 'ω', '←', '→', '↑', '↓', '↔', '⇒', '⇔', '€', '£', '¥', '¢', '₹', '½', '¼', '¾', '¹', '²', '³', '✓', '✗', '★', '☆', '♥', '♦', '♣', '♠'];
 const EMOJI_LIST = ['😀', '😁', '😂', '😊', '😍', '😎', '🤔', '👍', '👏', '🙏', '🎉', '🔥', '✨', '⭐', '✅', '❌', '⚠️', '📌', '📎', '📝', '💡', '📚', '🎓', '🧪', '🔬', '📐', '🗓️', '⏰', '📍', '❤️', '🚀', '🌍', '☀️', '🌙', '☕', '🍎', '🏆', '🎯', '💬', '📣'];
 
-function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, filesClient, templates }) {
+// Offline snapshots distinguish an acknowledged version from a local edit.
+// Never rebase a pending edit onto a newer revision, even on a cold reopen.
+function pendingDocumentEdit(cached, itemId, remote) {
+  if (cached?.pending !== true || cached.item?.id !== itemId || !cached.content ||
+      cached.capabilities?.edit !== true || !Number.isSafeInteger(cached.revision) || cached.revision < 1) return null;
+  if (remote && (remote.item?.id !== itemId || remote.item.trashedAt || remote.capabilities?.edit !== true)) return null;
+  if (sameSavedDocument(remote, itemId, cached.revision, cached.content)) return null;
+  return {
+    content: cached.content, revision: cached.revision,
+    conflict: cached.conflict === true || Boolean(remote && remote.revision !== cached.revision),
+  };
+}
+
+// The same device draft may already have been saved by a second tab.
+// Compare every field; JSONB can return object keys in a different order.
+function sameSavedDocument(remote, id, base, value) {
+  if (!remote?.content || !value || remote.item?.id !== id || remote.item.trashedAt ||
+      !Number.isSafeInteger(remote.revision) || remote.revision <= base) return false;
+  const canonical = input => JSON.stringify(normalizeDocumentContent(input), (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(Object.keys(part).sort().map(key => [key, part[key]]))
+      : part);
+  return canonical(value) === canonical(remote.content);
+}
+
+function ownsDocument(scope, id, item) {
+  return Boolean(scope?.accountId && scope.workspaceId && item?.id === id &&
+    item.kind === 'document' && item.app === 'documents' && item.trashedAt === null &&
+    item.shared === false && item.capability === 'owner' &&
+    item.ownerUid === scope.accountId && item.workspaceId === scope.workspaceId);
+}
+
+function ownerSnapshot(scope, id, verified) {
+  const cached = readOfflineDocument(scope, id);
+  if (!ownsDocument(scope, id, cached?.item) || !cached.content || cached.capabilities?.edit !== true ||
+      !Number.isSafeInteger(cached.revision) || cached.revision < 1) return null;
+  if (cached.requiresVerification && !(ownsDocument(scope, id, verified?.item) && verified.capabilities?.edit === true)) return null;
+  return cached;
+}
+
+function suspendOfflineCopy(scope, id) {
+  const cached = readOfflineDocument(scope, id);
+  if (!cached) return;
+  // Never reopen an explicitly denied item offline. Preserve an unsynced
+  // owner draft for recovery after current ownership is verified again.
+  if (cached.pending && ownsDocument(scope, id, cached.item)) {
+    if (!cached.requiresVerification) cacheOfflineDocument(scope, id, { ...cached, requiresVerification: true });
+  } else setOfflineDocumentEnabled(scope, id, false);
+}
+
+function accessLost(cause) {
+  if (cause?.code === 'revision_conflict') return false;
+  return nativeLoadIssue(cause) === 'access' || cause?.status === 401 ||
+    ['computer_files_409', 'workspace_unavailable'].includes(cause?.code);
+}
+
+function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, t, client, queryRoot, filesClient, templates }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
+  const { query, queryClient } = useNativeItem(client, queryRoot, itemId, { verifyOnOpen: true });
+  const verified = query.isFetchedAfterMount && query.isSuccess ? query.data : null;
   const [content, setContent] = useState(null);
   const contentRef = useRef(null);
   const revisionRef = useRef(1);
   const lastSavedRef = useRef('');
   const savingRef = useRef(false);
+  const writesRef = useRef(Promise.resolve());
   const blockedRef = useRef(false);
+  const recoveryRef = useRef(false);
+  useEffect(() => () => { recoveryRef.current = false; }, []);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
+  const [confirmReload, setConfirmReload] = useState(false);
   const loadedRef = useRef(false);
   const [lastSavedJson, setLastSavedJson] = useState('');
   const [revision, setRevision] = useState(1);
@@ -1728,7 +1894,17 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   const [redoStack, setRedoStack] = useState([]);
   const editSessionRef = useRef(null);
   const [resetToken, setResetToken] = useState(0);
-  const [railOpen, setRailOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1180);
+  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 1180);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1180px)');
+    const changed = () => setCompact(query.matches);
+    query.addEventListener('change', changed);
+    return () => query.removeEventListener('change', changed);
+  }, []);
+  const wideRail = useState(true);
+  const compactRail = useState(false);
+  const panelRail = useState(false);
+  const [railOpen, setRailOpen] = panel ? panelRail : compact ? compactRail : wideRail;
   const [mode, setModeState] = useState('editing');
   const [pageSetupOpen, setPageSetupOpen] = useState(false);
   const [pageDraft, setPageDraft] = useState({ pageless: false, orientation: 'portrait', paperSize: 'A4', margins: 'normal', customMargins: { ...MARGIN_PX.normal }, pageColor: '#ffffff', lineNumbers: { enabled: false, every: 1, restart: 'continuous' } });
@@ -1751,9 +1927,20 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   const [offlineAvailable, setOfflineAvailable] = useState(false);
   const [offlineSnapshot, setOfflineSnapshot] = useState(null);
   const offlineAvailableRef = useRef(false);
+  const pendingSnapshotRef = useRef(false);
   const [collabState, setCollabState] = useState({ connected: false, participants: [], you: null });
+  const livePeople = useMemo(() => workspacePeople(collabState), [collabState]);
   const collabSocketRef = useRef(null);
   const pullRemoteRef = useRef(null);
+  const syncRef = useRef({});
+  const reconnectRef = useRef(false);
+  useEffect(() => {
+    const sync = syncRef.current = {};
+    return () => {
+      sync.closed = true;
+      sync.request?.abort();
+    };
+  }, []);
   const [customSpacingOpen, setCustomSpacingOpen] = useState(false);
   const [customSpacingDraft, setCustomSpacingDraft] = useState({ lineHeight: 1.15, spaceBefore: 0, spaceAfter: 0 });
   const [columnsOpen, setColumnsOpen] = useState(false);
@@ -1836,19 +2023,20 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   const canvasWrapRef = useRef(null);
   const marginRailRef = useRef(null);
   const marginMeasureRef = useRef(null);
+  const fieldAnchor = useRef(null);
   const pendingRangeRef = useRef(null);
   const pendingBlockRef = useRef(null);
 
   const commentsQuery = useQuery({
-    queryKey: [...queryRoot, 'apps', 'comments', itemId], enabled: Boolean(itemId), retry: false,
+    queryKey: [...queryRoot, 'apps', 'comments', itemId], enabled: Boolean(itemId && verified), retry: false, gcTime: 0, refetchOnMount: 'always',
     queryFn: ({ signal }) => client.comments(itemId, signal),
   });
   const EMPTY_COMMENTS = useMemo(() => [], []);
   const EMPTY_INLINE = useMemo(() => [], []);
-  const allComments = commentsQuery.data?.comments || EMPTY_COMMENTS;
+  const allComments = (verified && commentsQuery.data?.comments) || EMPTY_COMMENTS;
   const shareSummaryQuery = useQuery({
     queryKey: ['apps-share', account?.id, ctx?.workspaceId, itemId, 'summary'],
-    enabled: Boolean(query.data?.capabilities?.share), retry: false,
+    enabled: Boolean(verified?.capabilities?.share), retry: false,
     queryFn: async () => {
       const [shares, links] = await Promise.all([filesClient.shares(itemId), filesClient.links(itemId)]);
       return {
@@ -1873,60 +2061,63 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     if (loadedRef.current || !itemId) return;
     const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
     if (!query.isError && !browserOffline) return;
-    if (query.isError && !browserOffline) {
+    if (query.isError) {
       const status = query.error?.status || query.error?.response?.status;
       if (status && status < 500) return;
     }
-    const cached = readOfflineCache(itemId);
-    if (!cached?.content) return;
+    const cached = ownerSnapshot(offlineScope, itemId);
+    if (!cached) return;
+    offlineAvailableRef.current = true; setOfflineAvailable(true);
+    reconnectRef.current = true;
+    pendingSnapshotRef.current = cached.pending ? cached.draftId || true : false;
     loadedRef.current = true;
     const normalized = normalizeDocumentContent(cached.content);
     contentRef.current = normalized; setContent(normalized);
     const cachedRevision = Number(cached.revision) || 1;
     revisionRef.current = cachedRevision; setRevision(cachedRevision);
     const json = JSON.stringify(normalized);
-    lastSavedRef.current = json; setLastSavedJson(json);
-    blockedRef.current = false; setSaveState('offline_queued'); setLastSavedAt(cached.updatedAt || null);
+    const pending = pendingDocumentEdit(cached, itemId);
+    lastSavedRef.current = pending ? '' : json; setLastSavedJson(lastSavedRef.current);
+    blockedRef.current = Boolean(pending?.conflict);
+    setSaveState(blockedRef.current ? 'conflict' : 'offline_queued'); setLastSavedAt(cached.updatedAt || null);
     setTitleDraft(cached.name || normalized.title || '');
     setStarred(Boolean(cached.starred));
-    const fallbackItem = cached.item || {
-      id: itemId, name: cached.name || normalized.title || t('Document'), starred: Boolean(cached.starred),
-      parentId: null, shared: false, capability: 'owner', createdAt: null, updatedAt: cached.updatedAt || null,
-    };
-    const fallbackCapabilities = cached.capabilities || { edit: true, comment: true, share: false, history: true, trash: false, restore: false, deleteForever: false, manage: false };
-    setOfflineSnapshot({ item: fallbackItem, capabilities: fallbackCapabilities });
-    queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], {
-      item: fallbackItem, capabilities: fallbackCapabilities, content: normalized, revision: cachedRevision, updatedAt: cached.updatedAt || null,
-    });
+    // An offline copy supports local editing only. Never put it into the
+    // server cache or treat its share, comments or history as authorized.
+    setOfflineSnapshot({ item: cached.item, capabilities: { edit: true, history: false } });
     setSaveMessage(t('Loaded from this device. Changes will sync when you reconnect.'));
     setModeState('editing');
-  }, [query.isError, itemId, t]);
+  }, [query.isError, query.isPaused, itemId, offlineScope, t]);
   useEffect(() => {
-    const data = query.data;
+    const data = verified;
     if (!data || loadedRef.current) return;
+    if (data.item?.id !== itemId || data.item.trashedAt || data.app !== 'documents') { onDenied(); return; }
     loadedRef.current = true;
-    const normalized = normalizeDocumentContent(data.content);
-    const requestedTab = new URLSearchParams(location.search).get('tab');
+    rememberDocument(queryClient, queryRoot, itemId, 'opened');
+    const canStore = ownsDocument(offlineScope, itemId, data.item) && data.capabilities?.edit === true;
+    if (!canStore) suspendOfflineCopy(offlineScope, itemId);
+    const cached = canStore ? ownerSnapshot(offlineScope, itemId, data) : null;
+    const pending = pendingDocumentEdit(cached, itemId, data);
+    pendingSnapshotRef.current = pending ? cached.draftId || true : false;
+    const normalized = normalizeDocumentContent(pending?.content ?? data.content);
+    const requestedTab = pending ? null : new URLSearchParams(location.search).get('tab');
     if (requestedTab && normalized.tabs.some(tab => tab.id === requestedTab)) {
       normalized.activeTabId = requestedTab;
       normalized.blocks = normalized.tabs.find(tab => tab.id === requestedTab)?.blocks || normalized.blocks;
     }
     contentRef.current = normalized; setContent(normalized);
-    revisionRef.current = data.revision; setRevision(data.revision);
-    const json = JSON.stringify(normalized);
-    lastSavedRef.current = json; setLastSavedJson(json);
-    blockedRef.current = false; setSaveState('saved'); setLastSavedAt(data.updatedAt || null);
+    revisionRef.current = pending?.revision ?? data.revision; setRevision(revisionRef.current);
+    lastSavedRef.current = pending ? '' : JSON.stringify(normalized); setLastSavedJson(lastSavedRef.current);
+    blockedRef.current = Boolean(pending?.conflict);
+    setSaveState(blockedRef.current ? 'conflict' : pending ? 'dirty' : 'saved'); setLastSavedAt(data.updatedAt || null);
     setTitleDraft(normalized.titleOverride ? (normalized.title || data.item?.name || '') : (data.item?.name || normalized.title || ''));
     setStarred(Boolean(normalized.starredLocal ?? data.item?.starred));
     setModeState('editing');
-    const offlineEnabled = offlineIndex().includes(itemId);
+    const offlineEnabled = canStore && readOfflineDocumentIndex(offlineScope).includes(itemId);
     offlineAvailableRef.current = offlineEnabled; setOfflineAvailable(offlineEnabled);
     setOfflineSnapshot({ item: data.item || null, capabilities: data.capabilities || {} });
-    if (offlineEnabled) writeOfflineCache(itemId, {
-      content: normalized, revision: data.revision || 1, name: data.item?.name || normalized.title || '',
-      starred: Boolean(data.item?.starred), item: data.item || null, capabilities: data.capabilities || {},
-    });
-  }, [query.data]);
+    if (offlineEnabled && !pending) persistOfflineSnapshot(normalized, data);
+  }, [verified]);
   useEffect(() => {
     const prefs = readDocumentView(itemId);
     if (typeof prefs.zoom === 'number') setZoom(prefs.zoom);
@@ -1937,12 +2128,12 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     cacheDocumentView(itemId, { zoom, ruler: rulerOpen, whileTyping: whileTypingCount });
   }, [itemId, zoom, rulerOpen, whileTypingCount]);
 
-  const dataCapabilities = query.data?.capabilities || offlineSnapshot?.capabilities || {};
-  const canEdit = dataCapabilities.edit !== false && dataCapabilities.edit === true;
+  const dataCapabilities = verified?.capabilities || offlineSnapshot?.capabilities || {};
+  const canEdit = dataCapabilities.edit === true;
   const canComment = dataCapabilities.comment === true;
-  const canShare = dataCapabilities.share === true;
-  const canHistory = canEdit && dataCapabilities.history !== false;
-  const queryItem = query.data?.item || offlineSnapshot?.item || (content ? {
+  const canShare = verified?.capabilities?.share === true;
+  const canHistory = canEdit && verified?.capabilities?.history === true;
+  const queryItem = verified?.item || offlineSnapshot?.item || (content ? {
     id: itemId, name: titleDraft || content.title || t('Document'), starred, parentId: null, shared: false,
     capability: canEdit ? 'owner' : canComment ? 'commenter' : 'viewer', createdAt: null, updatedAt: lastSavedAt,
   } : null);
@@ -2011,24 +2202,48 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   const inlineSuggestionMap = useMemo(() => new Map((content?.inlineSuggestions || []).map(suggestion => [suggestion.id, suggestion])), [content?.inlineSuggestions]);
   const commentById = useMemo(() => new Map(allComments.map(comment => [comment.id, comment])), [allComments]);
 
-  async function saveNow(explicitContent = null) {
-    const next = explicitContent || contentRef.current;
-    if (!next || savingRef.current) return null;
+  // Serialize saves and renames so an older response cannot roll back newer edits.
+  function queueWrite(operation) {
+    const result = writesRef.current.then(operation, operation);
+    writesRef.current = result;
+    return result;
+  }
+  function closeUnavailable() {
+    syncRef.current.closed = true;
+    syncRef.current.request?.abort();
+    blockedRef.current = true;
+    onDenied();
+  }
+  function saveNow() {
+    if (reconnectRef.current && navigator.onLine !== false) return pullRemote(true);
+    return queueWrite(persistCurrent);
+  }
+  async function persistCurrent() {
+    const session = syncRef.current;
+    const next = contentRef.current;
+    if (session.closed || !next || blockedRef.current || !canEdit) return null;
     const json = JSON.stringify(next);
     if (json === lastSavedRef.current) return null;
-    const cacheSnapshot = () => {
-      if (!offlineAvailableRef.current) return;
-      writeOfflineCache(itemId, {
-        content: next, revision: revisionRef.current, name: titleDraft || queryItem?.name || next.title || '', starred,
-        item: query.data?.item || offlineSnapshot?.item || null,
-        capabilities: query.data?.capabilities || offlineSnapshot?.capabilities || {},
-        updatedAt: new Date().toISOString(),
-      });
-    };
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) { cacheSnapshot(); setSaveState('offline_queued'); return null; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { queueOfflineEdit(); return null; }
     savingRef.current = true; setSaveState('saving'); setSaveMessage('');
     try {
-      const result = await client.save(itemId, next, revisionRef.current);
+      const base = revisionRef.current;
+      let result;
+      try {
+        result = await client.save(itemId, next, base);
+      } catch (cause) {
+        if (cause?.code !== 'revision_conflict') throw cause;
+        let current;
+        try { current = await client.detail(itemId); }
+        catch (readError) { throw accessLost(readError) ? readError : cause; }
+        if (!sameSavedDocument(current, itemId, base, next)) throw cause;
+        result = current;
+      }
+      if (session.closed || blockedRef.current) return null;
+      rememberDocument(queryClient, queryRoot, itemId, 'edited');
+      if (result.item?.name && result.item.name !== queryItem?.name) {
+        setTitleDraft(previous => previous === queryItem?.name ? result.item.name : previous);
+      }
       revisionRef.current = result.revision; setRevision(result.revision);
       const savedContent = normalizeDocumentContent(result.content);
       const currentAtResponse = JSON.stringify(contentRef.current) === json;
@@ -2037,21 +2252,24 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       setLastSavedAt(new Date().toISOString());
       setSaveState(currentAtResponse ? 'saved' : 'saving');
       queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...result, content: savedContent });
-      if (offlineAvailableRef.current) writeOfflineCache(itemId, {
-        content: savedContent, revision: result.revision, name: titleDraft || queryItem?.name || savedContent.title || '', starred,
-        item: query.data?.item || offlineSnapshot?.item || null,
-        capabilities: query.data?.capabilities || offlineSnapshot?.capabilities || {},
-        updatedAt: new Date().toISOString(),
-      });
+      // An edit made during this request still belongs to the next save.
+      if (offlineAvailableRef.current) persistOfflineSnapshot(contentRef.current, result);
       return result;
     } catch (cause) {
-      if (cause?.code === 'revision_conflict') {
+      if (session.closed) return null;
+      if (accessLost(cause)) {
+        closeUnavailable();
+      } else if (cause?.code === 'revision_conflict') {
         blockedRef.current = true; setSaveState('conflict');
+        if (offlineAvailableRef.current) persistOfflineSnapshot();
         setSaveMessage(t('This document changed elsewhere. Reload the latest version or save a copy before continuing.'));
+      } else if (navigator.onLine === false) {
+        queueOfflineEdit();
       } else {
-        if (offlineAvailableRef.current) cacheSnapshot();
+        if (offlineAvailableRef.current) persistOfflineSnapshot();
         setSaveState('error');
-        setSaveMessage(t('Could not save. Your changes remain in this tab.'));
+        const detail = cause?.status === 400 && cause.message ? cause.message.slice(0, 160) + ' ' : '';
+        setSaveMessage(detail + t('Could not save. Your changes remain in this tab.'));
       }
       return null;
     } finally { savingRef.current = false; }
@@ -2060,52 +2278,136 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     if (!loadedRef.current || !content) return undefined;
     const json = JSON.stringify(content);
     if (json === lastSavedRef.current) {
-      if (!savingRef.current && !blockedRef.current) setSaveState(previous => previous === 'error' || previous === 'conflict' ? previous : 'saved');
+      // Undo can bring a queued draft back to the original saved content.
+      if (offlineAvailableRef.current && pendingSnapshotRef.current && !savingRef.current && !blockedRef.current) persistOfflineSnapshot();
+      if (!savingRef.current && !blockedRef.current && !reconnectRef.current) setSaveState(previous => previous === 'error' || previous === 'conflict' ? previous : 'saved');
       return undefined;
     }
-    if (blockedRef.current) return undefined;
+    if (blockedRef.current) {
+      if (offlineAvailableRef.current) persistOfflineSnapshot();
+      return undefined;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setSaveState('offline_queued');
-      if (offlineAvailableRef.current) writeOfflineCache(itemId, {
-        content, revision: revisionRef.current, name: titleDraft || queryItem?.name || content.title || '', starred,
-        item: query.data?.item || offlineSnapshot?.item || null,
-        capabilities: query.data?.capabilities || offlineSnapshot?.capabilities || {},
-        updatedAt: new Date().toISOString(),
-      });
+      queueOfflineEdit();
       return undefined;
     }
     setSaveState(previous => previous === 'saving' ? previous : previous === 'error' ? previous : 'dirty');
-    const timer = setTimeout(() => { void saveNow(content); }, 900);
+    const timer = setTimeout(() => { void saveNow(); }, 900);
     return () => clearTimeout(timer);
   }, [content, lastSavedJson]);
   useEffect(() => {
-    const goOnline = () => {
-      if (blockedRef.current || !contentRef.current) return;
-      if (JSON.stringify(contentRef.current) !== lastSavedRef.current) void saveNow();
+    const goOnline = () => { void pullRemoteRef.current?.(true); };
+    const resume = () => { if (!document.hidden) goOnline(); };
+    const disconnect = () => {
+      if (loadedRef.current && !blockedRef.current && JSON.stringify(contentRef.current) !== lastSavedRef.current) queueOfflineEdit();
+    };
+    const warn = event => {
+      if (!contentRef.current || JSON.stringify(contentRef.current) === lastSavedRef.current || queuedHere()) return;
+      event.preventDefault();
+      event.returnValue = true;
     };
     window.addEventListener('online', goOnline);
-    return () => window.removeEventListener('online', goOnline);
-  }, [itemId]);
-  async function pullRemote(force = false) {
-    if (!loadedRef.current || savingRef.current || blockedRef.current) return;
+    window.addEventListener('offline', disconnect);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', disconnect);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [itemId, canEdit, verified, offlineSnapshot]);
+  useEffect(() => {
+    if (!query.isError || !accessLost(query.error)) return;
+    if (loadedRef.current) closeUnavailable();
+    else suspendOfflineCopy(offlineScope, itemId);
+  }, [query.error, query.isError, onDenied, offlineScope, itemId]);
+  async function pullRemote(force = false, hint) {
+    const sync = syncRef.current;
+    if (sync.closed || !loadedRef.current || navigator.onLine === false) return;
     if (!force && typeof document !== 'undefined' && document.hidden) return;
+    // Only one read at a time. A later notification may describe a revision
+    // committed after the current read began, so retain one follow-up read.
+    if (sync.request) { if (force) sync.again = true; return; }
+    sync.request = new AbortController();
     try {
-      const remote = await client.detail(itemId);
-      if (!remote || remote.revision <= revisionRef.current) return;
+      if (savingRef.current) await writesRef.current;
+      if (sync.closed || navigator.onLine === false) return;
+      if (!reconnectRef.current && hint?.revision === revisionRef.current &&
+          ((hint.type === 'document-changed' && !hint.renamed && !hint.trashed && !hint.restored) ||
+          (hint.type === 'ready' && hint.name === queryItem?.name &&
+            hint.canEdit === verified?.capabilities?.edit && hint.canComment === verified?.capabilities?.comment))) return;
+      const remote = await client.detail(itemId, sync.request.signal);
+      if (sync.closed || navigator.onLine === false) return;
+      if (remote?.item?.id !== itemId || remote.item.trashedAt || remote.app !== 'documents') {
+        closeUnavailable(); return;
+      }
+      if (savingRef.current) { sync.again = true; return; }
+      if (!Number.isSafeInteger(remote.revision) || remote.revision < revisionRef.current || !remote.content) return;
+      const resumed = reconnectRef.current;
+      reconnectRef.current = false;
+      // File renames, stars and grants do not increment the document revision.
+      const renamed = remote.item.name !== queryItem?.name;
+      const metadata = renamed || remote.item.starred !== queryItem?.starred || remote.item.parentId !== queryItem?.parentId ||
+        remote.item.capability !== queryItem?.capability || remote.item.shared !== queryItem?.shared ||
+        ['edit', 'comment', 'share', 'collab', 'history'].some(key => remote.capabilities?.[key] !== verified?.capabilities?.[key]);
+      if (metadata || resumed) {
+        queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], remote);
+        setOfflineSnapshot({ item: remote.item, capabilities: remote.capabilities });
+        if (remote.capabilities?.edit !== true) setModeState('viewing');
+        if (renamed) setTitleDraft(previous => previous === queryItem?.name ? remote.item.name : previous);
+        setStarred(Boolean(remote.content.starredLocal ?? remote.item.starred));
+        if (offlineAvailableRef.current && (!ownsDocument(offlineScope, itemId, remote.item) || remote.capabilities?.edit !== true)) {
+          suspendOfflineCopy(offlineScope, itemId);
+          offlineAvailableRef.current = false; setOfflineAvailable(false);
+        }
+      }
+      if (blockedRef.current) return;
       const clean = JSON.stringify(contentRef.current) === lastSavedRef.current;
-      if (clean) {
+      if (!clean && remote.capabilities?.edit !== true) {
+        blockedRef.current = true; setSaveState('conflict');
+        return;
+      }
+      if (remote.revision === revisionRef.current && !(renamed && clean)) {
+        if (renamed && !clean && !remote.content.titleOverride) {
+          // A separate File rename leaves the revision unchanged. Carry the
+          // new name forward without replacing any local paragraph edits.
+          const updated = { ...contentRef.current, title: remote.item.name };
+          delete updated.titleOverride;
+          contentRef.current = updated;
+          setContent(updated);
+        }
+        if (resumed && !clean && remote.capabilities?.edit === true) return await saveNow();
+        if (resumed && clean) { setSaveState('saved'); setSaveMessage(''); }
+        if (metadata && offlineAvailableRef.current && clean) persistOfflineSnapshot(contentRef.current, remote);
+        return;
+      }
+      if (clean || sameSavedDocument(remote, itemId, revisionRef.current, contentRef.current)) {
         const normalized = normalizeDocumentContent(remote.content);
         revisionRef.current = remote.revision; setRevision(remote.revision);
         contentRef.current = normalized; setContent(normalized);
         lastSavedRef.current = JSON.stringify(normalized); setLastSavedJson(lastSavedRef.current);
         setSaveState('saved'); setLastSavedAt(remote.updatedAt || new Date().toISOString());
         queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...remote, content: normalized });
+        setUndoStack([]); setRedoStack([]); editSessionRef.current = null;
+        if (offlineAvailableRef.current) persistOfflineSnapshot(normalized, remote);
         setSaveMessage(t('Updated from another session'));
       } else {
         blockedRef.current = true; setSaveState('conflict');
+        if (offlineAvailableRef.current) persistOfflineSnapshot();
         setSaveMessage(t('This document changed elsewhere. Reload the latest version or save a copy before continuing.'));
       }
-    } catch { /* polling keeps local editing responsive while offline */ }
+    } catch (cause) {
+      if (!sync.closed && accessLost(cause)) closeUnavailable();
+    } finally {
+      sync.request = null;
+      if (sync.again && !sync.closed) {
+        sync.again = false;
+        void pullRemoteRef.current?.(true);
+      }
+    }
   }
   pullRemoteRef.current = pullRemote;
   useEffect(() => {
@@ -2113,7 +2415,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     return () => clearInterval(timer);
   }, [itemId]);
   useEffect(() => {
-    if (!itemId || query.data?.capabilities?.collab !== true || typeof WebSocket === 'undefined') return undefined;
+    if (!itemId || verified?.capabilities?.collab !== true || typeof WebSocket === 'undefined') return undefined;
     let disposed = false, retryTimer = null, socket = null, attempt = 0;
     const schedule = () => {
       if (disposed) return;
@@ -2130,27 +2432,30 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
         collabSocketRef.current = socket;
         socket.onopen = () => { attempt = 0; };
         socket.onmessage = event => {
+          if (disposed) return;
           let message;
           try { message = JSON.parse(event.data); } catch { return; }
           if (!message || typeof message !== 'object') return;
           if (message.type === 'ready') {
             if (!disposed) setCollabState({ connected: true, participants: Array.isArray(message.participants) ? message.participants : [], you: message.you || null });
+            void pullRemoteRef.current?.(true, message);
             return;
           }
           if (message.type === 'presence') {
             if (!disposed) setCollabState(previous => ({ ...previous, connected: true, participants: Array.isArray(message.participants) ? message.participants : [] }));
             return;
           }
-          if (message.type === 'document-changed') { void pullRemoteRef.current?.(true); return; }
+          if (message.type === 'document-changed') { void pullRemoteRef.current?.(true, message); return; }
           if (['comment-added', 'comment-updated', 'comment-deleted', 'comment-reaction'].includes(message.type)) {
             void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'comments', itemId] });
           }
         };
-        socket.onclose = () => {
+        socket.onclose = event => {
           if (collabSocketRef.current === socket) collabSocketRef.current = null;
           socket = null;
           if (!disposed) {
             setCollabState(previous => ({ ...previous, connected: false, participants: [] }));
+            if (event.code === 4403) void pullRemoteRef.current?.(true);
             schedule();
           }
         };
@@ -2166,7 +2471,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       }
       setCollabState({ connected: false, participants: [], you: null });
     };
-  }, [itemId, query.data?.capabilities?.collab, client, queryRoot, queryClient]);
+  }, [itemId, verified?.capabilities?.collab, client, queryRoot, queryClient]);
   useEffect(() => {
     const socket = collabSocketRef.current;
     if (!socket || socket.readyState !== 1) return;
@@ -2174,30 +2479,61 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     catch { /* presence updates are best effort */ }
   }, [activeBlockId, effectiveMode, collabState.connected]);
 
-  async function reloadLatest() {
+  async function resolveConflict(makeCopy) {
+    if (recoveryRef.current || !blockedRef.current || !contentRef.current) return;
+    const draft = contentRef.current;
+    const json = JSON.stringify(draft);
+    recoveryRef.current = true; setRecoveryBusy(true); setRecoveryError('');
     try {
       const remote = await client.detail(itemId);
+      if (!recoveryRef.current) return;
+      if (remote?.item?.id !== itemId || !remote.content || remote.item.trashedAt) throw Error();
+      if (json !== JSON.stringify(contentRef.current)) throw Error();
       const normalized = normalizeDocumentContent(remote.content);
+      let created;
+      if (makeCopy) {
+        if (remote.capabilities?.edit !== true) throw Error();
+        const name = sanitizeFilename((queryItem?.name || 'Document') + ' (recovered copy)');
+        // The source may be in someone else's shared folder. Recovery belongs
+        // to the editor's own workspace, with no inherited recipients.
+        created = await client.appCreate('documents', name, cloneForCopy(draft, name));
+        if (!recoveryRef.current) return;
+        if (!created?.item?.id || created.item.id === itemId) throw Error();
+        queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
+        if (json !== JSON.stringify(contentRef.current)) {
+          setRecoveryError(t('Unsaved changes'));
+          return;
+        }
+      }
+      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...remote, content: normalized });
       revisionRef.current = remote.revision; setRevision(remote.revision);
       contentRef.current = normalized; setContent(normalized);
+      setTitleDraft(normalized.titleOverride ? normalized.title : remote.item.name);
       lastSavedRef.current = JSON.stringify(normalized); setLastSavedJson(lastSavedRef.current);
       blockedRef.current = false; setSaveState('saved'); setSaveMessage(t('Loaded the latest version'));
+      reconnectRef.current = false;
+      if (offlineAvailableRef.current) persistOfflineSnapshot(normalized, remote);
       setLastSavedAt(remote.updatedAt || new Date().toISOString());
       setUndoStack([]); setRedoStack([]); editSessionRef.current = null; setResetToken(value => value + 1);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...remote, content: normalized });
-    } catch (cause) { setSaveMessage(cause?.message || t('Could not reload the latest version.')); }
-  }
-  async function saveRecoveryCopy() {
-    try {
-      const name = sanitizeFilename(`${queryItem?.name || 'Document'} (recovered copy)`);
-      const created = await client.appCreate('documents', name, cloneForCopy(contentRef.current, name), undefined, queryItem?.parentId || null);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
-      navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
-    } catch (cause) { setSaveMessage(cause?.message || t('Could not save a copy.')); }
+      // Resolve the original first so the router sees an acknowledged save.
+      if (created) {
+        navigate('/dashboard/documents?item=' + encodeURIComponent(created.item.id), { state: { docReturn: location.state?.docReturn || '' } });
+        return;
+      }
+    } catch {
+      setRecoveryError(makeCopy ? t('Could not save a copy.') : t('Could not reload the latest version.'));
+    } finally {
+      recoveryRef.current = false; setRecoveryBusy(false); setConfirmReload(false);
+    }
   }
   function hubUrl() { return '/dashboard/documents' + (location.state?.docReturn ? '?' + location.state.docReturn : ''); }
   function backToHub() {
-    const run = async () => { await saveNow(); navigate(hubUrl()); };
+    const run = async () => {
+      await saveNow();
+      if (canEdit && (blockedRef.current ||
+          (JSON.stringify(contentRef.current) !== lastSavedRef.current && !queuedHere()))) return;
+      navigate(hubUrl());
+    };
     void run();
   }
 
@@ -2606,7 +2942,16 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     const insideCanvas = Boolean(editor && editor.closest('.doc-canvas-wrap'));
     const hasEditorSelection = Boolean(insideCanvas && selection && !selection.isCollapsed && selection.toString().trim());
     if (insideCanvas && editor && selection?.rangeCount) {
-      try { pendingRangeRef.current = selection.getRangeAt(0).cloneRange(); pendingBlockRef.current = editor.dataset.blockEditor; } catch { /* ignore stale range */ }
+      try {
+        const range = selection.getRangeAt(0).cloneRange();
+        pendingRangeRef.current = range;
+        pendingBlockRef.current = editor.dataset.blockEditor;
+        if (editor.contains(range.endContainer)) {
+          const prefix = range.cloneRange();
+          prefix.setStart(editor, 0);
+          fieldAnchor.current = { id: editor.dataset.blockEditor, offset: prefix.toString().length };
+        }
+      } catch { /* ignore stale range */ }
     }
     const activeEl = document.activeElement;
     const editableFocus = Boolean(activeEl?.closest?.('.doc-canvas-wrap') && (activeEl.isContentEditable || activeEl.matches?.('input, textarea, select')));
@@ -3777,7 +4122,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const draft = parseTaskDraftFromBlocks({
       blocks: activeBlocks(), activeBlockId, selectionText: selectionString(),
-      documentTitle: query.data?.item?.name || '', timezone,
+      documentTitle: queryItem?.name || '', timezone,
     });
     setTaskBusy(true);
     try {
@@ -3793,7 +4138,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     if (!editingAllowed) return;
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const draft = parseMeetingEventDraft({
-      blocks: activeBlocks(), activeBlockId: blockId, documentTitle: query.data?.item?.name || '', timezone,
+      blocks: activeBlocks(), activeBlockId: blockId, documentTitle: queryItem?.name || '', timezone,
     });
     try {
       const created = await client.createEvent({
@@ -3890,7 +4235,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       const result = await filesClient.upload(file, { parentId: null });
       updateBlock(blockId, { itemId: result.item.id, src: '', caption: blockCaption(blockId) || file.name, alt: activeBlocks().find(row => row.id === blockId)?.alt || file.name });
       setSaveMessage(t('Image uploaded'));
-    } catch { setSaveMessage(t('Image could not be uploaded.')); }
+    } catch (cause) { setSaveMessage(cause?.code === 'online_files_required' ? fileActionMessage(cause, t) : t('Image could not be uploaded.')); }
   }
   function submitImageUrl(event) {
     event.preventDefault();
@@ -3913,38 +4258,61 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     createImageBlock({ src: url, alt, caption: alt });
     setImageUrlOpen(false);
   }
-  async function commitTitle() {
-    if (cancelTitleRef.current) { cancelTitleRef.current = false; setTitleDraft(queryItem?.name || ''); return; }
-    const next = titleDraft.trim(); const currentName = queryItem?.name || '';
+  function commitTitle() {
+    const currentName = contentRef.current?.titleOverride ? contentRef.current.title : queryItem?.name || '';
+    const next = titleDraft.trim();
+    if (cancelTitleRef.current) { cancelTitleRef.current = false; setTitleDraft(currentName); return; }
     if (!next) { setTitleDraft(currentName); setSaveMessage(t('A document name is required.')); return; }
-    if (next === currentName && !contentRef.current?.titleOverride) return;
-    try {
-      const updated = { ...contentRef.current, title: next };
-      delete updated.titleOverride;
+    if (next === currentName || !canEdit) { setTitleDraft(currentName); return; }
+    setTitleDraft(next);
+    setSaveState('saving');
+    return queueWrite(async () => {
+      if (blockedRef.current) { setSaveState('conflict'); return; }
+      savingRef.current = true;
       let detail = null;
-      if (typeof client.renameItem === 'function') {
-        try { detail = await client.renameItem(itemId, next); }
-        catch (cause) { if (![404, 405, 501].includes(cause?.status)) throw cause; }
-      }
-      if (detail) {
-        const savedContent = normalizeDocumentContent({ ...detail.content, titleOverride: undefined });
-        contentRef.current = savedContent; setContent(savedContent);
-        lastSavedRef.current = JSON.stringify(savedContent); setLastSavedJson(lastSavedRef.current);
-        if (detail.revision) { revisionRef.current = detail.revision; setRevision(detail.revision); }
-        queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], { ...detail, item: { ...(detail.item || queryItem || {}), name: next }, content: savedContent });
-      } else {
-        try { await filesClient.rename(itemId, next); }
-        catch (cause) {
-          if (!isFilesServiceUnavailable(cause)) throw cause;
-          const fallback = { ...contentRef.current, title: next, titleOverride: true };
-          contentRef.current = fallback; setContent(fallback);
-          void saveNow(fallback);
+      let localTitle = '';
+      try {
+        if (typeof client.renameItem === 'function') {
+          try { detail = await client.renameItem(itemId, next); }
+          catch (cause) { if (!supportsFileFallback(cause)) throw cause; }
         }
-        contentRef.current = updated; setContent(updated);
-        queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-      }
-      setSaveMessage(t('Document renamed'));
-    } catch (cause) { setTitleDraft(currentName); setSaveMessage(cause?.message || t('Rename failed')); }
+        if (!detail) {
+          try { await filesClient.rename(itemId, next); }
+          catch (cause) {
+            if (!isFilesServiceUnavailable(cause)) throw cause;
+            localTitle = cause?.code === 'online_files_required' ? 'Renamed in Documents. File uses separate storage.' : 'Renamed in Documents. Files is disconnected.';
+          }
+        }
+        // The server response may predate typing that happened during rename.
+        // Only merge the title. Leave revision checks to the normal save path.
+        const renamed = snapshot => {
+          const value = { ...snapshot, title: next };
+          if (localTitle) value.titleOverride = true;
+          else delete value.titleOverride;
+          return value;
+        };
+        const updated = renamed(contentRef.current);
+        contentRef.current = updated;
+        setContent(updated);
+        setUndoStack(stack => stack.map(renamed));
+        setRedoStack(stack => stack.map(renamed));
+        if (!localTitle) {
+          queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ?
+            { ...previous, item: { ...previous.item, name: next } } : previous);
+        }
+      } catch (cause) {
+        setTitleDraft(value => value === next ? currentName : value);
+        setSaveState('error');
+        setSaveMessage(cause?.message || t('Rename failed'));
+        return;
+      } finally { savingRef.current = false; }
+      const saved = await persistCurrent();
+      if (saved) {
+        setSaveMessage(localTitle ? t(localTitle) : t('Document renamed'));
+        void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'documents'] });
+        void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files'] });
+      } else if (JSON.stringify(contentRef.current) === lastSavedRef.current) setSaveState('saved');
+    });
   }
   function renameDocument() {
     if (!canEdit) return;
@@ -3965,8 +4333,8 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       if (isFilesServiceUnavailable(cause) && contentRef.current) {
         const fallback = { ...contentRef.current, starredLocal: nextStarred };
         contentRef.current = fallback; setContent(fallback); setStarred(nextStarred);
-        void saveNow(fallback);
-        setSaveMessage(t('Star updated for this document. The Starred view updates when Files is connected.'));
+        void saveNow();
+        setSaveMessage(t(cause?.code === 'online_files_required' ? 'Star updated in Documents. File uses separate storage.' : 'Star updated in Documents. Files is disconnected.'));
       } else setSaveMessage(t('Star update failed'));
     }
   }
@@ -3989,7 +4357,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     if (name) names[String(revisionNumber)] = name.slice(0, 120); else delete names[String(revisionNumber)];
     const updated = { ...current, namedVersions: names };
     contentRef.current = updated; setContent(updated);
-    const result = await saveNow(updated);
+    const result = await saveNow();
     if (!result) throw Error(t('Version name could not be saved.'));
   }
   async function makeVersionCopy(version) {
@@ -4037,26 +4405,15 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   async function confirmTrash() {
     setTrashConfirmOpen(false);
     await saveNow();
+    if (blockedRef.current || JSON.stringify(contentRef.current) !== lastSavedRef.current) return;
     try {
-      if (typeof client.trashItem !== 'function') throw Object.assign(new Error('not supported'), { status: 404 });
-      await client.trashItem(itemId);
+      await moveDocumentToTrash(client, filesClient, itemId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files'] }),
         queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] }),
       ]);
       navigate(hubUrl());
     } catch (cause) {
-      if ([404, 405, 501].includes(cause?.status)) {
-        try {
-          await filesClient.trash(itemId);
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files'] }),
-            queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] }),
-          ]);
-          navigate(hubUrl());
-          return;
-        } catch (fallbackCause) { setSaveMessage(fileActionMessage(fallbackCause, t)); return; }
-      }
       setSaveMessage(fileActionMessage(cause, t));
     }
   }
@@ -4074,6 +4431,42 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
   }
   function printDocument() { openPrintPreview(); }
   function openDetails() { setDetailsOpen(true); }
+  function changeFields(data) {
+    if (!editingAllowed || !contentRef.current) return;
+    setDocument(updateDocumentFields(contentRef.current, data));
+    setResetToken(value => value + 1);
+  }
+  function insertField(run) {
+    if (!editingAllowed) return;
+    const anchor = fieldAnchor.current;
+    const current = activeBlocks();
+    const target = current.find(block => block.id === anchor?.id) || activeText;
+    if (!target?.runs || isTocBlock(target) || inlineByBlock.has(target.id)) {
+      insertBlocks([{ ...newBlock(), runs: [run] }]);
+      return;
+    }
+    const size = runsText(target.runs).length;
+    const at = anchor?.id === target.id ? Math.min(size, anchor.offset) : size;
+    const before = sliceRuns(target.runs, 0, at);
+    const after = sliceRuns(target.runs, at, size);
+    const space = before.length && !/\s$/.test(runsText(before)) ? [{ text: ' ' }] : [];
+    updateBlock(target.id, { runs: [...before, ...space, run, ...after] });
+    fieldAnchor.current = { id: target.id, offset: at + space.length + run.text.length };
+    setActiveBlockId(target.id);
+    setResetToken(value => value + 1);
+    requestAnimationFrame(() => jumpToBlock(target.id));
+  }
+  function insertReferences(heading) {
+    if (!editingAllowed) return;
+    const next = withReferences(contentRef.current, heading, locale);
+    const headingBlock = next.blocks.find(block => block.generatedReference === heading);
+    setDocument(next);
+    setResetToken(value => value + 1);
+    if (headingBlock) requestAnimationFrame(() => jumpToBlock(headingBlock.id));
+  }
+  function openToolPanel(tool) {
+    setPanel(previous => previous === tool ? null : tool);
+  }
   function openCompare() { setCompareOpen(true); }
   function openPreferences() { setPreferencesOpen(true); }
   function setDocumentMode(next) {
@@ -4208,30 +4601,64 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       const result = await filesClient.upload(file, { parentId: null });
       updateCoverImage({ itemId: result.item.id, src: '', alt: file.name, height: 220 });
       setSaveMessage(t('Cover image added'));
-    } catch { setSaveMessage(t('Image could not be uploaded.')); }
+    } catch (cause) { setSaveMessage(cause?.code === 'online_files_required' ? fileActionMessage(cause, t) : t('Image could not be uploaded.')); }
   }
   function pickCoverFile(file) {
     setCoverPickerOpen(false);
     updateCoverImage({ itemId: file.id, src: '', alt: file.name, height: 220 });
     setSaveMessage(t('Cover image added'));
   }
-  function persistOfflineSnapshot(value = contentRef.current) {
-    if (!value) return false;
-    return writeOfflineCache(itemId, {
+  function queueOfflineEdit() {
+    reconnectRef.current = true;
+    if (offlineAvailableRef.current && persistOfflineSnapshot()) {
+      setSaveMessage('');
+      setSaveState('offline_queued');
+    } else {
+      setSaveState('error');
+      setSaveMessage(t('Could not save. Your changes remain in this tab.'));
+    }
+  }
+  function queuedHere() {
+    if (!pendingSnapshotRef.current || !offlineAvailableRef.current) return false;
+    const draft = ownerSnapshot(offlineScope, itemId);
+    return Boolean(draft?.pending && draft.draftId === pendingSnapshotRef.current &&
+      JSON.stringify(draft.content) === JSON.stringify(contentRef.current));
+  }
+  function persistOfflineSnapshot(value = contentRef.current, detail = verified || offlineSnapshot) {
+    if (!value || !ownsDocument(offlineScope, itemId, detail?.item) || detail.capabilities?.edit !== true) return false;
+    // Another tab may have saved an offline edit since this editor loaded.
+    // A background pull must never replace that draft with unrelated text.
+    const existing = readOfflineDocument(offlineScope, itemId);
+    if (existing?.pending && (existing.draftId || true) !== pendingSnapshotRef.current &&
+        !sameSavedDocument(detail, itemId, existing.revision, existing.content)) return false;
+    const pending = JSON.stringify(value) !== lastSavedRef.current;
+    const draftId = pending ? crypto.randomUUID() : undefined;
+    const stored = cacheOfflineDocument(offlineScope, itemId, {
+      pending, draftId, conflict: blockedRef.current,
       content: value, revision: revisionRef.current,
-      name: titleDraft || queryItem?.name || value.title || '', starred,
-      item: query.data?.item || offlineSnapshot?.item || null,
-      capabilities: query.data?.capabilities || offlineSnapshot?.capabilities || {},
+      name: value.titleOverride ? value.title : detail.item.name,
+      starred: Boolean(value.starredLocal ?? detail.item.starred),
+      item: detail.item, capabilities: { edit: true },
       updatedAt: new Date().toISOString(),
     });
+    if (stored) pendingSnapshotRef.current = draftId || false;
+    return stored;
   }
   function toggleOffline() {
     const next = !offlineAvailableRef.current;
-    setOfflineEnabled(itemId, next);
+    if (next && (!canEdit || !ownsDocument(offlineScope, itemId, verified?.item))) return;
+    if (!next && (JSON.stringify(contentRef.current) !== lastSavedRef.current || ownerSnapshot(offlineScope, itemId)?.pending)) {
+      setSaveMessage(t('Unsaved changes'));
+      return;
+    }
+    if (!setOfflineDocumentEnabled(offlineScope, itemId, next)) {
+      setSaveMessage(t('This browser could not store the document for offline use.'));
+      return;
+    }
     if (next) {
       const ok = persistOfflineSnapshot();
       if (!ok) {
-        setOfflineEnabled(itemId, false);
+        setOfflineDocumentEnabled(offlineScope, itemId, false);
         setSaveMessage(t('This browser could not store the document for offline use.'));
         return;
       }
@@ -4407,6 +4834,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     nonPrinting, equationToolbar, showMarkups, fullScreen, menusHidden, zoom, saving: saveState === 'saving', templates, reusableBlocks: content?.reusableBlocks || [],
     language: content?.language || 'en', columns: content?.columns || 1, orientation: content?.orientation || 'portrait', paintFormat: Boolean(paintFormat),
     textWidth: content?.textWidth || 'wide', coverImage: content?.coverImage, offlineAvailable,
+    canOffline: offlineAvailable || (canEdit && ownsDocument(offlineScope, itemId, verified?.item)),
     hasHeader: Boolean(content?.header), hasFooter: Boolean(content?.footer), pageNumbersEnabled: content?.pageNumberConfig?.enabled === true,
     lineNumbersEnabled: lineNumbersConfig.enabled, tableCanMerge: activeTableCanMerge, tableCanUnmerge: activeTableCanUnmerge,
     commentsFilter, hasOpenSuggestions: openSuggestions.length > 0 || openInlineSuggestions.length > 0, spellcheck, voiceAvailable,
@@ -4426,7 +4854,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     toggleTableHeader, tableEdit, tableSort, mergeSelectedCells, unmergeSelectedCells, openTableOptions,
     openImageOptions, openImageCrop, resetActiveImage, replaceImageUpload, replaceImageFiles, replaceImageUrl, deleteActiveImage,
     openBordersShading, togglePaintFormat, setFontFamily, setFontSize, setTextColor, setHighlightColor,
-    toggleSpellcheck, openWordCount, openSuggestions: showSuggestions, acceptAllSuggestions, rejectAllSuggestions, openCompare, openPreferences,
+    toggleSpellcheck, openWordCount, openToolPanel, openSuggestions: showSuggestions, acceptAllSuggestions, rejectAllSuggestions, openCompare, openPreferences,
     openVoiceTyping, openMenuSearch, openShortcuts, openInsertDialog: () => setInsertDialog({ open: true, anchorId: null }),
   };
   const commands = buildDocumentCommands(commandCtx);
@@ -4614,17 +5042,25 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     return () => window.removeEventListener('keydown', onKey);
   }, [commands, registry, presentOpen, fullScreen, editingAllowed]);
 
-  if (query.isPending || (!query.isError && !content)) return <div className="v-page v-apps-page v-doc-page" lang={locale}>
+  if (!content && !query.isError && !query.isPaused) return <div className="v-page v-apps-page v-doc-page" lang={locale}>
     <WorkspaceSkeleton variant="editor" label={t('Loading…')} />
   </div>;
-  if (!content) return <div className="v-page v-apps-page v-doc-page" lang={locale}>
-    <StateMessage tone="error" headingLevel={1} title={t('Document unavailable')} detail={t('This item is no longer available or you do not have access.')}>
-      <ProductAction onClick={() => navigate(hubUrl())}>{t('Back to list')}</ProductAction>
-      <ProductAction busy={query.isFetching} onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
-      {requestState !== 'sent' && <ProductAction variant="secondary" busy={requestState === 'sending'} onClick={() => void requestAccess()}>{t('Request access')}</ProductAction>}
-      {requestState === 'sent' && <span role="status">{t('Access request sent')}</span>}
-    </StateMessage>
-  </div>;
+  if (!content) {
+    const issue = nativeLoadIssue(query.error);
+    const access = issue === 'access';
+    const detail = access ? t('This item is no longer available or you do not have access.')
+      : issue === 'workspace' ? t('Check that you’re signed in to the right workspace and try again.')
+      : issue === 'limited' ? t('Wait a minute and try again.')
+      : t('Check your connection and try again in a moment.');
+    return <div className="v-page v-apps-page v-doc-page" lang={locale}>
+      <StateMessage tone="error" headingLevel={1} title={access ? t('Document unavailable') : t('Could not open document')} detail={detail}>
+        <ProductAction onClick={() => navigate(hubUrl())}>{t('Back to list')}</ProductAction>
+        <ProductAction busy={query.isFetching} onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
+        {access && requestState !== 'sent' && <ProductAction variant="secondary" busy={requestState === 'sending'} onClick={() => void requestAccess()}>{t('Request access')}</ProductAction>}
+        {access && requestState === 'sent' && <span role="status">{t('Access request sent')}</span>}
+      </StateMessage>
+    </div>;
+  }
 
   const blank = isDocumentBlank(content, activeTab);
   const itemName = content.titleOverride && content.title ? content.title : (queryItem?.name || content.title || t('Document'));
@@ -4662,7 +5098,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
         const y = Math.min(window.innerHeight - 360, Math.max(8, event.clientY));
         setContextMenu({ x, y, blockId: block.id });
       }}>
-      {collabState.connected && collabState.participants.filter(person => person.connectionId !== collabState.you?.connectionId && person.blockId === block.id).map(person => <span key={person.connectionId} className="doc-live-cursor" style={{ '--doc-presence-color': person.color || '#0071e3' }} title={`${person.displayName} · ${presenceModeLabel(person.mode, t)}`}><i aria-hidden="true" />{person.displayName}</span>)}
+      {collabState.connected && livePeople.filter(person => person.connectionId !== collabState.you?.connectionId && person.blockId === block.id).map(person => <span key={person.connectionId} className="doc-live-cursor" style={{ '--doc-presence-color': person.color || '#0071e3' }} title={`${person.displayName} · ${presenceModeLabel(person.mode, t)}`}><i aria-hidden="true" />{person.displayName}</span>)}
       <div className="doc-block-main">
         {isTocBlock(block) ? <nav className="doc-toc-block" aria-label={t('Table of contents')}>
           <strong>{t('Table of contents')}</strong>
@@ -4934,7 +5370,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
     data-rail-open={railOpen || undefined} data-fullscreen={fullScreen || undefined} data-menus-hidden={menusHidden || undefined}>
     <input ref={imageInput} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={onImageFile} aria-hidden="true" tabIndex={-1} />
     <input ref={coverInput} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={onCoverFile} aria-hidden="true" tabIndex={-1} />
-    <EditorHeader capabilities={query.data.capabilities} item={{ ...(queryItem || {}), name: titleDraft || queryItem?.name || t('Document') }} t={t}
+    <EditorHeader capabilities={dataCapabilities} item={{ ...(queryItem || {}), name: titleDraft || queryItem?.name || t('Document') }} t={t}
       onBack={backToHub}
       onShare={canShare ? openShare : undefined}
       shareLabel={shareLabel} shareTitle={shareTitle}
@@ -4951,8 +5387,8 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
           <DropdownMenuContent align="start" sideOffset={6} className="files-action-menu">
             <DropdownMenuLabel className="files-action-menu-label">{t('Document status')}</DropdownMenuLabel>
             <DropdownMenuItem disabled={saveState === 'saved' || saveState === 'saving' || saveState === 'conflict'} onSelect={() => void saveNow()}><Cloud size={15} aria-hidden="true" />{t('Save now')}</DropdownMenuItem>
-            {saveState === 'conflict' && <DropdownMenuItem onSelect={() => void reloadLatest()}><RotateCcw size={15} aria-hidden="true" />{t('Reload latest version')}</DropdownMenuItem>}
-            {saveState === 'conflict' && <DropdownMenuItem onSelect={() => void saveRecoveryCopy()}><Copy size={15} aria-hidden="true" />{t('Save a recovery copy')}</DropdownMenuItem>}
+            {saveState === 'conflict' && <DropdownMenuItem disabled={recoveryBusy} onSelect={() => setConfirmReload(true)}><RotateCcw size={15} aria-hidden="true" />{t('Reload latest version')}</DropdownMenuItem>}
+            {saveState === 'conflict' && <DropdownMenuItem disabled={recoveryBusy} onSelect={() => void resolveConflict(true)}><Copy size={15} aria-hidden="true" />{t('Save a recovery copy')}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             {offlineAvailable && <DropdownMenuItem disabled><CloudOff size={15} aria-hidden="true" />{t('Available offline on this device')}</DropdownMenuItem>}
             <DropdownMenuItem disabled><Clock size={15} aria-hidden="true" />{t('Last saved {when}', { when: lastSavedAt ? formatWhen(lastSavedAt, locale) : t('Not yet') })}</DropdownMenuItem>
@@ -4971,27 +5407,42 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       </ProductAction>}
       {typeof client.conversations === 'function' && typeof client.sendMessage === 'function' && <ProductAction variant="quiet" className="doc-head-send-chat" title={t('Send to Chat')} onClick={() => setSendChatOpen(true)}><Send size={17} aria-hidden="true" /><span className="editor-action-label">{t('Send to Chat')}</span></ProductAction>}
       <ProductAction variant="quiet" className="doc-head-present" title={t('Present')} onClick={() => { setPresentIndex(0); setPresentOpen(true); }}><Play size={17} aria-hidden="true" /><span className="editor-action-label">{t('Present')}</span></ProductAction>
-      {collabState.connected && collabState.participants.length > 0 && <div className="doc-presence-stack" role="group" aria-label={t('{count} people in this document', { count: collabState.participants.length })}>
-        {collabState.participants.slice(0, 6).map(person => {
+      {collabState.connected && livePeople.length > 0 && <div className="doc-presence-stack" role="group" aria-label={livePeople.length === 1 ? t('One person in this document') : t('{count} people in this document', { count: livePeople.length })}>
+        {livePeople.slice(0, 6).map(person => {
           const self = person.connectionId === collabState.you?.connectionId;
           const title = `${person.displayName}${self ? ' · ' + t('You') : ''} · ${presenceModeLabel(person.mode, t)}`;
           return <span key={person.connectionId} className="doc-presence-avatar" style={{ background: person.color || '#0071e3' }} title={title} aria-label={title}>{presenceInitials(person.displayName)}</span>;
         })}
-        {collabState.participants.length > 6 && <span className="doc-presence-more">+{collabState.participants.length - 6}</span>}
+        {livePeople.length > 6 && <span className="doc-presence-more">+{livePeople.length - 6}</span>}
       </div>}
     </EditorHeader>
+    <Dialog open={confirmReload} onOpenChange={open => { if (!recoveryBusy) setConfirmReload(open); }}>
+      <DialogContent className="files-dialog">
+        <DialogHeader>
+          <DialogTitle>{t('Discard your unsaved changes?')}</DialogTitle>
+          <DialogDescription>{t('Reloading replaces your edits with the latest saved version. Save a copy first to keep both.')}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <ProductAction disabled={recoveryBusy} onClick={() => setConfirmReload(false)}>{t('Keep editing')}</ProductAction>
+          <ProductAction busy={recoveryBusy} onClick={() => void resolveConflict(false)}>{t('Reload latest')}</ProductAction>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     {saveState === 'conflict' ? <div className="doc-conflict-banner" role="alert">
       <CircleAlert size={18} aria-hidden="true" />
-      <div><strong>{t('This document changed elsewhere')}</strong><span>{t('Reload the latest version or save your current changes as a separate copy.')}</span></div>
+      <div><strong>{t('This document changed elsewhere')}</strong><span>{recoveryError || t('Reload the latest version or save your current changes as a separate copy.')}</span></div>
       <div className="doc-conflict-actions">
-        <ProductAction variant="secondary" onClick={() => void reloadLatest()}>{t('Reload latest')}</ProductAction>
-        <ProductAction variant="primary" onClick={() => void saveRecoveryCopy()}>{t('Save a copy')}</ProductAction>
+        <ProductAction variant="secondary" disabled={recoveryBusy} onClick={() => setConfirmReload(true)}>{t('Reload latest')}</ProductAction>
+        <ProductAction variant="primary" busy={recoveryBusy} onClick={() => void resolveConflict(true)}>{t('Save a copy')}</ProductAction>
       </div>
     </div> : saveMessage ? <div className="apps-notice doc-save-notice" data-tone={saveState === 'error' ? 'error' : 'info'} role="status">
       <span>{saveMessage}</span><button type="button" onClick={() => setSaveMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button>
     </div> : null}
-    {saveState === 'offline_queued' && <div className="apps-notice doc-save-notice" role="status"><CloudOff size={15} aria-hidden="true" /><span>{t('You are offline. Changes are kept in this tab and will sync when you reconnect.')}</span></div>}
-    <DocumentMenuBar menus={menus} t={t} hidden={fullScreen || menusHidden} searchOpen={menuSearchOpen} />
+    {saveState === 'offline_queued' && !saveMessage && <div className="apps-notice doc-save-notice" role="status"><CloudOff size={15} aria-hidden="true" /><span>{t('Loaded from this device. Changes will sync when you reconnect.')}</span></div>}
+    <DocumentMenuBar leading={<button type="button" className="doc-tabs-toggle" onClick={toggleRail}
+      aria-expanded={railOpen} aria-label={t(railOpen ? 'Collapse tabs and outlines sidebar' : 'Expand tabs and outlines sidebar')}
+      title={t(railOpen ? 'Collapse tabs and outlines sidebar' : 'Expand tabs and outlines sidebar')}><PanelLeft size={17} aria-hidden="true" /></button>}
+      menus={menus} t={t} hidden={fullScreen || menusHidden} searchOpen={menuSearchOpen} />
     {!fullScreen && !menusHidden && <DocumentToolbar registry={registry} ctx={toolbarCtx} t={t} onOpenMenuSearch={openMenuSearch} />}
     {menusHidden && !fullScreen && <button type="button" className="doc-show-menus" onClick={toggleMenusHidden}><ChevronDown size={14} aria-hidden="true" />{t('Show menus')}</button>}
     {fullScreen && <button type="button" className="doc-fullscreen-exit" onClick={toggleFullScreen}><X size={15} aria-hidden="true" />{t('Exit full screen')}</button>}
@@ -5093,15 +5544,12 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
         </DropdownMenuContent>
       </DropdownMenu>
     </div>}
-    {panel === 'history' ? <VersionHistoryPanel canRestore={query.data.capabilities?.edit === true} itemId={itemId} client={client} onRestored={restored} t={t} locale={locale}
+    {panel === 'history' && canHistory ? <VersionHistoryPanel canRestore={dataCapabilities.edit === true} itemId={itemId} client={client} onRestored={restored} t={t} locale={locale}
       onClose={() => setPanel(null)} content={content} currentRevision={revision} onNameVersion={nameVersion} onMakeCopy={makeVersionCopy} onPrintVersion={printVersion}
       documentTitle={itemName} currentUid={account?.id} />
       : <div className={`apps-editor-layout ${panel ? 'has-panel' : ''}`}>
         <div className="doc-workspace">
           {railOpen ? <aside className="doc-tabs-rail" aria-label={t('Document tabs')}>
-            <div className="doc-rail-nav">
-              <button type="button" className="doc-rail-back" onClick={backToHub} aria-label={t('Back to list')} title={t('Back to list')}><ArrowLeft size={17} aria-hidden="true" /></button>
-            </div>
             <div className="doc-rail-head"><strong>{t('Document tabs')}</strong><button type="button" className="apps-icon-btn" onClick={addTab} disabled={!editingAllowed} aria-label={t('Add tab')} title={t('Add tab')}><Plus size={16} aria-hidden="true" /></button></div>
             <div className="doc-tabs-list" role="tree" aria-label={t('Document tabs')}>
               {orderedTabs.map(({ tab, depth }) => {
@@ -5139,7 +5587,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
                 </div>;
               })}
             </div>
-          </aside> : <button type="button" className="doc-rail-open" onClick={toggleRail} aria-label={t('Expand tabs and outlines sidebar')} title={t('Expand tabs and outlines sidebar')}><PanelLeft size={17} aria-hidden="true" /></button>}
+          </aside> : null}
           <div className={`doc-canvas-wrap ${content.pageless ? 'is-pageless' : ''}`} ref={canvasWrapRef}>
             {rulerOpen && !content.pageless && <div className="doc-ruler-row">
               <div className="doc-ruler-shell" style={{ width: geometry.width, zoom: pagesScale }}>
@@ -5226,6 +5674,10 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
             {whileTypingCount && <div className="doc-word-chip" role="status">{stats.words === 1 ? t('1 word') : t('{count} words', { count: stats.words })} · {t('{count} pages', { count: pages.length })}</div>}
           </div>
         </div>
+        {['citations', 'variables', 'linked'].includes(panel) && <DocumentToolsPanel key={panel}
+          kind={panel} content={content} blocks={blocks} editable={editingAllowed} onChange={changeFields}
+          onInsert={insertField} onReferences={insertReferences} refresh={refreshLinkedChart} updating={chartUpdating}
+          jump={jumpToBlock} onLink={() => setFromSheetsOpen(true)} onClose={() => { setPanel(null); requestAnimationFrame(() => focusEditorForSelection()); }} t={t} />}
         {panel === 'comments' && <CommentsPanel key={itemId} itemId={itemId} client={client} queryRoot={queryRoot} t={t} locale={locale}
           currentUid={account?.id} activeBlockId={activeBlockId} onClose={() => setPanel(null)} defaultKind={suggesting ? 'suggestion' : 'comment'}
           describeBlock={describeBlock} onAcceptSuggestion={canEdit ? acceptSuggestion : null} onRejectSuggestion={canEdit ? rejectSuggestion : null}
@@ -5282,7 +5734,7 @@ function DocumentEditor({ itemId, ctx, account, locale, t, client, queryRoot, fi
       workspaceId={ctx?.workspaceId} accountId={account?.id} kinds={['document']} title={t('Open document')} t={t} />
     <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} initial={linkInitial} onSubmit={applyLink} onRemove={linkInitial.existing ? removeLink : null} client={client} queryRoot={queryRoot} t={t} locale={locale} />
     <ChipSourceDialog open={Boolean(chipSource)} onOpenChange={open => { if (!open) setChipSource(null); }} kind={chipSource?.kind || 'event'} client={client} queryRoot={queryRoot} t={t} locale={locale} onPick={applyChipSource} />
-    <FromSheetsDialog open={fromSheetsOpen} onOpenChange={setFromSheetsOpen} client={client} queryRoot={queryRoot} t={t} onInsert={insertLinkedChart} />
+    <FromSheetsDialog locale={locale} open={fromSheetsOpen} onOpenChange={setFromSheetsOpen} client={client} queryRoot={queryRoot} t={t} onInsert={insertLinkedChart} />
     <SendToChatDialog open={sendChatOpen} onOpenChange={setSendChatOpen} client={client} queryRoot={queryRoot} accountId={account?.id} itemId={itemId} itemName={itemName} t={t} locale={locale} onSent={() => setSaveMessage(t('Sent to Chat'))} />
 
     <Dialog open={pageSetupOpen} onOpenChange={setPageSetupOpen}>

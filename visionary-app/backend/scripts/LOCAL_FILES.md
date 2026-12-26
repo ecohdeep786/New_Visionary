@@ -19,6 +19,27 @@ The private data directory under LocalAppData contains the originals, database a
 
 The development server loads the current File build when its middleware starts. Restart the development process after changing standalone helpers, once the ordinary development readiness check passes. Keep protected-version command records for the lifetime of their files. Every writer must enforce the same rules. A hosted rollout would need the reviewed database permissions, private buckets and inspection path.
 
+### Enable the workspace apps
+
+On a configured installation, stop the development server, take a matched snapshot as described below, then run the following command from `visionary-app`. Substitute the absolute path to the configured frontend.
+
+```powershell
+node backend/scripts/computer-file-database.mjs workspace "<absolute-frontend-path>"
+```
+
+Run this command again after updating a workspace installation to add the private Classroom reference table. It checks the schema and permissions and keeps existing references. Restart the development server and select **Apps on this computer** on each development host. The File service still requires the signed-in owner of a personal workspace. Live Classroom documents require verified adults on both sides. Teachers attach a view of one reviewed tab. Each read checks the signed-in account's current assignment on the development Classroom service and the local reference. The service returns eligible text from the current tab revision. An assignment marker alone grants no access. Removing the reference or losing assignment access stops that view. File permissions and copies remain independent. This feature cannot share originals across separate installations.
+
+### Capture and verify a matched local snapshot
+
+The Windows command is opt-in. It covers the bound PostgreSQL 16 schema and the matching local objects, retained revisions, active uploads and storage marker. The archive contains private test data, including any local Classroom reference mappings. It excludes installation credentials, cluster role passwords and online Classroom records. Keep it in restricted local storage outside Git and web roots. The archive is unencrypted.
+
+1. Save open work and stop the development server on both ports. Close other database clients and local workers. Leave the existing loopback PostgreSQL cluster running. Confirm the private Windows account has enough free space for another complete copy.
+2. From `visionary-app`, run `node backend/scripts/computer-file-backup.mjs capture --writers-stopped`. The command checks the storage binding and open sessions, locks the schema tables against writes, exports the database snapshot and compares stored files with the database and copied bytes. A partial upload can include a tail after its last acknowledged offset. The service checks the final content digest when the upload finishes.
+3. A successful run prints a snapshot name followed by its SHA-256 manifest digest. Keep that receipt separately in private storage. The snapshot is under `%LOCALAPPDATA%\Visionary\FileDevelopment\snapshots`. Each run creates a new directory. A folder beginning with `pending-` is incomplete and may contain private data. Never restore it.
+4. Run `node backend/scripts/computer-file-backup.mjs verify <snapshot-name> <manifest-digest>` using the two printed values. Verification reads the archive and checks the complete file inventory, lengths and digests. It needs no database connection. Restart the development server after capture. If capture fails, inspect the reported stage, check for active writers, storage damage or unexpected files, then retry. Preserve the source and the last verified snapshot.
+
+The command neither restores over an installation nor manages retention. A local snapshot on the same disk cannot protect against loss of that disk. Test restoration on disposable clusters before relying on any recovery plan. In a private shell, set `DATA_TEST_DATABASE_URL` and `DATA_RESTORE_TEST_DATABASE_URL` to distinct password-authenticated PostgreSQL 16 test clusters on separate loopback ports. Both must use the fixture role `visionary_file_setup` and database `visionary_data_test_kan42`. Put the matching PostgreSQL tools on PATH. Run `node --test backend/tests/local-files/local-file-recovery.mjs` to simulate capture, interruption, corruption and recovery into a fresh cluster with recreated roles and a new runtime password. The drill uses synthetic records and leaves its test databases and files on those disposable systems.
+
 ## Serve requests
 
 `createLocalFiles({ databaseUrl, storageRoot })` takes the generated runtime connection and the same directory on every start. Both exports accept only development, test or unset `NODE_ENV`. No database environment variables are read by the adapter. Resolve this module on the server, using a file URL if the host dynamically imports it. The compiled backend is resolved relative to this module.
@@ -36,7 +57,7 @@ Call `await files.handle(req, res, principal)` on the original Node request and 
 
 Require `X-Visionary-Account` matching the principal. Writes also require the same browser origin. Fail closed if verification or the local service fails. Never forward local uploads, user credentials or File requests to another service as a fallback. Stop accepting requests before calling `await files.close()`.
 
-The adapter serves `/api/workspaces/{workspaceId}/files`, its File operations, `/files/usage` and `/files/activity`. The optional `/apps/activity` alias is **File only**. Use the hosted endpoint separately for other apps. Lists and activity include `storageLocation: 'computer'` and `canShareLocally`.
+The adapter serves `/api/workspaces/{workspaceId}/files`, its File operations, `/files/usage` and `/files/activity`. The File-only adapter exposes File activity at `/apps/activity`. When configured with `workspaceApps: true`, use `handleApps` for workspace app requests and combined activity. Lists and activity include `storageLocation: 'computer'` and `canShareLocally`.
 
 ## Limits
 

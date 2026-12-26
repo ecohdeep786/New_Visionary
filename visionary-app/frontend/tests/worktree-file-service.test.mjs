@@ -107,3 +107,115 @@ test('a pinned checkout cannot silently switch storage on cold start', async () 
     assert.equal(response.status, 503);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+test('selected apps and File reuse a verified service without crossing storage providers', async () => {
+  const opened = [], calls = [], closed = [];
+  let close;
+  const service = mountComputerFiles('serverRoot', host, 'https://example.invalid', fn => { close = fn; },
+    async () => async unified => {
+      opened.push(unified);
+      return {
+        handle: async (_req, res, p) => { calls.push(['file', unified, p.uid]); res.end(); },
+        handleApps: async (_req, res, p) => { calls.push(['app', unified, p.uid]); res.end(); },
+        close: async () => { closed.push(unified); },
+      };
+    }, async () => check(me, ws));
+  const invoke = async (route, path, mode, token = csrf) => {
+    const request = { ...req(), url: '/api/workspaces/personal/' + path };
+    request.headers['x-csrf-token'] = token;
+    if (mode) request.headers['x-visionary-workspace-storage'] = mode;
+    const headers = productHeaders(request, host);
+    assert.equal(headers['x-visionary-workspace-storage'], undefined);
+    const res = { status: 200, writeHead(n) { this.status = n; }, end() {} };
+    return (await route(request, res, headers, new URL(request.url, 'https://example.invalid'))) ? res.status : null;
+  };
+  assert.equal(await invoke(service, 'apps/documents/items'), null);
+  assert.equal(await invoke(service, 'files'), 200);
+  assert.equal(await invoke(service, 'apps/documents/items', 'computer'), 200);
+  assert.equal(await invoke(service, 'files', 'computer'), 200);
+  assert.equal(await invoke(service, 'apps/notes/items', 'computer', 'wrong'), 403);
+  assert.equal(await invoke(service, 'apps/notes/items', 'bogus'), 403);
+  assert.equal(await invoke(service, 'apps-other', 'computer'), 403);
+  const missing = mountComputerFiles('serverRoot', host, 'https://example.invalid', () => {}, async () => null);
+  assert.equal(await invoke(missing, 'apps/documents/items', 'computer'), 503);
+  assert.equal(await invoke(missing, 'files', 'computer'), 503);
+  assert.deepEqual(opened, [false, true]);
+  assert.deepEqual(calls, [['file', false, 'learner'], ['app', true, 'learner'], ['file', true, 'learner']]);
+  close();
+  await Promise.resolve();
+  assert.deepEqual(closed, [false, true]);
+});
+
+test('live materials verify each current assignment and never proxy local identifiers, bodies or storage fallback', async t => {
+  const assignment = 'b241b583-31fd-4f39-b441-bc92ea3daa59';
+  const reference = '1812ddef-9862-4866-8602-59126e932abc';
+  const path = '/api/workspaces/personal/apps/classroom-documents/' + assignment + '/' + reference;
+  const visited = [];
+  t.mock.method(globalThis, 'fetch', async (target, options) => {
+    visited.push([target.href, options.method, options.body, options.redirect, options.cache, options.headers['x-visionary-account']]);
+    return new Response('{}', { status: visited.length === 1 ? 200 : 404 });
+  });
+  const middleware = mountComputerFiles('testRoot', host, 'https://example.invalid', () => {}, async () => async () => ({
+    async handleApps(_request, res, actor) {
+      assert.throws(() => actor.readAssignment('../files'), { status: 404 });
+      await actor.readAssignment(assignment);
+      res.end();
+    },
+  }), async () => check(me, ws));
+  const read = async provider => {
+    const request = { ...req(), url: path, method: 'GET' };
+    if (provider) request.headers['x-visionary-workspace-storage'] = provider;
+    const response = { status: 200, writeHead(status) { this.status = status; }, end() {} };
+    assert.equal(await middleware(request, response, productHeaders(request, host), new URL(path, 'https://example.invalid')), true);
+    return response.status;
+  };
+  assert.equal(await read(), 403);
+  assert.equal(await read('online'), 403);
+  assert.equal(await read('computer'), 200);
+  assert.equal(await read('computer'), 404);
+  const expected = ['https://example.invalid/api/workspaces/personal/assignments/' + assignment,
+    undefined, undefined, 'error', 'no-store', me.id];
+  assert.deepEqual(visited, [expected, expected]);
+});
+
+test('computer collaboration binds the verified session and device and rechecks the personal owner', async () => {
+  const { EventEmitter } = await import('node:events');
+  const server = new EventEmitter();
+  let httpBinding, lookups = 0, upgrades = 0;
+  const mount = mountComputerFiles('serverRoot', host, 'https://example.invalid', () => {}, async () => async () => ({
+    handleApps(_request, res, principal) { httpBinding = principal.sessionBinding; res.end(); },
+    async handleCollaboration(_request, socket, _head, binding, verify) {
+      upgrades++;
+      const fresh = await verify(me.id, ws.id);
+      socket.emit('binding', { binding, fresh });
+    },
+  }), async () => { lookups++; return check(me, ws); });
+  mount.attachCollaboration(server, productHeaders, async () => 'synthetic');
+  const upgrade = (changes = {}) => new Promise(resolve => {
+    const socket = Object.assign(new EventEmitter(), { destroy() { resolve(null); } });
+    socket.on('binding', resolve);
+    const request = req();
+    request.method = 'GET';
+    request.url = '/api/workspaces/personal/apps/items/item/collab-computer';
+    delete request.headers['x-visionary-account'];
+    Object.assign(request.headers, changes);
+    server.emit('upgrade', request, socket, Buffer.alloc(0));
+  });
+  assert.equal(await upgrade(), null);
+  assert.equal(lookups, 0);
+  const request = req();
+  request.headers['x-visionary-workspace-storage'] = 'computer';
+  request.url = '/api/workspaces/personal/apps/items/item/collab-ticket';
+  await mount(request, { end() {} }, productHeaders(request, host), new URL(request.url, 'https://example.invalid'));
+  assert.match(httpBinding, /^[a-f0-9]{64}$/);
+  const accepted = await upgrade();
+  assert.equal(accepted.binding, httpBinding);
+  assert.equal(accepted.fresh.uid, me.id);
+  assert.equal(lookups, 2);
+  assert.notEqual((await upgrade({ cookie: cookie.replace('device=device', 'device=second') })).binding, httpBinding);
+  assert.notEqual((await upgrade({ cookie: cookie.replace('session=session', 'session=second') })).binding, httpBinding);
+  assert.equal(await upgrade({ cookie: '' }), null);
+  assert.equal(await upgrade({ origin: 'http://teacher.localhost:5198' }), null);
+  assert.equal(await upgrade({ origin: undefined }), null);
+  assert.equal(upgrades, 3);
+});

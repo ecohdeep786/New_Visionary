@@ -2,7 +2,8 @@ import { accountContact } from '@/lib/accountContact';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from '@tanstack/react-query';
-import { Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Bell } from "lucide-react";
+import { feedbackCopy } from '@/lib/feedbackCopy';
+import { MessageSquare, Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Bell } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import VisionaryLogo from "@/components/VisionaryLogo";
@@ -47,7 +48,8 @@ function NotificationsBell({ uid, locale, workspaceId, organization }) {
   </NavLink>;
 }
 
-export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded, homeSearchRef }) {
+export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded, homeSearchRef, appFeedback }) {
+  const accountButton = useRef(null);
   const [signingOut, setSigningOut] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -119,7 +121,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
       key={ctx.personId + ':' + (organizationNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
       workspaceId={organizationNotifications && organizationInboxAccess(active) ? active.id : null} organization={organizationNotifications} />}
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><button aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><button ref={accountButton} aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu">
         <DropdownMenuLabel className="workspace-account-identity">
           <strong>{userName}</strong>
@@ -130,6 +132,10 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
         <DropdownMenuItem onSelect={() => navigate("/dashboard/profile")} className="workspace-account-item"><UserCircle className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("yourProfile")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/dashboard/settings")} className="workspace-account-item"><Settings className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("settings")}</DropdownMenuItem>
         {connectionsInMenu && <DropdownMenuItem onSelect={() => navigate('/dashboard/connections')} className="workspace-account-item"><Users className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("connectionRequests")}</DropdownMenuItem>}
+        {appFeedback && <DropdownMenuItem className="workspace-account-item"
+          onSelect={() => appFeedback.current?.(accountButton.current)}>
+          <MessageSquare className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{feedbackCopy(locale).open}
+        </DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => navigate('/dashboard/support')} className="workspace-account-item"><HelpCircle className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("support")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} onSelect={signOut} className="workspace-account-item"><LogOut className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{globalSignOut ? copy.signOutAll : t('signOut')}</DropdownMenuItem>

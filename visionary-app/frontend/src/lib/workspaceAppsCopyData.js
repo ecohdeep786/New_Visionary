@@ -1,7 +1,30 @@
 // Rows are `English|??????|?????`. Keep this module data-only so both the
 // browser and node:test can load the translations without a bundler.
 export const workspaceAppsRows = String.raw`
+Allow cookies to switch storage.|स्टोरेज बदलने के लिए कुकी की अनुमति दें।|স্টোরেজ বদলাতে কুকির অনুমতি দিন।
+Open your online work. File stays on this computer. Nothing moves.|अपना ऑनलाइन काम खोलें। File इस कंप्यूटर पर रहेगा। कुछ भी नहीं हटेगा।|অনলাইনের কাজ খুলুন। File এই কম্পিউটারেই থাকবে। কিছুই সরবে না।
+Use File and your apps together on this computer. Your online work stays online.|इस कंप्यूटर पर File और अपने ऐप एक साथ इस्तेमाल करें। आपका ऑनलाइन काम ऑनलाइन ही रहेगा।|এই কম্পিউটারে File এবং অ্যাপ একসঙ্গে ব্যবহার করুন। অনলাইনের কাজ অনলাইনেই থাকবে।
+Open online apps|ऑनलाइन ऐप खोलें|অনলাইন অ্যাপ খুলুন
+Use this computer|इस कंप्यूटर का इस्तेमाल करें|এই কম্পিউটার ব্যবহার করুন
+Apps on this computer|इस कंप्यूटर पर ऐप|এই কম্পিউটারের অ্যাপ
+Online apps|ऑनलाइन ऐप|অনলাইন অ্যাপ
+This item is online. Sharing requires online File storage.|यह आइटम ऑनलाइन है। इसे साझा करने के लिए ऑनलाइन File स्टोरेज चाहिए।|এই আইটেমটি অনলাইনে আছে। শেয়ার করতে অনলাইন File স্টোরেজ প্রয়োজন।
+This document is online. This action requires online File storage.|यह दस्तावेज़ ऑनलाइन है। इस काम के लिए ऑनलाइन File स्टोरेज चाहिए।|এই নথিটি অনলাইনে আছে। এই কাজের জন্য অনলাইন File স্টোরেজ প্রয়োজন।
+This item is unavailable or your access has changed.|यह आइटम उपलब्ध नहीं है या आपकी पहुँच बदल गई है।|এই আইটেমটি পাওয়া যাচ্ছে না বা আপনার অ্যাক্সেস বদলেছে।
+Renamed in Documents. File uses separate storage.|Documents में नाम बदल गया है। File का स्टोरेज अलग है।|Documents-এ নাম বদলেছে। File আলাদা স্টোরেজ ব্যবহার করে।
+Star updated in Documents. File uses separate storage.|Documents में स्टार अपडेट हो गया है। File का स्टोरेज अलग है।|Documents-এ তারা আপডেট হয়েছে। File আলাদা স্টোরেজ ব্যবহার করে।
+This message is unavailable.|यह संदेश उपलब्ध नहीं है।|এই বার্তাটি পাওয়া যাচ্ছে না।
+This message may be further back.|यह संदेश बातचीत में और पहले का हो सकता है।|এই বার্তাটি কথোপকথনের আরও আগের হতে পারে।
+Open message|संदेश खोलें|বার্তা খুলুন
+Open project|प्रोजेक्ट खोलें|প্রকল্প খুলুন
+Choose a list|सूची चुनें|একটি তালিকা বেছে নিন
+Create a list in Tasks|Tasks में सूची बनाएँ|Tasks-এ একটি তালিকা তৈরি করুন
+The task links to this message. Only conversation members can open it.|कार्य में इस संदेश का लिंक होगा। केवल बातचीत के सदस्य ही इसे खोल सकते हैं।|কাজটিতে এই বার্তার লিঙ্ক থাকবে। কেবল কথোপকথনের সদস্যরাই তা খুলতে পারবেন।
 This event is no longer available.|अब यह इवेंट उपलब्ध नहीं है।|এই ইভেন্টটি আর উপলব্ধ নেই।
+You’re disconnected. The meeting may still be open for others.|आप डिस्कनेक्ट हो गए हैं। हो सकता है कि दूसरों के लिए मीटिंग अभी भी जारी हो।|আপনার সংযোগ বিচ্ছিন্ন হয়েছে। অন্যদের জন্য মিটিং এখনও চলতে পারে।
+You’re disconnected on this device.|इस डिवाइस पर आपका कनेक्शन बंद हो गया है।|এই ডিভাইসে আপনার সংযোগ বিচ্ছিন্ন হয়েছে।
+Disconnect on this device|इस डिवाइस पर डिस्कनेक्ट करें|এই ডিভাইসের সংযোগ বিচ্ছিন্ন করুন
+Try again in {seconds} seconds.|{seconds} सेकंड बाद फिर कोशिश करें।|{seconds} সেকেন্ড পরে আবার চেষ্টা করুন।
 Keep editing|संपादन जारी रखें|সম্পাদনা চালিয়ে যান
 Leave without saving|बिना सहेजे बाहर जाएँ|সংরক্ষণ না করেই চলে যান
 Leaving now will discard your unsaved changes.|अभी बाहर निकलने पर बिना सहेजे गए बदलाव खो जाएँगे।|এখন চলে গেলে অসংরক্ষিত পরিবর্তন হারিয়ে যাবে।
@@ -235,6 +258,10 @@ Desktop preview|डेस्कटॉप पूर्वावलोकन|ড�
 Direct message|सीधा संदेश|সরাসরি বার্তা
 Dismiss reminder|अनुस्मारक हटाएँ|রিমাইন্ডার সরান
 Document|दस्तावेज़|ডকুমেন্ট
+Could not open document|दस्तावेज़ नहीं खुल सका|ডকুমেন্ট খোলা যায়নি
+Check your connection and try again in a moment.|अपना कनेक्शन जाँचें और थोड़ी देर बाद फिर कोशिश करें।|আপনার সংযোগ পরীক্ষা করে একটু পরে আবার চেষ্টা করুন।
+Check that you’re signed in to the right workspace and try again.|देखें कि आपने सही वर्कस्पेस में साइन इन किया है, फिर कोशिश करें।|সঠিক ওয়ার্কস্পেসে সাইন ইন করেছেন কি না দেখে আবার চেষ্টা করুন।
+Wait a minute and try again.|एक मिनट रुककर फिर कोशिश करें।|এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।
 Document unavailable|दस्तावेज़ उपलब्ध नहीं|ডকুমেন্ট উপলব্ধ নয়
 Does not repeat|दोहराता नहीं|পুনরাবৃত্তি হয় না
 Double-click to edit|संपादित करने के लिए डबल-क्लिक करें|সম্পাদনার জন্য ডাবল-ক্লিক করুন
@@ -610,6 +637,7 @@ Search events|ईवेंट खोजें|ইভেন্ট খুঁজু
 Search failed.|खोज विफल।|অনুসন্ধান ব্যর্থ হয়েছে।
 Search messages|संदेश खोजें|বার্তা খুঁজুন
 Search notes|नोट्स खोजें|নোট খুঁজুন
+Recent documents|हाल के दस्तावेज़|সাম্প্রতিক নথি
 Search results|खोज परिणाम|অনুসন্ধানের ফলাফল
 Search results for “{query}”|“{query}” के लिए खोज परिणाम|“{query}”-এর অনুসন্ধান ফলাফল
 Search sources|स्रोतों में खोजें|উৎসে খুঁজুন
@@ -648,6 +676,45 @@ Source preview|स्रोत पूर्वावलोकन|উৎসের
 Source removed from this notebook.|स्रोत इस नोटबुक से हटाया गया।|এই নোটবুক থেকে উৎস সরানো হয়েছে।
 Source title|स्रोत शीर्षक|উৎসের শিরোনাম
 Source-grounded notebooks tied to your files and lessons.|आपकी फ़ाइलों और पाठों से जुड़ी स्रोत-आधारित नोटबुक।|আপনার ফাইল ও পাঠের সাথে যুক্ত উৎস-ভিত্তিক নোটবুক।
+Citations|उद्धरण|উদ্ধৃতি
+Variables|चर|চলক
+Linked objects|लिंक किए गए ऑब्जेक्ट|লিঙ্ক করা অবজেক্ট
+Last name or organization|उपनाम या संस्था|পদবি বা সংস্থা
+First name|पहला नाम|প্রথম নাম
+Publication|प्रकाशन|প্রকাশনা
+Publisher|प्रकाशक|প্রকাশক
+Book|पुस्तक|বই
+Book section|पुस्तक का भाग|বইয়ের অংশ
+Website|वेबसाइट|ওয়েবসাইট
+Journal article|शोध पत्रिका का लेख|গবেষণা পত্রিকার প্রবন্ধ
+Newspaper article|अखबार का लेख|সংবাদপত্রের নিবন্ধ
+Film|फ़िल्म|চলচ্চিত্র
+TV series|टीवी सीरीज़|টিভি সিরিজ
+TV episode|टीवी एपिसोड|টিভি পর্ব
+Miscellaneous|अन्य|অন্যান্য
+Works cited|उद्धृत रचनाएँ|উদ্ধৃত রচনা
+Bibliography|ग्रंथ सूची|গ্রন্থপঞ্জি
+References|संदर्भ|তথ্যসূত্র
+Source type|स्रोत का प्रकार|উৎসের ধরন
+Citation style|उद्धरण शैली|উদ্ধৃতির ধরন
+Add variable|चर जोड़ें|চলক যোগ করুন
+Insert bibliography|ग्रंथ सूची डालें|গ্রন্থপঞ্জি যোগ করুন
+Update bibliography|ग्रंथ सूची अपडेट करें|গ্রন্থপঞ্জি আপডেট করুন
+Bibliography updated|ग्रंथ सूची अपडेट हुई|গ্রন্থপঞ্জি আপডেট হয়েছে
+Inserted|डाला गया|যোগ করা হয়েছে
+Removed. Inserted text stays in the document.|हटाया गया। डाला गया पाठ दस्तावेज़ में रहेगा।|সরানো হয়েছে। যোগ করা লেখা নথিতে থাকবে।
+Page or range (optional)|पृष्ठ या पृष्ठ सीमा (वैकल्पिक)|পৃষ্ঠা বা পৃষ্ঠার পরিসর (ঐচ্ছিক)
+Cite|उद्धृत करें|উদ্ধৃত করুন
+Enter a name and value.|नाम और मान दर्ज करें।|নাম ও মান লিখুন।
+Choose a different name.|दूसरा नाम चुनें।|অন্য নাম বেছে নিন।
+Check the title, year and URL.|शीर्षक, वर्ष और URL जाँचें।|শিরোনাম, বছর ও URL যাচাই করুন।
+Charts linked to Sheets in this tab.|इस टैब में Sheets से जुड़े चार्ट।|এই ট্যাবে Sheets-এর সঙ্গে লিঙ্ক করা চার্ট।
+No linked objects|कोई लिंक किया गया ऑब्जेक्ट नहीं|কোনও লিঙ্ক করা অবজেক্ট নেই
+Open in Sheets|Sheets में खोलें|Sheets-এ খুলুন
+Change a value once to update it throughout this document.|एक बार मान बदलें और वह पूरे दस्तावेज़ में अपडेट हो जाएगा।|একবার মান বদলালে তা পুরো নথিতে আপডেট হবে।
+Add your sources, then cite them where you write.|स्रोत जोड़ें, फिर लिखते समय उन्हें उद्धृत करें।|উৎস যোগ করুন, তারপর লেখায় সেগুলি উদ্ধৃত করুন।
+Last opened here|यहाँ आखिरी बार खोला गया|এখানে শেষ খোলা হয়েছে
+Last edited here|यहाँ आखिरी बार संपादित|এখানে শেষ সম্পাদিত হয়েছে
 Sources|स्रोत|উৎস
 Speaker notes|वक्ता नोट्स|বক্তার নোট
 Spending|खर्च|ব্যয়
@@ -1160,6 +1227,7 @@ Edit board object|बोर्ड ऑब्जेक्ट संपादित
 {count} votes|{count} वोट|{count} ভোট
 Voted|वोट दिया|ভোট দিয়েছেন
 Vote|वोट दें|ভোট দিন
+Link objects|ऑब्जेक्ट जोड़ें|অবজেক্ট যুক্ত করুন
 Connector label|कनेक्टर लेबल|কানেক্টর লেবেল
 Dashed|डैशयुक्त|ড্যাশযুক্ত
 Solid|ठोस|সলিড
@@ -1489,6 +1557,7 @@ Workshop agenda|कार्यशाला कार्यसूची|কর�
 Yellow|पीला|হলুদ
 You|आप|আপনি
 You can view this presentation but not edit it.|आप इस प्रस्तुति को देख सकते हैं लेकिन संपादित नहीं कर सकते।|আপনি এই উপস্থাপনা দেখতে পারেন কিন্তু সম্পাদনা করতে পারবেন না।
+One person in this presentation|इस प्रस्तुति में एक व्यक्ति|এই উপস্থাপনায় 1 জন
 {count} people in this presentation|इस प्रस्तुति में {count} लोग|এই উপস্থাপনায় {count} জন
 {rows} rows × {cols} columns|{rows} पंक्तियाँ × {cols} स्तंभ|{rows} সারি × {cols} কলাম
 Show slide|स्लाइड दिखाएँ|স্লাইড দেখান
@@ -1754,7 +1823,6 @@ No meeting matches that code or link.|उस कोड या लिंक स�
 Meeting link copied|मीटिंग लिंक कॉपी हो गया|মিটিং লিঙ্ক কপি হয়েছে
 Invite copied|आमंत्रण कॉपी हो गया|আমন্ত্রণ কপি হয়েছে
 Join a meeting|मीटिंग में शामिल हों|একটি মিটিংয়ে যোগ দিন
-Meeting code or link|मीटिंग कोड या लिंक|মিটিং কোড বা লিঙ্ক
 Meeting chat is not available on this server.|इस सर्वर पर मीटिंग चैट उपलब्ध नहीं है।|এই সার্ভারে মিটিং চ্যাট উপলব্ধ নয়।
 Joined|शामिल हुए|যোগ দিয়েছেন
 Conversation details|बातचीत विवरण|কথোপকথনের বিবরণ
@@ -1785,6 +1853,7 @@ No frames yet|अभी कोई फ़्रेम नहीं|এখনও �
 Select|चुनें|নির্বাচন করুন
 Snap to grid|ग्रिड पर स्नैप करें|গ্রিডে স্ন্যাপ করুন
 {count} objects|{count} ऑब्जेक्ट|{count}টি বস্তু
+One person in this board|इस बोर्ड में एक व्यक्ति|এই বোর্ডে 1 জন
 {count} people in this board|इस बोर्ड में {count} लोग|এই বোর্ডে {count} জন
 Actions|क्रियाएँ|ক্রিয়া
 Comment reopened.|टिप्पणी फिर से खोली गई।|মন্তব্য আবার খোলা হয়েছে।
@@ -1908,7 +1977,7 @@ Deep purple|गहरा बैंगनी|গাঢ় বেগুনি
 Download responses (.csv)|प्रतिक्रियाएँ डाउनलोड करें (.csv)|প্রতিক্রিয়া ডাউনলোড করুন (.csv)
 Drag|खींचें|টেনে আনুন
 Event Feedback|कार्यक्रम फ़ीडबैक|ইভেন্ট ফিডব্যাক
-Folders are not available yet.|फ़ोल्डर अभी उपलब्ध नहीं हैं।|ফোল্ডার এখনও উপলব্ধ নয়।
+Organize forms in File|File में फ़ॉर्म व्यवस्थित करें|File-এ ফর্ম সাজান
 Go to section based on answer|उत्तर के आधार पर अनुभाग पर जाएँ|উত্তরের ভিত্তিতে বিভাগে যান
 High label (optional)|उच्च लेबल (वैकल्पिक)|উচ্চ লেবেল (ঐচ্ছিক)
 Immediately after each submission|हर सबमिशन के तुरंत बाद|প্রতিটি জমার পরপরই
@@ -1958,6 +2027,7 @@ Your response has been recorded.|आपकी प्रतिक्रिया 
 {count} min|{count} मिनट|{count} মিনিট
 {count} open|{count} खुले|{count}টি খোলা
 {count} pages|{count} पृष्ठ|{count}টি পৃষ্ঠা
+One person in this document|इस दस्तावेज़ में एक व्यक्ति|এই নথিতে 1 জন
 {count} people in this document|इस दस्तावेज़ में {count} लोग|এই নথিতে {count} জন
 {rows} × {cols}|{rows} पंक्तियाँ × {cols} स्तंभ|{rows} সারি × {cols} কলাম
 {rows} × {cols} table|{rows} × {cols} की तालिका|{rows} × {cols}-এর সারণি
@@ -2008,7 +2078,7 @@ All Sheets|सभी शीट्स|সব শিটস
 All suggestions applied.|सभी सुझाव लागू किए गए।|সব পরামর্শ প্রয়োগ করা হয়েছে।
 All suggestions dismissed.|सभी सुझाव खारिज किए गए।|সব পরামর্শ বাতিল করা হয়েছে।
 Allow notifications|सूचनाएँ अनुमत करें|বিজ্ঞপ্তি অনুমতি দিন
-Allowing notifications lets Meet alert you about incoming calls and updates that occur while you're in another tab|सूचनाएँ अनुमत करने पर Meet आने वाली कॉल और दूसरे टैब में होने वाले अपडेट की सूचना दे सकेगा|বিজ্ঞপ্তির অনুমতি দিলে Meet আপনার কাছে আসা কল এবং অন্য ট্যাবে থাকার সময়ের আপডেট সম্পর্কে জানাতে পারবে
+Get a notification when a meeting starts, even in another tab.|किसी दूसरे टैब में होने पर भी मीटिंग शुरू होने की सूचना पाएँ।|অন্য ট্যাবে থাকলেও মিটিং শুরু হলে বিজ্ঞপ্তি পান।
 Appearance|दिखावट|চেহারা
 Apply slide numbers to this presentation.|इस प्रस्तुति पर स्लाइड संख्याएँ लागू करें।|এই উপস্থাপনায় স্লাইড নম্বর প্রয়োগ করুন।
 Apply to all slides|सभी स्लाइड्स पर लागू करें|সব স্লাইডে প্রয়োগ করুন
@@ -2152,7 +2222,7 @@ Document details|दस्तावेज़ विवरण|নথির বি
 Document language updated|दस्तावेज़ की भाषा अपडेट हुई|নথির ভাষা আপডেট হয়েছে
 Document locations|दस्तावेज़ स्थान|নথির অবস্থান
 Document menus|दस्तावेज़ मेन्यू|নথির মেনু
-Document renamed. The workspace file name updates when Files is connected.|दस्तावेज़ का नाम बदला गया। Files जुड़ने पर वर्कस्पेस फ़ाइल नाम अपडेट होगा।|নথির নাম পরিবর্তন হয়েছে। Files সংযুক্ত হলে ওয়ার্কস্পেস ফাইলের নাম আপডেট হবে।
+Renamed in Documents. Files is disconnected.|Documents में नाम बदल गया है। Files जुड़ा नहीं है।|Documents-এ নাম বদলেছে। Files সংযুক্ত নেই।
 Document restored|दस्तावेज़ बहाल किया गया|নথি পুনরুদ্ধার করা হয়েছে
 Document starred|दस्तावेज़ स्टार किया गया|নথি স্টার করা হয়েছে
 Document status|दस्तावेज़ स्थिति|নথির অবস্থা
@@ -2178,7 +2248,7 @@ Empty document|खाली दस्तावेज़|খালি নথি
 Enable Dark Mode|डार्क मोड चालू करें|ডার্ক মোড চালু করুন
 Enable keyboard shortcuts|कीबोर्ड शॉर्टकट चालू करें|কীবোর্ড শর্টকাট চালু করুন
 End meeting for all|सभी के लिए मीटिंग समाप्त करें|সবার জন্য মিটিং শেষ করুন
-Enter a code or nickname|कोड या उपनाम दर्ज करें|কোড বা ডাকনাম লিখুন
+Meeting code or link|मीटिंग कोड या लिंक|মিটিং কোড বা লিঙ্ক
 Enter a space name|स्पेस का नाम दर्ज करें|স্পেসের নাম লিখুন
 Enter a space name.|स्पेस का नाम दर्ज करें।|স্পেসের নাম লিখুন।
 Enter a valid cell range or named range.|मान्य सेल श्रेणी या नामित श्रेणी दर्ज करें।|বৈধ সেল পরিসর বা নামযুক্ত পরিসর লিখুন।
@@ -2329,6 +2399,14 @@ Navigate|नेविगेट करें|নেভিগেট করুন
 Never expires|कभी समाप्त नहीं होता|কখনও মেয়াদ শেষ হয় না
 New|नया|নতুন
 New |नया|নতুন
+Notes to self|अपने लिए नोट्स|নিজের জন্য নোট
+Open notes to self|अपने लिए नोट्स खोलें|নিজের নোট খুলুন
+Chat with people in this workspace or save messages for yourself.|इस वर्कस्पेस के लोगों से चैट करें या अपने लिए संदेश सहेजें।|এই ওয়ার্কস্পেসের সদস্যদের সঙ্গে চ্যাট করুন বা নিজের জন্য বার্তা সংরক্ষণ করুন।
+You can only message members of this workspace.|आप सिर्फ़ इस वर्कस्पेस के सदस्यों को संदेश भेज सकते हैं।|শুধু এই ওয়ার্কস্পেসের সদস্যদেরই বার্তা পাঠাতে পারবেন।
+Save links, files and ideas in a space just for you.|अपनी निजी जगह में लिंक, फ़ाइलें और विचार सहेजें।|নিজের জন্য একটি স্পেসে লিঙ্ক, ফাইল ও ভাবনা সংরক্ষণ করুন।
+Only you are in this space.|इस स्पेस में सिर्फ़ आप हैं।|এই স্পেসে শুধু আপনি আছেন।
+Only you will be in this space.|इस स्पेस में सिर्फ़ आप होंगे।|এই স্পেসে শুধু আপনি থাকবেন।
+Save a message, link or file here.|यहाँ संदेश, लिंक या फ़ाइल सहेजें।|এখানে বার্তা, লিঙ্ক বা ফাইল সংরক্ষণ করুন।
 New chat|नई चैट|নতুন চ্যাট
 New folder|नया फ़ोल्डर|নতুন ফোল্ডার
 New note with image|छवि के साथ नया नोट|ছবিসহ নতুন নোট
@@ -2423,9 +2501,11 @@ Reaction could not be updated.|प्रतिक्रिया अपडेट
 Reactions|प्रतिक्रियाएँ|প্রতিক্রিয়া
 Reactions aren't available on this server.|इस सर्वर पर प्रतिक्रियाएँ उपलब्ध नहीं हैं।|এই সার্ভারে প্রতিক্রিয়া উপলব্ধ নেই।
 Read time|पढ़ने का समय|পড়ার সময়
-Receive desktop notifications from Meet|Meet से डेस्कटॉप सूचनाएँ प्राप्त करें|Meet থেকে ডেস্কটপ বিজ্ঞপ্তি পান
+Meeting reminders|मीटिंग के रिमाइंडर|মিটিংয়ের রিমাইন্ডার
 Recent|हाल के|সাম্প্রতিক
 Reject all|सभी अस्वीकारें|সব প্রত্যাখ্যান করুন
+Discard your unsaved changes?|बिना सहेजे बदलाव हटाएँ?|সংরক্ষণ না করা পরিবর্তনগুলি বাতিল করবেন?
+Reloading replaces your edits with the latest saved version. Save a copy first to keep both.|फिर से लोड करने पर आपके बदलावों की जगह आखिरी बार सहेजा गया संस्करण खुल जाएगा। दोनों रखने के लिए पहले एक कॉपी सहेजें।|আবার লোড করলে আপনার পরিবর্তনগুলির জায়গায় সর্বশেষ সংরক্ষিত সংস্করণ আসবে। দুটোই রাখতে আগে একটি কপি সংরক্ষণ করুন।
 Reload latest|नवीनतम फिर लोड करें|সর্বশেষ পুনরায় লোড করুন
 Reload the latest version or save your current changes as a separate copy.|नवीनतम संस्करण फिर लोड करें या अपने मौजूदा बदलाव अलग प्रति के रूप में सहेजें।|সর্বশেষ সংস্করণ পুনরায় লোড করুন বা আপনার বর্তমান পরিবর্তন আলাদা কপি হিসেবে সংরক্ষণ করুন।
 Remove|हटाएँ|সরান
@@ -2457,8 +2537,8 @@ Save|सहेजें|সংরক্ষণ করুন
 Save a copy|प्रति सहेजें|কপি সংরক্ষণ করুন
 Save a recovery copy|रिकवरी प्रति सहेजें|রিকভারি কপি সংরক্ষণ করুন
 Saved on this device|इस डिवाइस पर सहेजा गया|এই ডিভাইসে সংরক্ষিত হয়েছে
-Schedule a meeting or enjoy the free time|मीटिंग शेड्यूल करें या खाली समय का आनंद लें|মিটিং শিডিউল করুন বা অবসর উপভোগ করুন
-Schedule in Google Calendar|Google Calendar में शेड्यूल करें|Google Calendar-এ শিডিউল করুন
+Choose New to schedule a meeting or create a link.|मीटिंग का समय तय करने या लिंक बनाने के लिए नया चुनें।|মিটিংয়ের সময় ঠিক করতে বা লিঙ্ক তৈরি করতে নতুন বেছে নিন।
+Schedule in Calendar|कैलेंडर में समय तय करें|ক্যালেন্ডারে সময় ঠিক করুন
 Screen white. Press W to resume.|स्क्रीन सफ़ेद है। फिर शुरू करने के लिए W दबाएँ।|স্ক্রিন সাদা। আবার শুরু করতে W চাপুন।
 Scroll sheet tabs left|शीट टैब बाईं ओर स्क्रॉल करें|শিট ট্যাব বামে স্ক্রল করুন
 Scroll sheet tabs right|शीट टैब दाईं ओर स्क्रॉल करें|শিট ট্যাব ডানে স্ক্রল করুন
@@ -2530,7 +2610,7 @@ Special characters|विशेष अक्षर|বিশেষ অক্ষ�
 Speech recognition is provided by your browser and may send audio to its speech service. Place the cursor in a text block before you start.|वाक् पहचान आपके ब्राउज़र द्वारा प्रदान की जाती है और ऑडियो उसकी वाक् सेवा को भेज सकती है। शुरू करने से पहले कर्सर को टेक्स्ट ब्लॉक में रखें।|স্পিচ রিকগনিশন আপনার ব্রাউজার সরবরাহ করে এবং অডিও তার স্পিচ পরিষেবায় পাঠাতে পারে। শুরু করার আগে কার্সর একটি লেখার ব্লকে রাখুন।
 Star removed|स्टार हटाया गया|স্টার সরানো হয়েছে
 Star update failed|स्टार अपडेट विफल रहा|স্টার আপডেট ব্যর্থ হয়েছে
-Star updated for this document. The Starred view updates when Files is connected.|इस दस्तावेज़ का स्टार अपडेट हुआ। Files जुड़ने पर स्टार किया गया दृश्य अपडेट होगा।|এই নথির স্টার আপডেট হয়েছে। Files সংযুক্ত হলে স্টার করা ভিউ আপডেট হবে।
+Star updated in Documents. Files is disconnected.|Documents में स्टार अपडेट हो गया है। Files जुड़ा नहीं है।|Documents-এ তারা আপডেট হয়েছে। Files সংযুক্ত নেই।
 Starred|स्टार किए गए|স্টার করা
 Starred messages aren’t available in this workspace yet.|इस वर्कस्पेस में स्टार किए गए संदेश अभी उपलब्ध नहीं हैं।|এই ওয়ার্কস্পেসে স্টার করা বার্তা এখনও উপলব্ধ নেই।
 Starred tasks|स्टार किए गए कार्य|স্টার করা কাজ
@@ -2990,8 +3070,8 @@ Form progress|फ़ॉर्म की प्रगति|ফর্মের �
 Form renamed.|फ़ॉर्म का नाम बदला गया।|ফর্মের নাম পরিবর্তন করা হয়েছে।
 Form restored.|फ़ॉर्म बहाल किया गया।|ফর্ম পুনরুদ্ধার করা হয়েছে।
 Forms in the bin can be restored.|बिन के फ़ॉर्म बहाल किए जा सकते हैं।|বিনের ফর্ম পুনরুদ্ধার করা যায়।
-Google blue|Google नीला|Google নীল
-Google red|Google लाल|Google লাল
+Cornflower blue|हल्का नीला|হালকা নীল
+Brick red|ईंट जैसा लाल|ইটের মতো লাল
 Grade released|ग्रेड जारी किया गया|গ্রেড প্রকাশ করা হয়েছে
 Grade released.|ग्रेड जारी कर दिया गया।|গ্রেড প্রকাশ করা হয়েছে।
 greater than|इससे बड़ा|এর চেয়ে বড়
@@ -3140,7 +3220,7 @@ Listening…|सुन रहे हैं…|শোনা হচ্ছে…
 Live captions|लाइव कैप्शन|লাইভ ক্যাপশন
 Love|प्यार|ভালোবাসা
 Maximum tiles to display, depending on window size|विंडो के आकार के अनुसार दिखाई जाने वाली अधिकतम टाइलें|জানালার আকার অনুযায়ী সর্বাধিক দেখানো টাইল
-Meet can show desktop notifications to let you answer incoming video calls and take other actions in Meet|Meet आने वाली वीडियो कॉल का जवाब देने और अन्य काम करने के लिए डेस्कटॉप सूचनाएँ दिखा सकता है|Meet আপনার কাছে আসা ভিডিও কলের উত্তর দিতে এবং অন্য কাজ করতে ডেস্কটপ বিজ্ঞপ্তি দেখাতে পারে
+Notify me when a scheduled meeting starts.|तय मीटिंग शुरू होने पर मुझे सूचना दें।|নির্ধারিত মিটিং শুরু হলে আমাকে জানান।
 Meeting access type|मीटिंग एक्सेस प्रकार|মিটিং অ্যাক্সেসের ধরন
 Meeting access updated|मीटिंग एक्सेस अपडेट हुआ|মিটিং অ্যাক্সেস হালনাগাদ হয়েছে
 Meeting could not be deleted.|मीटिंग हटाई नहीं जा सकी।|মিটিং মোছা যায়নি।
@@ -3664,6 +3744,12 @@ Send to Chat|Chat में भेजें|Chat-এ পাঠান
 Sent to Chat|Chat में भेजा गया|Chat-এ পাঠানো হয়েছে
 Share this document in a Chat conversation.|यह दस्तावेज़ किसी Chat बातचीत में साझा करें।|এই নথিটি একটি Chat কথোপকথনে শেয়ার করুন।
 Share this form in a Chat conversation.|यह फ़ॉर्म किसी Chat बातचीत में साझा करें।|এই ফর্মটি একটি Chat কথোপকথনে শেয়ার করুন।
+Start a new spreadsheet|नई स्प्रेडशीट शुरू करें|নতুন স্প্রেডশিট শুরু করুন
+Start a new canvas|नया कैनवस शुरू करें|নতুন ক্যানভাস শুরু করুন
+Recent spreadsheets|हाल की स्प्रेडशीट|সাম্প্রতিক স্প্রেডশিট
+Recent canvases|हाल के कैनवस|সাম্প্রতিক ক্যানভাস
+Shortcut added|शॉर्टकट जोड़ा गया|শর্টকাট যোগ হয়েছে
+Shortcut added.|शॉर्टकट जोड़ा गया।|শর্টকাট যোগ হয়েছে।
 Shortcut added to Drive|Drive में शॉर्टकट जोड़ा गया|Drive-এ শর্টকাট যোগ হয়েছে
 Shortcut added to Drive.|Drive में शॉर्टकट जोड़ा गया।|Drive-এ শর্টকাট যোগ হয়েছে।
 Spreadsheet could not be synced.|स्प्रेडशीट सिंक नहीं हो सका।|স্প্রেডশিট সিঙ্ক করা যায়নি।

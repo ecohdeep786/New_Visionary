@@ -258,8 +258,8 @@ textarea.gcal-input { width: 100%; height: auto; min-height: 96px; padding: 10px
 }
 .gcal-mode-btn { display: grid; place-items: center; width: 54px; height: 38px; padding: 0; border: 0; background: transparent; color: var(--gcal-text); cursor: pointer; }
 .gcal-mode-btn + .gcal-mode-btn { border-inline-start: 1px solid #747775; }
-.gcal-mode-btn[aria-pressed="true"] { background: #c2e7ff; color: #001d35; }
-.gcal-mode-btn:hover:not([aria-pressed="true"]) { background: var(--gcal-hover); }
+.gcal-mode-btn[aria-current="page"] { cursor: default; background: #c2e7ff; color: #001d35; }
+button.gcal-mode-btn:hover { background: var(--gcal-hover); }
 .gcal-search {
   display: flex;
   align-items: center;

@@ -116,7 +116,7 @@ export function FileInformation({ client, drafts, detail, onSaved, onLocation, t
         {accessSource?.expiresAt && ' · ' + t('Expires {date}', { date: grantTimeLabel(accessSource.expiresAt, locale) })}</span>
     </div>
     {!item.trashedAt && <button className="file-location" type="button" onClick={() => onLocation(item, parent?.id)}>
-      <Folder size={17} aria-hidden="true" /><span dir="auto">{parent?.name || t(item.shared ? 'Shared with me' : 'My Drive')}</span>
+      <Folder size={17} aria-hidden="true" /><span dir="auto">{parent?.name || t(item.shared ? 'Shared with me' : 'My files')}</span>
       <ChevronRight size={16} aria-hidden="true" />
     </button>}
     {draft === null && (item.description || capabilities.edit) && <div className="file-description">

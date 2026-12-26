@@ -13,8 +13,12 @@ import { deliveryIssue, planValues, publicationTime, scheduledRelease, validPlan
 import AssignmentMaterials, { MaterialList } from './AssignmentMaterials';
 import AssignmentFileAccess from './AssignmentFileAccess';
 import { materialValues, validMaterials } from '@/services/assignmentMaterials';
+import { liveDocumentReference } from '@/services/classroomLiveDocument';
+import { documentCopyText } from '@/lib/classroomDocumentCopyText';
 import InstructionEditor, { Instructions } from './AssignmentInstructions';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
+import ClassroomDocumentImport from './ClassroomDocumentImport';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
 import LessonChecksEditor from './LessonChecksEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
@@ -180,7 +184,7 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
         <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy} readOnly={editor.readOnly}
           onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>
         <InstructionEditor locale={locale} id={instructionsId} editor={editor} disabled={action.busy} t={t} />
-        {editor.value.materials && <AssignmentMaterials scope={scope} editor={editor} disabled={action.busy}
+        {editor.value.materials && <AssignmentMaterials scope={scope} assignmentId={id} editor={editor} disabled={action.busy}
           client={client} classId={assignment.classroom.classId} t={t} />}
         <div className="v-classroom-card">
           <h3>{t('Curriculum attachment')}</h3>
@@ -245,6 +249,9 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
         {otherMaterials.length > 0 && <span className="v-submit-note">
           {t('Attachments')} · {otherMaterials.map(item => item.title).join(', ')}
         </span>}
+        {otherMaterials.some(liveDocumentReference) && <span className="v-submit-note">
+          {documentCopyText(locale, t)('Assigned adult students using Apps on this computer can read future edits to live attachments.')}
+        </span>}
         {originals.length > 0 && <span className="v-submit-note">
           {t('Publishing does not grant access to the original files.')}
         </span>}
@@ -298,7 +305,7 @@ export function PublishedClasswork({ student, assignment, client, locale, t, onO
     </div>
     <WorkMark mark={assignment.workMark} t={t} />
     <Instructions text={version.instructions} />
-    <MaterialList items={version.materials} t={t} />
+    <MaterialList items={version.materials} assignmentId={assignment.assignmentId} t={t} />
     {version.checks?.length > 0 && <ol>{version.checks.map(check => <li key={check.id} className="break-words">{check.prompt}</li>)}</ol>}
     <ScoringRubric rubric={version.rubric} t={t} />
     <AssignedCurriculum compact={student} curriculum={version.curriculum} t={t} />
@@ -347,6 +354,7 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
   const { submission, assignment, currentAssignmentVersion } = view;
   const id = submission.submissionId;
   const answerId = useId();
+  const { ctx } = useWorkspace();
   const checks = assignment.checks ?? [];
   const editor = useClassroomDraft(draftState(view.draft, answerValues), {
     followSaved: true,
@@ -365,6 +373,19 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
   const versionChanged = submission.state === 'draft' && currentAssignmentVersion !== assignment.version;
   const tabs = submission.state === 'returned' ? ['revise', 'review'] : ['understand', 'respond', 'review'];
   const editable = editor.value.step === 'respond' || editor.value.step === 'revise';
+  function insertReviewedAnswer(next, previous) {
+    if (editor.readOnly || action.busy || restoring || !editable || checks.length ||
+      previous !== editor.value.answer || next.length > 3000 || !next.startsWith(previous)) return false;
+    editor.setValue(current => current.answer !== previous ? current : { ...current, answer: next, editorPosition: null });
+    requestAnimationFrame(() => {
+      const field = document.getElementById(answerId);
+      if (field?.value === next) {
+        field.focus();
+        field.setSelectionRange(next.length, next.length);
+      }
+    });
+    return true;
+  }
   const responded = checks.length ? validWrittenResponses(editor.saved.value.responses, checks, true) : Boolean(editor.saved.value.answer.trim());
   async function submit() {
     const expectedRevision = editor.saved.revision;
@@ -429,6 +450,8 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
     {editable && !checks.length && <div className="v-classroom-field">
       <label htmlFor={answerId}>{t('Your response')}</label>
       <ClassroomDraftTextarea id={answerId} rows={student ? 6 : undefined} editor={editor} name="answer" maxLength={3000} disabled={action.busy} />
+      {student && ctx?.role === 'student' && <ClassroomDocumentImport scope={ctx} t={t}
+        disabled={restoring || action.busy || editor.readOnly} answer={editor.value.answer} onInsert={insertReviewedAnswer} />}
     </div>}
     {editor.value.step === 'review' && (checks.length ? <WrittenAnswers checks={checks} responses={editor.value.responses} />
       : <p className="v-classroom-prose">{editor.value.answer}</p>)}
@@ -597,7 +620,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       {latestReview && <ReleasedFeedback review={latestReview} current t={t} />}
       <WorkMark mark={view.workMark} t={t} />
       <Instructions text={assignment.instructions} />
-      <MaterialList items={assignment.materials} t={t} />
+      <MaterialList items={assignment.materials} assignmentId={assignment.assignmentId} t={t} />
       <AssignedCurriculum compact={sharedBrief} curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
       {role === 'learner' && latestReview && <div className="v-classroom-next-step">

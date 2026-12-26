@@ -722,7 +722,7 @@ test('Canvas source exposes the audited new English copy keys and keeps existing
     assert.ok(page.includes(token), `Canvas keeps ${token}`);
   }
   assert.match(page, /role="toolbar"/);
-  assert.match(page, /aria-orientation="vertical"/);
+  assert.match(page, /aria-orientation=\{horizontalTools \? 'horizontal' : 'vertical'\}/);
   assert.match(page, /onWheel/);
   assert.match(page, /onPointerDown=\{onViewportPointerDown\}/);
   assert.match(page, /const hits = nodesInRect\(boardRef\.current\.nodes, drag\.rect\)/);

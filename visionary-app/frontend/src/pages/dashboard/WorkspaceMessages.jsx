@@ -1,18 +1,20 @@
+import { useWorkspaceDraftScope } from '@/hooks/useWorkspaceDraftScope';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Bell, BellOff, Bold, CalendarPlus, Check, ChevronDown, ChevronRight, ChevronsUpDown, Clock, Code, Copy,
+  ArrowLeft, Bell, BellOff, Bold, CalendarPlus, CheckCircle2, Check, ChevronDown, ChevronRight, ChevronsUpDown, Clock, Code, Copy,
   Download, Ellipsis, ExternalLink, FileUp, Flag, Forward, Italic, Link2, List, ListOrdered, LogOut, MailOpen,
   MessageSquare, MessageSquarePlus, MessagesSquare, Paperclip, Pencil, Pin, PinOff, Quote, Reply, Search, Send, Settings, Smile,
-  Sparkles, SquareCode, Star, Strikethrough, Trash2, Underline, Video, Volume2, VolumeX, X,
+  SquareCode, Star, Strikethrough, Trash2, Underline, Video, Volume2, VolumeX, X,
 } from 'lucide-react';
+import { messageTask, taskDestination } from '@/lib/taskOrigin';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
-import { cacheChatPreference, readChatPreference } from '@/services/continuityCache';
+import { cacheChatDrafts, cacheChatPreference, readChatDrafts, readChatPreference } from '@/services/continuityCache';
 import ProductAction from '@/components/ui/ProductAction';
 import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import {
@@ -20,16 +22,16 @@ import {
   DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilesPickerDialog, downloadBlob } from '@/components/dashboard/WorkspaceAppsShared';
 import { meetingInviteLink, meetingInviteText, meetingTimeZone } from '@/lib/meetingFormat';
 import {
   applyMessageFormat, avatarLabel, avatarTone, buildQuotedMessageBody, calendarEventPath, collectThread, conversationName, conversationPeerProfile,
   dateTimeInputValue, enrichPeopleWithDirectory, filterHomeConversations, formatMessageLink, highlightMessageQuery, insertMention,
-  internalMessageRoute, linkPreviewFromText, meetingJoinPath, meetingSidebarItems, mentionDisplayLabel, mentionMatches, mentionQueryAt,
+  internalMessageRoute, isPersonalSpace, linkedMessageStep, linkPreviewFromText, meetingJoinPath, meetingSidebarItems, mentionDisplayLabel, mentionMatches, mentionQueryAt,
   messageAttachmentList, messageCapabilities, messagePreview, messageShortcut, messageTime, nextHourRange, normalizeDirectoryPeople,
-  parseDateTimeInputValue, parseDrafts, parseGuestEmails, parseMeetCommand, parseMessageInline, parseMessageMarkup, parseSearchQuery,
+  openPersonalSpace, privateSpaceAvailable, parseDateTimeInputValue, parseDrafts, parseGuestEmails, parseMeetCommand, parseMessageInline, parseMessageMarkup, parseSearchQuery,
   personDisplayName, safeAvatarUrl, sortConversations, stepConversation, threadReplyCounts, threadRootIdOf, topLevelMessages,
 } from '@/lib/messageFormat';
 import '@/styles/workspace-apps.css';
@@ -161,6 +163,57 @@ function MessageBody({ text, members = [] }) {
     if (token.type === 'quote') return <blockquote key={index} className="messages-quote"><MessageInline text={token.text} members={members} /></blockquote>;
     return <InlineToken key={index} token={token} members={members} />;
   });
+}
+
+function MessageTaskDialog({ client, accountId, workspaceId, conversationId, messageId, t, onDismiss, onCreated }) {
+  const [title, setTitle] = useState('');
+  const [choice, setChoice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const listsQuery = useQuery({
+    queryKey: ['apps-tasks', accountId, workspaceId, 'lists'], retry: false,
+    queryFn: ({ signal }) => client.taskLists(signal),
+  });
+  const lists = (listsQuery.data?.lists || []).filter(list => ['owner', 'editor'].includes(list.capability));
+  const listId = choice || (lists.length === 1 ? lists[0].id : '');
+  const payload = messageTask({ title, listId, lists, conversationId, messageId });
+  async function submit(event) {
+    event.preventDefault();
+    if (!payload || busy || listsQuery.isError || listsQuery.isFetching) return;
+    setBusy(true); setError('');
+    try {
+      const result = await client.createTask(payload);
+      void queryClient.invalidateQueries({ queryKey: ['apps-tasks', accountId, workspaceId] });
+      onCreated(taskDestination(result, listId));
+    } catch (cause) {
+      setError(cause?.message || t('Task could not be saved.'));
+      setBusy(false);
+    }
+  }
+  return <Dialog open onOpenChange={open => { if (!open && !busy) onDismiss(); }}>
+    <DialogContent className="files-dialog" closeDisabled={busy}>
+      <DialogHeader><DialogTitle>{t('Create task')}</DialogTitle>
+        <DialogDescription>{t('The task links to this message. Only conversation members can open it.')}</DialogDescription>
+      </DialogHeader>
+      <form className="files-dialog-form" onSubmit={submit}>
+        <label htmlFor="message-task-name">{t('Title')}</label>
+        <input id="message-task-name" className="v-field" autoFocus required maxLength={200} value={title} disabled={busy} onChange={event => setTitle(event.target.value)} />
+        <label htmlFor="message-task-list">{t('Task list')}</label>
+        <select className="v-field" id="message-task-list" value={listId} required disabled={busy || listsQuery.isFetching || listsQuery.isError || !lists.length} onChange={event => setChoice(event.target.value)}>
+          <option value="" disabled>{listsQuery.isPending ? t('Loading…') : t('Choose a list')}</option>
+          {lists.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+        </select>
+        {listsQuery.isError && <p role="alert">{t('Task lists could not be loaded.')} <button type="button" onClick={() => void listsQuery.refetch()}>{t('Try again')}</button></p>}
+        {listsQuery.isSuccess && !lists.length && <Link to="/dashboard/tasks">{t('Create a list in Tasks')}</Link>}
+        {error && <p className="files-dialog-error" role="alert">{error}</p>}
+        <DialogFooter className="files-dialog-actions">
+          <ProductAction type="button" variant="quiet" disabled={busy} onClick={onDismiss}>{t('Cancel')}</ProductAction>
+          <ProductAction type="submit" variant="primary" disabled={!payload || listsQuery.isFetching || listsQuery.isError || busy} busy={busy}>{t('Create task')}</ProductAction>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 function MessageMenu({ label, locale, returnFocus, children }) {
@@ -397,7 +450,14 @@ function EmptyChatIllustration({ label }) {
 }
 
 export default function WorkspaceMessages() {
-  const { ctx } = useWorkspace(); const { account } = useAuth(); const locale = ctx?.locale || 'en';
+  const { ctx } = useWorkspace();
+  const { account } = useAuth();
+  const draftScope = useWorkspaceDraftScope(account, ctx);
+  return <ScopedMessages key={JSON.stringify(draftScope)} draftScope={draftScope} ctx={ctx} account={account} />;
+}
+
+function ScopedMessages({ draftScope, ctx, account }) {
+  const locale = ctx?.locale || 'en';
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams(); const queryClient = useQueryClient();
@@ -428,13 +488,14 @@ export default function WorkspaceMessages() {
   const [contactSearch, setContactSearch] = useState(''); const [selectedContacts, setSelectedContacts] = useState([]);
   const [createBusy, setCreateBusy] = useState(false); const [createError, setCreateError] = useState('');
   const [directoryTerm, setDirectoryTerm] = useState('');
+  const [taskSource, setTaskSource] = useState(null);
   const [meetingBusy, setMeetingBusy] = useState(false); const [integrationBanner, setIntegrationBanner] = useState(null);
   const [eventOpen, setEventOpen] = useState(false); const [eventTitle, setEventTitle] = useState('');
   const [eventStart, setEventStart] = useState(''); const [eventEnd, setEventEnd] = useState('');
   const [eventGuests, setEventGuests] = useState(''); const [eventDescription, setEventDescription] = useState('');
   const [eventAddMeeting, setEventAddMeeting] = useState(true); const [eventBusy, setEventBusy] = useState(false);
   const [eventError, setEventError] = useState('');
-  const [drafts, setDrafts] = useState(() => parseDrafts(readPreference('visionary-chat-drafts', '')));
+  const [drafts, setDrafts] = useState(() => parseDrafts(readChatDrafts(draftScope)));
   const [draft, setDraft] = useState(''); const [quote, setQuote] = useState(null); const [attachments, setAttachments] = useState([]);
   const [uploading, setUploading] = useState(false); const [uploadError, setUploadError] = useState(''); const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -461,7 +522,9 @@ export default function WorkspaceMessages() {
   const lastMarkedRef = useRef(null); const lastActiveRef = useRef(null); const stickRef = useRef(true); const scrollAnchorRef = useRef(null);
   const lastThreadReadRef = useRef(null); const lastNotifiedRef = useRef(null); const pendingThreadRef = useRef(null);
   const previousActiveRef = useRef(activeId); const draftRef = useRef(draft); const draftsRef = useRef(drafts);
-  const linkRangeRef = useRef({ start: 0, end: 0 }); const focusedRef = useRef(null);
+  const linkRangeRef = useRef({ start: 0, end: 0 }); const messageLookup = useRef(null);
+  const [lookupIssue, setLookupIssue] = useState(null);
+  const lookupKey = activeId && focusMessageId ? JSON.stringify([account?.id, ctx?.workspaceId, activeId, focusMessageId]) : null;
   draftRef.current = draft; draftsRef.current = drafts;
 
   function restoreMenuFocus(event) {
@@ -472,7 +535,7 @@ export default function WorkspaceMessages() {
   }
 
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
 
   useEffect(() => { writePreference('visionary-chat-mode', chatMode); }, [chatMode]);
   useEffect(() => { writePreference('visionary-chat-density', density); }, [density]);
@@ -481,7 +544,7 @@ export default function WorkspaceMessages() {
   useEffect(() => { writePreference('visionary-chat-desktop-notifications', String(desktopNotifications)); }, [desktopNotifications]);
   useEffect(() => { writePreference('visionary-chat-dnd', String(doNotDisturb)); }, [doNotDisturb]);
   useEffect(() => { writePreference('visionary-chat-shortcuts', String(shortcutsEnabled)); }, [shortcutsEnabled]);
-  useEffect(() => { writePreference('visionary-chat-drafts', JSON.stringify(drafts)); }, [drafts]);
+  useEffect(() => { cacheChatDrafts(draftScope, JSON.stringify(drafts)); }, [draftScope, drafts]);
   useEffect(() => { if (settingsOpen && typeof Notification !== 'undefined') setNotificationPermission(Notification.permission); }, [settingsOpen]);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); }; }, []);
   useEffect(() => {
@@ -506,6 +569,8 @@ export default function WorkspaceMessages() {
   const directoryPeople = useMemo(() => normalizeDirectoryPeople(directoryQuery.data, { selfUid: account?.id, selfEmail: account?.email }), [directoryQuery.data, account?.id, account?.email]);
   const contacts = useMemo(() => (directorySupported ? directoryPeople : (contactsQuery.data?.contacts || [])).filter(contact => !contact.self), [directorySupported, directoryPeople, contactsQuery.data]);
   const peopleQuery = directorySupported ? directoryQuery : contactsQuery;
+  const privateOnly = dialogOpen && privateSpaceAvailable(peopleQuery, contacts, selectedContacts, contactSearch, directoryTermForQuery);
+  const personalChat = privateOnly && newMode === 'chat';
   const meetingsSupported = typeof client.meetings === 'function';
   const meetingsQuery = useQuery({
     queryKey: ['apps-messages', account?.id, ctx?.workspaceId, 'meetings'],
@@ -520,6 +585,7 @@ export default function WorkspaceMessages() {
   });
   const conversations = useMemo(() => sortConversations(conversationsQuery.data?.conversations || []), [conversationsQuery.data]);
   const activeConversation = conversations.find(row => row.id === activeId) || null;
+  const personalSpace = isPersonalSpace(activeConversation, account?.id, ctx?.workspaceId);
   const canEditConversation = Boolean(activeConversation && activeConversation.kind !== 'direct' && (activeConversation.createdBy === account?.id || activeConversation.members?.some(member => member.uid === account?.id && member.role === 'owner')));
   const directConversations = useMemo(() => conversations.filter(row => row.kind === 'direct' && (!sectionUnread.direct || Number(row.unreadCount) > 0)), [conversations, sectionUnread.direct]);
   const spacesConversations = useMemo(() => conversations.filter(row => row.kind !== 'direct' && (!sectionUnread.spaces || Number(row.unreadCount) > 0)), [conversations, sectionUnread.spaces]);
@@ -731,15 +797,46 @@ export default function WorkspaceMessages() {
   }, [activeId, messages.length, latestMessage?.id, account?.id, threadRootId]);
 
   useEffect(() => {
-    if (!focusMessageId || focusedRef.current === focusMessageId) return;
-    const exists = messages.some(message => message.id === focusMessageId)
-      || thread.replies?.some(message => message.id === focusMessageId)
-      || thread.root?.id === focusMessageId;
-    if (!exists) return;
-    focusedRef.current = focusMessageId;
+    if (messageLookup.current?.key !== lookupKey) {
+      messageLookup.current = { key: lookupKey, requested: new Set(), done: false };
+      setLookupIssue(null);
+    }
+    const lookup = messageLookup.current;
+    if (!lookupKey || lookup.done || !activeConversation || inChatQuery.trim() || !threadRef.current) return;
     const node = document.getElementById(`messages-message-${focusMessageId}`);
-    if (node) { node.scrollIntoView({ block: 'center' }); node.focus?.({ preventScroll: true }); }
-  }, [focusMessageId, messages, thread]);
+    if (node && (messages.some(row => row.id === focusMessageId) || thread.replies?.some(row => row.id === focusMessageId))) {
+      lookup.done = true;
+      setLookupIssue(null);
+      stickRef.current = false;
+      node.scrollIntoView({ block: 'center' });
+      node.focus?.({ preventScroll: true });
+      return;
+    }
+    const step = linkedMessageStep({
+      messageId: focusMessageId, messages, threadId: threadRootId,
+      lastPage: threadQuery.data?.pages?.at(-1), requested: lookup.requested,
+      waiting: threadQuery.isPending || threadQuery.isFetching || (threadRootId && threadDataQuery.isFetching)
+        || (lookup.inFlight && lookup.inFlight === threadQuery.data?.pages?.at(-1)?.nextCursor),
+      failed: threadQuery.isError,
+    });
+    if (step.action === 'thread') {
+      setThreadRootId(step.rootId);
+    } else if (step.action === 'fetch') {
+      // Claim the cursor before scheduling work. Strict Mode and background
+      // refreshes must never request the same history page twice.
+      lookup.requested.add(step.cursor);
+      lookup.inFlight = step.cursor;
+      setLookupIssue(null);
+      void threadQuery.fetchNextPage({ cancelRefetch: false }).finally(() => {
+        if (lookup.inFlight === step.cursor) lookup.inFlight = null;
+      });
+    } else if (step.action !== 'wait') {
+      setLookupIssue(previous => previous?.key === lookupKey && previous.action === step.action
+        ? previous : { key: lookupKey, action: step.action });
+    }
+  }, [lookupKey, activeConversation, focusMessageId, messages, thread, threadRootId,
+    threadQuery.data, threadQuery.isPending, threadQuery.isFetching, threadQuery.isError,
+    threadDataQuery.isFetching, inChatQuery, splitPaneOpen]);
 
   useEffect(() => {
     const previousId = previousActiveRef.current;
@@ -758,7 +855,7 @@ export default function WorkspaceMessages() {
     setThreadError(''); setThreadDraft(''); setEditOpen(false); setConfirm(null); setLinkOpen(false); setLinkUrl('');
     setLinkLabel(''); setLinkError(''); setFormatOpen(false); setMentionState(null); setMentionIndex(0); setHeaderPanel(null);
     setInChatSearchOpen(false); setInChatQuery(''); setReportReason('spam');
-    setIntegrationBanner(null); setEventOpen(false); setEventError(''); setEventTitle(''); setEventStart('');
+    setTaskSource(null); setIntegrationBanner(null); setEventOpen(false); setEventError(''); setEventTitle(''); setEventStart('');
     setEventEnd(''); setEventGuests(''); setEventDescription(''); setEventAddMeeting(true);
     const fromParam = params.get('t');
     const nextThread = pendingThreadRef.current || fromParam || null;
@@ -873,6 +970,14 @@ export default function WorkspaceMessages() {
     event.preventDefault(); if (createBusy) return;
     setCreateBusy(true); setCreateError('');
     try {
+      if (personalChat) {
+        const titles = ['en', 'hi', 'bn'].map(language => workspaceAppsCopy(language)('Notes to self'));
+        const id = await openPersonalSpace(client, account?.id, ctx?.workspaceId, t('Notes to self'), titles);
+        if (!id) throw Error(t('Conversation could not be created.'));
+        await queryClient.invalidateQueries({ queryKey: ['apps-messages', account?.id, ctx?.workspaceId, 'conversations'] });
+        setDialogOpen(false); openConversation(id);
+        return;
+      }
       const emails = selectedContacts.map(contact => contact.email).filter(Boolean);
       if (newMode === 'space' && !newTitle.trim()) throw Error(t('Enter a space name.'));
       if (newMode === 'chat' && !emails.length) throw Error(t('Choose at least one person.'));
@@ -882,7 +987,7 @@ export default function WorkspaceMessages() {
       const result = await client.createConversation(payload);
       await queryClient.invalidateQueries({ queryKey: ['apps-messages', account?.id, ctx?.workspaceId, 'conversations'] });
       setDialogOpen(false); setSelectedContacts([]); setNewTitle(''); setContactSearch('');
-      pendingThreadRef.current = null; setActiveView('home'); setSplitPaneOpen(true); setParams({ c: result.conversation.id });
+      openConversation(result.conversation.id);
     } catch (cause) { setCreateError(cause?.message || t('Conversation could not be created.')); } finally { setCreateBusy(false); }
   }
 
@@ -1456,10 +1561,10 @@ export default function WorkspaceMessages() {
         </button>
       </div>
       <form className="chat-topbar-search" role="search" onSubmit={submitSearch}>
-        <span className="chat-search-leading" aria-hidden="true"><Sparkles size={17} strokeWidth={2} /></span>
+        <span className="chat-search-leading" aria-hidden="true"><Search size={17} strokeWidth={2} /></span>
         <input ref={searchInputRef} type="search" value={searchInput} onChange={event => { const value = event.target.value; setSearchInput(value); if (!value) setSearchTerm(''); }}
           onKeyDown={event => { if (event.key === 'Escape') { clearSearch(); event.currentTarget.blur(); } }}
-          placeholder={t('Search or ask a question')} aria-label={t('Search or ask a question')} autoComplete="off"
+          placeholder={t('Search messages')} aria-label={t('Search messages')} autoComplete="off"
           title={t('Search filters')} />
         {searchInput && <button type="button" className="chat-icon-btn chat-search-clear" aria-label={t('Clear search')} title={t('Clear search')} onClick={clearSearch}><X size={17} aria-hidden="true" /></button>}
       </form>
@@ -1552,7 +1657,7 @@ export default function WorkspaceMessages() {
           </div>}
         </section>
       </nav>
-      <main className="chat-content">
+      <div className="chat-content">
         {!online && <div className="chat-offline" role="status"><VolumeX size={15} aria-hidden="true" /><span>{t('Reconnect to send messages.')}</span></div>}
         {notice && <div className="sr-only" role="status" aria-live="polite">{notice}</div>}
         {searchTerm ? <section className="chat-view-page chat-search-view" aria-label={t('Search results')}>
@@ -1588,6 +1693,7 @@ export default function WorkspaceMessages() {
           {clientFeatures.messageStars && starredQuery.isError && <StateMessage tone="error" title={t('Messages could not be loaded.')}><ProductAction onClick={() => starredQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
           {clientFeatures.messageStars && starredQuery.isSuccess && <SearchResultsList results={starredQuery.data?.results || []} conversations={conversations} accountId={account?.id} locale={locale} t={t} onOpen={openSearchResult} />}
         </section> : <div className={`chat-home-grid ${(splitPaneOpen || activeConversation || activeId) ? '' : 'no-split'} ${(activeConversation || activeId) ? 'has-active' : ''}`}>
+          <h1 className="sr-only">{t('Messages')}</h1>
           <section className="chat-list-card" aria-label={t('Conversations')} tabIndex={-1} ref={homeListRef}>
             <header className="chat-list-head">
               <h2>{t('Earlier')}</h2>
@@ -1605,7 +1711,7 @@ export default function WorkspaceMessages() {
             <div className="chat-list-body">
               {conversationsQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} rows={4} />}
               {conversationsQuery.isError && <StateMessage tone="error" title={t('Messages could not be loaded.')}><ProductAction onClick={() => conversationsQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
-              {conversationsQuery.isSuccess && !conversations.length && <StateMessage illustration="messages" title={t('No conversations yet')} detail={t('Start a conversation with a workspace member.')} icon={MessageSquare} />}
+              {conversationsQuery.isSuccess && !conversations.length && <StateMessage illustration="messages" title={t('No conversations yet')} detail={t('Chat with people in this workspace or save messages for yourself.')} icon={MessageSquare} />}
               {conversationsQuery.isSuccess && conversations.length > 0 && !visibleConversations.length && <StateMessage title={t('No conversations match this view.')} icon={MessageSquare} />}
               {visibleConversations.length > 0 && <ul className="chat-conversations">
                 {visibleConversations.map(conversation => conversationRow(conversation, false))}
@@ -1656,6 +1762,16 @@ export default function WorkspaceMessages() {
                     <button type="button" className="apps-icon-btn chat-header-icon" aria-label={t('Shared')} title={t('Shared')} aria-pressed={headerPanel === 'shared'} onClick={() => setHeaderPanel(panel => panel === 'shared' ? null : 'shared')}><Paperclip size={19} aria-hidden="true" /></button>
                   </div>
                 </header>
+                {lookupIssue && lookupIssue.key === lookupKey && <div className="messages-integration-banner" role="status">
+                  <span className="messages-integration-text">{lookupIssue.action === 'limit'
+                    ? t('This message may be further back.') : lookupIssue.action === 'error'
+                      ? t('Messages could not be loaded.') : t('This message is unavailable.')}</span>
+                  {lookupIssue.action === 'limit' && <ProductAction variant="quiet" busy={threadQuery.isFetchingNextPage}
+                    onClick={() => void loadOlderMessages()}>{t('Load earlier messages')}</ProductAction>}
+                  <button type="button" className="messages-integration-close" aria-label={t('Close')} onClick={() => {
+                    messageLookup.current.done = true; setLookupIssue(null);
+                  }}><X size={15} aria-hidden="true" /></button>
+                </div>}
                 {integrationBanner && <div className="messages-integration-banner" data-tone={integrationBanner.tone} role={integrationBanner.tone === 'error' ? 'alert' : 'status'}>
                   <span className="messages-integration-dot" aria-hidden="true" />
                   <span className="messages-integration-text">{integrationBanner.message}</span>
@@ -1692,9 +1808,9 @@ export default function WorkspaceMessages() {
                 <div className="messages-thread" ref={threadRef} aria-live="polite" onScroll={onThreadScroll}>
                   {threadQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} rows={4} />}
                   {threadQuery.isError && <StateMessage title={t('Messages could not be loaded.')} tone="error"><ProductAction onClick={() => threadQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
-                  {threadQuery.isSuccess && !messages.length && <StateMessage title={t('No messages yet')} detail={t('Write the first message below.')} icon={MessageSquare} />}
+                  {threadQuery.isSuccess && !messages.length && <StateMessage title={t(personalSpace ? 'Only you are in this space.' : 'No messages yet')} detail={t(personalSpace ? 'Save a message, link or file here.' : 'Write the first message below.')} icon={MessageSquare} />}
                   {threadQuery.isSuccess && messages.length > 0 && inChatSearchOpen && inChatQuery.trim() && !displayedMessages.length && <StateMessage title={t('No matching messages.')} icon={MessageSquare} />}
-                  {threadQuery.hasNextPage && <div className="messages-history-more">
+                  {threadQuery.hasNextPage && lookupIssue?.action !== 'limit' && <div className="messages-history-more">
                     <ProductAction variant="quiet" busy={threadQuery.isFetchingNextPage} onClick={() => void loadOlderMessages()}>{t('Load earlier messages')}</ProductAction>
                     {threadQuery.isFetchNextPageError && <span className="files-dialog-error" role="alert">{t('Messages could not be loaded.')}</span>}
                   </div>}
@@ -1730,6 +1846,7 @@ export default function WorkspaceMessages() {
                           <DropdownMenuItem onSelect={() => beginQuote(message)}><Quote aria-hidden="true" />{t('Quote in reply')}</DropdownMenuItem>
                           {capabilities.threads && <DropdownMenuItem onSelect={() => { setThreadRootId(message.id); setHeaderPanel(null); }}><MessageSquare aria-hidden="true" />{t('Reply in thread')}</DropdownMenuItem>}
                           {clientFeatures.forward && <DropdownMenuItem onSelect={() => { setForwarding(message); setForwardSearch(''); setForwardError(''); setReactingId(null); setReportingId(null); }}><Forward aria-hidden="true" />{t('Forward')}</DropdownMenuItem>}
+                          <DropdownMenuItem onSelect={() => setTaskSource({ id: message.id, conversationId: activeConversation.id, accountId: account.id, workspaceId: ctx.workspaceId })}><CheckCircle2 aria-hidden="true" />{t('Create task')}</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => void copyLink(activeConversation.id, message.id)}><Copy aria-hidden="true" />{t('Copy link to message')}</DropdownMenuItem>
                           {capabilities.reactions && <DropdownMenuItem disabled={!online} onSelect={() => { setReportingId(null); setReactingId(reactingId === message.id ? null : message.id); }}><Smile aria-hidden="true" />{t('React')}</DropdownMenuItem>}
                           {clientFeatures.messageStars && <DropdownMenuItem onSelect={() => void toggleMessageStar(message)}>{message.starred ? <Star aria-hidden="true" /> : <Star aria-hidden="true" />}{t(message.starred ? 'Unstar' : 'Star')}</DropdownMenuItem>}
@@ -1815,7 +1932,7 @@ export default function WorkspaceMessages() {
             </div>}
           </section>}
         </div>}
-      </main>
+      </div>
     </div>
     <ChatSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} locale={locale} t={t} chatMode={chatMode} setChatMode={setChatMode} density={density} setDensity={setDensity} liveMarkdown={liveMarkdown} setLiveMarkdown={setLiveMarkdown}
       linkPreviews={linkPreviews} setLinkPreviews={setLinkPreviews} desktopNotifications={desktopNotifications} setDesktopNotifications={setDesktopNotifications} permission={notificationPermission} onEnableNotifications={enableNotifications}
@@ -1834,10 +1951,15 @@ export default function WorkspaceMessages() {
     </Dialog>
     <Dialog open={dialogOpen} onOpenChange={open => { if (!open && !createBusy) setDialogOpen(false); }}>
       <DialogContent lang={locale} className="files-dialog chat-new-chat-dialog">
-        <DialogHeader><DialogTitle>{t(newMode === 'space' ? 'Create a space' : 'New chat')}</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>{t(personalChat ? 'Notes to self' : newMode === 'space' ? 'Create a space' : 'New chat')}</DialogTitle>
+          <DialogDescription>{personalChat
+            ? [t('No other workspace members are available yet.'), t('Save links, files and ideas in a space just for you.')].join(' ')
+            : t(privateOnly ? 'Only you will be in this space.' : 'You can only message members of this workspace.')}</DialogDescription>
+        </DialogHeader>
         <form className="files-dialog-form chat-new-chat-form" onSubmit={createConversation}>
           {newMode === 'space' && <label htmlFor="chat-space-name">{t('Name')}<input id="chat-space-name" className="v-field" maxLength={120} value={newTitle} onChange={event => setNewTitle(event.target.value)} placeholder={t('Enter a space name')} autoFocus /></label>}
-          <div className="chat-people-picker">
+          {!privateOnly && <div className="chat-people-picker">
             <div className="chat-people-search"><Search size={17} aria-hidden="true" /><input type="search" value={contactSearch} onChange={event => setContactSearch(event.target.value)} placeholder={t('Search for people')} aria-label={t('Search for people')} autoComplete="off" autoFocus={newMode === 'chat'} /></div>
             {selectedContacts.length > 0 && <div className="chat-chip-row">{selectedContacts.map(contact => {
               const contactName = personDisplayName(contact, contact.email);
@@ -1846,8 +1968,7 @@ export default function WorkspaceMessages() {
             <div className="chat-contact-list" role="listbox" aria-label={t('Search for people')} aria-multiselectable="true">
               {peopleQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} />}
               {peopleQuery.isError && <StateMessage title={t('People could not be loaded.')} tone="error"><ProductAction onClick={() => peopleQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
-              {peopleQuery.isSuccess && !contacts.length && <p className="apps-muted">{t('No other workspace members are available yet.')}</p>}
-              {peopleQuery.isSuccess && contacts.length > 0 && !filteredContacts.length && <p className="apps-muted">{t('No people found.')}</p>}
+              {peopleQuery.isSuccess && !peopleQuery.isFetching && !filteredContacts.length && <p className="apps-muted">{t('No people found.')}</p>}
               {filteredContacts.map(contact => {
                 const contactName = personDisplayName(contact, contact.email);
                 const selected = selectedContacts.some(row => row.uid === contact.uid);
@@ -1858,14 +1979,14 @@ export default function WorkspaceMessages() {
                 </button>;
               })}
             </div>
-          </div>
+          </div>}
           {createError && <p className="files-dialog-error" role="alert">{createError}</p>}
           <DialogFooter className="files-dialog-actions chat-new-chat-actions">
             {newMode === 'chat' ? <button type="button" className="chat-link-btn" onClick={() => { setNewMode('space'); setCreateError(''); }}>{t('Create a space')}</button>
               : <button type="button" className="chat-link-btn" onClick={() => { setNewMode('chat'); setCreateError(''); }}>{t('New chat')}</button>}
             <span className="chat-actions-spacer" />
             <ProductAction variant="quiet" type="button" disabled={createBusy} onClick={() => setDialogOpen(false)}>{t('Cancel')}</ProductAction>
-            <ProductAction variant="primary" type="submit" busy={createBusy} disabled={newMode === 'space' ? !newTitle.trim() : selectedContacts.length === 0}>{t(newMode === 'space' ? 'Create' : 'Start chat')}</ProductAction>
+            <ProductAction variant="primary" type="submit" busy={createBusy} disabled={newMode === 'space' ? !newTitle.trim() : !personalChat && selectedContacts.length === 0}>{t(personalChat ? 'Open notes to self' : newMode === 'space' ? 'Create' : 'Start chat')}</ProductAction>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -1883,6 +2004,14 @@ export default function WorkspaceMessages() {
         </form>
       </DialogContent>
     </Dialog>
+    {taskSource && taskSource.conversationId === activeConversation?.id && taskSource.accountId === account?.id &&
+      taskSource.workspaceId === ctx?.workspaceId && messages.some(row => row.id === taskSource.id && !row.deleted) &&
+      <MessageTaskDialog client={client} t={t} accountId={account.id} workspaceId={ctx.workspaceId}
+        conversationId={activeConversation.id} messageId={taskSource.id} onDismiss={() => setTaskSource(null)}
+        onCreated={to => {
+          setTaskSource(null);
+          setIntegrationBanner({ tone: 'success', message: t('Task created'), to, linkLabel: t('Open in Tasks') });
+        }} />}
     <Dialog open={Boolean(forwarding)} onOpenChange={open => { if (!open && !forwardBusy) { setForwarding(null); setForwardSearch(''); setForwardError(''); } }}>
       <DialogContent lang={locale} className="files-dialog messages-forward-dialog" onCloseAutoFocus={restoreMenuFocus}>
         <DialogHeader><DialogTitle>{t('Forward message')}</DialogTitle></DialogHeader>

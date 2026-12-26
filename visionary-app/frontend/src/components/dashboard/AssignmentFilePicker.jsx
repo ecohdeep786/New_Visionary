@@ -9,12 +9,17 @@ import { assignmentSources } from '@/lib/filePickerSources';
 import { assignmentFileAllowed, assignmentOriginalAllowed, confirmAssignmentFile, readAssignmentFile, validNote } from '@/services/assignmentMaterials';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import AssignmentFileAccess from './AssignmentFileAccess';
+import ClassroomDocumentImport from './ClassroomDocumentImport';
+import { localDocumentAccount } from '@/services/classroomDocumentCopy';
+import { documentCopyText } from '@/lib/classroomDocumentCopyText';
+import { computerWorkspace } from '@/lib/workspaceProvider';
 
-export default function AssignmentFilePicker({ scope, items, heading, disabled, onAttach, onImport, onCancel, t, audience }) {
+export default function AssignmentFilePicker({ scope, assignmentId, items, heading, disabled, onAttach, onImport, onCancel, t, audience }) {
   const { personId, workspaceId, locale } = scope;
   const client = useMemo(() => createWorkspaceFilesClient({
     workspaceId, getAccountId: () => firebaseAuth.currentProfile()?.id === personId ? personId : null,
   }), [personId, workspaceId]);
+  const [documents, setDocuments] = useState(false);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [selection, setSelection] = useState(null);
@@ -43,7 +48,7 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
   // Search all folders of this workspace. Drop the list when the dialog closes.
   const list = useInfiniteQuery({
     queryKey: ['account', personId, 'assignment-files', workspaceId, search],
-    enabled: !disabled && !reviewing && search === query.trim(),
+    enabled: !disabled && !reviewing && !documents && search === query.trim(),
     initialPageParam: null, retry: false, gcTime: 0, refetchOnWindowFocus: false,
     queryFn: ({ signal, pageParam }) => client.list({
       view: 'home', type: 'file', owner: 'me', sort: 'updated', q: search, after: pageParam,
@@ -54,6 +59,8 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
   const { mode: source, files } = assignmentSources(list.isSuccess ? list.data.pages : null, scope);
   const deviceOnly = source === 'device';
   const copyOnly = source === 'copy';
+  const canChooseDocument = copyOnly && list.data?.pages.every(page => page.workspaceApps === true) &&
+    localDocumentAccount(scope, firebaseAuth.currentProfile(), computerWorkspace());
   const updated = useMemo(() => new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }), [locale]);
   const bytes = useMemo(() => new Intl.NumberFormat(dateLocale(locale), { style: 'unit', unit: 'byte', unitDisplay: 'long' }), [locale]);
   const unavailable = t('This file changed or is unavailable. Choose another file or try again.');
@@ -91,6 +98,8 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
     setError('');
     setCopy({ ...copy, ...change });
   }
+  if (documents && canChooseDocument) return <ClassroomDocumentImport scope={scope} assignmentId={assignmentId} heading={heading}
+    disabled={disabled} onAttach={onAttach} onCancel={onCancel} onBack={() => setDocuments(false)} t={t} />;
   return <div className="v-materials v-assignment-files">
     <div className="v-assignment-file-heading">
       {reviewing && <ProductAction variant="quiet" aria-label={t('Back')} title={t('Back')} disabled={busy} onClick={() => {
@@ -132,9 +141,13 @@ export default function AssignmentFilePicker({ scope, items, heading, disabled, 
     </> : <>
       {!disabled && source !== 'pending' && <p className="v-muted" role="status">{deviceOnly
         ? t('Files saved on this computer cannot be linked to an assignment. Import a text file from your device to attach a copy.')
+        : canChooseDocument && assignmentId ? documentCopyText(locale, t)('Share a live tab from Documents or attach a text copy.')
         : copyOnly ? t('Originals stay on this computer. Choose a text file to review a copy for your students.')
           : t('Choose an original you uploaded to this workspace.')}</p>}
       {!disabled && (deviceOnly || copyOnly) && <div className="v-classroom-actions v-material-device">
+        {canChooseDocument && <ProductAction disabled={busy} onClick={() => setDocuments(true)}>
+          <FileText size={17} aria-hidden="true" />{documentCopyText(locale, t)('Add from Documents')}
+        </ProductAction>}
         <ProductAction disabled={busy} onClick={onImport}><Upload size={17} aria-hidden="true" />{t('Import text file')}</ProductAction>
         <span className="v-muted">TXT, MD, CSV · 12 KB</span>
       </div>}

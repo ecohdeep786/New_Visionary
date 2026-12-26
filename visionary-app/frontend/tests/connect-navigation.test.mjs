@@ -63,7 +63,15 @@ test('The seven native editors use server permissions and preserve pending work 
   assert.ok(shared.includes('onShare && capabilities?.share === true'));
   assert.ok(shared.includes("window.addEventListener('beforeunload', warn)"));
   assert.ok(shared.includes("!pending && blocker.state === 'blocked'"));
-  for (const app of ['Documents', 'Sheets', 'Canvas', 'Projects']) {
+  const documents = source('pages/dashboard/WorkspaceDocuments');
+  assert.ok(documents.includes('const verified = query.isFetchedAfterMount && query.isSuccess ? query.data : null'));
+  assert.ok(documents.includes('const dataCapabilities = verified?.capabilities || offlineSnapshot?.capabilities || {}'));
+  assert.ok(documents.includes('capabilities: { edit: true, history: false }'));
+  assert.ok(documents.includes('const canShare = verified?.capabilities?.share === true'));
+  assert.ok(documents.includes('const canHistory = canEdit && verified?.capabilities?.history === true'));
+  assert.ok(documents.includes('<EditorHeader capabilities={dataCapabilities}'));
+  assert.ok(documents.includes("panel === 'history' && canHistory ? <VersionHistoryPanel canRestore={dataCapabilities.edit === true}"));
+  for (const app of ['Sheets', 'Canvas', 'Projects']) {
     const page = source('pages/dashboard/Workspace' + app);
     assert.ok(page.includes('<EditorHeader capabilities={query.data.capabilities}'), app);
     assert.ok(page.includes('<VersionHistoryPanel canRestore={query.data.capabilities?.edit === true}'), app);

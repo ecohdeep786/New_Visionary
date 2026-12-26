@@ -573,6 +573,9 @@ export class WorkspaceNativeService {
       SELECT id, respondent_email, answers, score, submitted_at
       FROM workspace_form_responses WHERE form_item_id = ${formItem.id}::uuid
       ORDER BY submitted_at DESC, id DESC LIMIT 1000`;
+    // The workbook has at most 1,000 rows including its header. Never
+    // replace a complete snapshot with a truncated set and report success.
+    if (responses.length >= 1000) return { synced: false, sheetId, error: 'workbook_limit' };
     const questions = Array.isArray(formContent.questions) ? formContent.questions : [];
     const answerable = questions.filter((question: any) => question && typeof question === 'object' && !formDisplayTypes.has(String(question.type)));
     const headers = ['Timestamp', 'Respondent', 'Score', ...answerable.map((question: any) => String(question.title || 'Question').slice(0, 200))];
@@ -701,9 +704,23 @@ export class WorkspaceNativeService {
     const payloadDigest = sha(['forms.submit', itemId, command.answers]);
     const outcome = await this.authority.transaction(async tx => {
       await this.authority.requireWorkspaceRead(tx, actor);
+      // Follow File's lock order. A shared lock prevents a simultaneous
+      // grant change or workbook save while allowing other respondents.
+      const initial = await this.authority.requireItem(tx, actor, itemId);
+      await tx.$queryRaw`SELECT uid FROM persons WHERE uid IN (${actor.uid}, ${initial.item.owner_uid}) ORDER BY uid FOR SHARE`;
+      // A first response has no row to lock. Serialize on the form before
+      // checking capacity or retries, then recheck access after any wait.
+      await tx.$queryRaw`SELECT item_id FROM workspace_native_documents
+        WHERE item_id = ${initial.item.id}::uuid AND app = 'forms' FOR NO KEY UPDATE`;
+      await this.authority.requireWorkspaceRead(tx, actor);
       const { access, doc } = await this.authority.requireNative(tx, actor, itemId, 'forms');
+      const canManage = access.workspaceAccess && access.role !== 'viewer';
       const replay = await this.authority.replayCommand(tx, actor.uid, command.commandId, 'apps.forms.submit', payloadDigest);
-      if (replay) return { result: replay, copy: null };
+      if (replay) {
+        // Older receipts included the private workbook ID and revision.
+        if (!canManage) delete replay.sheetSync;
+        return { result: replay, copy: null };
+      }
       const content = safeJson<Record<string, any>>(doc.content, {});
       if (content.published !== true) throw appConflict('form_not_published', 'This form is not accepting responses.');
       const closedMessage = typeof content.closedMessage === 'string' && content.closedMessage.trim()
@@ -713,8 +730,13 @@ export class WorkspaceNativeService {
         const closes = Date.parse(content.closeDate);
         if (Number.isFinite(closes) && closes <= Date.now()) throw appConflict('not_accepting_responses', closedMessage);
       }
+      const [existing] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM workspace_form_responses
+        WHERE form_item_id = ${access.item.id}::uuid AND respondent_uid = ${actor.uid}
+        ORDER BY submitted_at DESC, id DESC LIMIT 1 FOR UPDATE`;
+      const editing = Boolean(existing) && content.allowResponseEditing === true;
       const limit = Number.isInteger(content.responseLimit) ? content.responseLimit : 0;
-      if (limit > 0) {
+      if (!editing && limit > 0) {
         const [countRow] = await tx.$queryRaw<{ count: number }[]>`
           SELECT count(*)::int AS count FROM workspace_form_responses WHERE form_item_id = ${access.item.id}::uuid`;
         if (Number(countRow?.count || 0) >= limit) throw appConflict('response_limit_reached', closedMessage);
@@ -730,12 +752,6 @@ export class WorkspaceNativeService {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supplied) || supplied.length > 254) throw invalidAppRequest('Enter a valid email address.');
         respondentEmail = supplied;
       }
-      const existingRows = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM workspace_form_responses
-        WHERE form_item_id = ${access.item.id}::uuid AND respondent_uid = ${actor.uid}
-        ORDER BY submitted_at DESC LIMIT 1 FOR UPDATE`;
-      const existing = existingRows[0];
-      const editing = Boolean(existing) && content.allowResponseEditing === true;
       if (existing && !editing && content.allowMultiple !== true) throw appConflict('already_submitted', 'You have already submitted this form.');
       const scored = scoreForm(content, answers);
       const released = content.releaseFeedback === true;
@@ -761,7 +777,7 @@ export class WorkspaceNativeService {
         ...(released ? { feedback: scored.feedback } : {}),
       };
       const sheetSync = await this.syncLinkedFormSheet(tx, actor, access.item, content);
-      if (sheetSync) result.sheetSync = sheetSync;
+      if (sheetSync && canManage) result.sheetSync = sheetSync;
       await this.authority.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, 'apps.forms.submit', payloadDigest, result);
       const copyMode = responseCopyMode(content);
       let copy: { email: string; formTitle: string; summary: string } | null = null;
@@ -1008,42 +1024,29 @@ export class WorkspaceNativeService {
       let evaluated: Record<string, any> = {};
       try { evaluated = evaluateWorkbook(sheets)[String(active.id)] || {}; }
       catch { throw invalidAppRequest('Workbook formulas could not be calculated.'); }
-      const letters = (index: number) => {
-        let value = index + 1, out = '';
-        while (value > 0) { const rem = (value - 1) % 26; out = String.fromCharCode(65 + rem) + out; value = Math.floor((value - 1) / 26); }
-        return out;
-      };
-      const rows = Math.min(Math.max(1, Number(active.rowCount) || 60), 200);
-      const cols = Math.min(Math.max(1, Number(active.colCount) || 12), 26);
+      // Export the populated extent, including spilled formula values.
+      // Visit stored cells rather than scanning every possible position.
+      const rows = Math.min(Number(active.rowCount) || 1000, 1000);
+      const cols = Math.min(Number(active.colCount) || 1000, 1000);
       const cells = active.cells && typeof active.cells === 'object' ? active.cells : {};
-      const lookupCell = (r: number, c: number) => {
-        const key = letters(c) + String(r + 1);
-        return { key, cell: cells[key] || cells[key.toLowerCase()] };
-      };
-      let lastRow = -1, lastCol = -1;
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
-          const { key, cell } = lookupCell(r, c);
-          const hasRaw = Boolean(cell && ((cell.v !== undefined && cell.v !== null && cell.v !== '') || cell.f !== undefined));
-          const hasEvaluated = Object.prototype.hasOwnProperty.call(evaluated, key)
-            && evaluated[key] !== undefined && evaluated[key] !== null && evaluated[key] !== '';
-          if (!hasRaw && !hasEvaluated) continue;
-          if (r > lastRow) lastRow = r;
-          if (c > lastCol) lastCol = c;
-        }
+      const grid: string[][] = [];
+      let width = 0;
+      for (const key of new Set([...Object.keys(cells), ...Object.keys(evaluated)])) {
+        const position = responseSheetCellPosition(key);
+        if (!position || position.row > rows || position.col > cols) continue;
+        const cell = cells[key];
+        const raw = Object.prototype.hasOwnProperty.call(evaluated, key) ? evaluated[key] : cell?.v;
+        if ((raw === '' || raw == null) && cell?.f === undefined) continue;
+        const row = grid[position.row - 1] ??= [];
+        row[position.col - 1] = escapeCsvCell(formatSheetCellValue(raw, cell || {}), typeof raw === 'string');
+        width = Math.max(width, position.col);
       }
       const filename = `sheet-${access.item.id}.csv`;
-      if (lastRow < 0 || lastCol < 0) return { filename, csv: '' };
+      if (!grid.length) return { filename, csv: '' };
       const lines: string[] = [];
-      for (let r = 0; r <= lastRow; r += 1) {
-        const row: string[] = [];
-        for (let c = 0; c <= lastCol; c += 1) {
-          const { key, cell } = lookupCell(r, c);
-          const hasEvaluated = Object.prototype.hasOwnProperty.call(evaluated, key);
-          const raw = hasEvaluated ? evaluated[key] : cell?.v;
-          const display = formatSheetCellValue(raw, cell || {});
-          row.push(escapeCsvCell(display, typeof raw === 'string'));
-        }
+      for (const row of grid) {
+        if (!row) { lines.push(','.repeat(width - 1)); continue; }
+        row.length = width;
         lines.push(row.join(','));
       }
       return { filename, csv: lines.join('\r\n') + '\r\n' };

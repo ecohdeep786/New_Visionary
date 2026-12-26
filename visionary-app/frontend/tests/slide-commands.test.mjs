@@ -71,7 +71,7 @@ test('menus keep only backed Google items and drop invalid/extraneous placement'
   const tools = menus.find(menu => menu.id === 'tools');
   const help = menus.find(menu => menu.id === 'help');
 
-  assert.deepEqual(labels(file.items), ['Open…', 'Import from Files…', 'Make a copy', 'Share', 'Rename…', 'Move', 'Add a shortcut to Drive', 'Move to bin', 'Print']);
+  assert.deepEqual(labels(file.items), ['Open…', 'Import from Files…', 'Make a copy', 'Share', 'Rename…', 'Move', 'Add shortcut', 'Move to bin', 'Print']);
   assert.equal(flatMenuHas(file, 'file.shareChat'), false);
   assert.deepEqual(labels(submenu(file, 'file.download').items), ['Microsoft PowerPoint (.pptx)', 'OpenDocument Presentation (.odp)', 'PDF Document (.pdf)', 'JPEG image (.jpg)', 'PNG image (.png)', 'Scalable Vector Graphics (.svg)', 'Plain Text (.txt)']);
   assert.deepEqual(labels(submenu(file, 'file.newMenu').items), ['Blank presentation', 'From template gallery']);

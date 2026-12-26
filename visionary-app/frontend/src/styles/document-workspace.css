@@ -1,0 +1,190 @@
+/* Documents adopts the typography and surfaces of the enclosing workspace.
+   Authored content, export and print layouts retain the writer's choices. */
+@media screen {
+  body:has(.v-doc-page) .visionary-workspace.workspace-shell[data-role] #main > .workspace-surface > .v-page.v-doc-page.v-apps-editor-page {
+    --doc-chrome: var(--v-surface);
+    --docs-surface: var(--v-surface);
+    --docs-primary-container: var(--app-tint);
+    --docs-outline: var(--v-border);
+    & :is(.apps-editor-head, .doc-menubar-row, .doc-tabs-rail) {
+      background: var(--v-surface) !important;
+      color: var(--v-text) !important;
+    }
+    /* Keep title actions and menu in separate rows at every zoom level. */
+    & .apps-editor-head { flex: 0 0 48px !important; height: 48px !important; min-height: 48px !important; }
+    & .apps-editor-head :is(.apps-editor-head-left, .apps-editor-head-actions, .apps-editor-title) {
+      height: 100% !important; align-items: center !important; justify-content: flex-start;
+    }
+    & .apps-editor-head :is(.apps-back, .doc-title-actions, .doc-title-input, .v-product-action) { margin-top: 0 !important; }
+    & .apps-editor-head .apps-back { display: inline-grid !important; place-items: center !important; border-radius: 10px !important; }
+    & .doc-menubar-row { margin-top: 0 !important; padding-inline-start: 12px !important; }
+    & .doc-menubar-row { display: flex !important; align-items: center; min-height: 32px !important; }
+    & .doc-menubar { flex: 1 0 auto; width: auto !important; }
+    & .doc-tabs-toggle {
+      display: inline-grid; place-items: center; color: var(--v-text);
+      width: 36px !important; min-width: 36px !important; padding: 0 !important;
+      height: 100% !important; min-height: 0 !important; margin-inline-end: 6px; flex: none;
+      border: none; background: transparent; cursor: pointer;
+    }
+    & .doc-tabs-toggle:is(:hover,[aria-expanded="true"]) { background: var(--v-soft); }
+    & .doc-tabs-toggle:focus-visible { outline: 2px solid var(--v-action); outline-offset: -2px; }
+    @media (max-width: 680px) {
+      & .doc-title-input { max-width: max(68px, calc(100vw - 258px)) !important; }
+      & .doc-menubar-row { padding-inline-start: 6px !important; }
+      & .doc-tabs-rail .doc-rail-head { margin-top: 0 !important; height: 42px !important; }
+      & .doc-menubar-row, & .doc-menubar-row button { min-height: 36px !important; }
+    }
+    & :is(.doc-toolbar, .doc-menubar-row, .doc-title-actions) button {
+      border-radius: 8px !important;
+    }
+    & .apps-editor-head-actions button:has(.lucide-share2) {
+      background: var(--v-action) !important;
+      border-radius: 11px !important;
+      color: var(--v-on-action) !important;
+    }
+    & .doc-toolbar.doc-google-toolbar { background: var(--v-soft) !important; border-radius: 12px !important; }
+    & .doc-tab-row:has([aria-current="true"]) {
+      border-radius: 10px !important;
+      color: var(--v-text) !important;
+      background: var(--v-soft) !important;
+    }
+    & .doc-chart-source {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin-block: 6px 12px; padding: 10px 12px;
+      background: var(--v-soft); border-radius: 12px; color: var(--v-text);
+    }
+    & .doc-chart-source-copy { display: grid; flex: 1 1 10rem; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+    & .doc-chart-source-copy strong { display: flex; align-items: center; gap: 6px; }
+    & .doc-chart-source-copy svg { flex-shrink: 0; }
+    & .doc-chart-source-copy span { color: var(--v-muted); }
+    & .doc-chart-source-error { flex-basis: 100%; color: var(--v-danger, #b53126); }
+    & .doc-chart-update {
+      display: inline-flex; align-items: center; gap: 6px; color: var(--v-action);
+      background: var(--v-surface); border-radius: 10px; padding: 8px 12px;
+    }
+    & [data-document-field] {
+      border-radius: .22em;
+      background-color: color-mix(in srgb, var(--v-action) 10%, transparent);
+    }
+    & .doc-field-panel {
+      display: flex !important;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      background: var(--v-surface) !important;
+      border-inline-start: 1px solid var(--v-border);
+      color: var(--v-text);
+      border-radius: 0;
+      padding: 0;
+      overflow: hidden;
+      & header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px 8px 18px;
+        border-bottom: 1px solid var(--v-border);
+        flex: none;
+      }
+      & :is(h2, h3, p) { margin: 0; overflow-wrap: anywhere; }
+      & h3 { display: flex; align-items: baseline; gap: 8px; }
+      & svg { flex: none; }
+      & .doc-field-body {
+        min-height: 0;
+        overflow: auto;
+        padding: 18px 18px 28px;
+        overscroll-behavior: contain;
+        scroll-padding-block: 12px;
+      }
+      & :is(.doc-field-body, .doc-field-form, article) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 16px;
+      }
+      & article { border-top: 1px solid var(--v-border); padding-top: 16px; gap: 10px; }
+      & label { display: grid; gap: 6px; }
+      & p { color: var(--v-muted); }
+      & [role="alert"] { color: var(--v-danger, #b53126); }
+      & :is(input, select) {
+        width: 100%;
+        min-width: 0;
+        min-height: 42px;
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: var(--v-soft);
+        border: 1px solid transparent;
+        color: var(--v-text);
+      }
+      & .doc-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      & :is(button,a) {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding-inline: 10px;
+        border: none;
+        border-radius: 10px;
+        background: var(--v-soft);
+        color: var(--v-text);
+      }
+      & a { background: none; color: var(--v-action); }
+      & :is(button, a):hover { background: var(--v-selection); }
+      & button.doc-field-primary { background: var(--v-action); color: var(--v-on-action); min-height: 44px; }
+      & button.doc-field-primary:hover { filter: brightness(.92); }
+      & :is(input, select, button, a):focus-visible { outline: 2px solid var(--v-action); outline-offset: 1px; }
+      @media (pointer: coarse) { & :is(input, select, button, a) { min-height: 44px; } }
+    }
+  }
+
+  .visionary-workspace.workspace-shell[data-role] #main .v-page.v-docs-hub {
+    @media (max-width: 680px) {
+      & .docs-hub-top { column-gap: 10px; row-gap: 12px; }
+      & .docs-hub-actions { flex: 0 0 auto; width: auto; max-width: 100%; justify-content: flex-end; }
+      & .docs-hub-actions .v-product-action { padding-inline: 12px; }
+      & .docs-hub-brand { flex: none; }
+      & .docs-hub-search { order: 3; flex: 1 0 100%; max-width: none; }
+    }
+    & .docs-template-tile { min-width: 112px; }
+    & .docs-template-preview-blank { color: var(--v-action); }
+    & .docs-section-head .docs-link-button { min-height: 44px; }
+    & .docs-hub-actions .v-product-action-secondary { border-radius: 12px; }
+    & .docs-layout-toggle { background: var(--v-soft); border-radius: 12px; padding: 3px; }
+    & .docs-layout-toggle button { border-radius: 9px; }
+    & .docs-layout-toggle [aria-pressed="true"] { background: var(--v-surface); color: var(--v-text); box-shadow: 0 1px 3px #0002; }
+    & :is(.docs-card, .docs-template-tile):focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
+  }
+  @layer public-type-roles {
+    body:has(.v-doc-page) .visionary-workspace.workspace-shell[data-role] #main > .workspace-surface > .v-page.v-doc-page.v-apps-editor-page {
+      & :is(.doc-menubar-row button, .doc-toolbar button, .apps-editor-head button, .doc-tab-title) {
+        font-family: var(--app-font) !important;
+      }
+      & .doc-chart-source :is(strong,button,span,p) { font: 400 .875rem/1.4 var(--app-font) !important; }
+      & .doc-chart-source :is(strong,button) { font-weight: 600 !important; }
+      & .doc-field-panel {
+        & h2 { font: 600 1.125rem/1.35 var(--app-font) !important; }
+        & h3 { font: 600 .96875rem/1.38 var(--app-font) !important; }
+        & :is(label, button, a) { font: 550 .875rem/1.4 var(--app-font) !important; }
+        & p { font: 400 .875rem/1.48 var(--app-font) !important; }
+        & :is(input,select) { font: 400 1rem/1.4 var(--app-font) !important; }
+      }
+    }
+  }
+}
+
+/* Reserve space for the outline after a sidebar has narrowed the canvas. */
+@media screen {
+  @container writing (min-width: 560px) and (max-width: 760px) {
+    body:has(.v-doc-page) .visionary-workspace.workspace-shell[data-role] #main > .workspace-surface > .v-page.v-apps-editor-page.v-doc-page .doc-workspace {
+      & .doc-tabs-rail { width: 180px !important; border-inline-end: 1px solid var(--v-border); }
+      & .doc-tabs-rail :is(.doc-tab-row, .doc-tab-item, .doc-tab-outline) { max-width: 156px !important; }
+      & .doc-tabs-rail + .doc-canvas-wrap { margin-inline-start: 180px !important; width: calc(100% - 180px) !important; }
+    }
+  }
+  @container writing (max-width: 559px) {
+    body:has(.v-doc-page) .visionary-workspace.workspace-shell[data-role] #main > .workspace-surface > .v-page.v-apps-editor-page.v-doc-page .doc-workspace:has(.doc-tabs-rail) {
+      & .doc-tabs-rail { position: static !important; max-width: none !important; width: 100% !important; height: auto !important; max-height: 125px !important; overflow: auto !important; }
+      & .doc-tabs-rail + .doc-canvas-wrap { margin-inline-start: 0 !important; height: auto !important; flex: 1 1 0 !important; min-height: 0 !important; width: 100% !important; }
+    }
+  }
+}

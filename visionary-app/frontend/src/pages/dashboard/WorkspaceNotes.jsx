@@ -1,3 +1,4 @@
+import { useWorkspaceDraftScope } from '@/hooks/useWorkspaceDraftScope';
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -33,7 +34,7 @@ import {
   NOTE_MAX_ATTACHMENTS, NOTE_THEMES, addChecklistItem, checklistToNote, createNoteDrawing, drawingPath, drawingToolOpacity,
   dueReminderAlerts, eraseDrawingStrokes, fromDateTimeLocal, isListNote, moveChecklistItem, normalizeDrawingStrokes,
   normalizeNote, normalizeNoteColor, normalizeNoteDrawings, normalizeNoteTheme, noteBodyText, noteCalendarHref, noteCardPreview,
-  noteDisplayTitle, noteEditedLabel, noteEventLink, noteFileName, noteIsEmpty, noteMatchesQuery, notePlainText, noteToChecklist,
+  noteDisplayTitle, noteEditedLabel, noteEventLink, noteFileName, notePayload, noteIsEmpty, noteMatchesQuery, notePlainText, noteToChecklist,
   noteToDocBlocks, reminderPreset, reminderState, removeChecklistItem, reorderNoteIds, sequenceNoteOrders, sortCheckedToBottom,
   splitReminderCards, toDateTimeLocal, toggleChecklistIndent, trashRetention, validateNoteImageUpload,
 } from '@/lib/noteFormat';
@@ -43,7 +44,6 @@ import '@/styles/notes-google-material3.css';
 const NOTE_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
 
 function readSettings() { return readNoteSettings(); }
-function readCustomLabels() { return readNoteLabels(); }
 
 const esc = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function noteHtml(content) {
@@ -85,11 +85,11 @@ function blankNote(content = {}) {
     color: 'default', theme: 'default', archived: false, heading: 'normal', order: null, ...content,
   });
 }
-function readFiredReminders() {
-  return new Set(readNoteFiredReminders());
+function readFiredReminders(scope) {
+  return new Set(readNoteFiredReminders(scope));
 }
-function storeFiredReminders(fired) {
-  cacheNoteFiredReminders([...fired]);
+function storeFiredReminders(scope, fired) {
+  cacheNoteFiredReminders(scope, [...fired]);
 }
 function trashRetentionLabel(trashedAt, now, t) {
   const retention = trashRetention(trashedAt, now);
@@ -1076,7 +1076,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
     if (json === lastSavedRef.current) return { id, revision: revisionRef.current };
     savingRef.current = true;
     try {
-      const result = await client.save(id, next, revisionRef.current);
+      const result = await client.save(id, notePayload(next), revisionRef.current);
       revisionRef.current = result.revision;
       lastSavedRef.current = json;
       setUpdatedAt(result.updatedAt || new Date().toISOString());
@@ -1095,7 +1095,8 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
       if (!activeIdRef.current || !current) return { id: activeIdRef.current, revision: revisionRef.current };
       if (JSON.stringify(current) === lastSavedRef.current) return { id: activeIdRef.current, revision: revisionRef.current };
       const saved = await saveNow(current);
-      if (saved) return saved;
+      if (saved && JSON.stringify(contentRef.current) === lastSavedRef.current) return saved;
+      if (saved) continue;
       if (!savingRef.current) return null;
     }
     return null;
@@ -1109,7 +1110,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
     savingRef.current = true;
     try {
       const fileName = noteFileName(current);
-      const result = await client.appCreate('notes', fileName, current);
+      const result = await client.appCreate('notes', fileName, notePayload(current));
       activeIdRef.current = result.item.id;
       revisionRef.current = result.revision;
       fileNameRef.current = result.item?.name || fileName;
@@ -1122,6 +1123,15 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
       setMessage(t('Note could not be created.'));
       return null;
     } finally { savingRef.current = false; }
+  }
+
+  async function openAfterSave(open) {
+    if (busy) return;
+    if (editable) {
+      const saved = await ensureSaved();
+      if (!saved || JSON.stringify(contentRef.current) !== lastSavedRef.current) return;
+    }
+    open();
   }
 
   function update(patch) {
@@ -1352,7 +1362,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
       }
       const latest = contentRef.current;
       const title = t('Copy of {title}', { title: noteDisplayTitle(latest) || t('Untitled note') }).slice(0, 180) || t('Untitled note');
-      const result = await client.appCreate('notes', title, { ...latest, title, archived: false, pinned: false, order: null });
+      const result = await client.appCreate('notes', title, { ...latest, title, archived: false, pinned: false, order: undefined });
       queryClient.setQueryData([...queryRoot, 'apps', 'item', result.item.id], result);
       await onChanged?.();
       setDialogOpen(false);
@@ -1421,7 +1431,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
             maxLength={180} placeholder={t('Title')} onChange={event => update({ title: event.target.value })} onBlur={() => void renameTitle()}
             onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); list ? focusFirstListItem() : editorRef.current?.focus(); } }} />
           {eventLink && <div className="note-event-row">
-            <button type="button" className="notes-chip notes-event-chip" title={t('Open event')} onClick={() => onOpenEvent?.(content)}>
+            <button type="button" className="notes-chip notes-event-chip" title={t('Open event')} disabled={busy} onClick={() => void openAfterSave(() => onOpenEvent?.(content))}>
               <Calendar size={14} aria-hidden="true" />
               <span dir="auto">{eventLink.title || t('Linked event')}</span>
               <span className="note-event-action">{t('Open event')}</span>
@@ -1489,7 +1499,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
             <FileText size={15} aria-hidden="true" />
             <span>{t('Copied to Docs')}</span>
             {(content.drawings || []).length > 0 && <span className="note-copied-doc-note">{t('Drawings are not copied.')}</span>}
-            <button type="button" className="notes-link-btn" onClick={() => onOpenDocument(content.copiedDocId)}>{t('Open Doc')}</button>
+            <button type="button" className="notes-link-btn" disabled={busy} onClick={() => void openAfterSave(() => onOpenDocument(content.copiedDocId))}>{t('Open Doc')}</button>
           </div>}
           {editedLabel && <div className="note-editor-meta">
             <span className="note-kind">{t(list ? 'List' : 'Note')}</span>
@@ -1554,7 +1564,7 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
           </div>}
           {showSnack && <div className="note-snackbar" role="status">
             <span>{t('Copied to Docs')}</span>
-            <button type="button" className="notes-link-btn" onClick={() => { const id = snack.docId; setSnack(null); onOpenDocument(id); }}>{t('Open Doc')}</button>
+            <button type="button" className="notes-link-btn" disabled={busy} onClick={() => void openAfterSave(() => onOpenDocument(snack.docId))}>{t('Open Doc')}</button>
             <button type="button" className="notes-icon-btn" aria-label={t('Close')} onClick={() => setSnack(null)}><X size={15} aria-hidden="true" /></button>
           </div>}
         </div>;
@@ -1583,15 +1593,20 @@ function NoteEditor({ itemId, draftContent = null, inline = false, startDrawing 
 
 export default function WorkspaceNotes() {
   const workspaceScope = useWorkspace();
-  const { ctx, preference, displaySettings, updateDisplaySettings } = workspaceScope;
   const { account } = useAuth();
+  const draftScope = useWorkspaceDraftScope(account, workspaceScope.ctx);
+  return <ScopedNotes key={JSON.stringify(draftScope)} draftScope={draftScope} workspaceScope={workspaceScope} account={account} />;
+}
+
+function ScopedNotes({ draftScope, workspaceScope, account }) {
+  const { ctx, preference, displaySettings, updateDisplaySettings } = workspaceScope;
   const locale = ctx?.locale || 'en';
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const itemId = params.get('item');
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   const listKey = useMemo(() => [...queryRoot, 'apps', 'notes', 'list'], [queryRoot]);
   const trashKey = useMemo(() => [...queryRoot, 'notes', 'trash'], [queryRoot]);
@@ -1600,10 +1615,9 @@ export default function WorkspaceNotes() {
   const [view, setView] = useState('notes');
   const [layout, setLayout] = useState('grid');
   const [settings, setSettings] = useState(readSettings);
-  const [customLabels, setCustomLabels] = useState(readCustomLabels);
+  const [customLabels, setCustomLabels] = useState(() => readNoteLabels(draftScope));
   const [draft, setDraft] = useState(null);
   const [busyId, setBusyId] = useState(null);
-  const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [pageError, setPageError] = useState('');
   const [binArmed, setBinArmed] = useState(false);
@@ -1626,9 +1640,8 @@ export default function WorkspaceNotes() {
   ));
   const notificationsSupported = typeof window !== 'undefined' && typeof window.Notification !== 'undefined';
   const firedRemindersRef = useRef(null);
-  if (!firedRemindersRef.current) firedRemindersRef.current = readFiredReminders();
+  if (!firedRemindersRef.current) firedRemindersRef.current = readFiredReminders(draftScope);
   const [systemDark, setSystemDark] = useState(false);
-  const deepLinkRef = useRef(false);
 
   useEffect(() => {
     const stored = readNoteLayout();
@@ -1636,7 +1649,7 @@ export default function WorkspaceNotes() {
   }, []);
   useEffect(() => { cacheNoteLayout(layout); }, [layout]);
   useEffect(() => { cacheNoteSettings(settings); }, [settings]);
-  useEffect(() => { cacheNoteLabels(customLabels); }, [customLabels]);
+  useEffect(() => { cacheNoteLabels(draftScope, customLabels); }, [customLabels, draftScope]);
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const sync = () => setSystemDark(media.matches);
@@ -1759,37 +1772,32 @@ export default function WorkspaceNotes() {
     if (href) navigate(href);
   }
 
+  // Opening a Calendar link should prepare a draft, not write a note on GET.
+  // Keep the occurrence independent of a reminder the writer can change later.
   useEffect(() => {
-    if (!params.get('new') || (!params.get('title') && !params.get('linkedEventId')) || deepLinkRef.current) return;
-    deepLinkRef.current = true;
-    void (async () => {
-      setCreating(true);
-      try {
-        const sourceKind = params.get('sourceKind') || null;
-        const sourceId = params.get('sourceId') || null;
-        const linkedEventId = params.get('linkedEventId') || params.get('eventId') || (sourceKind === 'calendar' && sourceId ? sourceId : null);
-        const title = (params.get('title') || params.get('eventTitle') || t('Untitled note')).slice(0, 180) || t('Untitled note');
-        const eventTitle = linkedEventId ? (params.get('eventTitle') || params.get('sourceTitle') || title) : null;
-        const linkedStartsAt = params.get('startsAt') || params.get('eventStartsAt') || (linkedEventId ? params.get('reminderAt') : null);
-        const reminderAt = params.get('reminderAt') || linkedStartsAt;
-        const eventDate = params.get('date') && /^\d{4}-\d{2}-\d{2}$/.test(params.get('date')) ? params.get('date') : null;
-        const note = blankNote({
-          title,
-          blocks: [{ id: crypto.randomUUID(), type: 'paragraph', runs: [{ text: (params.get('body') || '').slice(0, 20000) }], align: 'left' }],
-          sourceKind, sourceId, sourceTitle: params.get('sourceTitle') || null,
-          ...(linkedEventId ? { linkedEventId, eventTitle } : {}),
-          ...(eventDate ? { eventDate } : {}),
-          ...(reminderAt ? { reminderAt } : {}),
-        });
-        const result = await client.appCreate('notes', title, note);
-        queryClient.setQueryData([...queryRoot, 'apps', 'item', result.item.id], result);
-        void queryClient.invalidateQueries({ queryKey: listKey });
-        setDraft(null);
-        setParams({ item: result.item.id }, { replace: true });
-      } catch { setCreateError(t('Note could not be created.')); deepLinkRef.current = false; }
-      finally { setCreating(false); }
-    })();
-  }, [params, client, queryClient, queryRoot, listKey, t]);
+    if (params.get('new') !== '1' || (!params.get('title') && !params.get('linkedEventId'))) return;
+    const sourceKind = params.get('sourceKind') || null;
+    const sourceId = params.get('sourceId') || null;
+    const linkedEventId = params.get('linkedEventId') || params.get('eventId') || (sourceKind === 'calendar' ? sourceId : null);
+    const title = (params.get('title') || params.get('eventTitle') || t('Untitled note')).slice(0, 180);
+    const eventTitle = linkedEventId ? (params.get('eventTitle') || params.get('sourceTitle') || title) : null;
+    const start = params.get('startsAt') || params.get('eventStartsAt');
+    const linkedEventStartsAt = start && Number.isFinite(Date.parse(start)) ? new Date(start).toISOString() : null;
+    const reminderAt = params.get('reminderAt');
+    const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : null;
+    const note = blankNote({
+      title,
+      blocks: [{ id: crypto.randomUUID(), type: 'paragraph', runs: [{ text: (params.get('body') || '').slice(0, 20000) }], align: 'left' }],
+      sourceKind, sourceId, sourceTitle: params.get('sourceTitle') || null,
+      ...(linkedEventId ? { linkedEventId, eventTitle, linkedEventStartsAt } : {}),
+      ...(eventDate ? { eventDate } : {}),
+      ...(reminderAt ? { reminderAt } : {}),
+    });
+    setSearch('');
+    setView('notes');
+    setDraft({ key: crypto.randomUUID(), content: note });
+    setParams({}, { replace: true });
+  }, [params, setParams, t]);
 
   function handleQuickImage(file) {
     setQuickImageOpen(false);
@@ -1806,7 +1814,7 @@ export default function WorkspaceNotes() {
   }
   async function saveCardContent(noteId, detail, nextContent) {
     const normalized = normalizeNote(nextContent);
-    const result = await client.save(noteId, normalized, detail.revision);
+    const result = await client.save(noteId, notePayload(normalized), detail.revision);
     queryClient.setQueryData([...queryRoot, 'apps', 'item', noteId], result);
     return result;
   }
@@ -1893,7 +1901,7 @@ export default function WorkspaceNotes() {
       const detail = await readDetail(card.note.id);
       const content = normalizeNote(detail.content);
       const title = t('Copy of {title}', { title: noteDisplayTitle(content) || t('Untitled note') }).slice(0, 180) || t('Untitled note');
-      const result = await client.appCreate('notes', title, { ...content, title, archived: false, pinned: false, order: null });
+      const result = await client.appCreate('notes', title, { ...content, title, archived: false, pinned: false, order: undefined });
       queryClient.setQueryData([...queryRoot, 'apps', 'item', result.item.id], result);
       await refreshLists();
       openItem(result.item.id);
@@ -2096,7 +2104,7 @@ export default function WorkspaceNotes() {
   }, []);
 
   useEffect(() => {
-    if (!firedRemindersRef.current) firedRemindersRef.current = readFiredReminders();
+    if (!firedRemindersRef.current) firedRemindersRef.current = readFiredReminders(draftScope);
     const due = dueReminderAlerts(cards, Date.now(), firedRemindersRef.current);
     if (!due.length) return;
     let changed = false;
@@ -2115,7 +2123,7 @@ export default function WorkspaceNotes() {
         try { new window.Notification(title, { body, tag: entry.key }); } catch { /* browser notification is best effort */ }
       }
     }
-    if (changed) storeFiredReminders(firedRemindersRef.current);
+    if (changed) storeFiredReminders(draftScope, firedRemindersRef.current);
   }, [cards, t, notificationsSupported]);
 
   function dismissReminder(key) {
@@ -2185,8 +2193,8 @@ export default function WorkspaceNotes() {
           </button>
         </nav>
       </aside>
-      <main className="notes-board-pane">
-        {creating && <p className="notes-muted" role="status">{t('Loading…')}</p>}
+      <div className="notes-board-pane">
+        {!showViewHead && <h1 className="sr-only">{t('Notes')}</h1>}
         {createError && <p className="notes-error-text" role="alert">{createError}</p>}
         {pageError && <p className="notes-error-text" role="alert">{pageError}<button type="button" className="notes-icon-btn" onClick={() => setPageError('')} aria-label={t('Close')}><X size={14} aria-hidden="true" /></button></p>}
         {showViewHead && <div className="notes-view-head">
@@ -2238,7 +2246,7 @@ export default function WorkspaceNotes() {
               </section>
               : <NoteCardMasonry cards={board.others} layout={layout} section={showBin ? 'trash' : 'others'} {...cardHandlers} />)}
           </>}
-      </main>
+      </div>
     </div>
     {quickImageOpen && <NoteImageSourceDialog t={t} locale={locale} open={quickImageOpen} onOpenChange={next => { if (!next) setQuickImageOpen(false); }}
       onChooseFiles={() => { setQuickImageOpen(false); setQuickFilesOpen(true); }} onPick={handleQuickImage} filesClient={filesClient} />}

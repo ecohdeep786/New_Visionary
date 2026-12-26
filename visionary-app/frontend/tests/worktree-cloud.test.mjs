@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
+import { workspaceShellOnTimeout, defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
 
 const project = 'visionary-product-dev-174851';
 const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN: project + '.firebaseapp.com' };
@@ -81,4 +81,22 @@ test('forward only application cookies and headers, never client identity overri
   assert.deepEqual(result, { cookie: '__Host-visionary-session=s; __Host-visionary-device=d; __Host-visionary-csrf=c',
     origin: 'https://visionary-staging-911732943361.asia-south1.run.app',
     'x-csrf-token': 'c', 'x-visionary-account': 'u', 'content-type': 'application/json' });
+});
+
+test('cold development shells recover only on workspace timeouts', () => {
+  const timeout = Error('The render was aborted by the server without a reason.');
+  const host = 'teacher.localhost:5198';
+  assert.equal(workspaceShellOnTimeout(host, false, '/dashboard/slides', timeout), true);
+  const classroom = '/dashboard/class/9bba00ad-9adc-4023-b563-ca2b10ee6e28';
+  for (const path of ['/dashboard/classes', classroom]) {
+    assert.equal(workspaceShellOnTimeout(host, false, path, timeout), true);
+    assert.equal(workspaceShellOnTimeout(host, true, path, timeout), false);
+    assert.equal(workspaceShellOnTimeout(host, false, path, Error('Access denied')), false);
+  }
+  assert.equal(workspaceShellOnTimeout(host, false, classroom + '/private', timeout), false);
+  assert.equal(workspaceShellOnTimeout('student.localhost:5197', false, '/dashboard/files', Error('Page rendering timed out.')), true);
+  assert.equal(workspaceShellOnTimeout(host, true, '/dashboard/slides', timeout), false);
+  assert.equal(workspaceShellOnTimeout(host, false, '/dashboard/slides', Error('Access denied')), false);
+  assert.equal(workspaceShellOnTimeout(host, false, '/login', timeout), false);
+  assert.equal(workspaceShellOnTimeout('example.org', false, '/dashboard/slides', timeout), false);
 });

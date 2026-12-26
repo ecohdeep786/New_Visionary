@@ -2,7 +2,7 @@ import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedbac
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { readFailure, recoveryText } from '@/lib/readRecovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onlineManager, useQueries, useQuery } from '@tanstack/react-query';
+import { onlineManager, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,6 +32,8 @@ import { AvatarFace } from '@/components/ProfileAvatar';
 import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
+import { cancelDeniedRead, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
+import { approveClassRequests, joinRequestOptions, pendingStudents, refreshClassMembership } from '@/components/dashboard/classJoinRequests';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
 import ClassCoverEditor from '@/components/dashboard/ClassCoverEditor';
@@ -44,7 +46,10 @@ import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
 
-const unavailable = failure => [400, 401, 403, 404, 409].includes(failure?.status);
+// Initial server-rendered data is single-use. Navigating back to the original
+// route must revalidate access instead of reviving a revoked server snapshot.
+const usedClassroomSeeds = new WeakSet();
+const unavailable = failure => [400, 401, 403, 404, 409, 410].includes(failure?.status);
 const actionMessage = (action, t) => action.notice && <p className="v-notice" role="alert">{t(action.notice)}</p>;
 const joinCode = value => String(value ?? '').replace(/\D/g, '').slice(0, 8);
 
@@ -86,10 +91,13 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const navigate = useNavigate();
   const { serverSession } = useAuth();
   const seed = serverSession?.path === location.pathname + location.search &&
-    serverSession.classroom?.workspaceId === workspaceId ? serverSession.classroom : null;
+    serverSession.classroom?.workspaceId === workspaceId && !usedClassroomSeeds.has(serverSession.classroom)
+      ? serverSession.classroom : null;
+  useEffect(() => { if (seed) usedClassroomSeeds.add(seed); }, [seed]);
   const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter, reviewed, selectedClass]);
   const [state, setState] = useState({ key, ...seed, connectionVersion: 0 });
   const [refresh, setRefresh] = useState(0);
+  const reading = useRef(null);
   const [connection, setConnection] = useState({ online: true, version: 0 });
   const { online, version: connectionVersion } = connection;
   const initial = useRef(seed ? key : null);
@@ -109,17 +117,21 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       return;
     }
     const controller = new AbortController();
+    reading.current = { controller, key };
     const gradebookFilters = filterStatus === undefined ? null : { status: filterStatus, assignmentId: filterAssignment };
     const reviewFilters = tab === 'review' ? { learnerId: reviewLearner, assignmentId: filterAssignment, after: reviewAfter, reviewed } : null;
     loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters, reviewFilters }, controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ key, data, connectionVersion });
+      if (controller.signal.aborted) return;
+      reading.current = null;
+      setState({ key, data, connectionVersion });
     }).catch(error => {
       if (controller.signal.aborted) return;
+      reading.current = null;
       const failure = readFailure(error);
       if (unavailable(error)) setState({ key, unavailable: true, failure });
       else setState(current => ({ key, retry: true, failure, data: current.key === key ? current.data : undefined }));
     });
-    return () => controller.abort();
+    return () => { reading.current = null; controller.abort(); };
   }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
     reviewLearner, reviewAfter, reviewed, online, connectionVersion]);
   const reload = useCallback(() => {
@@ -134,37 +146,22 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     window.addEventListener('visionary:classroom-changed', refreshClassroom);
     return () => window.removeEventListener('visionary:classroom-changed', refreshClassroom);
   }, [reload]);
-  useEffect(() => {
-    if (!submissionId || !classroomRole(role)) return;
-    let timer;
-    const recheck = () => {
-      if (document.visibilityState !== 'visible') return;
-      clearTimeout(timer);
-      timer = setTimeout(reload, 100);
-    };
-    document.addEventListener('visibilitychange', recheck);
-    window.addEventListener('focus', recheck);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', recheck);
-      window.removeEventListener('focus', recheck);
-    };
-  }, [reload, role, submissionId]);
   const onStep = useCallback(step => {
     if (!classId || !submissionId || params.get('step') === step) return;
     navigate(classroomLink(classId, { tab, assignment: assignmentId, submission: submissionId, step }), { replace: true });
   }, [assignmentId, classId, navigate, params, submissionId, tab]);
   const view = state.key === key ? state : null;
-  /* A learner who is waiting on a teacher should see the approval land while
-     the class directory is open, without a manual refresh. */
-  const pendingClasses = !classId ? view?.data?.list?.pending?.length ?? 0 : 0;
   useEffect(() => {
-    if (!pendingClasses || !online) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reload();
-    }, 8_000);
-    return () => clearInterval(timer);
-  }, [online, pendingClasses, reload]);
+    const delay = classroomRefreshDelay({ role, classId, tab, prepare, online, view });
+    if (delay) return scheduleClassroomRefresh(delay, () => {
+      if (!reading.current && onlineManager.isOnline()) reload();
+    }, { backoff: view.retry });
+    if (!classId || !online || !view?.data || prepare || classroomRole(role) !== 'learner') return;
+    return watchClassroomAccess(client, classId, error => {
+      cancelDeniedRead(reading, key);
+      setState(current => current.key === key ? { key, unavailable: true, failure: readFailure(error) } : current);
+    }, scheduleClassroomRefresh, view.failure);
+  }, [classId, client, key, online, prepare, reload, role, tab, view]);
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   const back = classId
     ? tab === 'review' && submissionId && role === 'teacher' && classroomId(classId)
@@ -258,6 +255,12 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     await action.run(JSON.stringify(values), async commandId => {
       const receipt = await (teacher ? client.create({ ...values, device: classroomDeviceKind(), commandId })
         : client.join({ ...values, device: classroomDeviceKind(), commandId }));
+      if (!teacher && receipt.state === 'pending') {
+        setCode('');
+        setNotice(t('Request sent'));
+        window.dispatchEvent(new Event('visionary:classroom-changed'));
+        return;
+      }
       const record = await client.detail(receipt.id);
       navigate(classroomLink(record.classroom.classId, teacher ? { tab: 'overview' } : {}));
     });
@@ -350,7 +353,8 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     </form>
     </TeachingComposer>
     {teacher && actionMessage(action, t)}
-    {teacher && notice && <p className="v-muted" role="status">{notice}</p>}
+    {notice && <p className="v-muted" role="status">{notice}</p>}
+    {!teacher && pending.length > 0 && <PendingClasses rows={pending} t={t} />}
     {teacher && <TeachingSections t={t} />}
     {teacher && (rows.length === 1 && !after ? <div className="desk-single">
       {directory}
@@ -744,6 +748,8 @@ function ClassroomRoom({ scope, student, listLink, view, selection, client, loca
 function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
   const { classroom, assignments, nextAfter } = detail;
   const { classId } = classroom;
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, classId));
+  const pending = pendingStudents(requests);
   const drafts = assignments.filter(item => item.version == null);
   const published = assignments.filter(item => item.version != null);
   const assignmentsPath = classroomLink(classId, { tab: 'assignments' });
@@ -766,6 +772,10 @@ function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
       <ClassDeadlines {...{ scope, client, t, detail }} room={classroom} />
       <aside className="teaching-access" aria-label={t('Class access')}>
         <h2>{t('Class access')}</h2>
+        {pending.length > 0 && <Link className="v-action-link" to={classroomLink(classId, { tab: 'roster' })}>
+          <span>{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>}
         <WorkspaceInvite scope={scope} directory />
         <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />
         {[['roster', 'Students'], ['review', 'Submissions'], ['gradebook', 'Gradebook']].map(([tab, label]) =>
@@ -885,6 +895,15 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   const [removing, setRemoving] = useState(null);
   const [additional, setAdditional] = useState(null);
   const action = useClassroomCommand();
+  const queries = useQueryClient();
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, classroom.classId));
+  const pending = pendingStudents(requests);
+  async function approve() {
+    await action.run('approve-joins:' + classroom.classId, async commandId => {
+      await approveClassRequests({ scope, client, classId: classroom.classId, requests, queries, commandId });
+      setAdditional(null);
+    });
+  }
   const items = [...roster.items, ...(additional?.items ?? [])];
   const after = additional ? additional.nextAfter : roster.nextAfter;
   async function revoke(enrollmentId) {
@@ -895,7 +914,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       if (current.items.some(row => row.enrollmentId === enrollmentId)) throw Error();
       setRemoving(null);
       setAdditional(null);
-      reload();
+      refreshClassMembership(scope, classroom.classId, queries);
     });
   }
   async function more() {
@@ -906,12 +925,14 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   }
   const classCode = <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />;
   const directory = <ProductAction variant="quiet" to={'/dashboard/learners?class=' + classroom.classId}>{t('Student directory')}</ProductAction>;
-  if (!items.length && !after) return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
-    <div className="class-access-tools">{classCode}{directory}</div>
-    <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
-      actions={<WorkspaceInvite scope={scope} directory />} />
-    {actionMessage(action, t)}
-  </section>;
+  if (!items.length && !after && requests.isSuccess && !requests.isPaused && !pending.length) {
+    return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
+      <div className="class-access-tools">{classCode}{directory}</div>
+      <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
+        actions={<WorkspaceInvite scope={scope} directory />} />
+      {actionMessage(action, t)}
+    </section>;
+  }
   return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
     <header className="v-classroom-panel-head">
       <div className="v-classroom-roster-title">
@@ -922,8 +943,32 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
         <WorkspaceInvite scope={scope} directory />
       </div>
     </header>
+    {requests.isPaused ? <p className="v-muted" role="status">{t('Reconnect to check students.')}</p>
+      : requests.isError ? <ReadRecovery error={requests.error} title={t('Join requests could not be loaded.')} headingLevel={3}
+        onRetry={() => requests.refetch()} busy={requests.isFetching} />
+      : requests.isPending ? <WorkspaceSkeleton label={t('Loading students…')} rows={2} />
+      : pending.length > 0 && <section className="v-classroom-card" aria-label={t('Join requests')}>
+        <header className="v-classroom-panel-head">
+          <h3 aria-live="polite">{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</h3>
+          {!requests.hasNextPage && <ProductAction variant="primary" disabled={action.readOnly || requests.isFetching}
+            busy={action.busy} onClick={approve}>{t('Approve all requests')}</ProductAction>}
+        </header>
+        <ul className="v-classroom-roster-list">
+          {pending.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
+            <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>
+              <AvatarFace name={row.name} photo={row.photo} />
+            </span>
+            <div className="v-classroom-person-copy v-classroom-roster-copy">
+              <p className="v-classroom-person-name" dir="auto">{row.name}</p>
+              <p className="v-classroom-person-role">{t('Waiting for approval')} · {t(classroomDeviceName(row.device))}</p>
+            </div>
+          </li>)}
+        </ul>
+        {requests.hasNextPage && <ProductAction disabled={requests.isFetching || action.busy} busy={requests.isFetchingNextPage}
+          onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</ProductAction>}
+      </section>}
     {classCode}
-    {items.length > 0 && <ul className="v-classroom-roster-list">
+    {items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
       {items.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
         <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>
           <AvatarFace name={row.name} photo={row.photo} />

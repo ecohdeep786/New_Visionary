@@ -5,11 +5,12 @@ import {
   Activity, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardList, Clock, Cloud, Copy, CornerUpRight, Download, ExternalLink, Eye, File, FileImage,
   FileSpreadsheet, FileText, Folder, FolderInput, FolderKanban, FolderOpen, FolderPlus, HardDrive, History, Home, Info, Keyboard,
   LayoutGrid, Link2, List, ListTodo, Loader2, LockKeyhole, Menu, MessageSquare, MoreVertical, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
-  Search, Settings, Share2, Shapes, SlidersHorizontal, Sparkles, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
+  Search, Settings, Share2, Shapes, SlidersHorizontal, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { nativeLabels } from '@/lib/recentAppWork';
 import { conversationName } from '@/lib/messageFormat';
-import { NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink } from '@/lib/fileCrossApp';
+import { forgetRenamedItem } from '@/lib/editorWrites';
+import { nativeAppForKind, NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink } from '@/lib/fileCrossApp';
 import { linkExpiryPresets, linkExpiryRequest, linkExpiryDraft, linkExpiryInstant, linkState, linkStateLabel, linkExpirySummary, grantInstant, grantTimeLabel, grantTimeLimits, suggestedGrantTime } from '@/lib/fileLinkExpiry';
 import { activitySummary, activityActor } from '@/lib/fileActivity';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
@@ -40,7 +41,8 @@ import {
 import FileDestinationPicker from '@/components/dashboard/FileDestinationPicker';
 import { FileFolderDialog } from '@/components/dashboard/FileFolderTree';
 import { canMoveFile, moveConsent, rememberDestination, reviewIdentity } from '@/lib/fileMoveReview';
-import { canOfferFileShare, hostedFileQuery } from '@/lib/fileStorageScope';
+import { canOfferFileShare, nativeFileQuery } from '@/lib/fileStorageScope';
+import { computerWorkspace } from '@/lib/workspaceProvider';
 import FileVersionHistory from '@/components/dashboard/FileVersionHistory';
 import FileMedia from '@/components/dashboard/FileMedia';
 import { FileAccessRequest, FileInformation, FilePeople, FileRequests, FileRole, roleName } from '@/components/dashboard/FileAccess';
@@ -56,7 +58,7 @@ const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLa
 // (Activity, Workspaces, Shared drives, Spam) and the Visionary-only Access
 // requests review stay routable but are omitted from the Drive rail.
 const fileLocations = [
-  ['home', 'Home', Home], ['activity', 'Activity', Activity], ['my', 'My Drive', Triangle], ['shared', 'Shared with me', Users],
+  ['home', 'Home', Home], ['activity', 'Activity', Activity], ['my', 'My files', Triangle], ['shared', 'Shared with me', Users],
   ['recent', 'Recent', Clock], ['starred', 'Starred', Star], ['trash', 'Bin', Trash2], ['storage', 'Storage', Cloud],
 ];
 const sourceLocations = fileLocations.filter(([key]) => key !== 'activity');
@@ -216,7 +218,7 @@ function FileCover({ item, client, online }) {
 function NativePreviewCard({ item, detail, locale, t, accountId, profileName, canCopy = false, viewer = false, onOpen, onShare, onShareChat, onCopy }) {
   const ownerLabel = item.ownerUid && item.ownerUid === accountId ? (profileName || t('You')) : t('Another workspace member');
   const parent = (detail?.breadcrumbs || []).filter(crumb => crumb?.id !== item.id).at(-1);
-  const locationLabel = parent?.name || t(item.shared ? 'Shared with me' : 'My Drive');
+  const locationLabel = parent?.name || t(item.shared ? 'Shared with me' : 'My files');
   const appLabel = t(nativeLabels[item.kind] || 'Open');
   return <section className={`files-native-preview${viewer ? ' files-native-preview-viewer' : ''}`} data-kind={item.kind} aria-label={t('Preview')}>
     <div className="files-native-preview-hero">
@@ -481,8 +483,8 @@ function Inspector({
             {item.kind === 'shortcut' && <ProductAction variant="primary" onClick={() => onOpenItem(item)}>{t('Open')}</ProductAction>}
             {item.kind === 'file' && <ProductAction className="files-preview-open" variant="secondary" disabled={!online || preview.loading || Boolean(preview.error) || !preview.kind} onClick={() => onPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</ProductAction>}
             {isNativeAppKind(item.kind) && !item.trashedAt && <ProductAction className="files-preview-open" variant="secondary" disabled={!online} onClick={() => onPreview(item)}><Eye size={16} aria-hidden="true" />{t('Preview')}</ProductAction>}
-            {detail.capabilities.share && <ProductAction onClick={() => onShare(item)}><Share2 size={16} aria-hidden="true" />{t('Share')}</ProductAction>}
-            {!item.trashedAt && online && <ProductAction variant="quiet" onClick={() => onShareChat(item)}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</ProductAction>}
+            {onShare && detail.capabilities.share && <ProductAction onClick={() => onShare(item)}><Share2 size={16} aria-hidden="true" />{t('Share')}</ProductAction>}
+            {onShareChat && !item.trashedAt && online && <ProductAction variant="quiet" onClick={() => onShareChat(item)}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</ProductAction>}
             {detail.capabilities.edit && <ProductAction variant="quiet" onClick={() => onRename(item)}><Pencil size={16} aria-hidden="true" />{t('Rename')}</ProductAction>}
             {canCopyItem && <ProductAction variant="quiet" onClick={() => onDuplicate(item)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</ProductAction>}
             {!item.trashedAt && <ProductAction variant="quiet" onClick={() => onStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove from starred' : 'Mark as starred')}</ProductAction>}
@@ -579,7 +581,7 @@ function PreviewViewer({
         </>}
         {item && <button type="button" className="files-viewer-button" aria-label={t('Download')} onClick={() => onDownload(item)}><Download size={18} aria-hidden="true" /></button>}
         {item && onShareChat && <button type="button" className="files-viewer-button" aria-label={t('Share in Chat')} title={t('Share in Chat')} onClick={() => onShareChat(item)}><MessageSquare size={18} aria-hidden="true" /></button>}
-        {item && <button type="button" className="files-viewer-button" aria-label={t('Share')} onClick={() => onShare(item)}><Share2 size={18} aria-hidden="true" /></button>}
+        {item && onShare && <button type="button" className="files-viewer-button" aria-label={t('Share')} onClick={() => onShare(item)}><Share2 size={18} aria-hidden="true" /></button>}
       </div>
       <button ref={closeRef} type="button" className="files-viewer-button files-viewer-close" aria-label={t('Close preview')} onClick={onClose}><X size={21} aria-hidden="true" /></button>
     </header>
@@ -688,7 +690,7 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
       <section className="files-settings-group" aria-labelledby="files-settings-start-title">
         <h3 id="files-settings-start-title">{t('Start page')}</h3>
         <div className="files-choice-row" role="radiogroup" aria-labelledby="files-settings-start-title">
-          {[['home', 'Home'], ['my', 'My Drive']].map(([value, label]) => <label key={value} className="files-choice" data-checked={preferences.startPage === value || undefined}>
+          {[['home', 'Home'], ['my', 'My files']].map(([value, label]) => <label key={value} className="files-choice" data-checked={preferences.startPage === value || undefined}>
             <input type="radio" name="files-start-page" value={value} checked={preferences.startPage === value} onChange={() => updateLocal({ startPage: value })} />
             <span>{t(label)}</span>
           </label>)}
@@ -784,17 +786,21 @@ export default function WorkspaceFiles() {
   const fromDate = dateInputValue(params.get('from') || '');
   const toDate = dateInputValue(params.get('to') || '');
   const owner = owners.includes(params.get('owner')) ? params.get('owner') : 'any';
-  // My Drive opens as Drive's card grid unless the person explicitly picks list.
+  // My files opens as Drive's card grid unless the person explicitly picks list.
   const display = params.get('display') === 'list' ? 'list' : 'grid';
   const linkToken = params.get('link') || '';
   const [searchInput, setSearchInput] = useState(search);
   const [operatorError, setOperatorError] = useState('');
   const [creating, setCreating] = useState(false);
   const [searchPanelOpen, setSearchPanelOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(true);
-  // Drive keeps the Details panel docked on desktop; phones open the sheet on demand.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // A docked inspector must not cover the whole workspace after a resize.
   useEffect(() => {
-    if (window.matchMedia('(max-width: 1023px)').matches) setDetailsOpen(false);
+    const compact = window.matchMedia('(max-width: 1023px)');
+    const closeDock = () => { if (compact.matches) setDetailsOpen(false); };
+    closeDock();
+    compact.addEventListener('change', closeDock);
+    return () => compact.removeEventListener('change', closeDock);
   }, []);
   const [railOpen, setRailOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -1178,20 +1184,22 @@ export default function WorkspaceFiles() {
   useEffect(() => { setInspectorTab('details'); setActiveIndex(-1); }, [selectedId, view, folderId]);
   useEffect(() => { if (!viewerOpen) return undefined; const onKey = event => { if (event.key === 'Escape') { setViewerOpen(false); } }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [viewerOpen]);
 
-  const requestedShare = params.get('share') === '1';
-  useEffect(() => {
-    if (!requestedShare || !selectedId || detailQuery.isPending) return;
-    if (detail?.id === selectedId && detailQuery.data?.capabilities?.share) openDialog({ type: 'share', item: detail });
-    updateParams({ share: null }, { replace: true });
-  }, [requestedShare, selectedId, detailQuery.isPending, detail, detailQuery.data, updateParams]);
-
   const activeQuery = view === 'storage' ? storageQuery : view === 'activity' ? activityQuery : listQuery;
   const rateLimited = activeQuery.error?.status === 429;
   const blocked = activeQuery.error?.code === 'files_unavailable';
   const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
   const activityUnavailable = view === 'activity' && [404, 405].includes(activeQuery.error?.status);
-  const hostedFiles = hostedFileQuery(activeQuery);
-  const shareAllowed = canOfferFileShare(activeQuery);
+  const computerMode = computerWorkspace();
+  const nativeFiles = nativeFileQuery(activeQuery, computerMode);
+  const shareAllowed = canOfferFileShare(activeQuery, computerMode);
+  const chatAllowed = nativeFiles && shareAllowed;
+  const requestedShare = params.get('share') === '1';
+  useEffect(() => {
+    if (!requestedShare || !selectedId || detailQuery.isPending || activeQuery.isFetching || activeQuery.isPending) return;
+    if (shareAllowed && detail?.id === selectedId && detailQuery.data?.capabilities?.share) openDialog({ type: 'share', item: detail });
+    updateParams({ share: null }, { replace: true });
+  }, [requestedShare, selectedId, shareAllowed, activeQuery.isFetching, activeQuery.isPending, detailQuery.isPending, detail, detailQuery.data, updateParams]);
+
   const onComputer = activeQuery.isSuccess && activeQuery.data?.pages[0]?.storageLocation === 'computer';
   const canBrowse = !expiredSearch && !blocked && !openingLink && !linkToken;
   const canAdd = canBrowse && online && listQuery.isSuccess && (view === 'home' || view === 'my');
@@ -1221,8 +1229,8 @@ export default function WorkspaceFiles() {
   const hasTrashedBytes = usage?.breakdown?.trashBytes > 0;
   const breadcrumbs = firstPage?.breadcrumbs || [];
   const currentViewTitle = sharedFolder ? (breadcrumbs.at(-1)?.name || t('Shared with me'))
-    : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My Drive'))
-      : view === 'home' ? t('Home') : view === 'activity' ? t('Activity') : view === 'my' ? t('My Drive') : view === 'shared' ? t('Shared with me')
+    : (view === 'my' && folderId ? (breadcrumbs.at(-1)?.name || t('My files'))
+      : view === 'home' ? t('Home') : view === 'activity' ? t('Activity') : view === 'my' ? t('My files') : view === 'shared' ? t('Shared with me')
       : reviewing ? t('Access requests') : view === 'recent' ? t('Recent') : view === 'starred' ? t('Starred') : view === 'storage' ? t('Storage') : t('Bin'));
   const quotaPercent = usage && storagePercent(usage.percent, locale);
   const selectedItems = selectable ? items.filter(item => selectedIds.has(item.id)) : [];
@@ -1308,7 +1316,12 @@ export default function WorkspaceFiles() {
       return;
     }
     if (nativeRoutes[item.kind]) {
-      if (hostedFiles) void client.opened(item.id).catch(() => undefined);
+      if (!nativeFiles) {
+        const separate = onComputer && !computerMode && activeQuery.data?.pages[0]?.workspaceApps !== true;
+        announce(t(separate ? 'This item is on this computer. On Home, open Connect and switch from Online apps to Use this computer.' : 'This item is no longer available.'), 'error');
+        return;
+      }
+      void client.opened(item.id).catch(() => undefined);
       navigate(nativeRoutes[item.kind] + '?item=' + encodeURIComponent(item.id));
       return;
     }
@@ -1454,11 +1467,11 @@ export default function WorkspaceFiles() {
   }
 
   async function createNativeResource(app) {
-    if (!canCreate || creating) return;
+    if (!canCreate || !nativeFiles || creating) return;
     setCreating(true);
     try {
       const name = `${t('Untitled')} ${t(nativeSingular[app] || nativeLabels[app])}`;
-      const created = await appsClient.appCreate(app, name, null, undefined, hostedFiles ? addParentId : null);
+      const created = await appsClient.appCreate(app, name, null, undefined, addParentId);
       // The create endpoint returns a full item, including its singular kind.
       // The application key ('documents') differs from the item kind ('document').
       queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
@@ -1602,14 +1615,14 @@ export default function WorkspaceFiles() {
     }
   }
   async function copyChatLink() {
-    if (!chatItem) return;
+    if (!chatAllowed || !chatItem) return;
     try {
       await navigator.clipboard.writeText(itemShareLink(chatItem, window.location.origin));
       setChatError(''); setChatStatus(t('Link copied'));
     } catch { setChatError(t('Link could not be copied.')); }
   }
   async function sendToChat() {
-    if (!chatItem || chatBusy) return;
+    if (!chatAllowed || !chatItem || chatBusy) return;
     const conversation = chatConversations.find(row => row.id === chatConversationId);
     if (!conversation) return;
     setChatBusy(true); setChatError(''); setChatStatus('');
@@ -1639,13 +1652,17 @@ export default function WorkspaceFiles() {
       announce(t('Folder color updated'));
     } catch (error) { announce(actionError(error, t), 'error'); }
   }
+  function copyNative(item, parentId) {
+    if (!nativeFiles) throw Object.assign(new Error('File unavailable'), { code: 'file_unavailable' });
+    return copyNativeItemWith(appsClient, item, parentId, t);
+  }
   async function submitCopy(parentId, audience) {
     const item = dialog?.item;
     if (!item || dialogBusy) return;
     setDialogBusy(true); setDialogError('');
     try {
       if (isNativeCopyKind(item.kind)) {
-        const created = await copyNativeItemWith(appsClient, item, parentId, t);
+        const created = await copyNative(item, parentId);
         queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
         setRecentDestinations(previous => rememberDestination(previous, parentId));
         setDialog(null);
@@ -1671,7 +1688,7 @@ export default function WorkspaceFiles() {
     const native = isNativeCopyKind(item.kind);
     try {
       if (native) {
-        const created = await copyNativeItemWith(appsClient, item, parentId, t);
+        const created = await copyNative(item, parentId);
         queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
         await refresh();
         setDetailsOpen(true); setInspectorTab('details');
@@ -1699,7 +1716,7 @@ export default function WorkspaceFiles() {
       for (const item of dialog.selection) {
         if (isNativeCopyKind(item.kind)) {
           try {
-            const created = await copyNativeItemWith(appsClient, item, parentId, t);
+            const created = await copyNative(item, parentId);
             queryClient.setQueryData(['account', accountId, 'workspace-apps', workspaceId, 'apps', 'item', created.item.id], created);
           } catch { failed += 1; }
           continue;
@@ -1870,6 +1887,7 @@ export default function WorkspaceFiles() {
     finally { setDialogBusy(false); }
   }
   function openDialog(next) {
+    if (next.type === 'chat' && !chatAllowed) return;
     copyAttempt.current = null;
     moveAttempt.current = null;
     bulkCopyAttempts.current = {};
@@ -1919,11 +1937,15 @@ export default function WorkspaceFiles() {
     setDialogBusy(true); setDialogError('');
     try {
       const changed = await client.rename(item.id, dialogValue.trim(), undefined, item.updatedAt);
+      const clearEditor = () => {
+        if (nativeFiles) forgetRenamedItem(queryClient, accountId, workspaceId, item.id, nativeAppForKind(item.kind));
+      };
+      clearEditor();
       setDialog(null);
       await refresh(item.id);
       announce(t('Item renamed'), 'info', {
         label: t('Undo'), onClick: async () => {
-          try { await client.rename(item.id, previousName, undefined, changed.item.updatedAt); await refresh(item.id); announce(t('Item renamed')); }
+          try { await client.rename(item.id, previousName, undefined, changed.item.updatedAt); clearEditor(); await refresh(item.id); announce(t('Item renamed')); }
           catch (error) { announce(actionError(error, t), 'error'); }
         },
       });
@@ -1955,7 +1977,7 @@ export default function WorkspaceFiles() {
     const item = dialog.item;
     const previousParent = item.parentId || null;
     if (previousParent === parentId || ((dialog.suggested || firstPage?.canReviewMoves) && !review)) return;
-    const destination = parentId ? moveFolders.data?.find(folder => folder.id === parentId)?.name : t('My Drive');
+    const destination = parentId ? moveFolders.data?.find(folder => folder.id === parentId)?.name : t('My files');
     const key = review ? reviewIdentity(review) : JSON.stringify([item.id, item.updatedAt, parentId, audience]);
     if (moveAttempt.current?.key !== key) moveAttempt.current = { key, id: crypto.randomUUID() };
     setDialogBusy(true); setDialogError('');
@@ -2379,9 +2401,9 @@ export default function WorkspaceFiles() {
         {!trashed && <DropdownMenuItem onSelect={() => void copyItemLink(item)}><Link2 size={16} aria-hidden="true" />{t('Copy link')}</DropdownMenuItem>}
         {canEdit && !trashed && <DropdownMenuItem onSelect={() => openDialog({ type: 'rename', item })}><Pencil size={16} aria-hidden="true" />{t('Rename')}<span className="files-menu-shortcut" aria-hidden="true">F2</span></DropdownMenuItem>}
         {canOrganize && shareAllowed && <DropdownMenuItem onSelect={() => openDialog({ type: 'share', item })}><Share2 size={16} aria-hidden="true" />{t('Share')}</DropdownMenuItem>}
-        {!trashed && online && <DropdownMenuItem onSelect={() => openDialog({ type: 'chat', item })}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</DropdownMenuItem>}
+        {chatAllowed && !trashed && online && <DropdownMenuItem onSelect={() => openDialog({ type: 'chat', item })}><MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}</DropdownMenuItem>}
         {canOrganize && <DropdownMenuItem onSelect={() => openDialog({ type: 'move', item })}><FolderInput size={16} aria-hidden="true" />{t('Move to')}</DropdownMenuItem>}
-        {canOrganize && item.kind !== 'shortcut' && <DropdownMenuItem onSelect={() => openDialog({ type: 'shortcut', item })}><CornerUpRight size={16} aria-hidden="true" />{t('Add shortcut to Drive')}</DropdownMenuItem>}
+        {canOrganize && item.kind !== 'shortcut' && <DropdownMenuItem onSelect={() => openDialog({ type: 'shortcut', item })}><CornerUpRight size={16} aria-hidden="true" />{t('Add shortcut')}</DropdownMenuItem>}
         {!trashed && <DropdownMenuItem onSelect={() => void toggleStar(item)}><Star size={16} fill={item.starred ? 'currentColor' : 'none'} aria-hidden="true" />{t(item.starred ? 'Remove from starred' : 'Mark as starred')}</DropdownMenuItem>}
         {canOrganize && item.kind === 'folder' && <FolderColorMenu item={item} onChange={updateColor} t={t} />}
         <DropdownMenuItem disabled={!canCopy} onSelect={() => void duplicateItem(item, item.shared ? null : item.parentId || null)}><Copy size={16} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>
@@ -2569,10 +2591,10 @@ export default function WorkspaceFiles() {
           }
         }}>
         <form role="search" className="files-search-bar" onSubmit={submitSearch}>
-          <span className="files-search-spark" aria-hidden="true"><Sparkles size={18} /></span>
+          <span className="files-search-spark" aria-hidden="true"><Search size={18} /></span>
           <label htmlFor="files-topbar-search-input" className="sr-only">{t('Search files and folders')}</label>
           <input id="files-topbar-search-input" type="search" enterKeyHint="search" autoComplete="off"
-            placeholder={t('Get answers from Drive')} value={searchInput} maxLength={1280}
+            placeholder={t('Search files and folders')} value={searchInput} maxLength={1280}
             aria-invalid={operatorError ? true : undefined} aria-controls={searchPanelOpen ? 'files-search-suggestions' : undefined}
             aria-describedby={operatorError && searchPanelOpen ? 'files-operator-error' : undefined}
             onFocus={() => setSearchPanelOpen(true)}
@@ -2630,7 +2652,7 @@ export default function WorkspaceFiles() {
       <div className="files-heading">
         {canBrowse && sharedFolder && <button type="button" className="files-back" onClick={() => updateParams({ folder: null, item: null })} aria-label={t('Back')}><ArrowLeft size={18} aria-hidden="true" /></button>}
         {canBrowse && view === 'my' && folderId && <button type="button" className="files-back" onClick={() => updateParams({ folder: breadcrumbs.length > 1 ? breadcrumbs.at(-2).id : null, item: null })} aria-label={t('Back')}><ArrowLeft size={18} aria-hidden="true" /></button>}
-        <h1>{blocked ? t('Drive') : currentViewTitle}</h1>
+        <h1>{blocked ? t('File') : currentViewTitle}</h1>
         {canBrowse && <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <button ref={locationTrigger} type="button" className="files-icon-button files-location-toggle" aria-label={t('All locations')} title={t('All locations')}>
@@ -2672,20 +2694,22 @@ export default function WorkspaceFiles() {
             <DropdownMenuItem onSelect={() => { dialogTrigger.current = newTrigger.current; setRailOpen(false); openDialog({ type: 'folder' }); }}><FolderPlus size={16} aria-hidden="true" />{t('New folder')}</DropdownMenuItem>
             <DropdownMenuItem disabled={batchActive} onSelect={chooseFiles}><UploadCloud size={16} aria-hidden="true" />{t('Upload files')}</DropdownMenuItem>
             <DropdownMenuItem disabled={batchActive} onSelect={() => folderInput.current?.click()}><FolderInput size={16} aria-hidden="true" />{t('Upload folder')}</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void createNativeResource('documents')}><WorkspaceAppLogo app="documents" className="files-new-app-logo" />{t('Document')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('sheets')}><WorkspaceAppLogo app="sheets" className="files-new-app-logo" />{t('Spreadsheet')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('slides')}><WorkspaceAppLogo app="slides" className="files-new-app-logo" />{t('Presentation')}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void createNativeResource('forms')}><WorkspaceAppLogo app="forms" className="files-new-app-logo" />{t('Form')}</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="files-action-subtrigger">{t('More')}</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="files-action-menu">
-                <DropdownMenuItem onSelect={() => void createNativeResource('notes')}><WorkspaceAppLogo app="notes" className="files-new-app-logo" />{t('Note')}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void createNativeResource('canvas')}><WorkspaceAppLogo app="canvas" className="files-new-app-logo" />{t('Canvas')}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void createNativeResource('projects')}><WorkspaceAppLogo app="projects" className="files-new-app-logo" />{t('Project')}</DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            {nativeFiles && <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void createNativeResource('documents')}><WorkspaceAppLogo app="documents" className="files-new-app-logo" />{t('Document')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void createNativeResource('sheets')}><WorkspaceAppLogo app="sheets" className="files-new-app-logo" />{t('Spreadsheet')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void createNativeResource('slides')}><WorkspaceAppLogo app="slides" className="files-new-app-logo" />{t('Presentation')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void createNativeResource('forms')}><WorkspaceAppLogo app="forms" className="files-new-app-logo" />{t('Form')}</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="files-action-subtrigger">{t('More')}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="files-action-menu">
+                  <DropdownMenuItem onSelect={() => void createNativeResource('notes')}><WorkspaceAppLogo app="notes" className="files-new-app-logo" />{t('Note')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void createNativeResource('canvas')}><WorkspaceAppLogo app="canvas" className="files-new-app-logo" />{t('Canvas')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void createNativeResource('projects')}><WorkspaceAppLogo app="projects" className="files-new-app-logo" />{t('Project')}</DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </>}
           </DropdownMenuContent>
         </DropdownMenu>
         {fileLocations.map(([key, label, Icon]) => <button key={key} type="button" className="files-nav-item" data-group-start={['my', 'shared', 'bin'].includes(key) || undefined}
@@ -2701,7 +2725,7 @@ export default function WorkspaceFiles() {
 
     <div className="files-canvas">
       {canBrowse && breadcrumbs.length > 0 && (view === 'my' || view === 'shared') && <nav className="files-breadcrumbs" aria-label={t('Files')}>
-        <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My Drive')}</button>
+        <button type="button" onClick={() => updateParams({ folder: null, item: null })}>{t(view === 'shared' ? 'Shared with me' : 'My files')}</button>
         {breadcrumbs.map((crumb, index) => <span key={crumb.id} className="files-crumb">
           <ChevronRight size={14} aria-hidden="true" />
           <button type="button" aria-current={index === breadcrumbs.length - 1 ? 'location' : undefined}
@@ -2918,7 +2942,7 @@ export default function WorkspaceFiles() {
     {!blocked && detailsOpen && <Inspector drafts={drafts} detail={readable ? detailQuery.data : null} client={client} selectedId={selectedId} title={currentViewTitle}
       onLocation={showLocation} onSaved={refresh} query={detailQuery} preview={preview} tab={inspectorTab} onTab={setInspectorTab}
       onClose={() => setDetailsOpen(false)} onRename={item => openDialog({ type: 'rename', item })}
-      onShare={item => openDialog({ type: 'share', item })} onShareChat={item => openDialog({ type: 'chat', item })}
+      onShare={shareAllowed ? item => openDialog({ type: 'share', item }) : undefined} onShareChat={chatAllowed ? item => openDialog({ type: 'chat', item }) : undefined}
       onTrash={item => openDialog({ type: 'trash', item })}
       onRestore={restoreItem} onDelete={item => openDialog({ type: 'delete', item })} onDownload={downloadItem} onPreview={openPreview} onOpenItem={openItem}
       onStar={toggleStar} onManageVersions={item => openDialog({ type: 'versions', item })}
@@ -2930,16 +2954,16 @@ export default function WorkspaceFiles() {
       previous={previewIndex > 0 ? previewItems[previewIndex - 1] : null} next={previewIndex >= 0 ? previewItems[previewIndex + 1] : null} onStep={openPreview}
       item={detail} preview={preview} key={selectedId + '/' + detail.revision}
       onClose={() => setViewerOpen(false)} onDownload={downloadItem}
-      onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
-      onShareChat={item => { setViewerOpen(false); openDialog({ type: 'chat', item }); }}
+      onShare={shareAllowed && detailQuery.data?.capabilities?.share ? item => { setViewerOpen(false); openDialog({ type: 'share', item }); } : undefined}
+      onShareChat={chatAllowed ? item => { setViewerOpen(false); openDialog({ type: 'chat', item }); } : undefined}
       t={t} locale={locale} />}
 
     {!blocked && viewerOpen && selectedId && detail && isNativeAppKind(detail.kind) && <NativePreviewViewer
       item={detail} detail={readable ? detailQuery.data : null} key={selectedId + '/' + detail.updatedAt}
       onClose={() => setViewerOpen(false)}
       onOpen={item => { setViewerOpen(false); void openItem(item); }}
-      onShare={item => { setViewerOpen(false); openDialog({ type: 'share', item }); }}
-      onShareChat={item => { setViewerOpen(false); openDialog({ type: 'chat', item }); }}
+      onShare={shareAllowed && detailQuery.data?.capabilities?.share ? item => { setViewerOpen(false); openDialog({ type: 'share', item }); } : undefined}
+      onShareChat={chatAllowed ? item => { setViewerOpen(false); openDialog({ type: 'chat', item }); } : undefined}
       onCopy={item => { setViewerOpen(false); void duplicateItem(item, item.shared ? null : item.parentId || null); }}
       canCopy={!detail.trashedAt && isNativeCopyKind(detail.kind) && (detailQuery.data?.capabilities?.edit || detail.shared)}
       accountId={accountId} profileName={profileName} t={t} locale={locale} />}
@@ -3115,9 +3139,9 @@ export default function WorkspaceFiles() {
                 <ProductAction type="button" variant="secondary" disabled={!online} onClick={async () => {
                   await copyItemLink(dialog.item);
                 }}>{t('Copy link')}</ProductAction>
-                <ProductAction type="button" variant="secondary" disabled={!online} onClick={() => openDialog({ type: 'chat', item: dialog.item })}>
+                {chatAllowed && <ProductAction type="button" variant="secondary" disabled={!online} onClick={() => openDialog({ type: 'chat', item: dialog.item })}>
                   <MessageSquare size={16} aria-hidden="true" />{t('Share in Chat')}
-                </ProductAction>
+                </ProductAction>}
               </div>
             </section>
             {dialog.manualAddress && <ManualAddress address={dialog.manualAddress} t={t} />}
@@ -3288,7 +3312,7 @@ export default function WorkspaceFiles() {
           </div>
           <DialogFooter className="files-dialog-actions">
             <ProductAction type="button" variant="quiet" disabled={chatBusy} onClick={() => setDialog(null)}>{t('Close')}</ProductAction>
-            <ProductAction type="button" variant="primary" busy={chatBusy} disabled={!online || !chatConversationId || conversationsQuery.isPending} onClick={() => void sendToChat()}>{t('Send')}</ProductAction>
+            <ProductAction type="button" variant="primary" busy={chatBusy} disabled={!online || !chatAllowed || !chatConversationId || conversationsQuery.isPending} onClick={() => void sendToChat()}>{t('Send')}</ProductAction>
           </DialogFooter>
         </>}
         {dialog?.type === 'settings' && <FilesSettingsDialog cachedPreferences={cachedPreferences} t={t} locale={locale} preferences={preferences} onPreferences={updatePreferences}

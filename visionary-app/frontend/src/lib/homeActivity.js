@@ -45,7 +45,7 @@ export function checkedWork(rows = [], sortByTime = true) {
 }
 
 // Keep local and hosted File records separate, including during scope changes.
-export function activitySources({ history, storage, localHistory, blocked, editor }) {
+export function activitySources({ history, storage, localHistory, blocked, editor, computerMode = false }) {
   if (blocked) return [];
   const readable = source => source?.isSuccess && !source.isError && !source.isPaused;
   const items = readable(history) ? history.data.items : [];
@@ -55,7 +55,8 @@ export function activitySources({ history, storage, localHistory, blocked, edito
     row.action === 'libraryUpdate' && row.id === editor.id && Date.parse(editor.at) > Date.parse(row.at)
       ? { ...row, at: editor.at, action: 'opened' } : row
   ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : items;
-  if (!readable(storage)) return remote.filter(row => row.app !== 'files');
+  if (computerMode) return readable(storage) && storage.data.computer && storage.data.workspaceApps === true ? remote : [];
+  if (!readable(storage) || storage.data.workspaceApps === true) return remote.filter(row => row.app !== 'files');
   if (!storage.data.computer) return remote;
   return [...remote.filter(row => row.app !== 'files'), ...(readable(localHistory) ? localHistory.data.items : [])]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

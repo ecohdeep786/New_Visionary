@@ -653,6 +653,9 @@ test('meetings enforce join codes, waiting rooms, host admission, presence and h
   assert.equal(admitted.messages.length, 1);
   const friendRoom = await meetings.detail(teamFriend, created.id);
   assert.equal(friendRoom.messages.length, 1);
+  // The same participant cannot use their personal workspace for a team room.
+  await assert.rejects(meetings.sendChat(friend, created.id, command({ body: 'Wrong workspace' })), error => error.getStatus() === 404);
+  await assert.rejects(meetings.setHand(friend, created.id, command({ raised: true })), error => error.getStatus() === 404);
   const friendChat = await meetings.sendChat(teamFriend, created.id, command({ body: 'Ready to start' }));
   assert.equal(friendChat.email, 'friend@example.test');
   assert.equal((await meetings.detail(teamOwner, created.id)).messages.length, 2);
@@ -677,6 +680,33 @@ test('meetings enforce join codes, waiting rooms, host admission, presence and h
     error => error.getStatus() === 409 && error.getResponse().code === 'meeting_ended');
   await assert.rejects(() => meetings.join(teamFriend, created.id, command({ code: created.joinCode })),
     error => error.getStatus() === 409 && error.getResponse().code === 'meeting_ended');
+});
+
+test('admitted personal meeting guests can chat and raise hands only while joined from their own workspace', async () => {
+  const room = await meetings.create(owner, command({ title: 'Study group', scheduledAt: null, waitingRoom: true, inviteeEmails: ['friend@example.test'] }));
+  const denied = async actor => {
+    await assert.rejects(meetings.sendChat(actor, room.id, command({ body: 'Denied' })), error => error.getStatus() === 404);
+    await assert.rejects(meetings.setHand(actor, room.id, command({ raised: true })), error => error.getStatus() === 404);
+  };
+  await denied(friend);
+  await meetings.join(friend, room.id, command({ code: room.joinCode }));
+  await denied(friend);
+  await meetings.admit(owner, room.id, friend.uid, command({}));
+  await denied(outsider);
+  await denied(teamFriend);
+  const message = await meetings.sendChat(friend, room.id, command({ body: 'Ready' }));
+  assert.equal(message.body, 'Ready');
+  const raised = await meetings.setHand(friend, room.id, command({ raised: true }));
+  assert.equal(raised.participants.find(p => p.uid === friend.uid).handRaised, true);
+  await meetings.leave(friend, room.id, command({}));
+  await denied(friend);
+  await meetings.join(friend, room.id, command({ code: room.joinCode }));
+  await denied(friend);
+  await meetings.admit(owner, room.id, friend.uid, command({}));
+  await meetings.removeParticipant(owner, room.id, friend.uid, command({}));
+  await denied(friend);
+  const ended = await meetings.end(owner, room.id, command({}));
+  assert.deepEqual(ended.messages.map(m => m.body), ['Ready']);
 });
 
 test('File grants govern native detail, comments, history, list and replay after a role change', async () => {
@@ -1177,7 +1207,7 @@ test('native rename updates item and display titles across documents, notes and 
   const renamed = await native.rename(owner, docId, renameCommand);
   assert.equal(renamed.item.name, 'Renamed doc');
   assert.equal(renamed.content.title, 'Renamed doc');
-  assert.equal(renamed.content.titleOverride, true);
+  assert.equal(renamed.content.titleOverride, undefined, 'an explicit rename retires the legacy display name');
   assert.equal(renamed.content.pageless, true);
   assert.deepEqual(renamed.content.blocks, customBlocks);
   assert.equal((await native.detail(owner, docId)).item.name, 'Renamed doc');
@@ -2081,4 +2111,288 @@ test('forms sync responses into a linked spreadsheet without dropping charts and
     },
     expectedRevision: 2,
   })), error => error.getStatus() === 400);
+});
+
+test('expired File permissions block document reads, collaboration tickets and new comment assignments', async () => {
+  const created = await native.create(owner, 'documents', command({ name: 'Temporary review', content: null }));
+  const id = created.item.id;
+  const result = await files.addShare(owner, id, command({
+    email: 'friend@example.test', capability: 'editor', expiresAt: start(1).toISOString(),
+  }));
+  const added = await native.addComment(owner, id, command({ body: 'Review', blockId: null, kind: 'comment', parentId: null }));
+  const assign = () => native.assignComment(owner, added.comment.id, command({ assigneeUid: friend.uid }));
+  assert.equal((await assign()).comment.assigneeUid, friend.uid);
+  await native.assignComment(owner, added.comment.id, command({ assigneeUid: null }));
+  assert.equal((await native.collabTicket(friend, id)).canEdit, true);
+  await db.$executeRaw`UPDATE workspace_item_shares SET expires_at = clock_timestamp() - interval '1 minute'
+    WHERE id = ${result.shares[0].id}::uuid`;
+  await assert.rejects(native.detail(friend, id), error => error.getStatus() === 404);
+  await assert.rejects(native.collabTicket(friend, id), error => error.getStatus() === 404);
+  await assert.rejects(assign(), error => error.getStatus() === 400);
+});
+
+test('forms and projects commit the edited title with the revision and reject stale metadata', async () => {
+  for (const app of ['forms', 'projects']) {
+    const created = await native.create(owner, app, command({ name: 'Title test', content: null }));
+    assert.equal(created.capabilities.saveWithName, true);
+    const id = created.item.id;
+    const change = command({ content: { ...created.content, title: 'Edited title' }, expectedName: created.item.name, expectedRevision: created.revision });
+    const saved = await native.save(owner, id, change);
+    assert.equal(saved.item.name, 'Edited title');
+    assert.equal(saved.content.title, saved.item.name);
+    assert.equal((await native.save(owner, id, change)).revision, saved.revision);
+    await native.rename(owner, id, command({ name: 'Renamed elsewhere' }));
+    await assert.rejects(native.save(owner, id, command({ content: { ...saved.content, title: 'Stale' },
+      expectedName: saved.item.name, expectedRevision: saved.revision })), e => e.getResponse().code === 'revision_conflict');
+    assert.equal((await native.detail(owner, id)).item.name, 'Renamed elsewhere');
+  }
+});
+
+async function sharedResponseForm(settings) {
+  const sheet = await native.create(owner, 'sheets', command({ name: 'Experiment responses', content: null }));
+  const form = await native.create(owner, 'forms', command({
+    name: 'Experiment survey',
+    content: {
+      title: 'Experiment survey', description: '', published: false, acceptingResponses: true,
+      questions: [{ id: 'sample', title: 'Sample', type: 'number', required: true }],
+      collectEmail: true, collectEmailMode: 'verified', sendResponseCopy: 'off', releaseFeedback: false,
+      linkedSheetId: sheet.item.id, ...settings,
+    },
+  }));
+  const id = form.item.id;
+  for (const account of [friend, outsider]) {
+    await files.addShare(owner, id, command({ email: account.uid + '@example.test', capability: 'viewer' }));
+  }
+  await native.publishForm(owner, id, command({ published: true }));
+  return { id, sheetId: sheet.item.id };
+}
+
+test('simultaneous submissions cannot claim the same final place, and an allowed edit at capacity keeps its row', async () => {
+  const { id, sheetId } = await sharedResponseForm({ responseLimit: 1, allowMultiple: false, allowResponseEditing: true });
+  const actors = [friend, outsider];
+  const first = await Promise.allSettled(actors.map((actor, sample) => native.submitForm(actor, id, command({ answers: { sample } }))));
+  assert.equal(first.filter(result => result.status === 'fulfilled').length, 1);
+  const denied = first.find(result => result.status === 'rejected').reason;
+  assert.equal(denied.getResponse().code, 'response_limit_reached');
+  const winner = first.findIndex(result => result.status === 'fulfilled');
+  const edit = await native.submitForm(actors[winner], id, command({ answers: { sample: 75 } }));
+  assert.equal(edit.responseId, first[winner].value.responseId);
+  assert.equal(edit.edited, true);
+  assert.equal((await native.formResponses(owner, id)).total, 1);
+  const { cells } = (await native.detail(owner, sheetId)).content.sheets[0];
+  assert.equal(cells.D2.v, '75');
+  assert.equal(cells.D3, undefined);
+});
+
+test('concurrent retries store one answer and shared respondents cannot learn the linked workbook from a receipt', async () => {
+  const { id, sheetId } = await sharedResponseForm({ allowMultiple: true });
+  const request = command({ answers: { sample: 12 } });
+  const [initial, retry] = await Promise.all([native.submitForm(friend, id, request), native.submitForm(friend, id, request)]);
+  assert.deepEqual(initial, retry);
+  assert.equal(initial.sheetSync, undefined);
+  assert.equal((await native.formResponses(owner, id)).total, 1);
+  const sheet = await native.detail(owner, sheetId);
+  assert.equal(sheet.content.sheets[0].cells.D2.v, '12');
+  // Model an older receipt. Current permissions also apply to a replay.
+  const { commandKey } = req('./dist/src/workspace-apps/workspace-apps.authority.js');
+  assert.equal(await db.$executeRaw`UPDATE command_results
+    SET "resultJson" = "resultJson" || ${JSON.stringify({ sheetSync: { sheetId, synced: true, revision: sheet.revision } })}::jsonb
+    WHERE "commandId" = ${commandKey(friend.uid, request.commandId)}`, 1);
+  assert.deepEqual(await native.submitForm(friend, id, request), initial);
+});
+
+test('linked Sheets and CSV reconcile 210 submissions, score changes and deletions under concurrent load', async t => {
+  const { id, sheetId } = await sharedResponseForm({ responseLimit: 210, allowMultiple: true });
+  const actors = [owner, friend, outsider];
+  const submissions = [];
+  const started = performance.now();
+  for (let base = 0; base < 210; base += actors.length) {
+    const batch = await Promise.all(actors.map((actor, i) => native.submitForm(actor, id, command({ answers: { sample: base + i } }))));
+    assert.equal(batch[0].sheetSync.synced, true);
+    for (const receipt of batch.slice(1)) assert.equal(receipt.sheetSync, undefined);
+    submissions.push(...batch);
+  }
+  t.diagnostic('210 committed writes, groups of 3, in ' + Math.round(performance.now() - started) + ' ms.');
+  assert.equal(new Set(submissions.map(row => row.responseId)).size, 210);
+  const read = async () => (await native.detail(owner, sheetId)).content.sheets[0].cells;
+  const samples = cells => Object.entries(cells).filter(([address]) => /^D\d+$/.test(address) && address !== 'D1');
+  const cells = await read();
+  assert.deepEqual(samples(cells).map(([, cell]) => Number(cell.v)).sort((a, b) => a - b), submissions.map((_, i) => i));
+  assert.equal((await native.formResponses(owner, id)).summary[0].average, 104.5);
+  await assert.rejects(native.formResponses(friend, id), err => err.getStatus() === 404);
+  await assert.rejects(native.detail(friend, sheetId), err => err.getStatus() === 404);
+  await native.updateFormResponse(owner, id, submissions[78].responseId, command({ score: 7 }));
+  await native.deleteFormResponse(owner, id, submissions[15].responseId, command({}));
+  const changed = await read();
+  const rows = samples(changed);
+  assert.equal(rows.length, 209);
+  assert.equal(rows.some(([, cell]) => cell.v === '15'), false);
+  const scoredRow = rows.find(([, cell]) => cell.v === '78')[0].slice(1);
+  assert.equal(changed['C' + scoredRow].v, 7);
+  assert.equal(changed.A211, undefined);
+  const lines = (await native.exportSheetCsv(owner, sheetId)).csv.trimEnd().split('\r\n');
+  assert.equal(lines.length, 210, 'all remaining responses and the header are exported');
+  assert.deepEqual(lines.slice(1).map(line => line.split(',')[3]), lines.slice(1).map((_, index) => changed['D' + (index + 2)].v));
+});
+
+test('Sheets exports the populated bounds of a sparse thousand-row workbook including evaluated formulas past column Z', async () => {
+  const sheet = await native.create(owner, 'sheets', command({ name: 'Long workbook', content: null }));
+  const cells = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => ['A' + (i + 1), { v: i + 1 }]));
+  cells.AA1000 = { f: '=SUM(A1:A1000)' };
+  cells.AB999 = { v: '=user input' };
+  await native.save(owner, sheet.item.id, command({ expectedRevision: sheet.revision, content: {
+    ...sheet.content, sheets: [{ ...sheet.content.sheets[0], rowCount: 1000, colCount: 40, cells }],
+  } }));
+  const rows = (await native.exportSheetCsv(owner, sheet.item.id)).csv.trimEnd().split('\r\n');
+  assert.equal(rows.length, 1000);
+  assert.equal(rows[0].split(',').length, 28);
+  assert.equal(rows[998].split(',')[27], "'=user input");
+  assert.equal(rows[999].split(',')[26], '500500');
+});
+
+test('a full response sheet retains its last complete snapshot and catches up after one deletion', async () => {
+  const { id, sheetId } = await sharedResponseForm({ allowMultiple: true });
+  const first = await native.submitForm(owner, id, command({ answers: { sample: 1 } }));
+  // Seed the remaining slots without creating a thousand historical workbooks.
+  await db.$executeRaw`INSERT INTO workspace_form_responses
+    (id, form_item_id, respondent_uid, respondent_email, schema_revision, schema_snapshot, answers)
+    SELECT gen_random_uuid(), form_item_id, respondent_uid, respondent_email, schema_revision, schema_snapshot,
+      jsonb_build_object('sample', n)
+    FROM workspace_form_responses CROSS JOIN generate_series(2, 998) AS n WHERE id = ${first.responseId}::uuid`;
+  const last = await native.submitForm(owner, id, command({ answers: { sample: 999 } }));
+  assert.equal(last.sheetSync.synced, true);
+  const full = await native.detail(owner, sheetId);
+  assert.equal(full.content.sheets[0].cells.D1000.v, '1');
+  const extra = await native.submitForm(owner, id, command({ answers: { sample: 1000 } }));
+  assert.deepEqual(extra.sheetSync, { synced: false, sheetId, error: 'workbook_limit' });
+  assert.equal((await native.formResponses(owner, id)).total, 1000);
+  assert.equal((await native.detail(owner, sheetId)).revision, full.revision);
+  const removed = await native.deleteFormResponse(owner, id, first.responseId, command({}));
+  assert.equal(removed.sheetSync.synced, true);
+  assert.equal((await native.detail(owner, sheetId)).content.sheets[0].cells.D2.v, '1000');
+});
+
+test('a weekly class keeps local time across DST and a rescheduled instance updates just its invited participants', async () => {
+  const series = await calendar.createEvent(owner, command({
+    title: 'Transatlantic seminar', description: '', location: '', meetingUrl: '',
+    startsAt: '2027-03-07T14:00:00Z', endsAt: '2027-03-07T14:45:00Z', timezone: 'America/New_York', allDay: false,
+    attendeeEmails: ['friend@example.test', 'outsider@example.test'], reminderMinutes: 15,
+    recurrence: { freq: 'weekly', interval: 1, count: 3 },
+  }));
+  const range = { start: '2027-03-01T00:00:00Z', end: '2027-03-24T00:00:00Z' };
+  const read = async actor => (await calendar.listEvents(actor, range)).events;
+  const occurrences = async actor => (await read(actor)).filter(row => row.seriesId === series.id);
+  const starts = ['2027-03-07T14:00:00.000Z', '2027-03-14T13:00:00.000Z', '2027-03-21T13:00:00.000Z'];
+  for (const actor of [owner, friend, outsider]) {
+    assert.deepEqual((await occurrences(actor)).map(row => row.occurrenceStart), starts);
+  }
+  await calendar.rsvpEvent(friend, series.id, command({ status: 'accepted' }));
+  await calendar.rsvpEvent(outsider, series.id, command({ status: 'tentative' }));
+  const moved = await calendar.updateEvent(owner, series.id, command({
+    scope: 'instance', instanceDate: '2027-03-14', title: 'Individual tutorial',
+    startsAt: '2027-03-14T15:00:00Z', endsAt: '2027-03-14T15:45:00Z', timezone: 'Asia/Kolkata',
+    attendeeEmails: ['friend@example.test'],
+  }));
+  assert.equal(moved.editedInstanceOf, series.id);
+  assert.equal((await read(friend)).find(row => row.id === moved.id).timezone, 'Asia/Kolkata');
+  assert.equal((await read(outsider)).some(row => row.id === moved.id), false);
+  await assert.rejects(calendar.rsvpEvent(outsider, moved.id, command({ status: 'accepted' })), err => err.getStatus() === 404);
+  const remaining = await occurrences(owner);
+  assert.deepEqual(remaining.map(row => row.occurrenceStart), [starts[0], starts[2]]);
+  assert.deepEqual(remaining[0].attendees.map(a => a.status).sort(), ['accepted', 'tentative']);
+  const ics = await calendar.exportIcs(friend, range);
+  assert.match(ics, /DTSTART:20270314T150000Z/);
+  assert.doesNotMatch(ics, /DTSTART:20270314T130000Z/);
+  assert.doesNotMatch(await calendar.exportIcs(outsider, range), /Individual tutorial/);
+});
+
+test('shared boards, decks, checklists and project plans reject stale concurrent edits and revoked retries', async () => {
+  const changes = {
+    canvas: (content, author) => ({ ...content, nodes: [
+      ...Array.from({ length: 599 }, (_, i) => ({ id: 'tile-' + i, type: 'sticky', x: i, y: i, w: 90, h: 60, text: author })),
+      { id: 'drawing', type: 'drawing', x: 0, y: 0, w: 300, h: 400, color: '#123456',
+        points: Array.from({ length: 1000 }, (_, i) => [i / 1000, (i % 100) / 100]) },
+    ] }),
+    slides: (content, author) => ({ ...content, slides: [{ ...content.slides[0], notes: author }] }),
+    notes: (content, author) => ({ ...content, checklist: [{ text: author, done: true }], reminderAt: '2027-04-06T13:00:00Z' }),
+    projects: (content, author) => ({ ...content, milestones: [{ id: 'draft', title: author, due: '2027-04-06', done: true }] }),
+  };
+  for (const [app, change] of Object.entries(changes)) {
+    const initial = await native.create(owner, app, command({ name: 'Pair review', content: null }));
+    const id = initial.item.id;
+    const grant = await files.addShare(owner, id, command({ capability: 'editor', email: 'friend@example.test' }));
+    const writers = [owner, friend];
+    const edits = writers.map(actor => command({ expectedRevision: initial.revision, content: change(initial.content, actor.uid) }));
+    const results = await Promise.allSettled(writers.map((actor, i) => native.save(actor, id, edits[i])));
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1, app);
+    const winner = results.findIndex(r => r.status === 'fulfilled');
+    assert.equal(results[1 - winner].reason.getResponse().code, 'revision_conflict', app);
+    const fresh = await native.detail(friend, id);
+    assert.deepEqual(fresh.content, edits[winner].content, app);
+    assert.equal(fresh.revision, initial.revision + 1, app);
+    const retry = command({ expectedRevision: fresh.revision, content: change(fresh.content, 'reviewed') });
+    await native.save(friend, id, retry);
+    assert.deepEqual((await native.detail(owner, id)).content, retry.content, app);
+    await files.revokeShare(owner, id, grant.shares[0].id, command({}));
+    await assert.rejects(native.save(friend, id, retry), err => err.getStatus() === 404, app);
+    await assert.rejects(native.detail(friend, id), err => err.getStatus() === 404, app);
+  }
+});
+
+test('three workspace members hand off tasks and a project, preserve group history and lose access on removal', async () => {
+  const workspace = await db.workspace.create({ data: { uid: owner.uid, name: 'Research group', slug: 'handoff-group', isPersonal: false } });
+  const [lead, author, reviewer] = [owner, friend, outsider].map(actor => ({ ...actor, workspaceId: workspace.id }));
+  for (const { uid } of [author, reviewer]) {
+    await db.workspaceMembership.create({ data: { id: randomUUID(), uid, workspaceId: workspace.id, role: 'MEMBER', source: 'test' } });
+  }
+  const list = await tasks.createList(lead, command({ name: 'Handoff' }));
+  const task = await tasks.createTask(lead, command({ listItemId: list.id, title: 'Prepare board', assignedEmail: 'friend@example.test' }));
+  const assigned = async actor => (await tasks.tasks(actor, { listId: list.id, view: 'assigned' })).tasks.map(row => row.id);
+  assert.deepEqual(await assigned(author), [task.id]);
+  await tasks.updateTask(lead, task.id, command({ assignedEmail: 'outsider@example.test' }));
+  assert.deepEqual(await assigned(author), []);
+  assert.deepEqual(await assigned(reviewer), [task.id]);
+  const project = await native.create(author, 'projects', command({ name: 'Report', content: null }));
+  const board = await native.create(author, 'canvas', command({ name: 'Analysis', content: null }));
+  await native.save(author, project.item.id, command({ expectedRevision: project.revision, content: {
+    ...project.content, artifacts: [{ id: board.item.id, kind: board.item.kind, name: board.item.name }],
+  } }));
+  const received = await native.detail(reviewer, project.item.id);
+  assert.equal((await native.detail(reviewer, received.content.artifacts[0].id)).item.name, 'Analysis');
+  const send = command({ body: 'Reviewed the attached report', attachmentItemId: project.item.id });
+  const { conversation } = await messages.createConversation(lead, command({
+    kind: 'group', title: 'Review panel', memberEmails: ['friend@example.test', 'outsider@example.test'],
+  }));
+  assert.equal(conversation.members.length, 3);
+  const receipt = await messages.sendMessage(reviewer, conversation.id, send);
+  assert.equal((await messages.messages(author, conversation.id, {})).messages[0].attachment.id, project.item.id);
+  const complete = command({ completed: true });
+  assert.ok((await tasks.completeTask(reviewer, task.id, complete)).task.completedAt);
+  await db.workspaceMembership.deleteMany({ where: { uid: reviewer.uid, workspaceId: workspace.id } });
+  const denied = error => error.getStatus() === 404;
+  await assert.rejects(tasks.completeTask(reviewer, task.id, complete), denied);
+  await assert.rejects(native.detail(reviewer, project.item.id), denied);
+  await assert.rejects(messages.messages(reviewer, conversation.id, {}), denied);
+  await assert.rejects(messages.sendMessage(reviewer, conversation.id, send), denied);
+  await assert.rejects(messages.messages(outsider, conversation.id, {}), denied);
+  assert.equal((await messages.messages(lead, conversation.id, {})).messages[0].id, receipt.id);
+});
+
+test('meeting admission, chat, hand state and removal remain independent for two guests', async () => {
+  const room = await meetings.create(owner, command({ title: 'Research review', scheduledAt: null, waitingRoom: true,
+    inviteeEmails: ['friend@example.test', 'outsider@example.test'] }));
+  for (const actor of [friend, outsider]) await meetings.join(actor, room.id, command({ code: room.joinCode }));
+  await meetings.admit(owner, room.id, friend.uid, command({}));
+  await meetings.sendChat(friend, room.id, command({ body: 'First topic' }));
+  assert.deepEqual((await meetings.detail(outsider, room.id)).messages, []);
+  await meetings.admit(owner, room.id, outsider.uid, command({}));
+  await meetings.setHand(friend, room.id, command({ raised: true }));
+  await meetings.setHand(outsider, room.id, command({ raised: true }));
+  const after = await meetings.removeParticipant(owner, room.id, friend.uid, command({}));
+  assert.deepEqual(after.participants.filter(row => row.handRaised).map(row => row.uid), [outsider.uid]);
+  await meetings.sendChat(outsider, room.id, command({ body: 'Second topic' }));
+  assert.deepEqual((await meetings.detail(friend, room.id)).messages, []);
+  await assert.rejects(meetings.sendChat(friend, room.id, command({ body: 'Denied' })), err => err.getStatus() === 404);
+  const ended = await meetings.end(owner, room.id, command({}));
+  assert.deepEqual(ended.messages.map(message => message.body), ['First topic', 'Second topic']);
 });

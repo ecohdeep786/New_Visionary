@@ -1184,6 +1184,26 @@ function parseSheetCellKey(key) {
   return { col: col - 1, row: Number(match[2]) };
 }
 
+// A changed score or corrected answer can leave every response ID untouched.
+// Compare only values exported to the workbook, never submission metadata or
+// object identity alone. The first observation of each link is a baseline.
+export function responseSheetChanged(previous, sheetId, responses, questions) {
+  const before = previous?.responses;
+  if (!sheetId || previous?.sheetId !== sheetId || !Array.isArray(before) || !Array.isArray(responses)
+    || before === responses) return false;
+  if (before.length !== responses.length) return true;
+  const columns = answerableQuestions(questions);
+  return responses.some((row, index) => {
+    const prior = before[index];
+    if (prior === row) return false;
+    if ((prior?.submittedAt || '') !== (row?.submittedAt || '')
+      || (prior?.respondentEmail || '') !== (row?.respondentEmail || '')
+      || (prior?.score ?? '') !== (row?.score ?? '')) return true;
+    return columns.some(question => formatAnswerForQuestion(question, prior?.answers?.[question.id])
+      !== formatAnswerForQuestion(question, row?.answers?.[question.id]));
+  });
+}
+
 export function buildResponseSheet(formTitle, questions, responses, linkedForm = null) {
   const answerable = answerableQuestions(questions);
   const headers = ['Timestamp', 'Respondent', 'Score', ...answerable.map(question => String(question.title || 'Question').slice(0, 200))];
@@ -1244,7 +1264,10 @@ export function mergeResponseSheet(existingContent, workbook) {
   }
   for (const [key, cell] of Object.entries(generatedCells)) {
     const existingCell = existingCells[key];
-    const style = existingCell && typeof existingCell === 'object' && !Array.isArray(existingCell) ? existingCell : {};
+    // The response owns the value, including header cells. A previous formula
+    // would otherwise take precedence over the respondent's new answer.
+    const { v: _value, f: _formula, ...style } = existingCell && typeof existingCell === 'object' && !Array.isArray(existingCell)
+      ? existingCell : {};
     nextCells[key] = { ...style, ...(cell && typeof cell === 'object' ? cell : {}) };
   }
   const mergedSheet = {
@@ -1305,4 +1328,13 @@ export function safeExternalVideoUrl(url) {
 
 export function formDraftKey(itemId, accountId = '') {
   return `visionary-forms-draft:${itemId}:${accountId || 'anonymous'}`;
+}
+
+// Client sync is only safe for the original response tab. In particular, a
+// deleted tab must not silently redirect survey answers into a different tab.
+export function isResponseDestination(detail, sheetId, formId) {
+  return Boolean(sheetId && formId && detail?.item?.id === sheetId && detail.item.kind === 'sheet'
+    && !detail.item.trashedAt && detail.capabilities?.edit === true
+    && detail.content?.linkedFormId === formId && Array.isArray(detail.content.sheets)
+    && detail.content.sheets.some(tab => tab?.id === 'sheet-1'));
 }

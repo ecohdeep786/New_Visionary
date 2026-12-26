@@ -1,3 +1,4 @@
+import { flushAuthoring } from '@/lib/sheetSlideWrite';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -29,7 +30,7 @@ import {
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   adjustCellDecimals, applyBorderPreset, applyFill, applyFunctionSuggestion, buildOdsWorkbook, buildSheetPrintHtml, buildXlsxWorkbook, cellKey, cellRef, cellWithLink, cellWithNote, cellWithRaw, checkboxCellNextValue, checkboxCellState, cleanCell, colName, columnWidthOf, compileFindMatcher, conditionalStyleFor, CONDITIONAL_OPERATORS, CONDITIONAL_RULE_TYPES, COLOR_SCALE_PRESETS, CHART_TYPES, copyWorkbookContent,
-  csvRowsFromSheet, dataValidationRuleForCell, DATA_VALIDATION_OPERATORS, DATA_VALIDATION_TYPES, deleteSheetColumn, deleteSheetRow, expandNamedRangesInSheets, isImportableSheetFile, linkedFormForSheet, normalizeSheetImages, parseCsv, parseSheetDateValue, parseWorkbookFile, SheetImportError, sheetImportFormat, workbookFromTableRows,
+  csvRowsFromSheet, dataValidationRuleForCell, DATA_VALIDATION_OPERATORS, DATA_VALIDATION_TYPES, deleteSheetColumn, deleteSheetRow, expandNamedRangesInSheets, isImportableSheetFile, linkedFormForSheet, sheetSourceSelection, normalizeSheetImages, parseCsv, parseSheetDateValue, parseWorkbookFile, SheetImportError, sheetImportFormat, workbookFromTableRows,
   filterValuesForColumn, findWorkbookMatches, flattenMenuEntries, formatCellValue, formulaErrorHelp, formulaGroups, formulaSuggestions, frozenOffsets, insertSheetColumn, insertSheetRow,
   isValidNamedRangeName, LEGACY_CONDITIONAL_OPERATORS, LEGACY_CHART_TYPES, LEGACY_VALIDATION_OPERATORS, LEGACY_VALIDATION_TYPES, mergeGridMap, mergePlan, mergedAnchorFor, namedRangeForSelection, normalizeChartInput, normalizeMerges, normalizeRangeString, numberFormats, parseClipboardTable, parseRange, parseValidationOptions, rangeCellKeys, rangeLabel, rawOf, renameNamedRangeInSheets, renameSheetReferences, replaceWorkbookMatches, resolveNameBoxTarget, rowHeightOf, safeSheetLink, searchMenuEntries, selectionBox,
   serializeClipboardTable, sheetNumberFormats, sheetPalette, sheetStyleOf, SHEET_BORDER_PRESETS, SHEET_BORDER_STYLES, SHEET_BORDER_WIDTHS, SHEET_COLOR_ROWS, SHEET_DEFAULT_COL_WIDTH, SHEET_DEFAULT_ROW_HEIGHT, SHEET_FONT_SIZES, SHEET_FONTS, SHEET_QUICK_FUNCTIONS, SHEET_ROW_HEADER_WIDTH,
@@ -341,7 +342,7 @@ function SheetDestinationDialog({ open, onOpenChange, mode, item, filesClient, t
         <div className="sheet-folder-picker" role="listbox" aria-label={t('Choose a folder')}>
           <button type="button" role="option" aria-selected={folderId === ''} className="sheet-folder-pick" data-selected={folderId === '' || undefined}
             onClick={() => { setFolderId(''); setReview(null); setAccepted(false); }}>
-            <FolderOpen size={17} aria-hidden="true" /><span><strong>{t('My Drive')}</strong><small>{t('Root folder')}</small></span>{folderId === '' && <Check size={16} aria-hidden="true" />}
+            <FolderOpen size={17} aria-hidden="true" /><span><strong>{t('My files')}</strong><small>{t('Root folder')}</small></span>{folderId === '' && <Check size={16} aria-hidden="true" />}
           </button>
           {folderRows.map(folder => <button key={folder.id} type="button" role="option" aria-selected={folderId === folder.id}
             className="sheet-folder-pick" data-selected={folderId === folder.id || undefined} style={{ '--folder-depth': folder.depth }}
@@ -602,7 +603,6 @@ function SheetsLibrary({ client, queryRoot, locale, t, filesClient }) {
   }
   return <>
     <NativeAppLibrary app="sheets" title={t('Sheets')} Icon={Table2} t={t} client={client} queryRoot={queryRoot} locale={locale}
-      description={t('Workbooks with formulas, charts and shareable data.')}
       templates={[
         { id: 'budget', label: t('Budget'), description: t('Income and expense tracker with totals'), content: name => budgetTemplate(name) },
         { id: 'marks', label: t('Marks sheet'), description: t('Student marks with average and highest score'), content: name => marksTemplate(name) },
@@ -640,7 +640,7 @@ export default function WorkspaceSheets() {
     const base = createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId });
     return Object.assign(base, { accountId: account?.id, workspaceId: ctx?.workspaceId });
   }, [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   if (!itemId) return <SheetsLibrary key={JSON.stringify(queryRoot)} client={client} queryRoot={queryRoot} locale={locale} t={t} filesClient={filesClient} />;
   return <SheetEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} filesClient={filesClient} queryRoot={queryRoot} />;
@@ -889,9 +889,8 @@ function SheetContextItems({ items, t, onChoose, prefix = 'ctx' }) {
 
 function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, queryRoot }) {
   const copy = deviceImportCopy(locale);
-  const navigate = useNavigate();
   const [replacement, setReplacement] = useState(null);
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
   const [content, setContent] = useState(null);
   const contentRef = useRef(null);
@@ -975,7 +974,13 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   const toolFinderButtonRef = useRef(null);
   const dragSelectRef = useRef(null);
   const loaded = useRef(false);
-  const saving = useRef(false);
+  const saving = useRef(null);
+  const pendingTitle = useRef(null);
+  const lastSavedRef = useRef('');
+  const blocked = useRef(false);
+  const mounted = useRef(false);
+  const writable = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const fileInput = useRef(null);
   const imageInput = useRef(null);
   const editSessionRef = useRef(null);
@@ -985,6 +990,8 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   const activeSheet = content?.sheets?.find(sheet => sheet.id === activeSheetId) || content?.sheets?.[0];
   const sheetValues = values[activeSheet?.id] || {};
   const editable = query.data?.capabilities?.edit !== false;
+  const canRenameWorkbook = editable && query.data?.capabilities?.rename !== false;
+  useEffect(() => { writable.current = editable; }, [editable]);
   const formatVersion = Number(query.data?.capabilities?.sheetFormatVersion) || 0;
   const ruleVersion = Number(query.data?.capabilities?.sheetRuleVersion) || 0;
   const validationVersion = Number(query.data?.capabilities?.sheetValidationVersion) || 0;
@@ -1070,12 +1077,16 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
     loaded.current = true;
     const next = normalizeWorkbook(query.data.content);
     contentRef.current = next; setContent(next); revisionRef.current = query.data.revision;
-    setLastSaved(JSON.stringify(query.data.content)); setSaveState('saved');
+    lastSavedRef.current = JSON.stringify(next); setLastSaved(lastSavedRef.current); setSaveState('saved');
     setTitleDraft(query.data.item?.name || '');
-    setActiveSheetId(next.activeSheetId || next.sheets[0]?.id || 'sheet-1');
-    const sheet = next.sheets.find(row => row.id === (next.activeSheetId || next.sheets[0]?.id)) || next.sheets[0];
-    setSelected({ sheetId: sheet.id, key: 'A1' }); setFocusKey('A1'); setEditValue(rawOf(sheet.cells?.A1)); setEditingCell(null);
-  }, [query.data]);
+    const { sheet, anchor, focus } = sheetSourceSelection(next, params);
+    const key = mergedAnchorFor(sheet, anchor);
+    setActiveSheetId(sheet.id);
+    setSelected({ sheetId: sheet.id, key }); setFocusKey(focus); setEditValue(rawOf(sheet.cells?.[key])); setEditingCell(null);
+    if (anchor !== 'A1') requestAnimationFrame(() => {
+      gridRef.current?.querySelector('[data-cell="' + anchor + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }, [query.data, params]);
   useEffect(() => {
     if (!content) return undefined;
     const timer = setTimeout(async () => {
@@ -1087,32 +1098,35 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
     }, 220);
     return () => clearTimeout(timer);
   }, [content?.sheets, content?.namedRanges, client]);
-  async function saveNow(explicit = null) {
-    const next = explicit || contentRef.current;
-    if (!next || saving.current) return null;
+  function saveNow() {
+    if (blocked.current) { setMessage(t('This workbook changed elsewhere. Reload before saving again.')); return Promise.resolve(false); }
+    return flushAuthoring({ saving, pendingTitle, current: contentRef, committed: lastSavedRef, writable, blocked,
+      rename: persistWorkbookTitle, persist: persistWorkbook });
+  }
+  async function persistWorkbook(next) {
     const json = JSON.stringify(next);
-    if (json === lastSaved) return null;
-    saving.current = true; setSaveState('saving');
+    setSaveState('saving');
     try {
       const result = await client.save(itemId, next, revisionRef.current);
-      revisionRef.current = result.revision; setLastSaved(json);
+      revisionRef.current = result.revision; lastSavedRef.current = json; setLastSaved(json);
       setSaveState(JSON.stringify(contentRef.current) === json ? 'saved' : 'saving');
       queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
       return result;
     } catch (cause) {
-      setSaveState('error');
-      setMessage(cause?.code === 'revision_conflict' ? t('This workbook changed elsewhere. Reload before saving again.') : t('Could not save. Your changes remain in this tab.'));
+      blocked.current = cause?.code === 'revision_conflict' || cause?.status === 409;
+      setSaveState(blocked.current ? 'conflict' : 'error');
+      setMessage(blocked.current ? t('This workbook changed elsewhere. Reload before saving again.') : t('Could not save. Your changes remain in this tab.'));
       return null;
-    } finally { saving.current = false; }
+    }
   }
   useEffect(() => {
-    if (!loaded.current || !content) return undefined;
+    if (!loaded.current || !content || !editable || blocked.current) return undefined;
     const json = JSON.stringify(content);
     if (json === lastSaved) { if (!saving.current) setSaveState('saved'); return undefined; }
     setSaveState('saving');
-    const timer = setTimeout(() => { void saveNow(content); }, 850);
+    const timer = setTimeout(() => { void saveNow(); }, 850);
     return () => clearTimeout(timer);
-  }, [content, lastSaved]);
+  }, [content, lastSaved, editable]);
   useEffect(() => {
     if (!contextMenu) return undefined;
     const close = event => {
@@ -1826,7 +1840,8 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   }
   async function restored(result) {
     loaded.current = true;
-    revisionRef.current = result.revision; setLastSaved(JSON.stringify(result.content)); setSaveState('saved'); setPanel(null);
+    blocked.current = false; pendingTitle.current = null;
+    revisionRef.current = result.revision; lastSavedRef.current = JSON.stringify(normalizeWorkbook(result.content)); setLastSaved(lastSavedRef.current); setSaveState('saved'); setPanel(null);
     setUndoStack([]); setRedoStack([]);
     adoptWorkbook(result.content, 'A1');
     queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
@@ -2285,20 +2300,31 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   function toggleCommentsPanel() { setPanel(current => current === 'comments' ? null : 'comments'); }
   function openHistoryPanel() { setPanel(current => current === 'history' ? null : 'history'); }
   function openConditionalFromMenu() { openConditionalFormatting(); }
-  function goBack() { void saveNow(); setParams({}); }
-  async function renameWorkbookTo(nextRaw) {
+  async function goBack() {
+    if (document.activeElement === titleInputRef.current) titleInputRef.current?.blur();
+    if (await saveNow() && mounted.current && !blocked.current) setParams({});
+  }
+  function renameWorkbookTo(nextRaw) {
     const next = String(nextRaw ?? '').trim(), currentName = query.data?.item?.name || '';
     if (!next) { setTitleDraft(currentName); setMessage(t('A workbook name is required.')); return false; }
-    if (next === currentName) return true;
+    if (!editable || query.data?.capabilities?.rename === false) return false;
+    if (next === currentName && !pendingTitle.current) return true;
+    pendingTitle.current = { name: next };
+    return saveNow();
+  }
+  async function persistWorkbookTitle(next) {
     try {
       if (typeof client.renameItem === 'function') await client.renameItem(itemId, next);
       else await filesClient.rename(itemId, next);
       queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-      setTitleDraft(next);
+      const updated = { ...contentRef.current, title: next };
+      contentRef.current = updated; setContent(updated);
+      setTitleDraft(value => value.trim() === next ? next : value);
       setMessage(t('Workbook renamed.'));
       return true;
     } catch (cause) {
-      setTitleDraft(currentName);
+      if (cause?.code === 'revision_conflict' || cause?.status === 409) blocked.current = true;
+      if (!renameOpen) setTitleEditing(true);
       setMessage(cause?.message || t('Rename failed'));
       return false;
     }
@@ -2314,9 +2340,8 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
     finally { setBusyAction(''); }
   }
   async function commitTitle() {
-    if (cancelTitleRef.current) { cancelTitleRef.current = false; setTitleDraft(query.data?.item?.name || ''); setTitleEditing(false); return; }
-    await renameWorkbookTo(titleDraft);
-    setTitleEditing(false);
+    if (cancelTitleRef.current) { pendingTitle.current = null; cancelTitleRef.current = false; setTitleDraft(query.data?.item?.name || ''); setTitleEditing(false); return; }
+    if (await renameWorkbookTo(titleDraft)) setTitleEditing(false);
   }
   function beginTitleEdit() {
     if (!editable) return;
@@ -2332,6 +2357,10 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   async function submitRenameDialog(event) {
     event.preventDefault();
     if (await renameWorkbookTo(renameDraft)) setRenameOpen(false);
+  }
+  function cancelRenameDialog() {
+    if (pendingTitle.current?.name === renameDraft.trim()) pendingTitle.current = null;
+    setRenameOpen(false);
   }
   async function createNewWorkbook() {
     if (busyAction) return;
@@ -2359,7 +2388,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
   function openLinkedForm() {
     const linked = linkedFormForSheet(contentRef.current || content);
     if (!linked) { setMessage(t('This workbook is not linked to a form.')); return; }
-    navigate('/dashboard/forms?item=' + encodeURIComponent(linked.id));
+    window.open('/dashboard/forms?item=' + encodeURIComponent(linked.id) + '&tab=responses', '_blank', 'noopener,noreferrer');
   }
   function addSheetImage(image) {
     if (!editable) return;
@@ -2626,7 +2655,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
         { label: 'Import', icon: Upload, onSelect: () => fileInput.current?.click(), disabled: editDisabled || Boolean(busyAction) },
         { label: 'Make a copy', icon: Copy, onSelect: () => void makeCopy(), disabled: Boolean(busyAction) },
         { label: 'Move', icon: FolderInput, onSelect: () => setDestination({ mode: 'move' }), disabled: editDisabled || Boolean(busyAction) },
-        { label: 'Add shortcut to Drive', icon: CornerUpRight, onSelect: () => setDestination({ mode: 'shortcut' }), disabled: Boolean(busyAction) },
+        { label: 'Add shortcut', icon: CornerUpRight, onSelect: () => setDestination({ mode: 'shortcut' }), disabled: Boolean(busyAction) },
         separator,
         { label: 'Share', icon: Share2, onSelect: () => setShareOpen(true), disabled: query.data?.capabilities?.share !== true },
         { label: 'Share in Chat', icon: Send, onSelect: () => setChatOpen(true), disabled: !chatAvailable },
@@ -2638,7 +2667,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
           { id: 'download-tsv', label: 'TSV (current sheet)', icon: FileDown, onSelect: downloadTsv },
         ] },
         separator,
-        { label: 'Rename', icon: Type, onSelect: openRenameDialog, disabled: editDisabled },
+        { label: 'Rename', icon: Type, onSelect: openRenameDialog, disabled: editDisabled || !canRenameWorkbook },
         { label: 'Move to bin', icon: Trash2, onSelect: () => void trashWorkbook(), disabled: editDisabled || query.data?.capabilities?.trash !== true || typeof client.trashItem !== 'function' },
         separator,
         { label: 'Version history', icon: History, onSelect: openHistoryPanel },
@@ -2915,7 +2944,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
       statusAction={<span className="sheet-save-state" data-state={saveState} role="status" title={t(saveStatusLabel)} aria-label={t(saveStatusLabel)}>
         <SheetSaveIcon state={saveState} /><span className="sr-only">{t(saveStatusLabel)}</span>
       </span>}
-      titleEditor={editable && titleEditing ? <>
+      titleEditor={canRenameWorkbook && titleEditing ? <>
         <h1 className="sr-only">{titleDraft || query.data.item?.name || t('Loading…')}</h1>
         <input ref={titleInputRef} className="sheet-title-input" value={titleDraft}
           onChange={event => setTitleDraft(event.target.value)} onBlur={() => void commitTitle()}
@@ -2923,7 +2952,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
           aria-label={t('Workbook name')} maxLength={180} />
       </> : <>
         <h1 className="sr-only">{query.data.item?.name || t('Loading…')}</h1>
-        {editable
+        {canRenameWorkbook
           ? <button type="button" className="sheet-title-button" onClick={beginTitleEdit} title={t('Rename')}>{query.data.item?.name || t('Loading…')}</button>
           : <span className="sheet-title-text">{query.data.item?.name || t('Loading…')}</span>}
       </>}>
@@ -3148,14 +3177,14 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+    <Dialog open={renameOpen} onOpenChange={open => { if (!open) cancelRenameDialog(); }}>
       <DialogContent className="files-dialog sheet-rename-dialog">
         <DialogHeader><DialogTitle>{t('Rename')}</DialogTitle></DialogHeader>
         <form className="files-dialog-form" onSubmit={submitRenameDialog}>
           <label htmlFor="sheet-rename-input">{t('Name')}</label>
           <input id="sheet-rename-input" className="v-field" autoFocus value={renameDraft} maxLength={180} onChange={event => setRenameDraft(event.target.value)} />
           <DialogFooter className="files-dialog-actions">
-            <ProductAction variant="quiet" type="button" onClick={() => setRenameOpen(false)}>{t('Cancel')}</ProductAction>
+            <ProductAction variant="quiet" type="button" onClick={cancelRenameDialog}>{t('Cancel')}</ProductAction>
             <ProductAction variant="primary" type="submit" disabled={!renameDraft.trim()}>{t('OK')}</ProductAction>
           </DialogFooter>
         </form>
@@ -3792,7 +3821,7 @@ function SheetEditor({ itemId, ctx, account, locale, t, client, filesClient, que
           queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, parentId: result.parentId ?? null } } : previous);
           setMessage(t('Workbook moved.'));
         } else {
-          setMessage(t('Shortcut added to Drive.'));
+          setMessage(t('Shortcut added.'));
         }
         void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps'] });
       }} />}

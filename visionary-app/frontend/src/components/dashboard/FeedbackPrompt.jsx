@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useImperativeHandle, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, MessageSquare, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createFeedbackClient } from '@/services/feedbackClient';
@@ -11,7 +11,7 @@ import '@/styles/feedback.css';
  * that expands inside page content. The trigger sits on the same reading edge
  * as the page above it; the form opens in the shared sheet surface with the
  * same idempotent server command, retry and privacy contract as before. */
-export default function FeedbackPrompt({ accountId, locale = 'en', surface = 'general' }) {
+export default function FeedbackPrompt({ accountId, locale = 'en', surface = 'general', launcher = undefined }) {
   const [open, setOpen] = useState(false), [rating, setRating] = useState(''), [comment, setComment] = useState('');
   const [sending, setSending] = useState(false), [saved, setSaved] = useState(false), [error, setError] = useState('');
   const attempt = useRef(null), busy = useRef(false), mounted = useRef(true), openedSurface = useRef(surface);
@@ -44,15 +44,25 @@ export default function FeedbackPrompt({ accountId, locale = 'en', surface = 'ge
     } finally { busy.current = false; if (mounted.current) setSending(false); }
   }
   const ratings = [['good', t.good, ThumbsUp], ['needs_improvement', t.improve, ThumbsDown]];
+  // Full-height apps open the same private sheet from the account menu.
+  function launch() {
+    openedSurface.current = surface;
+    reset();
+    setOpen(true);
+  }
+  useImperativeHandle(launcher, () => origin => {
+    trigger.current = origin;
+    launch();
+  });
   return <>
-    <footer className="workspace-feedback-footer" lang={locale} aria-label={t.open}>
+    {!launcher && <footer className="workspace-feedback-footer" lang={locale} aria-label={t.open}>
       <div className="workspace-feedback">
         <ProductAction ref={trigger} variant="quiet" className="workspace-feedback-trigger" aria-haspopup="dialog" aria-expanded={open}
-          onClick={() => { openedSurface.current = surface; reset(); setOpen(true); }}>
+          onClick={launch}>
           <MessageSquare className="shrink-0" size={16} strokeWidth={1.75} aria-hidden="true" />{t.open}
         </ProductAction>
       </div>
-    </footer>
+    </footer>}
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent lang={locale} className="v-feedback-dialog"
         onCloseAutoFocus={event => { event.preventDefault(); trigger.current?.focus({ preventScroll: true }); }}

@@ -89,7 +89,7 @@ test('Slides matches measured live presentation chrome and filmstrip geometry', 
   assert.match(css, /padding: 0 15px 24px 17px !important;/);
   assert.match(css, /\.v-slides-page \.slide-canvas-scroll \{[\s\S]*display: flex;[\s\S]*align-items: center;/);
   // 40px bottom-left filmstrip controls in live order.
-  assert.match(css, /\.v-slides-page \.slide-bottom-controls \{[\s\S]*position: fixed !important;[\s\S]*width: clamp\(188px, 10\.1vw, 220px\) !important;[\s\S]*height: 72px !important;/);
+  assert.match(css, /\.v-slides-page \.slide-bottom-controls \{[\s\S]*position: absolute !important;[\s\S]*width: clamp\(188px, 10\.1vw, 220px\) !important;[\s\S]*height: 72px !important;/);
   assert.match(css, /\.v-slides-page \.slide-bottom-btn \{[\s\S]*width: 40px !important;[\s\S]*height: 40px !important;/);
   // Home: 64px header, 22/400 title, 16/400 section heading, 171px template cards.
   assert.match(css, /\.v-slides-home \.slide-home-title h1 \{ font-family: 'Roboto', 'Segoe UI', Arial, sans-serif !important; font-size: 22px !important; font-weight: 400 !important;/);
@@ -136,7 +136,9 @@ test('Google header order, Slideshow split menu and view-only/editable chrome co
   assert.match(header, /t\('Start slideshow'\)/);
   assert.match(header, /t\('Share'\)/);
   assert.doesNotMatch(header, /t\('Present'\)|t\('Presenter view'\)\} onClick=|<ProductAction/);
-  assert.doesNotMatch(header, /apps-back|ArrowLeft|Back to list/);
+  assert.match(header, /className="apps-back" onClick=\{goBack\} aria-label=\{t\('Back to list'\)\}/);
+  assert.ok(header.indexOf('apps-back') < header.indexOf('apps-editor-title'));
+  assert.match(page, /search\.trim\(\) \|\| homeTab !== 'recent'/);
   assert.doesNotMatch(header, />Saved|saveState/);
   assert.match(page, /const editable = editCapability && effectiveMode === 'editing';/);
   assert.match(page, /data-mode=\{effectiveMode\}/);

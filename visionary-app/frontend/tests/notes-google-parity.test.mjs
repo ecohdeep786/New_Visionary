@@ -89,7 +89,7 @@ test('Notes board keeps the centered 600x46 Take a note pill, inline composer an
   assert.match(page, /onList=\{\(\) => openDraft\(newListContent\(\)\)\}/);
   assert.match(page, /onDrawing=\{\(\) => openDraft\(blankNote\(\), \{ startDrawing: true \}\)\}/);
   assert.match(page, /draft\s*\?\s*<NoteEditor key=\{draft\.key\} inline draftContent=\{draft\.content\} startDrawing=\{draft\.startDrawing === true\} \{\.\.\.editorProps\} \/>/);
-  assert.match(page, /const result = await client\.appCreate\('notes', fileName, current\)/);
+  assert.match(page, /const result = await client\.appCreate\('notes', fileName, notePayload\(current\)\)/);
   assert.match(page, /if \(current && !noteIsEmpty\(current\)\) \{/);
   assert.match(page, /if \(noteIsEmpty\(current\) \|\| savingRef\.current\) return null;/);
   assert.match(page, /function handleQuickImage\(file\) \{[\s\S]*?if \(!isImageFile\(file\)\) \{ setCreateError\(t\('Choose an image file\.'\)\); return; \}[\s\S]*?openDraft\(blankNote\(\{ attachments:/);
@@ -224,7 +224,7 @@ test('Notes settings dialog wires list defaults and dark theme to workspace appe
   assert.match(page, /const \{ ctx, preference, displaySettings, updateDisplaySettings \} = workspaceScope;/);
   assert.match(page, /darkAction\.run\(\{ theme: next \? 'dark' : 'light' \}, preference\?\.revision \?\? 0, updateDisplaySettings\)/);
   assert.match(page, /useEffect\(\(\) => \{ cacheNoteSettings\(settings\); \}, \[settings\]\);/);
-  assert.match(page, /useEffect\(\(\) => \{ cacheNoteLabels\(customLabels\); \}, \[customLabels\]\);/);
+  assert.match(page, /useEffect\(\(\) => \{ cacheNoteLabels\(draftScope, customLabels\); \}, \[customLabels, draftScope\]\);/);
   assert.match(page, /addChecklistItem\(contentRef\.current\.checklist \|\| \[\], \{ toBottom: settings\.addNewItemsToBottom, afterId \}\)/);
   assert.match(page, /if \(patch\.done !== undefined && settings\.moveCheckedToBottom\) checklist = sortCheckedToBottom\(checklist\);/);
   assert.match(page, /if \(settings\.moveCheckedToBottom\) checklist = sortCheckedToBottom\(checklist\);/);
@@ -235,13 +235,13 @@ test('Notes uses real server APIs, native lifecycle, per-user pin, order and exc
   const page = read('src/pages/dashboard/WorkspaceNotes.jsx');
   for (const token of [
     'client.appList(\'notes\', {}, signal)', 'client.appList(\'notes\', { trash: 1 }, signal)', 'client.detail(note.id, signal)',
-    'client.appCreate(\'notes\'', 'client.appCreate(\'documents\'', 'client.save(id, next, revisionRef.current)',
+    'client.appCreate(\'notes\'', 'client.appCreate(\'documents\'', 'client.save(id, notePayload(next), revisionRef.current)',
     'filesClient.star(card.note.id, nextPinned)', 'client.trashItem(card.note.id)', 'client.trashItem(id)',
     'client.restoreItem(card.note.id)', 'client.deleteItemForever(card.note.id)', 'client.emptyTrash(\'notes\')',
     'client.renameItem(id, title)', 'filesClient.content(attachment.itemId)', 'client.revisions(itemId, signal)',
     'queryClient.invalidateQueries({ queryKey: listKey })', 'filesClient.star(id, next)',
     'saveCardContent(card.note.id, detail, { ...content, reminderAt: iso || null })', 'attachments: [...attachments, { itemId: file.id',
-    'client.appCreate(\'notes\', title, { ...content, title, archived: false, pinned: false, order: null })',
+    'client.appCreate(\'notes\', title, { ...content, title, archived: false, pinned: false, order: undefined })',
   ]) assert.ok(page.includes(token), `Notes wires ${token}`);
   assert.match(page, /function handlePin\(card\) \{[\s\S]*?if \(card\.content\.pinned\)[\s\S]*?filesClient\.star\(card\.note\.id, nextPinned\);/);
   assert.doesNotMatch(page, /pinned: nextPinned/);

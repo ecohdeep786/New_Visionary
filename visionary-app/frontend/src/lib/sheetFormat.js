@@ -3936,3 +3936,24 @@ export function parseWorkbookFile(bytes, fileNameOrFormat, mimeType = '') {
   if (format === 'text') throw new SheetImportError('unsupported', 'Use the text import path for CSV, TSV and text files.');
   throw new SheetImportError('unsupported', 'Choose an Excel (.xlsx), OpenDocument (.ods), CSV, TSV or text file.');
 }
+
+/** A linked range is a view preference. Never persist it as a workbook change. */
+export function sheetSourcePath({ sourceSheetId, sourceTabId, sourceRange }) {
+  const query = new URLSearchParams({ item: sourceSheetId });
+  if (sourceTabId) query.set('sheet', sourceTabId);
+  if (sourceRange) query.set('range', sourceRange);
+  return '/dashboard/sheets?' + query.toString();
+}
+
+export function sheetSourceSelection(workbook, query) {
+  const sheets = workbook.sheets.filter(sheet => !sheet.hidden);
+  const requested = query.get('sheet') || workbook.activeSheetId;
+  const target = sheets.find(sheet => sheet.id === requested);
+  const sheet = target || sheets.find(sheet => sheet.id === workbook.activeSheetId) || sheets[0];
+  const raw = query.get('range') || '';
+  const bounds = target && raw.length <= 40 && raw.split(':').length <= 2 && parseRange(raw);
+  if (!bounds || bounds.r2 >= Math.min(sheet.rowCount || 60, 200) || bounds.c2 >= Math.min(sheet.colCount || 12, 26)) {
+    return { sheet, anchor: 'A1', focus: 'A1' };
+  }
+  return { sheet, anchor: cellKey(bounds.r1, bounds.c1), focus: cellKey(bounds.r2, bounds.c2) };
+}

@@ -87,30 +87,69 @@ async function loadFileRuntime() {
   if (build) {
     // The two Vite sites share this module for the lifetime of a build.
     // Refresh only our own compiled File modules, never the Nest or Prisma runtimes.
-    const root = join(product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-files');
+    const root = join(product, 'backend', 'upstream', 'backend', 'dist', 'src');
     for (const path of Object.keys(requireBackend.cache)) {
-      if (path.startsWith(root + sep)) delete requireBackend.cache[path];
+      if (['workspace-files', 'workspace-apps'].some(folder => path.startsWith(join(root, folder) + sep))) delete requireBackend.cache[path];
     }
     entry.searchParams.set('build', build);
   }
   return import(entry.href);
 }
 
-export async function openComputerFiles(frontend) {
+const appsMarker = join(data, 'workspace-apps.json');
+
+function binding(frontend) {
   checkLocal();
   const config = JSON.parse(readFileSync(runtime, 'utf8'));
   if (config.version !== 1 || config.frontendRoot !== realpathSync(frontend) || config.product !== realpathSync(product)) throw Error('The configured product path changed.');
+  const url = new URL(config.databaseUrl);
+  if (url.protocol !== 'postgresql:' || url.hostname !== host || url.port !== port || url.pathname !== '/' + database
+    || !/^filedev_[0-9a-f]{32}$/.test(url.searchParams.get('schema'))) throw Error('Unexpected database.');
   ensureRunning();
+  return { config, schema: url.searchParams.get('schema') };
+}
+
+function checkMarker(schema) {
+  const marker = JSON.parse(readFileSync(appsMarker, 'utf8'));
+  if (marker.schema !== schema || marker.version !== 106) throw Error('Workspace upgrade required.');
+}
+
+async function configureWorkspace(frontend) {
+  const { config, schema } = binding(frontend);
+  const { databaseUrl: adminUrl } = JSON.parse(readFileSync(init, 'utf8'));
+  const admin = new URL(adminUrl);
+  if (admin.protocol !== 'postgresql:' || admin.hostname !== host || admin.port !== port || admin.pathname !== '/' + database
+    || admin.username !== 'visionary_file_setup' || admin.search || admin.hash || !admin.password) throw Error('Unexpected setup account.');
+  const { connectLocalFiles } = await import('./local-files.database.mjs');
+  const checked = await connectLocalFiles({ databaseUrl: config.databaseUrl, storageRoot });
+  await checked.client.$disconnect();
+  const { upgradeWorkspace } = await import('./computer-workspace-upgrade.mjs');
+  if (existsSync(appsMarker)) checkMarker(schema);
+  else {
+    const backup = join(data, 'before-apps-' + randomBytes(10).toString('hex') + '.dump');
+    run('pg_dump', ['-U', admin.username, '-p', port, '-h', host, '--no-password', '--format=custom', '--file', backup, database],
+      { PGPASSWORD: admin.password });
+    run('pg_restore', ['--list', backup]);
+  }
+  const result = await upgradeWorkspace({ adminUrl, databaseUrl: config.databaseUrl, storageRoot });
+  if (result.version !== 106) throw Error('Unexpected workspace schema version.');
+  if (!existsSync(appsMarker)) privateWrite(appsMarker, { schema, version: result.version });
+}
+
+export async function openComputerFiles(frontend, { workspaceApps = false } = {}) {
+  const { config, schema } = binding(frontend);
+  if (workspaceApps) checkMarker(schema);
   runtimeModule ??= loadFileRuntime().catch(error => { runtimeModule = undefined; throw error; });
   const { createLocalFiles } = await runtimeModule;
-  return createLocalFiles({ databaseUrl: config.databaseUrl, storageRoot });
+  return createLocalFiles({ databaseUrl: config.databaseUrl, storageRoot, workspaceApps });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv[2] === 'prepare') prepareDatabase();
     else if (process.argv[2] === 'configure' && process.argv[3]) await configureFiles(process.argv[3]);
-    else throw Error('Pass prepare or configure with the frontend directory.');
+    else if (process.argv[2] === 'workspace' && process.argv[3]) await configureWorkspace(process.argv[3]);
+    else throw Error('Pass prepare, configure or workspace with the frontend directory.');
     console.log('Visionary File development storage is ready on loopback.');
   } catch (error) {
     // Database clients may put the connection string in their error messages.

@@ -1,3 +1,4 @@
+import { hostedFileQuery, nativeFileQuery } from './fileStorageScope.js';
 import { recentAppWork } from './recentAppWork.js';
 import { assignmentFileAllowed, assignmentOriginalAllowed } from '../services/assignmentMaterials.js';
 
@@ -28,7 +29,10 @@ export function pickerPageResults(pages) {
 // A change between pages must not turn an earlier local row into a hosted link.
 export function assignmentSources(pages, scope) {
   if (!pages?.length) return { mode: 'pending', files: [] };
+  if (!pages.every(page => Array.isArray(page?.items))) return { mode: 'device', files: [] };
   const local = pages.some(page => page.storageLocation === 'computer');
+  if (!local && !hostedFileQuery({ isSuccess: true, data: { pages } })) return { mode: 'device', files: [] };
+  if (pages.some(page => (page.workspaceApps === true) !== (pages[0].workspaceApps === true))) return { mode: 'device', files: [] };
   if (local && !pages.every(page => page.storageLocation === 'computer' && page.canShareLocally === true)) {
     return { mode: 'device', files: [] };
   }
@@ -39,11 +43,19 @@ export function assignmentSources(pages, scope) {
   };
 }
 
-// Only explicit text imports consume bytes. All other pickers store a reference
-// in a hosted record, so a local ID must never reach their onPick callbacks.
-export async function filePickerSources({ page, apps, workspaceId, accountId, acceptsNative, importText }, signal) {
+// References may cross apps only inside one provider. A separate computer
+// File store still offers explicit text copies, never computer item IDs.
+export async function filePickerSources({ page, apps, workspaceId, accountId, acceptsNative, importText, computerMode = false }, signal) {
   signal.throwIfAborted();
-  if (page.storageLocation !== 'computer') return { mode: 'original', items: page.items };
+  if (!Array.isArray(page?.items)) throw Error('Invalid file response.');
+  const source = { isSuccess: true, data: page };
+  if (computerMode) {
+    if (!nativeFileQuery(source, true) || !workspaceId || !accountId) throw Error('Invalid file response.');
+    return { mode: 'workspace', items: page.items.filter(item =>
+      item?.workspaceId === workspaceId && !item.shared && !item.trashedAt) };
+  }
+  if (hostedFileQuery(source)) return { mode: 'original', items: page.items };
+  if (page.storageLocation !== 'computer' || page.workspaceApps === true) throw Error('Invalid file response.');
   if (importText) {
     const items = page.items.filter(item => ownedPickerText(item, workspaceId, accountId));
     return { mode: 'copy', items };

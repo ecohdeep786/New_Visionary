@@ -108,7 +108,9 @@ test('multiple upload parts, cold reopen, original bytes, quota, activity, title
   assert.equal(search.items[0].id, file.id);
   assert.equal(search.storageLocation, 'computer');
   await call(teacher, path + '/open', command({}));
-  const recent = await call(teacher, '/activity');
+  const events = await call(teacher, '/activity');
+  assert.ok(events.items.some(row => row.item.id === file.id));
+  const recent = await call(teacher, '/activity?app=files');
   assert.equal(recent.items[0].id, file.id);
   assert.equal(recent.items[0].action, 'opened');
   assert.equal((await call(teacher, '/activity?q=Geometry', undefined, 200, { activity: true })).items[0].id, file.id);

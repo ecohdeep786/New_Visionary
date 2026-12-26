@@ -1,3 +1,5 @@
+import { computerWorkspace } from '../lib/workspaceProvider.js';
+import { nativeFileQuery } from '../lib/fileStorageScope.js';
 import { checkedMoveReview } from '../lib/fileMoveReview.js';
 import { checkedVersionHistory, checkedVersionChange } from '../lib/fileVersionHistory.js';
 import { sameCommentPoint, validCommentPoint } from '../lib/fileCommentPoints.js';
@@ -29,20 +31,76 @@ async function sha256(bytes) {
 }
 const checkedId = value => { if (typeof value !== 'string' || !uuid.test(value)) throw Error('Invalid file response.'); return value; };
 const nativeKinds = ['document', 'note', 'sheet', 'slide', 'form', 'canvas', 'project', 'tasklist'];
+// A first page with only fixed library controls is itself a location
+// check. Never use a search, cursor, person, file ID or upload as a probe.
+const probeFields = new Map([
+  ['view', ['my', 'home', 'recent', 'storage', 'trash', 'shared']],
+  ['type', ['file', 'all', ...nativeKinds]],
+  ['sort', ['name', 'updated', 'size']],
+  ['direction', ['asc', 'desc']],
+  ['owner', ['me']],
+]);
 const checkedItem = item => {
   if (!item || !uuid.test(item.id) || !['file', 'folder', 'shortcut', ...nativeKinds].includes(item.kind) || typeof item.name !== 'string') throw Error('Invalid file response.');
   return item;
 };
 
-export function createWorkspaceFilesClient({ getAccountId, workspaceId, request = transport }) {
+export function createWorkspaceFilesClient({ getAccountId, workspaceId, request = transport, onlineOnly = false, getComputerMode = computerWorkspace }) {
+  const computerMode = getComputerMode() === true;
   const guard = () => { if (!workspaceId || !getAccountId()) throw Object.assign(new Error('The workspace changed.'), { status: 409 }); };
-  const call = async (path, options = {}) => {
+  const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/files';
+  // An online document's IDs must never reach a computer-only File service.
+  // Check the location before disclosing item IDs, search terms or upload data.
+  // Share concurrent checks, but don't retain a location across operations.
+  let checking;
+  const call = async (path, options = {}, fixedList = false) => {
     guard();
-    const result = await request(path, { ...options, accountId: getAccountId(), beforeSend: guard });
-    guard();
+    const accountId = getAccountId();
+    const checkAccount = () => {
+      guard();
+      if (getAccountId() !== accountId || (getComputerMode() === true) !== computerMode) throw Object.assign(new Error('The workspace changed.'), { status: 409 });
+    };
+    const beforeSend = () => {
+      checkAccount();
+      options.signal?.throwIfAborted();
+    };
+    beforeSend();
+    // When Apps is explicitly running against this computer, a page scoped
+    // to that same Apps database is required even for ordinary File writes.
+    // Classes is hosted even when File and the editors run together on the computer.
+    const classroom = !path.startsWith(root);
+    if (classroom && computerMode) {
+      throw Object.assign(Error('Online File storage required.'), { status: 403, code: 'online_files_required' });
+    }
+    if (onlineOnly || computerMode || classroom) {
+      if (!checking || checking.accountId !== accountId) {
+        const probe = { accountId, path: fixedList ? path : root + '?view=my&type=document' };
+        probe.promise = request(probe.path, { accountId, beforeSend: checkAccount })
+          .then(page => {
+            if (page?.storageLocation === 'computer' && !computerMode) {
+              throw Object.assign(Error('Online File storage required.'), { status: 403, code: 'online_files_required' });
+            }
+            if (!Array.isArray(page?.items) || !page.usage || !nativeFileQuery({ isSuccess: true, data: page }, computerMode)) {
+              throw Error('Invalid file response.');
+            }
+            return page;
+          })
+          .finally(() => { if (checking === probe) checking = undefined; });
+        checking = probe;
+      }
+      const probe = checking;
+      const page = await probe.promise;
+      beforeSend();
+      if (fixedList && path === probe.path) return page;
+      const canShare = !computerMode || page.canShareLocally === true;
+      if (!canShare && /\/(?:shares|links|requests)(?:[/?]|$)/.test(path.slice(root.length).split('?')[0])) {
+        throw Object.assign(Error('Sharing unavailable.'), { status: 403, code: 'sharing_unavailable' });
+      }
+    }
+    const result = await request(path, { ...options, accountId, beforeSend });
+    beforeSend();
     return result;
   };
-  const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/files';
   const itemPath = id => root + '/items/' + encodeURIComponent(checkedId(id));
   const batchGuard = guard => guard ? { commandId: checkedId(guard.commandId), expectedUpdatedAt: guard.expectedUpdatedAt } : {};
   const command = fields => ({ version: 1, commandId: crypto.randomUUID(), ...fields });
@@ -64,10 +122,16 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
         }
         // Fail closed on older servers. Never retry this as a broad list.
         if (result?.searchVersion !== 1) throw unsupported();
-      } else result = await call(root + (query.size ? '?' + query : ''), { signal });
+      } else {
+        const fixedList = computerMode && [...query].every(([key, value]) => probeFields.get(key)?.includes(value));
+        result = await call(root + (query.size ? '?' + query : ''), { signal }, fixedList);
+      }
       if (paths && (!Array.isArray(result.items) || !result.items.every(item => item?.kind === 'folder' && typeof item.shared === 'boolean'
         && Array.isArray(item.parentNames) && item.parentNames.every(name => typeof name === 'string')))) throw Error('Invalid folder response.');
       if (!result || !Array.isArray(result.items) || !result.usage) throw Error('Invalid file response.');
+      if ((computerMode || onlineOnly || result.workspaceApps === true) && !nativeFileQuery({ isSuccess: true, data: result }, computerMode)) {
+        throw Error('Invalid file response.');
+      }
       result.items.forEach(checkedItem);
       return result;
     },
