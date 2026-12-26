@@ -2027,11 +2027,19 @@
         "POST /api/workspaces/:workspaceId/classes/:classId/manage"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomLive3d.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. Answers stay on the device.",
+      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/classes/:classId"]
+    },
     "frontend/src/components/dashboard/ExampleLibrary.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "Browse, filter and demonstrate authored examples. Choosing a suggestion does not submit or publish work.",
+      "reason": "Browse, filter and demonstrate authored examples. Explicit live starts in Classroom delegate to the authenticated teacher socket.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -2050,7 +2058,7 @@
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "Interactive local perspective projection of authored subject examples. The camera and animation are transient.",
+      "reason": "Interactive local projection of authored examples. During a live classroom lesson the teacher shares camera and step changes through the classroom socket. Student adjustments stay private.",
       "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
     },
     "frontend/src/components/dashboard/TeacherLesson.jsx": {

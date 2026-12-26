@@ -2,9 +2,12 @@
 // Dedicated test commands run their own fenced Vite servers.
 import { createServer, loadEnv } from 'vite';
 import { productPorts, stagingEnvironment } from './worktree-rendering.mjs';
+import { worktreeClassroom } from './worktree-classroom.mjs';
 
 const servers = [];
+const live = worktreeClassroom();
 async function close() {
+  live.stop();
   await Promise.allSettled(servers.splice(0).map(server => server.close()));
 }
 
@@ -16,6 +19,7 @@ try {
   for (const [port, host] of productPorts) {
     problem = 'Cannot start ' + host + '. Check the worktree configuration and whether the port is already in use.';
     const server = await createServer({
+      plugins: [live.plugin(host)],
       cacheDir: 'node_modules/.vite-' + port,
       server: { host: '127.0.0.1', port, strictPort: true, open: false },
     });

@@ -43,6 +43,8 @@ import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
 import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
+import ClassroomLive3d from '@/components/dashboard/ClassroomLive3d';
+import { useClassroomConnection } from '@/hooks/useClassroomLive3d';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
 
@@ -171,6 +173,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') }
       : { to: '/dashboard/ask', label: workspaceText(locale, 'ask') };
   const managing = role === 'teacher' && !prepare;
+  const room=state.data?.detail?.classroom;
+  const liveClient=useClassroomConnection({scope,classId,
+    enabled:Boolean(allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
   return <WorkspaceWriteContext.Provider value={classId || prepare || managing ? writeStatus : null}>
     <div className={role === 'student' || managing ? 'v-page v-classroom v-class-main' : prepare ? 'v-page v-classroom v-prepare-page' : 'v-page v-classroom'} lang={locale}>
@@ -181,7 +186,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
         {writeStatus === 'retry' && <RetryRead locale={locale} error={view.failure} onRetry={reload} label={t('Retry')} />}
       </div>}
       {allowed && view?.data ? classId
-        ? <ClassroomRoom scope={scope} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+        ? <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
           <h1 className="v-title">{t(prepare && allowed ? 'Prepare a lesson' : 'Classes')}</h1>
@@ -635,7 +640,7 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
   </div>;
 }
 
-function ClassroomRoom({ scope, student, listLink, view, selection, client, locale, t, reload, onStep }) {
+function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep }) {
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
   const teacher = role === 'teacher';
@@ -690,7 +695,10 @@ function ClassroomRoom({ scope, student, listLink, view, selection, client, loca
       </div>}
       back={studyReturn || (workTitle ? returnTo : listLink)}
       backLabel={studyReturn ? 'Back to classwork' : workTitle ? returnLabel : 'Back to classes'}>
-      {!workTitle && tabs}
+      {!classroom.archived && (teacher || student)
+        ? <ClassroomLive3d key={classId} liveClient={liveClient} teacher={teacher} classroom={classroom} locale={locale}>
+          {!workTitle && tabs}
+        </ClassroomLive3d> : !workTitle && tabs}
     </ClassHeading> : <>
     <div className="v-classroom-actions v-classroom-utility"><Link className="v-action-link" to={listLink}><ArrowLeft size={16} aria-hidden="true" /><span>{t('Back to classes')}</span></Link>
       <ProductAction variant="quiet" onClick={reload}><RefreshCw size={16} aria-hidden="true" />{t('Refresh classroom')}</ProductAction></div>

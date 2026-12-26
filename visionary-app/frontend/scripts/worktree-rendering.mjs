@@ -144,6 +144,21 @@ function unreachable(res) {
   res.end(JSON.stringify({ message: 'The development cloud service is unavailable. Try again.' }));
 }
 
+// Reuse the normal classroom detail authority on the private development
+// revision. No scene or other participant information leaves the local relay.
+export async function liveClassDetail(path, accountId, {cookie, 'user-agent': agent}) {
+  const response = await fetch(new URL(path, revision), {
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(6500),
+    headers: { accept: 'application/json', cookie, 'x-visionary-account': accountId,
+      'x-serverless-authorization': await invoker(), ...(agent && { 'user-agent': agent }) },
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw Object.assign(Error('Classroom unavailable.'), { status: response.status });
+  }
+  return response.json();
+}
+
 function productCloud(host, server, compiled) {
   const handleFiles = mountComputerFiles(server.config.root, host, revision,
     cleanup => server.httpServer?.once('close', cleanup), compiled ? previewFilePolicy : undefined);

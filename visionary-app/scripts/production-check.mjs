@@ -39,6 +39,7 @@ try {
   if (hasLearning) tests.push('learning-loop');
   if (existsSync(join(backend, 'src/voice/voice-state.ts'))) tests.push('live-voice');
   if (existsSync(join(backend, 'src/projects/build-copilot-adapter.ts'))) tests.push('build-copilot');
+  tests.push('classroom-live-hub', 'classroom-live-socket');
   const testRoot = join(temporary, 'backend/tests');
   mkdirSync(testRoot, { recursive: true });
   cpSync(join(root, 'backend/tests/fixtures'), join(testRoot, 'fixtures'), { recursive: true });

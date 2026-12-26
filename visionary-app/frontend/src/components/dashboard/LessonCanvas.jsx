@@ -6,7 +6,7 @@ import { lessonCopy } from '@/lib/visualLesson';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-export default function LessonCanvas({model,setting,playing=false,preview=false,locale='en',label,onPause,linkedParts,onSelect,words}) {
+export default function LessonCanvas({model,setting,playing=false,preview=false,locale='en',label,onPause,linkedParts,onSelect,words,pose,onCamera}) {
   const surface=useRef(null), camera=useRef(initialCamera(model)), drag=useRef(null);
   const elapsed=useRef(0), redraw=useRef(null);
   const [unavailable,setUnavailable]=useState(false);
@@ -14,6 +14,14 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
   const expanded=inspecting && !playing && !preview;
   const selected=linkedParts?setting:part<pins.length?part:0;
   const t=lessonCopy(locale);
+  const shared=Boolean(onCamera);
+  const {yaw,pitch,zoom:scale}=pose ?? {};
+  useEffect(()=>{
+    const current=camera.current;
+    if(yaw===undefined || (current.yaw===yaw && current.pitch===pitch && current.zoom===scale)) return;
+    camera.current={yaw,pitch,zoom:scale};
+    redraw.current?.();
+  },[yaw,pitch,scale]);
   const inspectPart=n=>linkedParts?onSelect(n):select(n);
   const partName=n=>linkedParts?.[n] ?? t(pins[n]?.label);
   useEffect(()=>{ if(playing) inspect(false); },[playing]);
@@ -27,7 +35,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     const draw=()=>{
       if(!width || !height) return;
-      const still=motion.matches || theme.dataset.motion==='reduced' || preview;
+      const still=shared || motion.matches || theme.dataset.motion==='reduced' || preview;
       const view=camera.current;
       // A slow orbit adds parallax to static scenes. Direct manipulation
       // stops the lesson clock so the learner can inspect a precise angle.
@@ -89,20 +97,24 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
       redraw.current=null;
       cancelAnimationFrame(id);
     };
-  },[model,setting,playing,preview,expanded,words]);
+  },[model,setting,playing,preview,expanded,words,shared]);
+  function changed() {
+    redraw.current?.();
+    onCamera?.({...camera.current});
+  }
   function rotate(dx,dy) {
     camera.current.yaw+=dx;
     camera.current.pitch=clamp(camera.current.pitch+dy,-1.42,1.42);
-    redraw.current?.();
+    changed();
   }
   function zoom(factor) {
     camera.current.zoom=clamp(camera.current.zoom*factor,.69,2.2);
-    redraw.current?.();
+    changed();
   }
   function reset() {
     elapsed.current=0;
     camera.current=initialCamera(model);
-    redraw.current?.();
+    changed();
   }
   if(preview) return <canvas className="demo-drawing lesson-preview" width="420" height="224" ref={surface} aria-hidden="true"/>;
   return <div className="lesson-viewport">
