@@ -16,7 +16,7 @@ Add people by email
 Add title
 Adding people isn't available on this server.
 Allow notifications
-Allowing notifications lets Meet alert you about incoming calls and updates that occur while you're in another tab
+Get a notification when a meeting starts, even in another tab.
 Announce current info about the room
 Announce who is currently speaking
 Appearance
@@ -73,7 +73,7 @@ Desktop notifications are blocked in this browser.
 Done
 End meeting for all
 End time
-Enter a code or nickname
+Meeting code or link
 Enter a meeting code or invite link.
 Enter email addresses
 Expand your video
@@ -106,8 +106,7 @@ Listening…
 Live captions
 Love
 Maximum tiles to display, depending on window size
-Meet
-Meet can show desktop notifications to let you answer incoming video calls and take other actions in Meet
+Notify me when a scheduled meeting starts.
 Meeting access type
 Meeting access updated
 Meeting chat is not available on this server.
@@ -176,15 +175,15 @@ Raised hands
 Reactions
 Reactions aren't available on this server.
 Ready to join?
-Receive desktop notifications from Meet
+Meeting reminders
 Rejoin
 Remove from the call
 Removes you from a call after a few minutes if no one else joins
 Room signaling is unavailable.
 Sad
 Schedule
-Schedule a meeting or enjoy the free time
-Schedule in Google Calendar
+Choose New to schedule a meeting or create a link.
+Schedule in Calendar
 Schedule meeting
 Screen share could not be started.
 Screen sharing isn't available in this browser.

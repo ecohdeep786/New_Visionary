@@ -8,6 +8,7 @@ import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import { isHomePath } from '@/lib/homeActivity';
 import HomeStorageLink from "./HomeStorageLink";
+import { workspaceApps } from './WorkspaceAppLauncher';
 import DashboardTopbar from "./DashboardTopbar";
 import { HomeSearchHost } from "./homeSearchHost";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
@@ -46,6 +47,7 @@ import '@/styles/account-workflows.css';
 import '@/styles/illustrated-states.css';
 import '@/styles/reading-and-work.css';
 import '@/styles/workspace-layout.css';
+import '@/styles/connect-workspace.css';
 
 /**
  * FHE-05 — the production composition root. The optimized build hosts the
@@ -301,14 +303,15 @@ function ConnectedWorkspaceShell() {
     try { await connected.refresh(); } finally { setRefreshing(false); }
   }
   const tier = connected.presentation?.tier || 'higher';
-  function shellFor(mainNode) {
+  const appFeedback = useRef(null);
+  function shellFor(mainNode, feedback = undefined) {
     return <ThemeColorProvider accent={preferences.accent}>
       <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
         {...appearance} data-accent={preferences.accent ?? undefined} data-density={density || undefined}
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
+        <DashboardTopbar userName={userName} appFeedback={feedback} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
           sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
@@ -349,6 +352,7 @@ function ConnectedWorkspaceShell() {
   const sharedCohorts = location.pathname === '/dashboard/cohorts' && memberCohortsEnabled(user, active);
   const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
+  const appMenu = permitted && workspaceApps.some(app => app.to === location.pathname) ? appFeedback : undefined;
   const route = destination || location.pathname;
   const placeholder = <div className="v-page">
     <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
@@ -359,6 +363,6 @@ function ConnectedWorkspaceShell() {
         <Outlet key={roomKey} />
       </Suspense> : <RoleAreaUnavailable />}
     </HomeSearchHost.Provider>
-    {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
-  </div>);
+    {permitted && <FeedbackPrompt launcher={appMenu} key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
+  </div>, appMenu);
 }

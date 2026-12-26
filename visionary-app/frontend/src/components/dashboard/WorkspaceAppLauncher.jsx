@@ -1,8 +1,9 @@
+import { computerWorkspace, workspaceChooserAvailable, switchWorkspaceStorage } from '@/lib/workspaceProvider';
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { adjacentApp, connectActivity } from '@/lib/connectNavigation';
 import { navigationPathMatches } from '@/lib/navigationPresentation';
-import { ArrowLeft, Check, Grip, History, LayoutGrid, List } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, HardDrive, Grip, History, LayoutGrid, List } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -38,6 +39,8 @@ export default function WorkspaceAppLauncher({ navigation, scope }) {
   const location = useLocation();
   const available = workspaceApps.filter(app => app.available);
   const current = available.find(app => navigationPathMatches(app.to, location.pathname));
+  const [switching, setSwitching] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [guide, setGuide] = useState(false);
   const [open, setOpen] = useState(false);
   const [origin, setOrigin] = useState(null);
@@ -55,6 +58,8 @@ export default function WorkspaceAppLauncher({ navigation, scope }) {
   }, [location, current, navigation, scope]);
 
   function toggle(next) {
+    setSwitching(false);
+    setFailed(false);
     if (next) setOrigin(previous.current || home);
     setOpen(next);
   }
@@ -150,6 +155,29 @@ export default function WorkspaceAppLauncher({ navigation, scope }) {
           <Link to="/dashboard/files?view=recent" state={state}><History size={17} aria-hidden="true" />{t('Recent files')}</Link>
         </DropdownMenuItem>
       </div>
+      {location.pathname === '/dashboard/home' && workspaceChooserAvailable() &&
+        <div className="workspace-connect-storage">
+          {switching && <p role="status">{t(failed
+            ? 'Allow cookies to switch storage.'
+            : computerWorkspace()
+              ? 'Open your online work. File stays on this computer. Nothing moves.'
+              : 'Use File and your apps together on this computer. Your online work stays online.')}</p>}
+          <DropdownMenuItem className="workspace-connect-action" onSelect={event => {
+            event.preventDefault();
+            if (!switching) setSwitching(true);
+            else if (!switchWorkspaceStorage()) setFailed(true);
+          }}>
+            <HardDrive size={16} aria-hidden="true" />
+            {t(switching ? (computerWorkspace() ? 'Open online apps' : 'Use this computer')
+              : (computerWorkspace() ? 'Apps on this computer' : 'Online apps'))}
+            {!switching && <ChevronsUpDown size={14} aria-hidden="true" />}
+          </DropdownMenuItem>
+          {switching && <DropdownMenuItem className="workspace-connect-action" onSelect={event => {
+            event.preventDefault();
+            setSwitching(false);
+            setFailed(false);
+          }}>{t('Cancel')}</DropdownMenuItem>}
+        </div>}
     </DropdownMenuContent>
   </DropdownMenu>;
 }

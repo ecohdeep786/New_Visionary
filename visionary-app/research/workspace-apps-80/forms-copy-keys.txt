@@ -116,7 +116,7 @@ File upload failed. Files storage may be unavailable.
 File uploads use workspace Files storage.
 Files storage is unavailable. Try again later.
 Folders
-Folders are not available yet.
+Organize forms in File
 Form copied.
 Form deleted forever.
 Form moved to bin.
@@ -128,8 +128,8 @@ Form sent to Chat.
 Forms
 Forms in the bin can be restored.
 Go to section based on answer
-Google blue
-Google red
+Cornflower blue
+Brick red
 Grade released
 Grade released.
 greater than

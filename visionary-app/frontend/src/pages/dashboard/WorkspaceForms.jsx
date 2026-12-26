@@ -1,3 +1,4 @@
+import { useWorkspaceDraftScope } from '@/hooks/useWorkspaceDraftScope';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import {
   PieChart, Plus, PlusCircle, Redo2, Search, SlidersHorizontal, Square, Star, Table2, ThumbsUp, Trash2,
   Type, Undo2, Upload, UserPlus, Users, Video, X,
 } from 'lucide-react';
+import { editedFileName, flushWrites } from '@/lib/editorWrites';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
@@ -32,11 +34,11 @@ import {
   createFormTemplate, duplicateFormQuestion, ensureOptionImages, formClosedState, formProgress,
   formPublishReady, formResponseOverview, formatAnswerForQuestion, groupQuestionsBySection,
   insertFormItemAfter, invalidAnswerIds, isAnswerableType, isDisplayItem, isValidEmail,
-  mergeResponseSheet, missingRequiredIds, moveFormQuestion, normalizeFileUpload, normalizeFormContent, normalizeFormTheme, normalizeValidation,
+  isResponseDestination, mergeResponseSheet, missingRequiredIds, moveFormQuestion, normalizeFileUpload, normalizeFormContent, normalizeFormTheme, normalizeValidation,
   normalizeFormSettings, orderedQuestionsForRespondent, optionsForRespondent, pieChartGradient,
   questionNumberMap, questionTypeHasOptions, questionTypeIsGrid, questionTypeSupportsBranching,
   questionTypeSupportsImages, ratingValues, removeFormQuestion, reorderFormQuestions,
-  responseSummaries, safeExternalVideoUrl, starRatingValues, summaryCountRows, themeCssVars, videoEmbedInfo,
+  responseSheetChanged, responseSummaries, safeExternalVideoUrl, starRatingValues, summaryCountRows, themeCssVars, videoEmbedInfo,
   withOptionImage,
 } from '@/lib/formFormat';
 import { conversationName } from '@/lib/messageFormat';
@@ -64,7 +66,7 @@ const TYPE_ICONS = {
 };
 const ACCENT_NAMES = {
   '#0071e3': 'Blue', '#673ab7': 'Deep purple', '#3f51b5': 'Indigo', '#009688': 'Teal', '#4caf50': 'Green',
-  '#ff9800': 'Orange', '#f44336': 'Red', '#e91e63': 'Pink', '#db4437': 'Google red', '#4285f4': 'Google blue',
+  '#ff9800': 'Orange', '#f44336': 'Red', '#e91e63': 'Pink', '#db4437': 'Brick red', '#4285f4': 'Cornflower blue',
   '#03a9f4': 'Light blue', '#00bcd4': 'Cyan', '#ff5722': 'Red orange', '#607d8b': 'Blue grey', '#9e9e9e': 'Grey',
   '#5746e3': 'Deep purple',
 };
@@ -88,12 +90,7 @@ const CHART_COLORS = ['#4285f4', '#673ab7', '#009688', '#ff9800', '#f44336', '#e
 
 function typeLabel(type, t) { return t(TYPE_LABELS[type] || type); }
 function FormsPlus() {
-  return <span className="forms-template-plus" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" focusable="false">
-    <path fill="#ea4335" d="M20 5h8v19h-8z" />
-    <path fill="#4285f4" d="M20 24h8v19h-8z" />
-    <path fill="#fbbc04" d="M5 20h19v8H5z" />
-    <path fill="#34a853" d="M24 20h19v8H24z" />
-  </svg></span>;
+  return <span className="forms-template-plus" aria-hidden="true"><Plus size={24} strokeWidth={1.6} /></span>;
 }
 function fileMatchesTypes(file, allowedTypes) {
   if (!Array.isArray(allowedTypes) || !allowedTypes.length || allowedTypes.includes('any')) return true;
@@ -125,19 +122,34 @@ function acceptForFileTypes(allowedTypes) {
 function PopoverMenu({ label, icon: Icon, className = '', buttonClassName = 'forms-icon-btn', panelClassName = '', children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const trigger = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
+    const actions = () => [...(ref.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || [])]
+      .filter(item => item.getClientRects().length);
+    actions()[0]?.focus();
     const onDown = event => { if (!ref.current?.contains(event.target)) setOpen(false); };
-    const onKey = event => { if (event.key === 'Escape') setOpen(false); };
+    const onKey = event => {
+      if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); return; }
+      if (event.key === 'Tab') { setOpen(false); return; }
+      if (!ref.current?.contains(event.target) || !['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      const choices = actions();
+      if (!choices.length) return;
+      event.preventDefault();
+      const index = choices.indexOf(event.target);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 :
+        (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+      choices[next].focus();
+    };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
   return <div className={`forms-menu ${className}`.trim()} ref={ref}>
-    <button type="button" className={buttonClassName} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+    <button ref={trigger} type="button" className={buttonClassName} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       {Icon ? <Icon size={18} aria-hidden="true" /> : null}
     </button>
-    {open && <div className={`forms-menu-panel ${panelClassName}`.trim()} role="menu">{children(() => setOpen(false))}</div>}
+    {open && <div className={`forms-menu-panel ${panelClassName}`.trim()} role="menu" aria-label={label}>{children(() => { setOpen(false); trigger.current?.focus(); })}</div>}
   </div>;
 }
 async function copyTextWithFallback(value) {
@@ -195,7 +207,7 @@ function FormFileImage({ formItemId, itemId, filesClient, client, alt, t }) {
   return <img src={url} alt={alt || ''} />;
 }
 
-function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
+function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -217,6 +229,26 @@ function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
     queryKey: [...queryRoot, 'apps', 'forms', 'list', bin ? 'bin' : 'active'], retry: false,
     queryFn: ({ signal }) => client.appList('forms', bin ? { trash: 1 } : {}, signal),
   });
+  const [openingFiles, setOpeningFiles] = useState(false);
+  const pendingFiles = useRef(null);
+  useEffect(() => () => pendingFiles.current?.abort(), [filesClient, bin]);
+  async function organizeForms() {
+    if (openingFiles) return;
+    const request = new AbortController();
+    pendingFiles.current = request;
+    setOpeningFiles(true); setNotice('');
+    try {
+      await filesClient.list({ view: 'home', type: 'form' }, request.signal);
+      if (!request.signal.aborted) navigate('/dashboard/files?view=home&type=form');
+    } catch {
+      if (!request.signal.aborted) setNotice(t('Folders are unavailable in this workspace.'));
+    } finally {
+      if (pendingFiles.current === request) {
+        pendingFiles.current = null;
+        setOpeningFiles(false);
+      }
+    }
+  }
   const templates = FORM_TEMPLATES.map(template => ({ ...template, label: t(template.label) }));
   const galleryTemplates = FORM_GALLERY_TEMPLATES.map(template => ({ ...template, label: t(template.label) }));
   const items = useMemo(() => {
@@ -270,6 +302,7 @@ function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
         const name = renameDraft.trim();
         if (!name || typeof client.renameItem !== 'function') return;
         await client.renameItem(item.id, name);
+        queryClient.removeQueries({ queryKey: [...queryRoot, 'apps', 'item', item.id], exact: true, type: 'inactive' });
         setRenameTarget(null); setNotice(t('Form renamed.'));
       } else if (action === 'trash') {
         if (typeof client.trashItem !== 'function') return;
@@ -293,6 +326,7 @@ function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
 
   return <div className="v-page v-apps-page v-forms-home" lang={locale}>
     <header className="forms-topbar forms-home-topbar">
+      <h1>{t('Forms')}</h1>
       <div className="forms-topbar-search">
         <Search size={22} aria-hidden="true" />
         <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Search')} aria-label={t('Search')} autoComplete="off" />
@@ -346,7 +380,7 @@ function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
           <button type="button" className="forms-sort-btn forms-bin-btn" aria-pressed={bin} onClick={() => setBin(value => !value)}>
             <Trash2 size={15} aria-hidden="true" /><span>{bin ? t('Back to forms') : t('Bin')}</span>
           </button>
-          <button type="button" className="forms-icon-btn" aria-label={t('Folders')} title={t('Folders are not available yet.')} disabled><Folder size={18} aria-hidden="true" /></button>
+          {!bin && <button type="button" className="forms-icon-btn" aria-label={t('Organize forms in File')} title={t('Organize forms in File')} disabled={openingFiles} aria-busy={openingFiles} onClick={organizeForms}><Folder size={18} aria-hidden="true" /></button>}
         </div>
       </div>
       {bin && <div className="forms-bin-banner" role="status">
@@ -449,15 +483,15 @@ function FormsHome({ t, locale, client, queryRoot, account, ctx }) {
   </div>;
 }
 
-function FormRespondent({ itemId, content, preview, locale, t, client, account, filesClient }) {
+function FormRespondent({ itemId, content, preview, locale, t, client, account, filesClient, draftScope }) {
   const theme = normalizeFormTheme(content.theme);
   const settings = normalizeFormSettings(content);
   const closedState = formClosedState(content);
   const emailMode = collectEmailModeFor(content);
   const savedDraft = useMemo(() => {
     if (preview || settings.disableAutosave) return { answers: {}, otherActive: {} };
-    return readFormDraft(itemId, account?.id);
-  }, [itemId, account?.id, preview, settings.disableAutosave]);
+    return readFormDraft(itemId, draftScope);
+  }, [itemId, draftScope, preview, settings.disableAutosave]);
   const [answers, setAnswers] = useState(savedDraft.answers || {});
   const [otherActive, setOtherActive] = useState(savedDraft.otherActive && typeof savedDraft.otherActive === 'object' ? savedDraft.otherActive : {});
   const [missingIds, setMissingIds] = useState([]);
@@ -476,7 +510,7 @@ function FormRespondent({ itemId, content, preview, locale, t, client, account, 
   const [copyEmail, setCopyEmail] = useState('');
   const prefilledRef = useRef(false);
   const myResponseQuery = useQuery({
-    queryKey: ['account', account?.id, 'forms', 'mine', itemId], retry: false,
+    queryKey: ['account', account?.id, 'forms', 'mine', itemId, draftScope], retry: false,
     enabled: Boolean(!preview && account?.id),
     queryFn: ({ signal }) => client.myFormResponse(itemId, signal),
   });
@@ -489,7 +523,7 @@ function FormRespondent({ itemId, content, preview, locale, t, client, account, 
   const recorded = preview ? previewResult : persisted;
   const showThanks = Boolean(recorded && !editingResponse && (preview || submitResult?.submitted || !settings.allowMultiple || settings.allowResponseEditing));
   const summaryQuery = useQuery({
-    queryKey: ['account', account?.id, 'forms', 'respondent-summary', itemId], retry: false,
+    queryKey: ['account', account?.id, 'forms', 'respondent-summary', itemId, draftScope], retry: false,
     enabled: Boolean(showThanks && !preview && settings.showResultsSummary && typeof client.formResponses === 'function'),
     queryFn: ({ signal }) => client.formResponses(itemId, signal),
   });
@@ -523,9 +557,9 @@ function FormRespondent({ itemId, content, preview, locale, t, client, account, 
 
   useEffect(() => {
     if (preview || settings.disableAutosave || showThanks) return;
-    if (answerIsEmpty(answers) && answerIsEmpty(otherActive)) clearFormDraft(itemId, account?.id);
-    else cacheFormDraft(itemId, account?.id, { answers, otherActive });
-  }, [answers, otherActive, preview, settings.disableAutosave, itemId, account?.id, showThanks]);
+    if (answerIsEmpty(answers) && answerIsEmpty(otherActive)) clearFormDraft(itemId, draftScope);
+    else cacheFormDraft(itemId, draftScope, { answers, otherActive });
+  }, [answers, otherActive, preview, settings.disableAutosave, itemId, draftScope, showThanks]);
   useEffect(() => {
     if (prefilledRef.current || preview || !settings.allowResponseEditing || !mySubmitted?.answers) return;
     prefilledRef.current = true;
@@ -601,7 +635,7 @@ function FormRespondent({ itemId, content, preview, locale, t, client, account, 
   function clearForm() {
     setAnswers({}); setOtherActive({}); setMissingIds([]); setInvalidIds([]); setUploadErrors({}); setFillError('');
     setPageIndex(0); setEmailError(''); setSendCopy(false); setCopyEmail('');
-    if (!preview && !settings.disableAutosave) clearFormDraft(itemId, account?.id);
+    if (!preview && !settings.disableAutosave) clearFormDraft(itemId, draftScope);
   }
   function pageForQuestionId(id) {
     const index = pages.findIndex(page => page.sectionId === id || (page.questions || []).some(question => question.id === id));
@@ -652,7 +686,7 @@ function FormRespondent({ itemId, content, preview, locale, t, client, account, 
       const payload = buildResponsePayload(visibleQuestions, answers, extra);
       const result = await client.submitForm(itemId, payload);
       setSubmitResult(result);
-      if (!settings.disableAutosave) clearFormDraft(itemId, account?.id);
+      if (!settings.disableAutosave) clearFormDraft(itemId, draftScope);
       await myResponseQuery.refetch();
     } catch (cause) { setFillError(cause?.message || t('Response could not be submitted.')); }
     finally { setBusy(false); }
@@ -935,14 +969,15 @@ export default function WorkspaceForms() {
   const [params] = useSearchParams(); const itemId = params.get('item'); const preview = params.get('preview') === '1'; const fill = params.get('fill') === '1';
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
-  if (!itemId) return <FormsHome t={t} locale={locale} client={client} queryRoot={queryRoot} account={account} ctx={ctx} />;
-  return <FormEditor key={itemId} itemId={itemId} preview={preview} fill={fill} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} filesClient={filesClient} />;
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
+  if (!itemId) return <FormsHome filesClient={filesClient} t={t} locale={locale} client={client} queryRoot={queryRoot} account={account} ctx={ctx} />;
+  return <FormEditor key={JSON.stringify([...queryRoot, itemId])} itemId={itemId} preview={preview} fill={fill} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} filesClient={filesClient} />;
 }
 
 function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, queryRoot, filesClient }) {
+  const draftScope = useWorkspaceDraftScope(account, ctx);
   const navigate = useNavigate();
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
   const [content, setContent] = useState(null); const contentRef = useRef(null);
   const [, setRevision] = useState(1); const revisionRef = useRef(1);
@@ -968,7 +1003,8 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
   const [sheetBusy, setSheetBusy] = useState(false);
   const [sheetSyncState, setSheetSyncState] = useState('');
   const [sheetSyncBusy, setSheetSyncBusy] = useState(false);
-  const sheetSyncRef = useRef('');
+  const sheetSyncRef = useRef(null);
+  const sheetSyncFlight = useRef(false);
   const [fileBusyId, setFileBusyId] = useState('');
   const [fileError, setFileError] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
@@ -978,7 +1014,13 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
   const [chatError, setChatError] = useState('');
   const [confirmAction, setConfirmAction] = useState(null);
   const undoStack = useRef([]); const redoStack = useRef([]); const [, setHistoryVersion] = useState(0);
-  const loaded = useRef(false); const saving = useRef(false);
+  const loaded = useRef(false); const saving = useRef(null);
+  const committed = useRef('');
+  const savedFile = useRef(null);
+  const mounted = useRef(false);
+  const pendingLink = useRef(null);
+  const leaving = useRef(false);
+  const blocked = useRef(false);
   const canManage = query.data?.capabilities?.manage === true;
   const editable = query.data?.capabilities?.edit === true;
   const canShare = query.data?.capabilities?.share === true;
@@ -1039,12 +1081,13 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     const inferredQuiz = query.data.content?.quiz !== undefined ? Boolean(query.data.content.quiz) : (raw.questions || []).some(q => q.correct !== undefined && q.correct !== null && q.correct !== '' && q.correct.length !== 0);
     const next = { ...raw, quiz: inferredQuiz };
     contentRef.current = next; setContent(next); revisionRef.current = query.data.revision; setRevision(query.data.revision);
-    setLastSaved(JSON.stringify(next)); setTab('questions'); setSelectedId(next.questions?.[0]?.id || '');
-  }, [query.data]);
+    savedFile.current = { name: query.data.item.name, title: next.title };
+    committed.current = JSON.stringify(next); setLastSaved(committed.current); setTab(canManage && !preview && params.get('tab') === 'responses' ? 'responses' : 'questions'); setSelectedId(next.questions?.[0]?.id || '');
+  }, [query.data, canManage, preview, params]);
   useEffect(() => {
     if (!loaded.current || !content || !canManage || !editable || preview) return undefined;
     if (JSON.stringify(content) === lastSaved) return undefined;
-    const timer = setTimeout(() => { void saveNow(content); }, 850); return () => clearTimeout(timer);
+    const timer = setTimeout(() => { void saveNow(); }, 850); return () => clearTimeout(timer);
   }, [content, lastSaved, canManage, editable, preview]);
   useEffect(() => {
     if (!publishOpen) return undefined;
@@ -1066,35 +1109,88 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
   // linked workbook while the Responses tab is open, merging into the existing workbook so charts and
   // formatting survive. Newer servers sync authoritatively on submit/edit/delete.
   useEffect(() => {
-    if (sheetSyncCapable || tab !== 'responses' || !content?.linkedSheetId || !responsesQuery.data || preview || !canManage) return;
-    const signature = `${content.linkedSheetId}:${responsesList.length}:${responsesList[0]?.id || ''}:${responsesList[responsesList.length - 1]?.id || ''}`;
-    if (!sheetSyncRef.current) { sheetSyncRef.current = signature; return; }
-    if (sheetSyncRef.current === signature) return;
-    sheetSyncRef.current = signature;
-    void syncSheetFallback();
-  }, [sheetSyncCapable, tab, content?.linkedSheetId, content?.title, content?.questions, responsesQuery.data, responsesList, preview, canManage, client]);
+    if (sheetSyncCapable || tab !== 'responses' || !content?.linkedSheetId || !responsesQuery.data || preview || !canManage
+      || !editable || sheetBusy || sheetSyncBusy || responsesQuery.isError || !Array.isArray(responsesQuery.data.responses)) return;
+    const sheetId = content.linkedSheetId;
+    const changed = responseSheetChanged(sheetSyncRef.current, sheetId, responsesList, content.questions);
+    sheetSyncRef.current = { sheetId, responses: responsesList };
+    if (changed) void syncSheetFallback();
+  }, [sheetSyncCapable, tab, content?.linkedSheetId, content?.questions, responsesQuery.data, responsesQuery.isError,
+    responsesList, preview, canManage, editable, sheetBusy, sheetSyncBusy, client]);
 
-  async function saveNow(explicit = null) {
-    const next = explicit || contentRef.current; if (!next || saving.current || !editable || preview) return null;
-    const json = JSON.stringify(next); if (json === lastSaved) return null;
+  async function saveNow(linkChange = null) {
+    if (linkChange) pendingLink.current = linkChange.linkedSheetId;
+    return flushWrites(saving, dirty, commitForm);
+  }
+  function dirty() {
+    return Boolean(contentRef.current && (pendingLink.current !== null || JSON.stringify(contentRef.current) !== committed.current));
+  }
+  async function commitForm() {
+    if (!editable || !canManage || preview || fill || blocked.current) {
+      if (blocked.current) setMessage(t('This form changed elsewhere. Reload before saving again.'));
+      return false;
+    }
+    const link = pendingLink.current;
+    const next = link === null ? contentRef.current : { ...contentRef.current, linkedSheetId: link };
+    const json = JSON.stringify(next);
     const payload = {
       ...next,
       questions: (next.questions || []).map(q => (q && Object.prototype.hasOwnProperty.call(q, 'validation') ? { ...q, validation: normalizeValidation(q.validation) } : q)),
     };
-    saving.current = true;
     try {
-      const result = await client.save(itemId, payload, revisionRef.current);
-      revisionRef.current = result.revision; setRevision(result.revision); setLastSaved(json);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result); return result;
+      const rename = editedFileName(query.data?.capabilities, savedFile.current, payload.title);
+      const result = rename
+        ? await client.save(itemId, payload, revisionRef.current, undefined, savedFile.current.name)
+        : await client.save(itemId, payload, revisionRef.current);
+      savedFile.current = { name: result.item.name, title: payload.title };
+      if (rename) void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'forms', 'list'] });
+      revisionRef.current = result.revision; setRevision(result.revision);
+      committed.current = json; setLastSaved(json);
+      setMessage(previous => previous === t('Could not save. Your changes remain in this tab.') ? '' : previous);
+      if (link !== null) {
+        pendingLink.current = null;
+        contentRef.current = { ...contentRef.current, linkedSheetId: link };
+        setContent(contentRef.current);
+      }
+      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+      return true;
     } catch (cause) {
-      setMessage(cause?.code === 'revision_conflict'
-         ? t('This form changed elsewhere. Reload before saving again.')
-        : `${t('Could not save. Your changes remain in this tab.')}${cause?.message ? ` ${cause.message}` : ''}`); return null;
-    } finally { saving.current = false; }
+      pendingLink.current = null;
+      blocked.current = cause?.code === 'revision_conflict';
+      setMessage(blocked.current ? t('This form changed elsewhere. Reload before saving again.')
+        : t('Could not save. Your changes remain in this tab.'));
+      return false;
+    }
   }
+  async function backToForms() {
+    if (leaving.current || busy || sheetBusy) return;
+    leaving.current = true;
+    try {
+      if (await saveNow() && mounted.current && !dirty()) navigate('/dashboard/forms');
+    } finally { leaving.current = false; }
+  }
+  useEffect(() => {
+    mounted.current = true;
+    const protect = event => {
+      if (saving.current || dirty()) { event.preventDefault(); event.returnValue = true; }
+    };
+    const saveShortcut = event => {
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 's') return;
+      if (!canManage || !editable || preview || fill) return;
+      event.preventDefault(); void saveNow();
+    };
+    window.addEventListener('beforeunload', protect);
+    window.addEventListener('keydown', saveShortcut);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('beforeunload', protect);
+      window.removeEventListener('keydown', saveShortcut);
+    };
+  }, [canManage, editable, preview, fill]);
   function applySnapshot(next) {
+    next = { ...next, linkedSheetId: contentRef.current.linkedSheetId };
     contentRef.current = next; setContent(next);
-    if (JSON.stringify(next) !== lastSaved && canManage && editable) setMessage('');
+    if (!blocked.current && JSON.stringify(next) !== lastSaved && canManage && editable) setMessage('');
     setHistoryVersion(value => value + 1);
   }
   function clearHistory() { undoStack.current = []; redoStack.current = []; setHistoryVersion(value => value + 1); }
@@ -1220,11 +1316,15 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     } catch { setMessage(t('Image could not be uploaded.')); }
   }
   function updateTheme(patch) { update({ theme: { ...normalizeFormTheme(contentRef.current.theme), ...patch } }); }
-  function openPreview() {
+  async function openPreview() {
+    if (busy || sheetBusy) return;
     const url = new URL(window.location.href);
     url.searchParams.set('item', itemId); url.searchParams.set('preview', '1'); url.searchParams.delete('fill');
-    const win = window.open(url.toString(), '_blank');
+    // Reserve the tab during the click, but only load the confirmed revision.
+    const win = window.open('about:blank', '_blank');
     if (win) win.opener = null;
+    if (!await saveNow() || !mounted.current || dirty()) { win?.close(); return; }
+    if (win) { if (!win.closed) win.location.replace(url.toString()); }
     else setParams({ item: itemId, preview: '1' });
   }
   function toggleQuiz(checked) {
@@ -1288,18 +1388,22 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     updateQuestion(q.id, { correct: current.includes(option) ? current.filter(entry => entry !== option) : [...current, option] });
   }
   async function togglePublished() {
-    if (!contentRef.current || busy) return;
+    if (!contentRef.current || busy || sheetBusy) return;
     setBusy(true); setMessage('');
     try {
       if (editable) {
         const next = contentRef.current.published ? contentRef.current : { ...contentRef.current, acceptingResponses: true };
         if (next !== contentRef.current) { contentRef.current = next; setContent(next); }
-        const saved = await saveNow(next); if (!saved && JSON.stringify(next) !== lastSaved) return;
+        if (!await saveNow() || dirty()) return;
       }
-      const result = await client.publishForm(itemId, !contentRef.current.published);
+      const submitted = contentRef.current;
+      const result = await client.publishForm(itemId, !submitted.published);
       const next = normalizeFormContent(result.content, query.data.item.name);
+      savedFile.current = { name: result.item.name, title: next.title };
       if (result.content?.quiz === undefined) next.quiz = Boolean(contentRef.current.quiz);
-      contentRef.current = next; setContent(next); revisionRef.current = result.revision; setRevision(result.revision); setLastSaved(JSON.stringify(next));
+      committed.current = JSON.stringify(next); setLastSaved(committed.current);
+      const current = contentRef.current === submitted ? next : { ...contentRef.current, published: next.published };
+      contentRef.current = current; setContent(current); revisionRef.current = result.revision; setRevision(result.revision);
       clearHistory(); setPublishOpen(false);
       queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
       setMessage(result.content.published ? t('Form published. Shared viewers can respond.') : t('Form closed. Responses are no longer accepted.'));
@@ -1383,21 +1487,26 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
   }
   async function syncSheetFallback() {
     const current = contentRef.current;
-    if (!current?.linkedSheetId || preview || !canManage) return 'error';
+    if (!current?.linkedSheetId || preview || !canManage || !editable || !Array.isArray(responsesQuery.data?.responses)
+      || responsesQuery.isError || sheetSyncFlight.current) return 'error';
+    sheetSyncFlight.current = true;
+    sheetSyncRef.current = { sheetId: current.linkedSheetId, responses: responsesList };
     setSheetSyncBusy(true);
     try {
       const detail = await client.detail(current.linkedSheetId);
-      if (detail?.item?.trashedAt) { setSheetSyncState('unavailable'); return 'unavailable'; }
+      if (current.linkedSheetId !== contentRef.current?.linkedSheetId) return 'error';
+      if (!isResponseDestination(detail, current.linkedSheetId, itemId)) { setSheetSyncState('unavailable'); return 'unavailable'; }
       const generated = buildResponseSheet(current.title, current.questions || [], responsesList, { id: itemId, title: current.title });
       const workbook = mergeResponseSheet(detail.content, generated);
-      await client.save(current.linkedSheetId, { ...workbook, title: detail.item?.name || workbook.title }, detail.revision);
+      const saved = await client.save(current.linkedSheetId, { ...workbook, title: detail.item?.name || workbook.title }, detail.revision);
+      queryClient.setQueryData([...queryRoot, 'apps', 'item', current.linkedSheetId], saved);
       setSheetSyncState('');
       return 'ok';
     } catch (cause) {
       const unavailable = [403, 404, 503].includes(cause?.status) || ['resource_missing', 'files_unavailable'].includes(cause?.code);
       setSheetSyncState(unavailable ? 'unavailable' : 'error');
       return unavailable ? 'unavailable' : 'error';
-    } finally { setSheetSyncBusy(false); }
+    } finally { sheetSyncFlight.current = false; setSheetSyncBusy(false); }
   }
   async function syncSheetNow() {
     if (sheetSyncBusy || !contentRef.current?.linkedSheetId) return;
@@ -1423,8 +1532,16 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     else if (status === 'unavailable') setMessage(t('Linked spreadsheet is unavailable'));
     else setMessage(t('Could not sync spreadsheet.'));
   }
+  async function commitSheetLink(sheetId) {
+    // A concurrent autosave is not a failed link. Wait for its revision and
+    // preserve edits made while the server is confirming the new relationship.
+    if (!await saveNow()) return false;
+    const next = { ...contentRef.current, linkedSheetId: sheetId };
+    const saved = await saveNow(next);
+    return saved && contentRef.current.linkedSheetId === sheetId;
+  }
   async function linkToSheets() {
-    if (sheetBusy || !contentRef.current || !canManage) return;
+    if (sheetBusy || !contentRef.current || !canManage || !editable || !responsesQuery.data || responsesQuery.isError) return;
     setSheetBusy(true); setMessage(''); setSheetSyncState('');
     try {
       const title = contentRef.current.title;
@@ -1432,16 +1549,10 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
       const created = await client.appCreate('sheets', workbook.title, workbook);
       const sheetId = created?.item?.id;
       if (!sheetId) throw new Error(t('Could not link to Sheets.'));
-      const before = contentRef.current;
-      update({ linkedSheetId: sheetId });
-      const saved = await saveNow();
-      if (!saved) {
-        contentRef.current = before; setContent(before);
-        try { if (typeof client.deleteItemForever === 'function') await client.deleteItemForever(sheetId); } catch { /* best-effort cleanup of the unused sheet */ }
-        return;
-      }
-      const signature = `${sheetId}:${responsesList.length}:${responsesList[0]?.id || ''}:${responsesList[responsesList.length - 1]?.id || ''}`;
-      sheetSyncRef.current = signature;
+      // A missing acknowledgement could mean the server already linked the
+      // sheet. Never permanently delete a spreadsheet containing responses.
+      if (!await commitSheetLink(sheetId)) return;
+      sheetSyncRef.current = { sheetId, responses: responsesList };
       setSheetSyncState('');
       await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'item', itemId] });
       setMessage(t('Responses linked to Sheets.'));
@@ -1449,14 +1560,11 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     finally { setSheetBusy(false); }
   }
   async function unlinkSheet() {
-    if (!contentRef.current || sheetBusy) return;
-    const before = contentRef.current;
+    if (!contentRef.current || sheetBusy || sheetSyncBusy || !editable || !canManage) return;
     setSheetBusy(true); setMessage('');
-    update({ linkedSheetId: '' });
-    sheetSyncRef.current = ''; setSheetSyncState('');
     try {
-      const saved = await saveNow();
-      if (!saved) { contentRef.current = before; setContent(before); return; }
+      if (!await commitSheetLink('')) return;
+      sheetSyncRef.current = null; setSheetSyncState('');
       await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'item', itemId] });
       setMessage(t('Spreadsheet unlinked.'));
     } finally { setSheetBusy(false); }
@@ -1498,27 +1606,28 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     } catch (cause) { setMessage(cause?.message || t('Action could not be completed.')); }
   }
   async function moveFormToBin() {
-    if (typeof client.trashItem !== 'function') return;
+    if (typeof client.trashItem !== 'function' || busy || sheetBusy) return;
     setBusy(true);
     try {
-      await saveNow(contentRef.current);
+      if (!await saveNow() || dirty() || !mounted.current) return;
       await client.trashItem(itemId);
       await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'forms', 'list'] });
-      navigate('/dashboard/forms');
-    } catch (cause) { setMessage(cause?.message || t('Action could not be completed.')); setBusy(false); }
+      if (mounted.current) navigate('/dashboard/forms');
+    } catch (cause) { setMessage(cause?.message || t('Action could not be completed.')); }
+    finally { setBusy(false); }
   }
   async function makeCopyFromEditor() {
-    if (!contentRef.current || busy) return;
+    if (!contentRef.current || busy || sheetBusy) return;
     setBusy(true);
     try {
-      await saveNow(contentRef.current);
+      if (!await saveNow() || dirty() || !mounted.current) return;
       const name = copyFormName(contentRef.current.title || query.data?.item?.name);
       const copyContent = { ...contentRef.current, title: name, published: false, acceptingResponses: true, linkedSheetId: '' };
       const created = await client.appCreate('forms', name, copyContent);
       queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
       await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'forms', 'list'] });
       setMessage(t('Form copied.'));
-      setParams({ item: created.item.id });
+      if (await saveNow() && mounted.current && !dirty()) setParams({ item: created.item.id });
     } catch (cause) { setMessage(cause?.message || t('Action could not be completed.')); }
     finally { setBusy(false); }
   }
@@ -1546,11 +1655,11 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     setTab(nextTab); setPublishOpen(false); setAddOpen(false); setThemeOpen(false); setSelectedId(''); setFileError('');
   }
 
-  if (query.isError) return <div className="v-page v-apps-page v-forms-respondent-state" lang={locale} role="alert"><h1>{t('Form unavailable')}</h1><ProductAction onClick={() => setParams({})}>{t('Back to list')}</ProductAction></div>;
+  if (query.isError && !content) return <div className="v-page v-apps-page v-forms-respondent-state" lang={locale} role="alert"><h1>{t('Form unavailable')}</h1><ProductAction onClick={() => setParams({})}>{t('Back to list')}</ProductAction></div>;
   if (!content) return <div className={`v-page v-apps-page${preview || fill ? ' v-forms-respondent-state' : ''}`} lang={locale}><WorkspaceSkeleton label={t('Loading…')} variant="editor" /></div>;
   const previewMode = preview && canManage;
   const fillMode = fill && !preview;
-  if (previewMode || fillMode || !canManage) return <FormRespondent itemId={itemId} content={content} preview={previewMode} locale={locale} t={t} client={client} account={account} filesClient={filesClient} />;
+  if (previewMode || fillMode || !canManage) return <FormRespondent key={JSON.stringify([draftScope, previewMode])} draftScope={draftScope} itemId={itemId} content={content} preview={previewMode} locale={locale} t={t} client={client} account={account} filesClient={filesClient} />;
 
   const theme = normalizeFormTheme(content.theme);
   const publishReady = formPublishReady(content);
@@ -1942,20 +2051,21 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
     </article>;
   }
 
-  return <div className="v-page v-apps-page v-forms-editor" lang={locale} data-form-style={theme.style} style={themeStyle}>
+  return <div className="v-page v-apps-page v-forms-editor" lang={locale} data-form-style={theme.style} style={themeStyle} aria-busy={busy || undefined} inert={busy ? '' : undefined}>
     <header className="forms-topbar forms-editor-topbar">
       <div className="forms-topbar-left">
-        <input className="forms-topbar-title" value={content.title || ''} disabled={!editable} aria-label={t('Form title')} placeholder={t('Untitled form')} maxLength={180} onChange={event => update({ title: event.target.value })} />
+        <button type="button" className="forms-icon-btn forms-editor-back" aria-label={t('Back to forms')} title={t('Back to forms')} disabled={busy || sheetBusy} onClick={backToForms}><ArrowLeft size={19} aria-hidden="true" /></button>
+        <input className="forms-topbar-title" value={content.title || ''} disabled={!editable} aria-label={t('Form name')} placeholder={t('Untitled form')} maxLength={180} onChange={event => update({ title: event.target.value })} />
       </div>
       <div className="forms-topbar-right">
         <button type="button" className="forms-icon-btn forms-editor-theme" aria-label={t('Customize theme')} title={t('Customize theme')} aria-expanded={themeOpen} onClick={() => { setThemeOpen(open => !open); setAddOpen(false); setPublishOpen(false); }}><Palette size={19} aria-hidden="true" /></button>
-        <button type="button" className="forms-icon-btn forms-editor-preview" aria-label={t('Preview')} title={t('Preview')} onClick={openPreview}><Eye size={19} aria-hidden="true" /></button>
+        <button type="button" className="forms-icon-btn forms-editor-preview" aria-label={t('Preview')} title={t('Preview')} disabled={busy || sheetBusy} onClick={openPreview}><Eye size={19} aria-hidden="true" /></button>
         <button type="button" className="forms-icon-btn forms-editor-undo" aria-label={t('Undo')} title={t('Undo')} disabled={!editable || !canUndo} onClick={undo}><Undo2 size={19} aria-hidden="true" /></button>
         <button type="button" className="forms-icon-btn forms-editor-redo" aria-label={t('Redo')} title={t('Redo')} disabled={!editable || !canRedo} onClick={redo}><Redo2 size={19} aria-hidden="true" /></button>
         {canShare && <button type="button" className="forms-icon-btn forms-editor-link" aria-label={t('Copy responder link')} title={content.published ? t('Copy responder link') : t('Publish this form before copying a response link.')} disabled={!content.published || linkBusy} onClick={copyFormLink}><Link2 size={19} aria-hidden="true" /></button>}
         {query.data.capabilities?.share === true && <button type="button" className="forms-icon-btn forms-editor-share" aria-label={t('Share')} title={t('Share')} onClick={() => setShareOpen(true)}><UserPlus size={19} aria-hidden="true" /></button>}
         {content.published ? <div className="forms-publish-wrap" ref={publishRef}>
-          <button type="button" className="forms-publish-pill is-published" aria-haspopup="dialog" aria-expanded={publishOpen} onClick={() => { setPublishOpen(open => !open); setThemeOpen(false); setAddOpen(false); }}>
+          <button type="button" className="forms-publish-pill is-published" aria-label={t('Published')} aria-haspopup="dialog" aria-expanded={publishOpen} onClick={() => { setPublishOpen(open => !open); setThemeOpen(false); setAddOpen(false); }}>
             <span>{t('Published')}</span><SlidersHorizontal size={18} aria-hidden="true" />
           </button>
           {publishOpen && <div className="forms-publish-panel" role="dialog" aria-label={t('Publishing options')}>
@@ -1963,11 +2073,14 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
             <p className="forms-setting-desc">{t('Responders can submit responses while this is on.')}</p>
             <p className="forms-honest-note">{t('Response links require responders to sign in with a Visionary account. Anonymous public links are not available.')}</p>
           </div>}
-        </div> : <button type="button" className="forms-publish-pill" disabled={!publishReady || busy} title={!publishReady ? t('Add at least one question before publishing.') : undefined} onClick={togglePublished}>
+        </div> : <button type="button" className="forms-publish-pill" aria-label={t('Publish')} disabled={!publishReady || busy} title={!publishReady ? t('Add at least one question before publishing.') : undefined} onClick={togglePublished}>
           <span>{t('Publish')}</span><SlidersHorizontal size={18} aria-hidden="true" />
         </button>}
         <PopoverMenu label={t('More options')} icon={MoreVertical} buttonClassName="forms-icon-btn forms-editor-more" panelClassName="forms-menu-panel-end">
           {close => <>
+            {canShare && <button className="forms-compact-action" type="button" role="menuitem" onClick={() => { close(); setShareOpen(true); }}>{t('Share')}</button>}
+            <button className="forms-compact-action" type="button" role="menuitem" disabled={busy || sheetBusy} onClick={() => { close(); void openPreview(); }}>{t('Preview')}</button>
+            <button className="forms-compact-action" type="button" role="menuitem" disabled={!editable || !canRedo} onClick={() => { close(); redo(); }}>{t('Redo')}</button>
             {canShare && <button type="button" role="menuitem" disabled={!content.published} onClick={() => { close(); void copyFormLink(); }}>{t('Copy responder link')}</button>}
             {canSendToChat && <button type="button" role="menuitem" onClick={() => { close(); openChatDialog(); }}>{t('Send to Chat')}</button>}
             <button type="button" role="menuitem" onClick={() => { close(); void makeCopyFromEditor(); }}>{t('Make a copy')}</button>
@@ -2016,15 +2129,13 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
           {content.linkedSheetId ? <>
             {sheetUnavailable
               ? <span className="forms-sheet-warning" role="alert">{t('Linked spreadsheet is unavailable')}</span>
-              : <button type="button" className="forms-text-btn" onClick={() => navigate('/dashboard/sheets?item=' + encodeURIComponent(content.linkedSheetId))}><ExternalLink size={15} aria-hidden="true" />{t('View spreadsheet')}</button>}
+              : <button type="button" className="forms-text-btn" onClick={() => window.open('/dashboard/sheets?item=' + encodeURIComponent(content.linkedSheetId) + '&sheet=sheet-1', '_blank', 'noopener,noreferrer')}><ExternalLink size={15} aria-hidden="true" />{t('View spreadsheet')}</button>}
             {canSyncNow && !sheetUnavailable && <button type="button" className="forms-text-btn" disabled={sheetSyncBusy} onClick={() => void syncSheetNow()} title={sheetSyncCapable ? t('Sync responses to the linked spreadsheet now.') : t('Sync responses with this legacy workspace connection.')}>{sheetSyncBusy ? t('Syncing…') : t('Sync now')}</button>}
-            <button type="button" className="forms-text-btn" disabled={!editable || sheetBusy} onClick={() => void unlinkSheet()}>{t('Unlink spreadsheet')}</button>
-          </> : <button type="button" className="forms-text-btn" disabled={!canManage || sheetBusy} onClick={() => void linkToSheets()}><Table2 size={15} aria-hidden="true" />{sheetBusy ? t('Linking…') : t('Link to Sheets')}</button>}
+            <button type="button" className="forms-text-btn" disabled={!editable || !canManage || sheetBusy || sheetSyncBusy} onClick={() => void unlinkSheet()}>{t('Unlink spreadsheet')}</button>
+          </> : <button type="button" className="forms-text-btn" disabled={!canManage || !editable || sheetBusy || !responsesQuery.data || responsesQuery.isError} onClick={() => void linkToSheets()}><Table2 size={15} aria-hidden="true" />{sheetBusy ? t('Linking…') : t('Link to Sheets')}</button>}
           <PopoverMenu label={t('More options for responses')} icon={MoreVertical} panelClassName="forms-menu-panel-end">
             {close => <>
               <button type="button" role="menuitem" onClick={() => { close(); void exportCsv(); }}>{t('Download responses (.csv)')}</button>
-              {content.linkedSheetId && !sheetUnavailable && <button type="button" role="menuitem" onClick={() => { close(); navigate('/dashboard/sheets?item=' + encodeURIComponent(content.linkedSheetId)); }}>{t('View spreadsheet')}</button>}
-              {content.linkedSheetId && canSyncNow && !sheetUnavailable && <button type="button" role="menuitem" disabled={sheetSyncBusy} onClick={() => { close(); void syncSheetNow(); }}>{t('Sync now')}</button>}
               {canDeleteAllResponses && hasResponses && <button type="button" role="menuitem" onClick={() => { close(); setConfirmAction({ type: 'deleteAllResponses' }); }}>{t('Delete all responses')}</button>}
             </>}
           </PopoverMenu>
@@ -2288,7 +2399,7 @@ function FormEditor({ itemId, preview, fill, ctx, account, locale, t, client, qu
       </DialogContent>
     </Dialog>
 
-    <input ref={mediaInput} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onMediaFile} aria-hidden="true" tabIndex={-1} />
+    <input ref={mediaInput} aria-label={t('Add image')} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onMediaFile} aria-hidden="true" tabIndex={-1} />
     <FilesPickerDialog locale={locale} open={Boolean(mediaPicker)} onOpenChange={open => { if (!open) setMediaPicker(null); }} onPick={file => { if (mediaPicker) applyMedia(mediaPicker, file.id); }} t={t}
       workspaceId={ctx?.workspaceId} accountId={account?.id} filter={file => String(file.mimeType || '').startsWith('image/')} title={t('Choose a picture from Files')} />
     <ResourceShareDialog open={shareOpen} onOpenChange={setShareOpen} item={query.data.item} workspaceId={ctx?.workspaceId} accountId={account?.id} t={t} locale={locale} />

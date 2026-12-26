@@ -64,11 +64,11 @@ test('Meet surface loads stylesheets in order and exposes the full-window home, 
   }
 
   for (const token of [
-    "t('Meet')", "t('Enter a code or nickname')", "t('Join')", "t('New')",
-    "t('Create a meeting for later')", "t('Start an instant meeting')", "t('Schedule in Google Calendar')",
+    "t('Meetings')", "t('Meeting code or link')", "t('Join')", "t('New')",
+    "t('Create a meeting for later')", "t('Start an instant meeting')", "t('Schedule in Calendar')",
     "t('No meetings scheduled for today')", "t('No meetings scheduled for this day')",
-    "t('Schedule a meeting or enjoy the free time')", "t('Happening Now')", "t('Past')", "t('Show more')",
-    "t('Show less')", "t('Receive desktop notifications from Meet')", "t('Not now')", "t('Allow notifications')",
+    "t('Choose New to schedule a meeting or create a link.')", "t('Happening Now')", "t('Past')", "t('Show more')",
+    "t('Show less')", "t('Meeting reminders')", "t('Not now')", "t('Allow notifications')",
     "t('Ready to join?')", "t('Join now')", "t('Ask to join')", "t('Other ways to join')",
     "t('Meeting details')", "t('Copy joining info')", "t('In the meeting')", "t('In the waiting room')",
     "t('Bring in')", "t('Bring everyone in')", "t('Deny')", "t('Raised hands')", "t('Contributors')",
@@ -204,9 +204,10 @@ test('in-call controls use real media, signaling, reactions, captions, host cont
     assert.ok(media.includes(token), `meeting media implements ${token}`);
   }
   assert.match(page, /const capabilities = meetingCapabilities\(meeting\);/);
-  assert.match(page, /const mediaAvailable = Boolean\(capabilities\.media && mediaCapabilities\.available\);/);
-  assert.match(page, /const canToggleHand = Boolean\(joined && inRoomWorkspace && capabilities\.hands && self\);/);
-  assert.match(page, /const canSend = capabilities\.chat && inRoomWorkspace;/);
+  assert.match(page, /const mediaAvailable = Boolean\(capabilities\.media && mediaCapabilities\.available && typeof globalThis\.MediaStream === 'function'\);/);
+  assert.match(page, /canParticipate = joined && .*meetingParticipationAllowed\(meeting, account\?\.id, workspace\)/);
+  assert.match(page, /const canToggleHand = canParticipate && capabilities\.hands;/);
+  assert.match(page, /const canSend = capabilities\.chat && canParticipate;/);
   assert.match(page, /aria-label=\{self\?\.handRaised \? t\('Lower hand'\) : t\('Hand raise'\)\}/);
   assert.match(page, /disabled=\{handBusy \|\| !canToggleHand\}/);
   assert.match(page, /onClick=\{toggleMic\}/);
@@ -248,7 +249,7 @@ test('in-call controls use real media, signaling, reactions, captions, host cont
   assert.ok(page.includes('className="meet-chat-item"'));
   assert.doesNotMatch(css, /\.meeting-chat-item\b/);
   assert.doesNotMatch(page, /\bfetch\s*\(/);
-  assert.match(page, /function LeaveDialog\(\{ open, onOpenChange, host, t, onLeave, onEnd, leaveBusy, endBusy \}\)[\s\S]*?\{host && <ProductAction variant="primary" className="meet-end-all-btn" busy=\{endBusy\} onClick=\{onEnd\}>\{t\('End meeting for all'\)\}<\/ProductAction>\}/);
+  assert.match(page, /function LeaveDialog\(\{ open, onOpenChange, host, t, onLeave, onEnd, onDisconnect, leaveBusy, endBusy \}\)[\s\S]*?\{host && <ProductAction variant="primary" className="meet-end-all-btn" busy=\{endBusy\} disabled=\{leaveBusy\} onClick=\{onEnd\}>\{t\('End meeting for all'\)\}<\/ProductAction>\}/);
   assert.match(page, /\{t\('Leave meeting'\)\}/);
   assert.match(page, /role="alert"/);
   assert.match(page, /No meeting matches that code or link\./);
@@ -493,8 +494,10 @@ test('Meet parity source keeps Visionary branding without third-party assets, UR
   assert.doesNotMatch(page + css + format + media + manage, /google\.com|googleapis|gstatic|fonts\.google|Google Meet|Google Workspace|meet\.google|@font-face/i);
   assert.doesNotMatch(page, /MeetMark|meet-brand-word/, 'shared shell owns the product brand');
   assert.match(page, /<MeetTopbar/);
-  assert.match(page, /t\('Meet'\)/);
-  assert.ok(has(page, "t('Schedule in Google Calendar')"), 'menu keeps the required Schedule in Google Calendar label');
+  assert.match(page, /t\('Meetings'\)/);
+  assert.doesNotMatch(page, /Schedule in Google Calendar|Enter a code or nickname/);
+  assert.equal((page.match(/<NewMenu /g) || []).length, 1);
+  assert.ok(has(page, "t('Schedule in Calendar')"), 'menu keeps the required Schedule in Calendar label');
   assert.match(css, /Visionary Meet/);
   assert.doesNotMatch(page, /screen\.share|Copy invite|Meet now/i);
   assert.match(media, /Visionary|SIGNAL_CHANNEL = 'visionary:meetings:signal:'/);

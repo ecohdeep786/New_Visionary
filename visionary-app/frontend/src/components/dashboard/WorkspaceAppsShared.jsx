@@ -1,8 +1,11 @@
+import { computerWorkspace } from '@/lib/workspaceProvider';
+import { retryNativeDetail } from '@/lib/nativeItemRead';
+import { libraryItems } from '@/lib/workspaceLibrary';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Check, CheckCircle2, Copy, History, Link2, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
+  ArrowLeft, Check, CheckCircle2, Copy, History, LayoutGrid, Link2, List, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
 } from 'lucide-react';
 import { diffDocumentContent, documentToHtml, encodeCommentAnchor, parseCommentAnchor, runsText } from '@/lib/documentFormat';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -42,14 +45,18 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function useNativeItem(client, queryRoot, itemId) {
+export function useNativeItem(client, queryRoot, itemId, { verifyOnOpen = false } = {}) {
   const { ctx } = useWorkspace();
   const lastOpen = useRef(null);
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [...queryRoot, 'apps', 'item', itemId],
-    enabled: Boolean(itemId),
-    retry: false,
+    enabled: Boolean(itemId && ctx?.personId && ctx.workspaceId && queryRoot[1] === ctx.personId && queryRoot[3] === ctx.workspaceId),
+    // A previous tab's cached item cannot establish current share permissions.
+    // Editors opting in also reconcile pending drafts themselves on reconnect.
+    ...(verifyOnOpen && { refetchOnMount: 'always', refetchOnReconnect: false, gcTime: 0 }),
+    retry: (failures, error) => retryNativeDetail(failures, error, computerWorkspace()),
+    retryDelay: 1000,
     queryFn: ({ signal }) => client.detail(itemId, signal),
   });
   // Older services only report modification times. Keep a single in-memory
@@ -71,10 +78,25 @@ export function useNativeItem(client, queryRoot, itemId) {
   return { query, invalidate, queryClient };
 }
 
-export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, locale, templates = [], description, extraActions = null }) {
+export function LibraryControls({ t, sort, setSort, layout, setLayout }) {
+  return <>
+    <select aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
+      <option value="modified">{t('Last modified')}</option>
+      <option value="name">{t('Name')}</option>
+    </select>
+    <div className="library-layout" role="group" aria-label={t('View')}>
+      <button type="button" aria-label={t('Grid view')} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17} aria-hidden="true" /></button>
+      <button type="button" aria-label={t('List view')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18} aria-hidden="true" /></button>
+    </div>
+  </>;
+}
+
+export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, locale, templates = [], extraActions = null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [layout, setLayout] = useState('grid');
+  const [sort, setSort] = useState('modified');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('blank');
@@ -85,7 +107,8 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
     retry: false,
     queryFn: ({ signal }) => client.appList(app, {}, signal),
   });
-  const items = (listQuery.data?.items || []).filter(item => !search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const term = search.trim();
+  const items = libraryItems(listQuery.data?.items, { search, sort, locale });
   const emptyTitle = {
     documents: 'No documents yet', sheets: 'No spreadsheets yet', slides: 'No presentations yet',
     forms: 'No forms yet', canvas: 'No canvases yet', projects: 'No projects yet',
@@ -93,8 +116,11 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   const resourceKey = ({ documents: 'document', sheets: 'spreadsheet', slides: 'presentation', forms: 'form', canvas: 'canvas', projects: 'project' })[app];
   const resourceName = resourceKey ? t(resourceKey) : title;
   const allTemplates = [{ id: 'blank', label: t('Blank'), description: t('Start with a blank {app}', { app: resourceName }), content: null }, ...templates];
-  function openCreate() {
-    setName(`${t('Untitled')} ${resourceName}`); setTemplateId('blank'); setError(''); setDialogOpen(true);
+  function openCreate(template = allTemplates[0]) {
+    setName(template.id === 'blank' ? `${t('Untitled')} ${resourceName}` : template.label);
+    setTemplateId(template.id);
+    setError('');
+    setDialogOpen(true);
   }
   async function create(event) {
     event.preventDefault();
@@ -115,15 +141,28 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   return <div className="v-page v-apps-page v-apps-library" lang={locale}>
     <header className="apps-library-header">
       <div className="apps-library-title">
-        <div><h1>{title}</h1>{description && <p>{description}</p>}</div>
+        <div><h1>{title}</h1></div>
       </div>
       <div className="apps-library-actions">
         <SearchField label={t('Search {app}', { app: title })} value={search}
           onValueChange={setSearch} clearLabel={t('Clear search')} />
         {extraActions}
-        <ProductAction variant="primary" onClick={openCreate}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>
+        {term && <ProductAction variant="primary" onClick={() => openCreate()}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>}
       </div>
     </header>
+    {!term && <section className="library-start">
+      <h2>{app === 'sheets' ? t('Start a new spreadsheet') : t('Start a new canvas')}</h2>
+      <div className="library-templates">
+        {allTemplates.map(template => <button key={template.id} type="button" onClick={() => openCreate(template)} title={template.description}>
+          {template.id === 'blank' ? <Plus size={24} aria-hidden="true" /> : <Icon size={24} aria-hidden="true" />}
+          <span>{template.label}</span>
+        </button>)}
+      </div>
+    </section>}
+    <div className="library-collection">
+      <h2>{term ? t('Search results') : app === 'sheets' ? t('Recent spreadsheets') : t('Recent canvases')}</h2>
+      <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />
+    </div>
     {listQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
     {listQuery.isError && <StateMessage tone="error" title={t('Could not load items.')}>
       <ProductAction onClick={() => listQuery.refetch()}>{t('Try again')}</ProductAction>
@@ -131,7 +170,7 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
     {!listQuery.isPending && !listQuery.isError && items.length === 0 && <StateMessage
       icon={Icon} illustration={search.trim() ? undefined : app} title={t(search.trim() ? 'No results' : emptyTitle || 'No items yet')}
       detail={search.trim() ? t('Try a different search.') : t('Create your first {app} to get started.', { app: resourceName })} />}
-    {!listQuery.isPending && !listQuery.isError && items.length > 0 && <ul className="apps-card-grid" aria-label={title}>
+    {!listQuery.isPending && !listQuery.isError && items.length > 0 && <ul className="apps-card-grid" data-layout={layout} aria-label={title}>
       {items.map(item => <li key={item.id}>
         <button type="button" className="apps-card" onClick={() => navigate('?item=' + encodeURIComponent(item.id))}>
           <span className="apps-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.75} /></span>
@@ -185,10 +224,11 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
   const [failure, setFailure] = useState('');
   const pending = useRef(null);
   useEffect(() => () => pending.current?.abort(), []);
+  const computerMode = computerWorkspace();
   const acceptsNative = kinds.some(kind => kind !== 'file');
   const allowedKinds = useMemo(() => new Set(kinds), [kinds]);
   const list = useInfiniteQuery({
-    queryKey: ['apps-file-picker', accountId, workspaceId, acceptsNative ? 'all' : 'file', importText],
+    queryKey: ['apps-file-picker', accountId, workspaceId, computerMode, acceptsNative ? 'all' : 'file', importText],
     enabled: Boolean(accountId && workspaceId), gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false,
     initialPageParam: null,
     getNextPageParam: (_, pages) => pickerPageResults(pages)?.nextCursor || undefined,
@@ -201,13 +241,13 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
         type: acceptsNative ? 'all' : 'file', sort: 'updated', after: pageParam,
         }, signal);
       } catch (error) {
-        if (error?.status !== 404 || error?.code !== 'files_unavailable' || pageParam) throw error;
+        if (computerMode || error?.status !== 404 || error?.code !== 'files_unavailable' || pageParam) throw error;
         const saved = acceptsNative ? await recentAppWork(createWorkspaceAppsClient(scope), signal) : null;
         return { mode: 'unavailable', items: saved?.items || [], partial: saved?.partial };
       }
       const source = await filePickerSources({ page, apps: createWorkspaceAppsClient(scope),
-        workspaceId, accountId, acceptsNative, importText }, signal);
-      return { ...source, nextCursor: ['copy', 'original'].includes(source.mode) ? page.nextCursor : null };
+        workspaceId, accountId, acceptsNative, importText, computerMode }, signal);
+      return { ...source, nextCursor: ['copy', 'original', 'workspace'].includes(source.mode) ? page.nextCursor : null };
     },
   });
   const result = list.isSuccess ? pickerPageResults(list.data.pages) : null;
@@ -284,7 +324,8 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
 // Leave the editor mounted until the last edit is acknowledged. The router
 // remembers the exact destination, including browser Back and item changes.
 function EditorNavigationGuard({ saveState, t }) {
-  const pending = saveState !== 'saved';
+  const pending = saveState !== 'saved' && saveState !== 'offline_queued';
+  const conflict = saveState === 'conflict';
   const failed = saveState === 'error';
   const blocker = useBlocker(({ currentLocation, nextLocation }) => pending && (
     currentLocation.pathname !== nextLocation.pathname ||
@@ -311,8 +352,8 @@ function EditorNavigationGuard({ saveState, t }) {
   return <Dialog open onOpenChange={open => { if (!open) blocker.reset(); }}>
     <DialogContent className="files-dialog">
       <DialogHeader>
-        <DialogTitle>{t(failed ? 'Saving failed' : 'Saving…')}</DialogTitle>
-        <DialogDescription>{t(failed ? 'Leaving now will discard your unsaved changes.' : 'Your destination will open when your changes are saved.')}</DialogDescription>
+        <DialogTitle>{t(conflict ? 'Changed elsewhere' : failed ? 'Saving failed' : 'Saving…')}</DialogTitle>
+        <DialogDescription>{t(conflict ? 'Reload the latest version or save your current changes as a separate copy.' : failed ? 'Leaving now will discard your unsaved changes.' : 'Your destination will open when your changes are saved.')}</DialogDescription>
       </DialogHeader>
       <DialogFooter className="files-dialog-actions">
         <ProductAction onClick={() => blocker.reset()}>{t('Keep editing')}</ProductAction>
@@ -356,7 +397,7 @@ export function EditorHeader({ item, capabilities, t, onBack, onShare, onHistory
 }
 
 export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, accountId, t, locale }) {
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId }), [accountId, workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId, onlineOnly: true }), [accountId, workspaceId]);
   const fileText = workspaceFilesCopy(locale);
   const roleLabel = role => fileText(({ editor: 'Can edit', commenter: 'Can comment', viewer: 'Can view' })[role] || 'Can view');
   const [email, setEmail] = useState('');
@@ -438,19 +479,22 @@ export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, acc
     try { await navigator.clipboard.writeText(linkUrl); setNotice(t('Link copied')); }
     catch { setError(t('Link could not be copied.')); }
   }
+  const shareIssues = [sharesQuery.error, linksQuery.error];
+  const separateStorage = shareIssues.some(issue => issue?.code === 'online_files_required');
+  const unavailable = shareIssues.some(issue => issue?.status === 503 || ['files_unavailable', 'computer_files_503'].includes(issue?.code));
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent className="files-dialog apps-share-dialog" lang={locale} aria-busy={busy || undefined} closeDisabled={busy}>
       <DialogHeader><DialogTitle>{t('Share')}</DialogTitle><DialogDescription>{item?.name}</DialogDescription></DialogHeader>
       {sharesQuery.isError || linksQuery.isError ? <>
         <p className="files-muted" role="alert">{t(
-          [sharesQuery.error, linksQuery.error].some(issue => issue?.status === 503 || issue?.status === 404 || ['files_unavailable', 'computer_files_503'].includes(issue?.code))
-            ? 'Sharing is unavailable because workspace Files storage is not connected yet.'
-            : 'Access could not be checked. Try again before sharing.'
+          separateStorage ? 'This item is online. Sharing requires online File storage.'
+            : unavailable ? 'Sharing is unavailable because workspace Files storage is not connected yet.'
+              : shareIssues.some(issue => issue?.status === 404) ? 'This item is unavailable or your access has changed.'
+                : 'Access could not be checked. Try again before sharing.'
         )}</p>
-        <DialogFooter className="files-dialog-actions">
-          <ProductAction variant="quiet" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
+        {!separateStorage && <DialogFooter className="files-dialog-actions">
           <ProductAction variant="primary" busy={sharesQuery.isFetching || linksQuery.isFetching} onClick={refresh}>{t('Try again')}</ProductAction>
-        </DialogFooter>
+        </DialogFooter>}
       </> : sharesQuery.isPending || linksQuery.isPending ? <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} /> :
       <div className="files-share">
         <h3>{t('People with access')}</h3>

@@ -911,7 +911,7 @@ test('Sheets imports XLSX/ODS from Files and the computer with honest errors and
 test('Sheets File menu Move, Add shortcut and Make a copy use the Files client and preserve the parent folder', () => {
   const sheets = read('src/pages/dashboard/WorkspaceSheets.jsx');
   for (const token of [
-    'SheetDestinationDialog', "label: 'Move'", "label: 'Add shortcut to Drive'", "t('Move to')", "t('Add shortcut to')",
+    'SheetDestinationDialog', "label: 'Move'", "label: 'Add shortcut'", "t('Move to')", "t('Add shortcut to')",
     "t('Move here')", "t('Add shortcut here')", 'filesClient.folders(', 'filesClient.reviewMove(item.id, folderId || null)',
     'filesClient.move(item.id, folderId || null, undefined, current.expectedUpdatedAt, current.audience, current.sourceAudience, crypto.randomUUID())',
     'filesClient.shortcut(item.id, folderId || null)', 'moveConsent(current)', 'sheet-folder-picker', 'sheet-folder-pick',
@@ -935,7 +935,7 @@ test('Form-linked Sheets render a metadata-gated backlink and keep link metadata
   }
   for (const token of [
     'linkedFormForSheet(content)', 'sheet-linked-form', "t('Linked to form')", "label: 'Open form'", "t('Open form')",
-    "navigate('/dashboard/forms?item=' + encodeURIComponent(linked.id))", "title={linkedForm.title ? t('Open form: {title}', { title: linkedForm.title }) : t('Open form')}",
+    "window.open('/dashboard/forms?item=' + encodeURIComponent(linked.id) + '&tab=responses', '_blank', 'noopener,noreferrer')", "title={linkedForm.title ? t('Open form: {title}', { title: linkedForm.title }) : t('Open form')}",
     '...(linkedForm ? [{ label: \'Open form\', icon: Link2, onSelect: openLinkedForm }] : [])', 'copyWorkbookContent(contentRef.current)',
     'const next = { ...sheet, ...patch };', 'updateContent(next)',
   ]) {

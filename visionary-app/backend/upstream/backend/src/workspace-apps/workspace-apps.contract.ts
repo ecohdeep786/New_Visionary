@@ -443,6 +443,33 @@ export function validateNativeContent(app: NativeApp | 'tasks', content: unknown
         if (!plain(note) || typeof note.id !== 'string' || !note.id || note.id.length > 100 || typeof note.text !== 'string' || note.text.length > 2000) throw invalidAppRequest('Check the footnotes.');
       }
     }
+    if (value.docFields !== undefined) {
+      const fields = value.docFields;
+      const invalid = () => invalidAppRequest('Check the citations and variables.');
+      if (!plain(fields) || !['MLA', 'APA', 'Chicago'].includes(fields.style)) throw invalid();
+      for (const group of ['sources', 'variables']) {
+        const rows = fields[group];
+        if (!Array.isArray(rows) || rows.length > 100) throw invalid();
+        const ids = new Set<string>();
+        for (const row of rows) {
+          if (!plain(row) || typeof row.id !== 'string' || !/^[\w-]{1,80}$/.test(row.id) || ids.has(row.id)) throw invalid();
+          ids.add(row.id);
+          if (group === 'variables') {
+            texts(row.name, 64); texts(row.value, 240);
+            if (!row.name?.trim() || !row.value?.trim()) throw invalid();
+          } else {
+            if (!['Book', 'Book section', 'Website', 'Journal article', 'Newspaper article', 'Film', 'TV series', 'TV episode', 'Miscellaneous'].includes(row.kind)) throw invalid();
+            texts(row.title, 250); texts(row.author, 140); texts(row.given, 100); texts(row.container, 180);
+            texts(row.publisher, 140); texts(row.pages, 40); texts(row.year, 4); texts(row.url, 1024);
+            if (!row.title?.trim() || (row.year && !/^\d{4}$/.test(row.year))) throw invalid();
+            if (row.url) {
+              const url = new URL(safeHttpUrl(row.url, false));
+              if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw invalid();
+            }
+          }
+        }
+      }
+    }
     if (value.namedVersions !== undefined) {
       if (!plain(value.namedVersions) || Object.keys(value.namedVersions).length > 100) throw invalidAppRequest('Check the named versions.');
       for (const [revision, name] of Object.entries(value.namedVersions)) {
@@ -1163,6 +1190,7 @@ function validateRuns(runs: any) {
     }
     if (run.fontFamily !== undefined && run.fontFamily !== '' && (typeof run.fontFamily !== 'string' || !/^[a-zA-Z0-9 ,"'\-\s]{1,80}$/.test(run.fontFamily))) throw invalidAppRequest('Check the font family.');
     if (run.fontSize !== undefined && (typeof run.fontSize !== 'number' || !Number.isFinite(run.fontSize) || run.fontSize < 6 || run.fontSize > 144)) throw invalidAppRequest('Check the font size.');
+    if (run.fieldKey !== undefined && (typeof run.fieldKey !== 'string' || !/^(?:v:[\w-]{1,80}|c:[\w-]{1,80}:[^:\r\n]{0,24})$/.test(run.fieldKey))) throw invalidAppRequest('Check the text field.');
     if (run.footnoteId !== undefined && (typeof run.footnoteId !== 'string' || run.footnoteId.length > 100)) throw invalidAppRequest('Check the footnote.');
     if (run.footnoteText !== undefined && (typeof run.footnoteText !== 'string' || run.footnoteText.length > 2000)) throw invalidAppRequest('Check the footnote.');
     if (run.direction !== undefined && !['ltr', 'rtl'].includes(String(run.direction))) throw invalidAppRequest('Check the text direction.');
@@ -1453,9 +1481,13 @@ export function escapeCsv(value: unknown): string {
   return /[",\r\n]/.test(text) || /^[=+\-@]/.test(text) ? `"${(/^[=+\-@]/.test(text) ? "'" : '') + text.replace(/"/g, '""')}"` : text;
 }
 /** Keep the native document's display title coherent when the item is renamed without touching app-specific fields. */
-export function renameNativeContent(content: unknown, name: string): Record<string, any> {
+export function renameNativeContent(content: unknown, name: string, app?: string): Record<string, any> {
   const base = content && typeof content === 'object' && !Array.isArray(content) ? content as Record<string, any> : {};
-  return { ...base, title: name };
+  const renamed: Record<string, any> = { ...base, title: name };
+  // Only a successful rename makes the metadata authoritative again. Ordinary
+  // saves and restored snapshots cannot rename a workspace item.
+  if (app === 'documents') delete renamed.titleOverride;
+  return renamed;
 }
 export function mapNativeRow(row: any, app: string, extras: { starred?: boolean; capability?: string; shared?: boolean } = {}) {
   const trashRetentionDays = app === 'notes' ? 7 : null;

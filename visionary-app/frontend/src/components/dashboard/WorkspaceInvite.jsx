@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { onlineManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
 import ReadRecovery from './ReadRecovery';
+import { approveClassRequests, joinRequestOptions, pendingStudents } from './classJoinRequests';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -253,7 +254,7 @@ function PendingStudents({ requests, pending, t, close }) {
   const quiet = !pending.length;
   let body;
   if (paused) body = <p className="v-invite-roster-note" role="status">{t('Reconnect to check students.')}</p>;
-  else if (failed) body = <ReadRecovery error={requests.error} title={t('Students could not be loaded.')} headingLevel={3}
+  else if (failed) body = <ReadRecovery error={requests.error} title={t('Join requests could not be loaded.')} headingLevel={3}
     onRetry={() => requests.refetch()} busy={requests.isFetching} alternative={{ onClick: close, label: t('Cancel') }} />;
   else if (loading && quiet) body = <WorkspaceSkeleton label={t('Loading students…')} rows={2} />;
   else if (quiet) body = <div className="v-invite-empty" role="status">
@@ -317,18 +318,9 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
     ...classes,
   ];
   const selected = allClasses.find(row => row.classId === choice) ?? null;
-  const requests = useInfiniteQuery({
-    queryKey: ['account', scope.personId, 'class-join-requests', scope.workspaceId, selected?.classId ?? null, 'pages'],
-    initialPageParam: null, getNextPageParam: page => page.nextAfter ?? undefined,
-    queryFn: ({ signal, pageParam }) => client.joinRequests(selected.classId, pageParam, signal),
-    enabled: Boolean(selected?.classId),
-    retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    refetchInterval: query => query.state.error ? false : 8_000,
-    refetchOnWindowFocus: query => query.state.error ? false : 'always',
-  });
-  const pending = requests.data?.pages.flatMap(page => page.items) ?? [];
+  const queries = useQueryClient();
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, selected?.classId));
+  const pending = pendingStudents(requests);
   const pendingCount = pending.length;
   const teacherTitle = t(creating ? 'Create a class' : selected && pendingCount ? 'Join requests' : 'Invite students');
 
@@ -424,8 +416,7 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
       return;
     }
     await action.run('approve-joins:' + selected.classId, async commandId => {
-      await client.approveJoinRequests(selected.classId, { commandId });
-      window.dispatchEvent(new Event('visionary:classroom-changed'));
+      await approveClassRequests({ scope, client, classId: selected.classId, requests, queries, commandId });
       close();
     });
   }

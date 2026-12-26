@@ -31,6 +31,7 @@ const routes = new Map([
   ['POST files/items/:id/comments/:value/resolution', 'resolveComment'],
   ['POST files/items/:id/shares/:value/revoke', 'revokeShare'],
   ['POST files/items/:id/requests/:value/resolve', 'resolveRequest'],
+  ['POST files/items/:id/links/:value', 'updateLink'],
   ['POST files/items/:id/links/:value/revoke', 'revokeLink'],
   ['GET files/items/:id/versions', 'versionHistory'],
   ['POST files/items/:id/versions/:value/manage', 'manageVersion'],
@@ -46,8 +47,8 @@ const routes = new Map([
   }).map(([path, action]) => ['POST files/items/:id/' + path, action]),
 ]);
 const sharing = new Set(['shares', 'addShare', 'revokeShare', 'resolveRequest', 'requestAccess',
-  'links', 'createLink', 'revokeLink', 'redeemLink']);
-const withQuery = new Set(['list', 'folders', 'children', 'moveReview', 'versionHistory']);
+  'links', 'createLink', 'updateLink', 'revokeLink', 'redeemLink']);
+const withQuery = new Set(['activity', 'list', 'folders', 'children', 'moveReview', 'versionHistory']);
 
 function route(req) {
   if (typeof req.url !== 'string' || req.url.length > 8192) throw malformed();
@@ -76,13 +77,13 @@ function route(req) {
   return { action, args, query, workspace };
 }
 
-async function body(req, size = null) {
+async function body(req, size = null, jsonLimit = 256 * 1024) {
   const type = req.headers['content-type']?.toLowerCase() || '';
   if ((req.headers['content-encoding'] || 'identity') !== 'identity'
     || (size === null ? !/^application\/json(?:;\s*charset=utf-8)?$/.test(type) : type !== 'application/octet-stream')) {
     throw failure(415, 'Use uncompressed JSON or an uncompressed upload part.');
   }
-  const max = size ?? 256 * 1024;
+  const max = size ?? jsonLimit;
   const large = () => failure(413, 'File request is too large.');
   if (Number(req.headers['content-length']) > max) throw large();
   const chunks = [];
@@ -144,12 +145,28 @@ export async function createLocalFiles(options) {
   const config = { get: key => settings[key] };
   const storage = new WorkspaceFileStorage(config);
   const connection = { connect: () => ({ client, identity }) };
-  const files = new WorkspaceFilesService(connection, storage, localDirectory(client), config);
+  const directory = localDirectory(client);
+  const files = new WorkspaceFilesService(connection, storage, directory, config);
   const authority = new WorkspaceAppsAuthority(connection, config);
   const rateLimit = fileRequestBudget();
+  // Keep legacy installations File-only, even when the application modules
+  // are present on disk. Only the bound host can enable unified storage.
+  const workspaceApps = options.workspaceApps === true;
+  let parseAppRoute, dispatchApp, classroomDocument;
+  if (workspaceApps) {
+    try {
+      const apps = await import('./local-workspace-apps.mjs' + new URL(import.meta.url).search);
+      ({ classroomDocument } = await import('./local-classroom-documents.mjs' + new URL(import.meta.url).search));
+      parseAppRoute = apps.appRoute;
+      dispatchApp = apps.localApps(authority, directory, files, JSON.stringify([root, identity]));
+    } catch (cause) {
+      await client.$disconnect();
+      throw cause;
+    }
+  }
   let closed = false;
 
-  async function handle(req, res, principal) {
+  async function dispatch(req, res, principal, isApp) {
     res.removeHeader('Access-Control-Allow-Origin');
     res.removeHeader('Access-Control-Allow-Credentials');
     res.setHeader('Cache-Control', 'private, no-store');
@@ -157,12 +174,29 @@ export async function createLocalFiles(options) {
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     try {
       if (closed) throw Error();
-      const { action, args, query, workspace } = route(req);
+      if (isApp && !workspaceApps) throw missing();
+      const matched = isApp ? parseAppRoute(req) : route(req);
+      const { action, args, query, workspace } = matched;
       const write = req.method !== 'GET';
       const user = verifiedActor(req, principal, workspace, write);
       const actor = { uid: user.uid, workspaceId: user.workspaceId };
       rateLimit(actor, write);
       await ensureWorkspace(runtime, user);
+      if (isApp) {
+        if (matched.service === 'classroom') {
+          if (!user.canShare) throw restricted();
+          const input = write && (action === 'attach' || req.headers['content-type']) ? await body(req, null, 1024) : undefined;
+          const result = await classroomDocument(authority, user, principal, matched, input);
+          return send(res, action === 'attach' ? 201 : 200, result);
+        }
+        const input = write ? await body(req, null, 2 * 1024 * 1024) : undefined;
+        let response = await dispatchApp(matched, user, input, res, send, principal.sessionBinding);
+        if (action === 'signalRead' || res.writableEnded || res.destroyed) return;
+        if (action === 'activity' || action === 'list') {
+          response = { ...response, storageLocation: 'computer', workspaceApps: true, canShareLocally: user.canShare };
+        }
+        return send(res, req.method === 'POST' ? 201 : 200, response);
+      }
       if (sharing.has(action) && !user.canShare) throw restricted();
 
       let response;
@@ -173,7 +207,9 @@ export async function createLocalFiles(options) {
           await authority.requireWorkspaceRead(tx, actor);
           return { usage: await fileUsage(tx, workspace) };
         });
-      } else if (action === 'activity') {
+      } else if (action === 'activity' && !workspaceApps && (query.app || query.q !== undefined || req.url.split('?')[0].endsWith('/apps/activity'))) {
+        // The legacy split installation still supplies Home's File history.
+        // Unified Home uses apps/activity and File has its own event feed.
         if (query.app && query.app !== 'files') throw malformed();
         response = await workspaceActivity(authority, actor, { ...query, app: 'files' }, true);
       } else {
@@ -182,7 +218,7 @@ export async function createLocalFiles(options) {
         response = await files[action](actor, ...args);
       }
       if (['list', 'search', 'children', 'folders', 'activity', 'usage'].includes(action)) {
-        response = { ...response, storageLocation: 'computer', canShareLocally: user.canShare };
+        response = { ...response, storageLocation: 'computer', canShareLocally: user.canShare, ...(workspaceApps ? { workspaceApps: true } : {}) };
       }
       if (response?.capabilities && !user.canShare) {
         response = { ...response, capabilities: { ...response.capabilities, share: false }, shares: [], requests: [] };
@@ -192,6 +228,10 @@ export async function createLocalFiles(options) {
       if (!req.readableEnded && !req.destroyed) req.resume();
       if (res.headersSent || res.destroyed) return;
       const status = error instanceof HttpException ? error.getStatus() : 503;
+      if (isApp && status >= 500) {
+        if (status === 501) return send(res, status, error.getResponse());
+        return send(res, 503, { code: 'apps_unavailable', message: 'Workspace apps on this computer are unavailable.' });
+      }
       if (status >= 500) {
         return send(res, 503, { code: 'files_unavailable', message: 'Files on this computer are unavailable.' });
       }
@@ -204,7 +244,13 @@ export async function createLocalFiles(options) {
   async function close() {
     if (closed) return;
     closed = true;
+    dispatchApp?.close();
     await client.$disconnect();
   }
-  return { handle, close };
+  return {
+    handle: (req, res, principal) => dispatch(req, res, principal, false),
+    handleApps: (req, res, principal) => dispatch(req, res, principal, true),
+    ...(workspaceApps ? { handleCollaboration: dispatchApp.upgrade } : {}),
+    close,
+  };
 }

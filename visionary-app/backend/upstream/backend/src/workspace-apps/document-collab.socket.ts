@@ -27,10 +27,7 @@ type Admission = {
 
 @Injectable()
 export class DocumentCollabSocket extends ProductRequestAuthority implements OnModuleDestroy {
-  private readonly sockets = new WebSocketServer({
-    noServer: true, maxPayload: 4096, perMessageDeflate: false,
-    handleProtocols: protocols => protocols.has(collabProtocol) ? collabProtocol : false,
-  });
+  private readonly connection: DocumentCollabConnection;
   private server?: Server;
   private admitting = 0;
   private stopping = false;
@@ -39,8 +36,11 @@ export class DocumentCollabSocket extends ProductRequestAuthority implements OnM
     accounts: FirebaseProductService,
     config: ConfigService,
     private readonly hub: WorkspaceCollabHub,
-    private readonly authority: WorkspaceAppsAuthority,
-  ) { super(accounts, config); }
+    authority: WorkspaceAppsAuthority,
+  ) {
+    super(accounts, config);
+    this.connection = new DocumentCollabConnection(hub, authority);
+  }
 
   attach(server: Server) {
     if (this.server) throw Error('Collaboration server already bound.');
@@ -51,24 +51,12 @@ export class DocumentCollabSocket extends ProductRequestAuthority implements OnM
   stop() {
     this.stopping = true;
     this.hub.stop();
-    try { this.sockets.close(); } catch { /* noServer sockets are closed by the hub */ }
+    this.connection.stop();
   }
 
   onModuleDestroy() {
     this.stop();
     this.server?.off('upgrade', this.upgrade);
-  }
-
-  private async admission(actor: Actor, itemId: string): Promise<Admission> {
-    return this.authority.transaction(async tx => {
-      await this.authority.requireWorkspaceRead(tx, actor);
-      const { access, doc } = await this.authority.requireNative(tx, actor, itemId);
-      const canEdit = (access.role === 'owner' || access.role === 'editor') && !access.item.trashed_at;
-      return {
-        itemId, app: doc.app, name: access.item.name, revision: access.item.current_revision, role: access.role,
-        canEdit, canComment: canEdit || access.role === 'commenter',
-      };
-    }, 8000);
   }
 
   private readonly upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
@@ -107,6 +95,41 @@ export class DocumentCollabSocket extends ProductRequestAuthority implements OnM
     await this.service.rateLimit('docs-collab-open', actor.uid, 30);
     const ticket = this.hub.consumeTicket(ticketToken, { uid: actor.uid, workspaceId: workspace, itemId, sessionId: identity.sessionId });
     if (!ticket) throw Error('Collaboration ticket is invalid or expired.');
+    await this.connection.open(incoming, socket, head, actor, itemId, ticket.displayName);
+  }
+}
+
+// Both transports authenticate and consume a session-bound, single-use ticket
+// first. Authorization against the current File grant always happens here.
+export class DocumentCollabConnection {
+  private readonly sockets = new WebSocketServer({
+    noServer: true, maxPayload: 4096, perMessageDeflate: false,
+    handleProtocols: protocols => protocols.has(collabProtocol) ? collabProtocol : false,
+  });
+  private stopping = false;
+
+  constructor(private readonly hub: WorkspaceCollabHub, private readonly authority: WorkspaceAppsAuthority) {}
+
+  stop() {
+    this.stopping = true;
+    for (const ws of this.sockets.clients) ws.close(1001, 'Server shutting down');
+    try { this.sockets.close(); } catch { /* noServer sockets have already closed */ }
+  }
+
+  private async admission(actor: Actor, itemId: string): Promise<Admission> {
+    return this.authority.transaction(async tx => {
+      await this.authority.requireWorkspaceRead(tx, actor);
+      const { access, doc } = await this.authority.requireNative(tx, actor, itemId);
+      const canEdit = (access.role === 'owner' || access.role === 'editor') && !access.item.trashed_at;
+      return {
+        itemId, app: doc.app, name: access.item.name, revision: access.item.current_revision, role: access.role,
+        canEdit, canComment: canEdit || access.role === 'commenter',
+      };
+    }, 8000);
+  }
+
+  async open(incoming: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor,
+    itemId: string, displayName: string, renew?: () => Promise<void>) {
     const admission = await this.admission(actor, itemId);
     if (socket.destroyed || this.stopping) { socket.destroy(); return; }
 
@@ -116,14 +139,33 @@ export class DocumentCollabSocket extends ProductRequestAuthority implements OnM
         accepted = true;
         let connectionId = '';
         let lastAuth = Date.now();
-        const send = (payload: unknown) => {
+        const deliver = (payload: unknown) => {
           if (ws.readyState !== ws.OPEN) return;
           try { ws.send(typeof payload === 'string' ? payload : JSON.stringify(payload)); } catch { /* socket closed */ }
         };
         const close = (code = 1000, reason = '') => {
           try { ws.close(code, reason); } catch { /* already closing */ }
         };
-        const joined = this.hub.join(itemId, { uid: actor.uid, displayName: ticket.displayName, send, close });
+        // A File grant can expire or be revoked while a participant is idle.
+        // Check it before delivering changes (including comment contents),
+        // preserve publication order, and disconnect a stalled consumer.
+        let deliveries = Promise.resolve();
+        let waiting = 0;
+        const send = (payload: unknown) => {
+          if (!payload || typeof payload !== 'object' || !('type' in payload)
+              || ['ready', 'sync', 'pong'].includes(String(payload.type))) {
+            deliver(payload);
+            return;
+          }
+          if (waiting >= 32) { close(4429, 'Please reconnect.'); return; }
+          waiting++;
+          deliveries = deliveries.then(async () => {
+            if (ws.readyState !== ws.OPEN) return;
+            await this.admission(actor, itemId);
+            deliver(payload);
+          }).catch(() => close(4403, 'Access changed.')).finally(() => { waiting--; });
+        };
+        const joined = this.hub.join(itemId, { uid: actor.uid, displayName, send, close });
         if (!joined) { ws.close(4429, 'This document has too many active collaborators.'); return; }
         connectionId = joined.connectionId;
         send({
@@ -131,6 +173,20 @@ export class DocumentCollabSocket extends ProductRequestAuthority implements OnM
           revision: admission.revision, role: admission.role, canEdit: admission.canEdit, canComment: admission.canComment,
           you: joined.participant, participants: joined.participants,
         });
+        // Computer storage rechecks its signed-in account even for passive
+        // listeners. Closing the socket also stops the renewal loop.
+        let renewal: ReturnType<typeof setTimeout> | undefined;
+        if (renew) {
+          const check = async () => {
+            try {
+              await renew();
+              await this.admission(actor, itemId);
+              if (ws.readyState === ws.OPEN) renewal = setTimeout(check, 15_000);
+            } catch { close(4403, 'Access changed.'); }
+          };
+          renewal = setTimeout(check, 15_000);
+          ws.once('close', () => clearTimeout(renewal));
+        }
         const onMessage = async (data: unknown, isBinary: boolean) => {
           if (isBinary) return;
           let payload: Record<string, any>;

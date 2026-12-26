@@ -551,6 +551,28 @@ export function linkPreviewFromText(text, origin = '') {
   } catch { return null; }
 }
 
+export function privateSpaceAvailable(query, contacts, selected, search, directoryTerm) {
+  return query.isSuccess && !query.isPlaceholderData && !query.isFetching
+    && !search.trim() && !directoryTerm && !selected.length && !contacts.length;
+}
+
+export function isPersonalSpace(row, uid, workspaceId) {
+  return Boolean(uid && workspaceId && row?.id && row.kind === 'group'
+    && row.workspaceId === workspaceId && row.createdBy === uid
+    && row.members?.length === 1 && row.members[0]?.uid === uid && row.members[0].role === 'owner');
+}
+
+export async function openPersonalSpace(client, uid, workspaceId, title, knownTitles) {
+  if (!uid || !workspaceId) return null;
+  // Re-check membership on the server. A shared group can have the same name.
+  const { conversations } = await client.conversations();
+  if (!Array.isArray(conversations)) return null;
+  const existing = conversations.find(row => isPersonalSpace(row, uid, workspaceId) && knownTitles.includes(row.title));
+  if (existing) return existing.id;
+  const { conversation } = await client.createConversation({ kind: 'group', title, memberEmails: [] });
+  return isPersonalSpace(conversation, uid, workspaceId) ? conversation.id : null;
+}
+
 // Normalize workspace directory/contacts responses to one people shape. The
 // directory client returns { people }; older services return { contacts }.
 export function normalizeDirectoryPeople(data, { selfUid = '', selfEmail = '' } = {}) {
@@ -922,4 +944,25 @@ export function messageShortcut(key, options = {}) {
     if (!shiftKey && lower === 'j') return 'focus-last';
   }
   return null;
+}
+
+// A message URL may describe a row outside the newest 100 records. Page only
+// through the signed-in conversation query. Stop after five older pages and
+// leave the application's regular history control available for manual paging.
+export function linkedMessageStep({ messageId, messages, threadId, lastPage, requested, waiting, failed }) {
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(messageId || '')) return { action: 'missing' };
+  const row = messages.find(message => message.id === messageId);
+  if (row?.replyToId) {
+    const rootId = threadRootIdOf(messages, messageId);
+    const root = messages.find(message => message.id === rootId);
+    if (root && !root.replyToId && rootId !== threadId) return { action: 'thread', rootId };
+  }
+  if (failed) return { action: 'error' };
+  if (waiting) return { action: 'wait' };
+  if (lastPage?.hasMore && lastPage.nextCursor) {
+    if (requested.has(lastPage.nextCursor)) return { action: 'error' };
+    if (requested.size >= 5) return { action: 'limit' };
+    return { action: 'fetch', cursor: lastPage.nextCursor };
+  }
+  return { action: 'missing' };
 }

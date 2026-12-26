@@ -1,4 +1,5 @@
 const rows = [
+  ["This item is on this computer. On Home, open Connect and switch from Online apps to Use this computer.","यह आइटम इस कंप्यूटर पर है। होम पर Connect खोलें और ऑनलाइन ऐप में इस कंप्यूटर का इस्तेमाल करें चुनें।","এই আইটেমটি এই কম্পিউটারে আছে। হোমে Connect খুলুন এবং অনলাইন অ্যাপ থেকে এই কম্পিউটার ব্যবহার করুন বেছে নিন।"],
   ['There is not enough space. Free up storage, then try again.', 'जगह कम है। स्टोरेज खाली करके फिर कोशिश करें।', 'জায়গা যথেষ্ট নেই। কিছু স্টোরেজ খালি করে আবার চেষ্টা করুন।'],
   ['This file is empty. Add some content and choose it again.', 'फ़ाइल खाली है। कुछ जोड़कर फ़ाइल दोबारा चुनें।', 'ফাইলটি খালি। কিছু যোগ করে ফাইলটি আবার বেছে নিন।'],
   ['Create in the original app', 'मूल ऐप में बनाएँ', 'মূল অ্যাপে তৈরি করুন'],

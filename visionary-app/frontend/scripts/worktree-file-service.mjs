@@ -33,6 +33,15 @@ function oneCookie(cookie, key) {
   return parts.length === 1 ? parts[0].slice(parts[0].indexOf('=') + 1) : '';
 }
 
+// Keep the session and device server-side. Tickets issued for one port or
+// sign-in cannot be opened from another browser, account, or role.
+function socketBinding(host, cookie) {
+  const session = oneCookie(cookie, 'session');
+  const device = oneCookie(cookie, 'device');
+  if (!session || !device) fail(401);
+  return createHash('sha256').update(JSON.stringify([host, session, device])).digest('hex');
+}
+
 export function fileIdentityInput(req, host, cookie) {
   if (!Object.values(expected).includes(host) || req.headers.host !== host || req.socket.remoteAddress !== '127.0.0.1') fail(403);
   if (!oneCookie(cookie, 'session') || !oneCookie(cookie, 'device')) fail(401);
@@ -62,6 +71,18 @@ export async function verifyFileUser(read, uid, workspaceId) {
   };
 }
 
+async function readDevelopment(path, uid, headers, revision) {
+  const response = await fetch(new URL(path, revision), {
+    redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000), headers: {
+      accept: 'application/json', 'x-visionary-account': uid,
+      'x-serverless-authorization': headers['x-serverless-authorization'], cookie: headers.cookie,
+      ...(headers['user-agent'] ? { 'user-agent': headers['user-agent'] } : {}),
+    },
+  });
+  if (!response.ok) { await response.body?.cancel(); fail(response.status); }
+  return response.json();
+}
+
 // Only coalesce concurrent lookups. A later read after sign-out, a role change
 // or revocation must receive its own fresh answer from the authority.
 export function accountReader() {
@@ -69,17 +90,7 @@ export function accountReader() {
   return async (uid, workspaceId, headers, revision) => {
     const key = createHash('sha256').update(JSON.stringify([uid, workspaceId, headers.cookie, revision])).digest('hex');
     if (pending.has(key)) return pending.get(key);
-    const request = verifyFileUser(async path => {
-      const response = await fetch(new URL(path, revision), {
-        redirect: 'error', signal: AbortSignal.timeout(12000), headers: {
-          accept: 'application/json', 'x-visionary-account': uid,
-          'x-serverless-authorization': headers['x-serverless-authorization'], cookie: headers.cookie,
-          ...(headers['user-agent'] ? { 'user-agent': headers['user-agent'] } : {}),
-        },
-      });
-      if (!response.ok) { await response.body?.cancel(); fail(response.status); }
-      return response.json();
-    }, uid, workspaceId);
+    const request = verifyFileUser(path => readDevelopment(path, uid, headers, revision), uid, workspaceId);
     pending.set(key, request);
     try { return await request; } finally { pending.delete(key); }
   };
@@ -117,32 +128,45 @@ async function installation(frontend) {
     || await realpath(binding.product) !== binding.product || await realpath(directory) !== directory) fail(503);
   const engine = join(binding.product, 'backend', 'scripts', 'computer-file-database.mjs');
   if (await realpath(engine) !== engine) fail(503);
-  return async () => {
+  return async (workspaceApps = false) => {
     // Vite can reload both development sites in one Node process. A rebuilt
     // File service must not reuse the earlier server's route implementations.
     const service = join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src',
       'workspace-files', 'workspace-files.service.js');
-    const build = await Promise.all([engine, service, join(binding.product, 'backend', 'scripts', 'local-files.mjs')]
+    const scripts = join(binding.product, 'backend', 'scripts');
+    const appBuild = workspaceApps ? [
+      join(scripts, 'local-workspace-apps.mjs'), join(scripts, 'local-collaboration.mjs'),
+      join(scripts, 'local-classroom-documents.mjs'),
+      ...['workspace-native.service.js', 'workspace-meetings.signaling.js', 'document-collab.socket.js']
+        .map(file => join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-apps', file)),
+    ] : [];
+    const build = await Promise.all([engine, service, join(scripts, 'local-files.mjs'), join(scripts, 'local-files.identity.mjs'), ...appBuild]
       .map(async file => (await stat(file)).mtimeMs));
     const entry = pathToFileURL(engine);
     entry.searchParams.set('build', build.join('-'));
     const module = await import(/* @vite-ignore */ entry.href);
-    return module.openComputerFiles(frontend);
+    return module.openComputerFiles(frontend, { workspaceApps });
   };
 }
 
 export function mountComputerFiles(frontend, host, revision, onClose, configuration = installation, lookup = accountReader()) {
   let bound = false;
-  let opening;
-  onClose(() => { opening?.then(service => service.close()).catch(() => {}); });
-  return async (req, res, headers, target) => {
-    const scope = /^\/api\/workspaces\/([^/]*)\/files(?:\/|$)/.exec(target.pathname);
-    if (!scope) return false;
+  const openings = new Map();
+  onClose(() => { for (const promise of openings.values()) promise.then(service => service.close()).catch(() => {}); });
+  let sockets = false;
+  const serve = async (req, res, headers, target) => {
+    const selection = req.headers['x-visionary-workspace-storage'];
+    const unified = selection === 'computer';
+    const scope = /^\/api\/workspaces\/([^/]*)\/(files|apps)(?:\/|$)/.exec(target.pathname);
+    if (!scope && selection === undefined) return false;
+    const classroom = /^\/api\/workspaces\/[^/]+\/apps\/classroom-documents(?:\/|$)/.test(target.pathname);
+    if (!unified && selection === undefined && scope[2] === 'apps' && !classroom) return false;
     try {
+      if (!scope || ((classroom || selection !== undefined) && !unified)) fail(403);
       const start = await configuration(frontend);
       if (!start) {
         // Never send a local write to a different storage provider during a restart.
-        if (bound) fail(503);
+        if (bound || unified) fail(503);
         return false;
       }
       bound = true;
@@ -153,12 +177,48 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
       const accountId = fileIdentityInput(req, host, headers.cookie);
       const principal = await lookup(accountId, workspaceId, headers, revision);
       if (res.destroyed) return true;
-      if (!opening) opening = start().catch(error => { opening = undefined; throw error; });
-      const service = await opening;
-      if (!res.destroyed) await service.handle(req, res, principal);
+      if (!openings.has(unified)) openings.set(unified, start(unified).catch(error => { openings.delete(unified); throw error; }));
+      const service = await openings.get(unified);
+      if (!res.destroyed) {
+        if (scope[2] === 'apps') {
+          const actor = { ...principal, ...(sockets && { sessionBinding: socketBinding(host, headers.cookie) }) };
+          // Only the assignment ID may go to Classroom. Do not proxy the
+          // computer request body, local reference, document ID or tab title.
+          if (classroom) actor.readAssignment = id => {
+            if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)) fail(404);
+            return readDevelopment('/api/workspaces/' + encodeURIComponent(workspaceId) + '/assignments/' + id,
+              accountId, headers, revision);
+          };
+          await service.handleApps(req, res, actor);
+        } else await service.handle(req, res, principal);
+      }
     } catch (error) {
       reject(res, error);
     }
     return true;
   };
+  // Only a previously verified, unified HTTP client can have issued a
+  // ticket. An unsolicited upgrade never starts a database or a cloud login.
+  serve.attachCollaboration = (server, productHeaders, invoker) => {
+    if (sockets) throw Error('Computer collaboration already attached.');
+    sockets = true;
+    server.on('upgrade', (req, socket, head) => {
+      if (!/^\/api\/workspaces\/[^/?#]+\/apps\/items\/[^/?#]+\/collab-computer$/.test(req.url)) return;
+      const open = async () => {
+        const headers = productHeaders(req, host);
+        if (!headers || req.headers.origin !== 'http://' + host || req.method !== 'GET' || !openings.has(true)) fail(403);
+        const session = socketBinding(host, headers.cookie);
+        const service = await openings.get(true);
+        if (socket.destroyed) return;
+        await service.handleCollaboration(req, socket, head, session, async (uid, workspaceId) => {
+          if (!await configuration(frontend)) fail(503);
+          return lookup(uid, workspaceId, {
+            ...headers, 'x-serverless-authorization': await invoker(),
+          }, revision);
+        });
+      };
+      void open().catch(() => socket.destroy());
+    });
+  };
+  return serve;
 }

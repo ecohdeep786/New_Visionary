@@ -1,8 +1,12 @@
+import { workspacePeople } from '@/lib/workspacePresence';
+import { flushAuthoring } from '@/lib/sheetSlideWrite';
+import { libraryItems } from '@/lib/workspaceLibrary';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { sheetSourcePath } from '@/lib/sheetFormat';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  BarChart3, Bold, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, EyeOff, FileText, FileUp, Film, Folder, FolderOpen, Highlighter, History, Image as ImageIcon, Italic,
+  ArrowLeft, BarChart3, Bold, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, EyeOff, FileText, FileUp, Film, Folder, FolderOpen, Highlighter, History, Image as ImageIcon, Italic,
   Keyboard, LayoutGrid, LayoutTemplate, Link as LinkIcon, List, ListOrdered, Maximize2, MessageSquare, MonitorPlay, MoreHorizontal, MousePointer2, Music, Paintbrush, Pause, Play, Plus,
   Presentation, Printer, RotateCcw, RotateCw, Search, Share2, Shapes, SlidersHorizontal, Table2, Timer, Trash2, Type, Underline, Upload, X,
   ZoomIn, ZoomOut,
@@ -15,7 +19,7 @@ import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { cacheSlideViewPreference, readSlideViewPreference } from '@/services/continuityCache';
 import ProductAction from '@/components/ui/ProductAction';
 import {
-  CommentsPanel, downloadBlob, FilesPickerDialog, formatWhen, ResourceShareDialog, useNativeItem, VersionHistoryPanel,
+  CommentsPanel, downloadBlob, FilesPickerDialog, formatWhen, LibraryControls, ResourceShareDialog, useNativeItem, VersionHistoryPanel,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   EditorPresentation, EditorHistory, EditorToolAction, EditorToolbar, EditorToolPanel,
@@ -576,6 +580,9 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
   const [error, setError] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [layout, setLayout] = useState('grid');
+  const [sort, setSort] = useState('modified');
+  const starters = useMemo(() => SLIDE_TEMPLATES.slice(0, 4).map(template => ({ template, deck: template.build() })), []);
   const [homeTab, setHomeTab] = useState('recent');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState(null);
@@ -593,7 +600,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
     queryFn: ({ signal }) => client.appList('slides', { trash: 1 }, signal),
   });
   const activeQuery = homeTab === 'bin' ? binQuery : listQuery;
-  const items = (activeQuery.data?.items || []).filter(item => !search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const items = libraryItems(activeQuery.data?.items, { search, sort, locale });
   async function createBlank() {
     if (busy) return;
     setBusy(true); setError('');
@@ -694,35 +701,36 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
           <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Search in Slides')} aria-label={t('Search in Slides')} />
         </label>
         <ProductAction variant="secondary" busy={importBusy} disabled={busy || importBusy} onClick={() => { setError(''); setImportOpen(true); }}><FileUp size={16} aria-hidden="true" />{importBusy ? t('Importing…') : t('Import')}</ProductAction>
-        <ProductAction variant="primary" busy={busy} disabled={busy} onClick={() => void createBlank()}><Plus size={16} aria-hidden="true" />{t('New')}</ProductAction>
+        {(search.trim() || homeTab !== 'recent') && <ProductAction variant="primary" busy={busy} disabled={busy} onClick={() => void createBlank()}><Plus size={16} aria-hidden="true" />{t('New')}</ProductAction>}
       </div>
     </header>
     {error && <p className="files-dialog-error" role="alert">{error}</p>}
-    <section className="slide-home-start" aria-labelledby="slide-home-start-title">
+    {!search.trim() && homeTab === 'recent' && <section className="slide-home-start" aria-labelledby="slide-home-start-title">
       <div className="slide-home-section-head">
         <h2 id="slide-home-start-title">{t('Start a new presentation')}</h2>
         <button type="button" className="slide-home-gallery-link" onClick={() => setGalleryOpen(true)}>{t('Template gallery')}</button>
       </div>
       <div className="slide-home-template-strip">
         <button type="button" className="slide-home-blank" onClick={() => void createBlank()} disabled={busy} aria-label={t('Blank presentation')}>
-          <span className="slide-home-blank-preview" aria-hidden="true"><span /></span>
+          <span className="slide-home-blank-preview" aria-hidden="true"><Plus size={24} strokeWidth={1.6} /></span>
           <span>{t('Blank presentation')}</span>
         </button>
-        {SLIDE_TEMPLATES.slice(0, 4).map(template => <button key={template.id} type="button" className="slide-home-blank slide-home-template-card" disabled={busy} onClick={() => void createFromTemplate(template.id)}>
-          <span className="slide-home-blank-preview slide-template-chip" style={{ background: themeFor(SLIDE_TEMPLATES.find(row => row.id === template.id)?.build().theme).background }} aria-hidden="true">
-            <span style={{ background: themeFor(template.build().theme).accent }} />
+        {starters.map(({ template, deck }) => <button key={template.id} type="button" className="slide-home-blank slide-home-template-card" disabled={busy} onClick={() => void createFromTemplate(template.id)}>
+          <span className="slide-template-preview" aria-hidden="true">
+            <SlideView slide={deck.slides[0]} theme={themeFor(deck.theme)} filesClient={null} t={t} mini decorative />
           </span>
           <span>{t(template.label)}</span>
         </button>)}
       </div>
-    </section>
-    {hasNativeLifecycle && <div className="slide-home-tabs" role="tablist" aria-label={t('Presentation library')}>
-      <button type="button" role="tab" aria-selected={homeTab === 'recent'} onClick={() => setHomeTab('recent')}>{t('Recent')}</button>
-      <button type="button" role="tab" aria-selected={homeTab === 'bin'} onClick={() => setHomeTab('bin')}>{t('Bin')}</button>
-    </div>}
+    </section>}
     <section className="slide-home-recent" aria-labelledby="slide-home-recent-title">
-      <div className="slide-home-section-head">
-        <h2 id="slide-home-recent-title">{homeTab === 'bin' ? t('Bin') : t('Recent')}</h2>
+      <div className="library-collection">
+        <h2 className={hasNativeLifecycle ? 'sr-only' : undefined} id="slide-home-recent-title">{t('Presentation library')}</h2>
+        {hasNativeLifecycle && <div className="slide-home-tabs" role="tablist" aria-label={t('Presentation library')}>
+          <button type="button" role="tab" aria-selected={homeTab === 'recent'} onClick={() => setHomeTab('recent')}>{t('Recent')}</button>
+          <button type="button" role="tab" aria-selected={homeTab === 'bin'} onClick={() => setHomeTab('bin')}>{t('Bin')}</button>
+        </div>}
+        <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />
         {homeTab === 'bin' && hasEmptyTrash && <ProductAction variant="quiet" disabled={busy || items.length === 0} onClick={() => setEmptyBinOpen(true)}><Trash2 size={15} aria-hidden="true" />{t('Empty bin')}</ProductAction>}
       </div>
       {activeQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
@@ -733,7 +741,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
         icon={Presentation} illustration={search.trim() ? undefined : 'slides'}
         title={t(search.trim() ? 'No results' : homeTab === 'bin' ? 'Bin is empty' : 'No presentations yet')}
         detail={t(search.trim() ? 'Try a different search.' : homeTab === 'bin' ? 'Deleted presentations appear here.' : 'Create your first presentation to get started.')} />}
-      {!activeQuery.isPending && !activeQuery.isError && items.length > 0 && <ul className="apps-card-grid slide-home-grid" aria-label={homeTab === 'bin' ? t('Bin') : t('Recent')}>
+      {!activeQuery.isPending && !activeQuery.isError && items.length > 0 && <ul className="apps-card-grid slide-home-grid" data-layout={layout} aria-label={homeTab === 'bin' ? t('Bin') : t('Recent')}>
         {items.map(item => <li key={item.id} className="slide-home-card">
           {homeTab === 'bin'
             ? <div className="apps-card">
@@ -809,7 +817,7 @@ export default function WorkspaceSlides() {
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const [params] = useSearchParams(); const itemId = params.get('item');
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   if (!itemId) return <SlidesHome client={client} queryRoot={queryRoot} t={t} locale={locale} filesClient={filesClient} workspaceId={ctx?.workspaceId} accountId={account?.id} />;
   return <SlideEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
@@ -903,7 +911,7 @@ function SlideDestinationDialog({ open, onOpenChange, mode, item, filesClient, q
         <SearchField label={t('Search folders')} value={query} onValueChange={setQuery} clearLabel={t('Clear search')} />
         <div className="doc-folder-picker" role="listbox" aria-label={t('Choose a folder')}>
           <button type="button" role="option" aria-selected={folderId === ''} className="doc-folder-pick" data-selected={folderId === '' || undefined} onClick={() => { setFolderId(''); setReview(null); setAccepted(false); }}>
-            <FolderOpen size={17} aria-hidden="true" /><span><strong>{t('My Drive')}</strong><small>{t('Root folder')}</small></span>{folderId === '' && <Check size={16} aria-hidden="true" />}
+            <FolderOpen size={17} aria-hidden="true" /><span><strong>{t('My files')}</strong><small>{t('Root folder')}</small></span>{folderId === '' && <Check size={16} aria-hidden="true" />}
           </button>
           {folderRows.map(folder => <button key={folder.id} type="button" role="option" aria-selected={folderId === folder.id}
             className="doc-folder-pick" data-selected={folderId === folder.id || undefined} style={{ '--folder-depth': folder.depth }}
@@ -1090,9 +1098,9 @@ function ShareChatDialog({ open, onOpenChange, client, item, accountId, workspac
 
 function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [, setParams] = useSearchParams();
-  const navigate = useNavigate();
+
   const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const [deck, setDeck] = useState(null);
   const deckRef = useRef(null); const revisionRef = useRef(1); const lastSavedRef = useRef('');
   const [lastSaved, setLastSaved] = useState(''); const [saveState, setSaveState] = useState('saved'); const [message, setMessage] = useState('');
@@ -1123,6 +1131,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [linkDraft, setLinkDraft] = useState(''); const [imageUrlDraft, setImageUrlDraft] = useState('');
   const [dragOverSlideId, setDragOverSlideId] = useState(null);
   const [collabState, setCollabState] = useState({ connected: false, participants: [], you: null });
+  const livePeople = useMemo(() => workspacePeople(collabState), [collabState]);
   const collabSocketRef = useRef(null); const pullRemoteRef = useRef(null);
   const [presenting, setPresentIndex] = useState(null); const [presenterMode, setPresenterMode] = useState(false);
   const [presentStep, setPresentStep] = useState(0); const [showNotes, setShowNotes] = useState(false);
@@ -1143,7 +1152,12 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [tableSelection, setTableSelection] = useState(null); const [editingTableCell, setEditingTableCell] = useState(null);
   const [undoStack, setUndoStack] = useState([]); const [redoStack, setRedoStack] = useState([]);
-  const loaded = useRef(false); const saving = useRef(false); const dragRef = useRef(null);
+  const pendingTitle = useRef(null);
+  const blocked = useRef(false);
+  const mounted = useRef(false);
+  const writable = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const loaded = useRef(false); const saving = useRef(null); const dragRef = useRef(null);
   const stageRef = useRef(null); const imageInput = useRef(null); const uploadModeRef = useRef('new'); const linkInputRef = useRef(null);
   const mediaInput = useRef(null); const mediaUploadRef = useRef({ kind: 'video', mode: 'new' });
   const clipboardRef = useRef(null); const lastLayoutRef = useRef('title-content'); const slideDragRef = useRef(null);
@@ -1158,6 +1172,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const canCommentCapability = query.data?.capabilities?.comment === true;
   const effectiveMode = editCapability ? mode : 'viewing';
   const editable = editCapability && effectiveMode === 'editing';
+  useEffect(() => { writable.current = editCapability; }, [editCapability]);
   const supportsSlideV2 = Number(query.data?.capabilities?.slideVersion) >= 2;
   const activeSlide = deck?.slides?.find(slide => slide.id === activeSlideId) || deck?.slides?.[0] || null;
   const activeSlideIndex = deck && activeSlide ? deck.slides.findIndex(slide => slide.id === activeSlide.id) : 0;
@@ -1271,7 +1286,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     deckRef.current = next; setDeck(next);
     setActiveSlideId(previous => next.slides.some(slide => slide.id === previous) ? previous : next.slides[0].id);
     setSelectedIds([]); setEditingTextId(null); setUndoStack([]); setRedoStack([]);
-    setSaveConflict(false); setSaveState('saved'); setTitleDraft(deckDisplayTitle(next, remote.item?.name, ''));
+    pendingTitle.current = null; blocked.current = false; setSaveConflict(false); setSaveState('saved'); setTitleDraft(deckDisplayTitle(next, remote.item?.name, ''));
     setPresentIndex(null); setPresenterMode(false); setPresentStep(0);
     queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], remote);
     if (announce) setMessage(t('Loaded the latest version'));
@@ -1281,12 +1296,12 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     catch (cause) { setMessage(cause?.message || t('Could not reload the latest version.')); }
   }
   async function pullRemote() {
-    if (!loaded.current || saving.current || dragRef.current || saveConflict) return;
+    if (!loaded.current || saving.current || dragRef.current || saveConflict || pendingTitle.current || document.activeElement === titleInputRef.current) return;
     try {
       const remote = await client.detail(itemId);
-      if (!remote || remote.revision <= revisionRef.current) return;
+      if (!remote || remote.revision <= revisionRef.current || saving.current || pendingTitle.current || document.activeElement === titleInputRef.current) return;
       const clean = JSON.stringify(deckRef.current) === lastSavedRef.current;
-      if (!clean) { setSaveState('conflict'); setSaveConflict(true); setMessage(t('This deck changed elsewhere. Reload before saving again.')); return; }
+      if (!clean) { setSaveState('conflict'); blocked.current = true; setSaveConflict(true); setMessage(t('This deck changed elsewhere. Reload before saving again.')); return; }
       applyRemote(remote, false);
     } catch { /* polling is best effort */ }
   }
@@ -1301,13 +1316,13 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     setActiveSlideId(next.slides[0]?.id || null); setTitleDraft(deckDisplayTitle(next, query.data.item?.name, ''));
   }, [query.data]);
   useEffect(() => {
-    if (!loaded.current || !deck || saveConflict) return undefined;
+    if (!loaded.current || !deck || saveConflict || !editCapability) return undefined;
     const json = JSON.stringify(deck);
     if (json === lastSaved) { if (!saving.current) setSaveState('saved'); return undefined; }
     setSaveState(previous => previous === 'conflict' ? previous : 'saving');
-    const timer = setTimeout(() => { void saveNow(deck); }, 850);
+    const timer = setTimeout(() => { void saveNow(); }, 850);
     return () => clearTimeout(timer);
-  }, [deck, lastSaved, saveConflict]);
+  }, [deck, lastSaved, saveConflict, editCapability]);
   useEffect(() => {
     const timer = setInterval(() => { void pullRemoteRef.current?.(); }, 7000);
     return () => clearInterval(timer);
@@ -1424,22 +1439,24 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     return () => clearTimeout(timer);
   }, [message]);
 
-  async function saveNow(explicit = null) {
-    const next = explicit || deckRef.current;
-    if (!next || saving.current) return null;
+  function saveNow() {
+    if (blocked.current) { setSaveDialogDismissed(false); return Promise.resolve(false); }
+    return flushAuthoring({ saving, pendingTitle, current: deckRef, committed: lastSavedRef, writable, blocked,
+      rename: persistDeckTitle, persist: persistDeck });
+  }
+  async function persistDeck(next) {
     const json = JSON.stringify(next);
-    if (json === lastSavedRef.current && !saveConflict) return null;
-    saving.current = true; setSaveState('saving'); setSaveDialogDismissed(false);
+    setSaveState('saving'); setSaveDialogDismissed(false);
     try {
       const result = await client.save(itemId, next, revisionRef.current);
-      revisionRef.current = result.revision; setSavedJson(json); setSaveConflict(false); setSaveDialogDismissed(false);
+      revisionRef.current = result.revision; setSavedJson(json); blocked.current = false; setSaveConflict(false); setSaveDialogDismissed(false);
       setSaveState(JSON.stringify(deckRef.current) === json ? 'saved' : 'saving');
       queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result); return result;
     } catch (cause) {
-      if (cause?.code === 'revision_conflict') { setSaveState('conflict'); setSaveConflict(true); setSaveDialogDismissed(false); setMessage(t('This deck changed elsewhere. Reload before saving again.')); }
+      if (cause?.code === 'revision_conflict' || cause?.status === 409) { setSaveState('conflict'); blocked.current = true; setSaveConflict(true); setSaveDialogDismissed(false); setMessage(t('This deck changed elsewhere. Reload before saving again.')); }
       else { setSaveState('error'); setSaveDialogDismissed(false); setMessage(t('Could not save. Your changes remain in this tab.')); }
       return null;
-    } finally { saving.current = false; }
+    }
   }
   function pushSnapshot(snapshot = deckRef.current) { setUndoStack(stack => [...stack.slice(-29), snapshot]); setRedoStack([]); }
   function setDeckNext(next, history = true) {
@@ -1941,9 +1958,13 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     setRailVisible(value => !value);
   }
   function toggleNotesEditor() { setShowNotesEditor(value => !value); }
-  function goBack() { void saveNow(); setPresentIndex(null); setEditingTextId(null); setParams({}); }
+  async function goBack() {
+    if (document.activeElement === titleInputRef.current) titleInputRef.current?.blur();
+    if (!await saveNow() || !mounted.current || blocked.current) return;
+    setPresentIndex(null); setEditingTextId(null); setParams({});
+  }
   async function newPresentation() {
-    await saveNow();
+    if (!await saveNow()) return;
     try {
       const created = await client.appCreate('slides', t('Untitled presentation'), null, undefined, query.data?.item?.parentId || null);
       queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
@@ -1954,7 +1975,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   async function openImportedDeck(created) {
     queryClient.setQueryData([...queryRoot, 'apps', 'item', created.item.id], created);
     void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'slides', 'list'] });
-    await saveNow();
+    if (!await saveNow()) return;
     setParams({ item: created.item.id });
   }
   async function importFromFiles(file) {
@@ -1979,28 +2000,38 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   function openMenuSearch() { setMenuSearchOpen(true); }
   function openShortcuts() { setShortcutsOpen(true); }
   function renameDeck() { titleInputRef.current?.focus(); titleInputRef.current?.select(); }
-  async function commitTitle() {
-    if (titleCancelRef.current) { titleCancelRef.current = false; setTitleDraft(deckDisplayTitle(deckRef.current, query.data?.item?.name, '')); return; }
+  function commitTitle() {
     const next = titleDraft.trim(); const currentName = deckDisplayTitle(deckRef.current, query.data?.item?.name, '');
+    if (titleCancelRef.current) { pendingTitle.current = null; titleCancelRef.current = false; setTitleDraft(currentName); return; }
+    if (!editable || query.data?.capabilities?.rename === false) return;
     if (!next) { setTitleDraft(currentName); setMessage(t('A presentation name is required.')); return; }
-    if (next === currentName && !deckRef.current?.titleOverride) return;
-    const updated = { ...(deckRef.current || {}), title: next };
+    if (next === currentName && !pendingTitle.current) return;
+    pendingTitle.current = { name: next };
+    return saveNow();
+  }
+  async function persistDeckTitle(next) {
     const nativeRename = typeof client.renameItem === 'function';
+    let local = false;
     try {
       if (nativeRename) await client.renameItem(itemId, next);
       else await filesClient.rename(itemId, next);
-      delete updated.titleOverride;
-      setDeckNext(updated, false);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-      setMessage(t('Presentation renamed'));
     } catch (cause) {
-      if (!nativeRename && isFilesServiceUnavailable(cause) && deckRef.current) {
-        const fallback = { ...deckRef.current, title: next, titleOverride: true };
-        setDeckNext(fallback, false);
-        queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-        setMessage(t('Presentation renamed'));
-      } else setMessage(cause?.message || t('Could not rename the presentation.'));
+      if (!nativeRename && isFilesServiceUnavailable(cause) && deckRef.current) local = true;
+      else {
+        if (cause?.code === 'revision_conflict' || cause?.status === 409) {
+          blocked.current = true; setSaveConflict(true); setSaveDialogDismissed(false);
+        }
+        setMessage(cause?.message || t('Could not rename the presentation.'));
+        return false;
+      }
     }
+    const updated = { ...deckRef.current, title: next };
+    if (local) updated.titleOverride = true;
+    else delete updated.titleOverride;
+    setDeckNext(updated, false);
+    queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
+    setMessage(t('Presentation renamed'));
+    return true;
   }
   function printDeck() { if (typeof window !== 'undefined') window.print(); }
   async function exportDeck(format) {
@@ -2044,7 +2075,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   }
   async function makeCopy() {
     const current = deckRef.current; if (!current) return;
-    await saveNow();
+    if (!await saveNow()) return;
     const copyTitle = t('Copy of {title}', { title: deckDisplayTitle(current, query.data?.item?.name, 'Presentation') });
     try {
       const created = await client.appCreate('slides', copyTitle, duplicateDeckContent(current, copyTitle), undefined, query.data?.item?.parentId || null);
@@ -2054,7 +2085,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     } catch (cause) { setMessage(cause?.message || t('Could not copy the presentation.')); }
   }
   async function trashDeck() {
-    await saveNow();
+    if (!await saveNow()) return;
     try {
       if (typeof client.trashItem === 'function') await client.trashItem(itemId);
       else await filesClient.trash(itemId);
@@ -2064,7 +2095,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   }
   async function createFromTemplate(templateId) {
     const template = templateFor(templateId); if (!template) return;
-    await saveNow();
+    if (!await saveNow()) return;
     try {
       const label = t(template.label);
       const created = await client.appCreate('slides', label, createTemplateDeck(templateId, label), undefined, query.data?.item?.parentId || null);
@@ -2152,7 +2183,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
       void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'slides', 'list'] });
       setMessage(t('Presentation moved'));
     } else if (mode === 'shortcut') {
-      setMessage(t('Shortcut added to Drive'));
+      setMessage(t('Shortcut added'));
     }
     void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'files'] });
   }
@@ -2200,7 +2231,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     loaded.current = true;
     const next = normalizeSlideDeck(result.content, result.item?.name || 'Presentation');
     const json = JSON.stringify(next);
-    revisionRef.current = result.revision; setSavedJson(json); setSaveState('saved'); setSaveConflict(false); setSaveDialogDismissed(false);
+    pendingTitle.current = null; revisionRef.current = result.revision; setSavedJson(json); setSaveState('saved'); blocked.current = false; setSaveConflict(false); setSaveDialogDismissed(false);
     deckRef.current = next; setDeck(next); setActiveSlideId(next.slides[0]?.id || null); setTitleDraft(deckDisplayTitle(next, result.item?.name, ''));
     setSelectedIds([]); setEditingTextId(null); setPanel(null); setContextPanel(null); setUndoStack([]); setRedoStack([]); setMarquee(null);
     setPresentIndex(null); setPresenterMode(false); setPresentStep(0); setBlankScreen(null); setContextMenu(null);
@@ -2349,7 +2380,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const nextIndex = presenting !== null ? nextVisibleSlideIndex(deck.slides, presenting) : null;
   const nextSlide = nextIndex !== null && nextIndex !== presenting ? deck.slides[nextIndex] : null;
   const contextPanelVisible = Boolean(contextPanel) && !panel;
-  const liveOnActive = collabState.connected ? collabState.participants.filter(person => person.connectionId !== collabState.you?.connectionId && person.blockId === activeSlide.id) : [];
+  const liveOnActive = collabState.connected ? livePeople.filter(person => person.connectionId !== collabState.you?.connectionId && person.blockId === activeSlide.id) : [];
   const hasTextSelection = selectedElements.some(el => ['text', 'shape', 'table'].includes(el.type));
   const animationOfSelected = normalizeAnimation(selectedElement?.animation);
   const selectedTable = selectedElement?.type === 'table' ? normalizeTable(selectedElement) : null;
@@ -2414,21 +2445,22 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     {fullScreen && <button type="button" className="slide-fullscreen-exit" onClick={() => { setFullScreen(false); if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {}); }}><X size={15} aria-hidden="true" />{t('Exit')}</button>}
     <header className="apps-editor-head slide-editor-head">
       <div className="apps-editor-head-left">
+        <button type="button" className="apps-back" onClick={goBack} aria-label={t('Back to list')} title={t('Back to list')}><ArrowLeft size={19} aria-hidden="true" /></button>
         <div className="apps-editor-title">
-          {editable ? <input ref={titleInputRef} className="doc-title-input" value={titleDraft} aria-label={t('Presentation name')} maxLength={180}
+          {editable && query.data?.capabilities?.rename !== false ? <input ref={titleInputRef} className="doc-title-input" value={titleDraft} aria-label={t('Presentation name')} maxLength={180}
             onChange={event => setTitleDraft(event.target.value)} onBlur={() => void commitTitle()}
             onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } if (event.key === 'Escape') { titleCancelRef.current = true; event.preventDefault(); event.currentTarget.blur(); } }} />
             : <h1 dir="auto">{deckDisplayTitle(deck, query.data.item?.name, t('Loading…'))}</h1>}
         </div>
       </div>
       <div className="apps-editor-head-actions slide-editor-head-actions">
-        {collabState.connected && collabState.participants.length > 0 && <div className="doc-presence-stack" role="group" aria-label={t('{count} people in this presentation', { count: collabState.participants.length })}>
-          {collabState.participants.slice(0, 6).map(person => {
+        {collabState.connected && livePeople.length > 0 && <div className="doc-presence-stack" role="group" aria-label={livePeople.length === 1 ? t('One person in this presentation') : t('{count} people in this presentation', { count: livePeople.length })}>
+          {livePeople.slice(0, 6).map(person => {
             const self = person.connectionId === collabState.you?.connectionId;
             const label = `${person.displayName}${self ? ' · ' + t('You') : ''} · ${presenceModeLabel(person.mode, t)}`;
             return <span key={person.connectionId} className="doc-presence-avatar" style={{ background: person.color || '#0071e3' }} title={label} aria-label={label}>{presenceInitials(person.displayName)}</span>;
           })}
-          {collabState.participants.length > 6 && <span className="doc-presence-more">+{collabState.participants.length - 6}</span>}
+          {livePeople.length > 6 && <span className="doc-presence-more">+{livePeople.length - 6}</span>}
         </div>}
         {query.data.capabilities?.history === true && <button type="button" className="apps-tool slide-header-icon" title={t('Version history')} aria-label={t('Version history')} onClick={openHistory}><History size={18} aria-hidden="true" /></button>}
         {query.data.capabilities?.comment === true && <button type="button" className="apps-tool slide-header-icon slide-header-comments" title={t('Comments')} aria-label={t('Comments')} onClick={toggleComments}>
@@ -2963,7 +2995,7 @@ function SlideEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
                 <p className="apps-muted">{t('Linked to Sheets')}{selectedElement.sourceRange ? ` · ${selectedElement.sourceRange}` : ''}</p>
                 <div className="slide-image-actions">
                   <ProductAction variant="quiet" disabled={!editable || chartBusy} onClick={() => void updateLinkedChart(selectedElement)}><RotateCw size={15} aria-hidden="true" />{chartBusy ? t('Updating…') : t('Update')}</ProductAction>
-                  <ProductAction variant="quiet" type="button" onClick={() => navigate('/dashboard/sheets?item=' + encodeURIComponent(selectedElement.sourceSheetId))}>{t('Open spreadsheet')}</ProductAction>
+                  <ProductAction variant="quiet" type="button" onClick={() => window.open(sheetSourcePath(selectedElement), '_blank', 'noopener,noreferrer')}>{t('Open spreadsheet')}</ProductAction>
                 </div>
               </div>}
             </PanelSection>}

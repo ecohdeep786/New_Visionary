@@ -125,7 +125,7 @@ Search conversations
 Search filters
 Search for people
 Search in this chat
-Search or ask a question
+Search messages
 Searching…
 Select a conversation to view
 Select and copy the link below.

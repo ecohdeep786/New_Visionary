@@ -108,7 +108,7 @@ test("KAN-210 shell law: the connected production composition keeps the full she
   const connected = read("src/components/dashboard/ConnectedWorkspaceLayout.jsx");
   // The production shell renders every state through shellFor — loading,
   // unavailable and ready alike.
-  assert.match(connected, /function shellFor\(mainNode\)/, "the connected shell renders through one function");
+  assert.match(connected, /function shellFor\(mainNode, feedback = undefined\)/, "the connected shell renders through one function");
   assert.match(connected, /status === 'loading'[\s\S]{0,80}shellFor\(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening/, "the connected opening state renders inside the shell");
   const unavailableStart = connected.indexOf("function unavailable(message, onRetry)");
   assert.ok(unavailableStart > -1, "the connected error state renders through shellFor");

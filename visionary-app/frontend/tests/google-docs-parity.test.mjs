@@ -777,7 +777,7 @@ test('Documents toolbar, tabs tree and contextual toolbars match Google Docs str
   const railStart = documents.indexOf('doc-tabs-rail');
   const railEnd = documents.indexOf('doc-canvas-wrap', railStart);
   const rail = documents.slice(railStart, railEnd);
-  assert.match(rail, /className="doc-rail-back"/);
+  assert.match(documents, /className="doc-tabs-toggle" onClick=\{toggleRail\}/);
   assert.match(rail, /<strong>\{t\('Document tabs'\)\}<\/strong>/);
   assert.match(rail, /aria-label=\{t\('Add tab'\)\}/);
   assert.match(rail, /role="tree"/);
@@ -790,7 +790,7 @@ test('Documents toolbar, tabs tree and contextual toolbars match Google Docs str
   assert.match(rail, /t\(showOutline \? 'Hide outline' : 'Show outline'\)/);
   assert.match(rail, /t\('Choose emoji'\)/);
   assert.doesNotMatch(rail, /className="doc-margin-rail-head"/);
-  assert.match(rail, /doc-rail-open/);
+  assert.doesNotMatch(rail, /doc-rail-open|doc-rail-back/, "the toggle stays in the menu row, clear of the page");
   assert.match(css, /\.v-doc-page \.doc-outline \{[\s\S]*border-inline-start: 1px solid/);
   assert.match(css, /\.v-doc-page \.doc-outline-empty \{/);
 

@@ -20,7 +20,7 @@ test('Forms home mirrors the Google structure, templates, filters and native lif
     'forms-home-recent-head', 'forms-home-controls', 'forms-owner-select', 'forms-view-toggle', 'forms-sort-btn', 'forms-bin-btn',
     'forms-home-cards', 'forms-home-thumb', 'forms-home-card-menu', 'forms-bin-banner', 'forms-rename-dialog', 'forms-delete-dialog',
     "t('Start a new form')", "t('Template gallery')", "t('Recent forms')", "t('Owned by anyone')", "t('Owned by me')",
-    "t('Grid view')", "t('List view')", "t('Sort by name')", "t('Folders are not available yet.')", "t('More actions')",
+    "t('Grid view')", "t('List view')", "t('Sort by name')", "t('Organize forms in File')", "navigate('/dashboard/files?view=home&type=form')", "t('More actions')",
     "t('Search')", "t('Open')", "t('Edited {when}'", "createFormTemplate(", "client.appCreate('forms'",
     "navigate('?item=' + encodeURIComponent(created.item.id))", 'listQuery.isSuccess', 'ResourceShareDialog',
     'forms-gallery-view', 'forms-gallery-grid', 'forms-gallery-card', "t('Hide all templates')", "t('Show all templates')",
@@ -278,7 +278,7 @@ test('Forms copy is routed through the page translator', () => {
     'Could not create form. Try again.', 'Select questions to import from another form.', 'No other forms are available to import from.',
     'This form has no questions to import.', 'Label (optional)', 'Low label (optional)', 'High label (optional)',
     'Publish this form before copying a response link.', 'Add at least one question before publishing.',
-    'Folders are not available yet.', 'A form can contain up to 100 items.',
+    'Organize forms in File', 'A form can contain up to 100 items.',
     // Remaining-depth additions
     'Bin', 'Show bin', 'Back to forms', 'Empty bin', 'Empty bin?', 'Bin is empty', 'Move to bin', 'Move to bin?',
     'Delete forever', 'Delete forever?', 'Restore', 'Rename', 'Make a copy', 'Rename form', 'Form name',
@@ -302,7 +302,7 @@ test('Forms copy is routed through the page translator', () => {
     'Move up', 'Move down', 'Add section after', 'Section: {title}', 'or', 'Question {number}', 'Text style', 'Header',
     'Background', 'White', 'Light grey', 'Light blue', 'Light green', 'Light yellow', 'Light red', 'Light purple',
     'Change image', 'Choose image', 'Remove image', 'Choose background image', 'Change background image', 'Remove background image',
-    'Add custom color', 'Current color', 'Google red', 'Google blue', 'Light blue', 'Cyan', 'Red orange', 'Blue grey', 'Grey',
+    'Add custom color', 'Current color', 'Brick red', 'Cornflower blue', 'Light blue', 'Cyan', 'Red orange', 'Blue grey', 'Grey',
     'Do not collect', 'Verified', 'Responder input', 'Off', 'When requested', 'Always', 'Send responders a copy of their responses',
     'Allow response editing', 'Close form on', 'Response limit', 'Custom closed message', 'Response notification emails are not sent by Visionary.',
     'Show progress bar', 'Shuffle question order', 'Show link to submit another response', 'View results summary',
@@ -341,4 +341,20 @@ test('Forms copy is routed through the page translator', () => {
     const literalKey = forms.includes(`'${key}'`) || format.includes(`'${key}'`);
     assert.ok(new RegExp(`t\\('${escaped}'`).test(forms) || literalKey, `${key} is translated through t() or present as a dynamic label key`);
   }
+});
+
+test('phone toolbars preserve author actions and a keyboard-accessible publishing label', () => {
+  const source = read('src/pages/dashboard/WorkspaceForms.jsx');
+  const styles = read('src/styles/connect-workspace.css');
+  const compact = source.split('forms-editor-more')[1].split('</PopoverMenu>')[0];
+  for (const action of ['Share', 'Preview', 'Redo']) {
+    const item = compact.split('\n').find(row => row.includes("t('" + action + "')"));
+    assert.ok(item?.includes('forms-compact-action') && item.includes('role="menuitem"'), action);
+  }
+  for (const label of ['Publish', 'Published']) assert.ok(source.includes("aria-label={t('" + label + "')}"));
+  assert.match(compact, /canShare &&/);
+  assert.ok(source.includes('trigger.current?.focus()'));
+  assert.ok(source.includes("'Home', 'End', 'ArrowDown', 'ArrowUp'"));
+  assert.match(styles, /min-width: 641px[^}]*forms-compact-action[^}]*display: none/);
+  assert.match(styles, /forms-editor-topbar .forms-menu-panel[^}]*overflow-y: auto/);
 });

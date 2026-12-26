@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { computerWorkspace } from '@/lib/workspaceProvider';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { conversationName } from '@/lib/messageFormat';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
@@ -30,12 +31,12 @@ import {
   MEETING_RESOLUTIONS, MEETING_SCREEN_SHARE_TARGETS,
   findMeetingByCode, formatMeetDate, formatMeetDayNumber, formatMeetTime, formatMeetWeekday, formatMeetingTimeZone,
   isMeetingReaction, localDateKey, meetingCapabilities, meetingChatView, meetingDaySections,
-  meetingDueNotifications, meetingInviteLink, meetingInviteText, meetingMediaCapabilities, meetingMediaErrorMessage,
-  meetingMediaSupported, meetingPresence, meetingSelf, meetingShortcut, meetingSpeechSupported, meetingTileColumns,
+  meetingDueNotifications, meetingExitTarget, meetingPollInterval, meetingRetryAt, meetingInviteLink, meetingInviteText, meetingMediaCapabilities, meetingMediaErrorMessage,
+  meetingMediaSupported, meetingParticipationAllowed, meetingPresence, meetingSelf, meetingShortcut, meetingSpeechSupported, meetingTileColumns,
   meetingTilePage, meetingTimeZone, normalizeMeetingCode, normalizeMeetingSettings, parseMeetingInvite, parseMeetingSettings,
   resolveMeetingLayout, shiftWeekKey, weekDaysFor,
 } from '@/lib/meetingFormat';
-import { MeetingMediaSession, createMeetingChime, createMeetingClientId } from '@/lib/meetingMedia';
+import { MeetingMediaSession, createMeetingChime, createMeetingClientId, releaseMeetingStream } from '@/lib/meetingMedia';
 import '@/styles/workspace-apps.css';
 import '@/styles/workspace-meetings.css';
 import '@/styles/meetings-google-material3.css';
@@ -106,7 +107,7 @@ function NewMenu({ t, busy, onCreateForLater, onStartInstant, onScheduleCalendar
       </DropdownMenuItem>
       <DropdownMenuItem className="meet-menu-item" disabled={busy} onSelect={onScheduleCalendar}>
         <CalendarDays size={17} aria-hidden="true" />
-        <span>{t('Schedule in Google Calendar')}</span>
+        <span>{t('Schedule in Calendar')}</span>
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
@@ -122,7 +123,7 @@ function MeetTopbar({
       <form className="meet-join" onSubmit={onSubmitJoin} role="search">
         <Keyboard size={20} strokeWidth={1.8} aria-hidden="true" />
         <input type="text" value={joinCode} onChange={event => onJoinCodeChange(event.target.value)}
-          placeholder={t('Enter a code or nickname')} aria-label={t('Enter a code or nickname')}
+          placeholder={t('Meeting code or link')} aria-label={t('Meeting code or link')}
           autoComplete="off" spellCheck="false" />
         <button type="submit" className="meet-join-btn" disabled={joinDisabled}>{t('Join')}</button>
       </form>
@@ -162,7 +163,7 @@ function ScheduleHeader({ t, locale, selectedDay, todayKey, onSelectDay, onShift
   }, [selectedDay]);
   return <div className="meet-schedule-head">
     <div className="meet-date-wrap" ref={datePopoverRef}>
-      <h1 className="meet-date-title">{formatMeetDate(selectedDay, locale)}</h1>
+      <h1 className="meet-date-title"><span className="sr-only">{t('Meetings')} </span>{formatMeetDate(selectedDay, locale)}</h1>
       <button type="button" className="meet-date-btn" onClick={onToggleCalendar} aria-label={t('Open calendar')} aria-expanded={calendarOpen} title={t('Open calendar')}>
         <CalendarDays size={18} strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -191,10 +192,16 @@ function ScheduleHeader({ t, locale, selectedDay, todayKey, onSelectDay, onShift
   </div>;
 }
 
+function meetingCalendarLink(id, start) {
+  if (!id || !start || !Number.isFinite(Date.parse(start))) return '';
+  return '/dashboard/calendar?' + new URLSearchParams({ event: id, date: new Date(start).toISOString(), view: 'day' }).toString();
+}
+
 function MeetingRow({ meeting, t, locale, onOpen, onCopy, onDelete, canDelete, deleting }) {
   const active = meeting.status === 'active';
   const when = meeting.scheduledAt || (active ? meeting.startedAt : meeting.endedAt);
-  const showMenu = Boolean(onCopy || (canDelete && meeting.status !== 'active'));
+  const calendarLink = meetingCalendarLink(meeting.eventId || meeting.id, meeting.scheduledAt);
+  const showMenu = Boolean(calendarLink || onCopy || (canDelete && meeting.status !== 'active'));
   return <div className="meet-meeting-row-wrap">
     <button type="button" className="meet-meeting-row" data-happening={active || undefined} onClick={() => onOpen(meeting.id)}>
       <span className="meet-meeting-time">{when ? formatMeetTime(when, locale) : meetingStatus(meeting, t)}</span>
@@ -211,6 +218,9 @@ function MeetingRow({ meeting, t, locale, onOpen, onCopy, onDelete, canDelete, d
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="meet-menu">
+        {calendarLink && <DropdownMenuItem asChild className="meet-menu-item">
+          <Link to={calendarLink}><CalendarDays size={16} aria-hidden="true" /><span>{t('Open in Calendar')}</span></Link>
+        </DropdownMenuItem>}
         {onCopy && <DropdownMenuItem className="meet-menu-item" onSelect={() => onCopy(meeting)}>
           <Copy size={16} aria-hidden="true" /><span>{t('Copy joining info')}</span>
         </DropdownMenuItem>}
@@ -226,8 +236,8 @@ function NotificationPrompt({ t, onDismiss, onAllow }) {
   return <aside className="meet-notify" role="dialog" aria-labelledby="meet-notify-title" aria-describedby="meet-notify-desc">
     <span className="meet-notify-icon" aria-hidden="true"><Bell size={18} /></span>
     <div className="meet-notify-copy">
-      <strong id="meet-notify-title">{t('Receive desktop notifications from Meet')}</strong>
-      <p id="meet-notify-desc">{t('Allowing notifications lets Meet alert you about incoming calls and updates that occur while you\'re in another tab')}</p>
+      <strong id="meet-notify-title">{t('Meeting reminders')}</strong>
+      <p id="meet-notify-desc">{t('Get a notification when a meeting starts, even in another tab.')}</p>
     </div>
     <div className="meet-notify-actions">
       <button type="button" className="meet-notify-later" onClick={onDismiss}>{t('Not now')}</button>
@@ -317,9 +327,9 @@ function PrejoinLobby({
   onJoin, joinBusy, joinError, onOpenSettings,
 }) {
   const mediaAvailable = Boolean(mediaCapabilities?.available);
-  const supported = meetingMediaSupported();
-  const [micOn, setMicOn] = useState(Boolean(settings.microphoneOn));
-  const [cameraOn, setCameraOn] = useState(Boolean(settings.cameraOn));
+  const supported = meetingMediaSupported() && typeof globalThis.MediaStream === 'function';
+  const [micOn, setMicOn] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
   const [audioError, setAudioError] = useState('');
   const [videoError, setVideoError] = useState('');
   const [requesting, setRequesting] = useState(false);
@@ -329,8 +339,7 @@ function PrejoinLobby({
   const [selectedSpeaker, setSelectedSpeaker] = useState(settings.speakerId || '');
   const streamRef = useRef(null);
   const videoRef = useRef(null);
-  const stateRef = useRef({ micOn, cameraOn });
-  stateRef.current = { micOn, cameraOn };
+  const previewRequests = useRef({ audio: 0, video: 0 });
   const speakerSupported = typeof globalThis.HTMLMediaElement !== 'undefined' && 'setSinkId' in globalThis.HTMLMediaElement.prototype;
   const displayName = user?.full_name || user?.email || t('You');
   const meta = meeting.scheduledAt ? formatWhen(meeting.scheduledAt, locale) : meetingStatus(meeting, t);
@@ -338,34 +347,26 @@ function PrejoinLobby({
   const needsAdmission = !meeting.host && meeting.waitingRoom;
   const mediaReason = t('This workspace has no calling service. You can still use meeting chat.');
 
-  function attachStream(stream, kinds = { audio: true, video: true }) {
-    if (!streamRef.current) streamRef.current = new MediaStream();
-    for (const track of stream.getTracks()) {
-      const kind = track.kind === 'audio' ? 'audio' : 'video';
-      if (kinds[kind] === false) { track.stop(); continue; }
-      const old = kind === 'audio' ? streamRef.current.getAudioTracks() : streamRef.current.getVideoTracks();
-      for (const existing of old) { existing.stop(); streamRef.current.removeTrack(existing); }
-      streamRef.current.addTrack(track);
-      track.enabled = kind === 'audio' ? stateRef.current.micOn : stateRef.current.cameraOn;
-      track.addEventListener('ended', () => {
-        if (kind === 'audio') { setAudioError('Camera or microphone access was interrupted.'); setMicOn(false); }
-        else { setVideoError('Camera or microphone access was interrupted.'); setCameraOn(false); }
-        setStreamTick(value => value + 1);
-      });
-    }
-    setStreamTick(value => value + 1);
+  function stopPreview() {
+    previewRequests.current.audio++;
+    previewRequests.current.video++;
+    releaseMeetingStream(streamRef.current);
+    streamRef.current = null;
   }
 
   async function ensureTrack(kind, { enabled, deviceId } = {}) {
-    if (!mediaAvailable || !supported) return false;
+    if (!mediaAvailable || !supported || joinBusy) return false;
     const media = navigator.mediaDevices;
+    const request = ++previewRequests.current[kind];
+    if (kind === 'video') setRequesting(true);
     const targetDevice = deviceId !== undefined ? deviceId : (kind === 'audio' ? selectedAudio : selectedVideo);
     try {
       const stream = kind === 'audio'
         ? await media.getUserMedia({ audio: meetingAudioConstraintsSafe(settings, targetDevice) })
         : await media.getUserMedia({ video: meetingVideoConstraintsSafe(settings, targetDevice) });
+      if (request !== previewRequests.current[kind]) { releaseMeetingStream(stream); return false; }
       const track = kind === 'audio' ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
-      if (!track) throw Object.assign(Error('Missing track'), { name: 'NotFoundError' });
+      if (!track) { releaseMeetingStream(stream); throw Object.assign(Error('Missing track'), { name: 'NotFoundError' }); }
       if (!streamRef.current) streamRef.current = new MediaStream();
       const old = kind === 'audio' ? streamRef.current.getAudioTracks() : streamRef.current.getVideoTracks();
       for (const existing of old) { existing.stop(); streamRef.current.removeTrack(existing); }
@@ -383,59 +384,19 @@ function PrejoinLobby({
       void refreshDevices?.();
       return true;
     } catch (error) {
+      if (request !== previewRequests.current[kind]) return false;
       const message = meetingMediaErrorMessage(error);
       if (kind === 'audio') { setAudioError(message); setMicOn(false); }
       else { setVideoError(message); setCameraOn(false); }
       void refreshDevices?.();
       return false;
+    } finally {
+      if (kind === 'video' && request === previewRequests.current.video) setRequesting(false);
     }
   }
 
-  async function requestInitial() {
-    if (!mediaAvailable) return;
-    if (!supported) return;
-    if (!micOn && !cameraOn) return;
-    setRequesting(true);
-    try {
-      if (micOn && cameraOn) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: meetingAudioConstraintsSafe(settings, selectedAudio),
-            video: meetingVideoConstraintsSafe(settings, selectedVideo),
-          });
-          attachStream(stream);
-          setAudioError(''); setVideoError('');
-          void refreshDevices?.();
-        } catch (error) {
-          const name = String(error?.name || '');
-          if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(name)) {
-            const message = meetingMediaErrorMessage(error);
-            setAudioError(message); setVideoError(message);
-            setMicOn(false); setCameraOn(false);
-            void refreshDevices?.();
-          } else {
-            setMicOn(false); setCameraOn(false);
-            await ensureTrack('audio', { enabled: true });
-            await ensureTrack('video', { enabled: true });
-          }
-        }
-      } else if (micOn) {
-        await ensureTrack('audio', { enabled: true });
-      } else if (cameraOn) {
-        await ensureTrack('video', { enabled: true });
-      }
-    } finally { setRequesting(false); }
-  }
-
-  useEffect(() => {
-    void requestInitial();
-    return () => {
-      if (streamRef.current) for (const track of streamRef.current.getTracks()) { try { track.stop(); } catch { /* stopped */ } }
-      streamRef.current = null;
-    };
-    // The preview request runs once for the meeting entry; toggles and device
-    // changes call ensureTrack directly.
-  }, []);
+  // A stored device selection is not consent to capture in this meeting.
+  useEffect(() => () => stopPreview(), []);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -504,16 +465,17 @@ function PrejoinLobby({
   }
 
   function finishJoin({ present = false } = {}) {
-    if (streamRef.current) for (const track of streamRef.current.getTracks()) { try { track.stop(); } catch { /* stopped */ } }
-    streamRef.current = null;
-    onJoin({ micOn: Boolean(micOn), cameraOn: Boolean(cameraOn), present });
+    if (joinBusy) return;
+    stopPreview();
+    setMicOn(false); setCameraOn(false); setRequesting(false);
+    onJoin({ micOn, cameraOn, present });
   }
 
   const errorText = audioError || videoError;
   const hasPreviewVideo = Boolean(cameraOn && streamRef.current?.getVideoTracks?.().some(track => track.readyState === 'live'));
 
   return <div className="meet-prejoin">
-    <main className="meet-prejoin-main">
+    <div className="meet-prejoin-main">
       <section className="meet-prejoin-preview" aria-label={t('Camera preview')}>
         <div className="meet-prejoin-tile" data-camera-off={!hasPreviewVideo || undefined}>
           {mediaAvailable && supported && hasPreviewVideo
@@ -572,7 +534,7 @@ function PrejoinLobby({
         {requesting && <p className="meet-prejoin-note" role="status">{t('Starting your camera…')}</p>}
         {mediaAvailable && supported && errorText && <p className="meet-prejoin-error" role="alert">
           <span>{t(errorText)}</span>
-          <button type="button" className="meet-inline-action" onClick={() => void requestInitial()}>
+          <button type="button" className="meet-inline-action" onClick={() => void ensureTrack(audioError ? 'audio' : 'video', { enabled: true })}>
             <RefreshCw size={14} aria-hidden="true" />{t('Try again')}
           </button>
         </p>}
@@ -613,7 +575,7 @@ function PrejoinLobby({
         </DropdownMenu>}
         {joinError && <p className="files-dialog-error meet-inline-error" role="alert">{joinError}</p>}
       </aside>
-    </main>
+    </div>
   </div>;
 }
 
@@ -937,10 +899,10 @@ function PeoplePanel({
   </aside>;
 }
 
-function ChatPanel({ t, locale, accountId, messages, inRoomWorkspace, capabilities, chatDraft, onChatDraft, chatSending, chatError, onSend, onClose }) {
-  const canSend = capabilities.chat && inRoomWorkspace;
+function ChatPanel({ t, locale, accountId, messages, canParticipate, capabilities, chatDraft, onChatDraft, chatSending, chatError, onSend, onClose }) {
+  const canSend = capabilities.chat && canParticipate;
   const unavailable = !capabilities.chat ? t('Meeting chat is not available on this server.')
-    : !inRoomWorkspace ? t('Chat is read-only here. Send messages and raise a hand in the host’s workspace.') : '';
+    : !canParticipate ? t('Chat is read-only here. Send messages and raise a hand in the host’s workspace.') : '';
   return <aside className="meet-call-panel meet-chat-panel" aria-label={t('Meeting chat')}>
     <header className="meet-panel-head">
       <h2>{t('In-call messages')}</h2>
@@ -1158,7 +1120,7 @@ function ScheduleDialog({ open, onOpenChange, t, locale, initialDate, busy, erro
     <DialogContent className="meet-dialog meet-schedule-dialog">
       <DialogHeader>
         <DialogTitle>{t('Schedule meeting')}</DialogTitle>
-        <DialogDescription>{t('Schedule in Google Calendar')}</DialogDescription>
+        <DialogDescription>{t('Schedule in Calendar')}</DialogDescription>
       </DialogHeader>
       <form className="meet-form" onSubmit={submit}>
         <label className="meet-field">
@@ -1271,7 +1233,37 @@ function AddPeopleDialog({ open, onOpenChange, t, capabilities, busy, error, onA
   </Dialog>;
 }
 
-function LeaveDialog({ open, onOpenChange, host, t, onLeave, onEnd, leaveBusy, endBusy }) {
+function MeetingRecovery({ t, target, issue, retryAt, busy, onRetry, onHome, onLeave, onEnd }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (retryAt <= Date.now()) return undefined;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= retryAt) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
+  const seconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const blocked = Boolean(busy || seconds);
+  const heading = issue === 'end' ? t('Meeting could not be ended.')
+    : issue === 'leave' ? t('Could not leave the meeting.')
+    : issue === 'device' ? t('You’re disconnected on this device.') : t('Meetings could not be loaded.');
+  return <div className="meet-full-state">
+    <div className="meet-center-screen">
+      <h1 role="alert">{heading}</h1>
+      {target?.host && <p>{t('You’re disconnected. The meeting may still be open for others.')}</p>}
+      {target && !target.host && issue !== 'device' && <p>{t('You’re disconnected on this device.')}</p>}
+      {seconds > 0 && <p role="timer">{t('Try again in {seconds} seconds.', { seconds })}</p>}
+      {target?.host && <ProductAction variant="primary" className="meet-end-all-btn" disabled={blocked} onClick={onEnd}>{t('End meeting for all')}</ProductAction>}
+      {target && <ProductAction variant="secondary" disabled={blocked} onClick={onLeave}>{t('Leave meeting')}</ProductAction>}
+      <ProductAction variant={target ? 'quiet' : 'primary'} disabled={blocked} onClick={onRetry}>{t('Try again')}</ProductAction>
+      <ProductAction variant="quiet" disabled={busy} onClick={onHome}>{t('Back to home')}</ProductAction>
+    </div>
+  </div>;
+}
+
+function LeaveDialog({ open, onOpenChange, host, t, onLeave, onEnd, onDisconnect, leaveBusy, endBusy }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="meet-dialog meet-dialog-dark meet-leave-dialog">
       <DialogHeader>
@@ -1279,8 +1271,9 @@ function LeaveDialog({ open, onOpenChange, host, t, onLeave, onEnd, leaveBusy, e
         <DialogDescription className="sr-only">{t('Leave call')}</DialogDescription>
       </DialogHeader>
       <DialogFooter className="meet-dialog-actions">
-        <ProductAction variant="secondary" busy={leaveBusy} onClick={onLeave}>{t('Leave meeting')}</ProductAction>
-        {host && <ProductAction variant="primary" className="meet-end-all-btn" busy={endBusy} onClick={onEnd}>{t('End meeting for all')}</ProductAction>}
+        <ProductAction variant="quiet" onClick={onDisconnect}>{t('Disconnect on this device')}</ProductAction>
+        <ProductAction variant="secondary" busy={leaveBusy} disabled={endBusy} onClick={onLeave}>{t('Leave meeting')}</ProductAction>
+        {host && <ProductAction variant="primary" className="meet-end-all-btn" busy={endBusy} disabled={leaveBusy} onClick={onEnd}>{t('End meeting for all')}</ProductAction>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;
@@ -1448,7 +1441,7 @@ function SettingsPanel({
             <label className="meet-settings-option meet-settings-toggle-row">
               <span>
                 <strong>{t('Desktop notifications')}</strong>
-                <small>{t('Meet can show desktop notifications to let you answer incoming video calls and take other actions in Meet')}</small>
+                <small>{t('Notify me when a scheduled meeting starts.')}</small>
               </span>
               <input type="checkbox" checked={settings.notificationsOn} onChange={event => {
                 onChange({ notificationsOn: event.target.checked });
@@ -1513,7 +1506,12 @@ function MeetingLoadingScreen({ t }) {
 }
 
 export default function WorkspaceMeetings() {
-  const { ctx } = useWorkspace();
+  const { ctx, workspace } = useWorkspace();
+  const { account } = useAuth();
+  return <ScopedMeetings key={JSON.stringify([account?.id, ctx?.workspaceId])} ctx={ctx} workspace={workspace} />;
+}
+
+function ScopedMeetings({ ctx, workspace }) {
   const { account, user } = useAuth();
   const locale = ctx?.locale || 'en';
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
@@ -1568,11 +1566,14 @@ export default function WorkspaceMeetings() {
   const [notificationPrompt, setNotificationPrompt] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(() => (typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'));
   const [systemDark, setSystemDark] = useState(false);
-  const [pendingInvite, setPendingInvite] = useState(null);
+  const [invite, setPendingInvite] = useState(null);
+  const pendingInvite = activeId && invite?.meetingId === activeId ? invite : null;
+  const [issue, setIssue] = useState(null);
+  const interrupted = Boolean(issue && issue.meetingId === activeId);
   const [inviteLookupFailed, setInviteLookupFailed] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [mediaSnapshot, setMediaSnapshot] = useState(null);
-  const initialMediaPrefsRef = useRef({ micOn: true, cameraOn: true, present: false });
+  const initialMediaPrefsRef = useRef(null);
   const [devices, setDevices] = useState({ audioInputs: [], videoInputs: [], audioOutputs: [] });
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   const [reactionFeed, setReactionFeed] = useState([]);
@@ -1606,21 +1607,30 @@ export default function WorkspaceMeetings() {
 
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const manage = useMemo(() => createMeetingsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const computer = computerWorkspace();
   const listQuery = useQuery({
     queryKey: ['apps-meetings', account?.id, ctx?.workspaceId, 'list'],
-    enabled: Boolean(account?.id && ctx?.workspaceId), retry: false, refetchInterval: 15000,
+    enabled: Boolean(account?.id && ctx?.workspaceId && (!activeId || (activeCode && !pendingInvite && !interrupted))),
+    retry: false, refetchOnWindowFocus: !activeId, refetchOnReconnect: !activeId,
+    refetchInterval: query => meetingPollInterval(query, { list: true, active: Boolean(activeId) }),
     queryFn: ({ signal }) => client.meetings(signal),
   });
+  const detailKey = ['apps-meetings', account?.id, ctx?.workspaceId, 'detail', activeId];
   const detailQuery = useQuery({
-    queryKey: ['apps-meetings', account?.id, ctx?.workspaceId, 'detail', activeId],
-    enabled: Boolean(account?.id && ctx?.workspaceId && activeId && !pendingInvite), retry: false, refetchInterval: 2500,
+    queryKey: detailKey,
+    enabled: Boolean(account?.id && ctx?.workspaceId && activeId && !pendingInvite && !interrupted),
+    retry: false, staleTime: 2000, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    refetchInterval: query => meetingPollInterval(query, { computer }),
     queryFn: ({ signal }) => client.meeting(activeId, signal),
   });
+  const retryAt = Math.max(interrupted ? issue.retryAt : 0,
+    meetingRetryAt(detailQuery.error, detailQuery.errorUpdatedAt), meetingRetryAt(listQuery.error, listQuery.errorUpdatedAt));
+  const exitTarget = meetingExitTarget(detailQuery.data, activeId, account?.id, detailQuery.error || (interrupted ? issue : null));
   const rawMeetings = listQuery.data?.meetings;
   const serverFeatures = listQuery.data?.features && typeof listQuery.data.features === 'object' ? listQuery.data.features : {};
   const meetings = useMemo(() => Array.isArray(rawMeetings) ? rawMeetings : [], [rawMeetings]);
-  const detailMeeting = pendingInvite ? null : (detailQuery.data || meetings.find(row => row.id === activeId) || null);
-  const meeting = detailMeeting;
+  // A list entry cannot stand in for current room authorization.
+  const meeting = pendingInvite || detailQuery.isError ? null : detailQuery.data || null;
   const prejoinMeeting = meeting || (pendingInvite ? {
     id: pendingInvite.meetingId, title: pendingInvite.title, joinCode: pendingInvite.joinCode,
     scheduledAt: pendingInvite.scheduledAt, waitingRoom: pendingInvite.waitingRoom, status: pendingInvite.status,
@@ -1639,8 +1649,8 @@ export default function WorkspaceMeetings() {
   const ended = meeting?.status === 'ended';
   const startPending = Boolean(meeting?.host && meeting.status === 'scheduled');
   const joined = Boolean(meeting && !ended && !startPending && self?.state === 'joined');
-  const inRoomWorkspace = Boolean(meeting && meeting.workspaceId === ctx?.workspaceId);
-  const canToggleHand = Boolean(joined && inRoomWorkspace && capabilities.hands && self);
+  const canParticipate = joined && workspace?.id === ctx?.workspaceId && meetingParticipationAllowed(meeting, account?.id, workspace);
+  const canToggleHand = canParticipate && capabilities.hands;
   const todayKey = localDateKey(new Date());
   const sections = useMemo(() => meetingDaySections(meetings, selectedDay), [meetings, selectedDay]);
   const displayName = user?.full_name || user?.email || t('Account');
@@ -1649,8 +1659,9 @@ export default function WorkspaceMeetings() {
   const resolvedTheme = settings.theme === 'dark' || (settings.theme === 'browser' && systemDark) ? 'dark' : 'light';
   const rootMode = activeId
     ? (pendingInvite && !meeting ? (pendingInvite.status === 'ended' ? 'ended' : 'prejoin')
-      : detailQuery.isError && !meeting
-        ? (activeCode && (codeLookupAvailable || listQuery.isPending) && !inviteLookupFailed ? 'loading' : 'error')
+      : (interrupted && !ended) || detailQuery.isError
+        ? (!interrupted && detailQuery.error?.status === 404 && activeCode && !detailQuery.data && !meetings.some(row => row.id === activeId)
+          && (codeLookupAvailable || listQuery.isPending) && !inviteLookupFailed ? 'loading' : 'error')
         : meeting ? (ended ? 'ended' : self?.state === 'waiting' ? 'waiting' : self?.state === 'denied' ? 'denied'
           : self?.state === 'removed' ? 'removed' : joined ? 'call' : 'prejoin') : 'loading')
     : callsView ? 'calls' : 'home';
@@ -1680,7 +1691,7 @@ export default function WorkspaceMeetings() {
     for (const [uid, remote] of remoteByUid) if (remote.presence?.speaking) list.push(uid);
     return list.filter(Boolean);
   }, [mediaSnapshot?.selfSpeaking, remoteByUid, account?.id]);
-  const mediaAvailable = Boolean(capabilities.media && mediaCapabilities.available);
+  const mediaAvailable = Boolean(capabilities.media && mediaCapabilities.available && typeof globalThis.MediaStream === 'function');
 
   function updateSettings(patch) { setSettings(current => normalizeMeetingSettings({ ...current, ...patch })); }
   function openSettings(scope, section) {
@@ -1746,6 +1757,9 @@ export default function WorkspaceMeetings() {
     cacheMeetingSettings(settings);
   }, [settings, settingsLoaded]);
   useEffect(() => {
+    setIssue(null);
+    if (initialMediaPrefsRef.current?.meetingId !== activeId) initialMediaPrefsRef.current = null;
+    setPendingInvite(current => current?.meetingId === activeId ? current : null);
     setJoinError(''); setChatDraft(''); setChatError(''); setPanel(null); setLeaveOpen(false); setShortcutsOpen(false);
     setLayoutOpen(false); setInviteOpen(false); setInviteError(''); setReactionPickerOpen(false); setPinnedUid('');
     setTilePage(0); setSelfMinimized(false); setPeopleSearch(''); setInviteLookupFailed(false);
@@ -1777,7 +1791,7 @@ export default function WorkspaceMeetings() {
       for (const item of due) {
         dueRef.current.add(item.id);
         try {
-          const notification = new window.Notification(item.title || t('Meet'), {
+          const notification = new window.Notification(item.title || t('Meetings'), {
             body: t('Meeting is starting'), tag: `visionary-meeting-${item.id}`,
           });
           notification.onclick = () => { try { window.focus(); setHomeJoinError(''); setNotice(''); setPendingInvite(null); setParams({ meeting: item.id }); } catch { /* focus denied */ } notification.close(); };
@@ -1904,7 +1918,7 @@ export default function WorkspaceMeetings() {
   // Invite links opened with a code for a meeting not yet in the list: look the
   // code up so the prejoin screen can show the invite before joining.
   useEffect(() => {
-    if (!activeId || !activeCode || pendingInvite) return undefined;
+    if (!activeId || !activeCode || pendingInvite || interrupted || detailQuery.error?.status !== 404) return undefined;
     if (detailQuery.isPending) return undefined;
     if (detailQuery.data) return undefined;
     if (meetings.some(row => row.id === activeId)) return undefined;
@@ -1921,7 +1935,7 @@ export default function WorkspaceMeetings() {
       }
     })();
     return () => { cancelled = true; };
-  }, [activeId, activeCode, pendingInvite, detailQuery.isError, detailQuery.isPending, detailQuery.data, meetings, codeLookupAvailable, manage]);
+  }, [activeId, activeCode, pendingInvite, interrupted, detailQuery.error?.status, detailQuery.isError, detailQuery.isPending, detailQuery.data, meetings, codeLookupAvailable, manage]);
 
   async function createForLater() {
     if (creating) return;
@@ -1940,9 +1954,9 @@ export default function WorkspaceMeetings() {
       const created = await client.createMeeting({ title: t('New meeting'), scheduledAt: null, waitingRoom: false, inviteeEmails: [] });
       const joinedMeeting = await client.joinMeeting(created.id, created.joinCode);
       if (joinedMeeting?.id) queryClient.setQueryData(['apps-meetings', account?.id, ctx?.workspaceId, 'detail', created.id], joinedMeeting);
-      await refresh();
+      void queryClient.invalidateQueries({ queryKey: ['apps-meetings', account?.id, ctx?.workspaceId, 'list'], refetchType: 'none' });
       setNotice('');
-      initialMediaPrefsRef.current = { micOn: settingsRef.current.microphoneOn, cameraOn: settingsRef.current.cameraOn, present: false };
+      initialMediaPrefsRef.current = null;
       setParams({ meeting: created.id });
     } catch (cause) { setNotice(cause?.message || t('Could not join this meeting.')); }
     finally { setCreating(''); }
@@ -1988,22 +2002,39 @@ export default function WorkspaceMeetings() {
     } catch (cause) { setNotice(cause?.message || t('Meeting could not be deleted.')); }
     finally { setDeleteBusy(false); }
   }
+  // Mutations already return an authorized room snapshot. Cancel any older
+  // read so it cannot overwrite an admission, hand change or moderation action.
+  async function updateRoom(result) {
+    if (!activeId || activeIdRef.current !== activeId) return;
+    if (result?.id !== activeId || !Array.isArray(result.participants)) {
+      await detailQuery.refetch();
+      return;
+    }
+    await queryClient.cancelQueries({ queryKey: detailKey, exact: true });
+    if (activeIdRef.current === activeId) queryClient.setQueryData(detailKey, result);
+  }
   async function joinMeeting() {
     const target = meeting || prejoinMeeting;
     if (!target || joinBusy) return;
     setJoinBusy(true); setJoinError(''); setNotice('');
     try {
       const code = activeCode || target.joinCode;
-      await client.joinMeeting(target.id, code);
+      const result = await client.joinMeeting(target.id, code);
+      if (activeIdRef.current !== target.id) return;
+      await updateRoom(result);
       if (pendingInvite) setPendingInvite(null);
-      await refresh();
-    } catch (cause) { setJoinError(cause?.message || t('Could not join this meeting.')); }
+    } catch (cause) {
+      if (activeIdRef.current === target.id) {
+        initialMediaPrefsRef.current = null;
+        setJoinError(cause?.message || t('Could not join this meeting.'));
+      }
+    }
     finally { setJoinBusy(false); }
   }
   async function admit(uid) {
     if (!meeting || admitBusy) return;
     setAdmitBusy(uid);
-    try { await client.admitMeetingParticipant(meeting.id, uid); await refresh(); }
+    try { const result = await client.admitMeetingParticipant(meeting.id, uid); await updateRoom(result); }
     catch (cause) { setNotice(cause?.message || t('Participant could not be admitted.')); }
     finally { setAdmitBusy(''); }
   }
@@ -2011,22 +2042,24 @@ export default function WorkspaceMeetings() {
     if (!meeting || admitBusy || !waiting.length) return;
     setAdmitBusy('all');
     try {
-      for (const person of waiting) await client.admitMeetingParticipant(meeting.id, person.uid);
-      await refresh();
+      for (const person of waiting) {
+        const result = await client.admitMeetingParticipant(meeting.id, person.uid);
+        await updateRoom(result);
+      }
     } catch (cause) { setNotice(cause?.message || t('Participant could not be admitted.')); }
     finally { setAdmitBusy(''); }
   }
   async function denyParticipant(uid) {
     if (!meeting || denyBusy || !capabilities.denyParticipant) return;
     setDenyBusy(uid);
-    try { await manage.denyParticipant(meeting.id, uid); await refresh(); setNotice(t('Join request denied')); }
+    try { const result = await manage.denyParticipant(meeting.id, uid); await updateRoom(result); setNotice(t('Join request denied')); }
     catch (cause) { setNotice(cause?.message || t('Participant could not be denied.')); }
     finally { setDenyBusy(''); }
   }
   async function removeParticipant(uid) {
     if (!meeting || removeBusy || !capabilities.removeParticipant) return;
     setRemoveBusy(uid);
-    try { await manage.removeParticipant(meeting.id, uid); await refresh(); setNotice(t('Participant removed from the call')); }
+    try { const result = await manage.removeParticipant(meeting.id, uid); await updateRoom(result); setNotice(t('Participant removed from the call')); }
     catch (cause) { setNotice(cause?.message || t('Participant could not be removed.')); }
     finally { setRemoveBusy(''); }
   }
@@ -2034,9 +2067,10 @@ export default function WorkspaceMeetings() {
     if (!meeting || lowerBusy) return;
     setLowerBusy(uid);
     try {
-      if (uid === account?.id) await client.setMeetingHand(meeting.id, false);
-      else if (capabilities.hostLowerHand) await manage.lowerHand(meeting.id, uid);
-      await refresh();
+      let result;
+      if (uid === account?.id) result = await client.setMeetingHand(meeting.id, false);
+      else if (capabilities.hostLowerHand) result = await manage.lowerHand(meeting.id, uid);
+      if (result) await updateRoom(result);
     } catch (cause) { setNotice(cause?.message || t('Hand raise could not be updated.')); }
     finally { setLowerBusy(''); }
   }
@@ -2060,8 +2094,8 @@ export default function WorkspaceMeetings() {
     if (!meeting || accessBusy || !capabilities.meetingUpdate) return;
     setAccessBusy(true);
     try {
-      await manage.updateMeeting(meeting.id, { waitingRoom: value === 'trusted' });
-      await refresh();
+      const result = await manage.updateMeeting(meeting.id, { waitingRoom: value === 'trusted' });
+      await updateRoom(result);
       setNotice(t('Meeting access updated'));
     } catch (cause) { setNotice(cause?.message || t('Meeting could not be updated.')); }
     finally { setAccessBusy(false); }
@@ -2072,44 +2106,53 @@ export default function WorkspaceMeetings() {
     if (!emails.length) { setInviteError(t('Add at least one email address.')); return; }
     setInviteBusy(true);
     try {
-      await manage.addParticipants(meeting.id, emails);
-      await refresh();
+      const result = await manage.addParticipants(meeting.id, emails);
+      await updateRoom(result);
       setInviteOpen(false);
       setNotice(t('People added'));
     } catch (cause) { setInviteError(cause?.message || t('People could not be added.')); }
     finally { setInviteBusy(false); }
   }
-  async function leaveMeeting(options = {}) {
-    if (!meeting || leaveBusy) return;
-    setLeaveBusy(true);
+  function disconnectHere(reason = 'device', error = null) {
+    mediaSessionRef.current?.stop({ notify: false });
+    initialMediaPrefsRef.current = null;
+    setLeaveOpen(false);
+    setPanel(null);
+    setIssue({ meetingId: activeId, reason, status: error?.status, retryAt: meetingRetryAt(error) });
+  }
+
+  async function finishMeeting(action, options = {}) {
+    const target = exitTarget;
+    const ending = action === 'end';
+    if (!target || leaveBusy || endBusy || (ending && !target.host)) return;
+    const busy = ending ? setEndBusy : setLeaveBusy;
+    busy(true);
+    setNotice('');
+    // Release capture synchronously, including when offline. Never queue an
+    // end-for-all operation for automatic replay after connectivity returns.
+    mediaSessionRef.current?.stop({ notify: false });
     try {
-      mediaSessionRef.current?.stop();
-      await client.leaveMeeting(meeting.id);
-      await refresh();
+      if (globalThis.navigator?.onLine === false) { disconnectHere(action); return; }
+      if (ending) await client.endMeeting(target.id);
+      else await client.leaveMeeting(target.id);
+      if (activeIdRef.current !== target.id) return;
+      queryClient.removeQueries({ queryKey: ['apps-meetings', account?.id, ctx?.workspaceId, 'detail', target.id], exact: true });
+      void queryClient.invalidateQueries({ queryKey: ['apps-meetings', account?.id, ctx?.workspaceId, 'list'], refetchType: 'none' });
       setLeaveOpen(false);
       setPanel(null);
       setPendingInvite(null);
       setParams({});
-      if (options.auto) setNotice(t('You left the empty call.'));
-    } catch (cause) { setNotice(cause?.message || t('Could not leave the meeting.')); }
-    finally { setLeaveBusy(false); }
+      if (ending) setNotice(t('Meeting ended'));
+      else if (options.auto) setNotice(t('You left the empty call.'));
+    } catch (cause) {
+      if (activeIdRef.current === target.id) disconnectHere(action, cause);
+    } finally { busy(false); }
   }
+
+  function leaveMeeting(options) { return finishMeeting('leave', options); }
+  function endMeeting() { return finishMeeting('end'); }
   const leaveMeetingRef = useRef(null);
   leaveMeetingRef.current = leaveMeeting;
-  async function endMeeting() {
-    if (!meeting || endBusy) return;
-    setEndBusy(true); setJoinError('');
-    try {
-      mediaSessionRef.current?.stop();
-      await client.endMeeting(meeting.id);
-      await refresh();
-      setLeaveOpen(false);
-      setPanel(null);
-      setNotice(t('Meeting ended'));
-      setParams({});
-    } catch (cause) { setNotice(cause?.message || t('Meeting could not be ended.')); }
-    finally { setEndBusy(false); }
-  }
   async function copyCode() {
     if (!meeting) return;
     try { await navigator.clipboard.writeText(meeting.joinCode); setNotice(t('Meeting code copied')); }
@@ -2123,16 +2166,25 @@ export default function WorkspaceMeetings() {
   }
   async function sendChat(event) {
     event.preventDefault();
-    if (!meeting || chatSending || !chatDraft.trim()) return;
+    if (!canParticipate || !capabilities.chat || chatSending || !chatDraft.trim()) return;
     setChatSending(true); setChatError('');
-    try { await client.sendMeetingMessage(meeting.id, chatDraft.trim()); setChatDraft(''); await refresh(); }
+    try {
+      const sent = await client.sendMeetingMessage(meeting.id, chatDraft.trim());
+      if (activeIdRef.current !== meeting.id) return;
+      setChatDraft('');
+      if (sent?.meetingId === activeId && sent.id) {
+        queryClient.setQueryData(detailKey, row => row?.id === activeId ? {
+          ...row, messages: [...(row.messages || []).filter(msg => msg.id !== sent.id), sent].slice(-100),
+        } : row);
+      } else await detailQuery.refetch();
+    }
     catch (cause) { setChatError(cause?.message || t('Message could not be sent.')); }
     finally { setChatSending(false); }
   }
   async function toggleHand() {
-    if (!meeting || !self || handBusy) return;
+    if (!canToggleHand || handBusy) return;
     setHandBusy(true);
-    try { await client.setMeetingHand(meeting.id, !self.handRaised); await refresh(); }
+    try { const result = await client.setMeetingHand(meeting.id, !self.handRaised); await updateRoom(result); }
     catch (cause) { setNotice(cause?.message || t('Hand raise could not be updated.')); }
     finally { setHandBusy(false); }
   }
@@ -2193,7 +2245,7 @@ export default function WorkspaceMeetings() {
   }
   function handleCaptionsLanguage(language) {
     updateSettings({ captionsLanguage: language });
-    if (settingsRef.current.captionsOn) mediaSessionRef.current?.setCaptions(true, language);
+    if (mediaSnapshotRef.current?.captionsOn) mediaSessionRef.current?.setCaptions(true, language);
   }
   function togglePresenting() {
     const session = mediaSessionRef.current;
@@ -2245,7 +2297,7 @@ export default function WorkspaceMeetings() {
     if (active) {
       if (!mediaSnapshotRef.current?.micOn) await session.setMicEnabled(true);
     } else if (settingsRef.current.pushToTalk) {
-      if (mediaSnapshotRef.current?.micOn) await session.setMicEnabled(false);
+      await session.setMicEnabled(false);
     }
   }
   function switchAudioInput(deviceId) {
@@ -2280,13 +2332,16 @@ export default function WorkspaceMeetings() {
   // Create/destroy the real media mesh when a joined participant enters the
   // call. Settings are captured once per entry; later changes use session APIs.
   useEffect(() => {
-    if (!isCall || !meeting?.id || !account?.id || !mediaAvailable) {
+    if (!isCall || !meeting?.id || !account?.id || !mediaAvailable || typeof globalThis.MediaStream !== 'function') {
       mediaSessionRef.current = null;
       setMediaSnapshot(null);
       return undefined;
     }
     const currentSettings = settingsRef.current;
-    const prefs = initialMediaPrefsRef.current;
+    // An earlier room, refresh or reconnect must not reactivate capture.
+    const prefs = initialMediaPrefsRef.current?.meetingId === meeting.id
+      ? initialMediaPrefsRef.current : { micOn: false, cameraOn: false, present: false };
+    initialMediaPrefsRef.current = null;
     const session = new MeetingMediaSession({
       meeting: { id: meeting.id },
       uid: account.id,
@@ -2308,23 +2363,27 @@ export default function WorkspaceMeetings() {
       onControl: event => callbacksRef.current.onControl?.(event),
       onNotice: key => callbacksRef.current.onNotice?.(key),
       onEmptyCall: () => callbacksRef.current.onEmptyCall?.(),
+      onDisconnected: error => {
+        if (mediaSessionRef.current !== session) return;
+        disconnectHere('signal', error);
+        if (error?.status === 409) void detailQuery.refetch();
+      },
     });
     mediaSessionRef.current = session;
     setMediaSnapshot(session.snapshot);
     void session.start().then(() => {
       if (prefs.present && !session.stopped) void session.startScreenShare('monitor');
     });
-    if (currentSettings.captionsOn) session.setCaptions(true, currentSettings.captionsLanguage);
     return () => {
-      session.stop();
+      session.stop({ notify: !computer });
       if (mediaSessionRef.current === session) mediaSessionRef.current = null;
       setMediaSnapshot(null);
     };
     // Session lifetime is tied to the call identity, not to each polled detail.
-  }, [isCall, meeting?.id, account?.id, mediaAvailable]);
+  }, [isCall, meeting?.id, account?.id, mediaAvailable, computer]);
 
   function handleJoinFromPrejoin(prefs) {
-    initialMediaPrefsRef.current = { micOn: Boolean(prefs?.micOn), cameraOn: Boolean(prefs?.cameraOn), present: Boolean(prefs?.present) };
+    initialMediaPrefsRef.current = { meetingId: activeId, micOn: Boolean(prefs?.micOn), cameraOn: Boolean(prefs?.cameraOn), present: Boolean(prefs?.present) };
     void joinMeeting();
   }
 
@@ -2376,8 +2435,18 @@ export default function WorkspaceMeetings() {
       }
     }
     window.addEventListener('keydown', onKeyDown);
+    function releaseTalk() {
+      if (!spaceHeldRef.current) return;
+      spaceHeldRef.current = false;
+      void setPushToTalkActive(false);
+    }
     window.addEventListener('keyup', onKeyUp);
-    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
+    window.addEventListener('blur', releaseTalk);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releaseTalk);
+    };
   }, []);
 
   // Clean up transient reaction/caption timers when the page unmounts.
@@ -2391,9 +2460,7 @@ export default function WorkspaceMeetings() {
   const createdJoiningInfo = joiningInfoDisplayFor(createdMeeting);
   const createdEventId = createdMeeting?.event?.id || createdMeeting?.eventId || '';
   const createdEventStart = createdMeeting?.event?.startsAt || createdMeeting?.scheduledAt || '';
-  const createdCalendarHref = createdEventId
-    ? `/dashboard/calendar?event=${encodeURIComponent(createdEventId)}&date=${encodeURIComponent(localDateKey(createdEventStart ? new Date(createdEventStart) : new Date()))}&view=day`
-    : '';
+  const createdCalendarHref = meetingCalendarLink(createdEventId || createdMeeting?.id, createdEventStart);
   const homeError = homeJoinError;
   const listedScheduled = selectedDay === todayKey ? [...sections.scheduled, ...sections.unscheduled] : sections.scheduled;
   const settingsMediaForPanel = mediaSnapshot || null;
@@ -2416,12 +2483,12 @@ export default function WorkspaceMeetings() {
         onOpenSettings={openSettings} />
       <div className="meet-page-body">
         <MeetRail t={t} active={callsView ? 'calls' : 'meetings'} showMeetings={showMeetings} showCalls={showCalls} />
-        {callsView ? <main className="meet-calls-view">
+        {callsView ? <div className="meet-calls-view">
           <span className="meet-calls-icon" aria-hidden="true"><Phone size={30} strokeWidth={1.6} /></span>
           <h1>{t('Calls')}</h1>
           <p>{t('Calls aren\'t available on this server.')}</p>
           <p className="meet-calls-detail">{t('Calling needs a configured calling service.')}</p>
-        </main> : <main className="meet-home-main">
+        </div> : <div className="meet-home-main">
           <div className="meet-schedule-wrap">
             <ScheduleHeader t={t} locale={locale} selectedDay={selectedDay} todayKey={todayKey}
               onSelectDay={setSelectedDay} onShiftWeek={direction => setSelectedDay(current => shiftWeekKey(current, direction))}
@@ -2432,8 +2499,7 @@ export default function WorkspaceMeetings() {
                 : listedScheduled.length === 0 && sections.past.length === 0 ? <section className="meet-empty" aria-labelledby="meet-empty-title">
                   <MeetEmptyIllustration />
                   <h2 id="meet-empty-title">{selectedDay === todayKey ? t('No meetings scheduled for today') : t('No meetings scheduled for this day')}</h2>
-                  <p>{t('Schedule a meeting or enjoy the free time')}</p>
-                  <NewMenu t={t} busy={Boolean(creating)} onCreateForLater={createForLater} onStartInstant={startInstantMeeting} onScheduleCalendar={openSchedule} />
+                  <p>{t('Choose New to schedule a meeting or create a link.')}</p>
                 </section> : <div className="meet-schedule-body">
                   {listedScheduled.length > 0 && <section className="meet-day-section" aria-labelledby="meet-scheduled-title">
                     <h2 id="meet-scheduled-title" className="meet-section-title">{t('Scheduled')}</h2>
@@ -2463,26 +2529,32 @@ export default function WorkspaceMeetings() {
                 </div>}
           </div>
           {notificationPrompt && rootMode === 'home' && <NotificationPrompt t={t} onDismiss={dismissNotificationPrompt} onAllow={() => void allowNotifications()} />}
-        </main>}
+        </div>}
       </div>
     </>}
 
     {activeId && rootMode === 'loading' && <MeetingLoadingScreen t={t} />}
-    {activeId && rootMode === 'error' && <div className="meet-full-state">
-      <div className="meet-center-screen"><h1>{t('Meetings could not be loaded.')}</h1><ProductAction variant="primary" onClick={() => detailQuery.refetch()}>{t('Try again')}</ProductAction><ProductAction variant="quiet" onClick={showMeetings}>{t('Back to home')}</ProductAction></div>
-    </div>}
+    {activeId && rootMode === 'error' && <MeetingRecovery t={t}
+      target={exitTarget} issue={interrupted ? issue.reason : null} retryAt={retryAt}
+      busy={leaveBusy || endBusy || detailQuery.isFetching} onHome={showMeetings}
+      onLeave={() => void leaveMeeting()} onEnd={() => void endMeeting()}
+      onRetry={async () => {
+        setInviteLookupFailed(false);
+        const result = await detailQuery.refetch();
+        if (result.isSuccess) setIssue(null);
+      }} />}
     {activeId && rootMode === 'ended' && <EndedScreen t={t} onHome={showMeetings} />}
     {activeId && rootMode === 'waiting' && meeting && <WaitingScreen t={t} user={user} onLeave={() => void leaveMeeting()} leaveBusy={leaveBusy} />}
     {activeId && rootMode === 'denied' && meeting && <BlockedAccessScreen t={t} title={t('Your request to join was denied.')}
       message={t('Ask the host to admit you again.')} actionLabel={t('Ask to join again')} busy={joinBusy} onAction={() => void joinMeeting()} />}
     {activeId && rootMode === 'removed' && meeting && <BlockedAccessScreen t={t} title={t('You were removed from the meeting.')}
       message={t('You can ask to rejoin if the host allows it.')} actionLabel={t('Rejoin')} busy={joinBusy} onAction={() => void joinMeeting()} />}
-    {activeId && rootMode === 'prejoin' && prejoinMeeting && <PrejoinLobby t={t} locale={locale} meeting={prejoinMeeting} user={user}
+    {activeId && rootMode === 'prejoin' && prejoinMeeting && <PrejoinLobby key={activeId} t={t} locale={locale} meeting={prejoinMeeting} user={user}
       accountId={account?.id} mediaCapabilities={pendingInvite ? { available: Boolean(codeLookupAvailable || serverMediaMesh), turn: false, iceServers: [], reason: '' } : mediaCapabilities}
       settings={settings} onUpdateSettings={updateSettings} devices={devices} refreshDevices={refreshDevices}
       onJoin={handleJoinFromPrejoin} joinBusy={joinBusy} joinError={joinError} onOpenSettings={openSettings} />}
 
-    {activeId && meeting && !detailQuery.isError && isCall && <main className="meet-call" aria-label={meeting.title}>
+    {activeId && meeting && !detailQuery.isError && isCall && <div className="meet-call" aria-label={meeting.title}>
       <div className="meeting-live-body meet-call-main">
         <section className="meet-call-stage" aria-label={t('Participants')}>
           <CallStage
@@ -2506,7 +2578,7 @@ export default function WorkspaceMeetings() {
           presenceByUid={presenceByUid} selfMicOn={Boolean(mediaSnapshot?.micOn)}
           search={peopleSearch} onSearchChange={setPeopleSearch} />}
         {panel === 'chat' && <ChatPanel t={t} locale={locale} accountId={account?.id} messages={chatMessages}
-          inRoomWorkspace={inRoomWorkspace} capabilities={capabilities} chatDraft={chatDraft} onChatDraft={setChatDraft}
+          canParticipate={canParticipate} capabilities={capabilities} chatDraft={chatDraft} onChatDraft={setChatDraft}
           chatSending={chatSending} chatError={chatError} onSend={sendChat} onClose={() => setPanel(null)} />}
         {panel === 'host' && meeting.host && <HostControlsPanel t={t} meeting={meeting} capabilities={capabilities}
           accessBusy={accessBusy} muteAllBusy={muteAllBusy} onAccessChange={value => void changeMeetingAccess(value)}
@@ -2606,12 +2678,12 @@ export default function WorkspaceMeetings() {
           {meeting.host && !(capabilities.meetingUpdate || capabilities.hostMute) && <button type="button" className="meet-call-control" disabled aria-label={t('Host controls')} aria-description={t('Host controls aren\'t available on this server.')} title={`${t('Host controls')} — ${t('Host controls aren\'t available on this server.')}`}><Shield size={20} aria-hidden="true" /></button>}
         </div>
       </div>
-      <LeaveDialog open={leaveOpen} onOpenChange={setLeaveOpen} host={Boolean(meeting.host)} t={t} onLeave={() => void leaveMeeting()} onEnd={() => void endMeeting()} leaveBusy={leaveBusy} endBusy={endBusy} />
+      <LeaveDialog open={leaveOpen} onOpenChange={setLeaveOpen} onDisconnect={() => disconnectHere()} host={Boolean(meeting.host)} t={t} onLeave={() => void leaveMeeting()} onEnd={() => void endMeeting()} leaveBusy={leaveBusy} endBusy={endBusy} />
       <LayoutDialog open={layoutOpen} onOpenChange={setLayoutOpen} settings={settings} onChange={updateSettings} t={t} mediaAvailable={mediaAvailable} />
       <AddPeopleDialog open={inviteOpen} onOpenChange={open => { if (!open) setInviteError(''); setInviteOpen(open); }} t={t}
         capabilities={capabilities} busy={inviteBusy} error={inviteError} onAdd={emails => void addPeople(emails)}
         onCopyJoiningInfo={() => void copyJoiningInfo(meeting)} />
-    </main>}
+    </div>}
 
     {notice && <div className={`meet-notice${isCall ? ' meet-notice-dark' : ''}`} role="status">
       <span>{notice}</span>

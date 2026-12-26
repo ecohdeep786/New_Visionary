@@ -159,39 +159,59 @@ export function cacheExploreCheckRecords(accountId: string, workspaceId: string,
 }
 
 /* Documents offline copies plus local library and editor view preferences. */
-const offlineIndexKey = 'visionary.docs.offline.index';
-const offlinePrefix = 'visionary.docs.offline.';
 const documentLayoutKey = 'visionary.docs.layout';
 const documentViewPrefix = 'visionary.docs.view.';
 const offlineIndexLimit = 200;
 
-function offlineCacheKey(id: string) { return offlinePrefix + id; }
+export interface WorkspaceDraftScope {
+  accountId: string;
+  workspaceId: string;
+  computer: boolean;
+}
+
+// A plain item ID never identifies a person or storage provider. Leave old
+// unscoped entries untouched because their owner cannot be verified locally.
+function draftScopeKey(scope: WorkspaceDraftScope): string | null {
+  if (!safeKeyPart(scope?.accountId) || !safeKeyPart(scope?.workspaceId) || typeof scope?.computer !== 'boolean') return null;
+  return JSON.stringify([scope.accountId, scope.workspaceId, scope.computer ? 'computer' : 'hosted']);
+}
+
+function offlineKey(scope: WorkspaceDraftScope, id?: string): string | null {
+  const owner = draftScopeKey(scope);
+  if (!owner || (id !== undefined && !safeKeyPart(id))) return null;
+  return 'visionary.docs.offline.v2.' + owner + (id === undefined ? '.index' : '.item.' + id);
+}
+
 function documentViewKey(id: string) { return documentViewPrefix + id; }
 
-export function readOfflineDocumentIndex(): string[] {
-  const value = readJsonValue(offlineIndexKey);
+export function readOfflineDocumentIndex(scope: WorkspaceDraftScope): string[] {
+  const key = offlineKey(scope);
+  const value = key ? readJsonValue(key) : null;
   if (!Array.isArray(value)) return [];
   return value.filter(entry => safeKeyPart(entry)).slice(0, offlineIndexLimit);
 }
 
-export function readOfflineDocument(id: string): JsonRecord | null {
-  if (!safeKeyPart(id)) return null;
-  const value = readJsonValue(offlineCacheKey(id));
-  return isRecord(value) ? value : null;
+export function readOfflineDocument(scope: WorkspaceDraftScope, id: string): JsonRecord | null {
+  const key = offlineKey(scope, id);
+  if (!key || !readOfflineDocumentIndex(scope).includes(id)) return null;
+  const value = readJsonValue(key);
+  return isRecord(value) && isRecord(value.item) && value.item.id === id ? value : null;
 }
 
-export function cacheOfflineDocument(id: string, data: unknown): boolean {
-  if (!safeKeyPart(id) || !isRecord(data)) return false;
-  return writeJsonValue(offlineCacheKey(id), { ...data, cachedAt: new Date().toISOString() });
+export function cacheOfflineDocument(scope: WorkspaceDraftScope, id: string, data: unknown): boolean {
+  const key = offlineKey(scope, id);
+  if (!key || !isRecord(data) || !isRecord(data.item) || data.item.id !== id || !readOfflineDocumentIndex(scope).includes(id)) return false;
+  return writeJsonValue(key, { ...data, cachedAt: new Date().toISOString() });
 }
 
-export function setOfflineDocumentEnabled(id: string, enabled: boolean): boolean {
-  if (!safeKeyPart(id)) return false;
-  const next = new Set(readOfflineDocumentIndex());
+export function setOfflineDocumentEnabled(scope: WorkspaceDraftScope, id: string, enabled: boolean): boolean {
+  const indexKey = offlineKey(scope);
+  const key = offlineKey(scope, id);
+  if (!indexKey || !key || !safeKeyPart(id)) return false;
+  const next = new Set(readOfflineDocumentIndex(scope));
   if (enabled) next.add(id); else next.delete(id);
-  const saved = writeJsonValue(offlineIndexKey, [...next].slice(0, offlineIndexLimit));
-  if (saved && !enabled) removeRaw(offlineCacheKey(id));
-  return saved;
+  if (next.size > offlineIndexLimit || !writeJsonValue(indexKey, [...next])) return false;
+  return enabled || removeRaw(key);
 }
 
 export function readDocumentLayout(): 'grid' | 'list' {
@@ -229,14 +249,10 @@ export function cacheDocumentView(itemId: string, value: unknown): boolean {
   });
 }
 
-/* Forms response drafts, scoped to the form item and signed-in account. */
-const formDraftPrefix = 'visionary-forms-draft:';
-
-function formDraftStorageKey(itemId: unknown, accountId: unknown): string | null {
-  if (!safeKeyPart(itemId)) return null;
-  const owner = accountId === undefined || accountId === null || accountId === '' ? 'anonymous' : accountId;
-  if (!safeKeyPart(owner)) return null;
-  return `${formDraftPrefix}${itemId}:${owner}`;
+/* Response drafts are private to a signed-in person on one provider. */
+function formDraftStorageKey(itemId: unknown, scope: WorkspaceDraftScope): string | null {
+  const owner = draftScopeKey(scope);
+  return owner && safeKeyPart(itemId) ? 'visionary-forms-draft:v2:' + owner + ':' + itemId : null;
 }
 
 export interface FormDraft {
@@ -245,8 +261,8 @@ export interface FormDraft {
   savedAt?: number;
 }
 
-export function readFormDraft(itemId: string, accountId?: string): FormDraft {
-  const storageKey = formDraftStorageKey(itemId, accountId);
+export function readFormDraft(itemId: string, scope: WorkspaceDraftScope): FormDraft {
+  const storageKey = formDraftStorageKey(itemId, scope);
   if (!storageKey) return { answers: {}, otherActive: {} };
   const value = readJsonValue(storageKey);
   if (!isRecord(value) || !isRecord(value.answers)) return { answers: {}, otherActive: {} };
@@ -257,8 +273,8 @@ export function readFormDraft(itemId: string, accountId?: string): FormDraft {
   };
 }
 
-export function cacheFormDraft(itemId: string, accountId: string | undefined, value: unknown): boolean {
-  const storageKey = formDraftStorageKey(itemId, accountId);
+export function cacheFormDraft(itemId: string, scope: WorkspaceDraftScope, value: unknown): boolean {
+  const storageKey = formDraftStorageKey(itemId, scope);
   if (!storageKey || !isRecord(value) || !isRecord(value.answers)) return false;
   return writeJsonValue(storageKey, {
     answers: value.answers,
@@ -267,8 +283,8 @@ export function cacheFormDraft(itemId: string, accountId: string | undefined, va
   });
 }
 
-export function clearFormDraft(itemId: string, accountId?: string): boolean {
-  const storageKey = formDraftStorageKey(itemId, accountId);
+export function clearFormDraft(itemId: string, scope: WorkspaceDraftScope): boolean {
+  const storageKey = formDraftStorageKey(itemId, scope);
   return storageKey ? removeRaw(storageKey) : false;
 }
 
@@ -302,9 +318,19 @@ const chatPreferenceKeys = new Set([
   'visionary-chat-desktop-notifications',
   'visionary-chat-dnd',
   'visionary-chat-shortcuts',
-  'visionary-chat-drafts',
 ]);
 const chatPreferenceLimit = 200_000;
+
+export function readChatDrafts(scope: WorkspaceDraftScope): string {
+  const owner = draftScopeKey(scope);
+  return owner ? readRaw('visionary-chat-drafts:v2:' + owner) ?? '' : '';
+}
+
+export function cacheChatDrafts(scope: WorkspaceDraftScope, value: string): boolean {
+  const owner = draftScopeKey(scope);
+  if (!owner || typeof value !== 'string' || value.length > chatPreferenceLimit) return false;
+  return writeRaw('visionary-chat-drafts:v2:' + owner, value);
+}
 
 export function readChatPreference(key: string, fallback = ''): string {
   if (!chatPreferenceKeys.has(key)) return fallback;
@@ -352,30 +378,34 @@ export function cacheNoteSettings(value: unknown): boolean {
   });
 }
 
-export function readNoteLabels(): string[] {
-  const value = readJsonValue(notesLabelsKey);
+export function readNoteLabels(scope: WorkspaceDraftScope): string[] {
+  const owner = draftScopeKey(scope);
+  const value = owner ? readJsonValue(notesLabelsKey + ':v2:' + owner) : null;
   return Array.isArray(value)
     ? value.filter((label): label is string => typeof label === 'string' && label.trim().length > 0).slice(0, notesLabelLimit)
     : [];
 }
 
-export function cacheNoteLabels(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
+export function cacheNoteLabels(scope: WorkspaceDraftScope, value: unknown): boolean {
+  const owner = draftScopeKey(scope);
+  if (!owner || !Array.isArray(value)) return false;
   const labels = value.filter((label): label is string => typeof label === 'string' && label.trim().length > 0).slice(0, notesLabelLimit);
-  return writeJsonValue(notesLabelsKey, labels);
+  return writeJsonValue(notesLabelsKey + ':v2:' + owner, labels);
 }
 
-export function readNoteFiredReminders(): string[] {
-  const value = readJsonValue(notesRemindersFiredKey);
+export function readNoteFiredReminders(scope: WorkspaceDraftScope): string[] {
+  const owner = draftScopeKey(scope);
+  const value = owner ? readJsonValue(notesRemindersFiredKey + ':v2:' + owner) : null;
   return Array.isArray(value)
     ? value.filter((entry): entry is string => typeof entry === 'string').slice(-notesFiredLimit)
     : [];
 }
 
-export function cacheNoteFiredReminders(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
+export function cacheNoteFiredReminders(scope: WorkspaceDraftScope, value: unknown): boolean {
+  const owner = draftScopeKey(scope);
+  if (!owner || !Array.isArray(value)) return false;
   const entries = value.filter((entry): entry is string => typeof entry === 'string').slice(-notesFiredLimit);
-  return writeJsonValue(notesRemindersFiredKey, entries);
+  return writeJsonValue(notesRemindersFiredKey + ':v2:' + owner, entries);
 }
 
 /* Slides view mode preference. */

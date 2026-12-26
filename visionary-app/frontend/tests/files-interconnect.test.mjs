@@ -1,3 +1,5 @@
+import { QueryClient } from '@tanstack/react-query';
+import { forgetRenamedItem } from '../src/lib/editorWrites.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -200,7 +202,7 @@ test('Files page wires native copy, native preview metadata, and Share in Chat w
   const page = read('src/pages/dashboard/WorkspaceFiles.jsx');
   const css = read('src/styles/files-google-material3.css');
   // Native Make a copy from row menu, details and multi-select copy.
-  assert.match(page, /import \{ NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink \} from '@\/lib\/fileCrossApp';/);
+  assert.match(page, /import \{ nativeAppForKind, NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink \} from '@\/lib\/fileCrossApp';/);
   assert.match(page, /const canCopy = !trashed && \(\['file', 'folder'\]\.includes\(item\.kind\) \|\| isNativeCopyKind\(item\.kind\)\) && \(canEdit \|\| item\.shared\);/);
   assert.match(page, /const canCopyItem = Boolean\(detail\?\.capabilities\?\.duplicate/);
   assert.match(page, /copyNativeItemWith\(appsClient, item, parentId, t\)/);
@@ -235,8 +237,8 @@ test('Files page wires native copy, native preview metadata, and Share in Chat w
   assert.match(page, /Could not share in Chat\. Try again\./);
   assert.match(page, /files-chat-link-input/);
   assert.match(page, /files-chat-option/);
-  assert.match(page, /!trashed && online && <DropdownMenuItem onSelect=\{\(\) => openDialog\(\{ type: 'chat', item \}\)\}>/);
-  assert.match(page, /onShareChat=\{item => openDialog\(\{ type: 'chat', item \}\)\}/);
+  assert.match(page, /chatAllowed && !trashed && online && <DropdownMenuItem onSelect=\{\(\) => openDialog\(\{ type: 'chat', item \}\)\}>/);
+  assert.match(page, /onShareChat=\{chatAllowed \? item => openDialog\(\{ type: 'chat', item \}\) : undefined\}/);
   assert.match(page, /dialog\?\.type === 'chat' && <>/);
   // CSS for the new Files-owned surfaces.
   assert.match(css, /\.v-files-page \.files-native-preview \{/);
@@ -278,4 +280,18 @@ test('Files shared-requests artifact records the cross-app integration gaps', ()
   assert.match(requests, /Share in Chat|sendFileLinkToConversation/);
   assert.match(requests, /Bin|retention|30 days|7 days/);
   assert.match(requests, /owner/i);
+});
+
+test('File rename clears inactive editor snapshots and refreshes only the scoped library', () => {
+  const cache = new QueryClient();
+  const root = ['account', 'a', 'workspace-apps', 'w', 'apps'];
+  const item = [...root, 'item', 'p'];
+  const other = ['account', 'b', ...item.slice(2)];
+  const list = [...root, 'projects', 'list', 'active'];
+  for (const key of [item, other, list]) cache.setQueryData(key, 'before');
+  forgetRenamedItem(cache, 'a', 'w', 'p', 'projects');
+  assert.equal(cache.getQueryData(item), undefined);
+  assert.equal(cache.getQueryData(other), 'before');
+  assert.equal(cache.getQueryState(list).isInvalidated, true);
+  cache.clear();
 });

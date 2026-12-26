@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyMessageFormat, buildQuotedMessageBody, calendarEventPath, collectThread, dateTimeInputValue, enrichPeopleWithDirectory,
-  filterHomeConversations, internalMessageRoute, linkPreviewFromText, meetingJoinPath, meetingSidebarItems, memberLabel,
+  filterHomeConversations, internalMessageRoute, linkedMessageStep, linkPreviewFromText, meetingJoinPath, meetingSidebarItems, memberLabel,
   mentionDisplayLabel, messageShortcut, messageTime, nextHourRange, normalizeDirectoryPeople, parseDateTimeInputValue,
   parseGuestEmails, parseMeetCommand, parseMessageMarkup, sortConversations, threadReplyCount, wrapMessageSelection,
 } from '../src/lib/messageFormat.js';
@@ -261,4 +261,31 @@ test('meeting, calendar and slash-command helpers default safely and never leak 
   assert.equal(calendarEventPath({ id: eventId }, '2026-12-24T11:00:00.000Z'),
     `/dashboard/calendar?event=${eventId}&date=2026-12-24T11%3A00%3A00.000Z&view=day`);
   assert.equal(calendarEventPath({}, 'bad'), '/dashboard/calendar');
+});
+
+test('a link to an older message advances each cursor once and stops after five additional pages', () => {
+  const messageId = 'aaaaaaaa-bbbb-4ccc-addd-000000000001';
+  const requested = new Set();
+  const next = (cursor, patch = {}) => linkedMessageStep({
+    messageId, messages: [], requested, lastPage: { hasMore: true, nextCursor: cursor }, ...patch,
+  });
+  assert.equal(next('page', { waiting: true }).action, 'wait');
+  assert.equal(next('page', { failed: true }).action, 'error');
+  assert.equal(next('page', { messageId: 'invalid' }).action, 'missing');
+  assert.equal(next('page', { lastPage: { hasMore: false } }).action, 'missing');
+  for (let i = 1; i <= 5; i++) {
+    const cursor = 'page-' + i;
+    assert.deepEqual(next(cursor), { action: 'fetch', cursor });
+    requested.add(cursor);
+    assert.equal(next(cursor).action, 'error');
+  }
+  assert.equal(next('page-6').action, 'limit');
+});
+
+test('a reply reached through an older message link opens its loaded root, never a guessed thread', () => {
+  const messageId = 'aaaaaaaa-bbbb-4ccc-addd-000000000002';
+  const rows = [{ id: messageId, replyToId: 'parent' }, { id: 'parent', replyToId: 'root' }];
+  const plan = messages => linkedMessageStep({ messageId, messages, requested: new Set(), lastPage: { hasMore: true, nextCursor: 'before' } });
+  assert.equal(plan(rows).action, 'fetch');
+  assert.deepEqual(plan([...rows, { id: 'root' }]), { action: 'thread', rootId: 'root' });
 });

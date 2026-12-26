@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { editedFileName, flushWrites } from '@/lib/editorWrites';
+import { taskDestination, taskOrigin } from '@/lib/taskOrigin';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -68,7 +70,7 @@ export default function WorkspaceProjects() {
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   if (!itemId) return <ProjectsLibrary locale={locale} t={t} client={client} queryRoot={queryRoot} />;
-  return <ProjectEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
+  return <ProjectEditor key={JSON.stringify([...queryRoot, itemId])} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
 }
 
 function ProjectsLibrary({ locale, t, client, queryRoot }) {
@@ -150,7 +152,7 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
   return <div className="v-page v-apps-page v-apps-library v-projects-page v-projects-library" lang={locale}>
     <header className="apps-library-header projects-library-header">
       <div className="apps-library-title">
-        <div><h1>{t('Projects')}</h1><p>{t('Plan milestones, attach artifacts and keep project work together.')}</p></div>
+        <div><h1>{t('Projects')}</h1></div>
       </div>
       <div className="apps-library-actions">
         <SearchField label={t('Search {app}', { app: t('Projects') })} value={search}
@@ -266,7 +268,12 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [editingUpdateId, setEditingUpdateId] = useState(null); const [editUpdateText, setEditUpdateText] = useState(''); const [editUpdateHealth, setEditUpdateHealth] = useState('on-track');
   const [taskDialog, setTaskDialog] = useState(null); const [taskListId, setTaskListId] = useState(''); const [taskBusy, setTaskBusy] = useState(false); const [taskError, setTaskError] = useState('');
   const [duplicating, setDuplicating] = useState(false);
-  const loaded = useRef(false); const saving = useRef(false);
+  const loaded = useRef(false); const saving = useRef(null);
+  const committed = useRef('');
+  const savedFile = useRef(null);
+  const [taskLink, setTaskLink] = useState('');
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const capabilities = query.data?.capabilities || {};
   const editable = query.data?.capabilities?.edit !== false;
   const canComment = capabilities.comment === true;
@@ -277,26 +284,40 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     enabled: Boolean(editable && query.isSuccess), retry: false, staleTime: 60_000,
     queryFn: ({ signal }) => client.taskLists(signal),
   });
-  const writableTaskLists = (taskListsQuery.data?.lists || []).filter(list => list && list.id && list.capability !== 'viewer');
+  const writableTaskLists = (taskListsQuery.data?.lists || []).filter(list => list && list.id && ['owner', 'editor'].includes(list.capability));
   const canCreateTasks = Boolean(editable && taskListsQuery.isSuccess && writableTaskLists.length > 0);
   useEffect(() => {
     if (!query.data || loaded.current) return;
     loaded.current = true; const next = { ...blankProject(query.data.item.name), ...query.data.content };
-    contentRef.current = next; setContent(next); revisionRef.current = query.data.revision; setLastSaved(JSON.stringify(next)); setSaveState('saved');
+    contentRef.current = next; setContent(next); revisionRef.current = query.data.revision; savedFile.current = { name: query.data.item.name, title: next.title };
+    committed.current = JSON.stringify(next); setLastSaved(committed.current); setSaveState('saved');
   }, [query.data]);
-  async function saveNow(explicit = null) {
-    const next = explicit || contentRef.current; if (!next || saving.current) return null;
-    const json = JSON.stringify(next); if (json === lastSaved) return null;
-    saving.current = true; setSaveState('saving');
-    try { const result = await client.save(itemId, next, revisionRef.current); revisionRef.current = result.revision; setLastSaved(json);
-      setSaveState(JSON.stringify(contentRef.current) === json ? 'saved' : 'saving'); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result); return result; }
+  function saveNow() {
+    return flushWrites(saving, () => editable && contentRef.current && JSON.stringify(contentRef.current) !== committed.current, commit);
+  }
+  async function leaveEditor(go) {
+    if (await saveNow() && mounted.current) go();
+  }
+  async function commit() {
+    const next = contentRef.current;
+    const json = JSON.stringify(next);
+    setSaveState('saving');
+    try {
+      const rename = editedFileName(query.data?.capabilities, savedFile.current, next.title);
+      const result = rename
+        ? await client.save(itemId, next, revisionRef.current, undefined, savedFile.current.name)
+        : await client.save(itemId, next, revisionRef.current);
+      savedFile.current = { name: result.item.name, title: next.title };
+      revisionRef.current = result.revision; committed.current = json; setLastSaved(json);
+      setSaveState(JSON.stringify(contentRef.current) === json ? 'saved' : 'saving'); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+      void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'projects', 'list'] }); return result; }
     catch (cause) { setSaveState('error'); setMessageTone('error'); setMessage(cause?.code === 'revision_conflict' ? t('This project changed elsewhere. Reload before saving again.') : t('Could not save. Your changes remain in this tab.')); return null; }
-    finally { saving.current = false; }
+
   }
   useEffect(() => {
     if (!loaded.current || !content) return undefined;
     if (JSON.stringify(content) === lastSaved) { if (!saving.current) setSaveState('saved'); return undefined; }
-    setSaveState('saving'); const timer = setTimeout(() => { void saveNow(content); }, 850); return () => clearTimeout(timer);
+    setSaveState('saving'); const timer = setTimeout(() => { void saveNow(); }, 850); return () => clearTimeout(timer);
   }, [content, lastSaved]);
   function update(patch) { const next = { ...contentRef.current, ...patch }; contentRef.current = next; setContent(next); if (JSON.stringify(next) !== lastSaved) setSaveState('saving'); }
   function notify(text, tone = 'info') { setMessageTone(tone); setMessage(text); }
@@ -341,7 +362,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (editingUpdateId === id) cancelEditUpdate();
     update({ updates: (contentRef.current.updates || []).filter(row => row.id !== id) });
   }
-  function openArtifact(artifact) { const route = ARTIFACT_ROUTES[artifact.kind]; if (route) navigate(route + '?view=my&item=' + encodeURIComponent(artifact.id)); }
+  function openArtifact(artifact) { const route = ARTIFACT_ROUTES[artifact.kind]; if (route) void leaveEditor(() => navigate(route + '?view=my&item=' + encodeURIComponent(artifact.id))); }
   function openTaskDialog(row) {
     if (!canCreateTasks) return;
     setTaskDialog(row); setTaskListId(writableTaskLists[0]?.id || ''); setTaskError('');
@@ -353,7 +374,10 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (!fields) return;
     setTaskBusy(true); setTaskError('');
     try {
-      await client.createTask(fields);
+      if (!await saveNow()) { setTaskError(t('Could not save. Your changes remain in this tab.')); return; }
+      fields.notes = [fields.notes, taskOrigin({ projectId: itemId })].filter(Boolean).join('\n');
+      const created = await client.createTask(fields);
+      setTaskLink(taskDestination(created, taskListId));
       setTaskDialog(null); setTaskListId(''); notify(t('Task created'), 'info');
       void queryClient.invalidateQueries({ queryKey: ['apps-tasks', account?.id, ctx?.workspaceId, 'tasks'] });
     } catch (cause) { setTaskError(cause?.message || t('Task could not be saved.')); }
@@ -363,6 +387,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (!canDuplicate || duplicating) return;
     setDuplicating(true); setMessage('');
     try {
+      if (!await saveNow()) return;
       const current = contentRef.current;
       const fallback = query.data?.item?.name || t('Untitled');
       const title = (t('Copy of {title}', { title: current?.title || fallback }) || fallback).slice(0, 180) || fallback;
@@ -400,7 +425,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   }
   async function restored(result) {
     loaded.current = false; const next = { ...blankProject(result.item.name), ...result.content }; contentRef.current = next; setContent(next);
-    revisionRef.current = result.revision; setLastSaved(JSON.stringify(next)); setSaveState('saved'); setPanel(null); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+    revisionRef.current = result.revision; savedFile.current = { name: result.item.name, title: next.title }; committed.current = JSON.stringify(next); setLastSaved(committed.current); setSaveState('saved'); setPanel(null); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
   }
   if (query.isPending) return <div className="v-page v-apps-page" lang={locale}><WorkspaceSkeleton label={t('Loading…')} variant="editor" /></div>;
   if (query.isError || !content) return <div className="v-page v-apps-page apps-center-state" lang={locale} role="alert"><h1>{t('Project unavailable')}</h1><ProductAction onClick={() => setParams({})}>{t('Back to list')}</ProductAction></div>;
@@ -418,7 +443,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const panelOpen = (panel === 'comments' && canComment) || (panel === 'history' && canHistory);
   return <div className="v-page v-apps-page v-apps-editor-page v-projects-page" lang={locale}>
     <EditorHeader capabilities={query.data.capabilities} item={{ ...query.data.item, name: content.title || query.data.item.name }} t={t}
-      onBack={() => { void saveNow(); setParams({}); }} onShare={capabilities.share === true ? () => setShareOpen(true) : undefined}
+      onBack={() => void leaveEditor(() => setParams({}))} onShare={capabilities.share === true ? () => setShareOpen(true) : undefined}
       onHistory={canHistory ? () => setPanel(panel === 'history' ? null : 'history') : undefined}
       onComments={canComment ? () => setPanel(panel === 'comments' ? null : 'comments') : undefined} saveState={saveState}>
       <DropdownMenu>
@@ -427,14 +452,16 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="files-action-menu project-actions-menu">
           {canDuplicate && <DropdownMenuItem disabled={duplicating} onSelect={() => void duplicateProject()}><Copy size={15} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => void leaveEditor(() => navigate('/dashboard/build'))}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={downloadMarkdown}><Download size={15} aria-hidden="true" />{t('Download Markdown')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copySummary()}><ClipboardCopy size={15} aria-hidden="true" />{t('Copy summary')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => window.print()}><Printer size={15} aria-hidden="true" />{t('Print / PDF')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <ProductAction variant="quiet" onClick={() => navigate('/dashboard/build')}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</ProductAction>
     </EditorHeader>
-    {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}
+    {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span>
+      {taskLink && message === t('Task created') && <ProductAction variant="quiet" onClick={() => void leaveEditor(() => navigate(taskLink))}>{t('Open in Tasks')}</ProductAction>}
+      <button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}
     <div className={`projects-layout ${panelOpen ? 'has-panel' : ''}`}>
       <div className="projects-main">
         <section className="apps-card projects-header-card">

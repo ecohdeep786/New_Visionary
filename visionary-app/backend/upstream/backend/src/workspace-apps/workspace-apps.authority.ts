@@ -6,7 +6,7 @@ import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { fileId } from '../workspace-files/workspace-files.contract';
-import { incomingWorkspaceFiles, validFileOwner } from '../workspace-files/workspace-files.access';
+import { eligibleRecipient, incomingWorkspaceFiles, liveFileShare, validFileOwner } from '../workspace-files/workspace-files.access';
 import {
   appConflict, appName, invalidAppRequest, iso, mapNativeRow, nativeKindToApp, nativeKinds, optionalUuid, renameNativeContent, resourceMissing, safeJson, sanitizeNativeContentForActor,
   validateNativeContent, workspaceUnavailable,
@@ -226,7 +226,7 @@ export class WorkspaceAppsAuthority {
     return { id, name };
   }
 
-  async updateNativeContent(tx: Tx, actor: Actor, itemId: string, content: unknown, expectedRevision: number, validateLinkedSheet = false) {
+  async updateNativeContent(tx: Tx, actor: Actor, itemId: string, content: unknown, expectedRevision: number, validateLinkedSheet = false, expectedName?: string) {
     const access = await this.lockItemForEdit(tx, actor, itemId);
     const id = access.item.id;
     const [doc] = await tx.$queryRaw<NativeRow[]>`SELECT * FROM workspace_native_documents WHERE item_id = ${id}::uuid FOR UPDATE`;
@@ -239,16 +239,26 @@ export class WorkspaceAppsAuthority {
     if (validateLinkedSheet && app === 'forms') {
       await this.validateFormLinkedSheet(tx, actor, access.item, access, validated);
     }
+    // These editors have a single title field. Use the current file name as
+    // a precondition since a rename alone does not increment the revision.
+    let nextName = access.item.name;
+    if (expectedName !== undefined) {
+      if (app !== 'forms' && app !== 'projects') throw invalidAppRequest();
+      if (access.item.name !== expectedName) {
+        throw appConflict('revision_conflict', 'This item was renamed. Reload before saving again.', { currentRevision: access.item.current_revision });
+      }
+      nextName = appName(validated.title);
+    }
     const nextRevision = access.item.current_revision + 1;
     await tx.$executeRaw`
       UPDATE workspace_native_documents SET content = ${JSON.stringify(validated)}::jsonb, revision = ${nextRevision},
         updated_by = ${actor.uid}, updated_at = clock_timestamp() WHERE item_id = ${id}::uuid`;
     await tx.$executeRaw`
-      UPDATE workspace_items SET current_revision = ${nextRevision}, updated_by = ${actor.uid}, updated_at = clock_timestamp()
+      UPDATE workspace_items SET name = ${nextName}, current_revision = ${nextRevision}, updated_by = ${actor.uid}, updated_at = clock_timestamp()
       WHERE id = ${id}::uuid`;
     await tx.$executeRaw`
       INSERT INTO workspace_item_revisions(id, item_id, revision, kind, name, size_bytes, created_by)
-      VALUES (${randomUUID()}::uuid, ${id}::uuid, ${nextRevision}, ${access.item.kind}, ${access.item.name}, 0, ${actor.uid})`;
+      VALUES (${randomUUID()}::uuid, ${id}::uuid, ${nextRevision}, ${access.item.kind}, ${nextName}, 0, ${actor.uid})`;
     await tx.$executeRaw`
       INSERT INTO workspace_resource_revisions(id, item_id, revision, content, created_by)
       VALUES (${randomUUID()}::uuid, ${id}::uuid, ${nextRevision}, ${JSON.stringify(validated)}::jsonb, ${actor.uid})`;
@@ -309,6 +319,7 @@ export class WorkspaceAppsAuthority {
       item,
       content: sanitizeNativeContentForActor(app, safeJson<Record<string, any>>(doc.content, {}), canManage),
       capabilities: {
+        ...((app === 'forms' || app === 'projects') && canEdit && { saveWithName: true }),
         edit: canEdit, rename: canEdit, history: canEdit, comment: canEdit || access.role === 'commenter', share: Boolean(shareScope?.allowed),
         trash: canManage && !access.item.trashed_at,
         restore: access.workspaceAccess && canEditItem(access.role) && Boolean(access.item.trashed_at),
@@ -395,7 +406,7 @@ export class WorkspaceAppsAuthority {
         const fresh = await this.requireNative(tx, actor, id);
         return this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
       }
-      const content = renameNativeContent(safeJson<Record<string, any>>(doc.content, {}), name);
+      const content = renameNativeContent(safeJson<Record<string, any>>(doc.content, {}), name, doc.app);
       await tx.$executeRaw`
         UPDATE workspace_items SET name = ${name}, updated_by = ${actor.uid}, updated_at = clock_timestamp()
         WHERE id = ${id}::uuid`;
@@ -559,16 +570,20 @@ export class WorkspaceAppsAuthority {
 
   async nativeSave(actor: Actor, itemId: string, input: unknown) {
     const { parseAppCommand, boundedInteger } = await import('./workspace-apps.contract');
-    const command = parseAppCommand(input, ['content', 'expectedRevision'] as const);
+    const named = input && typeof input === 'object' && Object.hasOwn(input, 'expectedName');
+    const command = named
+      ? parseAppCommand(input, ['content', 'expectedRevision', 'expectedName'] as const)
+      : parseAppCommand(input, ['content', 'expectedRevision'] as const);
+    const expectedName = 'expectedName' in command ? appName(command.expectedName) : undefined;
     const expected = boundedInteger(command.expectedRevision, 1, 1_000_000, 0);
-    const payloadDigest = sha(['native.save', fileId(itemId), command.content, expected]);
+    const payloadDigest = sha(['native.save', fileId(itemId), command.content, expected, ...(expectedName === undefined ? [] : [expectedName])]);
     return this.transaction(async tx => {
       const id = fileId(itemId);
       const { access, doc } = await this.requireNative(tx, actor, id);
       if (!canEditItem(access.role)) throw resourceMissing();
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, `apps.${doc.app}.save`, payloadDigest);
       if (replay) return this.nativeDetailValue(tx, actor, access, doc);
-      await this.updateNativeContent(tx, actor, id, command.content, expected, true);
+      await this.updateNativeContent(tx, actor, id, command.content, expected, true, expectedName);
       const fresh = await this.requireNative(tx, actor, id);
       const result = await this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.save`, payloadDigest, { item: { id } });
@@ -774,9 +789,11 @@ export class WorkspaceAppsAuthority {
       SELECT (
         ${value} = ${actor.uid} OR ${value} = ${item.owner_uid}
         OR EXISTS (SELECT 1 FROM workspace_memberships m WHERE m."workspaceId" = ${item.workspace_id} AND m.uid = ${value} AND m.role::text <> 'GUEST')
-        OR EXISTS (SELECT 1 FROM workspace_item_shares s WHERE s.item_id = ${item.id}::uuid AND s.recipient_uid = ${value}
-          AND s.revoked_at IS NULL AND (s.link_id IS NULL OR EXISTS (SELECT 1 FROM workspace_item_links l WHERE l.id = s.link_id
-            AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp()))))
+        OR EXISTS (SELECT 1 FROM workspace_item_shares s LEFT JOIN workspace_item_links l ON l.id = s.link_id
+          WHERE s.item_id = ${item.id}::uuid AND s.recipient_uid = ${value}
+            AND ${liveFileShare}
+            AND ${validFileOwner(Prisma.sql`${item.owner_uid}`, Prisma.sql`${item.workspace_id}`)}
+            AND ${eligibleRecipient(Prisma.sql`${item.owner_uid}`, Prisma.sql`s.recipient_uid`, Prisma.sql`s.link_id IS NOT NULL`)})
       ) AS allowed`;
     if (!allowed?.allowed) throw invalidAppRequest('Check the assignee.');
     return value;

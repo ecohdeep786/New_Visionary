@@ -233,7 +233,7 @@ test('Slides media picker, cross-workspace image loading, Drive move/shortcut an
   assert.ok(page.includes('filesClient.shortcut(item.id, folderId || null)'));
   assert.equal(page.includes('client.reviewMove'), false);
   assert.match(commands, /add\('file\.move', 'Move'/);
-  assert.match(commands, /add\('file\.shortcut', 'Add a shortcut to Drive'/);
+  assert.match(commands, /add\('file\.shortcut', 'Add shortcut'/);
   assert.match(page, /client\.appCreate\('slides', t\('Untitled presentation'\), null, undefined, query\.data\?\.item\?\.parentId \|\| null\)/);
   assert.match(page, /client\.appCreate\('slides', copyTitle, duplicateDeckContent\(current, copyTitle\), undefined, query\.data\?\.item\?\.parentId \|\| null\)/);
   assert.match(page, /client\.appCreate\('slides', label, createTemplateDeck\(templateId, label\), undefined, query\.data\?\.item\?\.parentId \|\| null\)/);

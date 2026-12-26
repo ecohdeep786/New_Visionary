@@ -125,12 +125,14 @@ test('meeting search, capabilities and settings stay pure and safe', () => {
   assert.deepEqual(MEETING_SCREEN_SHARE_TARGETS.map(item => item.value), ['monitor', 'window', 'browser']);
   assert.deepEqual(DEFAULT_MEETING_SETTINGS, {
     theme: 'browser', layoutMode: 'auto', hideTilesWithoutVideo: false, maxTiles: 16,
-    microphoneId: '', cameraId: '', speakerId: '', microphoneOn: true, cameraOn: true,
+    microphoneId: '', cameraId: '', speakerId: '', microphoneOn: false, cameraOn: false,
     mirrorSelf: true, pushToTalk: false, sendResolution: 'auto', captionsLanguage: 'en-US',
     captionsOn: false, reactionsEnabled: true, reactionAnimations: true, reactionSounds: true,
     notificationsOn: true, leaveEmptyCalls: true,
   });
   assert.deepEqual(normalizeMeetingSettings(null), DEFAULT_MEETING_SETTINGS);
+  assert.equal(normalizeMeetingSettings({ theme: 'light' }).microphoneOn, false);
+  assert.equal(normalizeMeetingSettings({ theme: 'light' }).cameraOn, false);
   assert.deepEqual(normalizeMeetingSettings({ theme: 'dark', layoutMode: 'spotlight', extra: 'ignored' }), {
     ...DEFAULT_MEETING_SETTINGS, theme: 'dark', layoutMode: 'spotlight',
   });

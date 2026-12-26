@@ -26,7 +26,7 @@ import { downloadBlob } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   CALENDAR_COLORS, CALENDAR_TIMEZONES as TIMEZONES, CALENDAR_VIEWS, COLOR_SET_OPTIONS, CUSTOM_VIEW, CUSTOM_VIEW_DAY_OPTIONS,
   DEFAULT_CALENDAR_VIEW, DEFAULT_DURATIONS, DENSITY_OPTIONS, EVENT_COLORS, REMINDER_OPTIONS, WEEK_START_OPTIONS, activeReminderItems, addDaysToKey, addMinutesToTime,
-  addMonthsToKey, addWorldZone, availableWorldZones, calendarShortcut, canEditEvent, computeMeetingCollaborators, computeTimeBreakdown,
+  addMonthsToKey, addWorldZone, availableWorldZones, calendarShortcut, calendarTarget, matchesCalendarTarget, canEditEvent, computeMeetingCollaborators, computeTimeBreakdown,
   computeTimeInsights, dateKeyOf, duplicatePayload, eventCreatePayload, eventEnd, eventMatchesFilters,
   eventOccurrenceKey, eventSpansMultipleDays, eventStart, eventUpdateSnapshot, formatDateKey as formatDay, formatDayFirst,
   formatHourLabel, formatHoursText, formatInsightsDate, formatRangeDayFirst, formatTimeInZone as formatTime, groupEventsByDay, guestOptionsFromEvents,
@@ -97,16 +97,15 @@ export default function WorkspaceCalendar() {
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const eventTime = params.get('date');
-  const target = /^[\da-f-]{36}$/i.test(params.get('event') || '') && /^\d{4}-/.test(eventTime) && Number.isFinite(Date.parse(eventTime))
-    ? params.get('event') : null;
   const deviceTimezone = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } }, []);
   const [settings, setSettings] = useState(() => normalizeCalendarSettings({ timezone: deviceTimezone }, deviceTimezone));
+  const [tempZone, setTempZone] = useState(null);
+  const displayZone = tempZone || settings.timezone;
+  const target = useMemo(() => calendarTarget(params, displayZone), [params, displayZone]);
   const [view, setView] = useState(() => (target ? 'day' : DEFAULT_CALENDAR_VIEW));
-  const [anchor, setAnchor] = useState(() => localDateKeyInZone(target ? new Date(eventTime) : new Date(), settings.timezone));
+  const [anchor, setAnchor] = useState(() => target?.day || localDateKeyInZone(new Date(), settings.timezone));
   const [selectedDay, setSelectedDay] = useState(anchor);
   const [miniAnchor, setMiniAnchor] = useState(anchor);
-  const [tempZone, setTempZone] = useState(null);
   const [railOpen, setRailOpen] = useState(true);
   const [myCalendarsOpen, setMyCalendarsOpen] = useState(true);
   const [timeInsightsOpen, setTimeInsightsOpen] = useState(true);
@@ -196,7 +195,6 @@ export default function WorkspaceCalendar() {
   }, [toast]);
 
   const now = clockNow || new Date();
-  const displayZone = tempZone || settings.timezone;
   const todayKey = localDateKeyInZone(now, displayZone);
   const nowMinute = localMinutesInZone(now, displayZone);
   const customDays = Math.min(7, Math.max(2, settings.customDays || 5));
@@ -282,6 +280,8 @@ export default function WorkspaceCalendar() {
   // stay visible so a scheduled Visionary Meet can be joined from the calendar;
   // the sidebar and Filter and view dialogs can hide them independently.
   const visibleEvents = useMemo(() => rawEvents.filter(event => {
+    // Reveal only the directly requested event without changing saved filters.
+    if (view === 'day' && anchor === target?.day && matchesCalendarTarget(event, target, displayZone)) return true;
     if (event.sourceKind === 'meeting') {
       if (visibleCalendars.meetings === false) return false;
       return visibleCalendars.workspace !== false;
@@ -293,7 +293,7 @@ export default function WorkspaceCalendar() {
     }
     if (!settings.showDeclinedEvents && (event.attendees || []).some(person => person.uid === account?.id && person.status === 'declined')) return false;
     return visibleCalendars.workspace !== false;
-  }), [rawEvents, visibleCalendars, settings.showCompletedTasks, settings.showDeclinedEvents, account?.id]);
+  }), [rawEvents, anchor, displayZone, target, view, visibleCalendars, settings.showCompletedTasks, settings.showDeclinedEvents, account?.id]);
   const events = useMemo(() => visibleEvents.filter(event => eventMatchesFilters(event, { search, guest: guestFilter })), [visibleEvents, search, guestFilter]);
   const guestOptions = useMemo(() => guestOptionsFromEvents(rawEvents.filter(event => !event.sourceKind)), [rawEvents]);
   // Guest suggestions merge workspace directory people with guests seen on this
@@ -396,23 +396,25 @@ export default function WorkspaceCalendar() {
   })) : []), [settings.showWorldClock, settings.worldClock, clockNow, locale]);
   const availableZones = useMemo(() => availableWorldZones(settings.timezone, settings.worldClock), [settings.timezone, settings.worldClock]);
 
-  // A Home link may only focus an occurrence returned to the active account. The
-  // deep link carries a YYYY-MM-DD date, so match the calendar day in the display
-  // zone rather than one exact instant; linked Meetings projections focus too.
-  const linkedOccurrence = target && view === 'day' && eventsQuery.isSuccess &&
-    eventsQuery.data.events.find(event => {
-      if (event.sourceKind === 'task') return false;
-      if (!(event.id === target || event.seriesId === target || event.meetingId === target)) return false;
-      const eventKey = localDateKeyInZone(new Date(eventStart(event)), displayZone);
-      const targetKey = localDateKeyInZone(new Date(eventTime), displayZone);
-      return Boolean(eventKey) && eventKey === targetKey;
-    });
+  // Saved time zones hydrate after mount. Re-anchor when the same screen
+  // receives a different occurrence, including another day of the same series.
   useEffect(() => {
-    if (linkedOccurrence && focused.current !== target && !eventsQuery.isFetching) {
-      focused.current = target;
-      document.getElementById('calendar-linked-event')?.focus();
-    }
-  }, [target, linkedOccurrence, eventsQuery.isFetching]);
+    focused.current = null;
+    if (!target) return;
+    setView('day');
+    setSelectedDay(target.day);
+    setAnchor(target.day);
+    setMiniAnchor(target.day);
+    setSelectedEvent(null);
+    setDetail(null);
+  }, [target]);
+  const linkedOccurrence = target && view === 'day' && anchor === target.day && eventsQuery.isSuccess &&
+    rawEvents.find(event => matchesCalendarTarget(event, target, displayZone));
+  useEffect(() => {
+    if (!linkedOccurrence || focused.current === target || eventsQuery.isFetching) return;
+    const button = document.getElementById('calendar-linked-event');
+    if (button) { focused.current = target; button.focus(); }
+  }, [target, linkedOccurrence, eventsQuery.isFetching, events]);
   useEffect(() => {
     if (!pendingFocus.current) return;
     const button = pendingFocus.current === 'mini' ? miniDayButton.current : mainDayButton.current;
@@ -934,7 +936,7 @@ export default function WorkspaceCalendar() {
     const title = String(event.title || '').slice(0, 180);
     const query = new URLSearchParams({
       new: '1', title, linkedEventId: eventId, eventTitle: title,
-      startsAt: eventStart(event), sourceKind: 'calendar', sourceId: eventId,
+      startsAt: eventStart(event), date: localDateKeyInZone(new Date(eventStart(event)), displayZone), sourceKind: 'calendar', sourceId: eventId,
     });
     navigate('/dashboard/notes?' + query.toString());
   }
@@ -1239,6 +1241,7 @@ export default function WorkspaceCalendar() {
     data-color-set={settings.colorSet} data-density={settings.density}
     style={{ '--gcal-calendar-color': settings.calendarColor }}>
     <header className="gcal-topbar">
+      <h1 className="sr-only">{t('Calendar')}</h1>
       <div className="gcal-topbar-left">
         <button type="button" className="gcal-icon-btn" onClick={() => setRailOpen(open => !open)} aria-label={t('Main menu')} aria-expanded={railOpen} title={t('Main menu')}>
           <Menu size={24} aria-hidden="true" />
@@ -1260,10 +1263,10 @@ export default function WorkspaceCalendar() {
           </div>
         ) : <>
           <div className="gcal-mode-pill" role="group" aria-label={t('Calendars')}>
-            <button type="button" className="gcal-mode-btn" aria-pressed={visibleCalendars.workspace !== false} aria-label={t('Calendar')} title={t('Calendar')} onClick={() => toggleCalendar('workspace')}>
+            <span role="img" className="gcal-mode-btn" aria-current="page" aria-label={t('Calendar')} title={t('Calendar')}>
               <CalendarDays size={20} aria-hidden="true" />
-            </button>
-            <button type="button" className="gcal-mode-btn" aria-pressed={visibleCalendars.tasks !== false} aria-label={t('Tasks')} title={t('Tasks')} onClick={() => toggleCalendar('tasks')}>
+            </span>
+            <button type="button" className="gcal-mode-btn" aria-label={t('Tasks')} title={t('Tasks')} onClick={() => navigate('/dashboard/tasks')}>
               <CircleCheck size={20} aria-hidden="true" />
             </button>
           </div>
@@ -1471,7 +1474,7 @@ export default function WorkspaceCalendar() {
             <div className="cal-week-view gcal-week-view"><TimeGrid days={weekDays} {...timeGridProps} /></div>
           ) : view === 'day' ? (
             <div className="cal-day-view gcal-day-view">
-              {target && !search && !eventsQuery.isFetching && !linkedOccurrence && localDateKeyInZone(new Date(eventTime), displayZone) === anchor &&
+              {target && !search && eventsQuery.isSuccess && !eventsQuery.isFetching && !linkedOccurrence && target.day === anchor &&
                 <p role="status" className="gcal-empty-note">{t('This event is no longer available.')}</p>}
               <TimeGrid days={[anchor]} {...timeGridProps} />
             </div>
@@ -1969,7 +1972,7 @@ function EventDetailsPopover({ detail, timezone, locale, t, account, busy, canEd
       {!event.completed && <button type="button" className="gcal-btn gcal-btn-primary" disabled={busy} onClick={() => onCompleteTask(event)}>{t('Mark completed')}</button>}
       <button type="button" className="gcal-btn" onClick={() => onOpenTask(event)}>{t('Open in Tasks')}</button>
     </footer>}
-    {isMeeting && <footer className="gcal-detail-footer">
+    {isMeeting && !event.meetingUrl && <footer className="gcal-detail-footer">
       <button type="button" className="gcal-btn gcal-btn-primary" disabled={busy || !event.meetingId} onClick={() => onOpenMeeting(event)}>{t('Join')}</button>
     </footer>}
   </section>;

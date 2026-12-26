@@ -147,6 +147,7 @@ function unreachable(res) {
 function productCloud(host, server, compiled) {
   const handleFiles = mountComputerFiles(server.config.root, host, revision,
     cleanup => server.httpServer?.once('close', cleanup), compiled ? previewFilePolicy : undefined);
+  if (!compiled && server.httpServer) handleFiles.attachCollaboration(server.httpServer, productHeaders, invoker);
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403); return res.end(); }
@@ -178,6 +179,14 @@ function productCloud(host, server, compiled) {
       req.pipe(upstream);
     } catch { unreachable(res); }
   };
+}
+
+export function workspaceShellOnTimeout(host, compiled, path, error) {
+  if (compiled || ![...productPorts.values()].includes(host)) return false;
+  const workspace = /^\/dashboard\/(?:home|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
+  const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+  if (!workspace.test(path) && !classroom.test(path)) return false;
+  return error?.message === 'Page rendering timed out.' || error?.message === 'The render was aborted by the server without a reason.';
 }
 
 // This middleware runs only in the Vite worktree server. Production calls the
@@ -239,19 +248,22 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         try {
           result = await renderer.renderPage(template, url, read, manifest);
         } catch (error) {
-          // The first dev render can outrun Vite's first transformation of Home or File.
-          // Serve the ordinary empty app shell. Client auth is still mandatory and
-          // no server state or document bytes are serialized on this path.
-          const timeout = error?.message === 'Page rendering timed out.' ||
-            error?.message === 'The render was aborted by the server without a reason.';
-          if (!host || compiled || !timeout || !['/dashboard/files', '/dashboard/home'].includes(url.pathname)) throw error;
+          // A cold Vite graph can take longer than the server render budget.
+          // The empty shell carries no account state and requires client sign-in.
+          if (!workspaceShellOnTimeout(host, compiled, url.pathname, error)) throw error;
           result = { status: 200, html: template };
         }
         res.setHeader('Cache-Control', 'private, no-store');
         if (result.location) res.setHeader('Location', result.location);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.statusCode = result.status;
-        res.end(req.method === 'HEAD' ? undefined : result.html);
+        let html = result.html;
+        if (typeof html === 'string' && host && !compiled && process.env.LOCALAPPDATA && process.platform === 'win32'
+          && await stat(resolve(root, '.visionary-file-computer.local')).then(info => info.isFile(), () => false)
+          && await stat(resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment', 'workspace-apps.json')).then(info => info.isFile(), () => false)) {
+          html = html.replace('</head>', '<meta name="visionary-computer-apps" content="available"></head>');
+        }
+        res.end(req.method === 'HEAD' ? undefined : html);
       } catch (error) { next(error); }
     });
   }

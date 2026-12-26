@@ -1386,7 +1386,7 @@
     },
     "workspaceFilesRead": {
       "actor": "Verified current session, expected account and bounded read admission; content requires the same membership or share authority",
-      "workspace": "Current workspace membership or explicit/link-bound share on the item tree, with trash and expiry checks",
+      "workspace": "Current workspace membership or explicit/link-bound share on the item tree, with trash and expiry checks. Version management requires the owner of the file in its own workspace",
       "object": "PostgreSQL owns item, revision, share and link metadata. Local tests read digest-verified bytes. The optional isolated staging adapter reads generation-pinned originals. Production storage stays disabled.",
       "source": "Uploaded bytes must match the explicit MIME allowlist, size bounds, digest and signature; links are opaque hashed tokens redeemed by a signed-in verified Visionary account",
       "consent": "Access outside the owning workspace requires an explicit recipient or signed-in link grant. Anonymous reads are unavailable.",
@@ -2477,6 +2477,13 @@
     },
     {
       "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+      "profile": "workspaceFilesRead",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
       "profile": "workspaceFilesRead",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
@@ -4038,6 +4045,13 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+      "profile": "workspaceFilesWrite",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
       "profile": "workspaceFilesWrite",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
@@ -5620,6 +5634,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
         "POST /api/workspaces/:workspaceId/files/uploads",
@@ -5941,7 +5957,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
-      "sha256Lf": "f6001a25266b778a1a98fee6efbfc4665184c0dfb75ac2afb17668c7da0156b8"
+      "sha256Lf": "1ae9a8ac0aa7a7a31b6fa7d4823e65fe284339e4c536ca99e75598d4bc0482e4"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts",
@@ -6725,7 +6741,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
-      "sha256Lf": "2b0eb89c9f3660aed1747dc94a629dafcd8e26bcdf0187ea7aea39920bc38b3e"
+      "sha256Lf": "25ffbd0fcbed044626ccfdd47e1a5103fe7262144258eb0b203d1650e006981f"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.cleanup.ts",
@@ -6737,7 +6753,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.move.ts",
-      "sha256Lf": "6b9135c3f56d354014315d8d1a7d9da764654f7d6d5fea0796bba53c03ab6010"
+      "sha256Lf": "c410db8b5e2a68c9934af5e567390336487095105094c165a1cc38955816a058"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.retirement.ts",
@@ -6746,6 +6762,18 @@
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.usage.ts",
       "sha256Lf": "c63bb5915f17e2ef2dc37aba1d6bd6f49424d6d82202fff028ad98d05895e7b1"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.anchor.ts",
+      "sha256Lf": "eac50fccf5e2924433e2bb422a7a291c0cfd6d6d70fdef20abafd9e98a74f2ab"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.search.ts",
+      "sha256Lf": "20e1bfc7ab7d90fb5c608ec2b9c7d79509906d7ad794f581f1df6bd2d5d86861"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.history.ts",
+      "sha256Lf": "6c85398374613629d436674c3d69221fb69ea075324cc0ada59142eedbcc743d"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.contract.ts",
@@ -6761,15 +6789,15 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.service.ts",
-      "sha256Lf": "79e44b978bbf0f955dac651b868fa4f3ede7fcb19c4660ae0486fb1b47945915"
+      "sha256Lf": "698f973859dc49beb58e46e78f68016dfbef27182ee103d11fdce696d1e463af"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts",
-      "sha256Lf": "da2d5fbfd72df3873ff572a2c724db583920e1a631eb705716fde31f026137b9"
+      "sha256Lf": "899386f379d96ed7589c93b541bc2d07d490e13193b584fd8d7de08003d25a67"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.authority.ts",
-      "sha256Lf": "e122a976c643426544e92f62b04609291ce7e2885c4e1db52a13bc3f8b93b1c7"
+      "sha256Lf": "c5e7e017dc4a637597134e142b649ac1419efb6f4460a7cbf9e41474bfa3a26a"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-sheet-formula.ts",
@@ -6777,7 +6805,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-native.service.ts",
-      "sha256Lf": "d5830915abda6f57ccffc3fb0ddf0108ae36a7e62872c5e3581b3e38cc378aec"
+      "sha256Lf": "ba6970800ab2f99ab26dbc999a7f36e8f5f1f15c84440098d843cf1ca5bc28c3"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-calendar.service.ts",
@@ -6793,19 +6821,19 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.service.ts",
-      "sha256Lf": "cfc6481e32f6d16a6ba15613fbd050341e036f03bab626c6161e203e1ce4ad05"
+      "sha256Lf": "28848df015b634f9a7ce9447849557eb276521eeecf0ea182fdf13d9ff57e621"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts",
-      "sha256Lf": "9b004730161f62802608c01392c56df87d69eb6a91ae2e05a28b9a3fca1b298e"
+      "sha256Lf": "5f5a5fb9690c1c5bdac879fd6df639b03b1c35b6271c343cd8cbaffc2d441f96"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "3a705ce3f60bd8390789db815746f0c6a26fcba2ce56702d6e3f62415b89c33f"
+      "sha256Lf": "1da6d4e2928e98cf790cfdbf5decd596b66519da367d5b5cc0baca423e7427c4"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "9f5af6a91cfadfd9b6936f146b9c117691ba5b9bda2ecb30982c4386f05d3caa"
+      "sha256Lf": "cc0796ef6b04eaabf0f0a084e85f9bfd9b37b2bcf9730b7aa9aeec4339074434"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

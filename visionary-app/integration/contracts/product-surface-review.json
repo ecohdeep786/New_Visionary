@@ -2107,6 +2107,36 @@
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomDocumentImport.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Eligible teachers and students review one tab of their own computer document. The picker verifies the saved revision before copying plain text. Teachers can also opt into a live view through the private computer adapter. Publication and submission require separate confirmation.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomLiveDocument.jsx": {
+      "profile": "authenticated-account",
+      "state": "preview",
+      "execution": "server",
+      "reason": "The private computer adapter verifies the current assignment and a local grant on every live read. Teachers can revoke an attachment across versions. The hosted runtime has no live document adapter.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId"
+      ]
+    },
     "frontend/src/components/dashboard/ClassroomWorkPanels.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3106,6 +3136,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/visibility",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
@@ -3165,6 +3197,16 @@
       "state": "connected",
       "execution": "client",
       "reason": "Accessible document menubar, nested submenus and menu search. Every item delegates to the shared Command Registry owned by the Documents editor; no independent authority is created here.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/DocumentToolsPanel.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Citations, document variables and linked charts use the Documents editor permissions, save queue and Sheets picker. This panel has no separate storage or permission grants.",
       "followUp": [
         "SCOPE-06",
         "ACCEPT-05"
@@ -4713,6 +4755,7 @@
         "frontend/src/components/dashboard/WorkspaceInvite.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
+        "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
@@ -5151,6 +5194,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
         "POST /api/workspaces/:workspaceId/files/uploads",
