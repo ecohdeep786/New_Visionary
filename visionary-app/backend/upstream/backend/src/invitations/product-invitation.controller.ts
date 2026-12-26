@@ -28,9 +28,12 @@ export class ProductInvitationController extends ProductRequestAuthority {
     catch (error) {
       if (error instanceof HttpException) throw error;
       if (error instanceof InvitationPolicyError) {
-        const status = { invalid_command: 400, unauthorized: 403, invalid_token: 404, not_found: 404,
+        const status = { invalid_command: 400, unauthorized: 403, organization_profile_required: 403, invalid_token: 404, not_found: 404,
           expired: 410, revoked: 410, already_accepted: 409, conflict: 409, unavailable: 503 }[error.code];
-        throw new HttpException({ code: error.code, message: 'Invitation request could not be completed.' }, status);
+        const message = error.code === 'organization_profile_required'
+          ? 'Administrator access requires an organization profile. Ask the sender for a member invitation for this account.'
+          : 'Invitation request could not be completed.';
+        throw new HttpException({ code: error.code, message }, status);
       }
       if (error instanceof PrivacyError) {
         const status = error.code === 'conflict' ? 409 : error.code === 'access_denied' ? 403 : 503;

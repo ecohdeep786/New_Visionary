@@ -33,7 +33,8 @@ import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
 import { cancelDeniedRead, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
-import { approveClassRequests, joinRequestOptions, pendingStudents, refreshClassMembership } from '@/components/dashboard/classJoinRequests';
+import { joinRequestOptions, moreJoinRequests, pendingStudents, refreshClassMembership } from '@/components/dashboard/classJoinRequests';
+import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
 import ClassCoverEditor from '@/components/dashboard/ClassCoverEditor';
@@ -906,12 +907,6 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   const queries = useQueryClient();
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, classroom.classId));
   const pending = pendingStudents(requests);
-  async function approve() {
-    await action.run('approve-joins:' + classroom.classId, async commandId => {
-      await approveClassRequests({ scope, client, classId: classroom.classId, requests, queries, commandId });
-      setAdditional(null);
-    });
-  }
   const items = [...roster.items, ...(additional?.items ?? [])];
   const after = additional ? additional.nextAfter : roster.nextAfter;
   async function revoke(enrollmentId) {
@@ -958,8 +953,8 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       : pending.length > 0 && <section className="v-classroom-card" aria-label={t('Join requests')}>
         <header className="v-classroom-panel-head">
           <h3 aria-live="polite">{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</h3>
-          {!requests.hasNextPage && <ProductAction variant="primary" disabled={action.readOnly || requests.isFetching}
-            busy={action.busy} onClick={approve}>{t('Approve all requests')}</ProductAction>}
+          <ClassJoinApproval {...{ scope, client, requests, queries, action, t }} classId={classroom.classId}
+            onApproved={() => setAdditional(null)} />
         </header>
         <ul className="v-classroom-roster-list">
           {pending.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
@@ -972,7 +967,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
             </div>
           </li>)}
         </ul>
-        {requests.hasNextPage && <ProductAction disabled={requests.isFetching || action.busy} busy={requests.isFetchingNextPage}
+        {moreJoinRequests(requests, pending) && <ProductAction disabled={requests.isFetching || action.busy} busy={requests.isFetchingNextPage}
           onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</ProductAction>}
       </section>}
     {classCode}

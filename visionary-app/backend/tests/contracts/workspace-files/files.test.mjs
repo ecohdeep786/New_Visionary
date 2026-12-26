@@ -113,7 +113,7 @@ test('files upload with bounded chunks, verify bytes, persist preview content an
   assert.equal(versioned.versions.length, 2);
   assert.deepEqual((await service.content(actor, fileId, '1')).bytes, original);
   assert.deepEqual((await service.content(actor, fileId)).bytes, second);
-  const restored = await service.restoreVersion(actor, fileId, '1', command({}));
+  const restored = await service.restoreVersion(actor, fileId, '1', command({ expectedHead: 2 }));
   assert.equal(restored.item.revision, 3);
   assert.deepEqual((await service.content(actor, fileId)).bytes, original);
   const list = await service.list(actor, { view: 'my', parentId: folderId });
@@ -451,7 +451,7 @@ test('folder colour, shortcuts, file comments, category filters and custom date 
   assert.equal((await service.list(actor, { view: 'home', type: 'shortcut' })).items.some(item => item.id === shortcut.item.id), true);
 
   const today = new Date().toISOString().slice(0, 10);
-  assert.ok((await service.list(actor, { view: 'my', date: 'custom', from: today, to: today })).items.length > 0);
+  assert.ok((await service.list(actor, { view: 'my', timeZone: 'UTC', date: 'custom', from: today, to: today })).items.length > 0);
   assert.equal((await service.list(actor, { view: 'my', date: 'custom', from: '2999-01-01', to: '2999-01-02' })).items.length, 0);
   await assert.rejects(() => service.list(actor, { view: 'my', date: 'custom', from: '2999-01-02', to: '2999-01-01' }), error => error.getStatus() === 400);
   await assert.rejects(() => service.list(actor, { view: 'my', type: 'spaceship' }), error => error.getStatus() === 400);
@@ -990,7 +990,7 @@ test('a direct viewer sees no private parents, revision names or earlier bytes, 
   assert.equal(await readable(recipient, item.id), true);
   await assert.rejects(service.content(recipient, item.id, 1, true), denied);
   await assert.rejects(service.setDescription(recipient, item.id, command({ description: 'alter' })), denied);
-  await assert.rejects(service.restoreVersion(recipient, item.id, 1, command({})), denied);
+  await assert.rejects(service.restoreVersion(recipient, item.id, 1, command({ expectedHead: item.revision })), denied);
   await assert.rejects(service.shares(recipient, item.id), denied);
   await assert.rejects(service.children(recipient, folder.item.id, {}), denied);
   const starred = await service.list(recipient, { view: 'starred' });
@@ -1274,7 +1274,7 @@ test('search text and descriptions follow the current revision after replacement
   await upload('ordered-aa.txt', Buffer.from('समाधान 9753'), { targetItemId: item.id });
   assert.deepEqual(await matches('13%_%'), []);
   assert.deepEqual(await matches('समाधान 9753'), [item.id]);
-  await service.restoreVersion(actor, item.id, 1, command({}));
+  await service.restoreVersion(actor, item.id, 1, command({ expectedHead: 2 }));
   assert.deepEqual(await matches('13%_%'), [item.id]);
   assert.deepEqual(await matches('समाधान 9753'), []);
   const duplicate = await service.duplicateItem(actor, item.id, command({ parentId: null }));
@@ -1593,8 +1593,8 @@ test('Storage includes nested originals and retained history exactly once per it
   await grant(id);
   assert.deepEqual((await service.list(recipient, { view: 'storage', q: 'meter-a' })).items, []);
   await assert.rejects(service.list(actor, { view: 'storage', parentId: folder.item.id }), e => e.getStatus() === 400);
-  await service.restoreVersion(actor, id, '1', command({}));
-  await service.restoreVersion(actor, id, '2', command({}));
+  await service.restoreVersion(actor, id, '1', command({ expectedHead: 2 }));
+  await service.restoreVersion(actor, id, '2', command({ expectedHead: 3 }));
   assert.deepEqual(await usage(), report.usage);
   await service.trashItem(actor, folder.item.id, command({}));
   await service.trashItem(actor, copy.item.id, command({}));
@@ -1630,7 +1630,7 @@ test('replacing an owned or shared file cannot subtract bytes still retained by 
     await assert.rejects(begin(), deniedQuota);
     await assert.rejects(service.completeUpload(recipient, pending.uploadId, command({})), deniedQuota);
     assert.deepEqual((await service.content(actor, item.id)).bytes, bytes);
-    const restored = await service.restoreVersion(actor, item.id, '1', command({}));
+    const restored = await service.restoreVersion(actor, item.id, '1', command({ expectedHead: 1 }));
     assert.equal(restored.item.revision, 2);
     assert.equal((await service.list(actor, { view: 'storage' })).usage.usedBytes, limitBytes);
   } finally {
@@ -2679,7 +2679,7 @@ test('File anchors bind the exact immutable image revision, preserve discussions
   assert.deepEqual(await comment(pin), saved);
   const next = await comment(command({ body: 'New point', anchor: { ...anchor, revision: 2, x: 1, y: 0 } }));
   assert.equal(next.comment.anchor.revision, 2);
-  await service.restoreVersion(actor, item.id, 1, command({}));
+  await service.restoreVersion(actor, item.id, 1, command({ expectedHead: 2 }));
   const history = await service.comments(recipient, item.id);
   assert.equal(history.anchorRevision, 3);
   assert.deepEqual(history.comments.filter(row => row.anchor).map(row => row.anchor.revision), [1, 2]);
@@ -2766,4 +2766,25 @@ test('an expired folder with protected history survives automatic cleanup and em
   await assert.rejects(service.restoreItem(recipient, folder.id, command({})), denied);
   await service.restoreItem(actor, folder.id, command({}));
   assert.equal((await service.versionHistory(actor, item.id)).versions[0].protected, true);
+});
+
+test('File restore requires a reviewed head and never overwrites an intervening upload or repeats a command', async () => {
+  const { item } = await upload('restore-review.txt', Buffer.from('original'));
+  const next = bytes => upload(item.name, Buffer.from(bytes), { targetItemId: item.id });
+  const restore = input => service.restoreVersion(actor, item.id, 1, input);
+  await next('second');
+  const reviewed = await service.versionHistory(actor, item.id);
+  await next('third');
+  const bad = error => error.getStatus() === 400;
+  for (const fields of [{}, { expectedHead: '3' }, { expectedHead: null }, { expectedHead: 0 }]) {
+    await assert.rejects(restore(command(fields)), bad);
+  }
+  await assert.rejects(restore(command({ expectedHead: reviewed.head })), e => e.getResponse().code === 'history_changed');
+  assert.equal((await service.content(actor, item.id)).bytes.toString(), 'third');
+  const retry = command({ expectedHead: 3 });
+  const receipts = await Promise.all([restore(retry), restore(retry)]);
+  assert.deepEqual(receipts.map(result => result.item.revision), [4, 4]);
+  assert.equal((await service.content(actor, item.id)).bytes.toString(), 'original');
+  await assert.rejects(restore({ ...retry, expectedHead: 4 }), e => e.getResponse().code === 'command_conflict');
+  assert.equal((await service.versionHistory(actor, item.id)).head, 4);
 });

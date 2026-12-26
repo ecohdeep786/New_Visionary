@@ -10,14 +10,17 @@ const valid = () => true;
 export function useClassroomDraft(initial, { write, read, validate = valid, normalize = unchanged, followSaved = false }) {
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial.value);
-  const [phase, setPhase] = useState('ready');
+  const [savePhase, setPhase] = useState('ready');
+  const [rejected, setRejected] = useState(null);
   const [conflictCode, setConflictCode] = useState('');
   const [restoration, setRestoration] = useState(0);
   const pending = useRef(null);
   const busy = useRef(false);
   const active = useRef(true);
   const canSave = validate(value);
-  const dirty = !equal(normalize(value), saved.value);
+  const normalized = normalize(value);
+  const dirty = !equal(normalized, saved.value);
+  const phase = rejected && equal(rejected.value, normalized) ? 'rejected' : savePhase;
   const unsettled = dirty || phase === 'saving' || phase === 'retry';
   const blocker = useBlocker(unsettled);
   const leavePrompt = useRef(null);
@@ -55,9 +58,20 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
     const attempt = pending.current ?? { value: normalize(value), commandId: crypto.randomUUID(), revision: saved.revision };
     pending.current = attempt;
     busy.current = true;
+    setRejected(null);
     setPhase('saving');
     try {
       const receipt = await write(attempt.value, attempt.commandId, attempt.revision);
+      if (receipt?.rejected) {
+        pending.current = null;
+        if (active.current) {
+          // Pause only this invalid snapshot. An edit made during the request
+          // may already be ready to save with a fresh command.
+          setRejected(attempt);
+          setPhase('ready');
+        }
+        return;
+      }
       const current = await read();
       if (current.revision !== receipt.revision || !equal(current.value, attempt.value)) {
         pending.current = null;

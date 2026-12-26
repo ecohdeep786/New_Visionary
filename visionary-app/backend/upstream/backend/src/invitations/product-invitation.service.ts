@@ -5,6 +5,7 @@ import { admissionReviewers } from '../admission/admission.contract';
 import { StudentAdmissionService } from '../admission/student-admission.service';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { organizationAdministratorProfile } from '../organization/organization.contract';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { FirestorePrivacyStore } from '../privacycore/firestore-privacy-store';
 import { PrivacyCoreService } from '../privacycore/privacy-core-service';
@@ -74,7 +75,12 @@ export class ProductInvitationService implements OnModuleDestroy {
       const privacy = invitationPrivacy(this.config, this.accounts);
       const ageReviewers = connected ? admissionReviewers(this.config) : undefined;
       const { client, identity } = connected ? this.workspace.connect() : this.syntheticConnection();
-      const store = new PostgresInvitationStore(client, identity, reviewerSet, ageReviewers);
+      const store = new PostgresInvitationStore(client, identity, reviewerSet, ageReviewers, async uid => {
+        if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') return null;
+        const profile = await this.accounts.me(uid).catch(() => null);
+        if (profile?.id !== uid) return null;
+        return organizationAdministratorProfile(profile.identity);
+      });
       return this.runtime = { store, invitations: new InvitationService(store), privacy, reviewers: reviewerSet };
     } catch {
       throw new ServiceUnavailableException('Institution invitation configuration is unavailable.');

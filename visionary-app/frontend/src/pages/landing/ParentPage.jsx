@@ -117,9 +117,9 @@ const LANGUAGE_CHIPS = [
 ];
 
 const LANGUAGE_QUESTIONS = [
-  { hi: "Priya iss hafte physics mein kaisi rahi?", en: "How did Priya do in physics this week?", bn: "এই সপ্তাহে প্রিয়া পদার্থবিদ্যায় কেমন করল?" },
-  { hi: "Homework mein main kaise madad karoon?", en: "How do I help with homework?", bn: "হোমওয়ার্কে আমি কীভাবে সাহায্য করব?" },
-  { hi: "Parent-teacher meeting se pehle kya jaanna chahiye?", en: "What should I know before the parent-teacher meeting?", bn: "অভিভাবক-শিক্ষক সভার আগে আমার কী জানা উচিত?" },
+  { hi: "इस हफ़्ते भौतिकी में प्रिया ने कैसा किया?", en: "How did Priya do in physics this week?", bn: "এই সপ্তাহে প্রিয়া পদার্থবিদ্যায় কেমন করল?" },
+  { hi: "होमवर्क में कैसे मदद करूँ?", en: "How do I help with homework?", bn: "হোমওয়ার্কে আমি কীভাবে সাহায্য করব?" },
+  { hi: "शिक्षक से मिलने से पहले मुझे क्या जानना चाहिए?", en: "What should I know before the parent-teacher meeting?", bn: "অভিভাবক-শিক্ষক সভার আগে আমার কী জানা উচিত?" },
 ];
 
 const ACHIEVEMENT_TABS = [

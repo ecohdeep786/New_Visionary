@@ -891,6 +891,7 @@ This comes from Meetings and updates there.|यह Meetings से आता ह
 This comes from Tasks and updates there.|यह Tasks से आता है और वहीं अपडेट होता है।|এটি Tasks থেকে আসে এবং সেখানেই হালনাগাদ হয়।
 Unmute conversation|बातचीत अनम्यूट करें|কথোপকথন আনমিউট করুন
 Unsaved changes|बिना सहेजे बदलाव|অসংরক্ষিত পরিবর্তন
+Save your changes or resolve the conflict before restoring a version.|संस्करण बहाल करने से पहले बदलाव सहेजें या उनका टकराव सुलझाएँ।|কোনও সংস্করণ ফিরিয়ে আনার আগে পরিবর্তনগুলি সংরক্ষণ করুন বা পরিবর্তনের দ্বন্দ্ব মিটিয়ে নিন।
 Week|सप्ताह|সপ্তাহ
 Workspace item|वर्कस्पेस आइटम|ওয়ার্কস্পেস আইটেম
 accepted|स्वीकृत|গৃহীত
@@ -2249,6 +2250,7 @@ Enable Dark Mode|डार्क मोड चालू करें|ডার�
 Enable keyboard shortcuts|कीबोर्ड शॉर्टकट चालू करें|কীবোর্ড শর্টকাট চালু করুন
 End meeting for all|सभी के लिए मीटिंग समाप्त करें|সবার জন্য মিটিং শেষ করুন
 Meeting code or link|मीटिंग कोड या लिंक|মিটিং কোড বা লিঙ্ক
+Code or link|कोड या लिंक|কোড বা লিঙ্ক
 Enter a space name|स्पेस का नाम दर्ज करें|স্পেসের নাম লিখুন
 Enter a space name.|स्पेस का नाम दर्ज करें।|স্পেসের নাম লিখুন।
 Enter a valid cell range or named range.|मान्य सेल श्रेणी या नामित श्रेणी दर्ज करें।|বৈধ সেল পরিসর বা নামযুক্ত পরিসর লিখুন।
@@ -2685,6 +2687,8 @@ Version could not be named.|संस्करण का नाम नहीं 
 Version could not be restored.|संस्करण बहाल नहीं किया जा सका।|সংস্করণ পুনরুদ্ধার করা যায়নি।
 Version history|संस्करण इतिहास|সংস্করণ ইতিহাস
 Version name cleared|संस्करण नाम साफ़ किया गया|সংস্করণের নাম মুছে ফেলা হয়েছে
+Clear version name|संस्करण का नाम हटाएँ|সংস্করণের নাম মুছুন
+You can name up to 100 versions. Clear an older name first.|आप 100 संस्करणों को नाम दे सकते हैं। पहले किसी पुराने संस्करण का नाम हटाएँ।|আপনি ১০০টি সংস্করণের নাম রাখতে পারেন। আগে কোনও পুরোনো নাম মুছুন।
 Version name could not be saved.|संस्करण नाम सहेजा नहीं जा सका।|সংস্করণের নাম সংরক্ষণ করা যায়নি।
 Version named|संस्करण का नाम रखा गया|সংস্করণের নামকরণ হয়েছে
 Version restored|संस्करण बहाल किया गया|সংস্করণ পুনরুদ্ধার করা হয়েছে

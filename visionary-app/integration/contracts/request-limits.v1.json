@@ -54,6 +54,15 @@
       "clientDeadlineMs": 20000,
       "serverDeadlineMs": 18000
     },
+    "classroom-join-approval": {
+      "requestBytes": 24576,
+      "responseBytes": 262144,
+      "depth": 8,
+      "arrayItems": 500,
+      "objectKeys": 100,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000
+    },
     "existing-json": {
       "requestBytes": 24576,
       "responseBytes": 262144,
@@ -630,7 +639,7 @@
     "POST /api/workspaces/:workspaceId/classes/:classId/code": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/:classId/cover": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences": "existing-json",
-    "POST /api/workspaces/:workspaceId/classes/:classId/join-requests": "existing-json",
+    "POST /api/workspaces/:workspaceId/classes/:classId/join-requests": "classroom-join-approval",
     "POST /api/workspaces/:workspaceId/classes/:classId/manage": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/join": "existing-json",

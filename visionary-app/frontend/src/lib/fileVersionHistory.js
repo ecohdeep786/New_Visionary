@@ -2,6 +2,27 @@ const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const positive = value => Number.isSafeInteger(value) && value > 0;
 const invalid = () => Object.assign(new Error('Version history changed.'), { code: 'history_changed' });
 
+// Keep the same command across a lost response. A new review of a different
+// head is a different decision, even when restoring the same source version.
+export function versionRestorer(send) {
+  const pending = new Map();
+  return async (id, revision, expectedHead, signal) => {
+    if (!idPattern.test(id) || !positive(revision) || !positive(expectedHead) || revision >= expectedHead) throw invalid();
+    const key = [id, revision, expectedHead].join('/');
+    const body = pending.get(key) ?? { version: 1, commandId: crypto.randomUUID(), expectedHead };
+    pending.set(key, body);
+    try {
+      const result = await send(id, revision, { method: 'POST', body, signal });
+      if (result?.item?.id !== id || (result.revision ?? result.item.revision) !== expectedHead + 1) throw invalid();
+      pending.delete(key);
+      return result;
+    } catch (cause) {
+      if (cause?.status >= 400 && cause.status < 500 && cause.status !== 408) pending.delete(key);
+      throw cause;
+    }
+  };
+}
+
 function validVersion(row, head) {
   return row && idPattern.test(row.id) && positive(row.revision) && row.revision <= head &&
     row.current === (row.revision === head) && typeof row.name === 'string' && row.name.trim() &&
@@ -30,6 +51,16 @@ export function checkedVersionHistory(reply, itemId, before) {
 // Freeze the reviewed operation before rendering its confirmation. Background
 // refetches must never replace the chosen revision with a different one.
 export function versionReview(itemId, head, row, action) {
+  if (action === 'restore') {
+    // Shared editors receive ordinary version metadata without owner-only
+    // protection controls or storage accounting.
+    if (!idPattern.test(itemId) || !positive(head) || !idPattern.test(row?.id) || !positive(row.revision) ||
+        row.revision >= head || row.current !== false || row.blocked === 'unavailable') throw invalid();
+    return Object.freeze({
+      itemId, revision: row.revision, name: row.name, sizeBytes: row.sizeBytes, createdAt: row.createdAt,
+      command: Object.freeze({ action, expectedHead: head }),
+    });
+  }
   if (!idPattern.test(itemId) || !positive(head) || !validVersion(row, head) || row.blocked === 'unavailable' ||
     !(action === 'delete' ? row.blocked === null : action === (row.protected ? 'release' : 'protect'))) throw invalid();
   return Object.freeze({

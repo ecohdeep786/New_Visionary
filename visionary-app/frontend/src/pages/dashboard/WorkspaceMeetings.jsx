@@ -123,7 +123,7 @@ function MeetTopbar({
       <form className="meet-join" onSubmit={onSubmitJoin} role="search">
         <Keyboard size={20} strokeWidth={1.8} aria-hidden="true" />
         <input type="text" value={joinCode} onChange={event => onJoinCodeChange(event.target.value)}
-          placeholder={t('Meeting code or link')} aria-label={t('Meeting code or link')}
+          placeholder={t('Code or link')} aria-label={t('Meeting code or link')}
           autoComplete="off" spellCheck="false" />
         <button type="submit" className="meet-join-btn" disabled={joinDisabled}>{t('Join')}</button>
       </form>
@@ -155,11 +155,19 @@ function ScheduleHeader({ t, locale, selectedDay, todayKey, onSelectDay, onShift
   const weekRef = useRef(null);
   useEffect(() => {
     const wrap = weekRef.current;
-    if (!wrap || wrap.scrollWidth <= wrap.clientWidth) return;
-    const active = wrap.querySelector('[aria-current="date"]');
+    const active = wrap?.querySelector('[aria-current="date"]');
     if (!active) return;
-    const target = active.offsetLeft - (wrap.clientWidth - active.offsetWidth) / 2;
-    wrap.scrollLeft = Math.max(0, target);
+    const centerDay = () => {
+      if (wrap.scrollWidth <= wrap.clientWidth) return;
+      const day = active.getBoundingClientRect();
+      const week = wrap.getBoundingClientRect();
+      wrap.scrollLeft += day.left - week.left - (week.width - day.width) / 2;
+    };
+    centerDay();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(centerDay);
+    observer.observe(wrap);
+    return () => observer.disconnect();
   }, [selectedDay]);
   return <div className="meet-schedule-head">
     <div className="meet-date-wrap" ref={datePopoverRef}>

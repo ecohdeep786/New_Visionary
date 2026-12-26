@@ -410,6 +410,15 @@ export function joinClassroom(value: unknown) {
   return { commandId, code: classCode(row.code), device: classroomDevice(row.device) };
 }
 
+export function joinApproval(value: unknown) {
+  const { row, commandId } = command(value, ['enrollmentIds']);
+  const { enrollmentIds } = row;
+  // Keep even a multi-page review within the 24 KiB request limit.
+  if (!Array.isArray(enrollmentIds) || !enrollmentIds.length || enrollmentIds.length > 500 ||
+      new Set(enrollmentIds).size !== enrollmentIds.length) throw invalid();
+  return { commandId, enrollmentIds: Object.freeze(enrollmentIds.map(classroomId).sort()) };
+}
+
 export function classroomReceipt(value: unknown) {
   const { commandId } = command(value, []);
   return { commandId };

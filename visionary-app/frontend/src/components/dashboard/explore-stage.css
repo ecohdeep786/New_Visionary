@@ -67,7 +67,7 @@
     & button[aria-pressed="true"] { color:var(--ls-ink); background:var(--ls-card); box-shadow:inset 0 0 0 1px var(--ls-line),0 1px 2px #00000004; }
   }
   & .lesson-options { justify-content:flex-end; gap:.18rem; margin-right:-.5rem; }
-  & .lesson-options select { font-size:.875rem; font-weight:550; padding:0 .125rem; }
+  & .lesson-options select { min-inline-size:45px; flex-shrink:0; font-size:.875rem; font-weight:550; padding:0 .125rem; }
   & .lesson-options svg { width:18px; height:18px; }
   & .lesson-options [aria-pressed="true"], & .lesson-playback [aria-pressed="true"], & .lesson-question [aria-pressed="true"] { color:var(--ls-blue); }
   & .lesson-alert { position:absolute; z-index:4; top:5rem; right:3%; padding:.75rem; background:var(--ls-card); border-radius:1rem; box-shadow:var(--ls-lift); }
@@ -180,6 +180,15 @@
   }
   &[data-teacher] .lesson-actions { justify-content:center; }
   & .lesson-question {
+    position:relative;
+    & .lesson-guidance {
+      position:absolute; z-index:4; inset-inline:0; bottom:calc(100% + .65rem); text-align:start;
+      background:var(--ls-card); color:var(--ls-ink); border:1px solid var(--ls-line);
+      border-radius:1.125rem; padding:.875rem 1.125rem; box-shadow:var(--ls-lift);
+      font-size:.9375rem; line-height:1.45; font-weight:400; overflow-wrap:anywhere;
+      max-height:30dvh; overflow:auto;
+      & strong { display:block; margin-bottom:.25rem; font-size:.82rem; font-weight:550; color:var(--ls-muted); }
+    }
     margin-left:auto; display:flex; flex:0 1 27rem; min-width:13rem; align-items:center; padding:.125rem .25rem !important;
     & input {
       display:block; flex:1; width:0; min-width:0; font:inherit; min-height:44px; border:0; outline:none;
@@ -263,7 +272,11 @@
     & .lesson-options { gap:0; }
     & .lesson-body { padding:0 .875rem; grid-template-rows:minmax(0,1fr) auto; gap:.5rem; }
     & .lesson-camera { top:.3125rem; right:.3125rem; }
-    & .lesson-inspector { top:.3125rem; left:.3125rem; max-width:calc(100% - 9.25rem); }
+    & .lesson-inspector {
+      /* Reserve the three camera buttons at their fixed touch size as text grows. */
+      top:.3125rem; left:.3125rem; max-width:calc(100% - 3 * 44px - 1rem);
+      & > button[aria-pressed="false"] { white-space:nowrap; padding-inline:.45rem; gap:.3rem; }
+    }
     & .lesson-index {
       position:static; transform:none; flex-direction:row; padding:0; justify-self:center; max-width:100%; border:none; background:none;
       & button { min-width:44px; font-size:.875rem; }
@@ -284,9 +297,20 @@
     & .lesson-actions {
       gap:.625rem; padding:.5rem .875rem max(.875rem,env(safe-area-inset-bottom));
       & > :is(button,a) { padding-inline:.625rem; font-size:.93rem; flex:auto; min-height:2.875rem; }
-      & .lesson-question { flex:1 1 100%; min-height:2.875rem; }
+    & .lesson-question { flex:1 1 100%; min-width:0; min-height:2.875rem; }
+      & > .lesson-next { min-width:0; max-width:100%; padding-inline:.75rem; }
+      & > .lesson-next span { min-width:0; }
+      & > .lesson-next small { max-width:min(16rem,66cqi); white-space:normal; overflow-wrap:anywhere; }
     }
   }
+}
+/* The lesson already has Back, language and full-screen controls. Return the
+   two dashboard bars to the screen as soon as the learner leaves the player. */
+@media (max-width:767px) {
+  .visionary-workspace:has(#main .v-learn-page > .lesson-stage) > :is(.workspace-topbar,.workspace-bottom-nav) {
+    display:none !important;
+  }
+  #main .lesson-stage .lesson-head { padding-top:max(.375rem,env(safe-area-inset-top)); }
 }
 @media (max-width:840px) {
   #main .lesson-stage:not([data-check]) { grid-template-rows:auto minmax(18.75rem,1fr) auto auto; }
@@ -303,10 +327,35 @@
     & .lesson-title span { display:none; }
     & .lesson-title h1 { --v-type-page:.975rem; }
     & .lesson-head { padding-block:.25rem; gap:.25rem; }
+    & .lesson-tabs {
+      flex-wrap:wrap; gap:.25rem;
+      & button { flex:1 0 auto; min-width:44px; max-width:100%; padding-inline:.35rem; overflow-wrap:anywhere; }
+    }
     & .lesson-actions { gap:.375rem; padding-inline:.5rem; }
     & .lesson-actions > :is(button,a) { padding-inline:.5rem; }
     & .lesson-actions > a:not(.lesson-next) svg { display:none; }
     & .lesson-body { padding-inline:.5rem; }
+  }
+}
+@container learn (max-width:18rem) {
+  #main .lesson-stage {
+    & .lesson-head { padding-inline:.5rem; }
+    & .lesson-title { margin-left:-.5rem; }
+    & .lesson-options { margin-right:0; }
+    & .lesson-actions > :is(button,a) { max-width:100%; overflow-wrap:anywhere; }
+    & .lesson-question {
+      flex-wrap:wrap; justify-content:space-evenly; border-radius:1rem;
+      & input { order:-1; flex-basis:100%; margin:0; text-align:center; }
+    }
+  }
+}
+@container learn (max-width:15rem) {
+  #main .lesson-stage {
+    & .lesson-title { grid-column:1/-1; margin:0; }
+    & .lesson-options { grid-column:1/-1; justify-content:center; }
+    & .lesson-tabs { grid-row:3; }
+    & .lesson-inspector { max-width:calc(100% - 3.875rem); }
+    & .lesson-camera { flex-direction:column; }
   }
 }
 @media (max-height:690px) and (min-width:841px) {

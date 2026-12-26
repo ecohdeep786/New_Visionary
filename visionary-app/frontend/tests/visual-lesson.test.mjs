@@ -1,11 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleModels, exampleFor, exampleSettings, subjectExample } from '../src/lib/chapterExamples.js';
-import { lessonContent, lessonCopy, lessonFrames, lessonPosition, lessonRoute } from '../src/lib/visualLesson.js';
+import { lessonContent, lessonCopy, lessonFrames, lessonGuidance, lessonPosition, lessonRoute } from '../src/lib/visualLesson.js';
 import { drawLesson, initialCamera } from '../src/lib/lessonModels.js';
 import { placeLessonPins, projection } from '../src/lib/lessonProjection.js';
 import { exampleParams, examplePath, studyDestination, resolvedCurriculum } from '../src/lib/curriculumLinks.js';
 import { holdQuestion, takeQuestion, questionDictation } from '../src/lib/lessonQuestion.js';
+
+test('question support comes from the selected lesson and reading, with a clearly labelled draft', () => {
+  for (const locale of ['en','hi','bn']) {
+    for (const label of ['From this lesson','Draft a question','Open question draft'])
+      if (locale !== 'en') assert.notEqual(lessonCopy(locale)(label), label);
+    for (const model of [...exampleModels,'reading']) {
+      const content=lessonContent(model,locale,'The water cycle','geography');
+      const frames=lessonFrames(model,content,locale);
+      for (const frame of frames) {
+        const guidance=lessonGuidance(frames,frame);
+        assert.ok(guidance);
+        assert.equal(guidance,frames[frame.setting+1].text);
+      }
+    }
+  }
+});
 
 test('each visual step and each locale round-trip through Learn, Build and Ask without an answer',()=>{
   for(const model of [...exampleModels,'reading']) for(const locale of ['en','hi','bn']) {

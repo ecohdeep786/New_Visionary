@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
+  classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, joinApproval, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide, classroomCover, classroomCodeChange, teacherComments, newAnnouncement, changeAnnouncement,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
@@ -214,7 +214,7 @@ export class ClassroomController extends ProductRequestAuthority {
   @HttpCode(200)
   async approveJoinRequests(@Req() req: Request, @Param('workspaceId') workspace: string,
     @Param('classId') id: string, @Body() input: unknown) {
-    return this.classrooms.approveJoinRequests(await this.actor(req, workspace, true), classroomId(id), classroomReceipt(input));
+    return this.classrooms.approveJoinRequests(await this.actor(req, workspace, true), classroomId(id), joinApproval(input));
   }
 
   @Post('classes/:classId/roster/:enrollmentId/revoke')

@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
-import { fileId } from '../workspace-files/workspace-files.contract';
+import { fileId, parseVersionRestore } from '../workspace-files/workspace-files.contract';
 import { eligibleRecipient, incomingWorkspaceFiles, liveFileShare, validFileOwner } from '../workspace-files/workspace-files.access';
 import {
   appConflict, appName, invalidAppRequest, iso, mapNativeRow, nativeKindToApp, nativeKinds, optionalUuid, renameNativeContent, resourceMissing, safeJson, sanitizeNativeContentForActor,
@@ -597,9 +597,16 @@ export class WorkspaceAppsAuthority {
       await this.requireWorkspaceRead(tx, actor);
       const { access, doc } = await this.requireNative(tx, actor, id);
       if (!canEditItem(access.role)) throw resourceMissing();
+      // Keep recent history bounded, plus the document's explicitly named
+      // milestones (at most 100). A milestone may also be in the recent set.
+      const named = doc.app === 'documents' ? Object.keys(doc.content?.namedVersions ?? {}).map(Number) : [];
       const rows = await tx.$queryRaw<{ revision: number; created_by: string; created_at: Date; content: any }[]>`
+        WITH included AS (
+          (SELECT revision FROM workspace_resource_revisions WHERE item_id = ${id}::uuid ORDER BY revision DESC LIMIT 80)
+          UNION SELECT unnest(${named}::integer[])
+        )
         SELECT revision, created_by, created_at, content FROM workspace_resource_revisions
-        WHERE item_id = ${id}::uuid ORDER BY revision DESC LIMIT 80`;
+        JOIN included USING (revision) WHERE item_id = ${id}::uuid ORDER BY revision DESC`;
       return {
         itemId: id, app: doc.app,
         versions: rows.map(row => ({
@@ -612,20 +619,24 @@ export class WorkspaceAppsAuthority {
   }
 
   async nativeRestoreRevision(actor: Actor, itemId: string, revisionValue: unknown, input: unknown) {
-    const { parseAppCommand, boundedInteger } = await import('./workspace-apps.contract');
+    const { boundedInteger } = await import('./workspace-apps.contract');
     const id = fileId(itemId);
     const revision = boundedInteger(revisionValue, 1, 1_000_000, 0);
-    const command = parseAppCommand(input, [] as const);
-    const payloadDigest = sha(['native.restore', id, revision]);
+    const command = parseVersionRestore(input);
+    const payloadDigest = sha(['native.restore', id, revision, command.expectedHead]);
     return this.transaction(async tx => {
+      await this.lockItemForEdit(tx, actor, id);
       const { access, doc } = await this.requireNative(tx, actor, id);
-      if (!canEditItem(access.role)) throw resourceMissing();
       const replay = await this.replayCommand(tx, actor.uid, command.commandId, `apps.${doc.app}.restore`, payloadDigest);
       if (replay) return this.nativeDetailValue(tx, actor, access, doc);
       const [source] = await tx.$queryRaw<{ content: any }[]>`
         SELECT content FROM workspace_resource_revisions WHERE item_id = ${id}::uuid AND revision = ${revision}`;
       if (!source) throw resourceMissing();
-      await this.updateNativeContent(tx, actor, id, source.content, access.item.current_revision);
+      // Names describe the history itself. Restoring text must neither lose
+      // current names nor resurrect names removed since the source revision.
+      const content = doc.app === 'documents' && (doc.content.namedVersions || source.content.namedVersions)
+        ? { ...source.content, namedVersions: doc.content.namedVersions ?? {} } : source.content;
+      await this.updateNativeContent(tx, actor, id, content, command.expectedHead);
       const fresh = await this.requireNative(tx, actor, id);
       const result = await this.nativeDetailValue(tx, actor, fresh.access, fresh.doc);
       await this.recordCommand(tx, actor.uid, actor.workspaceId, command.commandId, `apps.${doc.app}.restore`, payloadDigest, { item: { id } });
@@ -633,20 +644,33 @@ export class WorkspaceAppsAuthority {
     });
   }
 
-  async listNativeComments(actor: Actor, itemId: string) {
+  async listNativeComments(actor: Actor, itemId: string, query: Record<string, unknown> = {}) {
     const id = fileId(itemId);
+    if (Object.keys(query).some(key => key !== 'after')) throw invalidAppRequest();
+    let after: string | null = null;
+    if (query.after !== undefined) {
+      try { after = fileId(query.after); }
+      catch { throw invalidAppRequest(); }
+    }
     return this.transaction(async tx => {
       await this.requireWorkspaceRead(tx, actor);
       await this.requireNative(tx, actor, id);
       const rows = await tx.$queryRaw<any[]>`
         SELECT id, item_id, author_uid, block_id, kind, body, parent_id, assignee_uid, mentions, resolved_by, resolved_at, created_at, updated_at
-        FROM workspace_resource_comments WHERE item_id = ${id}::uuid ORDER BY created_at ASC LIMIT 400`;
+        FROM workspace_resource_comments WHERE item_id = ${id}::uuid
+        ${after ? Prisma.sql`AND (created_at, id) > (
+          SELECT created_at, id FROM workspace_resource_comments WHERE item_id = ${id}::uuid AND id = ${after}::uuid
+        )` : Prisma.empty}
+        ORDER BY created_at, id LIMIT 401`;
+      if (after && !rows.length) throw appConflict('comments_changed', 'Reload the comments before continuing.');
+      const more = rows.length > 400;
+      if (more) rows.pop();
       const ids = rows.map(row => row.id);
       const reactions = ids.length ? await tx.$queryRaw<{ comment_id: string; emoji: string; count: number; mine: boolean }[]>`
         SELECT comment_id, emoji, count(*)::int AS count, bool_or(uid = ${actor.uid}) AS mine
         FROM workspace_resource_comment_reactions WHERE comment_id = ANY(${ids}::uuid[]) GROUP BY comment_id, emoji ORDER BY emoji` : [];
       return {
-        itemId: id,
+        itemId: id, after: more ? ids.at(-1) : null,
         comments: rows.map(row => mapComment(row, reactions.filter(reaction => reaction.comment_id === row.id))),
       };
     });

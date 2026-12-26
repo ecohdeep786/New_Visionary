@@ -25,26 +25,29 @@ import { shouldOpenWorkspaceSearch } from '@/lib/workspaceCommands';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { accountUpdatesClient, noticeSummaryKey, updatesAccessLost } from '@/services/accountUpdatesClient';
 import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
+import { guardianAccessLost, guardianClient, guardianMode, guardianSummaryKey } from '@/services/guardianClient';
 import { organizationInboxAccess, organizationNoticeSummaryKey, organizationNotificationsClient,
   organizationNotificationMode } from '@/services/organizationNotificationsClient';
 
-function NotificationsBell({ uid, locale, workspaceId, organization }) {
+function NotificationsBell({ uid, locale, workspaceId, organization, family }) {
   const client = useMemo(() => {
     const current = () => firebaseAuth.currentProfile()?.id;
+    if (family) return guardianClient(uid, workspaceId, current);
     return organization && workspaceId ? organizationNotificationsClient(uid, workspaceId, current) : accountUpdatesClient(uid, current);
-  }, [organization, uid, workspaceId]);
-  const queryKey = organization ? organizationNoticeSummaryKey(uid, workspaceId) : noticeSummaryKey(uid);
-  const query = useQuery({ queryKey, queryFn: ({ signal }) => client.summary(signal), enabled: !organization || Boolean(workspaceId),
+  }, [family, organization, uid, workspaceId]);
+  const queryKey = family ? guardianSummaryKey(uid, workspaceId) :
+    organization ? organizationNoticeSummaryKey(uid, workspaceId) : noticeSummaryKey(uid);
+  const query = useQuery({ queryKey, queryFn: ({ signal }) => client.summary(signal), enabled: !(family || organization) || Boolean(workspaceId),
     staleTime: 10000, refetchInterval: 15000, retry: false, retryOnMount: false });
-  const unread = updatesAccessLost(query.error) ? 0 : query.data?.unread ?? 0;
+  const unread = (family ? guardianAccessLost(query.error) : updatesAccessLost(query.error)) ? 0 : query.data?.unread ?? 0;
   const t = accountUpdatesCopy(locale);
-  const count = new Intl.NumberFormat(locale).format(unread);
+  const count = new Intl.NumberFormat(locale).format(Math.min(99, unread)) + (unread > 99 ? '+' : '');
   const label = unread ? t('Notifications') + ' · ' + t('{count} unread', { count }) : t('Notifications');
   return <NavLink to="/dashboard/notifications" aria-label={label} title={label}
     className="workspace-notification-bell relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--v-text)] hover:bg-[var(--v-selection)]">
     <Bell size={20} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
     {unread > 0 && <span className="absolute end-0 top-0 min-w-4 tabular-nums rounded-full bg-[var(--v-action)] px-1 text-center text-xs leading-4 text-[var(--v-on-action)]"
-      aria-hidden="true">{unread > 99 ? new Intl.NumberFormat(locale).format(99) + '+' : count}</span>}
+      aria-hidden="true">{count}</span>}
   </NavLink>;
 }
 
@@ -64,13 +67,14 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const navigate = useNavigate();
   const { data: workspaceData, ctx, active } = useWorkspace();
   const organizationNotifications = organizationNotificationMode(user);
+  const familyNotifications = guardianMode(user, active, '/dashboard/notifications') === 'notifications';
   const role = ctx?.role || user?.identity;
   const locale=workspaceData?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
   const copy = shellCopy(locale);
   const allowed = to => role !== 'organization' || !['/dashboard/learn','/dashboard/practice'].includes(to);
   const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
   const connectionsInMenu = !nav.some(item => item.key === 'connections');
-  const notifications = organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true;
+  const notifications = familyNotifications || (organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true);
   const apps = workspaceAppsCopy(locale);
   const appScope = ctx && JSON.stringify([ctx.personId, ctx.workspaceId, role]);
   const destinations = [
@@ -118,8 +122,9 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
     {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}
     {ctx && notifications && <NotificationsBell
-      key={ctx.personId + ':' + (organizationNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
-      workspaceId={organizationNotifications && organizationInboxAccess(active) ? active.id : null} organization={organizationNotifications} />}
+      key={ctx.personId + ':' + (organizationNotifications || familyNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
+      workspaceId={organizationNotifications || familyNotifications ? active?.id : null}
+      organization={organizationNotifications} family={familyNotifications} />}
     <DropdownMenu>
       <DropdownMenuTrigger asChild><button ref={accountButton} aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu">

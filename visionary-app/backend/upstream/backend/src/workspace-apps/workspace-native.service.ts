@@ -489,7 +489,9 @@ export class WorkspaceNativeService {
     return result;
   }
 
-  async comments(actor: Actor, itemId: string) { return this.authority.listNativeComments(actor, itemId); }
+  async comments(actor: Actor, itemId: string, query: Record<string, unknown> = {}) {
+    return this.authority.listNativeComments(actor, itemId, query);
+  }
   async addComment(actor: Actor, itemId: string, input: unknown) {
     const result = await this.authority.addNativeComment(actor, itemId, input);
     this.publish(itemId, { type: 'comment-added', comment: result.comment });

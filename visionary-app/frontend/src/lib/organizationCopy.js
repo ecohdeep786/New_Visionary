@@ -8,6 +8,7 @@ const entries = [
  ["Verify account","खाता सत्यापित करें","অ্যাকাউন্ট যাচাই করুন"],
  ["Refresh invitations","निमंत्रण रीफ़्रेश करें","আমন্ত্রণ হালনাগাদ করুন"],
  ["Recipient email","प्राप्तकर्ता का ईमेल","প্রাপকের ইমেল"],
+ ["Administrator access requires an organization profile. For other profiles, choose Member.","प्रशासक बनने के लिए संगठन प्रोफ़ाइल चाहिए। दूसरी प्रोफ़ाइल के लिए सदस्य चुनें।","প্রশাসক হতে প্রতিষ্ঠানের প্রোফাইল প্রয়োজন। অন্য প্রোফাইলের জন্য সদস্য বেছে নিন।"],
  ["Create invitation","निमंत्रण बनाएँ","আমন্ত্রণ তৈরি করুন"],
  ["Pending invitations","लंबित निमंत्रण","অপেক্ষমাণ আমন্ত্রণ"],
  ["Expires {date}","{date} को समाप्त","মেয়াদ শেষ হবে {date}"],

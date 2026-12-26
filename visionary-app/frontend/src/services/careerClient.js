@@ -66,6 +66,11 @@ const evidence = value => knownId(value?.id) && ['project','lesson'].includes(va
   text(value.sourceRevision, 256, 1) && text(value.title, 300, 1) && text(value.note, 6000) && date(value.createdAt);
 const share = value => knownId(value?.id) && validPin(value) && text(value.title, 180, 1) &&
   date(value.createdAt) && (value.revokedAt === null || date(value.revokedAt));
+function ownerShare({ id, projectId, revision, title, createdAt, revokedAt, recipientName, recipientUid }) {
+  const name = !revokedAt && text(recipientName, 120, 1) ? recipientName.trim() : '';
+  return { id, projectId, revision, title, createdAt, revokedAt,
+    recipientName: name && name !== recipientUid && !/[@\p{Cc}\p{Bidi_Control}]/u.test(name) ? name : null };
+}
 const snapshot = value => text(value?.title, 180, 1) && text(value.body, 65536) && date(value.savedAt) &&
   Array.isArray(value.files) && value.files.length <= 64 && value.files.every(file =>
     text(file?.path, 220, 1) && text(file.text, 8192)) && new Set(value.files.map(file => file.path)).size === value.files.length;
@@ -176,9 +181,10 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
       if (!checkedPin(reply) || reply.projectId !== pin.projectId || reply.revision !== pin.revision) throw unconfirmed();
       return reply;
     },
-    shares(id, after, signal) {
+    async shares(id, after, signal) {
       const path = withQuery('/portfolio/shares', { goal: validId(id), after });
-      return page(path, id, share, signal);
+      const result = await page(path, id, share, signal);
+      return { ...result, items: result.items.map(ownerShare) };
     },
     share: (command, signal) => save('/portfolio/shares', command, undefined, signal),
     revoke: (id, command, signal) => save('/portfolio/shares/' + validId(id) + '/revoke', command, id, signal),

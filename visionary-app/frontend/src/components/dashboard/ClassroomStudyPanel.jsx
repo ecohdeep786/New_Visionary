@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { feedbackStudy } from '@/services/classroomAssessment';
+import { ReleasedFeedback, SubmittedWork } from './ClassroomWorkPanels';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
@@ -16,6 +18,8 @@ export default function ClassroomStudyPanel({ student, study, submission, client
   const [checked, setChecked] = useState(null);
   const current = checked && checked.draft.revision > study.draft.revision ? checked : study;
   const path = { assignment: current.assignmentId, submission: current.submissionId };
+  const requested = useLocation().state?.practiceFeedback === true;
+  const feedback = student && feedbackStudy(submission, current);
   return <section className="v-classroom-card" aria-label={t('Private study')}>
     {!student && <div className="v-classroom-actions">
       <ProductAction to={classroomLink(current.classId, { ...path, step: submission.draft?.step })}>{t('Back to classwork')}</ProductAction>
@@ -30,11 +34,21 @@ export default function ClassroomStudyPanel({ student, study, submission, client
           {t('Version {number}', { number: version })}
         </Link>)}
       </nav>}
-      <details className="v-details">
+      <details className="v-details" open={Boolean(feedback && !feedback.rehearsal)}>
         <summary>{t('Instructions')}</summary>
         <p className="v-details-body v-classroom-prose">{current.instructions}</p>
       </details>
       <AssignedCurriculum curriculum={current.curriculum} t={t} />
+      {feedback && <>
+        <ReleasedFeedback review={feedback.review} current t={t} />
+        {!feedback.rehearsal && <p>{t('Try the task again. What would you change after reading the feedback?')}</p>}
+        <details className="v-details">
+          <summary>{t('Compare with my submission')}</summary>
+          <div className="v-details-body">
+            <SubmittedWork item={submission.history[0]} assignment={submission.assignment} showReview={false} t={t} />
+          </div>
+        </details>
+      </>}
     </header>
     {current.historic ? <section className="v-card v-classroom-card">
       <h3>{t('Study from an earlier version')}</h3>
@@ -43,7 +57,11 @@ export default function ClassroomStudyPanel({ student, study, submission, client
         <ProductAction to={askLink(current.guideConversation)}>{t('Open Ask conversation')}</ProductAction>
       </div>}
       <PracticeAttempts study={current} t={t} />
-    </section> : <StudyEditor key={checked?.draft.revision ?? 0} study={current} client={client} t={t} onCommit={setChecked} />}
+    </section> : <StudyEditor key={checked?.draft.revision ?? 0} study={current} client={client} t={t} onCommit={setChecked}
+      startPractice={requested && feedback?.rehearsal} />}
+    {feedback && <div className="v-classroom-actions">
+      <ProductAction to={classroomLink(current.classId, { ...path, step: submission.draft?.step })}>{t('Back to classwork')}</ProductAction>
+    </div>}
   </section>;
 }
 
@@ -59,7 +77,7 @@ function PracticeAttempts({ study, t }) {
   </details>;
 }
 
-function StudyEditor({ study, client, t, onCommit }) {
+function StudyEditor({ study, client, t, onCommit, startPractice }) {
   const { assignmentVersion, submissionId } = study;
   const fieldId = useId();
   const choicesId = useId();
@@ -81,11 +99,19 @@ function StudyEditor({ study, client, t, onCommit }) {
     },
   });
   const confirmed = study.draft.revision === editor.saved.revision ? study : readback;
-  const { question, mode, position, choice } = editor.value;
+  // Opening feedback is read-only. Save a mode switch only on an explicit edit.
+  const [preview, setPreview] = useState(startPractice);
+  const { question, position, choice } = editor.value;
+  const mode = preview ? 'practice' : editor.value.mode;
+  function change(values) {
+    setPreview(false);
+    editor.setValue({ ...editor.value, mode, ...values });
+  }
   const practice = study.questions[position];
   const result = confirmed.result?.position === position && confirmed.result.choice === choice ? confirmed.result : null;
   const ready = !editor.readOnly && !editor.unsettled && editor.phase !== 'conflict' && editor.saved.revision === confirmed.draft.revision;
-  const canCheck = ready && choice !== null && mode === 'practice';
+  const resume = preview && choice !== null && editor.value.mode !== 'practice';
+  const canCheck = ready && choice !== null && mode === 'practice' && confirmed.draft.mode === 'practice';
 
   async function commit(retry) {
     const expectedRevision = editor.saved.revision;
@@ -101,7 +127,7 @@ function StudyEditor({ study, client, t, onCommit }) {
     });
   }
   function move(next) {
-    editor.setValue({ ...editor.value, position: next, choice: null });
+    change({ position: next, choice: null });
   }
   function openGuide() {
     const expectedRevision = editor.saved.revision;
@@ -114,9 +140,9 @@ function StudyEditor({ study, client, t, onCommit }) {
   return <section className="v-card v-classroom-card" aria-label={t('Study workspace')}>
     <div className="v-classroom-actions" aria-label={t('Study section')}>
       <ProductAction aria-pressed={mode === 'question'} disabled={action.busy || editor.readOnly}
-        onClick={() => editor.setValue({ ...editor.value, mode: 'question' })}>{t('Question')}</ProductAction>
+        onClick={() => change({ mode: 'question' })}>{t('Question')}</ProductAction>
       <ProductAction aria-pressed={mode === 'practice'} disabled={action.busy || editor.readOnly || !study.questions.length}
-        onClick={() => editor.setValue({ ...editor.value, mode: 'practice' })}>{t('Rehearsal')}</ProductAction>
+        onClick={() => change({ mode: 'practice' })}>{t('Rehearsal')}</ProductAction>
       {study.askAvailable && <ProductAction onClick={openGuide} disabled={!ready || action.busy}>
         {t(hasConversation ? 'Open Ask conversation' : 'Ask about this assignment')}
       </ProductAction>}
@@ -136,7 +162,7 @@ function StudyEditor({ study, client, t, onCommit }) {
         <legend className="font-semibold">{practice.prompt}</legend>
         {practice.options.map((option, index) => <label className="v-classroom-choice" key={index}>
           <input type="radio" name={choicesId} checked={choice === index}
-            onChange={() => editor.setValue({ ...editor.value, choice: index })} />{option}
+            onChange={() => change({ choice: index })} />{option}
         </label>)}
       </fieldset>
       {result && <div className="v-notice" role="status">
@@ -145,8 +171,10 @@ function StudyEditor({ study, client, t, onCommit }) {
       </div>}
       <div className="v-classroom-actions">
         <ProductAction disabled={!ready || action.busy || position === 0} onClick={() => move(position - 1)}>{t('Previous question')}</ProductAction>
-        <ProductAction variant="primary" disabled={!canCheck} busy={action.busy}
-          onClick={() => commit(Boolean(result))}>{t(result ? 'Try again' : 'Check answer')}</ProductAction>
+        {resume ? <ProductAction variant="primary" disabled={!ready || action.busy}
+          onClick={() => change({ mode: 'practice' })}>{t('Resume rehearsal')}</ProductAction>
+          : <ProductAction variant="primary" disabled={!canCheck} busy={action.busy}
+            onClick={() => commit(Boolean(result))}>{t(result ? 'Try again' : 'Check answer')}</ProductAction>}
         <ProductAction disabled={!ready || action.busy || position >= study.questions.length - 1}
           onClick={() => move(position + 1)}>{t('Next question')}</ProductAction>
       </div>

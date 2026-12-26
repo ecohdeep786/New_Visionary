@@ -71,7 +71,9 @@ async function attachWorksheet(owner, learner, peer) {
   const path = '/classes/' + group;
   const { classroom } = await room(owner, path);
   await room(learner, '/classes/join', { code: classroom.joinCode });
-  assert.equal((await room(owner, path + '/join-requests', {})).approved, 1);
+  const pending = await room(owner, path + '/join-requests');
+  assert.equal(pending.items.length, 1);
+  assert.equal((await room(owner, path + '/join-requests', { enrollmentIds: [pending.items[0].enrollmentId] })).approved, 1);
   const task = (await room(owner, path + '/assignments', {
     title: taskTitle, instructions: 'Show your working.', maxPoints: 10,
   })).id;

@@ -1877,13 +1877,20 @@ export default function WorkspaceFiles() {
     } catch (error) { setDialogError(actionError(error, t)); }
     finally { setDialogBusy(false); }
   }
-  async function restoreVersion(item, version) {
+  async function restoreVersion(item, version, expectedHead) {
     setDialogBusy(true); setDialogError('');
     try {
-      await client.restoreVersion(item.id, version.revision);
+      await client.restoreVersion(item.id, version.revision, expectedHead);
       await refresh(item.id);
       announce(t('Version restored'));
-    } catch { announce(t('Version could not be restored.'), 'error'); }
+      return { key: 'Version restored' };
+    } catch (error) {
+      const changed = error?.code === 'history_changed';
+      if (changed) await refresh(item.id);
+      const key = changed ? 'Version history changed. Review the latest versions.' : 'Version could not be restored.';
+      announce(t(key), 'error');
+      return { key, error: true };
+    }
     finally { setDialogBusy(false); }
   }
   function openDialog(next) {

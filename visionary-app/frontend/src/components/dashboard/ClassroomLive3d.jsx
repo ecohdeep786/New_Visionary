@@ -3,7 +3,6 @@ import { Box, Check, ChevronRight, Radio, X } from 'lucide-react';
 import { useClassroomLive3d } from '@/hooks/useClassroomLive3d';
 import { exampleContent, exampleSubject } from '@/lib/chapterExamples';
 import { lessonContent, lessonFrames, lessonCopy } from '@/lib/visualLesson';
-import { initialCamera } from '@/lib/lessonModels';
 import { liveCopy, liveStep, nextLiveFrame, openLiveScene } from '@/lib/liveLesson';
 import { courses } from '@/lib/lessonCourses';
 import { studyArt } from '@/lib/studyArt';
@@ -32,8 +31,7 @@ function LiveCheck({ activity, teacher, locale }) {
 function LivePlayer({ channel, classroom, locale: fallback, review, close, enter }) {
   const {room,status,move,end}=channel;
   const directing=!review && room.controlling;
-  const [local,setLocal]=useState(()=>review ? {model:review,frame:0,...initialCamera(review)} :
-    directing ? room.scene : null);
+  const [local,setLocal]=useState(()=>review || (directing ? room.scene : null));
   const following=!review && !local;
   const scene=local ?? room.scene;
   const {model}=scene;
@@ -81,6 +79,41 @@ function LivePlayer({ channel, classroom, locale: fallback, review, close, enter
     practice={<LiveCheck activity={activity} teacher={directing} locale={locale}/>}/>;
 }
 
+function StudentReview({ client, finished, locale, open, dismiss }) {
+  const t=liveCopy(locale);
+  const [saved,setSaved]=useState(null);
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    let current=true;
+    client.savedLesson().then(value=>{ if(current) setSaved(value); })
+      .catch(()=>{ if(current) setSaved(null); })
+      .finally(()=>{ if(current) setBusy(false); });
+    return ()=>{ current=false; };
+  },[client]);
+  const ended=client.reviewScene(finished?.id);
+  const scene=ended || saved;
+  if(!scene) return null;
+  async function update() {
+    setBusy(true);
+    setError(false);
+    try {
+      setSaved(await client.savedLesson(ended?'save':'remove',finished?.id));
+      dismiss();
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+  return <div className="class-live-finished" role="status">
+    <div>{t(ended?'Lesson ended':'Saved on this device')} · <strong>{exampleContent(scene.model,locale).name}</strong></div>
+    <button type="button" onClick={()=>open(scene)}>{t('Review in 3D')}</button>
+    <button type="button" disabled={busy} onClick={update}>
+      {t(!ended?'Remove saved lesson':saved?'Replace saved lesson':'Save for later')}
+    </button>
+    {ended && <button type="button" disabled={busy} aria-label={lessonCopy(locale)('Close')} onClick={dismiss}><X size={17}/></button>}
+    {error && <span role="alert">{t('Could not update this device. Try again.')}</span>}
+  </div>;
+}
+
 function LessonDialog({ title, close, children }) {
   const ref=useRef(null);
   useEffect(()=>{
@@ -122,7 +155,7 @@ export default function ClassroomLive3d({ liveClient, teacher, classroom, locale
     if(status==='unavailable') {
       join(null); finish(null); reviewModel(null);
     } else if(ready && joined && session!==joined.id) {
-      if(!session) finish(joined.model);
+      if(!session) finish(joined);
       join(null);
     }
     if(session) finish(null);
@@ -151,14 +184,15 @@ export default function ClassroomLive3d({ liveClient, teacher, classroom, locale
       </button>
     </section>}
     {picker || connect ? <div className="class-live-row">{children}{picker || connect}</div> : children}
-    {finished && !session && ready && <div className="class-live-finished" role="status">
-      <div>{t('Lesson ended')} · <strong>{exampleContent(finished,locale).name}</strong></div>
-      {!teacher && <button type="button" onClick={()=>reviewModel(finished)}>{t('Review in 3D')}</button>}
+    {!teacher && !session && ready && <StudentReview client={liveClient} finished={finished}
+      locale={locale} open={reviewModel} dismiss={()=>finish(null)} />}
+    {teacher && finished && !session && ready && <div className="class-live-finished" role="status">
+      <div>{t('Lesson ended')} · <strong>{exampleContent(finished.model,locale).name}</strong></div>
       <button type="button" aria-label={lessonCopy(locale)('Close')} onClick={()=>finish(null)}><X size={17}/></button>
     </div>}
     {(review || active || joined && !ready && status!=='unavailable') &&
       <LessonDialog title={t(review?'Review in 3D':'Live lesson')} close={close}>
-        {active || review ? <LivePlayer key={review || session} channel={channel}
+        {active || (review && ready) ? <LivePlayer key={review?.model || session} channel={channel}
           classroom={classroom} locale={locale} review={review} close={close} enter={enter}/> :
           <div className="class-live-reconnect"><p role="status">{t('Reconnecting…')}</p>
             <button type="button" onClick={close}>{t('Leave lesson')}</button></div>}

@@ -11,6 +11,7 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const classCode = /^\d{8}$/;
 const devices = ['laptop', 'tablet', 'phone', 'desktop'];
 export const classroomId = value => typeof value === 'string' && uuid.test(value);
+export const joinApprovalLimit = 500;
 export const classroomCode = value => typeof value === 'string' && classCode.test(value);
 export const classroomDevice = value => devices.includes(value);
 export const classroomRole = role => role === 'teacher' ? 'teacher' : ['student', 'professional'].includes(role) ? 'learner' : null;
@@ -467,7 +468,14 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       return receipt;
     },
     join: command => write('/classes/join', command),
-    approveJoinRequests: (classId, command) => write(classPath(classId) + '/join-requests', command, classId),
+    async approveJoinRequests(classId, { commandId, enrollmentIds }) {
+      if (role !== 'teacher' || !Array.isArray(enrollmentIds) || !enrollmentIds.length || enrollmentIds.length > joinApprovalLimit ||
+          !enrollmentIds.every(classroomId) || new Set(enrollmentIds).size !== enrollmentIds.length) throw unavailable();
+      const command = { commandId: id(commandId), enrollmentIds: Object.freeze([...enrollmentIds]) };
+      const receipt = await write(classPath(classId) + '/join-requests', command, classId);
+      if (receipt.state !== 'joined' || receipt.approved !== command.enrollmentIds.length) throw unconfirmed();
+      return receipt;
+    },
     revoke: (classId, enrollmentId, command) => write(classPath(classId) + '/roster/' + id(enrollmentId) + '/revoke', command, enrollmentId),
     createAssignment: (classId, command) => write(classPath(classId) + '/assignments', command),
     saveAssignment: (assignmentId, command) => write(assignmentPath(assignmentId) + '/draft', command, assignmentId),

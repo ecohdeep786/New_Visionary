@@ -506,11 +506,14 @@
     },
     "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Uses the existing dev policy contract. Approved policy records require the deployed backend.",
+      "reason": "Reads the signed-in account's policy through the registered controller. The service still requires an approved record. Hosted configuration is unverified.",
       "followUp": [
         "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/policy"
       ]
     },
     "frontend/src/components/dashboard/AuthoredOutline.jsx": {
@@ -575,11 +578,15 @@
     },
     "frontend/src/components/dashboard/ConnectedConsents.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Uses the dev consent list and revocation endpoints. Live use requires the deployed consent service and its SQL configuration.",
+      "reason": "Lists the current account's consents and asks for confirmation before revocation. Hosted availability still depends on the consent service and its SQL configuration.",
       "followUp": [
         "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/consents",
+        "POST /api/account/privacy/consents/revoke"
       ]
     },
     "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
@@ -2031,7 +2038,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. Answers stay on the device.",
+      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. A learner can save that public scene on this device for later review in the same authorized classroom. Answers stay private.",
       "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/classes/:classId"]
     },
@@ -3051,6 +3058,17 @@
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding"
       ]
     },
+    "frontend/src/components/dashboard/ClassJoinApproval.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The teacher confirms the displayed pending enrollment IDs. A changed review requires fresh confirmation. The server checks the owner and all requests together and leaves new arrivals pending.",
+      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "POST /api/workspaces/:workspaceId/classes/:classId/join-requests"
+      ]
+    },
     "frontend/src/components/dashboard/ClassManagement.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3841,12 +3859,24 @@
     },
     "frontend/src/components/dashboard/FileVersionHistory.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Version history listing, protection and permanent removal still call file version endpoints absent from the selected runtime. Restore and download require a reviewed version-history endpoint before this panel is connected.",
+      "reason": "Owners can page through versions and manage protection. Restore requires edit permission and the reviewed head revision. Workspace Files handles authorized downloads and new uploads.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/items/:itemId",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "POST /api/workspaces/:workspaceId/files/uploads",
+        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
       ]
     },
     "frontend/src/components/dashboard/DocumentVisualBlocks.jsx": {
@@ -4782,6 +4812,7 @@
       ],
       "files": [
         "frontend/src/components/dashboard/WorkspaceInvite.jsx",
+        "frontend/src/components/dashboard/ClassJoinApproval.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
         "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",
@@ -5353,7 +5384,7 @@
   "gaps": [
     {
       "id": "domain-runtime",
-      "finding": "Only auth/account/billing/feedback controllers are registered; no product learning/project/classroom/model endpoints are connected.",
+      "finding": "Learning, projects and Classroom have registered controllers. Each hosted journey still requires matching clients, service configuration and independent account checks. Live model answers require separate provider verification.",
       "followUp": [
         "SCOPE-03",
         "DATA-01",
@@ -5382,7 +5413,7 @@
     },
     {
       "id": "lifelong-continuity",
-      "finding": "Stage transitions, learning history, goals and private teacher coaching use local/authored workflows; durable adaptation and reviewed L7 remain open.",
+      "finding": "Learning history has an account service. A saved live scene remains on one device. Longitudinal adaptation and coaching outcomes still require separate review.",
       "followUp": [
         "LEARN-14",
         "ROLE-10",

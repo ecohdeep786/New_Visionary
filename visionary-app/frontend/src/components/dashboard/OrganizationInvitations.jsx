@@ -113,6 +113,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         <div>
           <label className="block text-sm" htmlFor="organization-invite-role">{t('Workspace role')}</label>
           <select className="v-field mt-2" id="organization-invite-role" value={role} disabled={busy || !!issued}
+            aria-describedby={role === 'ADMIN' ? 'organization-invite-requirement' : undefined}
             onChange={event => setRole(event.target.value)}>
             <option value="MEMBER">{labels.MEMBER}</option>
             <option value="ADMIN">{labels.ADMIN}</option>
@@ -122,6 +123,9 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
           {t('Create invitation')}
         </ProductAction>
       </form>
+      {role === 'ADMIN' && <p id="organization-invite-requirement" className="v-muted mt-2 text-sm" role="status">
+        {t('Administrator access requires an organization profile. For other profiles, choose Member.')}
+      </p>}
       <h3 className="mb-3 mt-6 font-medium">{t('Pending invitations')}</h3>
       {pending.entries.length ? <ul className="divide-y">
         {pending.entries.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">

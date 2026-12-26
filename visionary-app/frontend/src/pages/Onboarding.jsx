@@ -51,7 +51,14 @@ function ProductSetup({ decision, verifiedAge }) {
       if (current.revision !== expectedRevision) throw Object.assign(new Error('Setup changed.'), { status: 409 });
     }
     lastAttempt.current = commandId;
-    return firebaseAuth.saveOnboardingDraft({ value, commandId, expectedRevision }, accountId);
+    try {
+      return await firebaseAuth.saveOnboardingDraft({ value, commandId, expectedRevision }, accountId);
+    } catch (failure) {
+      // Only the draft POST can definitively reject these details. A failed
+      // account read before or after the POST leaves the command uncertain.
+      if (failure?.status === 400) return { rejected: true };
+      throw failure;
+    }
   }, [accountId, read]);
   const initial = useMemo(() => savedSetup(account), [account]);
   const normalizeDraft = useCallback(value => normalize(value, Boolean(verifiedAge)), [verifiedAge]);
@@ -209,7 +216,9 @@ function SetupSaveStatus({ draft }) {
         <button type="button" className={statusButton} onClick={() => draft.resolve(false)}>Load saved setup</button>
         <button type="button" className={statusButton} onClick={() => draft.resolve(true)}>Keep my changes</button>
       </div>
-    </div> : phase === 'retry' ? <div className="mb-5 rounded-xl bg-[#f5f5f7] p-4">
+    </div> : phase === 'rejected' ? <p role="alert" className="mb-5 text-sm text-[#b3261e]">
+      We couldn’t save these details. Check your entries. Changes will save automatically.
+    </p> : phase === 'retry' ? <div className="mb-5 rounded-xl bg-[#f5f5f7] p-4">
       <p role="alert" className="text-sm">We couldn’t confirm your latest changes.</p>
       <button type="button" className={statusButton} onClick={draft.save}>Retry save</button>
     </div> : <p role="status" className={status ? 'mb-4 text-xs text-[#6e6e73]' : 'sr-only'}>{status}</p>}

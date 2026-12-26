@@ -138,8 +138,9 @@ export class WorkspaceAppsController extends ProductRequestAuthority {
 
   @Get('items/:itemId/comments')
   @Header('Cache-Control', 'no-store')
-  async comments(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string) {
-    return this.native.comments(await this.actor(req, workspace), itemId);
+  async comments(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('itemId') itemId: string,
+    @Query() query: Record<string, unknown>) {
+    return this.native.comments(await this.actor(req, workspace), itemId, query);
   }
 
   @Post('items/:itemId/comments')
