@@ -1,4 +1,4 @@
-﻿BEGIN;
+BEGIN;
 -- Conversation/member preferences, unread markers and notification levels.
 ALTER TABLE "workspace_conversation_members"
   ADD COLUMN IF NOT EXISTS "pinned" BOOLEAN NOT NULL DEFAULT false,

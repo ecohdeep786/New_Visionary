@@ -1,4 +1,4 @@
-﻿BEGIN;
+BEGIN;
 ALTER TABLE "workspace_form_responses"
   ADD COLUMN IF NOT EXISTS "feedback_released" BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS "reviewed_at" TIMESTAMPTZ(6),

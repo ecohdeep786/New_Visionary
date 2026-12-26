@@ -1,4 +1,4 @@
-﻿BEGIN;
+BEGIN;
 ALTER TABLE "workspace_tasks" ADD COLUMN IF NOT EXISTS "all_day" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "workspace_tasks" ADD COLUMN IF NOT EXISTS "attachments" JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE "workspace_tasks" ADD COLUMN IF NOT EXISTS "starred_at" TIMESTAMPTZ(6);
