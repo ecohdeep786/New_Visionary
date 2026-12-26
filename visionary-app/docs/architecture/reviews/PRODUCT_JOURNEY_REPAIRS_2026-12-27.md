@@ -21,11 +21,18 @@ This follow-up covers the [product check](PRODUCT_JOURNEY_CHECK_2026-12-27.md). 
 
 Use Node 24 from the product root. Test database commands require disposable loopback PostgreSQL 16 fixtures. Never point them at the running computer workspace.
 
-- `npm run check` passed with 1,952 frontend tests and 233 results in the other groups. This includes import provenance, authority and surface inventory checks, lint, type checks and both builds.
+- `npm run check` passed with 1,953 frontend tests and 237 results in the other groups. This includes import provenance, authority and surface inventory checks, lint, type checks and both builds.
+- `node scripts/domain-check.mjs` passed 556 tests. `node scripts/production-check.mjs` passed 323 local tests and skipped three that require a dedicated Firestore host. With the pinned local emulator bound to loopback and `VISIONARY_PRIVACY_QA_FIRESTORE_HOST` set to that address, `node --test --test-concurrency=1 backend/tests/privacy-jobs.test.cjs backend/tests/live-voice.test.cjs` passed all nine tests. That includes the three skipped cases for voice archives, expired leases and queue readiness.
+- The offline request policy accepts 500 distinct enrollment IDs for the reviewed Classroom approval and rejects 501. The ordinary 24 KiB request budget still applies. The generic JSON profile stays at 100 items. This change adds no new runtime authority.
 - The combined Classroom, workspace-apps, workspace-files, local HTTP, socket and recovery command passed 171 tests with no skips. It used a disposable cluster with the setup role required by the recovery scripts. A separate India-time run checked the date boundary. These groups overlap other checks.
 - The [Classroom contract](../../../backend/tests/contracts/classroom/classroom.test.mjs) created synthetic teacher, student and peer identities. It covered publication, submission, return, private study, repeated checking of an answer, explanation, revision, grading and loss of access. The [student panel regression](../../../frontend/tests/classroom-feedback-journey.test.mjs) exercises the current React components.
 - Both [student 5197](http://student.localhost:5197/dashboard/home) and [teacher 5198](http://teacher.localhost:5198/dashboard/home) were used in signed-in browser sessions on one machine. In each signed-out route sweep, 83 distinct paths returned 30 HTML pages, 51 login redirects, one careers redirect and the expected missing page. No unexpected responses.
 - Loopback WebSocket checks delivered 1,053 frames across all 175 models to three simulated learners. A separate 31-learner run exercised late arrival, two disconnects, recovery and ending. The unrelated class received zero updates in both runs.
+- At 320 × 710 with text scaled to 125%, 150% and 200%, the full next chapter title and selected step remained visible without page-wide horizontal scrolling. The step strip can scroll independently. At 375 × 667 a student switched to the transcript, continued to the capacitor and saw the matching 3D controls. A teacher opened the frog presenter, inspected organs, read the transcript and returned by keyboard. Meetings kept the selected date visible after a resize. The family inbox rendering test checked its language tag, heading and empty state in English, Hindi and Bengali.
+
+## Interpreting the inventory
+
+The [source audit](../PRODUCT_SURFACE_AUDIT.md) now links version history, the policy view and consent controls to their registered routes. This corrects 18 stale classifications. The inventory has 4,930 connected control declarations, 107 previews, 50 with missing delivery integration and 102 intentionally unreleased. The 50 are on Careers, Contact, Partners and Updates, where visitors can prepare a draft but still need an email app to send it. These counts describe source code. They do not establish hosted availability or a release decision.
 
 ## Operating limits
 

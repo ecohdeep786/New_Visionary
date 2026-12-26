@@ -2250,6 +2250,7 @@ Enable Dark Mode|डार्क मोड चालू करें|ডার�
 Enable keyboard shortcuts|कीबोर्ड शॉर्टकट चालू करें|কীবোর্ড শর্টকাট চালু করুন
 End meeting for all|सभी के लिए मीटिंग समाप्त करें|সবার জন্য মিটিং শেষ করুন
 Meeting code or link|मीटिंग कोड या लिंक|মিটিং কোড বা লিঙ্ক
+Code or link|कोड या लिंक|কোড বা লিঙ্ক
 Enter a space name|स्पेस का नाम दर्ज करें|স্পেসের নাম লিখুন
 Enter a space name.|स्पेस का नाम दर्ज करें।|স্পেসের নাম লিখুন।
 Enter a valid cell range or named range.|मान्य सेल श्रेणी या नामित श्रेणी दर्ज करें।|বৈধ সেল পরিসর বা নামযুক্ত পরিসর লিখুন।

@@ -1,7 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guardianClient, guardianMode, guardianSummaryKey, loadGuardianPage } from '../src/services/guardianClient.js';
+import { guardianClient, guardianKey, guardianMode, guardianSelection, guardianSummaryKey, loadGuardianPage } from '../src/services/guardianClient.js';
 import { randomUUID } from 'node:crypto';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screenServer } from './helpers/reactScreen.mjs';
+
+test('family inbox announces the same language as its heading and unread status', async t => {
+  const server = await screenServer({
+    'hooks/useWorkspace.js': "export const ctx = { personId: 'parent', workspaceId: 'home' }; export const useWorkspace = () => ({ ctx });",
+    'hooks/useCareerAction.js': 'export const useCareerAction = () => ({});',
+    'lib/AuthContext.jsx': "export const useAuth = () => ({ user: { identity: 'parent' } });",
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+  });
+  t.after(() => server.close());
+  const { default: Guardian } = await server.ssrLoadModule('/src/components/dashboard/AccountGuardian.jsx');
+  const { ctx } = await server.ssrLoadModule('/src/hooks/useWorkspace.js');
+  const { accountUpdatesCopy } = await server.ssrLoadModule('/src/lib/accountUpdatesCopy.js');
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const selection = guardianSelection(new URLSearchParams('filter=unread'));
+  client.setQueryData(guardianKey('parent', 'home', 'notifications', selection), { list: { items: [] } });
+  for (const locale of ['en', 'hi', 'bn']) {
+    ctx.locale = locale;
+    const page = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(MemoryRouter, { initialEntries: ['/dashboard/notifications?filter=unread'] },
+        createElement(Guardian, { mode: 'notifications' }))));
+    const copy = accountUpdatesCopy(locale);
+    assert.ok(page.includes(copy('Family updates')));
+    assert.ok(page.includes(copy('You have no unread family updates.')));
+    assert.ok(page.startsWith('<div') && page.split('>')[0].includes('lang="' + locale + '"'), locale);
+  }
+});
 
 test('the family bell counts only unread guardian reports and refreshes in the inbox invalidation scope', async () => {
   const account = { identity: 'parent', account_features: { guardian: true, notifications: false } };

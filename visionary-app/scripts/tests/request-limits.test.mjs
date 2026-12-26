@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +120,18 @@ test('observed parser order, byte budgets, field units and deadline stay source-
     if (p.clientDeadlineMs !== null) assert.ok(p.serverDeadlineMs < p.clientDeadlineMs);
     for (const cap of Object.values(p.text || {})) { assert.ok(cap.max > 0); assert.ok(['utf16', 'codepoints'].includes(cap.unit)); }
   }
+});
+
+test('only the reviewed Classroom join command fits a full batch in the ordinary byte budget', () => {
+  const route = 'POST /api/workspaces/:workspaceId/classes/:classId/join-requests';
+  const profile = policy.currentRoutes[route];
+  const batch = { commandId: randomUUID(), enrollmentIds: Array.from({ length: 500 }, () => randomUUID()) };
+  assert.equal(policy.profiles[profile].requestBytes, policy.observed.normalJsonBytes);
+  assert.equal(checkJson(profile, JSON.stringify(batch)).ok, true);
+  assert.equal(checkJson('existing-json', JSON.stringify(batch)).ok, false);
+  assert.deepEqual(Object.keys(policy.currentRoutes).filter(key => policy.currentRoutes[key] === profile), [route]);
+  batch.enrollmentIds.push(randomUUID());
+  assert.equal(checkJson(profile, JSON.stringify(batch)).code, 'STRUCTURE_LIMIT');
 });
 
 function exactJsonBytes(bytes, seed = 'x') {

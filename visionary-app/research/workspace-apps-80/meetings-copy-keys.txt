@@ -74,6 +74,7 @@ Done
 End meeting for all
 End time
 Meeting code or link
+Code or link
 Enter a meeting code or invite link.
 Enter email addresses
 Expand your video

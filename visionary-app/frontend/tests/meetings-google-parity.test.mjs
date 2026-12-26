@@ -42,6 +42,10 @@ const BASELINE_COPY_KEYS = [
 ];
 
 test('phone meetings give navigation and the code field a complete row and stack time above the title', () => {
+  const page = read('src/pages/dashboard/WorkspaceMeetings.jsx');
+  assert.ok(page.includes("placeholder={t('Code or link')}"));
+  assert.ok(page.includes("aria-label={t('Meeting code or link')}"));
+  for (const language of ['hi', 'bn']) assert.notEqual(workspaceAppsCopy(language)('Code or link'), 'Code or link');
   const css = read('src/styles/meetings-google-material3.css');
   const phone = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
   assert.match(phone, /\.meet-page-body\s*\{[^}]*flex-direction:\s*column/);

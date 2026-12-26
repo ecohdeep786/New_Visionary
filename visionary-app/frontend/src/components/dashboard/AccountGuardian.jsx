@@ -110,7 +110,7 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const recoveryTitle = connections ? t(denied ? 'This sharing request is unavailable' : 'Couldn’t check your connections')
     : recoveryText(locale, mode === 'notifications' ? 'notifications' : 'sharing');
   return <div className={connections ? 'v-page v-guardian-flow v-connections-page' : 'v-page v-guardian-flow grid min-w-0 gap-4'}
-    lang={connections ? locale : 'en'}>
+    lang={connections || mode === 'notifications' ? locale : 'en'}>
     <header className="grid gap-2">
       <h1 className="v-title">{t(headings[mode])}</h1>
       {!connections && descriptions[mode] && <p className="v-muted">{t(descriptions[mode])}</p>}

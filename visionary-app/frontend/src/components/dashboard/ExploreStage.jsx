@@ -160,24 +160,28 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     return ()=>resize.disconnect();
   },[canContinue,teacher,live,checking,locale,model]);
   const explanation=useRef(null), check=useRef(null);
-  const choices=useRef(null);
+  const choices=useRef(null), steps=useRef(null);
   useEffect(()=>{
-    // A step can also change via playback, the index or a pin. Keep the
-    // corresponding control visible without moving the page or its focus.
-    const group=choices.current;
-    if(!group || transcript) return;
+    // Playback, a teacher or a pin can advance a lesson without focus moving.
+    // Scroll only the strips whose selected control has gone out of sight.
+    const groups=[steps.current, !transcript && choices.current].filter(Boolean);
+    if(!groups.length) return;
     const align=()=>{
-      const button=group.children[setting];
-      if(!button || group.scrollWidth<=group.clientWidth) return;
-      const strip=group.getBoundingClientRect(), item=button.getBoundingClientRect();
-      if(item.left<strip.left || item.right>strip.right)
-        group.scrollLeft+=(item.left+item.right-strip.left-strip.right)/2;
+      for(const group of groups) {
+        const button=group.querySelector('[aria-current="step"],[aria-pressed="true"]');
+        if(!button) continue;
+        const strip=group.getBoundingClientRect(), item=button.getBoundingClientRect();
+        if(group.scrollWidth>group.clientWidth && (item.left<strip.left || item.right>strip.right))
+          group.scrollLeft+=(item.left+item.right-strip.left-strip.right)/2;
+        if(group.scrollHeight>group.clientHeight && (item.top<strip.top || item.bottom>strip.bottom))
+          group.scrollTop+=(item.top+item.bottom-strip.top-strip.bottom)/2;
+      }
     };
     align();
     const resize=new ResizeObserver(align);
-    resize.observe(group);
+    for(const group of groups) resize.observe(group);
     return ()=>resize.disconnect();
-  },[setting,transcript,checking,locale]);
+  },[step,setting,transcript,checking,locale,index]);
   useEffect(()=>{
     if(explain) explanation.current?.focus({preventScroll:true});
     if(checking) check.current?.focus({preventScroll:true});
@@ -290,7 +294,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           </div>
         </div>
         {transcript && <Transcript frames={frames} step={step} t={t} select={move}/>}
-        <nav className="lesson-index" aria-label={t('Lesson steps')} data-expanded={index || undefined}>
+        <nav ref={steps} className="lesson-index" aria-label={t('Lesson steps')} data-expanded={index || undefined}>
           <Tool icon={PanelRight} name={t('Lesson steps')} onClick={()=>{pause();showIndex(!index);}} aria-expanded={index}/>
           {frames.map(({name},n)=><button type="button" key={n} title={name} aria-label={(number?number+'.':'')+(n+1)+' '+name}
             aria-current={n===step?'step':undefined} onClick={()=>move(n)}>

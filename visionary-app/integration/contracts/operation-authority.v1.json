@@ -6859,11 +6859,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ed3062aaa03a32971d238e51b31e5942dcf5a53c3ceadfa0368974d8dd03bf8e"
+      "sha256Lf": "45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "cc0796ef6b04eaabf0f0a084e85f9bfd9b37b2bcf9730b7aa9aeec4339074434"
+      "sha256Lf": "1c304d80b87a7bee3e45180fc2138c4b76a7f9a598fe258e8a8502480ecb2d4f"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
