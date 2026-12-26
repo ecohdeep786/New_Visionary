@@ -10,7 +10,7 @@ A student can open feedback from Home. A teacher can resume an actual draft with
 
 ### Where confidence breaks
 
-The public journey invites people into a broader product than this audit could verify. In the local product, both roles lacked storage details, File failed to load for the student and Question drafts explicitly said AI replies were disabled. The strongest educational claim, that Visionary can reliably improve learning over time, still needs evidence from real people.
+The public journey invites people into a broader product than this audit could verify. Local File access depended on repairing a stale machine setting. Question drafts explicitly said AI replies were disabled. The strongest educational claim, that Visionary can reliably improve learning over time, still needs evidence from real people.
 
 ### The decision I would make as product lead
 
@@ -94,7 +94,7 @@ Connect exposed all twelve destinations. The tests below define what each app mu
 
 ### File and Documents · preserve work
 
-Both sidebars reported unavailable storage. Student File and Storage failed after retry. The local configuration points to a previous checkout missing the required service files. Preserve the existing store, restore its approved binding and verify folder creation, interrupted upload, quota, reload, download, trash and revocation. For Documents, reopen a marked-up draft after concurrent edits and export it with comments handled explicitly.
+Student File failed after retry. Both quotas were unavailable. Correcting a stale local service path restored Home usage meters and File access for both roles with the existing store. Verify folder creation, interrupted upload, quota, reload, download, trash and revocation on the hosted candidate. For Documents, reopen a marked-up draft after concurrent edits and export it with comments handled explicitly.
 
 ### Sheets and Slides · keep meaning intact
 
@@ -234,7 +234,7 @@ The evidence supports an investment decision. It cannot establish hosted readine
 
 ### Browser observations · 26 December 2026
 
-Student at student.localhost on 5197 and Teacher at teacher.localhost on 5198 were signed in. Read-only checks covered both Home screens, feedback, practice, lesson editing entry, navigation, the Connect menu, teacher drafts and Student File retry. Teacher navigation was checked at desktop and phone width. No live grade, invitation, payment or registration was submitted. The mobile check used a browser viewport.
+Student at student.localhost on 5197 and Teacher at teacher.localhost on 5198 were signed in. Read-only checks covered both Home screens, feedback, practice, lesson editing entry, navigation, the Connect menu and teacher drafts. Both roles opened Storage and File Home after recovery. New folder and Upload files were visible. No write was attempted. Teacher navigation was checked at desktop and phone width. No live grade, invitation, payment or registration was submitted. The mobile check used a browser viewport.
 
 ### Public pages and release history
 
