@@ -2,7 +2,8 @@ import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
-import { exampleContent, exampleCopy, exampleModels, exampleSettings, teachingModel, exampleInstructions } from '@/lib/chapterExamples';
+import { exampleContent, exampleCopy, exampleModels, exampleSettings, exampleSubject, teachingModel, exampleInstructions } from '@/lib/chapterExamples';
+import { courses, lessonTitles } from '@/lib/lessonCourses';
 import ProductAction from '@/components/ui/ProductAction';
 import { ExamplePrint } from './ExampleDiagram';
 import { ExampleFigure } from './StudyExample';
@@ -33,12 +34,17 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
   const id = useId();
   const previous = useRef(null);
   const [query, search] = useState('');
+  const [browsing,browse]=useState(false);
+  const [subject,filter]=useState('');
+  const language=locale==='hi'?1:locale==='bn'?2:0;
   const [model, select] = useState(null);
   const [setting, adjust] = useState(0);
   const selected = model && exampleContent(model, locale);
   function open(key) {
     const entering = !dialog.current.open;
     if (entering) {
+      browse(true);
+      filter('');
       search('');
       previous.current = null;
     } else if (key) previous.current = { key, top: body.current.scrollTop };
@@ -72,9 +78,15 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
   }
   const trigger = copy(previewOnly ? 'Preview example' : 'Add an example');
   const term = query.trim().toLocaleLowerCase(locale);
-  const matching = exampleModels.filter(key => {
+  const exact=browsing && term && teachingModel(term);
+  const matching = browsing && !selected && exampleModels.filter(key => {
+    const course=exampleSubject(key);
+    if(subject && subject!==course) return false;
+    if(!term || exact===key) return true;
     const { name, input, project } = exampleContent(key, locale);
-    return [name, input, project, exampleContent(key, 'en').name, exampleContent(key, 'en').title ?? ''].some(text => text.toLocaleLowerCase(locale).includes(term));
+    const original=exampleContent(key,'en');
+    return [name,input,project,original.name,original.title,lessonTitles[key],...courses[course]]
+      .some(text=>text?.toLocaleLowerCase(locale).includes(term));
   });
   return <>
     {compact ? <button className="v-action-link library-trigger" type="button" aria-haspopup="dialog"
@@ -89,7 +101,7 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
       </section>}
     <dialog ref={dialog} className="example-browser" data-preview={selected ? true : undefined} aria-labelledby={id + '-title'} onClose={event => {
       // A presentation has its own dialog. Its close event bubbles through React.
-      if (event.target === event.currentTarget) select(null);
+      if (event.target === event.currentTarget) {select(null);browse(false);}
     }}>
       <header>
         {selected && <button type="button" className="example-back" aria-label={copy('See all')} title={copy('See all')} onClick={() => open(null)}>
@@ -127,11 +139,17 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
               }}>{copy(compact ? 'Add to instructions' : 'Use this title')}</ProductAction>}
             </div>
           </div>
-        </div> : <>
-          <SearchField label={copy('Find an example')} clearLabel={workspaceAppsCopy(locale)('Clear search')}
+        </div> : browsing && <>
+          <div className="example-filters">
+            <SearchField label={copy('Find an example')} clearLabel={workspaceAppsCopy(locale)('Clear search')}
             value={query} onValueChange={search} inputProps={{ autoComplete: 'off', onKeyDown: event => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
             } }} />
+            <select value={subject} aria-label={copy('Filter by subject')} onChange={event=>filter(event.target.value)}>
+              <option value="">{copy('All subjects')}</option>
+              {Object.entries(courses).map(([key,names])=><option key={key} value={key}>{names[language]}</option>)}
+            </select>
+          </div>
           {matching.length ? tiles(matching) : <p role="status">{copy('No matching examples')}</p>}
         </>}
       </div>

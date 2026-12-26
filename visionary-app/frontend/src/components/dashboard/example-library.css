@@ -16,6 +16,18 @@
     &:is(:hover,:focus-visible) .example-print { box-shadow:0 0 0 2px var(--v-action); }
   }
 }
+#main .example-filters {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  margin-bottom:1.5rem; gap:.75rem;
+  & > * { min-width:0; margin:0; }
+  & select {
+    min-height:44px; padding:.625rem .875rem; color:var(--v-text); border:1px solid var(--v-border);
+    font-size:.96rem; border-radius:.875rem; background:light-dark(#fff,#222326);
+  }
+}
+@container example-options (max-width:32rem) {
+  #main .example-filters { grid-template-columns:minmax(0,1fr); }
+}
 #main dialog.example-browser {
   box-sizing:border-box; margin:auto; padding:0; width:min(65rem,94vw); max-width:none;
   max-height:min(87dvh,58rem); background:light-dark(white,#1d1d1f); color:light-dark(#1d1d1f,#f5f5f7);

@@ -124,6 +124,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const last=step===frames.length-1, reading=model==='reading', checking=Boolean(state.check);
   const transcript=Boolean(state.transcript);
   const [playing,play]=useState(false);
+  const [annotations,annotate]=useState({});
+  const words=content.nodes?.map((text,k)=>annotations[k]?.trim() || text);
   const startPlaying=useRef(!teacher && !checking && !state.frame && !state.setting);
   useEffect(()=>{
     if(startPlaying.current && !stage.current?.closest('[data-motion="reduced"]') &&
@@ -133,6 +135,24 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const [full,expand]=useState(false), [index,showIndex]=useState(false), [explain,showExplanation]=useState(false);
   const stage=useRef(null), progress=useRef(null);
   const explanation=useRef(null), check=useRef(null);
+  const choices=useRef(null);
+  useEffect(()=>{
+    // A step can also change via playback, the index or a pin. Keep the
+    // corresponding control visible without moving the page or its focus.
+    const group=choices.current;
+    if(!group || transcript) return;
+    const align=()=>{
+      const button=group.children[setting];
+      if(!button || group.scrollWidth<=group.clientWidth) return;
+      const strip=group.getBoundingClientRect(), item=button.getBoundingClientRect();
+      if(item.left<strip.left || item.right>strip.right)
+        group.scrollLeft+=(item.left+item.right-strip.left-strip.right)/2;
+    };
+    align();
+    const resize=new ResizeObserver(align);
+    resize.observe(group);
+    return ()=>resize.disconnect();
+  },[setting,transcript,checking,locale]);
   useEffect(()=>{
     if(explain) explanation.current?.focus({preventScroll:true});
     if(checking) check.current?.focus({preventScroll:true});
@@ -197,7 +217,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           <h1 ref={heading} tabIndex={-1} title={content.name}>{content.name}</h1></div>
       </div>
       <div className="lesson-tabs" role="group" aria-label={content.name}>
-        <button type="button" aria-pressed={!transcript && !checking} onClick={()=>tab(false)}>{t(reading?'Guided reading':'3D / Video')}</button>
+        <button type="button" aria-pressed={!transcript && !checking} onClick={()=>tab(false)}>{t(reading?'3D topic map':'3D / Video')}</button>
         <button type="button" aria-pressed={transcript && !checking} onClick={()=>tab(true)}>{t('Transcript')}</button>
       </div>
       <div className="lesson-options">
@@ -217,15 +237,21 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       <div className="lesson-body">
         <div className="lesson-display" hidden={transcript}>
           <LessonCanvas key={model} model={model} label={content.name+' · '+content.settings[setting]+' · '+readout}
+            linkedParts={content.linkedParts?content.settings:undefined} onSelect={n=>move(n+1)} words={words}
             setting={setting} locale={locale} onPause={pause} playing={running && !transcript}/>
+          {caption && <p className="lesson-caption">{caption}</p>}
+          {reading && <label className="lesson-map-label">
+            <input aria-label={t('Label this point')+' · '+content.settings[setting]} maxLength={36} value={annotations[setting]??''}
+              placeholder={content.nodes[setting]} onFocus={pause} onChange={e=>annotate({...annotations,[setting]:e.target.value})}/>
+            <small>{t('Only in this view')}</small>
+          </label>}
           <div className="lesson-reading">
-            <div role="group" aria-label={content.input}>
+            <div role="group" aria-label={content.input} ref={choices}>
               {content.settings.map((value,n)=><button type="button" key={value} aria-pressed={setting===n}
                 onClick={()=>move(n+1)}>{value}</button>)}
             </div>
             <output aria-live="polite">{readout}</output>
           </div>
-          {caption && <p className="lesson-caption">{caption}</p>}
         </div>
         {transcript && <Transcript frames={frames} step={step} t={t} select={move}/>}
         <nav className="lesson-index" aria-label={t('Lesson steps')} data-expanded={index || undefined}>

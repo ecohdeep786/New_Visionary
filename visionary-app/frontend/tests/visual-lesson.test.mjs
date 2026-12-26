@@ -157,7 +157,7 @@ test('every 3D model draws its full setting range at multiple angles on a phone 
   }
   function gradient(...args){record(...args);return {addColorStop:record};}
   const ctx={createLinearGradient:gradient,createRadialGradient:gradient};
-  for(const op of ['arc','arcTo','fillRect','fill','fillText','stroke','lineTo','beginPath','moveTo','closePath',
+  for(const op of ['arc','quadraticCurveTo','fillRect','fill','fillText','stroke','lineTo','beginPath','moveTo','closePath',
     'save','restore','translate','rotate','scale','clearRect','setLineDash']) ctx[op]=record;
   for(const model of [...exampleModels,'reading']) {
     const content=lessonContent(model,'en','Reading','geography');
@@ -169,7 +169,8 @@ test('every 3D model draws its full setting range at multiple angles on a phone 
         const parts=drawLesson(ctx,width,height,model,i,4.8,{...camera,yaw:camera.yaw+angle},angle<0);
         assert.ok(calls>40,model+' at '+angle);
         const labels=parts.map(p=>p.label);
-        assert.equal(labels.length>0,model!=='reading',model);
+        assert.ok(labels.length>0,model);
+        if(model==='reading') assert.deepEqual(labels,['Key idea','Evidence','Connection']);
         assert.equal(new Set(labels).size,labels.length,model);
         if(model==='frog') assert.deepEqual(labels,[['Eye','Moist skin','Webbed foot'],['Forelimb','Spine','Hind limb'],['Heart','Lung']][i]);
         const pins=placeLessonPins(parts,width,height);
@@ -181,6 +182,28 @@ test('every 3D model draws its full setting range at multiple angles on a phone 
         for(const [k,p] of pins.entries()) for(const q of pins.slice(k+1))
           assert.ok(Math.abs(p.left-q.left)>=44 || Math.abs(p.top-q.top)>=44,model+' '+p.label+' & '+q.label);
       }
+    }
+  }
+});
+
+test('corners stay inside a thin rounded face as it turns edge-on',()=>{
+  const rect=[[-3,0,-1],[3,0,-1],[3,0,1],[-3,0,1]];
+  for(const pitch of [0,.0001,-.002,.01,.75]) {
+    const points=[];
+    const add=(x,y)=>points.push({x,y});
+    const ctx={
+      lineTo:add,moveTo:add,quadraticCurveTo(x,y,u,v){add(x,y);add(u,v);},
+      clearRect(){},beginPath(){},closePath(){},fill(){},
+      createLinearGradient(){return {addColorStop(){}};},
+    };
+    const scene=projection(ctx,560,340,{yaw:.67,pitch,zoom:1});
+    const corners=rect.map(scene.project);
+    scene.face(rect,'#874125',{radius:.3});
+    scene.paint();
+    assert.ok(points.length>=5);
+    for(const axis of ['x','y']){
+      const bounds=corners.map(p=>p[axis]);
+      assert.ok(points.every(p=>p[axis]>=Math.min(...bounds)-1e-6 && p[axis]<=Math.max(...bounds)+1e-6));
     }
   }
 });

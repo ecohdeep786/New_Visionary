@@ -570,10 +570,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
         </Link>}
         {learnable.includes(selected?.kind) && <div className="pc-study-tools">
           <Link to={examplePath('learn', selected.id)} className="pc-example"
-            aria-label={model ? exampleCopy(locale)('Explore an example') : lessonCopy(locale)('Guided reading')} aria-describedby="pc-example-title">
+            aria-label={model ? exampleCopy(locale)('Explore an example') : lessonCopy(locale)('3D topic map')} aria-describedby="pc-example-title">
             <ExamplePrint model={model || 'reading'}/>
             <span className="pc-example-label">
-              <strong id="pc-example-title">{model ? exampleContent(model, locale).name : lessonCopy(locale)('Guided reading')}</strong>
+              <strong id="pc-example-title">{model ? exampleContent(model, locale).name : lessonCopy(locale)('3D topic map')}</strong>
               <span className="pc-play"><Play size={14} fill="currentColor" aria-hidden="true"/>{exampleCopy(locale)('Explore')}</span>
             </span>
           </Link>

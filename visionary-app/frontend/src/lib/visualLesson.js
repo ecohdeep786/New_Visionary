@@ -1,7 +1,9 @@
 import { exampleContent, exampleCopy, exampleSettings } from './chapterExamples.js';
 import { notesFor } from './chapterNotes.js';
+import { authoredLabels } from './authoredExplorations.js';
 
 const labels = {
+  ...authoredLabels,
   '3D / Video': ['3D / वीडियो','3D / ভিডিও'],
   'Transcript': ['प्रतिलिपि','প্রতিলিপি'],
   'Re-explain': ['फिर समझाएँ','আবার বোঝাও'],
@@ -99,7 +101,11 @@ const labels = {
   'Vector tip': ['सदिश का सिरा','ভেক্টরের অগ্রভাগ'],
   'Drag or use the arrow keys to rotate': ['घुमाने के लिए खींचें या तीर कुंजियाँ दबाएँ','ঘোরাতে টানো বা তীরচিহ্নের কী ব্যবহার করো'],
   'Explore in 3D': ['3D में देखें','3D তে দেখো'],
-  'Guided reading': ['निर्देशित पठन','নির্দেশিত পাঠ'],
+  '3D topic map': ['3D विषय मानचित्र','3D বিষয় মানচিত্র'],
+  'Evidence': ['प्रमाण','প্রমাণ'],
+  'Connection': ['संबंध','সংযোগ'],
+  'Label this point': ['इस बिंदु का नाम दें','এই বিন্দুর নাম দাও'],
+  'Only in this view': ['सिर्फ़ इस दृश्य में','শুধু এই দৃশ্যে'],
   'Focus': ['ध्यान दें','লক্ষ্য করো'],
   'Explain': ['समझाएँ','বোঝাও'],
   'Review': ['दोहराएँ','ফিরে দেখো'],
@@ -108,8 +114,8 @@ const labels = {
   'Ask the class': ['कक्षा से पूछें','ক্লাসকে প্রশ্ন করো'],
   'Finish': ['समाप्त करें','শেষ করো'],
   'Apply it': ['प्रयोग करें','প্রয়োগ করো'],
-  'Start with the source. Read one short section, then close it and recall the main idea.':
-    ['स्रोत का एक छोटा हिस्सा पढ़ें। उसे बंद करके मुख्य विचार याद करें।','উৎস থেকে একটি ছোট অংশ পড়ো। সেটি বন্ধ করে মূল ধারণা মনে করো।'],
+  'Connect three ideas from the source. Select a point, name it and follow its link.':
+    ['स्रोत के तीन विचार जोड़ें। बिंदु चुनकर नाम दें और संबंध देखें।','উৎসের তিনটি ভাবনা যুক্ত করো। বিন্দু বেছে নাম দাও আর সংযোগটি দেখো।'],
   'Check your explanation against the source. Use Build to keep your notes.':
     ['अपने उत्तर को स्रोत से मिलाएँ। नोट्स के लिए बनाएँ चुनें।','উৎসের সঙ্গে উত্তর মেলাও। নোট রাখতে তৈরি করো বেছে নাও।'],
 };
@@ -253,8 +259,10 @@ export function lessonContent(model,language,title,subject,outline) {
   const related=[outline?.prerequisites?.[0]?.title,outline?.children?.[0]?.title,outline?.children?.[1]?.title];
   const reference=[title,outline?.node?.sourceSection].filter(Boolean).join(' · ');
   const results=guide.prompts.map((prompt,i)=>related[i] ? related[i]+' — '+prompt : prompt);
-  return {name:title, input:t('Guided reading'), settings:['Focus','Explain','Review'].map(t),results,
-    note:reference+'. '+t('Start with the source. Read one short section, then close it and recall the main idea.'),
+  const settings=['Key idea','Evidence','Connection'].map(t);
+  return {name:title, input:t('3D topic map'), settings,results,linkedParts:true,
+    nodes:related.map((text,k)=>text || settings[k]),
+    note:reference+'. '+t('Connect three ideas from the source. Select a point, name it and follow its link.'),
     why:t('Check your explanation against the source. Use Build to keep your notes.'),brief:guide.brief, hint:guide.prompts[0]};
 }
 

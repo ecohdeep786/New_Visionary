@@ -1,6 +1,8 @@
 import { notesTemplate } from './chapterNotes.js';
 import { livingExamples } from './livingExamples.js';
 import { labContent, labFor, labKeys } from './chapterLabs.js';
+import { authoredContent, authoredFor, authoredKeys, authoredSubject, topicLabel } from './authoredExplorations.js';
+import { courses } from './lessonCourses.js';
 
 // These small, ungraded activities are authored by Visionary. They aren't
 // publisher lessons, AI responses, or server-backed practice attempts.
@@ -47,11 +49,11 @@ const topicExperiments = {
 };
 
 export function exampleFor(title, subject) {
-  const label = title?.trim().replace(/^(?:chapter[\s–—-]*)?\d+[. :–—-]+\s*/iu, '').replace(/\s+/gu, ' ');
+  const label = topicLabel(title);
   return topics.find(([, course, pattern]) => (course === subject ||
     (['library', 'science'].includes(subject) && ['biology','chemistry'].includes(course))) &&
     pattern.test(label))?.[0] ?? labFor(label, subject) ??
-    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || null);
+    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || authoredFor(label,subject));
 }
 
 const english = {
@@ -107,7 +109,11 @@ const english = {
   },
 };
 
-export const exampleModels = [...topics.map(([model]) => model), ...labKeys];
+export const exampleModels = [...topics.map(([model]) => model), ...labKeys, ...authoredKeys];
+
+export function exampleSubject(key) {
+  return authoredSubject(key) ?? topics.find(([model])=>key===model)?.[1] ?? labContent(key,'en')?.subject;
+}
 
 // An optional Visionary example is separate from a publisher's chapter list.
 // A subject id can return to this visual, but cannot be attached as a lesson.
@@ -119,9 +125,24 @@ export function subjectExample(data,id) {
     /^(?:chemistry|science|रसायन विज्ञान|रसायन|রসায়ন|বিজ্ঞান)$/iu.test(title) ? 'matter' : null;
   return model && {model,nodeId:id,title,kind:'subject',subject:id,locale:data.source.medium,trail:data.trail};
 }
-export function teachingModel(title) {
-  return exampleFor(title, 'physics') || exampleFor(title, 'mathematics') || exampleFor(title, 'science') ||
-    exampleModels.find(key => ['en', 'hi', 'bn'].some(lang => exampleContent(key, lang).name === title?.trim()));
+let teachingTitles;
+export function teachingModel(title,subject) {
+  if(!title?.trim()) return undefined;
+  // A catalog selection always carries its subject. Only a teacher's freeform
+  // draft or a search may look up a demonstration by its display name alone.
+  if(subject) return exampleFor(title,subject) || undefined;
+  if(!teachingTitles) {
+    teachingTitles=new Map();
+    for(const key of exampleModels) for(const lang of ['en','hi','bn'])
+      teachingTitles.set(exampleContent(key,lang).name.toLowerCase(),key);
+  }
+  const display=teachingTitles.get(title.trim().toLowerCase());
+  if(display) return display;
+  for(const course of Object.keys(courses)) {
+    const match=exampleFor(title,course);
+    if(match) return match;
+  }
+  return undefined;
 }
 
 export function exampleInstructions(content, index) {
@@ -137,7 +158,7 @@ export const exampleSettings = (key, value) => {
 
 export function exampleContent(key, locale) {
   if (Object.hasOwn(livingExamples, key)) return livingExamples[key][locale] ?? livingExamples[key].en;
-  if (!Object.hasOwn(english, key)) return labContent(key, locale);
+  if (!Object.hasOwn(english, key)) return labContent(key, locale) ?? authoredContent(key,locale);
   const example = english[key];
   return { ...example, ...translations[locale]?.[key] };
 }
@@ -232,6 +253,8 @@ export function suggestedProjectBrief(seed, record, draft, locale) {
 }
 
 const labels = {
+  'All subjects': ['सभी विषय','সব বিষয়'],
+  'Filter by subject': ['विषय चुनें','বিষয় বাছো'],
   'Start notes': ['नोट्स बनाएँ', 'নোট লিখুন'],
   'See all': ['सभी देखें', 'সব দেখুন'],
   'Close': ['बंद करें', 'বন্ধ করুন'],

@@ -80,6 +80,17 @@
     border-radius:clamp(1rem,1.7cqi,1.625rem); background:radial-gradient(ellipse at 46% 36%,var(--ls-card),var(--ls-stage) 90%);
   }
   & .lesson-viewport { position:relative; min-height:0; min-width:0; }
+  & .lesson-display:not([hidden]):has(.lesson-map-label) {
+    grid-template-rows:minmax(12rem,1fr) auto auto; overflow:auto;
+  }
+  & .lesson-map-label {
+    display:flex; gap:.625rem; align-items:center; justify-content:center; flex-wrap:wrap;
+    color:var(--ls-muted); padding:.125rem .625rem;
+    & input {
+      border-radius:1.5rem; padding:.6rem 1rem; min-height:44px; max-width:100%; color:var(--ls-ink);
+      text-align:center; background:var(--ls-card); border:1px solid var(--ls-line); font:inherit;
+    }
+  }
   & .lesson-viewport canvas {
     position:absolute; inset:0; width:100%; height:100%; touch-action:none; border-radius:1rem;
     cursor:grab; user-select:none; -webkit-user-select:none;
@@ -113,15 +124,20 @@
     }
   }
   & .lesson-reading {
+    min-width:0;
     display:flex; align-items:center; justify-content:space-between; gap:.75rem;
     padding:.375rem clamp(.75rem,1.75cqi,1.625rem) 1.0625rem;
-    & > div { display:flex; align-items:center; border-radius:100px; padding:3px; background:var(--ls-quiet); }
+    & > div { display:flex; align-items:center; border-radius:100px; padding:3px; background:var(--ls-quiet); min-width:0; overflow-x:auto; }
+    & > div > button { flex:none; max-width:15rem; padding-block:.45rem; }
+    & output { min-width:0; max-width:52%; text-wrap:pretty; overflow-wrap:anywhere; }
     & button { padding-inline:.94rem; font-size:.925rem; font-weight:520; }
     & button[aria-pressed="true"] { background:var(--ls-card); box-shadow:0 1px 4px #0000001c; }
     & output { color:var(--ls-ink); text-align:right; font-size:clamp(.95rem,1.45cqi,1.125rem); font-weight:520; letter-spacing:-.015em; }
   }
+  & .lesson-display:not([hidden]):has(.lesson-caption) { grid-template-rows:minmax(9rem,1fr) auto auto; overflow:auto; }
+  & .lesson-display:not([hidden]):has(.lesson-map-label):has(.lesson-caption) { grid-template-rows:minmax(12rem,1fr) auto auto auto; }
   & .lesson-caption {
-    position:absolute; bottom:5.2rem; left:50%; transform:translateX(-50%); padding:.55rem .95rem;
+    justify-self:center; margin:0 auto .25rem; padding:.55rem .95rem;
     width:max-content; max-width:88%; border-radius:.875rem; text-align:center;
     font-size:clamp(1rem,1.55cqi,1.25rem); color:#fff; background:#131314df; pointer-events:none;
   }
@@ -255,13 +271,12 @@
     & .lesson-transcript { padding-inline:.75rem; }
     & .lesson-reading {
       flex-direction:column; gap:.25rem; padding:.375rem .5rem;
-      & output { text-align:center; font-size:.9375rem; }
+      & output { text-align:center; font-size:.9375rem; max-width:100%; }
       & > div { max-width:100%; overflow-x:auto; }
       & button { font-size:.875rem; padding-inline:.625rem; }
     }
-    & .lesson-display:has(.lesson-caption) { grid-template-rows:minmax(9rem,1fr) auto auto; overflow:auto; }
     & .lesson-caption {
-      position:static; width:auto; max-width:100%; transform:none; margin:.25rem;
+      width:auto; max-width:100%; margin:.25rem;
       font-size:.9rem; padding:.375rem .625rem; pointer-events:auto;
     }
     & .lesson-playback { padding:.3rem 0; gap:.1rem; }

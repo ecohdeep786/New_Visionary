@@ -1,6 +1,10 @@
 import { projection, TAU, path, mix, copper, blue, ink, gold, teal, red } from './lessonProjection.js';
 import { electricModels } from './electricModels.js';
 import { frog, matter } from './livingModels.js';
+import { mathScenes } from './mathScenes.js';
+import { scienceScenes } from './scienceScenes.js';
+import { worldScenes } from './worldScenes.js';
+import { chapterScenes } from './chapterScenes.js';
 
 const origin = [0,0,0];
 const white = '#ffffff';
@@ -176,33 +180,51 @@ function graph(s,i,t,kind) {
   }
 }
 
-// A guided reading uses a page per prompt. It does not imply a simulation
-// of a subject for which we have no authored model.
-function reading(s,i) {
-  s.shadow([0,-2,0],3.61,.34);
-  for(const k of [2,1,0]) {
-    const x=(k-1)*2.34, z=k===i?.8:-.16;
-    s.box([x,0,z],[2.14,3.08,.103],k===i?'#f5faff':'#ced7e4',{radius:.13,edge:'#aab5c3'});
-    s.ball([x,.79,z+.12],.383,k===i?blue:'#8396ae');
-    s.label([x,.79,z+.12],k+1,.33,white);
-    for(let row=0;row<4;row++) {
-      const y=.012-row*.29;
-      s.rod([x-.68,y,z+.114],[x+(row===3?.112:.68),y,z+.114],.044,k===i?blue:'#8396ae',.18);
+// Unknown source titles are never assigned an unrelated experiment. A learner
+// can build and rotate a three-node map using the published outline or their
+// own short labels. The orbiting dot follows the selected relationship.
+function reading(s,i,t,model,words) {
+  const nodes=[[-2.71,-.42,.31],[0,1.09,-.618],[2.71,-.42,.31]];
+  const labels=['Key idea','Evidence','Connection'], palette=[teal,blue,copper];
+  s.shadow([0,-1.65,0],3.91,.47);
+  const pivot=[0,-.67,1.12];
+  nodes.forEach((node,k)=>{
+    const color=palette[k],active=k===i;
+    const end=nodes[(k+1)%nodes.length];
+    s.rod(pivot,node,.045,'silver');
+    s.line([node,end],color,.032,{dash:true});
+    s.ball(node,active?.631:.448,color);
+    if(active) {
+      s.ring(.835,node,color,.046,'xz');
+      s.ball(mix(node,end,t*.41%1),.117,gold);
     }
-  }
+    s.label([node[0],node[1],node[2]+.64],k+1,.325,white);
+    const word=words?.[k];
+    if(word) {
+      const letters=Array.from(word);
+      const length=Math.min(letters.length,13);
+      s.label([node[0],node[1]+(k===1?.991:-.992),node[2]],letters.slice(0,length).join('')+(letters.length>length?'…':''),Math.min(.334,3.38/length));
+    }
+    s.mark(labels[k],node);
+  });
+  s.ball(pivot,.225,ink);
 }
 
-const models={...electricModels,atom,decay,mirror,chance,matrix,map,balance,area:graph,region:graph,
+const models={...mathScenes,...scienceScenes,...worldScenes,...chapterScenes,
+  ...electricModels,atom,decay,mirror,chance,matrix,map,balance,area:graph,region:graph,
   vector:graph,arcsin:graph,slope:graph,frog,matter,reading};
 export function initialCamera(model) {
   const [yaw,pitch]=({plates:[-.38,.2],atom:[.28,.56],frog:[.66,.21],gate:[-.29,.6],
     matter:[.36,.28],decay:[-.33,.33],chance:[.23,.24],mirror:[-.14,.15],reading:[-.18,.11],
-    current:[-.25,.25],field:[-.18,.21]})[model] ?? [-.13,.136];
+    current:[-.25,.25],field:[-.18,.21],space:[-.55,.33],cylinder:[-.15,.3],flower:[-.22,.46],
+    amine:[-.12,.36],halogen:[-.12,.24],alcohol:[-.12,.24],ecosystem:[-.18,.3],population:[-.18,.3],
+    diversity:[-.18,.3],fabric:[-.32,.63],southasia:[-.24,.5],nation:[-.26,.58]})[model] ??
+    (Object.hasOwn(worldScenes,model)||Object.hasOwn(chapterScenes,model)?[-.19,.28]:[-.13,.136]);
   return {yaw,pitch,zoom:model==='frog'?.92:1};
 }
-export function drawLesson(ctx,width,height,model,value,seconds,camera,dark) {
+export function drawLesson(ctx,width,height,model,value,seconds,camera,dark,words) {
   const s=projection(ctx,width,height,camera,dark);
-  models[model](s,value,seconds,model);
+  models[model](s,value,seconds,model,words);
   s.paint();
   return s.parts;
 }

@@ -101,9 +101,15 @@ export function projection(ctx, width, height, camera, dark = false) {
       const start = pts.at(-1);
       ctx.moveTo((start.x+pts[0].x)/2,(start.y+pts[0].y)/2);
       pts.forEach((p,i) => {
-        const b = pts[(i+1)%pts.length];
-        if (radius) ctx.arcTo(p.x,p.y,(b.x+p.x)/2,(b.y+p.y)/2, Math.min(radius*p.s, dx*.18,dy*.18));
-        else ctx.lineTo(p.x,p.y);
+        if (!radius) return ctx.lineTo(p.x,p.y);
+        // Keep both tangents on their edges. A fixed-radius arc can extend
+        // far outside the face when rotation projects it almost edge-on.
+        const a = pts.at(i-1), b = pts[(i+1)%pts.length];
+        const before = Math.hypot(a.x-p.x,a.y-p.y), after = Math.hypot(b.x-p.x,b.y-p.y);
+        const cut = Math.min(radius*p.s, before*.45, after*.45);
+        if (cut < .01) return ctx.lineTo(p.x,p.y);
+        ctx.lineTo(p.x+(a.x-p.x)*cut/before,p.y+(a.y-p.y)*cut/before);
+        ctx.quadraticCurveTo(p.x,p.y,p.x+(b.x-p.x)*cut/after,p.y+(b.y-p.y)*cut/after);
       });
       ctx.closePath();
       const finish = finishes[color];
