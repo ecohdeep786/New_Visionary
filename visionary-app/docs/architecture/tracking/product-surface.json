@@ -5570,11 +5570,10 @@
         "frontend/src/components/continuity/ContinueCard.jsx:363:33",
         "frontend/src/components/continuity/ContinueCard.jsx:364:33",
         "frontend/src/components/continuity/ContinueCard.jsx:370:50",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:77:39",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:88:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:92:9",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:139:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:152:77",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:65:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:69:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:116:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:128:77",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:45:5",
@@ -6034,11 +6033,10 @@
         "frontend/src/components/continuity/ContinueCard.jsx:363:33",
         "frontend/src/components/continuity/ContinueCard.jsx:364:33",
         "frontend/src/components/continuity/ContinueCard.jsx:370:50",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:77:39",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:88:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:92:9",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:139:47",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:152:77",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:65:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:69:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:116:47",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:128:77",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:45:5",
@@ -41001,36 +40999,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:77:39",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:65:47",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 77,
-      "column": 39,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "a0a1253f24731bbd9a1c4f946424f4e800ee617f591d01f11b69e0f9d5d8e4c4",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Uses the signed-in profile, verified workspace membership and authorized next activity to present the workspace Home.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:88:47",
-      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 88,
+      "line": 65,
       "column": 47,
       "tag": "summary",
       "events": [],
@@ -41055,9 +41026,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:92:9",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:69:9",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 92,
+      "line": 69,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -41082,9 +41053,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:139:47",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:116:47",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 139,
+      "line": 116,
       "column": 47,
       "tag": "ProductAction",
       "events": [],
@@ -41109,9 +41080,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:152:77",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:128:77",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 152,
+      "line": 128,
       "column": 77,
       "tag": "Link",
       "events": [],
@@ -251567,7 +251538,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "5cf8c793be691c84899b006fecd6641ac137f07bc97b9cd7d5765b672bbdece2"
+      "sourceSha256": "e72b3d970c89ec412044db615884e6b49863adb3641e5966f67af9a5aaf0bcda"
     },
     {
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
@@ -253375,7 +253346,7 @@
     },
     {
       "file": "frontend/src/lib/roleMentorCopy.js",
-      "sourceSha256": "642add06d97bcf0772d40b604b1cef185aa2c65ef63c5b2c37b550c2d75ec22f"
+      "sourceSha256": "7a0b8dc29186b3ae082642307785c130064746edb0e4b30d78c58a2e20cb5524"
     },
     {
       "file": "frontend/src/lib/roleNotificationCopy.js",
@@ -259633,11 +259604,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 417,
-    "controlDeclarations": 5034,
-    "routeReachableDeclarations": 4935,
+    "controlDeclarations": 5033,
+    "routeReachableDeclarations": 4934,
     "controlFiles": 277,
     "states": {
-      "connected": 4805,
+      "connected": 4804,
       "preview": 59,
       "missing": 68,
       "intentionally-unreleased": 102

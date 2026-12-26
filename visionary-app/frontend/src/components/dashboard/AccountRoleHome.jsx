@@ -1,9 +1,7 @@
 import { HomeHeading } from './HomeFeature';
 import { HomeUpdates, HomeSearch } from './HomeWorkspace';
-import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
-import StudyArt from '@/components/ui/StudyArt';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -16,7 +14,6 @@ import { memberCohortLink, memberCohortsEnabled } from '@/services/memberCohorts
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
-import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { workspaceText } from '@/lib/workspaceStrings';
 import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
@@ -61,26 +58,6 @@ const overviews = {
     links: [['Set a career target','career'], ['Build your portfolio','build']],
   },
 };
-
-function TeacherTools({ locale, preparationLinked }) {
-  const t = roleMentorCopy(locale);
-  const items = [
-    ...preparationLinked ? [] : [{ path: 'prepare', label: t('Lesson drafts') }],
-    { path: 'library', label: t('Teaching library') },
-    { path: 'insights', label: primaryWorkspaceCopy(locale)('Teaching insights') },
-    { path: 'ask', label: homeActivityCopy(locale)('askVisionary') },
-    { path: 'growth', label: t('Teaching goals') },
-  ];
-  return <nav className="v-teaching-tools" aria-labelledby="teacher-tools-title">
-    <h2 id="teacher-tools-title" className="v-home-plan-title">{t('Teaching tools')}</h2>
-    <div className="v-teaching-links">
-      {items.map(({ path, label }) => <Link key={path} to={'/dashboard/' + path}>
-        <StudyArt activity={path} />
-        <span>{label}</span>
-      </Link>)}
-    </div>
-  </nav>;
-}
 
 function RoleOverview({ role, locale }) {
   const t = roleMentorCopy(locale);
@@ -148,7 +125,6 @@ export default function AccountRoleHome() {
       <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
       <RoleOverview role={role} locale={locale} />
     </div>}
-    {role === 'teacher' && <TeacherTools locale={locale} preparationLinked={!recommendation.isError && !recommendation.isPaused && recommendation.data?.route === '/dashboard/prepare'} />}
     {role !== 'organization' && role !== 'student' && role !== 'teacher' && <Link to="/dashboard/ask" className="v-home-ask-link">
       <GuideMark size={28} />
       <span>{guideContinuityCopy(locale)('Ask a question')}</span>
