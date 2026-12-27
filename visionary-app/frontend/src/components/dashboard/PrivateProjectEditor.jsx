@@ -138,7 +138,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   const [copilotUnsettled, setCopilotUnsettled] = useState(false);
   const [copilotApplying, setCopilotApplying] = useState(false);
   const refreshSourceAfterCopilot = useCallback(() => setReloadSources(value => value + 1), []);
-  const preserved = useRef(null);
+  const [preserved, setPreserved] = useState(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
     useProjectPosition(client.position, id, activityId, initial?.position);
   const savedRun = position?.open && position.step === 'run' ? position.run : null;
@@ -185,21 +185,22 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   }, [client, id, reload]);
   useEffect(() => {
     if (!record || !client.position || draftLoaded || positionState !== 'ready') return;
-    const latest = editorState(record, position?.draft);
-    const retained = preserved.current;
-    const next = retained ?? latest;
-    preserved.current = null;
+    const next = preserved ?? editorState(record, position?.draft);
+    const baseRevision = preserved?.record.project.currentRevision ?? position?.draft?.sourceRevision;
+    setPreserved(null);
     setDraft(next.draft);
     setFileIds(next.fileIds);
-    if (!retained && position?.draft && position.draft.sourceRevision !== record.project.currentRevision &&
-        signature(latest.draft, latest.fileIds) !== committedSignature) {
+    if (baseRevision != null && baseRevision !== record.project.currentRevision &&
+        signature(next.draft, next.fileIds) !== committedSignature) {
+      // Keep the tab's original revision and attachment baseline until the user compares both versions.
+      if (preserved) setRecord(preserved.record);
       setNewer(record);
       setMessage('A newer revision is available. Review it before saving.');
     }
     setDraftLoaded(true);
-  }, [client, record, position, positionState, draftLoaded, committedSignature]);
+  }, [client, record, position, positionState, draftLoaded, committedSignature, preserved]);
   const tracksPosition = client.position && position?.open !== false;
-  const unsavedDocument = Boolean(pending || newer || sourceState?.unsaved || (tracksPosition ? draftNeedsSave : documentDirty));
+  const unsavedDocument = Boolean(pending || newer || preserved || sourceState?.unsaved || (tracksPosition ? draftNeedsSave : documentDirty));
   const unsaved = unsavedDocument || copilotUnsettled || Boolean(tracksPosition && viewNeedsSave);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (!unsaved || editorLocation(currentLocation) === editorLocation(nextLocation)) return false;
@@ -414,7 +415,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
     scrollByUser.current = false;
     panelByUser.current = false;
     if (!keepEdits) { setEditedView(null); textSelection.current = undefined; }
-    preserved.current = keepEdits && draft ? { draft, fileIds } : null;
+    // Retrying an interrupted read must not replace the retained edits with a partial reload.
+    if (draftLoaded) setPreserved(keepEdits && draft ? { record, draft, fileIds } : null);
     setDraftLoaded(false);
     setRecord(null);
     setDraft(null);
@@ -567,7 +569,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                   onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>
                   <Bookmark size={15} aria-hidden="true" />{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}
                 </ProductAction>
-                {(!versionSaved || positionState === 'retry') && (draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
+                {!newer && (!versionSaved || positionState === 'retry') && (draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
                   {positionState === 'retry' ? copy('Your project position could not be checked.')
                     : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
                 </p>}
