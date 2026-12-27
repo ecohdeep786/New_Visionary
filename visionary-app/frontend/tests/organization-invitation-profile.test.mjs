@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { act, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,7 +26,7 @@ before(async () => {
 });
 after(() => server.close());
 
-async function screen(t, locale, component, invitationRequest) {
+async function screen(t, locale, component, invitationRequest, list) {
   const root = screenRoot(t);
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   t.after(() => cache.clear());
@@ -37,7 +38,7 @@ async function screen(t, locale, component, invitationRequest) {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === '/api/auth/csrf') return Response.json({ token: 'csrf' });
     if (url.startsWith('/api/overview/workspaces?')) return Response.json(page);
-    if (url.startsWith('/api/account/invitations?')) return Response.json(invitations);
+    if (url.startsWith('/api/account/invitations?')) return list ? list(invitations) : Response.json(invitations);
     if (invitationRequest) return invitationRequest(url, options);
     assert.equal(url, '/api/account/invitations/accept');
     const { token } = JSON.parse(options.body);
@@ -55,16 +56,78 @@ async function screen(t, locale, component, invitationRequest) {
   }
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
     createElement(MemoryRouter, { initialEntries: ['/dashboard/workspaces?invitation=1'] }, createElement(Harness)))));
-  return predicate => findElement(tree, node => node.props && predicate(node.props, node.type))?.props;
+  const find = predicate => findElement(tree, node => node.props && predicate(node.props, node.type))?.props;
+  find.refresh = () => cache.invalidateQueries({ queryKey: ['account', 'reader', 'organization', 'school', 'invitations'] });
+  return find;
 }
 
-async function submitInvitation(t, invitationRequest) {
-  const find = await screen(t, 'en', OrganizationInvitations, invitationRequest);
+async function submitInvitation(t, invitationRequest, list) {
+  const find = await screen(t, 'en', OrganizationInvitations, invitationRequest, list);
   const email = find(props => props.id === 'organization-invite-email');
   await act(async () => email.onChange({ target: { value: 'member@example.invalid' } }));
   await act(async () => find(props => props.onSubmit).onSubmit({ preventDefault() {} }));
   return find;
 }
+
+// Wait for batched query notifications as well as the response.
+async function settle(check) {
+  for (let i = 0; i < 100 && !check(); i++) await act(async () => { await delay(5); });
+  assert.ok(check());
+}
+
+test('loss of invitation access clears a confirmed code, including after a successful refresh', async t => {
+  let issued = false;
+  const find = await submitInvitation(t, url => {
+    if (url.endsWith('/issue')) {
+      issued = true;
+      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' });
+    }
+    return Response.json({ invitationId: 'i1' });
+  }, page => issued ? Response.json({}, { status: 403 }) : Response.json(page));
+  const code = () => find(props => props.id === 'organization-invite-code');
+  await settle(() => find(props => props.children === 'Review invitation requirements'));
+  assert.equal(code(), undefined);
+  issued = false;
+  await act(async () => { await find(props => props.children === 'Refresh invitations').onClick(); });
+  await settle(() => find(props => props.id === 'organization-invite-email'));
+  assert.equal(code(), undefined);
+  assert.equal(find(props => props.id === 'organization-invite-email').value, '');
+});
+
+test('a denied withdrawal removes the address and dialog until invitations are checked again', async t => {
+  const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: '2027-01-01T00:00:00.000Z' };
+  const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }),
+    page => Response.json({ ...page, entries: [row] }));
+  await settle(() => find(props => props.children === 'Withdraw invitation'));
+  await act(async () => find(props => props.children === 'Withdraw invitation').onClick());
+  await act(async () => find(props => props.children === 'Confirm withdrawal').onClick());
+  await settle(() => find(props => props.children === 'Review invitation requirements'));
+  assert.equal(find(props => props.children === 'Confirm withdrawal'), undefined);
+  assert.equal(find(props => props.children === row.email), undefined);
+});
+
+test('a late confirmation cannot restore a code after a denied background read', async t => {
+  const pending = Promise.withResolvers();
+  let confirming, blocked = false;
+  const find = await submitInvitation(t, (url, options) => {
+    if (url.endsWith('/issue')) {
+      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' });
+    }
+    confirming = options.signal;
+    return pending.promise;
+  }, page => blocked ? Response.json({}, { status: 403 }) : Response.json(page));
+  await settle(() => confirming);
+  blocked = true;
+  await act(async () => { await find.refresh(); });
+  await settle(() => confirming.aborted);
+  blocked = false;
+  await act(async () => { await find.refresh(); });
+  await settle(() => find(props => props.id === 'organization-invite-email'));
+  await act(async () => { pending.resolve(Response.json({ invitationId: 'i1' })); });
+  assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
+  assert.equal(find(props => props.children === 'Retry confirmation'), undefined);
+  assert.equal(find(props => props.id === 'organization-invite-email').disabled, false);
+});
 
 test('only a coded conflict on issue identifies a duplicate invitation', async t => {
   const find = await submitInvitation(t, url => {

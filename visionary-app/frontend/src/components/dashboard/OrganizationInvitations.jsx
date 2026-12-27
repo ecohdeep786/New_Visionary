@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -9,6 +9,7 @@ import ProductPanel from '@/components/ui/ProductPanel';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const confirmationFailure = 'The invitation could not be confirmed. Check pending invitations before creating another.';
+const denied = problem => problem?.status === 401 || problem?.status === 403;
 
 export default function OrganizationInvitations({ uid, workspaceId, locale, t }) {
   const [params, setParams] = useSearchParams();
@@ -27,6 +28,25 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   const operation = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
 
+  const clearAccess = useCallback(() => {
+    operation.current?.abort();
+    operation.current = null;
+    setBusy(false);
+    setIssued(null);
+    setWithdraw(null);
+    setEmail('');
+    setRole('MEMBER');
+    setNotice('');
+    setError('');
+    // Invalidate alone retains recipient addresses. Forget every page for this workspace.
+    const pages = { queryKey: ['account', uid, 'organization', workspaceId, 'invitations'] };
+    void cache.cancelQueries(pages);
+    cache.setQueriesData(pages, null);
+  }, [cache, uid, workspaceId]);
+  useEffect(() => {
+    if (denied(query.error)) clearAccess();
+  }, [query.error, clearAccess]);
+
   function move(next) {
     const updated = new URLSearchParams(params);
     if (next) updated.set('inviteAfter', next);
@@ -35,7 +55,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   }
 
   async function run(work, failure) {
-    if (operation.current) return;
+    if (operation.current || needsAdmission) return;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -44,11 +64,12 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
     try { await work(controller.signal); }
     catch (problem) {
       if (!controller.signal.aborted) {
+        if (denied(problem)) return clearAccess();
         setError(failure(problem));
         await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId, 'invitations'] });
       }
     } finally {
-      operation.current = null;
+      if (operation.current === controller) operation.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
@@ -86,6 +107,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
     if (!withdraw) return;
     run(async signal => {
       await client.revoke(withdraw.id, signal);
+      if (signal.aborted) return;
       if (await client.pending(withdraw.email, signal) === withdraw.id) throw Error('Invitation still pending.');
       if (signal.aborted) return;
       setWithdraw(null);
@@ -95,12 +117,12 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   }
 
   const pending = query.data;
-  const needsAdmission = [401, 403].includes(query.error?.status);
+  const needsAdmission = denied(query.error) || pending === null;
   const labels = { MEMBER: t('Member'), ADMIN: t('Administrator') };
   return <ProductPanel aria-labelledby="organization-invite-title">
     <h2 id="organization-invite-title" className="mb-4 text-lg font-medium">{t('Workspace invitations')}</h2>
     {query.isPending && <p role="status" className="v-muted">{t('Checking invitations…')}</p>}
-    {query.isError && <div className="space-y-3">
+    {(query.isError || needsAdmission) && <div className="space-y-3">
       <p role="alert">{t(needsAdmission ? 'Current adult verification and privacy acknowledgement are required to manage invitations.'
         : 'Invitations could not be loaded.')}</p>
       {needsAdmission && <ProductAction to={invitationPanelPath}>{t('Review invitation requirements')}</ProductAction>}
@@ -150,7 +172,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         {pending.next && <ProductAction disabled={busy || !!issued} onClick={() => move(pending.next)}>{t('Next page')}</ProductAction>}
       </nav>}
     </>}
-    {issued && <div className="v-notice mt-4 space-y-3">
+    {issued && !needsAdmission && <div className="v-notice mt-4 space-y-3">
       {issued.confirmed ? <>
         <p role="status">{t('Invitation created for {email}.', { email: issued.email })}</p>
         <p>{t('Share the code with this recipient. They can enter it on their Workspaces page.')}</p>
@@ -161,8 +183,8 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         () => confirmationFailure)}>{t('Retry confirmation')}</ProductAction>}
       <ProductAction disabled={busy} onClick={() => { setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
     </div>}
-    <Dialog open={!!withdraw} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
-      {withdraw && <DialogContent lang={locale}>
+    <Dialog open={!!withdraw && !needsAdmission} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
+      {withdraw && !needsAdmission && <DialogContent lang={locale}>
         <DialogTitle>{t('Withdraw the invitation for {email}?', { email: withdraw.email })}</DialogTitle>
         <DialogDescription>{t('The recipient will be unable to use this invitation code.')}</DialogDescription>
         {error && <p role="alert">{t(error)}</p>}
