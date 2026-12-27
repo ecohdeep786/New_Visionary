@@ -1,6 +1,6 @@
 # Hosted enrollment approvals
 
-27 December 2026 · Design for review · Planning only
+27 December 2026 · Approved for planning only · [Implementation plan](2026-12-27-hosted-enrollment-plan.md) · [Release checks and later work](2026-12-27-hosted-release-and-acceptance.md)
 
 A teacher should know exactly who will enter the class before pressing Approve. A student who is still waiting should never see that class’s materials. The first release is limited to this promise.
 
