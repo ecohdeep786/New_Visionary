@@ -1,6 +1,8 @@
 """VMM-27 (KAN-199) — typed planning contracts (synthetic)."""
 import json
 import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 from vmm.planning import PlanningError, TypedPlanner
 
@@ -16,6 +18,124 @@ def passing_verifier(step):
 
 def failing_verifier(step):
     return False
+
+
+class DeadlineContracts(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        clock = patch("vmm.planning._now", side_effect=lambda: self.now.isoformat())
+        clock.start()
+        self.addCleanup(clock.stop)
+        ticks = patch("vmm.planning.monotonic_ns", return_value=0)
+        self.ticks = ticks.start()
+        self.addCleanup(ticks.stop)
+        self.verifiers = {"check": passing_verifier}
+        self.plan = TypedPlanner("p", 0.03, self.verifiers)
+        self.plan.add_step("s", "delegation", BOUNDS, verifier="check")
+
+    def advance(self, ms):
+        self.now += timedelta(milliseconds=ms)
+
+    def restore(self):
+        checkpoint = json.loads(json.dumps(self.plan.checkpoint()))
+        self.plan = TypedPlanner.restore(checkpoint, self.verifiers)
+
+    def assert_expired(self, action):
+        with self.assertRaisesRegex(PlanningError, "[Dd]eadline"):
+            action()
+        state = self.plan.checkpoint()
+        self.assertEqual(state["steps"]["s"]["status"], "failed")
+        self.assertEqual(state["events"][-1]["kind"], "step_failed")
+        self.assertEqual(state["events"][-1]["detail"]["reason"], "deadline_exceeded")
+        self.assertNotIn("step_completed", [event["kind"] for event in state["events"]])
+        with self.assertRaises(PlanningError):
+            action()
+        self.assertEqual(self.plan.checkpoint(), state)
+
+    def test_expiry_at_first_delegation(self):
+        self.advance(5000)
+        self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
+
+    def test_monotonic_time_expires_a_step_even_if_the_wall_clock_stalls(self):
+        self.ticks.return_value = 5_000_000_000
+        self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
+
+    def test_retry_does_not_reset_deadline_or_reuse_previous_claim(self):
+        self.plan.delegate(BACKEND, "s", "first")
+        self.plan.record_outcome("s", True, 0.01)
+        self.advance(4999)
+        self.plan.delegate(BACKEND, "s", "second")
+        self.assertNotIn("lastClaim", self.plan.checkpoint()["steps"]["s"])
+        self.advance(1)
+        self.assert_expired(lambda: self.plan.record_outcome("s", True, 0.01))
+        self.assertEqual(self.plan.checkpoint()["costSpent"], 0.01)
+
+    def test_expired_while_checkpointed_cannot_return_an_outcome(self):
+        self.plan.delegate(BACKEND, "s", "worker")
+        checkpoint = json.loads(json.dumps(self.plan.checkpoint()))
+        self.advance(5001)
+        self.plan = TypedPlanner.restore(checkpoint, self.verifiers)
+        self.assert_expired(lambda: self.plan.record_outcome("s", True, 0.01))
+        self.assertEqual(self.plan.checkpoint()["costSpent"], 0.0)
+
+    def test_expired_claim_cannot_invoke_verifier(self):
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.plan.record_outcome("s", True, 0.01)
+        self.plan.verifiers["check"] = lambda step: self.fail("late verifier ran")
+        self.advance(5000)
+        self.assert_expired(lambda: self.plan.verify_step(BACKEND, "s"))
+
+    def test_verifier_finishing_late_cannot_change_deadline(self):
+        def slow_check(step):
+            step["bounds"]["deadlineMs"] = 60000
+            self.advance(5001)
+            return True
+        self.plan.verifiers["check"] = slow_check
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.plan.record_outcome("s", True, 0.01)
+        self.assert_expired(lambda: self.plan.verify_step(BACKEND, "s"))
+
+    def test_verified_step_expires_after_restore(self):
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.plan.record_outcome("s", True, 0.01)
+        self.plan.verify_step(BACKEND, "s")
+        self.advance(4999)
+        self.restore()
+        self.advance(1)
+        self.assert_expired(lambda: self.plan.complete_step(OWNER, "s"))
+
+    def test_replan_cannot_reopen_elapsed_steps(self):
+        self.advance(5001)
+        self.plan.replan(BACKEND, {"deadlineMs": 10000})
+        with self.assertRaises(PlanningError):
+            self.plan.delegate(BACKEND, "s", "worker")
+        self.assertEqual(self.plan.checkpoint()["steps"]["s"]["status"], "failed")
+
+    def test_replan_validates_deadline_and_measures_from_step_creation(self):
+        for invalid in (0, -1, True, "5000"):
+            with self.assertRaises(PlanningError):
+                self.plan.replan(BACKEND, {"deadlineMs": invalid})
+        self.assertEqual(self.plan.revision, 1)
+        self.advance(900)
+        self.plan.replan(BACKEND, {"deadlineMs": 1000})
+        self.advance(100)
+        self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
+
+    def test_restored_completion_and_budget_are_preserved(self):
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.plan.record_outcome("s", True, 0.01)
+        self.plan.verify_step(BACKEND, "s")
+        self.advance(4999)
+        self.plan.complete_step(OWNER, "s")
+        self.restore()
+        self.assertEqual(self.plan.max_total_cost_usd, 0.03)
+        self.assertEqual(self.plan._effects, {"s@1"})
+        saved = self.plan.checkpoint()
+        with self.assertRaises(PlanningError):
+            self.plan.complete_step(OWNER, "s")
+        with self.assertRaises(PlanningError):
+            self.plan.record_outcome("s", True, 0.01)
+        self.assertEqual(self.plan.checkpoint(), saved)
 
 
 class DurabilityContracts(unittest.TestCase):
