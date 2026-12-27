@@ -15,6 +15,23 @@ def started_session():
 
 
 class ResumableContracts(unittest.TestCase):
+    def test_expired_lease_cannot_advance_or_leave_an_event(self):
+        session = started_session()
+        session.lease["expiresAt"] = "2000-01-01T00:00:00Z"
+        before = session.checkpoint()
+        with self.assertRaises(GoalRunError):
+            session.complete_step("worker-a", "diagnostic")
+        self.assertEqual(session.checkpoint(), before)
+        session.acquire_lease("worker-b")
+        session.complete_step("worker-b", "diagnostic")
+        self.assertEqual(session.progress()["completed"], 1)
+
+    def test_invalid_lease_cannot_replace_or_extend_a_lease(self):
+        session = started_session()
+        for value in (True, -1, 0, 1.5):
+            with self.subTest(value=value), self.assertRaises(GoalRunError):
+                session.acquire_lease("worker-a", value)
+
     def test_checkpoint_resume_identical_after_restart(self):
         session = started_session()
         session.complete_step("worker-a", "diagnostic")
@@ -65,6 +82,53 @@ class ResumableContracts(unittest.TestCase):
 
 
 class ProactiveContracts(unittest.TestCase):
+    def test_explicit_clock_cannot_be_overridden_by_a_legacy_hour(self):
+        from datetime import datetime
+        assistant = ProactiveAssistant(clock=lambda uid: datetime.fromisoformat("2026-11-04T00:30:00+05:30"))
+        assistant.set_opt_in("u", "review", True)
+        with self.assertRaises(GoalRunError):
+            assistant.suggest("u", "review", "id", "x", now_hour=9)
+        self.assertEqual(assistant.suggest("u", "review", "id", "x")["reason"], "quiet_hours")
+        self.assertEqual(assistant.receipts("u"), [])
+
+    def test_overnight_and_daytime_quiet_hours_are_half_open(self):
+        for hours, quiet in [((22, 7), {22, 23, *range(7)}), ((12, 14), {12, 13})]:
+            assistant = ProactiveAssistant(quiet_hours=hours, max_per_day=24)
+            assistant.set_opt_in("u", "review", True)
+            for hour in range(24):
+                row = assistant.suggest("u", "review", str(hour), "test", now_hour=hour)
+                self.assertEqual(row["delivered"], hour not in quiet, (hours, hour))
+
+    def test_cap_uses_the_owner_calendar_day_and_all_categories(self):
+        from datetime import datetime
+        local = datetime.fromisoformat("2026-12-30T23:55:00+05:30")
+        assistant = ProactiveAssistant(quiet_hours=(12, 13), max_per_day=1, clock=lambda uid: local)
+        for category in ("review", "plan"):
+            assistant.set_opt_in("u", category, True)
+        self.assertTrue(assistant.suggest("u", "review", "1", "test")["delivered"])
+        self.assertEqual(assistant.suggest("u", "plan", "2", "test")["reason"], "frequency_cap")
+        local = datetime.fromisoformat("2026-12-31T00:01:00+05:30")
+        self.assertTrue(assistant.suggest("u", "plan", "3", "test")["delivered"])
+        self.assertEqual(len(assistant.receipts("u")), 2)
+
+    def test_dismissal_is_private_to_owner(self):
+        assistant = ProactiveAssistant()
+        for uid in ("a", "b"):
+            assistant.set_opt_in(uid, "review", True)
+        assistant.dismiss("a", "shared-id")
+        self.assertTrue(assistant.suggest("b", "review", "shared-id", "x", now_hour=9)["delivered"])
+        self.assertFalse(assistant.suggest("a", "review", "shared-id", "x", now_hour=9)["delivered"])
+
+    def test_invalid_consent_and_hour_are_rejected(self):
+        assistant = ProactiveAssistant()
+        with self.assertRaises(GoalRunError):
+            assistant.set_opt_in("u", "review", "false")
+        assistant.set_opt_in("u", "review", True)
+        for hour in (-1, 24, True, 9.2):
+            with self.subTest(hour=hour), self.assertRaises(GoalRunError):
+                assistant.suggest("u", "review", "id", "x", now_hour=hour)
+        self.assertEqual(assistant.receipts("u"), [])
+
     def test_opt_in_gate_and_immediate_revocation(self):
         assistant = ProactiveAssistant()
         not_opted = assistant.suggest("uid", "review-reminder", "s1", "time to review", now_hour=12)
