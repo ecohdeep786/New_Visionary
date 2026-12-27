@@ -17,10 +17,22 @@ def make(candidate: bool = True) -> LaunchQualification:
     return lq
 
 
-def healthy_canary(lq: LaunchQualification) -> None:
-    lq.start_canary("cand_1", 10)
+def healthy_canary(lq: LaunchQualification, candidate_id: str = "cand_1") -> None:
+    lq.start_canary(candidate_id, 10)
     for _ in range(20):
-        lq.record_sample("cand_1", refused=False, latency_ms=900)
+        lq.record_sample(candidate_id, refused=False, latency_ms=900)
+
+
+def promote_new(lq: LaunchQualification, model: str) -> str:
+    cid = lq.declare_candidate(CUSTODIAN, model, 4, ["provider-alpha"])["candidateId"]
+    healthy_canary(lq, cid)
+    lq.promote(CUSTODIAN, cid, REVIEWER)
+    return cid
+
+
+def abort_canary(lq: LaunchQualification, cid: str) -> None:
+    lq.record_sample(cid, True, 900)
+    lq.record_sample(cid, True, 900)
 
 
 class LaunchQualificationTest(unittest.TestCase):
@@ -60,6 +72,18 @@ class LaunchQualificationTest(unittest.TestCase):
             lq.record_sample("cand_1", False, 800)
         receipt = lq.promote(CUSTODIAN, "cand_1", REVIEWER)
         self.assertEqual(receipt["canary"]["p95Ms"], 800)
+
+    def test_p95_uses_the_nearest_rank_for_22_samples(self):
+        lq = make()
+        healthy_canary(lq)
+        lq.record_sample("cand_1", False, 5000)
+        self.assertEqual(lq.canary_verdict("cand_1")["p95Ms"], 900)
+        lq.record_sample("cand_1", False, 5000)
+        verdict = lq.canary_verdict("cand_1")
+        self.assertEqual(verdict["p95Ms"], 5000)
+        self.assertFalse(verdict["passed"])
+        with self.assertRaises(LaunchError):
+            lq.promote(CUSTODIAN, "cand_1", REVIEWER)
 
     def test_abort_overrides_a_previous_pass(self):
         lq = make()
@@ -104,17 +128,58 @@ class LaunchQualificationTest(unittest.TestCase):
             lq.record_sample("cand_2", False, 100)  # aborted canary accepts nothing further
 
     def test_aborting_the_served_candidate_still_rolls_back(self):
-        lq = make()
-        healthy_canary(lq)
-        lq.promote(CUSTODIAN, "cand_1", REVIEWER)
-        lq.declare_candidate(CUSTODIAN, "tiny-d1-v4", 4, ["provider-alpha"])
-        lq.start_canary("cand_2", 10)
-        for _ in range(20):
-            lq.record_sample("cand_2", False, 900)
-        lq.promote(CUSTODIAN, "cand_2", REVIEWER)
-        lq.record_sample("cand_2", True, 900)
-        lq.record_sample("cand_2", True, 900)
-        self.assertEqual(lq.served, "cand_1")
+        lq = make(candidate=False)
+        a = promote_new(lq, "a")
+        b = promote_new(lq, "b")
+        c = promote_new(lq, "c")
+        abort_canary(lq, c)
+        self.assertEqual(lq.served, b)
+        self.assertEqual(lq.rollback()["served"], a)
+        self.assertIsNone(lq.rollback()["served"])
+
+    def test_rollback_never_restores_an_aborted_canary(self):
+        lq = make(candidate=False)
+        a = promote_new(lq, "a")
+        b = promote_new(lq, "b")
+        abort_canary(lq, a)
+        self.assertEqual(lq.served, b)
+        abort_canary(lq, b)
+        self.assertIsNone(lq.served)
+        self.assertIsNone(lq.rollback()["served"])
+
+    def test_rollback_skips_failed_and_restarted_windows_without_new_approval(self):
+        lq = make(candidate=False)
+        a = promote_new(lq, "a")
+        b = promote_new(lq, "b")
+        c = promote_new(lq, "c")
+        d = promote_new(lq, "d")
+        healthy_canary(lq, c)
+        for _ in range(2):
+            lq.record_sample(b, False, 5000)
+        abort_canary(lq, d)
+        self.assertEqual(lq.served, a)
+        self.assertIsNone(lq.rollback()["served"])
+
+    def test_rollback_tracks_promotion_order_including_repeat_promotions(self):
+        lq = make(candidate=False)
+        a = promote_new(lq, "a")
+        b = promote_new(lq, "b")
+        lq.promote(CUSTODIAN, a, REVIEWER)
+        c = promote_new(lq, "c")
+        abort_canary(lq, c)
+        self.assertEqual(lq.served, a)
+        self.assertEqual(lq.rollback()["served"], b)
+        self.assertIsNone(lq.rollback()["served"])
+
+    def test_rollback_cannot_restore_a_release_during_a_kill_switch(self):
+        hardening = IndependentHardening()
+        lq = LaunchQualification(hardening)
+        promote_new(lq, "a")
+        b = promote_new(lq, "b")
+        hardening.engage_kill_switch("incident")
+        abort_canary(lq, b)
+        self.assertIsNone(lq.served)
+        self.assertIsNone(lq.rollback()["served"])
 
     def test_promotion_gates_refuse(self):
         lq = make()

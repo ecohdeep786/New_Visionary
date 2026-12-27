@@ -10,8 +10,7 @@ integrated Tiny/OCR/frontier stack, composing the REAL VMM-20 kill switch.
     refusal and latency bounds) with the kill switch NOT engaged, and records
     the SEPARATE reviewer's acceptance verbatim. The caller must verify the
     reviewer's identity and the revision against the release outside this module.
-  - ROLLBACK: the served release pointer rewinds deterministically to any
-    previously promoted candidate.
+  - ROLLBACK: restore the most recent eligible promotion or stop serving.
   - DENY PATHS: promotion without a passed canary, promotion/canary while the
     kill switch is engaged, traffic share outside 1..50, unknown candidate.
 """
@@ -20,6 +19,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from datetime import datetime, timezone
+from math import ceil
 from typing import Any
 
 from vmm.hardening import IndependentHardening
@@ -45,6 +45,8 @@ class LaunchQualification:
         self._candidates: dict[str, dict[str, Any]] = {}
         self._served: str | None = None
         self._promoted: dict[str, dict[str, Any]] = {}
+        # Keep receipt history separate from the ordered rollback choices.
+        self._rollback_order: list[str] = []
         self._counter = 0
 
     def declare_candidate(self, owner: dict[str, Any], model_version: str, ocr_rollout_version: int, provider_ids: list[str]) -> dict[str, Any]:
@@ -64,6 +66,9 @@ class LaunchQualification:
             raise LaunchError("Unknown candidate")
         if not 1 <= traffic_share <= MAX_TRAFFIC_SHARE:
             raise LaunchError(f"Canary traffic share must be 1..{MAX_TRAFFIC_SHARE}")
+        # A new window needs its own promotion before it can be restored.
+        if candidate_id in self._rollback_order:
+            self._rollback_order.remove(candidate_id)
         candidate["canary"] = {"trafficShare": traffic_share, "samples": [], "startedAt": _now(), "aborted": False}
         return {"candidateId": candidate_id, "trafficShare": traffic_share}
 
@@ -90,7 +95,7 @@ class LaunchQualification:
             "candidateId": candidate_id,
             "samples": len(samples),
             "refusalRate": round(refusals / len(samples), 6) if samples else 1.0,
-            "p95Ms": sorted(s["latencyMs"] for s in samples)[min(len(samples) - 1, int(0.95 * len(samples)) - 1)] if samples else None,
+            "p95Ms": sorted(s["latencyMs"] for s in samples)[ceil(0.95 * len(samples)) - 1] if samples else None,
             "aborted": candidate["canary"]["aborted"],
         }
         verdict["passed"] = bool(
@@ -127,15 +132,23 @@ class LaunchQualification:
         receipt = {"candidateId": candidate_id, "manifest": candidate["manifest"], "canary": verdict,
                    "reviewer": deepcopy(reviewer_decision), "promotedAt": _now()}
         self._promoted[candidate_id] = receipt
+        if candidate_id in self._rollback_order:
+            self._rollback_order.remove(candidate_id)
+        self._rollback_order.append(candidate_id)
         self._served = candidate_id
         return deepcopy(receipt)
 
     def rollback(self) -> dict[str, Any]:
-        others = [cid for cid in self._promoted if cid != self._served]
-        if not others:
-            self._served = None
-            return {"served": None, "rolledBack": True}
-        self._served = sorted(others)[0]
+        previous = self._served
+        self._served = None
+        if self._kill.killed:
+            self._rollback_order.clear()
+        while self._rollback_order:
+            cid = self._rollback_order[-1]
+            if cid != previous and self.canary_verdict(cid)["passed"]:
+                self._served = cid
+                break
+            self._rollback_order.pop()
         return {"served": self._served, "rolledBack": True}
 
     @property
