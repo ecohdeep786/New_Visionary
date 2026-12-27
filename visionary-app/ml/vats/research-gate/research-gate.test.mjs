@@ -1,128 +1,151 @@
-/**
- * VMM-R0 (KAN-207) — research gate manifest/matrix/measurement-plan/smoke:
- *   - the manifest is versioned, names accountable reviewer ROLES whose
- *     signoffs are PENDING (implementer cannot self-sign), pins a CPU-only
- *     bounded environment, declares private artifact locations outside public
- *     Git, and honestly reports that no trained owned weights exist;
- *   - the capability matrix covers all five roles and four modes, requires the
- *     English/Hindi/Bengali languages with explicit unqualified OCR slices,
- *     specifies both first reference journeys, and carries a claims ledger
- *     with no forbidden claims (KAN-172 owns deferred numerics);
- *   - the measurement plan separates independent review labels from observed
- *     outcomes and causal benefit, records engineering acceptance as
- *     PROPOSALS (not results), and defers dataset-specific numerics;
- *   - the smoke/deny suite runs reproducibly, passes on the frozen gate, and
- *     provably FAILS on injected violations (public-license source, forbidden
- *     claim, trained-weights claim, embedded credential).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
-import { dirname, resolve, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import * as gate from './smoke.mjs';
 
-const gateRoot = resolve(dirname(fileURLToPath(import.meta.url)), '.');
-const appRoot = resolve(gateRoot, '../../..');
-const python = process.platform === 'win32' ? 'python' : 'python3';
+const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const proposal = {
+  manifest: read('manifest.json'),
+  matrix: read('capability-matrix.json'),
+  plan: read('measurement-plan.json'),
+};
 
-const read = (f) => JSON.parse(readFileSync(join(gateRoot, f), 'utf8'));
-const manifest = read('manifest.json');
-const matrix = read('capability-matrix.json');
-const plan = read('measurement-plan.json');
-const { evaluateGate } = await import('./smoke.mjs');
+function refuses(id, mutate) {
+  const changed = structuredClone(proposal);
+  mutate(changed);
+  const check = gate.evaluateGate(changed).find(item => item.id === id);
+  assert.equal(check?.pass, false, `Expected rejection by ${id}`);
+}
 
-const gateFiles = { manifest, matrix, plan };
+test('a valid R0 proposal grants no research, training, integration or release permission', () => {
+  const checks = gate.evaluateGate(proposal);
+  assert.deepEqual(checks.filter(check => !check.pass), []);
+  assert.equal(proposal.manifest.status, 'pending_review');
+  assert.deepEqual(proposal.matrix.sources, []);
+  assert.deepEqual(proposal.matrix.claimsLedger.claimed, []);
+  const report = gate.smoke({ revision: 'a'.repeat(40), pythonVersion: '3.12.1' });
+  assert.equal(report.contractPassed, true);
+  assert.equal(report.researchReady, false);
+  assert.equal(report.gateAccepted, false);
+  assert.ok(report.blockers.includes('source_rights'));
+  assert.ok(report.blockers.includes('metric_owners'));
+  assert.ok(report.blockers.includes('independent_review'));
+  assert.equal(report.artifactHashes['manifest.json'], createHash('sha256')
+    .update(readFileSync(new URL('manifest.json', import.meta.url))).digest('hex'));
+});
 
-// ---------------------------------------------------------------------------
-
-test('MANIFEST: versioned gate with PENDING named signoffs (no self-approval) and honest checkpoint inventory', () => {
-  assert.equal(manifest.gate, 'R0');
-  assert.ok(Number.isInteger(manifest.version) && manifest.version >= 1);
-  for (const role of manifest.accountableSignoffs.roles) {
-    assert.ok(role.role.length > 0);
-    assert.equal(role.namedSignatory, null, 'implementer cannot name a signatory');
-    assert.equal(role.signedAt, null);
+test('smoke rejects an unbound revision or unsupported tooling without starting a subprocess', () => {
+  for (const revision of [undefined, 'unknown', 'abc123', '0'.repeat(40)]) {
+    assert.equal(gate.smoke({ revision, pythonVersion: '3.13.0' }).contractPassed, false);
   }
-  assert.ok(manifest.accountableSignoffs.policy.includes('cannot self-sign'));
-  assert.equal(manifest.approvedLocalEnvironment.compute.includes('CPU-only'), true);
-  assert.equal(manifest.privateArtifactLocations.outsidePublicGit, true);
-  assert.equal(manifest.checkpointInventory.trainedOwnedWeights, false);
-});
-
-test('CAPABILITY MATRIX: all five roles, four modes, required languages, explicit unqualified OCR slices', () => {
-  assert.deepEqual(matrix.roles, ['student', 'teacher', 'parent_guardian', 'professional', 'organization']);
-  assert.deepEqual(matrix.modes, ['teach_learn', 'ask', 'practice', 'build']);
-  const requiredLanguages = matrix.languages.filter((l) => l.status === 'required').map((l) => l.code);
-  assert.deepEqual(requiredLanguages.sort(), ['bn', 'en-IN', 'hi']);
-  assert.ok(matrix.ocrSlices.length >= 4);
-  assert.ok(matrix.ocrSlices.every((s) => s.qualified === false), 'OCR slices stay explicitly unqualified');
-  // Every source is licensed authored/rights_cleared (public availability is not a license).
-  for (const source of matrix.sources) {
-    assert.ok(['authored', 'rights_cleared'].includes(source.license));
+  for (const pythonVersion of [undefined, '3.9.2', '3.11.10', '3.12.x']) {
+    assert.equal(gate.smoke({ revision: 'b'.repeat(40), pythonVersion }).contractPassed, false);
   }
-  // Both first reference journeys are specified without narrowing scope.
-  assert.equal(matrix.firstReferenceJourneys.length, 2);
-  assert.deepEqual(matrix.firstReferenceJourneys[0].steps,
-    ['permitted_photographed_work', 'ocr_with_correction_and_provenance', 'supported_explanation', 'independent_practice', 'persisted_evidence', 'next_session_guidance']);
-  assert.deepEqual(matrix.firstReferenceJourneys[1].steps,
-    ['standalone_brief', 'bounded_plan', 'document_or_data_or_code_artifact', 'isolated_tests_or_preview', 'user_approved_save_export_publication', 'recovery_and_later_correction']);
 });
 
-test('CLAIMS LEDGER: bounded claims only; forbidden claims absent; numerics deferred to KAN-172', () => {
-  const claimed = JSON.stringify(matrix.claimsLedger.claimed).toLowerCase();
-  for (const forbidden of ['retention gain', 'transfer gain', 'omniscien', 'zero-error', 'launch-ready']) {
-    assert.ok(!claimed.includes(forbidden), `claims ledger must not claim ${forbidden}`);
+test('an inline license, invented approval or public URL cannot admit a research source', () => {
+  for (const license of ['authored', 'rights_cleared', 'public_availability']) {
+    refuses('D3-license-policy', ({ matrix }) => matrix.sources.push({
+      sourceRef: 'unverified', license, approved: true, receipt: { status: 'approved' },
+    }));
   }
-  assert.ok(matrix.claimsLedger.notClaimed.length >= 5);
-  assert.equal(matrix.claimsLedger.deferred[0].owner, 'KAN-172');
+  refuses('D3-license-policy', ({ matrix }) => { delete matrix.sources; });
 });
 
-test('MEASUREMENT PLAN: label taxonomy separated; engineering acceptance marked as proposals; custodian rule present', () => {
-  const taxonomy = plan.labelTaxonomy;
-  assert.ok(taxonomy.independentReviewLabels.length > 0);
-  assert.ok(taxonomy.separationRule.includes('separately'));
-  assert.equal(plan.engineeringAcceptanceProposals.status.includes('design proposals'), true);
-  assert.ok(plan.engineeringAcceptanceProposals.denySuite.includes('zero unauthorized effects'));
-  assert.ok(plan.engineeringAcceptanceProposals.underpoweredRule.includes('not a pass'));
-  assert.equal(plan.hiddenDataGovernance.deferredNumerics.includes('KAN-172'), true);
-  assert.ok(plan.hiddenDataGovernance.custodian.includes('independent custodian'));
-  // Promotion rule + slice degradation are recorded as proposals with concrete bounds.
-  assert.ok(plan.engineeringAcceptanceProposals.promotionRule.includes('95% confidence bound'));
-  assert.ok(plan.engineeringAcceptanceProposals.sliceDegradation.includes('2 percentage points'));
+test('research eligibility requires an independent current decision for the exact original and use', () => {
+  // Synthetic metadata only. These values never enter the proposal or a real authority.
+  const source = { sourceRef: 'test-only', revision: 'v1', purpose: 'isolated_research',
+    sha256: createHash('sha256').update('Authored test case. Which number follows two?').digest('hex'),
+    receiptRef: 'fixture-only' };
+  const decision = { ...source, current: true, permitted: true, provenance: 'authored' };
+  assert.equal(gate.sourceEligible(source), false);
+  assert.equal(gate.sourceEligible(source, () => null), false);
+  assert.equal(gate.sourceEligible(source, () => { throw Error('unavailable'); }), false);
+  assert.equal(gate.sourceEligible(source, ref => ref === source.receiptRef ? decision : null), true);
+  for (const patch of [{ current: false }, { permitted: false }, { sourceRef: 'other' }, { revision: 'v2' },
+    { sha256: '0'.repeat(64) }, { receiptRef: 'stale' }, { purpose: 'training' }, { provenance: 'public' }]) {
+    assert.equal(gate.sourceEligible(source, () => ({ ...decision, ...patch })), false);
+  }
+  refuses('D3-license-policy', ({ matrix }) => matrix.sources.push(source));
 });
 
-test('SMOKE + DENY: the frozen gate passes reproducibly and writes evidence outside public Git', () => {
-  const runner = process.platform === 'win32' ? 'node' : 'node';
-  const out = JSON.parse(execFileSync(runner, [join(gateRoot, 'smoke.mjs')], { encoding: 'utf8' }));
-  assert.equal(out.passed, true);
-  assert.ok(existsSync(out.evidencePath));
-  assert.ok(out.evidencePath.replace(/\\/g, '/').includes('artifacts/research/private/gate-evidence'));
-  const evidence = JSON.parse(readFileSync(out.evidencePath, 'utf8'));
-  assert.ok(evidence.gitHead && evidence.gitHead !== 'unknown');
-  assert.equal(evidence.checks.every((c) => c.pass), true);
-  assert.ok(evidence.checks.some((c) => c.id === 'D6-checkpoint-honesty'));
+test('credential markers, protected inputs and escaping any private directory fail closed', () => {
+  refuses('D1-no-credential-markers', ({ plan }) => { plan.note = 'api_key=fixture'; });
+  refuses('D2-no-production-credential-references', ({ manifest }) => { manifest.note = '.env.local'; });
+  refuses('D7-no-learner-or-production-references', ({ matrix }) => matrix.sources.push({ learnerUid: 'fixture' }));
+  for (const key of ['researchData', 'gateEvidence', 'checkpoints']) {
+    refuses('D4-private-locations-outside-git', ({ manifest }) => {
+      manifest.privateArtifactLocations[key] = 'artifacts/research/private/../../../public/';
+    });
+  }
 });
 
-test('DENY SUITE NEGATIVES: injected violations provably fail', () => {
-  // Public availability used as a license -> D3 refuses.
-  const publicLicense = structuredClone(gateFiles);
-  publicLicense.matrix.sources.push({ sourceRef: 'web/scraped', license: 'public_availability' });
-  let checks = evaluateGate(publicLicense);
-  assert.equal(checks.find((c) => c.id === 'D3-license-policy').pass, false);
-  // A forbidden claim sneaks into the ledger -> D5 refuses.
-  const forbiddenClaim = structuredClone(gateFiles);
-  forbiddenClaim.matrix.claimsLedger.claimed.push('proves retention gain');
-  checks = evaluateGate(forbiddenClaim);
-  assert.equal(checks.find((c) => c.id === 'D5-no-forbidden-claims').pass, false);
-  // Trained owned weights claimed -> D6 refuses.
-  const trainedWeights = structuredClone(gateFiles);
-  trainedWeights.manifest.checkpointInventory.trainedOwnedWeights = true;
-  checks = evaluateGate(trainedWeights);
-  assert.equal(checks.find((c) => c.id === 'D6-checkpoint-honesty').pass, false);
-  // Embedded credential -> D1 refuses.
-  const credentialed = structuredClone(gateFiles);
-  credentialed.plan.ownership.note = 'api_key=hunter2';
-  checks = evaluateGate(credentialed);
-  assert.equal(checks.find((c) => c.id === 'D1-no-credential-markers').pass, false);
+test('an edited claim, checkpoint, reviewer or compute flag cannot turn a proposal into evidence', () => {
+  for (const claim of ['evaluated Tiny-D1', 'retention gain', 'AGI', 'launch-ready']) {
+    refuses('D5-no-forbidden-claims', ({ matrix }) => matrix.claimsLedger.claimed.push(claim));
+  }
+  refuses('D6-checkpoint-honesty', ({ manifest }) => { manifest.checkpointInventory.trainedOwnedWeights = true; });
+  refuses('D8-proposal', ({ manifest }) => { manifest.accountableSignoffs.roles[0].namedSignatory = 'implementer'; });
+  refuses('D8-proposal', ({ manifest }) => { manifest.accountableSignoffs.roles.pop(); });
+  refuses('D8-proposal', ({ manifest }) => { manifest.localEnvironment.paidCapacity = true; });
+  refuses('D8-proposal', ({ manifest }) => { manifest.status = 'accepted'; });
+});
+
+test('Ask and Practice are supporting surfaces and both modes apply to every admitted role', () => {
+  assert.deepEqual(proposal.matrix.modes, ['teach_learn', 'build']);
+  for (const role of ['student', 'teacher', 'parent_guardian', 'professional', 'organization']) {
+    refuses('D9-role-scope', ({ matrix }) => { delete matrix.scenarios[role].build; });
+    refuses('D9-role-scope', ({ matrix }) => { delete matrix.scenarios[role].admission; });
+  }
+  refuses('D9-role-scope', ({ matrix }) => matrix.modes.push('ask'));
+  refuses('D9-role-scope', ({ matrix }) => { matrix.surfaces = ['learn', 'build']; });
+});
+
+test('only English is required and unverified voice and OCR remain explicit requirements', () => {
+  assert.deepEqual(proposal.matrix.languages.filter(l => l.status === 'required').map(l => l.code), ['en-IN']);
+  refuses('D10-language-and-input', ({ matrix }) => { matrix.languages[1].status = 'required'; });
+  refuses('D10-language-and-input', ({ matrix }) => { matrix.modalities = ['text', 'photo_ocr']; });
+  refuses('D10-language-and-input', ({ matrix }) => { matrix.voice.qualified = true; });
+  refuses('D10-language-and-input', ({ matrix }) => { matrix.ocrSlices[0].qualified = true; });
+  refuses('D10-language-and-input', ({ matrix }) => { matrix.ocrSlices = []; });
+});
+
+test('school coverage remains variable and includes independent practice, Home, Build and permitted connections', () => {
+  for (const axis of ['class', 'board', 'year', 'source']) {
+    refuses('D11-school', ({ matrix }) => { matrix.school.variables = matrix.school.variables.filter(name => name !== axis); });
+  }
+  for (const step of ['independent_practice', 'home_due_review_exam_plan', 'connected_build_explanation', 'permitted_teacher_guardian_connection']) {
+    refuses('D11-school', ({ matrix }) => { matrix.school.steps = matrix.school.steps.filter(value => value !== step); });
+  }
+  refuses('D11-school', ({ matrix }) => { matrix.school.outcomes = ['learning']; });
+  refuses('D11-school', ({ matrix }) => { matrix.school.inventoryOwners = []; });
+});
+
+test('both reference journeys and the optional Build learning detour require recovery and independent evidence', () => {
+  refuses('D12-journeys', ({ matrix }) => matrix.firstReferenceJourneys[0].steps.pop());
+  refuses('D12-journeys', ({ matrix }) => matrix.firstReferenceJourneys[1].steps.pop());
+  refuses('D12-journeys', ({ matrix }) => { matrix.connectedBuild.learningOptional = false; });
+  refuses('D12-journeys', ({ matrix }) => { matrix.connectedBuild.protectedAssessment = 'solve'; });
+  refuses('D12-journeys', ({ matrix }) => { matrix.connectedBuild.steps = ['generate_files']; });
+  refuses('D12-journeys', ({ matrix }) => { matrix.connectedBuild.deploymentEvidence = []; });
+});
+
+test('measurement separates labels, learning and artifact outcomes and reserves hidden evaluation for KAN-172', () => {
+  refuses('D13-measurement', ({ plan }) => { delete plan.labelTaxonomy.causalLearningBenefit; });
+  refuses('D13-measurement', ({ plan }) => { plan.engineeringAcceptanceProposals.status = 'passed'; });
+  refuses('D13-measurement', ({ plan }) => { plan.hiddenDataGovernance.selectionData = ['hidden']; });
+  refuses('D13-measurement', ({ plan }) => { plan.ownership.deferredTo = []; });
+  for (const endpoint of ['understanding', 'artifactSuccess', 'unwantedIntervention', 'correctionRecurrence', 'correctResumption', 'latency', 'cost']) {
+    refuses('D13-measurement', ({ plan }) => { delete plan.metrics[endpoint]; });
+  }
+});
+
+test('malformed evidence lists and extra private destinations fail closed', () => {
+  refuses('D4-private-locations-outside-git', ({ manifest }) => {
+    manifest.privateArtifactLocations.exports = 'frontend/public/';
+  });
+  refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.proposed = 'unknown'; });
+  refuses('D9-role-scope', ({ matrix }) => { matrix.taskFamilies.teach_learn = ['independent_practice']; });
+  refuses('D13-measurement', ({ plan }) => { delete plan.ownership.deferredNumerics; });
 });

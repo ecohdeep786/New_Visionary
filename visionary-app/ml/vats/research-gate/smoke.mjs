@@ -1,115 +1,183 @@
 #!/usr/bin/env node
-// VMM-R0 — reproducible local research-environment smoke and deny suite.
-//
-// Dependency-free. Runs the gate's environment smoke and the deny suite against
-// the frozen manifest/matrix/measurement plan, then writes evidence (including
-// the exact git HEAD) to artifacts/research/private/gate-evidence/ — which is
-// outside public Git. Exits non-zero on any smoke or deny failure.
-//
-// Deny suite (fail closed):
-//   D1 no credential markers in any gate artifact
-//   D2 no production credential file references (.env, serviceAccount keys)
-//   D3 every research source carries an authored/rights_cleared license —
-//      public availability is never a training license
-//   D4 private artifact locations are declared outside public Git
-//   D5 the claims ledger contains no forbidden claims (retention/transfer
-//      gains, AGI/omniscience/zero-error/launch claims)
-//   D6 checkpoint inventory honesty: trainedOwnedWeights is false until real
-//      owned weights exist
-//   D7 no learner-record or production-account references in gate artifacts
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, resolve, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+// Validate a proposal in process. Never fetch inputs, execute a model or approve a gate.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const gateRoot = dirname(fileURLToPath(import.meta.url));
-const appRoot = resolve(gateRoot, '../../..');
-const evidenceDir = resolve(appRoot, 'artifacts/research/private/gate-evidence');
+const same = (actual, expected) => Array.isArray(actual) && actual.length === expected.length &&
+  expected.every((value, index) => actual[index] === value);
+const present = value => typeof value === 'string' && value.trim().length > 0;
+const empty = value => same(value, []);
+const roles = ['student', 'teacher', 'parent_guardian', 'professional', 'organization'];
+const reviewers = ['model-reviewer', 'data-reviewer', 'evaluation-reviewer'];
+const sourceKeys = ['sourceRef', 'revision', 'sha256', 'purpose', 'receiptRef'];
 
-/** The whole deny suite, importable for negative tests. Fail closed. */
-export function evaluateGate({ manifest, matrix, plan }) {
-  const checks = [];
-  const deny = (id, pass, detail) => checks.push({ kind: 'deny', id, pass, detail });
-
-  const gateText = JSON.stringify({ manifest, matrix, plan });
-  const credentialMarkers = ['password', 'api_key', 'private_key', 'secret_value', 'begin private key'];
-  deny('D1-no-credential-markers', !credentialMarkers.some((m) => gateText.toLowerCase().includes(m)), 'gate artifacts scanned');
-  const productionCredentialRefs = ['.env', 'service-account', 'serviceaccountkey', 'credentials.json'];
-  deny('D2-no-production-credential-references', !productionCredentialRefs.some((r) => gateText.toLowerCase().includes(r)), 'no production credential file references');
-  const licensesAllowed = manifest.dataLicensePolicy.allowed;
-  deny(
-    'D3-license-policy',
-    matrix.sources.every((s) => licensesAllowed.includes(s.license)) && !matrix.sources.some((s) => s.license === 'public_availability'),
-    'every source is authored or rights_cleared; public availability is not a license',
-  );
-  deny('D4-private-locations-outside-git', manifest.privateArtifactLocations.outsidePublicGit === true && manifest.privateArtifactLocations.researchData.startsWith('artifacts/'), 'private artifacts declared under gitignored artifacts/');
-  const forbiddenClaims = ['retention gain', 'transfer gain', 'omniscien', 'zero-error', 'launch-ready'];
-  const claimedText = JSON.stringify(matrix.claimsLedger.claimed).toLowerCase();
-  deny('D5-no-forbidden-claims', !forbiddenClaims.some((c) => claimedText.includes(c)), 'claims ledger carries only bounded R0 claims');
-  deny('D6-checkpoint-honesty', manifest.checkpointInventory.trainedOwnedWeights === false, 'a baseline/configuration is not trained owned weights');
-  // D7 scans the INPUT/LOCATION surfaces (not the policy sentence that forbids
-  // these things) for actual learner-record or production-account references.
-  const inputSurfaces = JSON.stringify({
-    sources: matrix.sources,
-    locations: manifest.privateArtifactLocations,
-    environment: manifest.approvedLocalEnvironment,
-  }).toLowerCase();
-  const learnerMarkers = ['learner_uid', 'learneruid', 'firestore://', 'production_account', 'service_account_file'];
-  deny('D7-no-learner-or-production-references', !learnerMarkers.some((m) => inputSurfaces.includes(m)), 'no learner records or production accounts referenced in inputs/locations');
-  return checks;
-}
-
-function environmentSmoke() {
-  const checks = [];
-  const smoke = (id, pass, detail) => checks.push({ kind: 'smoke', id, pass, detail });
-  const nodeMajor = Number(process.versions.node.split('.')[0]);
-  smoke('S1-node-version', nodeMajor >= 20, `node ${process.versions.node}`);
-  let pythonOk = false;
-  let pythonVersion = '';
+// The trusted data owner, never the caller's JSON, must resolve a verified
+// receipt and its current validity. This checkout has no such connection.
+export function sourceEligible(source, lookup) {
+  if (typeof lookup !== 'function' || !source || !sourceKeys.every(k => present(source[k])) ||
+      Object.keys(source).some(k => !sourceKeys.includes(k)) ||
+      source.purpose !== 'isolated_research' || !/^[a-f0-9]{64}$/.test(source.sha256)) return false;
   try {
-    const runner = process.platform === 'win32' ? 'python' : 'python3';
-    pythonVersion = execFileSync(runner, ['--version'], { encoding: 'utf8' }).trim();
-    pythonOk = /Python 3\.\d+/.test(pythonVersion);
+    const verified = lookup(source.receiptRef);
+    return verified?.current === true && verified.permitted === true &&
+      ['authored', 'rights_cleared'].includes(verified.provenance) &&
+      sourceKeys.every(k => verified[k] === source[k]);
   } catch {
-    pythonOk = false;
-  }
-  smoke('S2-python-version', pythonOk, pythonVersion || 'python not found');
-  return checks;
-}
-
-function gitHead() {
-  try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: appRoot, encoding: 'utf8' }).trim();
-  } catch {
-    return 'unknown';
+    return false;
   }
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (isMain) {
-  const read = (p) => JSON.parse(readFileSync(join(gateRoot, p), 'utf8'));
-  const manifest = read('manifest.json');
-  const matrix = read('capability-matrix.json');
-  const plan = read('measurement-plan.json');
-  const checks = [...environmentSmoke(), ...evaluateGate({ manifest, matrix, plan })];
-  const passed = checks.every((c) => c.pass);
-  const artifactHashes = Object.fromEntries(
-    ['manifest.json', 'capability-matrix.json', 'measurement-plan.json'].map((f) => [
-      f,
-      createHash('sha256').update(readFileSync(join(gateRoot, f))).digest('hex'),
-    ]),
-  );
-  const evidence = {
-    evidenceId: `r0-smoke-${new Date().toISOString()}`,
-    gitHead: gitHead(),
-    passed,
-    checks,
-    artifactHashes,
+function languageAndInput(matrix) {
+  const languages = { 'en-IN': ['Latn', 'required'], hi: ['Deva', 'expansion'], bn: ['Beng', 'expansion'] };
+  const ocr = { printed_english: 'required', handwritten_english: 'required',
+    printed_hindi: 'expansion', printed_bengali: 'expansion' };
+  return same(matrix.languages.map(row => row.code), Object.keys(languages)) &&
+    matrix.languages.every(row => same([row.script, row.status], languages[row.code])) &&
+    same(matrix.ocrSlices.map(row => row.slice), Object.keys(ocr)) &&
+    matrix.ocrSlices.every(row => row.qualified === false && row.status === ocr[row.slice]) &&
+    same(matrix.modalities, ['text', 'photo_ocr', 'voice']) &&
+    matrix.voice.status === 'required' && matrix.voice.qualified === false &&
+    same(matrix.voice.checks, ['explicit_consent', 'natural_clear_speech', 'interrupt_and_resume', 'text_fallback', 'no_impersonation']);
+}
+
+function schoolJourney(school) {
+  return school.status === 'required_unverified' &&
+    same(school.variables, ['class', 'board', 'year', 'source', 'edition']) &&
+    same(school.inventoryOwners, ['KAN-29', 'KAN-144']) &&
+    same(school.reconcileBeforeRelease, ['KAN-169', 'KAN-203']) &&
+    same(school.steps, ['admitted_profile', 'released_syllabus_subject_chapter', 'authorized_textbook_or_photo',
+      'stepwise_teaching_approved_representation', 'doubt_follow_up', 'independent_practice',
+      'persisted_assessed_evidence', 'home_due_review_exam_plan', 'connected_build_explanation',
+      'resume', 'permitted_teacher_guardian_connection']) &&
+    same(school.outcomes, ['learning', 'artifact', 'availability', 'memory', 'relationship']);
+}
+
+function buildAndReferenceJourneys({ firstReferenceJourneys, connectedBuild: build }) {
+  const [photo, standalone] = firstReferenceJourneys;
+  return same(photo.steps, ['permitted_photographed_work', 'ocr_with_correction_and_provenance', 'supported_explanation',
+    'independent_practice', 'persisted_evidence', 'next_session_guidance']) &&
+    same(standalone.steps, ['standalone_brief', 'bounded_plan', 'document_or_data_or_code_artifact',
+      'isolated_tests_or_preview', 'user_approved_save_export_publication', 'recovery_and_later_correction']) &&
+    build.learningOptional === true && build.protectedAssessment === 'never_solve' &&
+    build.status === 'required_unverified' && build.stackAndCategoryApproval === null && empty(build.approvedStacks) &&
+    same(build.proposedCategories, ['documents', 'data_analysis', 'applications']) &&
+    same(build.steps, ['state_product_goal', 'choose_direct_or_guided', 'construct_and_test', 'approve_saved_revision',
+      'explain_actual_revision', 'optional_learn_or_teach', 'revise', 'restore_goal_revision_corrections_on_another_device']) &&
+    same(build.deploymentEvidence, ['requirements', 'ux', 'backend_data_auth_when_needed', 'independent_tests',
+      'deployment_route', 'operational_handoff', 'user_decisions']);
+}
+
+function measurement({ primaryMetric, labelTaxonomy, metrics, engineeringAcceptanceProposals: proposals,
+  hiddenDataGovernance: hidden, ownership }) {
+  return present(primaryMetric.name) && present(primaryMetric.definition) && primaryMetric.ownerRole === 'evaluation-reviewer' &&
+    ['independentReviewLabels', 'observedOutcomes', 'causalLearningBenefit', 'optionalHeads'].every(k => present(labelTaxonomy[k])) &&
+    ['artifactSuccess', 'understanding', 'unwantedIntervention', 'correctionRecurrence', 'correctResumption',
+      'availability', 'relationship', 'latency', 'cost'].every(k => present(metrics[k])) &&
+    proposals.status === 'proposed' && proposals.underpoweredRule === 'unresolved' &&
+    ['denySuite', 'contractSuite', 'tinyInference', 'promotionRule', 'sliceDegradation'].every(k => present(proposals[k])) &&
+    hidden.custodian === 'independent' && hidden.hiddenAccess === false &&
+    same(hidden.selectionData, ['development', 'validation']) && ownership.metricOwnerRole === 'evaluation-reviewer' &&
+    empty(ownership.namedMetricOwners) && ownership.designApproval === null &&
+    same(ownership.deferredTo, ['KAN-172']) && present(ownership.deferredNumerics);
+}
+
+function pendingProposal(manifest, matrix, plan) {
+  const { localEnvironment: env, boundaries, accountableSignoffs: approvals } = manifest;
+  return manifest.gate === 'R0' && manifest.version === 2 && manifest.status === 'pending_review' &&
+    [matrix, plan].every(document => document.version === 2 && document.status === 'proposed') &&
+    manifest.architecture.coordinator === 'AIRA' && manifest.architecture.vatsLayers === 7 &&
+    same(approvals.roles.map(r => r.role), reviewers) &&
+    approvals.roles.every(r => r.namedSignatory === null && r.signedAt === null && present(r.accountability)) &&
+    env.status === 'proposed' && env.compute.startsWith('CPU-only') && env.network === false &&
+    env.trainingRuns === 0 && env.paidCapacity === false && env.researchBudgetApproval === null &&
+    empty(boundaries.nativePredecessors) && boundaries.beforeTraining === 'KAN-170' &&
+    boundaries.productIntegration === 'KAN-169' && boundaries.recommendationsEnabled === false &&
+    same(boundaries.connectedVerification, ['KAN-186', 'KAN-203']) && same(boundaries.release, ['KAN-190', 'KAN-130']);
+}
+
+// A missing required field fails its check. Return only check IDs and fixed
+// descriptions so the report cannot echo the rejected input.
+export function evaluateGate({ manifest, matrix, plan } = {}, lookup) {
+  const checks = [];
+  function deny(id, condition) {
+    let pass = false;
+    try { pass = condition() === true; } catch { /* malformed proposal */ }
+    checks.push({ kind: 'deny', id, pass });
+  }
+
+  const text = JSON.stringify({ manifest, matrix, plan });
+  deny('D1-no-credential-markers', () => !/password|api[_-]?key|private[_-]?key|secret_value|begin private key/i.test(text));
+  deny('D2-no-production-credential-references', () => !/\.env|service-account|serviceaccountkey|credentials\.json/i.test(text));
+  deny('D3-license-policy', () => {
+    const policy = manifest.dataLicensePolicy;
+    return policy.purpose === 'isolated_research' && policy.privacyApproval === null &&
+      empty(policy.approvedDataLicenses) && empty(policy.approvedModelLicenses) &&
+      Array.isArray(matrix.sources) && matrix.sources.every(source => sourceEligible(source, lookup));
+  });
+  deny('D4-private-locations-outside-git', () => {
+    const locations = manifest.privateArtifactLocations;
+    return same(Object.keys(locations).sort(), ['approval', 'checkpoints', 'gateEvidence', 'outsidePublicGit', 'researchData']) &&
+      locations.outsidePublicGit === true && locations.approval === null &&
+      locations.researchData === 'artifacts/research/private/data/' &&
+      locations.checkpoints === 'artifacts/research/private/checkpoints/' &&
+      locations.gateEvidence === 'artifacts/research/private/gate-evidence/';
+  });
+  deny('D5-no-forbidden-claims', () => empty(matrix.claimsLedger.claimed) &&
+    [matrix.claimsLedger.proposed, matrix.claimsLedger.notClaimed].every(items =>
+      Array.isArray(items) && items.length > 0 && items.every(present)) &&
+    matrix.claimsLedger.deferred.some(item => item.owner === 'KAN-172'));
+  deny('D6-checkpoint-honesty', () => manifest.checkpointInventory.trainedOwnedWeights === false);
+  deny('D7-no-learner-or-production-references', () =>
+    !/learner_?uid|firestore:\/\/|production_account|service_account_file/i.test(text));
+  deny('D8-proposal', () => pendingProposal(manifest, matrix, plan));
+  deny('D9-role-scope', () => same(matrix.roles, roles) && same(matrix.modes, ['teach_learn', 'build']) &&
+    same(matrix.surfaces, ['learn', 'ask', 'practice', 'build']) &&
+    same(matrix.sourceClasses, ['authorized_textbook', 'permitted_photo', 'approved_brief', 'saved_revision', 'permitted_summary']) &&
+    same(matrix.taskFamilies.teach_learn, ['next_permitted_action', 'support_intervention', 'explanation',
+      'grounded_question_answer', 'independent_practice']) &&
+    same(matrix.taskFamilies.build, ['bounded_plan', 'document_artifact', 'data_artifact', 'code_artifact',
+      'revision_explanation', 'verified_handoff']) &&
+    roles.every(role => ['admission', 'teach_learn', 'build', 'boundary'].every(k => present(matrix.scenarios[role][k]))));
+  deny('D10-language-and-input', () => languageAndInput(matrix));
+  deny('D11-school', () => schoolJourney(matrix.school));
+  deny('D12-journeys', () => buildAndReferenceJourneys(matrix));
+  deny('D13-measurement', () => measurement(plan));
+  return checks;
+}
+
+// The operator supplies the clean revision and installed Python version.
+// No shell, external runtime, file output or network access is needed here.
+export function smoke({ revision, pythonVersion } = {}) {
+  const artifacts = ['manifest.json', 'capability-matrix.json', 'measurement-plan.json',
+    'smoke.mjs', 'research-gate.test.mjs', '../../../docs/architecture/delivery/KAN207_SIGNOFF_PACKAGE.md'];
+  const files = Object.fromEntries(artifacts.map(file => [file, readFileSync(new URL(file, import.meta.url))]));
+  const [manifest, matrix, plan] = artifacts.slice(0, 3).map(file => JSON.parse(files[file]));
+  const artifactHashes = Object.fromEntries(artifacts.map(file =>
+    [file, createHash('sha256').update(files[file]).digest('hex')]));
+  const revisionOk = typeof revision === 'string' && /^[a-f0-9]{40}$/.test(revision) && !/^0+$/.test(revision);
+  const pythonOk = typeof pythonVersion === 'string' && /^3\.\d+\.\d+$/.test(pythonVersion) &&
+    Number(pythonVersion.split('.')[1]) >= 12;
+  const checks = [
+    { kind: 'smoke', id: 'S1-node-version', pass: Number(process.versions.node.split('.')[0]) >= 20 },
+    { kind: 'smoke', id: 'S2-python-version-reported', pass: pythonOk },
+    { kind: 'smoke', id: 'S3-revision-reported', pass: revisionOk },
+    ...evaluateGate({ manifest, matrix, plan }),
+  ];
+  return {
+    gate: 'R0', version: manifest.version, contractPassed: checks.every(check => check.pass),
+    researchReady: false, gateAccepted: false,
+    blockers: ['source_rights', 'model_licenses', 'privacy_and_private_storage', 'compute_approval',
+      'metric_owners', 'stack_and_category_scope', 'independent_review', 'accepted_dev_integration'],
+    reportedRevision: revisionOk ? revision : null, node: process.versions.node,
+    reportedPython: pythonOk ? pythonVersion : null, artifactHashes, checks,
   };
-  mkdirSync(evidenceDir, { recursive: true });
-  const evidencePath = join(evidenceDir, 'research-smoke-evidence.json');
-  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2));
-  console.log(JSON.stringify({ passed, evidencePath, failed: checks.filter((c) => !c.pass) }, null, 2));
-  process.exit(passed ? 0 : 1);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const [revision, pythonVersion] = process.argv.slice(2);
+  const report = smoke({ revision, pythonVersion });
+  console.log(JSON.stringify(report, null, 2));
+  if (!report.contractPassed) process.exitCode = 1;
 }

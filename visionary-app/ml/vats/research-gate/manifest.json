@@ -1,41 +1,64 @@
 {
   "manifestId": "vmm-r0",
   "gate": "R0",
-  "version": 1,
-  "title": "Visionary ML isolated research readiness — signed, versioned research manifest",
-  "author": "principal backend engineer (implementer; named signoffs pending separate review per D-095)",
+  "version": 2,
+  "status": "pending_review",
+  "title": "Isolated research readiness proposal",
+  "architecture": { "coordinator": "AIRA", "vatsLayers": 7 },
   "sourceRevision": {
     "branch": "codex/principal-kan-207-research-gate",
-    "recordedBy": "smoke evidence (gitHead captured at every smoke run)",
-    "evidencePath": "artifacts/research/private/gate-evidence/"
+    "base": "dc1b3da62ab34bada93328c27a40963bdb698ec7",
+    "binding": "Review the clean checkout at the exact revision and compare all reported file digests before signing."
   },
   "accountableSignoffs": {
-    "policy": "Named signatories are recorded at review; the implementer cannot self-sign (D-095). Acceptance owner: Visionary Founder. Independent reviewer: separate reviewer per docs/architecture/delivery/TASK_REVIEW_TEMPLATE.md.",
+    "policy": "A separate reviewer must check the exact revision under D-095. The implementer cannot self-sign. Visionary Founder owns acceptance.",
     "roles": [
-      { "role": "model-reviewer", "accountability": "Tiny-D1 architecture, training plan and checkpoint honesty", "namedSignatory": null, "signedAt": null },
-      { "role": "data-reviewer", "accountability": "rights-cleared data licenses, private artifact inventory, no protected-record export", "namedSignatory": null, "signedAt": null },
-      { "role": "evaluation-reviewer", "accountability": "measurement design, label taxonomy and deny-suite coverage", "namedSignatory": null, "signedAt": null }
+      { "role": "model-reviewer", "accountability": "Action limits, model licenses, baseline inventory and compute budget", "namedSignatory": null, "signedAt": null },
+      { "role": "data-reviewer", "accountability": "Current rights decisions, privacy, private storage, withdrawal and retention", "namedSignatory": null, "signedAt": null },
+      { "role": "evaluation-reviewer", "accountability": "Endpoint definitions, metric owners, independent labels and hidden-set custody", "namedSignatory": null, "signedAt": null }
     ]
   },
-  "approvedLocalEnvironment": {
-    "compute": "CPU-only local development machine (no GPU, no paid capacity)",
-    "runtimes": ["node >= 20 (smoke/contract runner)", "python >= 3.12 (existing VATS tooling)"],
-    "network": "training runs offline; no production accounts, no production credentials, no provider calls during research",
-    "boundedComputePlan": "Tiny-D1 CPU-only experiments; no paid capacity is provisioned by this gate (cost owner acceptance required separately)"
+  "localEnvironment": {
+    "status": "proposed",
+    "compute": "CPU-only local smoke and contract checks",
+    "runtimes": ["Node >= 20", "Python >= 3.12 for VATS tooling"],
+    "network": false,
+    "paidCapacity": false,
+    "trainingRuns": 0,
+    "researchBudgetApproval": null,
+    "limits": "One foreground validation at a time. No provider calls or GPU. A named machine, run limits and cost-owner authorization must precede any paid experiment."
   },
   "privateArtifactLocations": {
     "researchData": "artifacts/research/private/data/",
     "checkpoints": "artifacts/research/private/checkpoints/",
     "gateEvidence": "artifacts/research/private/gate-evidence/",
-    "outsidePublicGit": true
+    "outsidePublicGit": true,
+    "approval": null
   },
   "dataLicensePolicy": {
-    "allowed": ["authored", "rights_cleared"],
-    "forbidden": ["public_availability_as_license", "scraped", "unreviewed_user_content"],
-    "note": "Public availability is not a training license. Production accounts, learner records, private company content and production credentials are forbidden research inputs."
+    "purpose": "isolated_research",
+    "receiptAuthority": "A separate data owner must verify the issuer, signature, exact original, version, purpose, expiry and revocation before returning a decision.",
+    "approvedDataLicenses": [],
+    "approvedModelLicenses": [],
+    "privacyApproval": null,
+    "excluded": ["production accounts", "learner records", "company content", "production credentials", "scraped content", "unreviewed uploads"],
+    "rule": "Public access gives no usage rights. Keep private inputs, hidden cases and weights outside public Git. Any source withdrawal invalidates derived eligibility."
   },
+  "threatInventory": [
+    { "risk": "Protected or unlicensed data enters an experiment", "control": "Deny unverified sources, including public textbooks. Review provenance, consent and purpose before access." },
+    { "risk": "Sensitive artifacts enter public history", "control": "Keep inputs and outputs private. Verify ignored paths, access boundaries and retention before use." },
+    { "risk": "Hidden examples bias model selection", "control": "Use development and validation cases for selection. Require a separate custodian for hidden evaluation." }
+  ],
   "checkpointInventory": {
     "trainedOwnedWeights": false,
-    "note": "Honest inventory: no trained Visionary-owned weights exist yet. Existing local baselines/configurations are not trained owned weights."
+    "scope": "No trained, independently verified checkpoint is admitted here. The VATS rule policy and BKT reference parameters are baselines. Separate experimental receipts require artifact and rights verification."
+  },
+  "boundaries": {
+    "nativePredecessors": [],
+    "beforeTraining": "KAN-170",
+    "productIntegration": "KAN-169",
+    "connectedVerification": ["KAN-186", "KAN-203"],
+    "release": ["KAN-190", "KAN-130"],
+    "recommendationsEnabled": false
   }
 }

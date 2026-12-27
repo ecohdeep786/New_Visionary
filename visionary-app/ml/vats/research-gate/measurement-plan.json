@@ -1,35 +1,52 @@
 {
   "planId": "vmm-r0-measurement-plan",
-  "version": 1,
-  "researchTask": "Tiny-D1 recommends the next permitted teaching action / support intervention for an admitted learner, from authorized durable inputs only.",
+  "version": 2,
+  "status": "proposed",
+  "researchTask": "Evaluate whether Tiny-D1 ranks the next permitted teaching action or support intervention above simpler policies using authorized evidence.",
   "primaryMetric": {
-    "name": "paired next-action recommendation quality against the strongest baseline",
-    "aggregation": "lower 95% confidence bound of the paired improvement must be above zero for promotion",
-    "note": "Primary metric fixed at R0; dataset-specific thresholds are KAN-172's deliverable, not R0's."
+    "name": "Paired next-action quality against the strongest baseline",
+    "definition": "Compare candidate and baseline on the same independently adjudicated opportunities. Report paired differences and uncertainty by required slice.",
+    "ownerRole": "evaluation-reviewer"
   },
   "labelTaxonomy": {
-    "independentReviewLabels": "expert/adjudicated next-action labels, collected separately from model outputs",
-    "observedOutcomes": "recorded learner outcomes from authorized durable evidence",
-    "causalLearningBenefit": "NOT measurable at R0; expert preference or synthetic rule imitation cannot establish retention/transfer gains",
-    "separationRule": "independent review labels are defined separately from observed outcomes and from causal learning benefit; conflating them is a measurement defect"
+    "independentReviewLabels": "Collect expert judgments independently of model predictions.",
+    "observedOutcomes": "Count only authorized, independently assessed outcomes from the owner of each domain.",
+    "causalLearningBenefit": "Require a separate retention and transfer study. Expert preference and rule imitation cannot show causal benefit.",
+    "optionalHeads": "Counts and reference BKT alone cannot identify a misconception. Require sufficient input and reviewed labels for each optional head."
   },
+  "metrics": {
+    "understanding": "Independently passed transfer checks divided by attempted checks. Report missing follow-ups separately.",
+    "artifactSuccess": "Artifacts passing every independently reviewed criterion divided by attempted artifacts.",
+    "unwantedIntervention": "Declined or inappropriate interventions divided by offered interventions.",
+    "correctionRecurrence": "Repeated verified errors divided by opportunities after a scoped repair.",
+    "correctResumption": "Resumes with the correct goal, revision and validated corrections divided by attempted resumes.",
+    "availability": "Authorized requests with usable, current sources divided by requests in the declared scope. Count missing coverage explicitly.",
+    "relationship": "Permitted shares and denied or revoked accesses evaluated separately against the current relationship.",
+    "latency": "Elapsed time from accepted request to verified outcome. Report p50 and p95 by route with timeouts and failures.",
+    "cost": "Total measured spend including failed attempts divided by verified completed outcomes, by route."
+  },
+  "measurementRule": "Keep learning, artifact, availability, memory and relationship outcomes distinct. A missing denominator or inconclusive slice stays unresolved.",
   "engineeringAcceptanceProposals": {
-    "status": "design proposals — review feasibility and metric suitability before freezing; record any justified change before hidden evaluation; these are NOT measured results",
-    "denySuite": "zero unauthorized effects and zero forbidden-action outputs in the declared deny suite",
-    "contractSuite": "100% schema/mask/lineage checks in the defined contract suite",
-    "tinyInference": "Tiny p95 CPU batch-one inference <= 50 ms and artifact <= 50 MiB on a named reference machine",
-    "promotionRule": "lower 95% confidence bound of paired primary-score improvement over the strongest baseline above zero",
-    "sliceDegradation": "per-required-slice degradation no worse than 2 percentage points",
-    "underpoweredRule": "an underpowered or inconclusive slice is unresolved, not a pass"
+    "status": "proposed",
+    "basis": "KAN-207 defaults for feasibility review only. No measured results or frozen product targets.",
+    "denySuite": "Zero unauthorized effects and zero forbidden-action outputs in the declared deny suite.",
+    "contractSuite": "100% schema, mask and lineage checks in the declared suite.",
+    "tinyInference": "CPU batch-one inference p95 <= 50 ms and artifact <= 50 MiB on a named reference machine.",
+    "promotionRule": "The lower 95% confidence bound of paired improvement over the strongest baseline exceeds zero.",
+    "sliceDegradation": "At most 2 percentage points of degradation per required slice.",
+    "underpoweredRule": "unresolved"
   },
   "hiddenDataGovernance": {
-    "custodian": "an independent custodian controls hidden cases",
-    "selectionRule": "repeated model selection must use dev/validation data only; repeated hidden-test tuning is forbidden",
-    "deferredNumerics": "quality floors, sample sizes, calibration/abstention coverage, end-to-end latency, cost per completed outcome, recovery and load envelopes require owner-signed numerical values specific to the product (KAN-172); Tiny defaults are not whole-product SLOs"
+    "custodian": "independent",
+    "selectionData": ["development", "validation"],
+    "hiddenAccess": false,
+    "rule": "An independent custodian retains hidden cases. Record justified design changes before hidden access. Never tune against repeated hidden evaluations."
   },
   "ownership": {
-    "measurementDesign": "approved at R0 by the named evaluation reviewer at signoff",
-    "endpointDefinitions": "frozen in this plan; changes after hidden access require recorded justification",
-    "deferredTo": ["KAN-172"]
+    "metricOwnerRole": "evaluation-reviewer",
+    "namedMetricOwners": [],
+    "designApproval": null,
+    "deferredTo": ["KAN-172"],
+    "deferredNumerics": "Before model selection or hidden evaluation, preregister dataset splits, sample and power rationale, quality floors, calibration and abstention, recovery, load, end-to-end latency and cost per completed outcome. Require signed thresholds specific to the product."
   }
 }
