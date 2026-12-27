@@ -29,7 +29,7 @@ import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
-import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRunId, copilotSelection,
+import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRejectCommand, copilotRunId, copilotSelection,
   copilotStartCommand } from './build-copilot.contract';
 import { buildAppCommand, buildAppsEnabled, buildAppTarget } from './project-app.contract';
 import { interactiveBuildFrame } from './project-app-frame';
@@ -417,6 +417,13 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   cancelCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
     return this.access(req, workspace, true, (store, owner) => store.cancelCopilot(id, owner, copilotRunId(runId)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs/:runId/reject')
+  @Header('Cache-Control', 'no-store')
+  rejectCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string,
+    @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.rejectCopilot(id, owner, copilotRunId(runId), copilotRejectCommand(input)), 'copilot');
   }
 
   @Post(':id/copilot/runs/:runId/apply')

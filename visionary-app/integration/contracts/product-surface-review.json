@@ -2688,6 +2688,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },
@@ -4658,7 +4659,7 @@
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
         "frontend/src/services/projectCopilotClient.js"
       ],
-      "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. The hosted model and worker require qualification.",
+      "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. Dismiss records the decision for the reviewed proposal without changing source files. The hosted model and worker require qualification.",
       "followUp": [
         "BUILD-09",
         "AI-17"
@@ -4669,6 +4670,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },

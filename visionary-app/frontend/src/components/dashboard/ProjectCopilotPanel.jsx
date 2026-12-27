@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Info, Sparkles } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
@@ -19,6 +19,39 @@ const statuses = {
   cancelled: 'Cancelled',
 };
 const inaccessible = error => [401, 403, 404].includes(error?.status);
+const statusLabel = run => run.dismissed ? 'Dismissed' : statuses[run.status];
+const dismissals = state => [state?.run, ...(state?.items ?? [])].filter(run => run?.dismissed);
+
+function summary({ runId, projectRevision, status, revision, createdAt, updatedAt, dismissed }) {
+  return { runId, projectRevision, status, revision, createdAt, updatedAt, ...(dismissed && { dismissed: true }) };
+}
+
+// The latest run and its direct link have separate caches. A late read must
+// never put a dismissed proposal back in either view or its progress data.
+function preserveDismissals(data, decisions) {
+  if (!data || !decisions.length) return data;
+  function redact(run, details) {
+    if (!run || run.dismissed) return run;
+    const match = decisions.find(item => item.runId === run.runId && item.revision > run.revision);
+    if (!match) return run;
+    const closed = { ...summary(run), status: 'cancelled', dismissed: true, revision: match.revision,
+      updatedAt: match.updatedAt ?? run.updatedAt };
+    return details ? { ...run, ...closed, plan: null, changes: [], proposalDigest: null } : closed;
+  }
+  if (data.runId) return redact(data, true);
+  const run = redact(data.run, true);
+  const items = data.items.map(item => redact(item, false));
+  if (run === data.run && items.every((item, index) => item === data.items[index])) return data;
+  return { ...data, run, items };
+}
+
+function rememberDismissals(cache, cacheKey, decisions) {
+  if (!decisions.length) return;
+  cache.setQueriesData({ queryKey: cacheKey.slice(0, -1) }, current => {
+    const next = preserveDismissals(current, decisions);
+    return next === current ? undefined : next;
+  });
+}
 
 function usePrompt({ initial, write, read, onPending }) {
   const [saved, setSaved] = useState(initial);
@@ -141,7 +174,7 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
   }, [client, projectId, update]);
   const read = useCallback(async () => {
     const current = await client.state(projectId, selected);
-    update(() => current);
+    update(previous => preserveDismissals(current, dismissals(previous)));
     return current.prompt;
   }, [client, projectId, selected, update]);
   const prompt = usePrompt({ initial: state.prompt, write, read, onPending });
@@ -153,12 +186,23 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
     queryFn: async ({ signal }) => {
       const previous = cache.getQueryData(progressKey);
       const latest = state.run.revision > (previous?.revision ?? 0) ? state.run : previous;
-      return await client.read(projectId, latest.runId, latest.revision, signal) ?? latest;
+      const next = await client.read(projectId, latest.runId, latest.revision, signal);
+      const confirmed = cache.getQueryData(progressKey);
+      return confirmed?.dismissed ? confirmed : next ?? latest;
     },
     retry: false,
     refetchInterval: query => activeCopilotRun(query.state.data?.status) ? 2200 : false,
   });
   const run = progress.data?.revision > (state.run?.revision ?? 0) ? progress.data : state.run;
+  useEffect(() => {
+    const decisions = dismissals(state);
+    if (run?.dismissed) decisions.push(run);
+    rememberDismissals(cache, cacheKey, decisions);
+    if (pending.current?.kind === 'dismiss' && decisions.some(item => item.runId === pending.current.runId)) {
+      pending.current = null;
+      setNotice(null);
+    }
+  }, [cache, cacheKey, state, run]);
   const source = sourceState?.draft;
   const matches = source && sourceState.headRevision === run?.projectRevision && source.digest === run?.sourceDigest;
   const sourceReady = source && !sourceState.blocksVersion && !blocked;
@@ -167,7 +211,7 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
 
   const adopt = next => {
     cache.setQueryData([...cacheKey, 'progress', next.runId], next);
-    update(current => ({ ...current, run: next, items: [next, ...current.items.filter(item => item.runId !== next.runId)].slice(0, 12) }));
+    update(current => ({ ...current, run: next, items: [summary(next), ...current.items.filter(item => item.runId !== next.runId)].slice(0, 12) }));
   };
 
   async function perform(action) {
@@ -187,6 +231,9 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
       } else if (action.kind === 'cancel') {
         const cancelled = await client.cancel(projectId, action.runId);
         if (mounted.current) adopt(cancelled);
+      } else if (action.kind === 'dismiss') {
+        const receipt = await client.reject(projectId, action.runId, action.input);
+        rememberDismissals(cache, cacheKey, [receipt]);
       } else {
         await client.apply(projectId, action.runId, action.input);
         if (mounted.current) {
@@ -202,8 +249,9 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
         setNotice(error?.code === 'copilot_active' ? 'A run is already working on this project.'
           : error?.code === 'copilot_conflict' && action.kind === 'apply' ? 'Your source draft changed. Generate a plan from the latest files.'
           : error?.code === 'awaiting_model_runtime' ? 'Copilot is waiting for its model runtime.' : 'Copilot could not confirm this action.');
-        if (error?.code === 'copilot_conflict') onSourceChange();
-        void reload();
+        if (error?.code === 'copilot_conflict' && action.kind !== 'dismiss') onSourceChange();
+        if (action.kind === 'dismiss') await reload();
+        else void reload();
       } else setNotice('Copilot could not confirm this action.');
     } finally {
       sending.current = false;
@@ -248,9 +296,9 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
     {notice && <p className="mt-3 text-sm" role="alert">{t(notice)}</p>}
     {notice && pending.current && <ProductAction className="mt-2" busy={busy} onClick={() => perform(pending.current)}>{t('Try again')}</ProductAction>}
     {run && <div className="build-copilot-result" data-status={run.status}>
-      <p className="text-sm font-medium" role="status">{t(statuses[run.status])}</p>
+      <p className="text-sm font-medium" role="status">{t(statusLabel(run))}</p>
       {progress.isError && activeCopilotRun(run.status) && <ProductAction className="mt-2" onClick={() => progress.refetch()}>{t('Try again')}</ProductAction>}
-      {run.prompt !== prompt.value && <details className="mt-2 text-sm"><summary>{t('Run prompt')}</summary>
+      {!run.dismissed && run.prompt !== prompt.value && <details className="mt-2 text-sm"><summary>{t('Run prompt')}</summary>
         <p className="mt-1 whitespace-pre-wrap">{run.prompt}</p>
       </details>}
       {activeCopilotRun(run.status) && <ProductAction className="mt-2" variant="quiet" disabled={busy || Boolean(pending.current)}
@@ -258,11 +306,16 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
       <Proposal run={run} t={t} />
       {['ready', 'applied'].includes(run.status) &&
         <ReplyFeedback key={run.runId} accountId={accountId} locale={locale} surface="build" kind="plan" />}
-      {run.status === 'ready' && run.changes.length > 0 && <>
-        {source && !matches && <p className="v-muted mt-3 text-sm">{t('Your source draft changed. Generate a plan from the latest files.')}</p>}
-        <ProductAction className="mt-3" variant="primary" disabled={!matches || !sourceReady || busy || Boolean(pending.current)}
-          onClick={() => perform({ kind: 'apply', runId: run.runId, input: { commandId: crypto.randomUUID(),
-            proposalDigest: run.proposalDigest, expectedDraftRevision: source.revision } })}>{t('Apply to source draft')}</ProductAction>
+      {run.status === 'ready' && <>
+        {run.changes.length > 0 && source && !matches && <p className="v-muted mt-3 text-sm">{t('Your source draft changed. Generate a plan from the latest files.')}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {run.changes.length > 0 && <ProductAction variant="primary" disabled={!matches || !sourceReady || busy || Boolean(pending.current)}
+            onClick={() => perform({ kind: 'apply', runId: run.runId, input: { commandId: crypto.randomUUID(),
+              proposalDigest: run.proposalDigest, expectedDraftRevision: source.revision } })}>{t('Apply to source draft')}</ProductAction>}
+          {state.canDismiss === true && <ProductAction variant="quiet" disabled={busy || Boolean(pending.current)}
+            onClick={() => perform({ kind: 'dismiss', runId: run.runId, input: { proposalDigest: run.proposalDigest,
+              revision: run.revision } })}>{t('Dismiss')}</ProductAction>}
+        </div>
       </>}
       {run.status === 'applied' && <p className="v-muted mt-3 text-sm">{t('Save a project version to commit the file changes.')}</p>}
     </div>}
@@ -270,9 +323,9 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
       {t('Previous runs')}
       <select className="v-field mt-2 w-full min-w-0" disabled={busy || prompt.unsettled || Boolean(pending.current)} value={run?.runId ?? ''}
         onChange={event => onSelect(event.target.value)}>
-        {run && !state.items.some(item => item.runId === run.runId) && <option value={run.runId}>{t(statuses[run.status])}</option>}
+        {run && !state.items.some(item => item.runId === run.runId) && <option value={run.runId}>{t(statusLabel(run))}</option>}
         {state.items.map(item => <option key={item.runId} value={item.runId}>
-          {new Intl.DateTimeFormat('en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }).format(Date.parse(item.createdAt))} · {t(statuses[item.runId === run?.runId ? run.status : item.status])}
+          {new Intl.DateTimeFormat('en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }).format(Date.parse(item.createdAt))} · {t(statusLabel(item.runId === run?.runId ? run : item))}
         </option>)}
       </select>
     </label>}
@@ -283,14 +336,17 @@ export default function ProjectCopilotPanel({ client, accountId, workspaceId, pr
   const cache = useQueryClient();
   const fieldId = useId();
   const t = projectCopilotCopy(locale);
-  const key = ['account', accountId, 'project-copilot', workspaceId, projectId, selected];
+  const key = useMemo(() => ['account', accountId, 'project-copilot', workspaceId, projectId, selected],
+    [accountId, workspaceId, projectId, selected]);
   const query = useQuery({
     queryKey: key, enabled: Boolean(client),
-    queryFn: ({ signal }) => client.state(projectId, selected, signal),
+    queryFn: async ({ signal }) => {
+      const next = await client.state(projectId, selected, signal);
+      return preserveDismissals(next, dismissals(cache.getQueryData(key)));
+    },
     initialData: seed?.value, staleTime: 10_000, retry: false, refetchInterval: 30_000,
   });
-  const update = useCallback(change => cache.setQueryData(['account', accountId, 'project-copilot', workspaceId, projectId, selected],
-    current => current && change(current)), [accountId, cache, projectId, selected, workspaceId]);
+  const update = useCallback(change => cache.setQueryData(key, current => current && change(current)), [cache, key]);
   const loadFailed = Boolean((query.isError || seed?.error) && !query.data);
   return <ProductPanel aria-labelledby={fieldId + '-heading'} className="build-copilot-panel">
     <header className="build-copilot-head">

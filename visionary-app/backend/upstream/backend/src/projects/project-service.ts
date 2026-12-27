@@ -15,7 +15,7 @@ import type { ProjectSources } from './project-sources';
 import { ProjectRuns, type startBuildRun } from './project-runs';
 import type { ProjectDeployments, prepareDeployment, confirmDeployment } from './project-deployments';
 import type { ProjectCopilot } from './project-copilot';
-import type { copilotApplyCommand, copilotPromptCommand, copilotStartCommand } from './build-copilot.contract';
+import type { copilotApplyCommand, copilotPromptCommand, copilotRejectCommand, copilotStartCommand } from './build-copilot.contract';
 import type { ProjectApps } from './project-apps';
 import type { buildAppCommand, BuildAppTarget } from './project-app.contract';
 import {
@@ -379,6 +379,11 @@ export class PrivateProjectService {
   cancelCopilot(id: string, actor: ProjectOwner, runId: string) {
     const copilot = this.copilotStore();
     return this.withSources(id, actor, (_sources, tx, scope) => copilot.cancel(tx, scope, runId));
+  }
+
+  rejectCopilot(id: string, actor: ProjectOwner, runId: string, command: ReturnType<typeof copilotRejectCommand>) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => copilot.reject(tx, scope, runId, command));
   }
 
   applyCopilot(id: string, actor: ProjectOwner, runId: string, command: ReturnType<typeof copilotApplyCommand>) {

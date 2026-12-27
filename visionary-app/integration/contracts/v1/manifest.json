@@ -417,6 +417,7 @@
     "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/deployments": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/deployments/reviews": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/drafts": "existing-json",

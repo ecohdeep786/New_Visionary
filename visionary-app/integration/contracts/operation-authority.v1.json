@@ -871,8 +871,8 @@
     },
     "projectCopilotWrite": {
       "actor": "Current expected account, active device, adult onboarding, exact Origin and CSRF, and Copilot command budget",
-      "workspace": "Private project and workspace checked on admission, application and replay. The worker checks authority before model dispatch and persistence.",
-      "object": "The prompt, run and patch use scoped revisions. Explicit Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
+      "workspace": "Private project and workspace checked on admission, dismissal, application and replay. The worker checks authority before model dispatch and persistence.",
+      "object": "The prompt, run and patch use scoped revisions. Dismiss verifies the reviewed proposal and leaves the draft unchanged. Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
       "source": "The qualified private model receives only the explicitly submitted project input. A fenced worker validates and persists its proposed changes.",
       "consent": "Apply updates the source draft. Separate authority governs versions, runs and deployment.",
       "stores": [
@@ -4350,6 +4350,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments",
       "profile": "projectDeploymentWrite",
       "controller": "ProjectsController",
@@ -5226,6 +5233,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "followUpSourceIds": [
@@ -5943,7 +5951,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
+      "sha256Lf": "ec8f1a8f1108ffbc7b1cd139298f83cc95f1760c39e48e0875e74fb0dc7408bd"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -6319,11 +6327,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/build-copilot.contract.ts",
-      "sha256Lf": "16ffc28e338b94a08765d29ee9ac42a5f856af872f653f9ced3d7a5fbc04f12f"
+      "sha256Lf": "c0d2e6932c11ceeac2b4891632043a893019b5ca6348d72ceeccb6db9909bf63"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot.ts",
-      "sha256Lf": "cc7a23209b99fd79d954ce62119b44ddbc121bdeb224948294d865368998b6c7"
+      "sha256Lf": "a1685ba9b38ab6cd69a57a4eb8f1b424f6e7fb9317e98b5d9c304bdaaf77d537"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot-authority.ts",
@@ -6559,7 +6567,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "5557a47754b1c82a42cd455616424124b051f5a8ab23e8dc6a46a21c8f4ed065"
+      "sha256Lf": "5aebd0b6e6c91337b68096393ddc3131f1923a59cf8d2f3845edbb93c0ea3812"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
@@ -6875,11 +6883,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "097e021906702a963f31b95763d94d1d4138685f5c7dee8b59448af71583ab8c"
+      "sha256Lf": "aaf36c0fdd323285b7cc8a750a4a79aa9f37bd3b3f383817aafeee08b6f61ed7"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "729bd0f91533731c105d44767d3f7200576285da2be4a0d6a74ac75ebae90dbe"
+      "sha256Lf": "1953b52be66fb6812fc2d21f39e3fda2f6dfc4eb50c110e18d54292dc34cae01"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

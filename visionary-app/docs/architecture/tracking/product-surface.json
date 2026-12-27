@@ -8896,20 +8896,21 @@
         "frontend/src/components/dashboard/ProjectAppPreview.jsx:102:5",
         "frontend/src/components/dashboard/ProjectAppPreview.jsx:105:37",
         "frontend/src/components/dashboard/ProjectAppPreview.jsx:106:29",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:113:11",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:223:5",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:230:7",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:235:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:236:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:238:36",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:240:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:249:35",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:252:60",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:253:73",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:256:40",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:263:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:7",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:309:55",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:146:11",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:5",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:278:7",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:9",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:284:9",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:286:36",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:288:9",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:297:35",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:300:60",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:301:91",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:304:40",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:312:38",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:315:41",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:324:7",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:365:55",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:59:10",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:72:22",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:75:17",
@@ -34254,7 +34255,7 @@
       "controller": "ProjectsController",
       "handler": "applyCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 422,
+      "line": 429,
       "column": 3
     },
     {
@@ -34267,12 +34268,21 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
+      "controller": "ProjectsController",
+      "handler": "rejectCopilot",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 422,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/workspaces/:workspaceId/projects/:id/deployments",
       "controller": "ProjectsController",
       "handler": "listDeployments",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 483,
+      "line": 490,
       "column": 3
     },
     {
@@ -34281,7 +34291,7 @@
       "controller": "ProjectsController",
       "handler": "confirmDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 510,
+      "line": 517,
       "column": 3
     },
     {
@@ -34290,7 +34300,7 @@
       "controller": "ProjectsController",
       "handler": "getDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 497,
+      "line": 504,
       "column": 3
     },
     {
@@ -34299,7 +34309,7 @@
       "controller": "ProjectsController",
       "handler": "prepareDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 504,
+      "line": 511,
       "column": 3
     },
     {
@@ -34308,7 +34318,7 @@
       "controller": "ProjectsController",
       "handler": "getDeploymentReview",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 490,
+      "line": 497,
       "column": 3
     },
     {
@@ -34335,7 +34345,7 @@
       "controller": "ProjectsController",
       "handler": "interactiveAction",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 472,
+      "line": 479,
       "column": 3
     },
     {
@@ -34344,7 +34354,7 @@
       "controller": "ProjectsController",
       "handler": "getInteractiveFrame",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 460,
+      "line": 467,
       "column": 3
     },
     {
@@ -34353,7 +34363,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 559,
+      "line": 566,
       "column": 3
     },
     {
@@ -34362,7 +34372,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 516,
+      "line": 523,
       "column": 3
     },
     {
@@ -34371,7 +34381,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 532,
+      "line": 539,
       "column": 3
     },
     {
@@ -34389,7 +34399,7 @@
       "controller": "ProjectsController",
       "handler": "listRuns",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 429,
+      "line": 436,
       "column": 3
     },
     {
@@ -34398,7 +34408,7 @@
       "controller": "ProjectsController",
       "handler": "startRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 435,
+      "line": 442,
       "column": 3
     },
     {
@@ -34407,7 +34417,7 @@
       "controller": "ProjectsController",
       "handler": "getRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 441,
+      "line": 448,
       "column": 3
     },
     {
@@ -34416,7 +34426,7 @@
       "controller": "ProjectsController",
       "handler": "cancelRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 454,
+      "line": 461,
       "column": 3
     },
     {
@@ -34425,7 +34435,7 @@
       "controller": "ProjectsController",
       "handler": "getRunEvents",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 447,
+      "line": 454,
       "column": 3
     },
     {
@@ -92364,9 +92374,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:113:11",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:146:11",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 113,
+      "line": 146,
       "column": 11,
       "tag": "summary",
       "events": [],
@@ -92390,14 +92400,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:223:5",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:5",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 223,
+      "line": 271,
       "column": 5,
       "tag": "form",
       "events": [
@@ -92430,14 +92441,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:230:7",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:278:7",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 230,
+      "line": 278,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -92468,14 +92480,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:235:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 235,
+      "line": 283,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -92506,14 +92519,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:236:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:284:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 236,
+      "line": 284,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -92544,14 +92558,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:238:36",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:286:36",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 238,
+      "line": 286,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -92580,14 +92595,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:240:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:288:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 240,
+      "line": 288,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -92611,14 +92627,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:249:35",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:297:35",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 249,
+      "line": 297,
       "column": 35,
       "tag": "ProductAction",
       "events": [
@@ -92649,14 +92666,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:252:60",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:300:60",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 252,
+      "line": 300,
       "column": 60,
       "tag": "ProductAction",
       "events": [
@@ -92687,15 +92705,16 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:253:73",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:301:91",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 253,
-      "column": 73,
+      "line": 301,
+      "column": 91,
       "tag": "summary",
       "events": [],
       "calls": [],
@@ -92718,14 +92737,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:256:40",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:304:40",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 256,
+      "line": 304,
       "column": 40,
       "tag": "ProductAction",
       "events": [
@@ -92756,20 +92776,21 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:263:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:312:38",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 263,
-      "column": 9,
+      "line": 312,
+      "column": 38,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => perform({ kind: 'apply', runId: run.runId, input: { commandId: crypto.randomUUID(),\n            proposalDigest: run.proposalDigest, expectedDraftRevision: source.revision } })}"
+          "expression": "{() => perform({ kind: 'apply', runId: run.runId, input: { commandId: crypto.randomUUID(),\n              proposalDigest: run.proposalDigest, expectedDraftRevision: source.revision } })}"
         }
       ],
       "calls": [
@@ -92777,7 +92798,7 @@
         "perform"
       ],
       "disabled": "disabled={!matches || !sourceReady || busy || Boolean(pending.current)}",
-      "declarationSha256": "d28994e9f0446fffc6b82d16f350ca92a15cda4b106060ef7a81dbbd16e48d83",
+      "declarationSha256": "384f612a33bd0a7c288a1a9aa1f29b4e8cc6d555dad8978db20bae128d016d07",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -92795,14 +92816,54 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:7",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:315:41",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 271,
+      "line": 315,
+      "column": 41,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform({ kind: 'dismiss', runId: run.runId, input: { proposalDigest: run.proposalDigest,\n              revision: run.revision } })}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": "disabled={busy || Boolean(pending.current)}",
+      "declarationSha256": "97f62084e3888e242b06b3176e24af6af65b8299f308a804d5a4e5590abf9aeb",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The project owner can save prompts, reopen measured model progress, inspect each file and explicitly apply the pinned proposal to the source draft.",
+      "followUp": [
+        "BUILD-09",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:324:7",
+      "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
+      "line": 324,
       "column": 7,
       "tag": "select",
       "events": [
@@ -92833,14 +92894,15 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:309:55",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:365:55",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 309,
+      "line": 365,
       "column": 55,
       "tag": "ProductAction",
       "events": [
@@ -92871,6 +92933,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "hostedVerified": false
@@ -263078,7 +263141,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "sourceSha256": "afa970c0cf665c8c49ee4cb58b8db7e1284e0f01f6c81ad1b73fa6507ac1f762"
+      "sourceSha256": "dafd639a45fe45328e020ab68aecade707036b2c932b985cde95e8e5ecd31593"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectCriteria.jsx",
@@ -264454,7 +264517,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopilotCopy.js",
-      "sourceSha256": "66a290d63c795f0d9cb81174f6867b2bd32d0486209bcc43a0cf7df73fede4bd"
+      "sourceSha256": "054bb2825e34e3fa3e631d5ba432d8f778bbe28b90f582b462eee59021b64c72"
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
@@ -265202,7 +265265,7 @@
     },
     {
       "file": "frontend/src/services/projectCopilotClient.js",
-      "sourceSha256": "ad07e16763ac8215b49d34d0d597ac71bee2073da3cc3f512460da0463421207"
+      "sourceSha256": "bc82da4edc66489463df647641f713fee05d55f44f7a68b6ab715834257c65bd"
     },
     {
       "file": "frontend/src/services/projectDeploymentClient.js",
@@ -265420,7 +265483,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
+      "sourceSha256": "ec8f1a8f1108ffbc7b1cd139298f83cc95f1760c39e48e0875e74fb0dc7408bd"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.controller.ts",
@@ -268158,6 +268221,7 @@
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+          "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
         ]
       },
@@ -270132,7 +270196,7 @@
           "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
           "frontend/src/services/projectCopilotClient.js"
         ],
-        "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. The hosted model and worker require qualification.",
+        "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. Dismiss records the decision for the reviewed proposal without changing source files. The hosted model and worker require qualification.",
         "followUp": [
           "BUILD-09",
           "AI-17"
@@ -270143,6 +270207,7 @@
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+          "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
         ]
       },
@@ -270983,12 +271048,12 @@
   },
   "counts": {
     "routes": 84,
-    "registeredEndpoints": 421,
-    "controlDeclarations": 5215,
-    "routeReachableDeclarations": 5116,
+    "registeredEndpoints": 422,
+    "controlDeclarations": 5216,
+    "routeReachableDeclarations": 5117,
     "controlFiles": 288,
     "states": {
-      "connected": 4955,
+      "connected": 4956,
       "preview": 108,
       "missing": 50,
       "intentionally-unreleased": 102
