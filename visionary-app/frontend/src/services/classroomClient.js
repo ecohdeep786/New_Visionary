@@ -28,6 +28,9 @@ export const preparationListKey = (uid, workspace, after) => ['account', uid, 'c
 export const preparationKey = (uid, workspace, lesson) => ['account', uid, 'classroom-preparation', workspace, lesson];
 export const classroomSteps = Object.freeze(['understand', 'respond', 'review', 'revise']);
 export const classroomStates = Object.freeze(['draft', 'submitted', 'returned', 'graded']);
+export const activeClasswork = item => (item.lifecycle === undefined ||
+  (item.lifecycle?.released === true && item.lifecycle.state === 'open')) &&
+  item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded';
 export const gradebookStatuses = Object.freeze(['all', 'submitted', 'returned', 'graded']);
 const unconfirmed = () => Object.assign(new Error('The classroom response could not be confirmed.'), { status: 503 });
 const unavailable = () => Object.assign(new Error('This classroom record is unavailable.'), { status: 404 });
@@ -46,6 +49,13 @@ const queueCursor = value => {
     Number(revision) <= 2147483646;
 };
 const points = value => number(value, 0) && value <= 10000;
+const assignmentActions = new Map([['close', 'closed'], ['reopen', 'open'], ['archive', 'archived'], ['restore', 'closed']]);
+function validLifecycle(value, hasVersion, role) {
+  // Older servers do not advertise manual control. Never infer it from a due date.
+  if (value === undefined) return true;
+  return number(value?.revision, 0) && ['open', 'closed', 'archived'].includes(value.state) &&
+    typeof value.released === 'boolean' && (value.released ? hasVersion : role === 'teacher' && value.state === 'open');
+}
 
 function validEditorPosition(position, text) {
   if (position === undefined || position === null) return true;
@@ -254,7 +264,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       if (!classView(reply.classroom, role) || reply.classroom.classId !== classId ||
           (role === 'teacher' ? !number(reply.learnerCount, 0) : reply.learnerCount !== undefined)) throw unconfirmed();
       return page(reply, reply.assignments, item => classroomId(item?.assignmentId) && valid(item.title, 1, 180) &&
-        calendarDueDate(item.dueDate) &&
+        calendarDueDate(item.dueDate) && validLifecycle(item.lifecycle, item.version !== null, role) &&
         (item.version === null ? role === 'teacher' : number(item.version)) && (role === 'teacher'
           ? typeof item.draftChanged === 'boolean' : cursor(item.submissionId) && (item.state === null || classroomStates.includes(item.state))));
     },
@@ -396,6 +406,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     async assignment(assignmentId, signal) {
       const reply = await send(assignmentPath(assignmentId), { signal });
       if (!classView(reply.classroom, role) || reply.assignmentId !== assignmentId ||
+          !validLifecycle(reply.lifecycle, Boolean(reply.published), role) ||
           (reply.published === null ? role !== 'teacher' : !published(reply.published, assignmentId)) ||
           (role === 'teacher' ? !number(reply.draft?.revision) || !valid(reply.draft.title, 1, 180) ||
             !valid(reply.draft.instructions, 0, 12000) || !points(reply.draft.maxPoints) || !reply.draft.maxPoints : reply.draft !== undefined))
@@ -422,6 +433,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       const { submission, draft, reviewDraft, history, assignment, earlierResponseDraft } = reply;
       const checks = assignment?.checks ?? [];
       if (!classView(reply.classroom, role) || submission?.submissionId !== submissionId ||
+          !validLifecycle(reply.lifecycle, Boolean(assignment), role) ||
           !classroomStates.includes(submission.state) || !number(submission.revision, 0) ||
           !classroomId(assignment?.assignmentId) || !published(assignment, assignment.assignmentId) ||
           !number(reply.currentAssignmentVersion, assignment.version) ||
@@ -480,6 +492,17 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     createAssignment: (classId, command) => write(classPath(classId) + '/assignments', command),
     saveAssignment: (assignmentId, command) => write(assignmentPath(assignmentId) + '/draft', command, assignmentId),
     publish: (assignmentId, command) => write(assignmentPath(assignmentId) + '/publish', command, assignmentId),
+    async changeAssignmentLifecycle(assignmentId, { commandId, action, expectedRevision, expectedVersion }) {
+      if (role !== 'teacher' || !assignmentActions.has(action) || !classroomId(commandId) ||
+          !number(expectedRevision, 0) || !number(expectedVersion)) throw unavailable();
+      const reply = await send(assignmentPath(assignmentId) + '/lifecycle', {
+        method: 'POST', body: { version: 1, commandId, action, expectedRevision, expectedVersion },
+      });
+      if (reply.assignmentId !== assignmentId || reply.commandId !== commandId ||
+          reply.lifecycle?.released !== true || reply.lifecycle.state !== assignmentActions.get(action) ||
+          !number(reply.lifecycle.revision) || reply.lifecycle.revision !== expectedRevision + 1) throw unconfirmed();
+      return reply;
+    },
     start: (assignmentId, command) => write(assignmentPath(assignmentId) + '/submissions', command),
     saveWork: (submissionId, command) => write(workPath(submissionId) + '/draft', command, submissionId),
     adopt: (submissionId, command) => write(workPath(submissionId) + '/adopt', command, submissionId),

@@ -44,13 +44,12 @@ import { learningArtworkProfile } from '@/lib/learningArtwork';
 import { dateLocale } from '@/lib/datetime';
 import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
 import { classroomHomeKinds } from '@/services/continuityClient';
-import { classroomLink } from '@/services/classroomClient';
+import { activeClasswork, classroomLink } from '@/services/classroomClient';
 
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const unavailable = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
-const activeClasswork = item => item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded';
 const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 const DAY = 86400000;
 

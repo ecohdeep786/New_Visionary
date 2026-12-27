@@ -4,7 +4,8 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { canReadWorkspaceFile } from '../workspace-files/workspace-files.access';
 import { WorkspaceFilesService } from '../workspace-files/workspace-files.service';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
-  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type joinApproval, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
+  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type joinApproval, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentLifecycle, type assignmentPublish } from './classroom-contract';
+import { changeAssignmentLifecycle, lifecycleFields, lifecycleView, requireAssignmentOpen, type LifecycleRow } from './assignment-lifecycle';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
@@ -280,13 +281,13 @@ export class ClassroomService {
       const [roster] = teacher ? await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::integer AS count FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
-      const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
-        submission_id: string | null; state: string | null; due_date: string | null; topic: string; due_time: string | null; release_at: string | null; mark: string | null }[]>`
+      const assignments = await tx.$queryRaw<(LifecycleRow & { id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
+        submission_id: string | null; state: string | null; due_date: string | null; topic: string; due_time: string | null; release_at: string | null; mark: string | null })[]>`
         SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
           v.draft_revision AS published_draft,s.id AS submission_id,s.state,
           CASE WHEN v.version_no IS NULL THEN a.plan->>'topic' ELSE v.details->>'topic' END AS topic,
           CASE WHEN v.version_no IS NULL THEN a.plan->>'dueTime' ELSE v.details->>'dueTime' END AS due_time,
-          a.plan->>'releaseAt' AS release_at,
+          a.plan->>'releaseAt' AS release_at,${lifecycleFields},
           ${teacher ? Prisma.sql`NULL::text` : learnerWorkMark(actor)} AS mark,
           to_char(CASE WHEN v.version_no IS NULL THEN a.due_date ELSE v.due_date END,'YYYY-MM-DD') AS due_date
         FROM assignments a
@@ -297,7 +298,7 @@ export class ClassroomService {
           ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL AND ${visibleAssignment(actor)}`} ORDER BY a.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
         announcementsAvailable: true, ...(roster && { learnerCount: roster.count }),
-        assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
+        assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title, lifecycle: lifecycleView(row),
           version: row.current_version || null, dueDate: row.due_date, topic: row.topic, dueTime: row.due_time,
           ...(teacher ? { releaseAt: row.release_at, draftChanged: row.draft_revision !== row.published_draft }
             : { submissionId: row.submission_id, state: row.state, ...(row.mark && { workMark: row.mark }) }) })),
@@ -387,7 +388,7 @@ export class ClassroomService {
           AND learner_uid=${actor.uid} AND learner_workspace_id=${actor.workspaceId}` : [];
       const version = started?.assignment_version ?? assignment.current_version;
       const published = version ? await versionWithCurriculum(tx, id, version) : null;
-      return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
+      return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published, lifecycle: lifecycleView(assignment),
         ...await currentWorkMark(tx, actor, id),
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
           maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
@@ -438,6 +439,16 @@ export class ClassroomService {
     });
   }
 
+  assignmentLifecycle(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentLifecycle>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const { assignment } = await scopedAssignment(tx, actor, id, true);
+      const { id: assignmentId, ...receipt } = await classroomCommand(tx, actor, 'assignment_lifecycle', id, input,
+        () => changeAssignmentLifecycle(tx, assignment, input));
+      return { ...receipt, assignmentId };
+    });
+  }
+
   publish(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
@@ -457,6 +468,7 @@ export class ClassroomService {
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
+        requireAssignmentOpen(assignment);
         await this.requireOriginals(tx, actor, originalIds(assignment.materials));
         await requireCurriculum(tx, assignment.curriculum_link, false);
         const { topic, dueTime, releaseAt } = assignment.plan;

@@ -3727,6 +3727,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
       "profile": "classroomWrite",
       "controller": "ClassroomController",
@@ -5935,7 +5942,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "db2f90f4d4cdfebe176729cbca335c3569be729516c0bf30f4752b27d82239dc"
+      "sha256Lf": "09cce331c1789f6c63f35a81153069c3036299eb9ff8add95e109e78c2bf780e"
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
@@ -6079,7 +6086,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
-      "sha256Lf": "b224c3344475d8601fd7cb3a03eb77614999f19ec1384680bad4eb366a2ca462"
+      "sha256Lf": "fbd5fcaaca9297c785ed6b7887c9b554bd36b8d1b55bc67f5d22378c3701bf33"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-study-transfer.ts",
@@ -6143,11 +6150,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "6f2ae0bc7eda1e1d92ba03d19ccfbd0f56af763bd844544859b66d0a366c3b17"
+      "sha256Lf": "6c1b94999900834ad05bc3d3a61c276cd53765921e55acef79a7b228c5f14d8c"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
-      "sha256Lf": "399e4ce71e46fda77aeef70f02eeb88d7818aabba26a619ed5c56bd6977e7228"
+      "sha256Lf": "ce09fe94f87eb0df95eac1705151a1d4c4cd4c93804c9cd0ceb40fc4c9ab8af1"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
@@ -6355,7 +6362,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "4f85908cd7119b84cee931ded25cbc49ac876c44992bba8cd5c10fccc0c50249"
+      "sha256Lf": "3421c1d6996ac34c265edbfeadbba08d5d2c244c78e63c8532d8c1c59d233d31"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-announcements.ts",
@@ -6363,11 +6370,11 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
-      "sha256Lf": "9b1127dfdf549fa2032157d9414b41752d66644a53575bd3a92403793caefc23"
+      "sha256Lf": "7efc68e100a96e90e337fce1373db9c84408e0e447dddb86a7ea1e41452dada0"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
-      "sha256Lf": "e626c5b7c6048bea680214b31153ecb2e8db50cc13dfe4c15a3a23ee2dce4ffd"
+      "sha256Lf": "4d577f295783884c5d998d8f29da45e1c898993bf8ef38188b853ee31d0c163f"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
@@ -6383,23 +6390,23 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "503d820299acc729283001c03b73ad5ffb5e8ddf27b8784211f58271c483a7d1"
+      "sha256Lf": "7ec68b2af438f5d96be01b4863ffb06d471c49db1b9bd240f390244b9aaf85f1"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "0cf3678af262331534de0867b042fcac934d24bc91666829ad7407169e8d3a9a"
+      "sha256Lf": "94ae788640c317b364f08d9c31ea89d45bf964ae9eddaa5d02693d78674d0b45"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "6c4f1ad16ef95556a76b8015cb06882f8f64b59dd82ca2dbaafa229fb6c65504"
+      "sha256Lf": "9e682d3e61dc77ff001f4e2f7984466f1e66d12361a02ce6105cf7e647c78437"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
-      "sha256Lf": "4ae3b375349e4f435d5401848a290b64f2531dd7a5633dbe43b134ef764cbd8a"
+      "sha256Lf": "89dedd70d861aa118b8b07636a2def4426c303711ff0849eaa16bd3e9cdd6f13"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork-study.service.ts",
-      "sha256Lf": "c94c18a63fa69365b6abae812e7dce455b2fc1ef0ae9713a5843f9d5a8ecf871"
+      "sha256Lf": "a68835b11f0dbdd370c7151fa3086d9946b75ce2e461731c39bdd40576686b43"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
@@ -6859,11 +6866,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c09ead9b16b9352ad8fe97c6ab6a2e7161ea7b40c4788af3bb2107591bca20aa"
+      "sha256Lf": "9c74365b0cf21b2e875f96f7c96e58b80a07bfa1532b23011e41166a2a08e366"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "1c304d80b87a7bee3e45180fc2138c4b76a7f9a598fe258e8a8502480ecb2d4f"
+      "sha256Lf": "2fd704d275b6395b74f49e000ad3ad3a5d3877d53b33e9ad0793704092bd459c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

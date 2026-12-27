@@ -492,6 +492,13 @@ export function assignmentPublish(value: unknown) {
   return { commandId, expectedRevision: integer(row.expectedRevision, 1) };
 }
 
+export function assignmentLifecycle(value: unknown) {
+  const { row, commandId } = command(value, ['action', 'expectedRevision', 'expectedVersion']);
+  const { action } = row;
+  if (action !== 'close' && action !== 'archive' && action !== 'restore' && action !== 'reopen') throw invalid();
+  return { commandId, action, expectedRevision: integer(row.expectedRevision, 0), expectedVersion: integer(row.expectedVersion, 1) } as const;
+}
+
 export function preparationDraft(value: unknown, create = false) {
   const optional = optionalFields(value, ['checks']);
   const fields = ['title', 'instructions', 'curriculum', 'editorPosition', ...optional];

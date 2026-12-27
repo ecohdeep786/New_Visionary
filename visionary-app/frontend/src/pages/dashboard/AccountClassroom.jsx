@@ -7,7 +7,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Cloc
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { classroomId, classroomLink, classroomRole, classroomSelection, selectedClassListLink, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
+import { activeClasswork, classroomId, classroomLink, classroomRole, classroomSelection, selectedClassListLink, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
 import { earlierClassroomStudyLink, earlierClassroomSubmissionLink } from '@/services/localMigrationClient';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
@@ -437,8 +437,16 @@ function PendingClasses({ rows, t }) {
   </section>;
 }
 
+function responseStatus(item) {
+  if (item.lifecycle?.state === 'closed') return 'Closed';
+  if (item.lifecycle?.state === 'archived') return 'Archived';
+  return null;
+}
+
 function AssignmentRow({ item, classroom, showClass = false, publishedByMe = false, overview = false, t, locale }) {
-  const scheduled = publishedByMe && item.version && item.releaseAt && Date.parse(item.releaseAt) > Date.now();
+  const scheduled = publishedByMe && item.version &&
+    (item.lifecycle ? !item.lifecycle.released : item.releaseAt && Date.parse(item.releaseAt) > Date.now());
+  const status = responseStatus(item);
   return <li>
     <Link className="v-class-task v-classroom-assignment-link"
       to={classroomLink(classroom.classId, { tab: overview ? 'overview' : null, assignment: item.assignmentId, submission: item.submissionId })}>
@@ -450,7 +458,7 @@ function AssignmentRow({ item, classroom, showClass = false, publishedByMe = fal
         {showClass && <span dir="auto" className="v-muted">{classroom.name}</span>}
         <span className="v-class-task-info">
           {publishedByMe ? <>
-            <span>{scheduled ? t('Scheduled') : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}</span>
+            <span>{status ? t(status) : scheduled ? t('Scheduled') : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}</span>
             {item.version && item.draftChanged && <span>{t('Unpublished changes')}</span>}
           </> : <span>{t(item.workMark === 'excused' ? 'Excused' : item.workMark === 'missing' ? 'Missing' : learnerClassworkStateName[item.state] ?? 'Not started')}</span>}
           {item.topic && <span dir="auto">{item.topic}</span>}
@@ -487,7 +495,7 @@ function DueClasswork({ rows, more, scope, client, t, locale }) {
   const retry = reads.filter(read => read.isError && !unavailable(read.error));
   const partial = more || reads.some(read => read.data?.nextAfter);
   const tasks = pending && !paused ? [] : reads.flatMap((read, index) => read.isError || read.isPaused ? [] :
-    (read.data?.assignments ?? []).filter(item => item.dueDate && item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded')
+    (read.data?.assignments ?? []).filter(item => item.dueDate && activeClasswork(item))
       .map(item => ({ ...item, classroom: rows[index] }))).sort(byDeadline);
   const notice = paused ? 'Reconnect to check classwork.' : failed ? "Classwork couldn't be checked. Open the class to try again."
     : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.' : null;
@@ -867,13 +875,17 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
   }
   if (student) {
     // Calendar dates sort as ISO strings. Preserve the server order for ties.
-    const active = items.filter(item => item.state !== 'submitted' && item.state !== 'graded').sort(byDeadline);
-    const finished = items.filter(item => item.state === 'submitted' || item.state === 'graded');
+    const groups = { 'To do': [], Submitted: [], Closed: [], Archived: [] };
+    for (const item of items) {
+      const submitted = item.state === 'submitted' || item.state === 'graded';
+      groups[responseStatus(item) ?? (submitted ? 'Submitted' : 'To do')].push(item);
+    }
+    groups['To do'].sort(byDeadline);
     return <section className="v-class-worklist" aria-label={t('Assignments')}>
       {detail.announcementsAvailable && <ClassAnnouncements {...{ detail, client, locale, t }} />}
-      {[active, finished].map((group, index) => group.length > 0 && <div className="v-class-group" key={index}>
-        <h2 className={!index && !finished.length ? 'sr-only' : undefined} data-type="section">
-          {t(index ? 'Submitted' : 'To do')}
+      {Object.entries(groups).map(([label, group]) => group.length > 0 && <div className="v-class-group" key={label}>
+        <h2 className={label === 'To do' && group.length === items.length ? 'sr-only' : undefined} data-type="section">
+          {t(label)}
         </h2>
         <ul className="v-class-tasks">
           {group.map(item => <AssignmentRow key={item.assignmentId} {...{ item, classroom, locale, t }} />)}
@@ -898,7 +910,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
             <ChevronRight size={18} aria-hidden="true" /></Link>
           <div className="v-classroom-actions v-classroom-assignment-meta">
             <span className={`v-classroom-state ${item.version ? (item.draftChanged ? 'is-draft' : 'is-published') : 'is-draft'}`}>
-              {item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
+              {responseStatus(item) ? t(responseStatus(item)) : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
             </span>
             {item.version && item.draftChanged && <span className="v-classroom-state is-draft">{t('Unpublished changes')}</span>}
             {role === 'learner' && <span className={`v-classroom-state is-${item.state ?? 'not-started'}`}>{t(learnerClassworkStateName[item.state] ?? 'Not started')}</span>}

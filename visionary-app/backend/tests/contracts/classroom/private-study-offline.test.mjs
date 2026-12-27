@@ -10,7 +10,7 @@ const submission = Object.freeze({ id: 'submission', classroom_id: 'class', assi
   learner_uid: learner.uid, learner_workspace_id: learner.workspaceId, current_revision: 2, state: 'graded' });
 const command = { commandId: '1ad31181-bc88-439a-b838-aa7b8c51be03', expectedRevision: 6, position: 0, round: 1, assignmentVersion: 3 };
 
-function fixture({ enrolled = true, checked = false } = {}) {
+function fixture({ enrolled = true, checked = false, lifecycle = 'open', visible = true } = {}) {
   const reads = [], writes = [];
   const room = { id: 'class', teacher_uid: teacher.uid, workspace_id: teacher.workspaceId };
   const draft = { mode: 'practice', choice: 1, position: 0, question: 'Private note', round: 1,
@@ -21,6 +21,10 @@ function fixture({ enrolled = true, checked = false } = {}) {
     async $queryRaw(strings) {
       const sql = strings.join('?').replace(/\s+/g, ' ').trim();
       reads.push(sql);
+      if (sql.includes('AS "activeVersion"')) return visible ? [{ classId: room.id, assignmentId: submission.assignment_id,
+        assignmentVersion: 3, activeVersion: 3, title: 'Fields', curriculumReference: null }] : [];
+      if (sql.includes('FROM assignments a')) return visible ? [{ id: submission.assignment_id, classroom_id: room.id,
+        current_version: 3, released: true, lifecycle_state: lifecycle, lifecycle_revision: 1 }] : [];
       if (sql.includes('FROM submissions')) return [submission];
       if (sql.includes('FROM classrooms')) return [room];
       if (sql.includes('FROM persons')) return [learner, teacher];
@@ -41,7 +45,7 @@ function fixture({ enrolled = true, checked = false } = {}) {
     },
   };
   const service = new ClassworkStudyService({ transaction: fn => fn(tx) }, { get: () => 'false' });
-  return { service, reads, writes };
+  return { service, reads, writes, tx };
 }
 
 test('teacher, peer, another workspace and removed learner cannot read or answer private study after grading', async () => {
@@ -69,4 +73,33 @@ test('a private check writes only practice and its receipt, and the explanation 
   assert.equal(resumed.result.explanation, 'The fields point in the same direction.');
   assert.equal(resumed.result.correct, true);
   assert.equal(submission.current_revision, 2);
+});
+
+test('a closed response still permits private practice, but losing access stops it before any write', async () => {
+  const closed = fixture({ lifecycle: 'closed' });
+  assert.equal((await closed.service.answer(learner, submission.id, command)).revision, 7);
+  assert.deepEqual(closed.writes.map(write => write.table), ['classwork_study_attempts', 'classwork_studies', 'classroom_commands']);
+  const hidden = fixture({ lifecycle: 'archived', visible: false });
+  await assert.rejects(hidden.service.answer(learner, submission.id, command), error => error.getStatus?.() === 404);
+  assert.deepEqual(hidden.writes, []);
+});
+
+test('a learner can reopen and save a private Guide draft for a visible closed assignment', async t => {
+  const { GuideService } = await import('../../../upstream/backend/dist/src/guide/guide.service.js');
+  const { tx, writes } = fixture({ lifecycle: 'closed' });
+  const conversation = { id: 'conversation', contextKind: 'classwork', contextId: submission.id, sourceRevision: '3' };
+  tx.guideConversation = { findFirst: async () => conversation, update: async () => ({ id: conversation.id }) };
+  tx.guideDraft = { findUnique: async () => null, upsert: async ({ create }) => writes.push({ table: 'guide_drafts', create }) };
+  tx.commandResult = { findUnique: async () => null, create: async () => writes.push({ table: 'command_results' }) };
+  const guide = new GuideService(null, null, null, null, { get: key => key === 'DATA_CLASSROOM_ENABLED' ? 'true' : 'false' });
+  t.mock.method(guide, 'scoped', (_actor, run) => run(tx));
+  const opened = await guide.openClasswork(learner, submission.id, command);
+  assert.equal(opened.id, conversation.id);
+  const saved = await guide.save({ uid: learner.uid, workspaceId: learner.workspaceId }, opened.id, {
+    commandId: '57432d52-27ab-4fc0-80e3-a3670091b144', expectedRevision: 0, text: 'Private question',
+    selectionStart: 0, selectionEnd: 0, scrollTop: 0,
+  });
+  assert.equal(saved.revision, 1);
+  assert.deepEqual(writes.map(write => write.table), ['classroom_commands', 'guide_drafts', 'command_results']);
+  assert.doesNotMatch(JSON.stringify(saved), /Private question/);
 });

@@ -301,6 +301,7 @@ const assignments = {
     'POST /api/workspaces/:workspaceId/classes/:classId/assignments',
     'POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft',
     'POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish',
+    'POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle',
     'POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions',
     'POST /api/workspaces/:workspaceId/submissions/:submissionId/draft',
     'POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt',

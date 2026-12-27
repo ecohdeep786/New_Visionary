@@ -79,6 +79,7 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');
+  assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle'], 'existing-json');
   assert.equal(policy.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'device-transfer-batch');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring'], 'existing-json');
   assert.equal(policy.files.inlineBase64Allowed, false);

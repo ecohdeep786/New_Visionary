@@ -2,6 +2,57 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
+  'Closed': ['बंद', 'বন্ধ'],
+  'Archived': ['संग्रहित', 'আর্কাইভ করা হয়েছে'],
+  'Open for submissions': ['काम जमा कर सकते हैं', 'কাজ জমা দেওয়া যাচ্ছে'],
+  'Close assignment': ['असाइनमेंट बंद करें', 'অ্যাসাইনমেন্ট বন্ধ করুন'],
+  'Close this assignment?': ['यह असाइनमेंट बंद करें?', 'এই অ্যাসাইনমেন্ট বন্ধ করবেন?'],
+  'Students cannot submit new answers or revisions until you reopen. You can still review submitted work.': [
+    'जब तक आप इसे फिर से नहीं खोलते, विद्यार्थी नए या सुधारे हुए उत्तर जमा नहीं कर सकते। आप जमा किए गए काम की समीक्षा कर सकते हैं।',
+    'আপনি আবার না খোলা পর্যন্ত শিক্ষার্থীরা নতুন বা সংশোধিত উত্তর জমা দিতে পারবে না। জমা দেওয়া কাজ আপনি পর্যালোচনা করতে পারবেন।',
+  ],
+  'Archive assignment': ['असाइनमेंट संग्रहित करें', 'অ্যাসাইনমেন্ট আর্কাইভ করুন'],
+  'Archive this assignment?': ['यह असाइनमेंट संग्रहित करें?', 'এই অ্যাসাইনমেন্ট আর্কাইভ করবেন?'],
+  'Submissions stop. Only students who submitted work can still see it and their released feedback.': [
+    'काम जमा करना बंद हो जाएगा। सिर्फ़ वे विद्यार्थी अपना काम और साझा की गई प्रतिक्रिया देख पाएँगे जिन्होंने काम जमा किया है।',
+    'কাজ জমা দেওয়া বন্ধ হবে। শুধু যারা কাজ জমা দিয়েছে তারাই নিজেদের কাজ আর প্রকাশিত মতামত দেখতে পাবে।',
+  ],
+  'Restore as closed': ['बंद रखकर वापस लाएँ', 'বন্ধ অবস্থায় ফিরিয়ে আনুন'],
+  'Restore this assignment as closed?': ['असाइनमेंट को बंद रखकर वापस लाएँ?', 'অ্যাসাইনমেন্টটি বন্ধ অবস্থায় ফিরিয়ে আনবেন?'],
+  'Students can see the assignment again. They cannot submit until you reopen it.': [
+    'विद्यार्थी असाइनमेंट फिर से देख पाएँगे। आपके दोबारा खोलने तक वे काम जमा नहीं कर सकते।',
+    'শিক্ষার্থীরা আবার অ্যাসাইনমেন্টটি দেখতে পাবে। আপনি আবার না খোলা পর্যন্ত তারা কাজ জমা দিতে পারবে না।',
+  ],
+  'Reopen assignment': ['असाइनमेंट फिर से खोलें', 'অ্যাসাইনমেন্ট আবার খুলুন'],
+  'Reopen this assignment?': ['यह असाइनमेंट फिर से खोलें?', 'এই অ্যাসাইনমেন্ট আবার খুলবেন?'],
+  'Students can submit answers and requested revisions again. Previous submissions and feedback stay saved.': [
+    'विद्यार्थी उत्तर और माँगे गए सुधार फिर से जमा कर सकते हैं। पहले जमा किया गया काम और प्रतिक्रिया सुरक्षित रहेंगे।',
+    'শিক্ষার্থীরা আবার উত্তর ও চাওয়া সংশোধন জমা দিতে পারবে। আগে জমা দেওয়া কাজ আর মতামত সংরক্ষিত থাকবে।',
+  ],
+  'You can edit the draft. Reopen the assignment before publishing a new version.': [
+    'आप ड्राफ़्ट बदल सकते हैं। नया संस्करण प्रकाशित करने से पहले असाइनमेंट फिर से खोलें।',
+    'আপনি খসড়া সম্পাদনা করতে পারেন। নতুন সংস্করণ প্রকাশের আগে অ্যাসাইনমেন্ট আবার খুলুন।',
+  ],
+  'This assignment is archived. You cannot change or submit answers.': [
+    'यह असाइनमेंट संग्रहित है। आप उत्तर बदल या जमा नहीं कर सकते।',
+    'এই অ্যাসাইনমেন্ট আর্কাইভ করা হয়েছে। তুমি উত্তর বদলাতে বা জমা দিতে পারবে না।',
+  ],
+  'Submissions are closed. You cannot change or submit answers until your teacher reopens the assignment.': [
+    'काम जमा करना बंद है। शिक्षक के दोबारा खोलने तक आप उत्तर बदल या जमा नहीं कर सकते।',
+    'কাজ জমা দেওয়া বন্ধ। শিক্ষক আবার না খোলা পর্যন্ত তুমি উত্তর বদলাতে বা জমা দিতে পারবে না।',
+  ],
+  'Your changes are unsaved. Copy your answer before leaving.': [
+    'आपके बदलाव सहेजे नहीं गए हैं। जाने से पहले अपना उत्तर कॉपी करें।',
+    'তোমার পরিবর্তন সংরক্ষিত হয়নি। বেরোনোর আগে উত্তর কপি করো।',
+  ],
+  '{name} will see your feedback. They cannot submit a revision until you reopen the assignment.': [
+    '{name} को आपकी प्रतिक्रिया दिखेगी। आपके असाइनमेंट दोबारा खोलने तक वे सुधारा हुआ उत्तर जमा नहीं कर सकते।',
+    '{name} আপনার মতামত দেখতে পাবে। আপনি অ্যাসাইনমেন্ট আবার না খোলা পর্যন্ত সে সংশোধিত উত্তর জমা দিতে পারবে না।',
+  ],
+  'The classroom record changed. Refresh and try again.': [
+    'कक्षा की जानकारी बदल गई है। रीफ़्रेश करके फिर कोशिश करें।',
+    'ক্লাসের তথ্য বদলে গেছে। রিফ্রেশ করে আবার চেষ্টা করুন।',
+  ],
   'Open gradebook': ['अंक-पुस्तिका खोलें', 'গ্রেডবুক খুলুন'],
   'Revise answer': ['उत्तर सुधारें', 'উত্তর সংশোধন করো'],
   'Review my work': ['अपना काम देखें', 'নিজের কাজ দেখো'],

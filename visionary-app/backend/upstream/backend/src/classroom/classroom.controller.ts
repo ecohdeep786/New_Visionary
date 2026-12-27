@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
-import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
+import { assignmentDraft, assignmentLifecycle, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
   classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, joinApproval, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide, classroomCover, classroomCodeChange, teacherComments, newAnnouncement, changeAnnouncement,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
@@ -281,6 +281,13 @@ export class ClassroomController extends ProductRequestAuthority {
   @HttpCode(200)
   async publish(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('assignmentId') id: string, @Body() input: unknown) {
     return this.classrooms.publish(await this.actor(req, workspace, true), classroomId(id), assignmentPublish(input));
+  }
+
+  @Post('assignments/:assignmentId/lifecycle')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async assignmentLifecycle(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('assignmentId') id: string, @Body() input: unknown) {
+    return this.classrooms.assignmentLifecycle(await this.actor(req, workspace, true), classroomId(id), assignmentLifecycle(input));
   }
 
   @Post('assignments/:assignmentId/submissions')

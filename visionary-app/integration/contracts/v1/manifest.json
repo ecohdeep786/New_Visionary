@@ -328,6 +328,7 @@
     "POST /api/workspaces/:workspaceId/apps/tasks/:taskId/complete": "existing-json",
     "POST /api/workspaces/:workspaceId/apps/tasks/lists": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft": "classroom-assignment-command",
+    "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions": "existing-json",

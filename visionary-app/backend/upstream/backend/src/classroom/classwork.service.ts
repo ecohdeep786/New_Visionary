@@ -7,7 +7,8 @@ import { classroomConflict, classroomRevisionConflict, classroomUnavailable, sto
   type releaseReview, type WrittenResponsePosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
-import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, currentWorkMark, scopedAssignment,
+import { lifecycleView } from './assignment-lifecycle';
+import { assignmentVersion, classEnvelope, classRole, classView, classroomCommand, currentWorkMark, scopedAssignment,
   scopedSubmission, type SubmissionRow } from './classroom-scope';
 
 type DraftRow = { revision: number; answer: string; step: ClassroomStep;
@@ -133,9 +134,8 @@ export class ClassworkService {
 
   read(actor: ClassroomActor, id: string, beforeVersion: number | null = null) {
     return this.db.transaction(async tx => {
-      const { classroom, submission } = await scopedSubmission(tx, actor, id, false);
+      const { classroom, submission, assignment: current } = await scopedSubmission(tx, actor, id, false);
       if (beforeVersion !== null && (actor.role !== 'learner' || beforeVersion > submission.assignment_version)) throw classroomUnavailable();
-      const current = await assignmentById(tx, submission.assignment_id);
       const assignment = await versionWithCurriculum(tx, submission.assignment_id, submission.assignment_version);
       const [learner] = await tx.$queryRaw<{ learner_name: string; learner_photo: string }[]>`
         SELECT learner_name,learner_photo FROM classroom_enrollments
@@ -158,7 +158,7 @@ export class ClassworkService {
         ? await teacherDraft(tx, id, submission.current_revision) : null;
       return {
         ...classEnvelope(actor), classroom: classView(actor, classroom), assignment,
-        currentAssignmentVersion: current.current_version,
+        currentAssignmentVersion: current.current_version, lifecycle: lifecycleView(current),
         ...await currentWorkMark(tx, actor, submission.assignment_id),
         ...(actor.role === 'teacher' && { commentBankAvailable: true }),
         submission: { submissionId: id, state: submission.state, revision: submission.current_revision },
@@ -210,12 +210,11 @@ export class ClassworkService {
   adopt(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
     classRole(actor, 'learner');
     return this.db.transaction(async tx => {
-      const { submission } = await scopedSubmission(tx, actor, id, true);
+      const { submission, assignment } = await scopedSubmission(tx, actor, id, true);
       return classroomCommand(tx, actor, 'adopt_assignment_version', id, input, async () => {
         if (submission.state !== 'draft') throw unavailableState();
         const draft = await learnerDraft(tx, id);
         if (draft.revision !== input.expectedRevision) throw classroomRevisionConflict();
-        const assignment = await assignmentById(tx, submission.assignment_id);
         if (assignment.current_version !== submission.assignment_version) {
           const version = await assignmentVersion(tx, submission.assignment_id, assignment.current_version);
           await requireCurriculum(tx, version.curriculumReference, false);
@@ -244,12 +243,11 @@ export class ClassworkService {
   submit(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
     classRole(actor, 'learner');
     return this.db.transaction(async tx => {
-      const { classroom, submission } = await scopedSubmission(tx, actor, id, true);
+      const { classroom, submission, assignment: latest } = await scopedSubmission(tx, actor, id, true);
       return classroomCommand(tx, actor, 'submit_classwork', id, input, async () => {
         if (!writable(submission)) throw unavailableState();
         const draft = await learnerDraft(tx, id);
         if (draft.revision !== input.expectedRevision) throw classroomRevisionConflict();
-        const latest = await assignmentById(tx, submission.assignment_id);
         if (submission.state === 'draft' && latest.current_version !== submission.assignment_version)
           throw classroomConflict('assignment_version_changed', 'A newer assignment version is available. Review it before submitting.');
         const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);

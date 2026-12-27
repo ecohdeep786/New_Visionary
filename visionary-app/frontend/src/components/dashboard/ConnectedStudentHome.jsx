@@ -16,7 +16,7 @@ import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
-import { classroomLink } from '@/services/classroomClient';
+import { activeClasswork, classroomLink } from '@/services/classroomClient';
 import { classroomHomeKinds } from '@/services/continuityClient';
 import { AssignmentDueDate } from './ClassroomAssessment';
 import ProductAction from '@/components/ui/ProductAction';
@@ -25,7 +25,6 @@ import RequestReference from '@/components/ui/RequestReference';
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
-const activeClasswork = item => item.state !== 'submitted' && item.state !== 'graded';
 const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 
 function practiceSummaryFor(practice, t) {

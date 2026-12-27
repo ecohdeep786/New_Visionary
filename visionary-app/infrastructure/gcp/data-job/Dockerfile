@@ -108,6 +108,7 @@ COPY backend/upstream/backend/prisma/migrations/20261223000103_workspace_comment
 COPY backend/upstream/backend/prisma/migrations/20261224000104_task_parity_fields/ ./prisma/migrations/20261224000104_task_parity_fields/
 COPY backend/upstream/backend/prisma/migrations/20261224000105_message_depth/ ./prisma/migrations/20261224000105_message_depth/
 COPY backend/upstream/backend/prisma/migrations/20261224000106_form_depth/ ./prisma/migrations/20261224000106_form_depth/
+COPY backend/upstream/backend/prisma/migrations/20261227000107_assignment_lifecycle/ ./prisma/migrations/20261227000107_assignment_lifecycle/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -225,6 +226,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261223000103_work
 COPY --from=build --chown=node:node /build/prisma/migrations/20261224000104_task_parity_fields/ ./prisma/migrations/20261224000104_task_parity_fields/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261224000105_message_depth/ ./prisma/migrations/20261224000105_message_depth/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261224000106_form_depth/ ./prisma/migrations/20261224000106_form_depth/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261227000107_assignment_lifecycle/ ./prisma/migrations/20261227000107_assignment_lifecycle/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

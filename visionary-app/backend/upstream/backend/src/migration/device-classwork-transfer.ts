@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ClassroomActor, WrittenQuestion, WrittenResponse } from '../classroom/classroom-contract';
 import { requireCurriculum } from '../classroom/classroom-curriculum';
 import { lockClassroomScopes, type ClassroomScope, type ClassroomTx } from '../classroom/classroom-database';
-import { assignmentVersion, classHostAuthority, releasedForEnrollment, enrollmentAuthority, scopedAssignment, scopedSubmission } from '../classroom/classroom-scope';
+import { assignmentVersion, classHostAuthority, releasedAudience, enrollmentAuthority, scopedAssignment, scopedSubmission } from '../classroom/classroom-scope';
 import { orderedResponses, storeWrittenDraft } from '../classroom/classwork.service';
 import { migrationDigest, type LegacyClassworkDraft } from './local-migration.contract';
 
@@ -47,7 +47,7 @@ export async function previewDeviceClasswork(tx: ClassroomTx, owner: ClassroomSc
     LEFT JOIN classwork_response_drafts w ON w.submission_id=s.id AND w.assignment_version=s.assignment_version
     JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=COALESCE(s.assignment_version,a.current_version)
     WHERE a.id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))}) AND a.current_version>0
-      AND (${classHostAuthority}) AND (${enrollmentAuthority}) AND (${releasedForEnrollment})
+      AND a.lifecycle_state='open' AND (${classHostAuthority}) AND (${enrollmentAuthority}) AND (${releasedAudience})
       AND (s.id IS NULL OR (s.learner_workspace_id=e.learner_workspace_id AND s.state='draft' AND s.current_revision=0))
     ORDER BY a.id`;
   return rows.flatMap(row => {

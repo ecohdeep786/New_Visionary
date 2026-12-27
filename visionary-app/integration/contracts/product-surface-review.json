@@ -2177,7 +2177,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Edits saved assignment, response and review drafts and verifies publication, submission, grade release and the exact curriculum reference.",
+      "reason": "Verifies publication, submission, grade release and the exact curriculum reference. Teachers can close, archive, restore as closed or reopen released work after confirmation.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -2187,6 +2187,7 @@
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",

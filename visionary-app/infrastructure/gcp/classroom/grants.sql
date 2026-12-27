@@ -14,7 +14,7 @@ GRANT UPDATE (name,subject,management_revision,submission_alerts,archived,sort_r
   join_code,code_enabled,code_revision) ON product.classrooms TO WORKSPACE_ROLE;
 -- Listing a learner's classes refreshes their displayed name and photo together.
 GRANT UPDATE (revoked_at,status,joined_at,learner_name,learner_photo) ON product.classroom_enrollments TO WORKSPACE_ROLE;
-GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric,checks,materials,plan) ON product.assignments TO WORKSPACE_ROLE;
+GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric,checks,materials,plan,lifecycle_state,lifecycle_revision) ON product.assignments TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_version,current_revision,state) ON product.submissions TO WORKSPACE_ROLE;
 GRANT UPDATE (revision,answer,step,updated_at,editor_position) ON product.classwork_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (responses) ON product.classwork_response_drafts TO WORKSPACE_ROLE;
