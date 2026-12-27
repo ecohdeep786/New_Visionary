@@ -134,7 +134,7 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
   const [verified, setVerified] = useState(null);
   const [changingResponses, setChangingResponses] = useState(false);
   const instructionsId = useId();
-  const [schedule, setSchedule] = useState(false);
+  const [releaseEdit, setReleaseEdit] = useState(null);
   const [storedCurriculum, setStoredCurriculum] = useState(assignment.draft.curriculum ?? null);
   const [pickedCurriculum, setPickedCurriculum] = useState(null);
   const initial = draftState(assignment.draft, assignmentValues);
@@ -162,7 +162,7 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
     editor.setValue({ ...editor.value, curriculum: next?.reference ?? null });
   }
   async function publish() {
-    if (publicationBlocked) return;
+    if (publicationBlocked || schedule || deliveryWarning || editor.unsettled) return;
     setChangingResponses(false);
     const expectedRevision = editor.saved.revision;
     await action.run('publish:' + expectedRevision, async commandId => {
@@ -211,7 +211,11 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
   const heading = currentVersion ? t('Edit assignment') : t('Assignment draft');
   const plan = editor.value.plan;
   const updatePlan = patch => editor.setValue(current => ({ ...current, plan: { ...current.plan, ...patch } }));
-  const deliveryWarning = deliveryIssue(plan, editor.value.dueDate, published);
+  // Incomplete local dates are not edits to the saved draft. Discard them
+  // when a conflict is resolved by loading the other editor's version.
+  const schedule = !published && releaseEdit?.restoration === editor.restoration ? releaseEdit : null;
+  const setSchedule = edit => setReleaseEdit(edit && { ...edit, restoration: editor.restoration });
+  const deliveryWarning = schedule ? schedule.issue : deliveryIssue(plan, editor.value.dueDate, published);
   const scheduled = scheduledRelease(editor.saved.value.plan, published);
   const originals = editor.saved.value.materials?.filter(item => item.kind === 'file') ?? [];
   const otherMaterials = editor.saved.value.materials?.filter(item => item.kind !== 'file') ?? [];
@@ -340,7 +344,7 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
           recipients={editor.saved.value.plan?.recipients} fileId={item.content} t={t} />
       </section>)}
       busy={action.busy} t={t}
-      disabled={publicationBlocked || editor.readOnly || !!deliveryWarning || (!published && schedule && !plan?.releaseAt) ||
+      disabled={publicationBlocked || editor.readOnly || !!deliveryWarning || !!schedule ||
         !valid || !readyToPublish || !rubricReady || !questionsReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
         !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision} onConfirm={publish} />
     {!changingResponses && <ResultNotice action={action} t={t} />}
