@@ -33,7 +33,62 @@ class LaunchQualificationTest(unittest.TestCase):
             lq.promote(CUSTODIAN, "cand_1", {"reviewerUid": "uid-custodian", "decision": "self-approved"})  # self-approval refused
         receipt = lq.promote(CUSTODIAN, "cand_1", REVIEWER)
         self.assertEqual(receipt["candidateId"], "cand_1")
+        self.assertEqual(receipt["reviewer"], REVIEWER)
         self.assertEqual(lq.served, "cand_1")
+
+    def test_promotion_rechecks_samples_after_a_pass(self):
+        lq = make()
+        healthy_canary(lq)
+        self.assertTrue(lq.canary_verdict("cand_1")["passed"])
+        lq.record_sample("cand_1", False, 1000)
+        receipt = lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        self.assertEqual(receipt["canary"]["samples"], 21)
+        for _ in range(3):
+            lq.record_sample("cand_1", False, 5000)
+        with self.assertRaises(LaunchError):
+            lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+
+    def test_restarted_canary_requires_its_own_samples(self):
+        lq = make()
+        healthy_canary(lq)
+        self.assertTrue(lq.canary_verdict("cand_1")["passed"])
+        lq.start_canary("cand_1", 5)
+        with self.assertRaises(LaunchError):
+            lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        self.assertIsNone(lq.served)
+        for _ in range(20):
+            lq.record_sample("cand_1", False, 800)
+        receipt = lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        self.assertEqual(receipt["canary"]["p95Ms"], 800)
+
+    def test_abort_overrides_a_previous_pass(self):
+        lq = make()
+        healthy_canary(lq)
+        self.assertTrue(lq.canary_verdict("cand_1")["passed"])
+        lq.record_sample("cand_1", True, 900)
+        lq.record_sample("cand_1", True, 900)
+        with self.assertRaises(LaunchError):
+            lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        self.assertIsNone(lq.served)
+
+    def test_promotion_requires_an_identified_custodian_and_separate_acceptance(self):
+        lq = make()
+        healthy_canary(lq)
+        for decision in (
+            {}, {"reviewerUid": "uid-reviewer", "sha": "abc123"},
+            {"decision": "accepted", "sha": "abc123"},
+            {"reviewerUid": "uid-reviewer", "decision": "accepted"},
+            dict(REVIEWER, reviewerUid=" "), dict(REVIEWER, reviewerUid=1),
+            dict(REVIEWER, reviewerUid=" uid-custodian "), dict(REVIEWER, reviewerUid="uid-custodian"),
+            dict(REVIEWER, sha=" "), dict(REVIEWER, sha=True), dict(REVIEWER, sha="unknown"),
+            dict(REVIEWER, decision="rejected"), dict(REVIEWER, decision="pending"),
+        ):
+            with self.subTest(decision=decision):
+                with self.assertRaises(LaunchError):
+                    lq.promote(CUSTODIAN, "cand_1", decision)
+                self.assertIsNone(lq.served)
+        with self.assertRaises(LaunchError):
+            lq.promote({"role": "release-custodian"}, "cand_1", REVIEWER)
 
     def test_refusal_breach_auto_aborts_and_rolls_back(self):
         lq = make()
@@ -44,9 +99,22 @@ class LaunchQualificationTest(unittest.TestCase):
         for _ in range(5):
             lq.record_sample("cand_2", refused=True, latency_ms=900)
         self.assertTrue(lq._candidates["cand_2"]["canary"]["aborted"])
-        self.assertNotEqual(lq.served, "cand_2")
+        self.assertEqual(lq.served, "cand_1")
         with self.assertRaises(LaunchError):
             lq.record_sample("cand_2", False, 100)  # aborted canary accepts nothing further
+
+    def test_aborting_the_served_candidate_still_rolls_back(self):
+        lq = make()
+        healthy_canary(lq)
+        lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        lq.declare_candidate(CUSTODIAN, "tiny-d1-v4", 4, ["provider-alpha"])
+        lq.start_canary("cand_2", 10)
+        for _ in range(20):
+            lq.record_sample("cand_2", False, 900)
+        lq.promote(CUSTODIAN, "cand_2", REVIEWER)
+        lq.record_sample("cand_2", True, 900)
+        lq.record_sample("cand_2", True, 900)
+        self.assertEqual(lq.served, "cand_1")
 
     def test_promotion_gates_refuse(self):
         lq = make()

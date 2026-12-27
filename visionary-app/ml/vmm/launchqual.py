@@ -1,17 +1,15 @@
 """VMM-22 (KAN-190) — controlled canary and launch qualification for the
 integrated Tiny/OCR/frontier stack, composing the REAL VMM-20 kill switch.
 
-  - RELEASE CANDIDATE: one manifest pinning the model version, OCR rollout
-    version and qualified provider set — digest-stamped so the deployed thing
-    is exactly the qualified thing.
+  - RELEASE CANDIDATE: an in-memory manifest records the model version, OCR
+    rollout version and provider set. It cannot authenticate a deployed bundle.
   - CANARY WINDOW: bounded traffic share with recorded samples (requests,
     refusals, p95Ms); the canary AUTO-ABORTS when the refusal bound is breached
-    and rolls the served pointer back to the previous release.
+    and rolls back only if the aborted candidate is serving.
   - PROMOTION GATES: promotion requires a passed canary (minimum samples,
     refusal and latency bounds) with the kill switch NOT engaged, and records
-    the SEPARATE reviewer's decision verbatim — the module never fabricates
-    approval; without a recorded reviewer decision the candidate stays in
-    canary.
+    the SEPARATE reviewer's acceptance verbatim. The caller must verify the
+    reviewer's identity and the revision against the release outside this module.
   - ROLLBACK: the served release pointer rewinds deterministically to any
     previously promoted candidate.
   - DENY PATHS: promotion without a passed canary, promotion/canary while the
@@ -19,7 +17,7 @@ integrated Tiny/OCR/frontier stack, composing the REAL VMM-20 kill switch.
 """
 from __future__ import annotations
 
-import statistics
+import re
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -55,7 +53,7 @@ class LaunchQualification:
         self._counter += 1
         candidate_id = f"cand_{self._counter}"
         manifest = {"candidateId": candidate_id, "modelVersion": model_version, "ocrRolloutVersion": ocr_rollout_version, "providerIds": sorted(provider_ids), "declaredAt": _now()}
-        self._candidates[candidate_id] = {"manifest": manifest, "canary": None, "verdict": None, "reviewer": None}
+        self._candidates[candidate_id] = {"manifest": manifest, "canary": None}
         return deepcopy(manifest)
 
     def start_canary(self, candidate_id: str, traffic_share: int) -> dict[str, Any]:
@@ -78,7 +76,8 @@ class LaunchQualification:
         refusals = sum(1 for s in samples if s["refused"])
         if len(samples) >= 5 and refusals / len(samples) > MAX_REFUSAL_RATE:
             candidate["canary"]["aborted"] = True
-            self.rollback()
+            if self._served == candidate_id:
+                self.rollback()
 
     def canary_verdict(self, candidate_id: str) -> dict[str, Any]:
         candidate = self._candidates.get(candidate_id)
@@ -100,8 +99,7 @@ class LaunchQualification:
             and verdict["refusalRate"] <= MAX_REFUSAL_RATE
             and verdict["p95Ms"] is not None and verdict["p95Ms"] <= MAX_P95_MS
         )
-        candidate["verdict"] = verdict
-        return deepcopy(verdict)
+        return verdict
 
     def promote(self, actor: dict[str, Any], candidate_id: str, reviewer_decision: dict[str, Any]) -> dict[str, Any]:
         if self._kill.killed:
@@ -109,15 +107,25 @@ class LaunchQualification:
         candidate = self._candidates.get(candidate_id)
         if candidate is None:
             raise LaunchError("Unknown candidate")
-        verdict = candidate["verdict"] or self.canary_verdict(candidate_id)
+        # The sample set can grow, abort or restart after a preliminary check.
+        verdict = self.canary_verdict(candidate_id)
         if not verdict["passed"]:
             raise LaunchError("Promotion refused: the canary has not passed")
         if actor.get("role") != "release-custodian":
             raise LaunchError("Only the release custodian promotes")
-        if type(reviewer_decision) is not dict or reviewer_decision.get("reviewerUid") == actor.get("uid"):
-            raise LaunchError("A SEPARATE reviewer decision is required (never the custodian's own)")
-        candidate["reviewer"] = deepcopy(reviewer_decision)
-        receipt = {"candidateId": candidate_id, "manifest": candidate["manifest"], "canary": verdict, "reviewer": candidate["reviewer"], "promotedAt": _now()}
+        if type(reviewer_decision) is not dict or reviewer_decision.get("decision") != "accepted":
+            raise LaunchError("An accepted reviewer decision is required")
+        custodian, reviewer = actor.get("uid"), reviewer_decision.get("reviewerUid")
+        if reviewer == custodian or any(
+            not isinstance(uid, str) or not uid or uid != uid.strip() for uid in (custodian, reviewer)
+        ):
+            raise LaunchError("A separate identified reviewer is required")
+        # The offline decision contract permits abbreviated Git revisions.
+        sha = reviewer_decision.get("sha")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{4,40}", sha):
+            raise LaunchError("A reviewed Git revision is required")
+        receipt = {"candidateId": candidate_id, "manifest": candidate["manifest"], "canary": verdict,
+                   "reviewer": deepcopy(reviewer_decision), "promotedAt": _now()}
         self._promoted[candidate_id] = receipt
         self._served = candidate_id
         return deepcopy(receipt)
