@@ -265,9 +265,19 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
           const response = await fetch(new URL('/api' + path, api), { redirect: 'error', signal: AbortSignal.timeout(6000),
             headers: { Cookie: cookie, ...(host && { 'X-Serverless-Authorization': await invoker() }), ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
-          if (!response.ok) throw Object.assign(Error('Account read failed'), {
-            status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
-          });
+          if (!response.ok) {
+            const error = Object.assign(Error('Account read failed'), {
+              status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
+            });
+            // Only this confirmed diagnosis changes the first Learn render.
+            // Keep upstream messages and all other response fields out of the page.
+            if (host && response.status === 503 && path.split('?')[0] === '/account/learning/curriculum/progress' &&
+                /^application\/json(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '')) {
+              const body = await response.json().catch(() => null);
+              if (body?.code === 'curriculum_place_unconfirmed') error.code = 'curriculum_place_unconfirmed';
+            }
+            throw error;
+          }
           return response.json();
         }
         const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
