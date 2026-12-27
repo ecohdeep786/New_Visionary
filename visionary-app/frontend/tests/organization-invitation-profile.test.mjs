@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { act, createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
 import { organizationCopy } from '../src/lib/organizationCopy.js';
+import { organizationInvitations } from '../src/services/organizationInvitations.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
-let server, ConnectedWorkspaces, OrganizationInvitations, workspace;
+let server, ConnectedWorkspaces, OrganizationInvitations, WorkspaceInvitationReview, workspace;
 before(async () => {
   server = await screenServer({
     'lib/AuthContext.jsx': `export const useAuth = () => ({ account: { id: 'reader', identity: 'professional' },
@@ -17,11 +20,12 @@ before(async () => {
   });
   ({ default: ConnectedWorkspaces } = await server.ssrLoadModule('/src/components/dashboard/ConnectedWorkspaces.jsx'));
   ({ default: OrganizationInvitations } = await server.ssrLoadModule('/src/components/dashboard/OrganizationInvitations.jsx'));
+  ({ default: WorkspaceInvitationReview } = await server.ssrLoadModule('/src/components/dashboard/WorkspaceInvitationReview.jsx'));
   ({ workspace } = await server.ssrLoadModule('/src/hooks/ConnectedWorkspaceProvider.jsx'));
 });
 after(() => server.close());
 
-async function screen(t, locale, component) {
+async function screen(t, locale, component, invitationRequest) {
   const root = screenRoot(t);
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   t.after(() => cache.clear());
@@ -34,6 +38,7 @@ async function screen(t, locale, component) {
     if (url === '/api/auth/csrf') return Response.json({ token: 'csrf' });
     if (url.startsWith('/api/overview/workspaces?')) return Response.json(page);
     if (url.startsWith('/api/account/invitations?')) return Response.json(invitations);
+    if (invitationRequest) return invitationRequest(url, options);
     assert.equal(url, '/api/account/invitations/accept');
     const { token } = JSON.parse(options.body);
     if (token === 'C'.repeat(43)) {
@@ -45,12 +50,117 @@ async function screen(t, locale, component) {
   });
   let tree;
   function Harness() {
-    tree = component({ uid: 'reader', workspaceId: 'school', locale, t: key => organizationCopy(locale, key) });
+    tree = component({ uid: 'reader', workspaceId: 'school', locale, t: (key, values) => organizationCopy(locale, key, values) });
     return null;
   }
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
     createElement(MemoryRouter, { initialEntries: ['/dashboard/workspaces?invitation=1'] }, createElement(Harness)))));
   return predicate => findElement(tree, node => node.props && predicate(node.props, node.type))?.props;
+}
+
+async function submitInvitation(t, invitationRequest) {
+  const find = await screen(t, 'en', OrganizationInvitations, invitationRequest);
+  const email = find(props => props.id === 'organization-invite-email');
+  await act(async () => email.onChange({ target: { value: 'member@example.invalid' } }));
+  await act(async () => find(props => props.onSubmit).onSubmit({ preventDefault() {} }));
+  return find;
+}
+
+test('only a coded conflict on issue identifies a duplicate invitation', async t => {
+  const find = await submitInvitation(t, url => {
+    assert.equal(url, '/api/account/invitations/issue');
+    return Response.json({ code: 'conflict', message: 'Server detail' }, { status: 409 });
+  });
+  assert.match(find(props => props.role === 'alert').children, /already has a pending invitation/i);
+  assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
+});
+
+test('an account conflict while issuing prompts a check of the signed-in account', async t => {
+  const find = await submitInvitation(t, () => Response.json({ statusCode: 409, message: 'Server detail' }, { status: 409 }));
+  const alert = find(props => props.role === 'alert').children;
+  assert.match(alert, /account/i);
+  assert.doesNotMatch(alert, /already has a pending invitation|Server detail/i);
+  assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
+});
+
+test('a late conflict from a previous account cannot disclose its pending invitation', async () => {
+  let uid = 'reader';
+  const client = organizationInvitations(uid, 'school', () => uid, async () => {
+    uid = 'other';
+    throw Object.assign(new Error('Server detail'), { status: 409, code: 'conflict' });
+  });
+  await assert.rejects(client.issue('member@example.invalid', 'MEMBER'),
+    error => error.status === 409 && error.code !== 'conflict' && /account changed/i.test(error.message));
+});
+
+test('switching accounts blocks a late issue receipt and the next send from the old screen', async () => {
+  let uid = 'reader', requests = 0;
+  const client = organizationInvitations(uid, 'school', () => uid, async () => {
+    requests++;
+    uid = 'other';
+    return { invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' };
+  });
+  await assert.rejects(client.issue('member@example.invalid', 'MEMBER'), /account changed/i);
+  await assert.rejects(client.issue('member@example.invalid', 'MEMBER'), /account changed/i);
+  assert.equal(requests, 1);
+});
+
+test('a conflict during confirmation keeps the code hidden and retries only the pending read', async t => {
+  const calls = [];
+  const token = 'T'.repeat(43);
+  const find = await submitInvitation(t, url => {
+    calls.push(url);
+    if (url === '/api/account/invitations/issue') {
+      return Response.json({ invitationId: 'i1', token, expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 });
+    }
+    return calls.length === 2 ? Response.json({ code: 'conflict' }, { status: 409 }) : Response.json({ invitationId: 'i1' });
+  });
+  assert.match(find(props => props.role === 'alert').children, /could not be confirmed/i);
+  assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
+  await act(async () => find(props => props.children === 'Retry confirmation').onClick());
+  assert.equal(find(props => props.role === 'alert'), undefined);
+  assert.equal(find(props => props.id === 'organization-invite-code').value, token);
+  assert.deepEqual(calls, ['/api/account/invitations/issue', '/api/account/invitations/pending', '/api/account/invitations/pending']);
+});
+
+for (const [locale, script] of [['hi', /\p{Script=Devanagari}/u], ['bn', /\p{Script=Bengali}/u]]) {
+  test(locale + ' localizes invitation recovery and acknowledgement messages', () => {
+    assert.match(organizationCopy(locale, 'Review invitation requirements'), script);
+    assert.match(organizationCopy(locale, 'Check your signed-in account and reload the page before trying again.'), script);
+    for (const key of [
+      'Your verification request could not be confirmed. Check again.',
+      'Privacy acknowledgement saved to your account.',
+      'Invitation requirements changed. Review the current requirements.',
+      'Privacy acknowledgement could not be confirmed. Try again to check.',
+    ]) assert.match(connectedSurfaceCopy(locale)(key), script, key);
+  });
+
+  test(locale + ' translates invitation review controls and preserves the supplied policy details', () => {
+    const translate = connectedSurfaceCopy(locale);
+    const t = (key, values) => {
+      const text = translate(key, values);
+      assert.match(text, script, key);
+      return text;
+    };
+    const render = access => renderToStaticMarkup(createElement(WorkspaceInvitationReview, { access, t }));
+    render({ state: 'verify_email' });
+    render({ state: 'age_review_required' });
+    assert.match(render({ state: 'age_review_required', reference: 'check-123' }), /check-123/);
+    const dataClasses = ['auth_device', 'learning_text', 'source_files', 'billing_audit', 'model_artifacts',
+      'admission_proof', 'voice_transcript', 'offline_pack', 'pilot_feedback'];
+    const retention = [{ mode: 'owner_controlled' }, { mode: 'ephemeral', days: 0 },
+      { mode: 'bounded_days', days: 37 }, { mode: 'legal_hold', authorityRef: 'hold-ref' }];
+    const classes = dataClasses.map((dataClass, index) => ({
+      dataClass, access: ['owner', 'operator', 'service'][index % 3], purpose: 'Provided purpose',
+      permittedFields: ['fieldName'], retention: { ...retention[index % 4], rationale: 'Provided rationale' },
+    }));
+    const markup = render({ state: 'policy_review_required', policy: {
+      policyVersion: 'policy-v4', admission: { minimumSelfServeAge: 18 }, classes,
+    } });
+    for (const value of ['policy-v4', '18', '37', 'hold-ref', 'Provided purpose', 'Provided rationale', 'fieldName']) {
+      assert.ok(markup.includes(value), value);
+    }
+  });
 }
 
 for (const [locale, profile, member] of [

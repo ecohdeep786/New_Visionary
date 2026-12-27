@@ -8,6 +8,8 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
+const confirmationFailure = 'The invitation could not be confirmed. Check pending invitations before creating another.';
+
 export default function OrganizationInvitations({ uid, workspaceId, locale, t }) {
   const [params, setParams] = useSearchParams();
   const after = invitationCursor(params);
@@ -66,14 +68,18 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
     event.preventDefault();
     const recipient = email.trim().toLowerCase();
     if (!invitationEmailValid(recipient) || issued || !query.data || query.isError) return;
+    let receipt;
     run(async signal => {
       const result = await client.issue(recipient, role, signal);
       if (signal.aborted) return;
-      const receipt = { ...result, email: recipient, confirmed: false };
+      receipt = { ...result, email: recipient, confirmed: false };
       setIssued(receipt);
       await confirmIssued(receipt, signal);
-    }, problem => problem.status === 409 ? 'This address already has a pending invitation. Review it in the list.'
-      : 'The invitation could not be confirmed. Check pending invitations before creating another.');
+    }, problem => {
+      if (receipt || problem.status !== 409) return confirmationFailure;
+      return problem.code === 'conflict' ? 'This address already has a pending invitation. Review it in the list.'
+        : 'Check your signed-in account and reload the page before trying again.';
+    });
   }
 
   function revoke() {
@@ -152,7 +158,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         <input className="v-field w-full" id="organization-invite-code" readOnly value={issued.token}
           autoComplete="off" spellCheck={false} onFocus={event => event.currentTarget.select()} />
       </> : <ProductAction disabled={busy} onClick={() => run(signal => confirmIssued(issued, signal),
-        () => 'The invitation could not be confirmed. Check pending invitations before creating another.')}>{t('Retry confirmation')}</ProductAction>}
+        () => confirmationFailure)}>{t('Retry confirmation')}</ProductAction>}
       <ProductAction disabled={busy} onClick={() => { setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
     </div>}
     <Dialog open={!!withdraw} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
