@@ -6479,11 +6479,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "bab018f4bc0f936890d6b6ba01a52051ce81ae7a904e74c5e44f38460577637a"
+      "sha256Lf": "98ddc2aa56a26a1a17969dc08af43b01a11825b59ee63a69fd440318b6d8f8f2"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
-      "sha256Lf": "391e5dc2e9c55bb32e2449e75a296227b564c8ac3dc4dd4cc40c5906776797fe"
+      "sha256Lf": "7387b3a5d66d79c4615ce8df5beaa5851e670a827328ce129fce5a5825040bb0"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
@@ -6499,11 +6499,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "09e3c42c5f0af9db756cb2155fbf1e457739b9562e9b334a916be9a6289c114c"
+      "sha256Lf": "519071fa925eaff4b9cc1ae5bb710be67312bae2083ccf7a4519b02f415e6ea1"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
-      "sha256Lf": "f1c210da74d220b8c73f93d8f9d3a10d50ba6a5065f5494c288485b2af6632fe"
+      "sha256Lf": "b634f54f48872df61f6af4cea6187d240a2e9f96d8288efdacb4110399f25461"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",

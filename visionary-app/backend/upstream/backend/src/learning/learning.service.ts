@@ -13,7 +13,7 @@ import { PracticeIntelligence, type PracticeModelInput, type PracticeOperation }
 import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } from './published-practice';
 import { modelProfile } from '../guide/model-profile';
 import { migrationDigest, migrationUnit, type DeviceLessonClassroom, type LegacyLearningUnit } from '../migration/local-migration.contract';
-import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
+import { displayPublishedLesson, isReviewedStudySession, matchesPublishedConcept, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson, type readPublishedChapter, type readPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
 import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
@@ -26,7 +26,7 @@ type PracticeGuidance = { topicId: string; operation: PracticeOperation };
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
   const started = sessions.where('workspaceId', '==', workspaceId).where('status', '==', 'active')
     .where('createdAt', '>=', from).where('createdAt', '<', cutOff);
-  return [started.count(), started.where('loop.phase', '==', 'check_passed').count()] as const;
+  return [started.count(), started.orderBy('createdAt').orderBy(FieldPath.documentId()).limit(100)] as const;
 }
 
 export const learningHistoryStatuses = ['active', 'cancelled', 'completed'];
@@ -105,8 +105,7 @@ export class LearningService {
   private publishedPin(data: any) {
     const pin = data.publishedTopic;
     if (pin === undefined) return null;
-    if (!isPublishedLessonPin(pin) || data.concept.sourceVersion !== pin.digest || data.concept.sourceId !== pin.releaseId ||
-        data.concept.conceptId !== 'published-topic:' + pin.digest || data.concept.criteriaVersion !== publishedStudyCriteria) {
+    if (!matchesPublishedConcept(pin, data.concept)) {
       throw new ServiceUnavailableException('Your saved lesson source could not be confirmed.');
     }
     return pin;
@@ -735,15 +734,28 @@ export class LearningService {
     return this.stored(async () => {
       const end = Math.min(+captureTime, Date.parse(period.to + 'T00:00:00.000Z') + 86400_000);
       const db = this.accounts.getDatabase();
-      const [sessions, checks] = guardianLearningQueries(this.sessions(db, uid), workspaceId,
+      const [sessions, page] = guardianLearningQueries(this.sessions(db, uid), workspaceId,
         period.from + 'T00:00:00.000Z', new Date(end).toISOString());
       return db.runTransaction(async tx => {
         const total = (await tx.get(sessions)).data().count;
-        const passed = (await tx.get(checks)).data().count;
-        if (!Number.isSafeInteger(total) || !Number.isSafeInteger(passed) || total < 0 || passed < 0 || passed > total || total > 2147483647) {
-          throw new ServiceUnavailableException('Report counts could not be confirmed.');
+        const invalid = () => new ServiceUnavailableException('Report counts could not be confirmed.');
+        if (!Number.isSafeInteger(total) || total < 0 || total > 2147483647) throw invalid();
+        // The aggregate bounds this snapshot. Read only the fields needed
+        // to validate provenance, never questions, answers or private drafts.
+        let query = page, scanned = 0, lessons = 0, passed = 0;
+        while (scanned < total) {
+          const { docs } = await tx.get(query.select('createdAt', 'uid', 'workspaceId', 'sessionId', 'publishedTopic', 'concept', 'loop'));
+          scanned += docs.length;
+          if (!docs.length || scanned > total) throw invalid();
+          for (const doc of docs) {
+            const row = doc.data();
+            if (!isReviewedStudySession(row, uid, workspaceId, doc.id)) continue;
+            lessons++;
+            if (row.loop.phase === 'check_passed') passed++;
+          }
+          query = page.startAfter(docs[docs.length - 1]);
         }
-        return { lessons: total, passed };
+        return { lessons, passed };
       }, { readOnly: true });
     });
   }

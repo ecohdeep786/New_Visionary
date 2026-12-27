@@ -1,12 +1,14 @@
 import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { Firestore } from 'firebase-admin/firestore';
+import { Firestore, type DocumentData, type Transaction } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
-import { boundedReference, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
+import { boundedReference, knowledgeId, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
+import { isReviewedStudySession } from './published-lesson.source';
 import { selectCalibratedModel } from './knowledge-calibration';
 import { updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
 
+type AssessmentRef = Pick<KnowledgeProjectionCommand, 'sessionId' | 'receiptId'>;
 export const KNOWLEDGE_VERSION = 1;
 const scopeKey = (scope: LearningScope) =>
   'u' + createHash('sha256').update(JSON.stringify([scope.workspaceId, scope.conceptId, scope.sourceVersion, scope.criteriaVersion])).digest('hex').slice(0, 32);
@@ -49,18 +51,45 @@ export class KnowledgeProjectionService {
   /** The reviewed evidence source: one session and its immutable assessment
    *  from the owner's durable learning store. The verdict, digest and timestamp
    *  come from that record, never from the command. */
-  private assessed(uid: string, command: KnowledgeProjectionCommand, session: any, assessment: any) {
-    if (!session || typeof session !== 'object' || session.uid !== uid || session.sessionId !== command.sessionId) throw unavailable();
+  private async assessed(tx: Transaction, db: Firestore, uid: string, command: AssessmentRef) {
+    const ref = this.sessions(db, uid).doc(command.sessionId);
+    const session = (await tx.get(ref)).data();
+    if (!session) throw new NotFoundException('No server-assessed learning session was found for this reference.');
+    if (session.uid !== uid || session.sessionId !== command.sessionId) throw unavailable();
+    if (!isReviewedStudySession(session, uid, session.workspaceId, ref.id))
+      throw new NotFoundException('No reviewed lesson was found for this reference.');
+    const assessment = (await tx.get(ref.collection('assessments').doc(command.receiptId))).data();
+    if (!assessment) throw new NotFoundException('No server-assessed receipt was found for this reference.');
     const concept = session.concept;
-    if (!concept || typeof concept !== 'object') throw unavailable();
     const scope = this.scopeOf({ uid, workspaceId: session.workspaceId, conceptId: concept.conceptId,
       sourceVersion: concept.sourceVersion, criteriaVersion: concept.criteriaVersion }, uid);
-    if (!assessment || typeof assessment !== 'object' || assessment.uid !== uid ||
+    if (assessment.uid !== uid ||
       assessment.sessionId !== command.sessionId || assessment.receiptId !== command.receiptId) throw unavailable();
     if (typeof assessment.passed !== 'boolean' || !boundedReference(assessment.digest)) throw unavailable();
     const assessedAt = Date.parse(assessment.at);
     if (!Number.isSafeInteger(assessedAt) || assessedAt < 0) throw unavailable();
     return { scope, correct: assessment.passed, digest: assessment.digest, assessedAt };
+  }
+  private async verifyReceipt(tx: Transaction, db: Firestore, scope: LearningScope, receiptId: string, evidence: DocumentData) {
+    const { sessionId } = evidence;
+    if (evidence.id !== receiptId || evidence.origin !== 'server_assessment' ||
+      typeof sessionId !== 'string' || !knowledgeId.test(sessionId)) throw unavailable();
+    this.requireScope(evidence, scope);
+    const original = await this.assessed(tx, db, scope.uid, { sessionId, receiptId });
+    this.requireScope(original.scope, scope);
+    if (original.digest !== evidence.digest || original.correct !== evidence.correct || original.assessedAt !== evidence.assessedAt)
+      throw unavailable();
+  }
+  // Older projections may predate the reviewed-only rule. Validate their
+  // latest evidence before displaying them or extending the estimate.
+  private async verifySaved(tx: Transaction, db: Firestore, scope: LearningScope, state: DocumentData, replay?: DocumentData) {
+    this.requireScope(state, scope);
+    const id = state.lastReceiptId;
+    if (typeof id !== 'string' || !knowledgeId.test(id)) throw unavailable();
+    const latest = replay?.id === id ? replay : (await tx.get(this.receipts(db, scope.uid).doc(id))).data();
+    if (!latest || latest.digest !== state.lastReceiptDigest || latest.sequence !== state.lastSequence) throw unavailable();
+    await this.verifyReceipt(tx, db, scope, id, latest);
+    if (replay && replay.id !== id) await this.verifyReceipt(tx, db, scope, replay.id, replay);
   }
   private requireScope(state: any, expected: LearningScope) {
     if (!state || !(['uid', 'workspaceId', 'conceptId', 'sourceVersion', 'criteriaVersion'] as const)
@@ -106,22 +135,18 @@ export class KnowledgeProjectionService {
             throw new ConflictException('Saved projection command scope does not match its assessed receipt.');
           const projection = (await tx.get(this.projections(db, uid).doc(key))).data();
           if (!projection) throw new ServiceUnavailableException('Projection continuity data is incomplete for this scope.');
-          this.requireScope(projection, scope);
+          await this.verifySaved(tx, db, scope, projection, evidence);
           if (!previousCommand) tx.set(commandRef, { uid, commandId: command.commandId, kind: 'knowledge-projected', fingerprint,
             sessionId: command.sessionId, receiptId: command.receiptId, projectionKey: key, schemaVersion: KNOWLEDGE_VERSION, createdAt: new Date().toISOString() });
           return this.receipt(uid, projection, true);
         }
         if (previousCommand) throw new ServiceUnavailableException('Projection continuity data is incomplete for this scope.');
-        const session = (await tx.get(this.sessions(db, uid).doc(command.sessionId))).data();
-        if (!session) throw new NotFoundException('No server-assessed learning session was found for this reference.');
-        const assessment = (await tx.get(this.sessions(db, uid).doc(command.sessionId).collection('assessments').doc(command.receiptId))).data();
-        if (!assessment) throw new NotFoundException('No server-assessed receipt was found for this reference.');
-        const { scope, correct, digest, assessedAt } = this.assessed(uid, command, session, assessment);
+        const { scope, correct, digest, assessedAt } = await this.assessed(tx, db, uid, command);
         let model; try { model = selectCalibratedModel(scope); }
         catch (error) { if (error instanceof TeachingPolicyError) throw mapTeachingError(error); throw error; }
         const projectionRef = this.projections(db, uid).doc(scopeKey(scope));
         const saved = (await tx.get(projectionRef)).data();
-        if (saved) this.requireScope(saved, scope);
+        if (saved) await this.verifySaved(tx, db, scope, saved);
         const state: KnowledgeProjection = saved ? {
           uid: saved.uid, workspaceId: saved.workspaceId, conceptId: saved.conceptId, sourceVersion: saved.sourceVersion, criteriaVersion: saved.criteriaVersion,
           modelVersion: saved.modelVersion, pKnown: saved.pKnown, revision: saved.revision, lastSequence: saved.lastSequence,
@@ -144,10 +169,13 @@ export class KnowledgeProjectionService {
   }
   async projection(uid: string, options: { workspaceId: string; conceptId: string; sourceVersion: string; criteriaVersion: string }) {
     return this.stored(async () => {
-      const existing = (await this.projections(this.db(), uid).doc(scopeKey({ uid, ...options })).get()).data();
-      if (!existing) throw new NotFoundException('No assessments are projected for this scope yet.');
-      this.requireScope(existing, { uid, ...options });
-      return this.receipt(uid, existing, false);
+      const db = this.db(), scope = { ...options, uid };
+      return db.runTransaction(async tx => {
+        const existing = (await tx.get(this.projections(db, uid).doc(scopeKey(scope)))).data();
+        if (!existing) throw new NotFoundException('No assessments are projected for this scope yet.');
+        await this.verifySaved(tx, db, scope, existing);
+        return this.receipt(uid, existing, false);
+      }, { readOnly: true });
     });
   }
 }

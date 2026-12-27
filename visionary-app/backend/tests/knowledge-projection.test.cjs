@@ -3,6 +3,7 @@ const req = createRequire(path.resolve(__dirname, '../upstream/backend/package.j
 req('reflect-metadata');
 const { Module, UnauthorizedException, NotFoundException } = req('@nestjs/common'), { ConfigService } = req('@nestjs/config'), { NestFactory } = req('@nestjs/core');
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
+const { LearningService } = req('./dist/src/learning/learning.service.js');
 const { KnowledgeProjectionService } = req('./dist/src/learning/knowledge-projection.service.js');
 const { KnowledgeProjectionController } = req('./dist/src/learning/knowledge-projection.controller.js');
 const { knowledgeProjectionCommand } = req('./dist/src/learning/knowledge-command.js');
@@ -20,12 +21,15 @@ const knowledgeKeys = (m, part) => [...m.rows.keys()].filter(key => key.includes
 // consumes this record; a browser verdict is never an input.
 const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {} } = {}) => {
   const sessionId = uuid(), receiptId = uuid();
-  const values = { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2', ...fields };
+  const sourceVersion = fields.sourceVersion ?? 'a'.repeat(64);
+  const values = { workspaceId: 'demo-adult:student', conceptId: 'published-topic:' + sourceVersion,
+    sourceVersion, criteriaVersion: 'published-study-v1', ...fields };
+  const publishedTopic = { topicId: 'squares', releaseId: 'doc03-squares', title: 'Squares', digest: sourceVersion };
   const digest = createHash('sha256').update([uid, sessionId, receiptId, JSON.stringify(values)].join('|')).digest('hex');
   m.rows.set(`${account(uid)}/learningSessions/${sessionId}`, { schemaVersion: 1, uid, sessionId, workspaceId: values.workspaceId, status,
     concept: { conceptId: values.conceptId, provider: 'visionary-authored', sourceId: 'doc03-squares', sourceVersion: values.sourceVersion, criteriaVersion: values.criteriaVersion },
-    createdAt: at, updatedAt: at, check: null,
-    loop: { uid, sessionId, revision: 2, phase: passed ? 'check_passed' : 'explain', failedChecks: passed ? 0 : 1, maxFailedChecks: 3,
+    publishedTopic, createdAt: at, updatedAt: at, check: null,
+    loop: { ...values, uid, sessionId, revision: 2, phase: passed ? 'check_passed' : 'explain', failedChecks: passed ? 0 : 1, maxFailedChecks: 3,
       previousStrategy: 'practice', checkId: uuid(), lastReceiptId: receiptId, lastReceiptDigest: digest } });
   m.rows.set(assessmentPath(uid, sessionId, receiptId), { uid, sessionId, checkId: uuid(), strategy: 'practice', receiptId, digest, passed, at });
   return { sessionId, receiptId, digest, values };
@@ -60,9 +64,9 @@ test('a server-assessed pass projects a calibrated estimate from the stored verd
   const s = seed(m, 'owner'), body = command({ sessionId: s.sessionId, receiptId: s.receiptId });
   const first = await service.project('owner', body);
   assert.equal(first.replay, false); assert.equal(first.uid, 'owner'); assert.equal(first.workspaceId, 'demo-adult:student');
-  assert.equal(first.modelVersion, 'a2-calib-v1'); assert.equal(first.revision, 1); assert.equal(first.lastSequence, 1);
+  assert.equal(first.modelVersion, 'doc03-reference-calib-v1'); assert.equal(first.revision, 1); assert.equal(first.lastSequence, 1);
   assert.equal(first.assessedCount, 1); assert.equal(first.lastReceiptId, s.receiptId); assert.equal(first.lastReceiptDigest, s.digest);
-  assert.equal(Math.abs(first.pKnown - 0.7149122807017544) < 1e-9, true, 'hand-computed BKT posterior plus transit');
+  assert.equal(Math.abs(first.pKnown - 0.775) < 1e-9, true, 'hand-computed BKT posterior plus transit');
   const receipt = m.rows.get(`${account('owner')}/knowledgeReceipts/${s.receiptId}`);
   assert.equal(receipt.correct, true); assert.equal(receipt.origin, 'server_assessment'); assert.equal(receipt.sequence, 1);
   assert.equal(receipt.assessedAt, Date.parse('2026-10-18T06:00:00.000Z')); assert.equal(receipt.digest, s.digest);
@@ -99,7 +103,7 @@ test('identical commands and already-projected evidence replay; altered commands
   assert.equal(results.filter(row => row.value.replay).length, results.length - 1);
   assert.equal(knowledgeKeys(m, '/knowledge').length, 4); // one command, receipt, projection and outbox event
   await assert.rejects(a.project('owner', { ...body, receiptId: uuid() }), e => e.getStatus() === 409);
-  const before = await a.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' });
+  const before = await a.projection('owner', one.values);
   const again = await b.project('owner', command({ sessionId: one.sessionId, receiptId: one.receiptId }));
   assert.equal(again.replay, true); assert.equal(again.lastSequence, before.lastSequence);
   assert.equal(again.pKnown, before.pKnown); assert.equal(again.assessedCount, 1);
@@ -128,11 +132,11 @@ test('cross-device reads share one owner projection; a stored model change refus
   const s = seed(m, 'owner');
   await a.project('owner', command({ sessionId: s.sessionId, receiptId: s.receiptId }));
   const b = new KnowledgeProjectionService({ getDatabase: () => m.db });
-  const seen = await b.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' });
-  assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'a2-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
+  const seen = await b.projection('owner', s.values);
+  assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'doc03-reference-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
   assert.equal(seen.lastReceiptDigest, s.digest); assert.equal(seen.assessedCount, 1);
-  await assert.rejects(b.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-missing' }), e => e instanceof NotFoundException);
-  await assert.rejects(b.projection('other', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' }), e => e instanceof NotFoundException);
+  await assert.rejects(b.projection('owner', { ...s.values, criteriaVersion: 'rubric-missing' }), e => e instanceof NotFoundException);
+  await assert.rejects(b.projection('other', s.values), e => e instanceof NotFoundException);
   const [projectionRow] = knowledgeKeys(m, '/knowledgeProjections/');
   m.rows.set(projectionRow, { ...m.rows.get(projectionRow), modelVersion: 'a2-calib-v0' });
   const next = seed(m, 'owner');
@@ -157,12 +161,12 @@ test('knowledge HTTP enforces session, CSRF, expected UID and owner-scoped reads
     assert.equal((await post({ ...body, receiptId: other.receiptId })).status, 404); // another account's receipt is not visible
     assert.equal((await post(body)).status, 200);
     assert.equal((await post(body)).status, 200); // identical command replays
-    const read = await fetch(`${base}/projections?workspaceId=demo-adult%3Astudent&conceptId=squares&sourceVersion=a2&criteriaVersion=rubric-a2`, { headers });
+    const read = await fetch(`${base}/projections?${new URLSearchParams(owner.values)}`, { headers });
     assert.equal(read.status, 200);
     const projection = await read.json();
     assert.equal(projection.uid, 'owner'); assert.equal(projection.replay, false);
     assert.equal(JSON.stringify(projection).includes('visionary'), false);
-    assert.equal((await fetch(`${base}/projections?workspaceId=demo-adult%3Astudent&conceptId=squares&sourceVersion=a2&criteriaVersion=rubric-missing`, { headers })).status, 404);
+    assert.equal((await fetch(`${base}/projections?${new URLSearchParams({ ...owner.values, criteriaVersion: 'rubric-missing' })}`, { headers })).status, 404);
     const models = await (await fetch(`${base}/models?sourceVersion=a2&criteriaVersion=rubric-a2`, { headers })).json();
     assert.equal(models.model.version, 'a2-calib-v1'); assert.equal(models.model.mastered, undefined); assert.equal(models.model.pKnown, undefined);
   } finally { await app.close(); }
@@ -192,10 +196,12 @@ test('installed Firestore SDK accepts every constructed knowledge reference and 
 
 test('opaque delimiter-containing scope tuples have independent projections and every read/replay rejects corrupted scope', async () => {
   const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
-  const a = seed(m, 'owner', { fields: { workspaceId: 'workspace|concept', conceptId: 'one' } });
-  const b = seed(m, 'owner', { passed: false, fields: { workspaceId: 'workspace', conceptId: 'concept|one' } });
+  const a = seed(m, 'owner', { fields: { workspaceId: 'workspace|concept' } });
+  const b = seed(m, 'owner', { passed: false, fields: { workspaceId: 'workspace' } });
   const ac = command({ sessionId: a.sessionId, receiptId: a.receiptId });
   const ar = await service.project('owner', ac);
+  const alias = { ...a.values, workspaceId: 'workspace', conceptId: 'concept|' + a.values.conceptId };
+  await assert.rejects(service.projection('owner', alias), e => e.getStatus() === 404);
   await assert.rejects(service.projection('owner', b.values), e => e.getStatus() === 404);
   const br = await service.project('owner', command({ sessionId: b.sessionId, receiptId: b.receiptId }));
   assert.notEqual(ar.pKnown, br.pKnown);
@@ -221,4 +227,49 @@ test('already-projected evidence cannot replay under a different own session', a
   const before = JSON.stringify([...m.rows]);
   await assert.rejects(service.project('owner', command({ sessionId: b.sessionId, receiptId: a.receiptId })), e => e.getStatus() === 409);
   assert.equal(JSON.stringify([...m.rows]), before);
+});
+
+test('replay, reads and new estimates require the original reviewed session and matching assessment', async () => {
+  for (const mutate of [
+    (session) => { delete session.publishedTopic; },
+    (session) => { session.loop.workspaceId = 'elsewhere'; },
+    (session) => { session.publishedTopic.digest = 'b'.repeat(64); },
+    (session) => { session.concept.sourceId = 'another-release'; },
+    (_, assessment) => { assessment.passed = false; },
+    (_, assessment) => { assessment.digest = 'b'.repeat(64); },
+  ]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const first = seed(m, 'owner'), next = seed(m, 'owner');
+    const body = command({ sessionId: first.sessionId, receiptId: first.receiptId });
+    await service.project('owner', body);
+    mutate(m.rows.get(`${account('owner')}/learningSessions/${first.sessionId}`),
+      m.rows.get(assessmentPath('owner', first.sessionId, first.receiptId)));
+    const before = structuredClone([...m.rows]);
+    const denied = error => [404, 503].includes(error.getStatus());
+    await assert.rejects(service.project('owner', body), denied);
+    await assert.rejects(service.project('owner', { ...body, commandId: uuid() }), denied);
+    await assert.rejects(service.projection('owner', first.values), denied);
+    await assert.rejects(service.project('owner', command({ sessionId: next.sessionId, receiptId: next.receiptId })), denied);
+    assert.deepEqual([...m.rows], before);
+  }
+});
+
+test('guardian counts include only matching reviewed lessons across pages, without private practice or answer content', async () => {
+  const m = billingMemory(), learning = new LearningService({ getDatabase: () => m.db });
+  for (let n = 0; n < 110; n++) seed(m, 'owner', { passed: n % 2 === 0 });
+  const session = entry => m.rows.get(`${account('owner')}/learningSessions/${entry.sessionId}`);
+  const privatePractice = session(seed(m, 'owner'));
+  delete privatePractice.publishedTopic;
+  privatePractice.concept.criteriaVersion = 'private';
+  privatePractice.check = { prompt: 'Private', answerIndex: 0 };
+  seed(m, 'other');
+  seed(m, 'owner', { status: 'cancelled' });
+  seed(m, 'owner', { fields: { workspaceId: 'elsewhere' } });
+  seed(m, 'owner', { at: '2026-10-19T00:00:00.000Z' });
+  session(seed(m, 'owner')).publishedTopic.releaseId = 'changed';
+  session(seed(m, 'owner')).loop.uid = 'other';
+  const before = structuredClone([...m.rows]);
+  assert.deepEqual(await learning.captureGuardianCounts('owner', 'demo-adult:student',
+    { from: '2026-10-18', to: '2026-10-18' }, new Date('2026-10-21T00:00:00.000Z')), { lessons: 110, passed: 55 });
+  assert.deepEqual([...m.rows], before);
 });

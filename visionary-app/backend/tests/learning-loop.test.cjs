@@ -5,6 +5,7 @@ const { Module, UnauthorizedException } = req('@nestjs/common'), { ConfigService
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
 const { LearningController } = req('./dist/src/learning/learning.controller.js');
 const { LearningService } = req('./dist/src/learning/learning.service.js');
+const { KnowledgeProjectionService } = req('./dist/src/learning/knowledge-projection.service.js');
 const { openPublishedLesson, readPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
@@ -21,6 +22,22 @@ const answered = (session, overrides = {}) => ({ version: 1, commandId: randomUU
 const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
+
+test('a private key stays in self-study even if it agrees with the learner’s selection', async () => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand({ provider: 'visionary-authored' }));
+  const check = await service.present('owner', session.sessionId, presented(session, { answerIndex: 1 }));
+  const attempt = answered(check, { selection: 1 });
+  const saved = await service.assess('owner', session.sessionId, attempt);
+  assert.equal(saved.receipt.passed, true);
+  const before = structuredClone([...f.rows]);
+  const knowledge = new KnowledgeProjectionService({ getDatabase: () => f.db });
+  await assert.rejects(knowledge.project('owner', { version: 1, commandId: randomUUID(),
+    sessionId: session.sessionId, receiptId: attempt.commandId }), { status: 404 });
+  assert.deepEqual([...f.rows], before);
+  assert.deepEqual(await service.assess('owner', session.sessionId, attempt), saved);
+  assert.equal([...f.rows.keys()].some(key => key.includes('/knowledge')), false);
+});
 
 test('published study reuses one active topic, binds the edition, and keeps earlier saved work on a source change', async () => {
   const { db, rows } = billingMemory();
@@ -566,7 +583,14 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal(retryView.lastAssessment.feedback, study.checks[0].feedback);
   const retry = await first.checkpointResume('owner', session.sessionId, prepare(retryView));
   assert.equal(retry.question.checkId, 'check-two');
-  assert.equal((await second.assess('owner', session.sessionId, assess(retry, 0))).receipt.passed, true);
+  const pass = assess(retry, 0);
+  assert.equal((await second.assess('owner', session.sessionId, pass)).receipt.passed, true);
+  const knowledge = new KnowledgeProjectionService({ getDatabase: () => db });
+  const project = receiptId => knowledge.project('owner', { version: 1, commandId: randomUUID(), sessionId: session.sessionId, receiptId });
+  // The first receipt still represents a reviewed answer after the learner retries.
+  assert.equal((await project(attempt.commandId)).assessedCount, 1);
+  assert.equal((await project(pass.commandId)).assessedCount, 2);
+  assert.equal((await project(attempt.commandId)).replay, true);
   const unlocked = await read();
   assert.equal(unlocked.effectiveStep, 'practice');
   assert.equal(unlocked.practice.question.prompt, study.practice[0].prompt);
