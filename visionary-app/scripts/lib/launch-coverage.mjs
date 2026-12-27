@@ -32,6 +32,69 @@ const referenceFiles = {
   'prisma/curriculum/cisce-mathematics-2027.json': 'b9d2c0dd9055535d95682d913d6a207adb1a9473b948e6e73f62f164249f1d1f',
 };
 
+// The active route reuses the candidate's literal lists, but appends three
+// boards and restricts their levels. Pin the shared lists and the additions
+// together, independently of the original local and catalog revisions.
+const setupDigest = '7b75eb6221ebc5b47c3526082d835c04a975171cb1cd2f1fd583892feb3d2980';
+const setupFiles = {
+  'frontend/src/App.jsx': '7346e2edfa21fe5ddddac20d30b7448f106413506ae439928aa1a9b08feef839',
+  'frontend/src/pages/Onboarding.jsx': '7a3ac71cd63175d00f724314e5b7c3c512be1cfef79a4c3a43216b8bfc1a9de7',
+  'frontend/src/components/onboarding/stepConfigs.jsx': 'c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211',
+  'frontend/src/components/onboarding/ProductSetupFields.jsx': 'ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff',
+  'frontend/src/lib/productSetup.js': '0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479',
+  'frontend/src/lib/onboardingDraft.js': '8b645692a2ffd308a39ae516ad9551be5013010d5fcb593a550d64933e74b936',
+  'backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts': '2b48b518b3eb36f7ecfb6f925c25d98025fadafcce55e65f97d849f91cfca46d',
+  'backend/upstream/backend/src/auth/firebase-product/profile.ts': 'e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a',
+  'backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts': '5ebc2fc30bb028dbced4d69c3d17543caf3aa2a0c3de5b3dacd296cc717b051a',
+  'backend/upstream/backend/src/learning/curriculum-selection.ts': '87da90930bde546bd3b9f2b2f36c114bd92396c5835567f50eda81b2a17b647a',
+  'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d',
+};
+
+function validateSetup(matrix) {
+  requireCondition(sha256(JSON.stringify([matrix.activeSetup, matrix.catalog])) === setupDigest,
+    'active setup changed. Review the linked onboarding and curriculum sources.');
+}
+
+function schoolChoice({ catalog, activeSetup }, { role, board, state, classLevel, class: alternate }) {
+  const invalid = reason => ({ reason, catalogStatus: 'invalid' });
+  if (role !== 'student') return invalid('student-school-setup-required');
+  const open = activeSetup.openSchools.find(row => row.board === board);
+  if (!open && !catalog.boards.includes(board)) return invalid('school-board-required');
+  if (board === 'State' && !catalog.states.includes(state)) return invalid('state-board-state-required');
+  if (board !== 'State' && state != null) return invalid('stale-school-state');
+  const level = classLevel ?? alternate;
+  if (!(open ?? catalog).classes.includes(level) ||
+      (classLevel !== undefined && alternate !== undefined && classLevel !== alternate)) return invalid('school-class-required');
+  const grade = Number(level.slice('Class '.length));
+  const senior = grade >= 11 ? activeSetup.seniorSecondaryAuthorities[state] : undefined;
+  const authority = board === 'State' ? senior ?? activeSetup.stateAuthorities[state] ?? null : open?.authority ?? board;
+  const indexed = activeSetup.indexedChoices.some(row => row.classes.includes(grade) && row.authorities.includes(authority));
+  return { authority, authorityState: open?.authorityState ?? state ?? null,
+    catalogStatus: !authority ? 'unmapped' : indexed ? 'indexed' : 'uncatalogued' };
+}
+
+function setupInventory(matrix, authorities) {
+  const { catalog, activeSetup, schoolEvidence } = matrix;
+  const counts = { reference: activeSetup.reference, choices: 0, classes1to8: 0, indexed: 0, uncatalogued: 0, unmapped: 0, choicesWithOutlines: 0 };
+  const regular = catalog.boards.flatMap(board => board === 'State'
+    ? catalog.states.map(state => ({ board, state })) : [{ board }]);
+  for (const { board, state, classes = catalog.classes } of [...regular, ...activeSetup.openSchools]) {
+    for (const classLevel of classes) {
+      const { authority, catalogStatus } = schoolChoice(matrix, { role: 'student', board, state, classLevel });
+      requireCondition(catalogStatus !== 'invalid', 'invalid active setup choice');
+      if (authorities) {
+        const indexed = authorities.some(row => row.id === authority && row.classes.some(([grade]) => 'Class ' + grade === classLevel));
+        requireCondition(indexed === (catalogStatus === 'indexed'), 'active setup differs from the academy index');
+      }
+      counts.choices++;
+      counts[catalogStatus]++;
+      if (/^Class [1-8]$/.test(classLevel)) counts.classes1to8++;
+      if (schoolEvidence.inventory.outlines.some(row => row.board === authority && row.classLevel === classLevel)) counts.choicesWithOutlines++;
+    }
+  }
+  return counts;
+}
+
 function validateSchoolEvidence(matrix) {
   requireCondition(matrix.schoolEvidence && sha256(JSON.stringify(matrix.schoolEvidence)) === schoolEvidenceDigest,
     'school evidence changed. Compare the original catalog and request a new review.');
@@ -39,14 +102,29 @@ function validateSchoolEvidence(matrix) {
 
 // Read only the fixed public metadata files. Never execute another checkout's
 // TypeScript, fetch a source URL or infer permission from a published syllabus.
-export function verifySchoolEvidence(matrix, readProduct) {
-  validateSchoolEvidence(matrix);
+function readPinned(files, readProduct, prefix = '') {
   const sources = {};
-  for (const [file, digest] of Object.entries(referenceFiles)) {
-    const text = readProduct('backend/upstream/backend/' + file);
+  for (const [file, digest] of Object.entries(files)) {
+    const text = readProduct(prefix + file);
     requireCondition(sha256(text) === digest, `reference source drift: ${file}`);
     sources[file] = text;
   }
+  return sources;
+}
+
+export function verifySchoolEvidence(matrix, readProduct) {
+  validateSchoolEvidence(matrix);
+  validateSetup(matrix);
+  const sources = readPinned(referenceFiles, readProduct, 'backend/upstream/backend/');
+  const setup = readPinned(setupFiles, readProduct);
+  const selectors = setup['frontend/src/components/onboarding/stepConfigs.jsx'];
+  const fields = setup['frontend/src/components/onboarding/ProductSetupFields.jsx'];
+  const additions = fields.replace('const schoolBoards = [...BOARDS,', 'export const OPEN_SCHOOLS = [');
+  requireCondition(equalSet(matrix.catalog.boards, selectorValues(selectors, 'BOARDS')) &&
+    equalSet(matrix.catalog.states, selectorValues(selectors, 'INDIAN_STATES', 'strings')) &&
+    equalSet(matrix.catalog.languageChoices, selectorValues(selectors, 'LANGUAGES', 'strings')) &&
+    equalSet(matrix.activeSetup.openSchools.map(row => row.board), selectorValues(additions, 'OPEN_SCHOOLS')),
+    'active setup selectors differ from product');
   const catalog = sources['src/learning/academy-catalog.data.ts'];
   const authorities = catalog.split('\n').filter(line => line.startsWith('  {'))
     .map(line => JSON.parse(line.trim().replace(/,$/, '')));
@@ -91,6 +169,7 @@ export function verifySchoolEvidence(matrix, readProduct) {
   };
   requireCondition(JSON.stringify(inventory) === JSON.stringify(matrix.schoolEvidence.inventory), 'school evidence differs from product');
   return { reference: matrix.schoolEvidence.reference, matchedFiles: Object.keys(sources).length,
+    activeSetup: { ...setupInventory(matrix, authorities), matchedFiles: Object.keys(setup).length },
     indexedSubjects: subjects.size, partialOutlines: outlines.length };
 }
 
@@ -144,6 +223,7 @@ export function validateCoverage(matrix, read) {
   requireCondition(matrix.status === 'candidate' && matrix.releaseQualified === false && matrix.founderAcceptance === null, 'candidate cannot claim accepted release coverage');
   requireCondition(Array.isArray(matrix.releasedSlices) && matrix.releasedSlices.length === 0, 'release slices require separately accepted, provenance-qualified evidence');
   validateSchoolEvidence(matrix);
+  validateSetup(matrix);
   const anchors = matrix.sourceAnchors;
   requireCondition(Array.isArray(anchors), 'source anchors missing');
   const seen = new Set();
@@ -184,13 +264,14 @@ export function validateCoverage(matrix, read) {
   }
   for (const row of matrix.roles) requireCondition(row.accountProfile === 'connected-local' && row.domainAuthority === 'not-qualified' && row.preferenceGrantsAccess === false && typeof row.relationshipRequirement === 'string' && row.relationshipRequirement.length > 10, `role preference cannot grant linked access: ${row.id}`);
   requireCondition(matrix.boundaries?.runtimeAuthorization === false && matrix.boundaries.sourceRightsFromSelector === false && matrix.boundaries.speechFromUiLocale === false && matrix.boundaries.offlineInferenceQualified === false && matrix.boundaries.nativeClientReleased === false, 'matrix must not grant runtime/source/speech/offline/native authority');
-  return { task: matrix.task, status: matrix.status, roles: d.roles.length, categories: d.categories.length, interfaceLocales: d.interfaceLocales.length, sourceAnchors: anchors.length, releasedSlices: 0 };
+  return { task: matrix.task, status: matrix.status, roles: d.roles.length, categories: d.categories.length, interfaceLocales: d.interfaceLocales.length, sourceAnchors: anchors.length, activeSetup: setupInventory(matrix), releasedSlices: 0 };
 }
 
 // Engineering diagnosis only. Never an endpoint permission or admission grant.
 // Even a complete adult input remains unqualified without accepted release data.
 export function inspectCoverageCase(matrix, input) {
-  const result = reason => ({ releaseQualified: false, runtimeAuthorization: false, reason });
+  let selection;
+  const result = reason => ({ ...selection, releaseQualified: false, runtimeAuthorization: false, reason });
   if (!input || typeof input !== 'object' || Array.isArray(input)) return result('invalid-input');
   const dimensions = { role: 'roles', category: 'categories', interfaceLocale: 'interfaceLocales', ageBand: 'ageBands', modality: 'modalities', device: 'devices', connectivity: 'connectivity' };
   for (const [key, dimension] of Object.entries(dimensions)) if (!matrix.dimensions[dimension].includes(input[key])) return result(`unsupported-${key}`);
@@ -201,10 +282,9 @@ export function inspectCoverageCase(matrix, input) {
   if (['teacher', 'parent', 'organization'].includes(input.role) || input.category === 'employer-sponsored') return result('server-verified-relationship-required');
   if (categoryStages[input.category] === null) return result('category-source-mapping-required');
   if (categoryStages[input.category] === 'school') {
-    if (!matrix.catalog.boards.includes(input.board)) return result('school-board-required');
-    if (input.board === 'State' && !matrix.catalog.states.includes(input.state)) return result('state-board-state-required');
-    if (!matrix.catalog.classes.includes(input.classLevel ?? input.class) ||
-        (input.classLevel !== undefined && input.class !== undefined && input.classLevel !== input.class)) return result('school-class-required');
+    validateSetup(matrix);
+    selection = { outlineStatus: 'unverified', ...schoolChoice(matrix, input) };
+    if (selection.reason) return result(selection.reason);
   }
   if (input.category === 'competitive' && !matrix.catalog.exams.includes(input.exam)) return result('competitive-target-required');
   if (![input.sourceId, input.sourceVersion, input.sourceLanguage, input.inputLanguage, input.outputLanguage, input.script].every(value => typeof value === 'string' && value.trim().length > 0)) return result('source-and-language-provenance-required');
@@ -215,7 +295,7 @@ export function inspectCoverageCase(matrix, input) {
   }
   validateSchoolEvidence(matrix);
   const evidence = matrix.schoolEvidence;
-  const matched = (input.sourceStatus === undefined || input.sourceStatus === 'published') &&
+  const matched = selection.catalogStatus === 'indexed' && (input.sourceStatus === undefined || input.sourceStatus === 'published') &&
     input.sourceLanguage === evidence.requiredMedium && input.medium === evidence.requiredMedium &&
     input.state == null && input.exam == null &&
     evidence.inventory.outlines.some(row => (input.classLevel ?? input.class) === row.classLevel &&
@@ -225,14 +305,26 @@ export function inspectCoverageCase(matrix, input) {
 
 export function coverageReport(matrix) {
   const { reference, inventory } = matrix.schoolEvidence;
+  const setup = setupInventory(matrix);
+  const unmapped = matrix.catalog.states.filter(state => !matrix.activeSetup.stateAuthorities[state]);
   const lines = ['# Launch coverage matrix — KAN-29', '',
     '**Candidate only. This matrix authorizes no releases.** English is required at launch. An interface translation provides no evidence of teaching, source or speech coverage.', '',
+    '## Student school setup', '',
+    `At \`${setup.reference}\`, the student onboarding form offers ${setup.choices} board, state and class combinations. ${matrix.catalog.boards.filter(board => board !== 'State').join(', ')} and the ${matrix.catalog.states.length} State options each offer Classes 1–12. The ${setup.classes1to8} choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.`, '',
+    '| Open school | Selectable classes | Authority ID | Authority state |', '| --- | --- | --- | --- |'];
+  for (const row of matrix.activeSetup.openSchools) {
+    lines.push(`| ${row.board} | ${row.classes.join(', ')} | ${row.authority} | ${row.authorityState ?? '—'} |`);
+  }
+  lines.push('',
+    `The academy index contains ${setup.indexed} exact authority and class matches. Only ${setup.choicesWithOutlines} choices have any partial outlines. The other ${setup.uncatalogued} mapped choices lack an exact catalog entry. Another ${setup.unmapped} choices have no mapped authority across ${unmapped.join(', ')}.`, '',
+    'IB, Cambridge and West Bengal’s WBBSE below Class 11 do not match IN-IB, IN-CA and WB-WBBSE. For Classes 11 and 12, West Bengal maps to WB-WBCHSE and Telangana to TG-BIE. Only exact IDs and classes count.', '',
+    'The inspector keeps selectable choices unverified until the exact source and language evidence matches. It rejects unsupported classes and stale state fields. The draft clears incompatible grades and states when the board changes. The server checks the reviewed profile separately. An English setup default cannot supply missing medium or source language evidence.', '',
     '## School catalog evidence', '',
     `Reference \`${reference}\` contains the academy index dated ${inventory.catalogDate}. It lists ${inventory.authorities} authorities, ${inventory.authorityClasses} authority and class pairs, and ${inventory.subjects} distinct subject entries across classes ${inventory.classes.join(', ')}. The index identifies ${inventory.parsedSyllabuses} parsed syllabus entries, ${inventory.languageGroups} language groups and ${inventory.evidenceGaps} evidence gaps.`, '',
-    'The index does not enumerate all intended boards, classes or years. Coverage outside it remains unverified. Classes 1–8 still need an inventory. No all-board coverage percentage can be inferred.', '',
+    'The index omits some intended boards, classes and years. Classes 1–8 still need a source inventory. The number of selectable choices cannot establish an all-board coverage percentage.', '',
     `The two checked English curriculum bundles contain ${inventory.outlines.length} partial outlines. The other ${inventory.subjects - inventory.outlines.length} indexed entries remain unverified by these bundles. The counts below describe syllabus structure. Textbook edition rights, assessment coverage and approved representations remain unverified for every row.`, '',
     '| Board | Class | Academic year | Subject | Syllabus version | Book entries | Chapters | Topics |',
-    '| --- | --- | --- | --- | --- | ---: | ---: | ---: |'];
+    '| --- | --- | --- | --- | --- | ---: | ---: | ---: |');
   for (const row of inventory.outlines) {
     lines.push(`| ${row.board} | ${row.classLevel} | ${row.academicYear} | ${row.subjectId} | ${row.sourceVersion} | ${row.books} | ${row.chapters} | ${row.topics} |`);
   }
@@ -255,7 +347,6 @@ export function coverageReport(matrix) {
     `- The interface and teaching locale lists contain ${matrix.dimensions.interfaceLocales.join(', ')}.`,
     `- Setup offers ${matrix.catalog.languageChoices.join(', ')} as preferences.`,
     `- Each release requires separate checks for ${matrix.dimensions.languageAxes.join(', ')}.`,
-    `- Board choices include ${matrix.catalog.boards.join(', ')}. A state board also requires the state.`,
     `- Delivery checks cover ${matrix.dimensions.modalities.join(', ')} across ${matrix.dimensions.devices.join(', ')} in these states — ${matrix.dimensions.connectivity.join(', ')}.`,
     '', '## Open acceptance gates', '', '| Jira gate | Required evidence |', '| --- | --- |');
   for (const gate of matrix.gates) lines.push(`| [${gate.key}](https://visionary-team.atlassian.net/browse/${gate.key}) | ${gate.reason} |`);
@@ -266,7 +357,8 @@ export function coverageReport(matrix) {
     '| Voice / speech-qualification-required | Explain that speech for the chosen language/script/device is not qualified. | Offer text only if that exact text slice is independently accepted and the user chooses it. |',
     '| Linked role / server-verified-relationship-required | Show the missing class/guardian/organization/employer verification. | Verify current scoped membership; never expose private learner history from a selected role. |',
     '| Vocational / category-source-mapping-required | Keep the category visible and identify missing curriculum mapping. | Obtain an accepted vocational/source mapping; never silently use professional content. |',
-    '| School / school-board-required, state-board-state-required, school-class-required | Request the missing curriculum context. | Preserve input; board/state/class labels still require exact source edition and rights. |',
+    '| School / school-board-required, state-board-state-required, school-class-required, stale-school-state, student-school-setup-required | Identify the invalid role, board, state or class. | Request a valid student selection without changing the board or grade. |',
+    '| School catalog / unmapped, uncatalogued, indexed | Distinguish a missing authority mapping from an absent or present index entry. | Keep the selection. Require exact edition, language, source rights and admission evidence before delivery. |',
     '| Competitive / competitive-target-required | Request the target exam and exact syllabus/source context. | Other is a preference, not an approved exam or source. |',
     '| Missing provenance / source-and-language-provenance-required | Identify the missing source/version/language/script. | No substituted source, language or edition; retain the original selection. |',
     '| Complete candidate / release-source-provider-and-founder-acceptance-required | Explain that current coverage is unqualified. | Require reviewed source/provider/admission/entitlement and product acceptance before learning delivery. |',
@@ -275,7 +367,7 @@ export function coverageReport(matrix) {
     'All exposed categories remain in scope. Record the role, admission status, category, source ID, edition, rights, board or exam, medium, six language identities, modality, device, connectivity and entitlements for each proposed release.', '',
     'Verify the connected Teach/Learn and Build journeys from the interface through storage and recovery. Record denied access and obtain founder, source, provider and admission review. KAN-29 remains open pending acceptance. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the remaining decisions.', '',
     'The offline inspector always returns `runtimeAuthorization: false`. The backend retains authority over user identity, workspace, consent, source, billing and admission.', '', '## Source anchors', '');
-  lines.push('Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the reference checkout to verify all five source hashes and recount the catalog. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.', '',
+  lines.push(`Run \`npm run coverage:check\` to validate the candidate and generated report. Run \`node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>\` against the active setup checkout to verify ${Object.keys(setupFiles).length} setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from \`integration/contracts/launch-coverage.v1.json\` with \`npm run coverage:write\`.`, '',
     'The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.', '');
   for (const anchor of matrix.sourceAnchors) lines.push(`- \`${anchor.file}\` — normalized SHA-256 \`${anchor.sha256}\``);
   return lines.join('\n') + '\n';

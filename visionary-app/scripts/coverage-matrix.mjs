@@ -11,7 +11,10 @@ if (flags.length && !compare && !(flags.length === 1 && flags[0] === '--write'))
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const matrix = JSON.parse(read('integration/contracts/launch-coverage.v1.json'));
 const checked = validateCoverage(matrix, read), report = coverageReport(matrix);
-if (compare) checked.schoolEvidence = verifySchoolEvidence(matrix, file => fs.readFileSync(path.resolve(flags[1], file), 'utf8'));
+if (compare) {
+  const { activeSetup, ...schoolEvidence } = verifySchoolEvidence(matrix, file => fs.readFileSync(path.resolve(flags[1], file), 'utf8'));
+  Object.assign(checked, { activeSetup, schoolEvidence });
+}
 const file = path.join(root, 'docs/architecture/LAUNCH_COVERAGE_MATRIX.md');
 if (flags.includes('--write')) fs.writeFileSync(file, report);
 else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== report) throw Error('Launch coverage report drift; review source and regenerate explicitly.');

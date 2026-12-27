@@ -132,6 +132,48 @@
       ]
     }
   },
+  "activeSetup": {
+    "reference": "0af1d14416ac59b6f0d08ae4cbccc656993cd2bd",
+    "openSchools": [
+      { "board": "NIOS", "authority": "NIOS", "classes": ["Class 10", "Class 12"] },
+      { "board": "Assam State Open School", "authority": "AS-ASOS", "authorityState": "Assam", "classes": ["Class 12"] },
+      { "board": "BOSSE", "authority": "SK-BOSSE", "authorityState": "Sikkim", "classes": ["Class 10", "Class 12"] }
+    ],
+    "stateAuthorities": {
+      "Andhra Pradesh": "AP-BSE",
+      "Assam": "AS-ASSEB",
+      "Bihar": "BR-BSEB",
+      "Chhattisgarh": "CG-CGBSE",
+      "Goa": "GA-GBSHSE",
+      "Haryana": "HR-BSEH",
+      "Himachal Pradesh": "HP-BOSE",
+      "Karnataka": "KA-KSEEB",
+      "Kerala": "KL-BPE",
+      "Madhya Pradesh": "MP-BSE",
+      "Maharashtra": "MH-MSB",
+      "Meghalaya": "ML-MBOSE",
+      "Mizoram": "MZ-MBSE",
+      "Nagaland": "NL-NBSE",
+      "Odisha": "OD-BSE",
+      "Punjab": "PB-PSEB",
+      "Rajasthan": "RJ-BSER",
+      "Tamil Nadu": "TN-SCB",
+      "Telangana": "TG-BSE",
+      "Tripura": "TR-TBSE",
+      "Uttar Pradesh": "UP-MSP",
+      "Uttarakhand": "UK-UBSE",
+      "West Bengal": "WBBSE"
+    },
+    "seniorSecondaryAuthorities": { "Telangana": "TG-BIE", "West Bengal": "WB-WBCHSE" },
+    "indexedChoices": [
+      { "classes": [9, 10], "authorities": ["AP-BSE", "CG-CGBSE", "KA-KSEEB", "KL-BPE", "MH-MSB", "OD-BSE", "RJ-BSER", "TG-BSE"] },
+      { "classes": [9, 10, 11, 12], "authorities": ["AS-ASSEB", "BR-BSEB", "CBSE", "CISCE", "GA-GBSHSE", "HP-BOSE", "HR-BSEH", "ML-MBOSE", "MP-BSE", "MZ-MBSE", "NL-NBSE", "PB-PSEB", "TN-SCB", "TR-TBSE", "UP-MSP"] },
+      { "classes": [10, 11, 12], "authorities": ["UK-UBSE"] },
+      { "classes": [10, 12], "authorities": ["NIOS", "SK-BOSSE"] },
+      { "classes": [11, 12], "authorities": ["TG-BIE", "WB-WBCHSE"] },
+      { "classes": [12], "authorities": ["AS-ASOS"] }
+    ]
+  },
   "dimensions": {
     "roles": [
       "student",

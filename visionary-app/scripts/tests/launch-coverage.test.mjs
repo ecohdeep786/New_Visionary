@@ -11,7 +11,12 @@ const copy = () => structuredClone(matrix);
 const adult = { role: 'student', category: 'higher-education', interfaceLocale: 'en', ageBand: 'adult', modality: 'text', device: 'desktop-browser', connectivity: 'online' };
 
 test('source-backed candidate retains five roles, nine categories and separate language identities', () => {
-  assert.deepEqual(validateCoverage(matrix, read), { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 7, releasedSlices: 0 });
+  const { activeSetup, ...candidate } = validateCoverage(matrix, read);
+  assert.deepEqual(candidate, { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 7, releasedSlices: 0 });
+  assert.deepEqual(activeSetup, {
+    reference: '0af1d14416ac59b6f0d08ae4cbccc656993cd2bd',
+    choices: 437, classes1to8: 288, indexed: 88, uncatalogued: 241, unmapped: 108, choicesWithOutlines: 4,
+  });
   assert.equal(read('docs/architecture/LAUNCH_COVERAGE_MATRIX.md').replaceAll('\r\n', '\n'), coverageReport(matrix));
   assert.equal(matrix.categories.find(row => row.id === 'vocational').stage, null);
 });
@@ -131,6 +136,86 @@ const school = {
   sourceSha256: '932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32',
   sourceLanguage: 'en', medium: 'en', revision: 2, inputLanguage: 'en', outputLanguage: 'en', script: 'Latn',
 };
+
+test('only the five selectable open-school certificates reach the index and none inherit an English outline', () => {
+  for (const [board, authority, state, levels] of [
+    ['NIOS', 'NIOS', null, [10, 12]], ['Assam State Open School', 'AS-ASOS', 'Assam', [12]], ['BOSSE', 'SK-BOSSE', 'Sikkim', [10, 12]],
+  ]) {
+    for (let grade = 1; grade <= 12; grade++) {
+      const result = inspectCoverageCase(matrix, { ...school, board, classLevel: 'Class ' + grade });
+      if (levels.includes(grade)) {
+        assert.equal(result.authority, authority);
+        assert.equal(result.authorityState, state);
+        assert.equal(result.catalogStatus, 'indexed');
+      } else {
+        assert.equal(result.reason, 'school-class-required');
+        assert.equal(result.catalogStatus, 'invalid');
+      }
+      assert.equal(result.outlineStatus, 'unverified');
+      assert.equal(result.runtimeAuthorization, false);
+      assert.equal(result.releaseQualified, false);
+    }
+  }
+});
+
+test('the generated setup table shows the actual open-school choices and their exact catalog identities', () => {
+  const rows = coverageReport(matrix).split('\n').filter(line => /^\| (NIOS|Assam State Open School|BOSSE) \|/.test(line));
+  assert.deepEqual(rows, [
+    '| NIOS | Class 10, Class 12 | NIOS | — |',
+    '| Assam State Open School | Class 12 | AS-ASOS | Assam |',
+    '| BOSSE | Class 10, Class 12 | SK-BOSSE | Sikkim |',
+  ]);
+});
+
+test('exact authority and grade distinguish missing mappings, absent index rows and unverified selections', () => {
+  for (const [board, state, grade, authority, status] of [
+    ['CBSE', undefined, 1, 'CBSE', 'uncatalogued'], ['IB', undefined, 9, 'IB', 'uncatalogued'],
+    ['Cambridge', undefined, 10, 'Cambridge', 'uncatalogued'], ['State', 'Gujarat', 10, null, 'unmapped'],
+    ['State', 'West Bengal', 10, 'WBBSE', 'uncatalogued'], ['State', 'West Bengal', 11, 'WB-WBCHSE', 'indexed'],
+    ['State', 'Telangana', 10, 'TG-BSE', 'indexed'], ['State', 'Telangana', 12, 'TG-BIE', 'indexed'],
+    ['State', 'Andhra Pradesh', 12, 'AP-BSE', 'uncatalogued'], ['State', 'Sikkim', 12, null, 'unmapped'],
+  ]) {
+    const result = inspectCoverageCase(matrix, { ...adult, category: 'secondary', board, state, classLevel: 'Class ' + grade });
+    assert.equal(result.authority, authority);
+    assert.equal(result.catalogStatus, status);
+    assert.equal(result.outlineStatus, 'unverified');
+    assert.equal(result.runtimeAuthorization, false);
+    assert.equal(result.releaseQualified, false);
+  }
+});
+
+test('stale state, fabricated selectors and incompatible role or grade never resolve a school outline', () => {
+  for (const change of [
+    { state: 'Bihar' }, { board: 'BOSSE', state: 'Sikkim', classLevel: 'Class 10' },
+    { board: 'State', state: 'Unknown' }, { board: 'SK-BOSSE' }, { board: 'constructor' },
+    { classLevel: 'Class 13' }, { class: 'Class 10' }, { role: 'professional' },
+  ]) {
+    const result = inspectCoverageCase(matrix, { ...school, ...change });
+    assert.equal(result.catalogStatus, 'invalid');
+    assert.equal(result.authority, undefined);
+    assert.equal(result.outlineStatus, 'unverified');
+  }
+  for (const change of [{ medium: undefined }, { sourceLanguage: undefined }, { medium: 'bn' }]) {
+    const result = inspectCoverageCase(matrix, { ...school, ...change });
+    assert.equal(result.catalogStatus, 'indexed');
+    assert.equal(result.outlineStatus, 'unverified');
+  }
+});
+
+test('a matrix edit cannot add a school choice or supply a missing authority', () => {
+  for (const mutate of [
+    m => { m.activeSetup = { reference: 'a'.repeat(40) }; },
+    m => { m.activeSetup.openSchools[0].classes.push('Class 11'); },
+    m => { m.activeSetup.stateAuthorities.Gujarat = 'GJ-GSEB'; },
+    m => { m.catalog.states.push('Unknown'); },
+  ]) {
+    const candidate = copy();
+    mutate(candidate);
+    assert.throws(() => validateCoverage(candidate, read), /setup/);
+    assert.throws(() => inspectCoverageCase(candidate, school), /setup/);
+    assert.throws(() => verifySchoolEvidence(candidate, () => 'changed'), /setup/);
+  }
+});
 
 test('a pinned English syllabus supplies a partial outline, never a book licence, assessment or release', () => {
   const result = inspectCoverageCase(matrix, { ...school, founderAccepted: true, rights: 'granted', coverage: 'complete' });

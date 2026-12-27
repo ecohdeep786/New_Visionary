@@ -2,11 +2,27 @@
 
 **Candidate only. This matrix authorizes no releases.** English is required at launch. An interface translation provides no evidence of teaching, source or speech coverage.
 
+## Student school setup
+
+At `0af1d14416ac59b6f0d08ae4cbccc656993cd2bd`, the student onboarding form offers 437 board, state and class combinations. CBSE, CISCE, IB, Cambridge and the 32 State options each offer Classes 1–12. The 288 choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.
+
+| Open school | Selectable classes | Authority ID | Authority state |
+| --- | --- | --- | --- |
+| NIOS | Class 10, Class 12 | NIOS | — |
+| Assam State Open School | Class 12 | AS-ASOS | Assam |
+| BOSSE | Class 10, Class 12 | SK-BOSSE | Sikkim |
+
+The academy index contains 88 exact authority and class matches. Only 4 choices have any partial outlines. The other 241 mapped choices lack an exact catalog entry. Another 108 choices have no mapped authority across Arunachal Pradesh, Gujarat, Jharkhand, Manipur, Sikkim, Delhi, Jammu and Kashmir, Ladakh, Puducherry.
+
+IB, Cambridge and West Bengal’s WBBSE below Class 11 do not match IN-IB, IN-CA and WB-WBBSE. For Classes 11 and 12, West Bengal maps to WB-WBCHSE and Telangana to TG-BIE. Only exact IDs and classes count.
+
+The inspector keeps selectable choices unverified until the exact source and language evidence matches. It rejects unsupported classes and stale state fields. The draft clears incompatible grades and states when the board changes. The server checks the reviewed profile separately. An English setup default cannot supply missing medium or source language evidence.
+
 ## School catalog evidence
 
 Reference `70a8d80b2788291ac068ce45f0eaca7ac22da016` contains the academy index dated 2026-12-10. It lists 41 authorities, 119 authority and class pairs, and 2288 distinct subject entries across classes 9, 10, 11, 12. The index identifies 481 parsed syllabus entries, 4 language groups and 1803 evidence gaps.
 
-The index does not enumerate all intended boards, classes or years. Coverage outside it remains unverified. Classes 1–8 still need an inventory. No all-board coverage percentage can be inferred.
+The index omits some intended boards, classes and years. Classes 1–8 still need a source inventory. The number of selectable choices cannot establish an all-board coverage percentage.
 
 The two checked English curriculum bundles contain 8 partial outlines. The other 2280 indexed entries remain unverified by these bundles. The counts below describe syllabus structure. Textbook edition rights, assessment coverage and approved representations remain unverified for every row.
 
@@ -66,7 +82,6 @@ The original coverage endpoint limits its checks to adults. The reference produc
 - The interface and teaching locale lists contain en, hi, bn.
 - Setup offers English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Urdu, Odia, Assamese, Others as preferences.
 - Each release requires separate checks for interface, source, input, output, script, speech.
-- Board choices include CBSE, CISCE, IB, Cambridge, State. A state board also requires the state.
 - Delivery checks cover text, voice, visual, build across desktop-browser, mobile-browser, native-client in these states — online, offline, reconnecting.
 
 ## Open acceptance gates
@@ -95,7 +110,8 @@ These are proposed product acceptance requirements for downstream wiring. The of
 | Voice / speech-qualification-required | Explain that speech for the chosen language/script/device is not qualified. | Offer text only if that exact text slice is independently accepted and the user chooses it. |
 | Linked role / server-verified-relationship-required | Show the missing class/guardian/organization/employer verification. | Verify current scoped membership; never expose private learner history from a selected role. |
 | Vocational / category-source-mapping-required | Keep the category visible and identify missing curriculum mapping. | Obtain an accepted vocational/source mapping; never silently use professional content. |
-| School / school-board-required, state-board-state-required, school-class-required | Request the missing curriculum context. | Preserve input; board/state/class labels still require exact source edition and rights. |
+| School / school-board-required, state-board-state-required, school-class-required, stale-school-state, student-school-setup-required | Identify the invalid role, board, state or class. | Request a valid student selection without changing the board or grade. |
+| School catalog / unmapped, uncatalogued, indexed | Distinguish a missing authority mapping from an absent or present index entry. | Keep the selection. Require exact edition, language, source rights and admission evidence before delivery. |
 | Competitive / competitive-target-required | Request the target exam and exact syllabus/source context. | Other is a preference, not an approved exam or source. |
 | Missing provenance / source-and-language-provenance-required | Identify the missing source/version/language/script. | No substituted source, language or edition; retain the original selection. |
 | Complete candidate / release-source-provider-and-founder-acceptance-required | Explain that current coverage is unqualified. | Require reviewed source/provider/admission/entitlement and product acceptance before learning delivery. |
@@ -111,7 +127,7 @@ The offline inspector always returns `runtimeAuthorization: false`. The backend 
 
 ## Source anchors
 
-Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the reference checkout to verify all five source hashes and recount the catalog. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
+Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 11 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
 
 The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.
 
