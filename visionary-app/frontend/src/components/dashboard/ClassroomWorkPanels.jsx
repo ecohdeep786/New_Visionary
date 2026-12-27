@@ -7,6 +7,7 @@ import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import { useLearnerTextRecovery } from './classroomUpdates';
 import TeacherCommentBank from './TeacherCommentBank';
 import { AudiencePicker, DeliveryControls, audienceLabel, releaseLabel } from './AssignmentPlan';
 import { deliveryIssue, planValues, publicationTime, scheduledRelease, validPlan } from '@/services/assignmentPlan';
@@ -438,6 +439,7 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending, rev
         ...(editorPosition?.questionId ? { responsePosition: editorPosition } : { editorPosition }) }),
     read: async () => draftState((await client.submission(id)).draft, answerValues),
   });
+  useLearnerTextRecovery(editor);
   const action = useClassroomCommand();
   const savedStep = editor.saved.value.step;
   useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);

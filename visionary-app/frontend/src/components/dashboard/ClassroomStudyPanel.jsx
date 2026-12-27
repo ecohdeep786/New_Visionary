@@ -7,6 +7,7 @@ import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import { useLearnerTextRecovery } from './classroomUpdates';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
 import { AssignedCurriculum } from './ClassroomCurriculumLibrary';
 
@@ -107,6 +108,7 @@ function StudyEditor({ study, client, t, onCommit, startPractice }) {
       return { revision: snapshot.draft.revision, value: values(snapshot.draft) };
     },
   });
+  useLearnerTextRecovery(editor);
   const confirmed = study.draft.revision === editor.saved.revision ? study : readback;
   // Opening feedback is read-only. Save a mode switch only on an explicit edit.
   const [preview, setPreview] = useState(startPractice);

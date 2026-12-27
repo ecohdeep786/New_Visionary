@@ -2,6 +2,11 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
+  'This assignment is unavailable.': ['यह असाइनमेंट उपलब्ध नहीं है।', 'এই অ্যাসাইনমেন্টটি পাওয়া যাচ্ছে না।'],
+  'Copy your unsaved text before leaving this page.': [
+    'इस पेज से जाने से पहले अपना बिना सहेजा हुआ टेक्स्ट कॉपी करें।',
+    'এই পৃষ্ঠা ছাড়ার আগে তোমার সংরক্ষণ না করা লেখাটি কপি করো।',
+  ],
   'Closed': ['बंद', 'বন্ধ'],
   'Archived': ['संग्रहित', 'আর্কাইভ করা হয়েছে'],
   'Open for submissions': ['काम जमा कर सकते हैं', 'কাজ জমা দেওয়া যাচ্ছে'],

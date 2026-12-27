@@ -17,6 +17,7 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import { classroomAvatarHue, classroomDeviceKind, classroomDeviceName } from '@/lib/classroomDevice';
 import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomPages } from '@/hooks/useClassroomPages';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductState from '@/components/ui/ProductState';
 import RequestReference from '@/components/ui/RequestReference';
@@ -32,7 +33,8 @@ import { AvatarFace } from '@/components/ProfileAvatar';
 import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
-import { cancelDeniedRead, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
+import { applyAssignmentLifecycle, cancelDeniedRead, classroomRefreshDelay, learnerAssignment, LearnerTextRecovery,
+  scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
 import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
@@ -102,6 +104,16 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const [state, setState] = useState({ key, ...seed, connectionVersion: 0 });
   const [refresh, setRefresh] = useState(0);
   const reading = useRef(null);
+  const recovery = useRef(null);
+  const rememberText = useCallback(text => {
+    const entry = { key, text };
+    recovery.current = entry;
+    return () => { if (recovery.current === entry) recovery.current = null; };
+  }, [key]);
+  const denied = useCallback(error => {
+    const text = error?.status === 404 && recovery.current?.key === key ? recovery.current.text : undefined;
+    return { key, unavailable: true, failure: readFailure(error), text };
+  }, [key]);
   const [connection, setConnection] = useState({ online: true, version: 0 });
   const { online, version: connectionVersion } = connection;
   const initial = useRef(seed ? key : null);
@@ -127,16 +139,17 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters, reviewFilters }, controller.signal).then(data => {
       if (controller.signal.aborted) return;
       reading.current = null;
-      setState({ key, data, connectionVersion });
+      setState(current => ({ key, connectionVersion,
+        data: current.key === key ? applyAssignmentLifecycle(data, current.data, learnerAssignment(current.data)?.lifecycle) : data }));
     }).catch(error => {
       if (controller.signal.aborted) return;
       reading.current = null;
       const failure = readFailure(error);
-      if (unavailable(error)) setState({ key, unavailable: true, failure });
+      if (unavailable(error)) setState(denied(error));
       else setState(current => ({ key, retry: true, failure, data: current.key === key ? current.data : undefined }));
     });
     return () => { reading.current = null; controller.abort(); };
-  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
+  }, [classId, client, denied, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
     reviewLearner, reviewAfter, reviewed, online, connectionVersion]);
   const reload = useCallback(() => {
     setState(current => current.retry ? { ...current, retry: false } : current);
@@ -163,9 +176,16 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     if (!classId || !online || !view?.data || prepare || classroomRole(role) !== 'learner') return;
     return watchClassroomAccess(client, classId, error => {
       cancelDeniedRead(reading, key);
-      setState(current => current.key === key ? { key, unavailable: true, failure: readFailure(error) } : current);
-    }, scheduleClassroomRefresh, view.failure);
-  }, [classId, client, key, online, prepare, reload, role, tab, view]);
+      const blocked = denied(error);
+      setState(current => current.key === key ? blocked : current);
+    }, scheduleClassroomRefresh, view.failure, { data: view.data, onLifecycle: lifecycle => {
+      setState(current => {
+        if (current.key !== key) return current;
+        const data = applyAssignmentLifecycle(current.data, view.data, lifecycle);
+        return data === current.data ? current : { ...current, data };
+      });
+    } });
+  }, [classId, client, denied, key, online, prepare, reload, role, tab, view]);
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   const back = classId
     ? tab === 'review' && submissionId && role === 'teacher' && classroomId(classId)
@@ -188,7 +208,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
         {writeStatus === 'retry' && <RetryRead locale={locale} error={view.failure} onRetry={reload} label={t('Retry')} />}
       </div>}
       {allowed && view?.data ? classId
-        ? <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+        ? <LearnerTextRecovery.Provider value={learnerAssignment(view.data) ? rememberText : null}>
+          <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+        </LearnerTextRecovery.Provider>
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
           <h1 className="v-title">{t(prepare && allowed ? 'Prepare a lesson' : 'Classes')}</h1>
@@ -196,8 +218,13 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
             ? <ReadRecovery error={view?.failure} blocked={!allowed || view?.unavailable} offline={!online}
               item={Boolean(classId)} alternative={back} onRetry={reload} retryLabel={t('Retry')}
               title={!classId ? recoveryText(locale, prepare ? 'teaching' : 'classes')
-                : t(view?.unavailable ? 'This classroom is unavailable.' : 'The classroom could not be loaded.')} />
+                : t(view?.unavailable ? assignmentId || submissionId ? 'This assignment is unavailable.' : 'This classroom is unavailable.'
+                  : 'The classroom could not be loaded.')} />
             : <WorkspaceSkeleton label={t('Opening classroom…')} />}
+          {allowed && classroomRole(role) === 'learner' && view?.unavailable && view.text &&
+            <label className="v-classroom-field">{t('Copy your unsaved text before leaving this page.')}
+              <textarea className="v-field" rows={5} readOnly dir="auto" value={view.text} />
+            </label>}
         </section>}
     </div>
   </WorkspaceWriteContext.Provider>;
@@ -824,10 +851,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
   const { classroom, role } = detail;
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('');
-  const [additional, setAdditional] = useState(null);
-  const action = useClassroomCommand();
-  const items = [...detail.assignments, ...(additional?.assignments ?? [])];
-  const after = additional ? additional.nextAfter : detail.nextAfter;
+  const { items, after, action, more } = useClassroomPages(detail, classroom.classId, client, 'assignments');
   const searching = role === 'teacher' && Boolean(query.trim() || topic);
   const rest = useQuery({
     queryKey: ['account', scope.personId, 'assignment-search', scope.workspaceId, classroom.classId, after],
@@ -835,12 +859,6 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
     queryFn: ({ signal }) => collect(signal, cursor => client.detail(classroom.classId, cursor, signal), 'assignments', after),
     gcTime: 0, retry: false,
   });
-  async function more() {
-    await action.run('assignments:' + after, async () => {
-      const next = await client.detail(classroom.classId, after);
-      setAdditional({ ...next, assignments: [...(additional?.assignments ?? []), ...next.assignments] });
-    });
-  }
   if (role === 'teacher') {
     const all = searching && after && rest.data && !rest.isError
       ? [...new Map([...items, ...rest.data].map(item => [item.assignmentId, item])).values()] : items;

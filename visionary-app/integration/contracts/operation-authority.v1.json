@@ -5378,6 +5378,7 @@
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
         "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
@@ -6866,7 +6867,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "9c74365b0cf21b2e875f96f7c96e58b80a07bfa1532b23011e41166a2a08e366"
+      "sha256Lf": "968be097bb0b4554614613a661f2b73b2ca555a1875dff7e28fd9f983aa771ce"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
