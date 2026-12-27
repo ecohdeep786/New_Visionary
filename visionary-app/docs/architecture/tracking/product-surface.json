@@ -22836,11 +22836,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:501:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:507:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:508:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:519:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:527:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:504:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:510:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:522:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:530:56",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -29362,11 +29362,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:501:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:507:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:508:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:519:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:527:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:504:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:510:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:522:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:530:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30043,11 +30043,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:501:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:507:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:508:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:519:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:527:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:504:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:510:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:522:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:530:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30727,11 +30727,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:501:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:507:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:508:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:519:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:527:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:504:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:510:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:522:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:530:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -120040,9 +120040,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:501:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:504:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 501,
+      "line": 504,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -120083,9 +120083,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:507:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:510:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 507,
+      "line": 510,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -120124,9 +120124,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:508:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:511:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 508,
+      "line": 511,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -120167,9 +120167,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:519:15",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:522:15",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 519,
+      "line": 522,
       "column": 15,
       "tag": "summary",
       "events": [],
@@ -120203,9 +120203,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:527:56",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:530:56",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 527,
+      "line": 530,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -265035,7 +265035,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "916708f419ed23f7551764b4614d6d2536ae964d7f41845fc24ced0531f8404d"
+      "sourceSha256": "8d8608bde7b04d50b699f1ccfc0397adb167bc5b38458bd76abcb292001e7e72"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",

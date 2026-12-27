@@ -208,7 +208,7 @@ test('a delayed version receipt preserves newer typing and a lost response can r
 
 test('a stale version request follows the other device’s clean draft and never saves that revision implicitly', async t => {
   const view = await editor(t, { transport: async url => {
-    if (url === root + '/versions') throw Object.assign(Error('changed'), { status: 409 });
+    if (url === root + '/versions') throw Object.assign(Error('changed'), { status: 409, code: 'revision_conflict' });
     return { ...offer, draft: { ...draft, body: 'Edited on the other device', revision: 26 } };
   } });
   await view.click('Save version');
@@ -258,6 +258,27 @@ for (const deniedAt of ['write', 'readback']) {
     assert.ok(view.alert());
     await view.click('Saved versions');
     assert.equal(view.label('Saved versions').disabled, true);
+  });
+}
+
+for (const action of ['save version', 'write', 'readback']) {
+  test('an account conflict during ' + action + ' cannot expose the prior account’s versions', async t => {
+    const view = await editor(t, { transport: async (url, { body }) => {
+      if (url.includes('/versions?')) return page;
+      if (url === root && action === 'readback') return { ...scope, id: goal, commandId: body.commandId, revision: 26 };
+      throw Object.assign(Error('account changed'), { status: 409 });
+    } });
+    await view.click('Saved versions');
+    assert.ok(view.label('Private reflection 23'));
+    if (action === 'save version') await view.click('Save version');
+    else {
+      await view.edit('Work in progress');
+      await view.flush(650);
+      assert.equal(view.input().value, 'Work in progress');
+    }
+    assert.equal(view.label('Private reflection 23'), undefined);
+    assert.equal(view.label('Save version').disabled, true);
+    assert.equal(view.calls.length, action === 'readback' ? 3 : 2);
   });
 }
 

@@ -417,12 +417,15 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
       if (next) return { ...page, panel: { draft: next } };
     });
   }
-  async function trackDraftAccess(request) {
+  // Account changes also return 409. Only a confirmed draft revision conflict
+  // permits reading a newer revision in the current editor.
+  const revisionConflict = failure => failure?.status === 409 && failure.code === 'revision_conflict';
+  async function trackDraftAccess(request, write = false) {
     try { return await request; }
     catch (failure) {
       // A revoked draft also invalidates its private copies. Preserve the local
       // edit and let the normal draft hook handle retries and edit conflicts.
-      if (versions && !controller.current?.signal.aborted && failure?.status !== 409 && careerAccessLost(failure)) {
+      if (versions && !controller.current?.signal.aborted && careerAccessLost(failure) && !(write && revisionConflict(failure))) {
         setProblem('denied');
       }
       throw failure;
@@ -440,7 +443,7 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
     return { revision: checked.revision, value: checked.body };
   }
   const draft = useServerDraft({ revision: saved.revision, value: saved.body }, {
-    write: (body, commandId, expectedRevision) => trackDraftAccess(client.saveReview({ commandId, goalId: id, expectedRevision, body })),
+    write: (body, commandId, expectedRevision) => trackDraftAccess(client.saveReview({ commandId, goalId: id, expectedRevision, body }), true),
     read, followSaved: true,
   });
   const history = useInfiniteQuery({
@@ -478,13 +481,13 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
         receipt.revision > (previous.latestVersionRevision ?? 0) && { ...previous, latestVersionRevision: receipt.revision });
     } catch (failure) {
       if (signal.aborted) return;
-      let problem = failure;
-      if (failure?.status === 409) {
+      let result = careerAccessLost(failure) ? 'denied' : 'retry';
+      if (revisionConflict(failure)) {
         // followSaved adopts this only while the editor is still clean.
-        try { await read(); } catch (error) { problem = error; }
+        try { await read(); result = 'conflict'; }
+        catch (error) { result = careerAccessLost(error) ? 'denied' : 'retry'; }
       }
       if (!signal.aborted) {
-        const result = problem?.status === 409 ? 'conflict' : careerAccessLost(problem) ? 'denied' : 'retry';
         setProblem(previous => previous === 'denied' ? previous : result);
       }
     } finally {
