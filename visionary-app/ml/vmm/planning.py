@@ -21,7 +21,6 @@ independent outcome verification.
 """
 from __future__ import annotations
 
-import json
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from time import monotonic_ns
@@ -40,6 +39,20 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _timestamp(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError) as exc:
+        raise PlanningError("Invalid planner timestamp") from exc
+    if parsed.tzinfo is None:
+        raise PlanningError("Missing planner time zone")
+    return parsed
+
+
+def _wall_ns(start: datetime, end: datetime) -> int:
+    return max(0, (end - start) // timedelta(microseconds=1)) * 1000
+
+
 class TypedPlanner:
     def __init__(self, plan_id: str, max_total_cost_usd: float, verifiers: dict[str, Any] | None = None):
         if type(max_total_cost_usd) not in (int, float) or max_total_cost_usd <= 0:
@@ -51,7 +64,8 @@ class TypedPlanner:
         self._steps: dict[str, dict[str, Any]] = {}
         self._cost_spent = 0.0
         self._effects: set[str] = set()
-        self._started: dict[str, tuple[datetime, int]] = {}
+        # UTC and monotonic anchors for this process, plus prior elapsed time.
+        self._started: dict[str, tuple[datetime, int, int]] = {}
         # Named verifier registry: checkpoints keep the NAME; the executable
         # check is re-bound on restore (it is part of the plan definition).
         self.verifiers = dict(verifiers or {})
@@ -63,8 +77,7 @@ class TypedPlanner:
         self._events.append(event)
         return deepcopy(event)
 
-    def checkpoint(self) -> dict[str, Any]:
-        """Durable checkpoint: events + state for context-reset recovery."""
+    def _state(self) -> dict[str, Any]:
         return {
             "contract": PLANNING_CONTRACT,
             "planId": self.plan_id,
@@ -74,6 +87,14 @@ class TypedPlanner:
             "costSpent": self._cost_spent,
             "maxTotalCostUsd": self.max_total_cost_usd,
         }
+
+    def checkpoint(self) -> dict[str, Any]:
+        """Save elapsed time, never a process-specific monotonic timestamp."""
+        state = self._state()
+        wall, tick = _timestamp(_now()), monotonic_ns()
+        state["checkpointAt"] = wall.isoformat()
+        state["elapsedNs"] = {sid: self._elapsed_ns(sid, wall, tick) for sid in self._steps}
+        return state
 
     @classmethod
     def restore(cls, checkpoint: dict[str, Any], verifiers: dict[str, Any] | None = None) -> "TypedPlanner":
@@ -92,10 +113,27 @@ class TypedPlanner:
                 planner._effects.add(event["detail"]["effectKey"])
         if planner._started.keys() != planner._steps.keys():
             raise PlanningError("Checkpoint is missing step creation times")
+        # Earlier checkpoints contain only the creation events. New checkpoints
+        # preserve monotonic progress even when UTC stalled before the reset.
+        wall, tick = _timestamp(_now()), monotonic_ns()
+        floors, downtime = {}, 0
+        if "checkpointAt" in checkpoint or "elapsedNs" in checkpoint:
+            floors = checkpoint.get("elapsedNs")
+            if (type(floors) is not dict or floors.keys() != planner._steps.keys()
+                    or any(type(ns) is not int or ns < 0 for ns in floors.values())):
+                raise PlanningError("Invalid checkpoint elapsed times")
+            saved = _timestamp(checkpoint.get("checkpointAt"))
+            downtime = _wall_ns(saved, wall)
+        for sid, (created, _, _) in planner._started.items():
+            if sid not in floors and created > wall:
+                raise PlanningError("Invalid step creation time")
+            elapsed = max(floors.get(sid, 0) + downtime, _wall_ns(created, wall))
+            planner._started[sid] = (wall, tick, elapsed)
         return planner
 
     def identical_state(self, other: "TypedPlanner") -> bool:
-        return json.dumps(self.checkpoint(), sort_keys=True) == json.dumps(other.checkpoint(), sort_keys=True)
+        """Compare event and step state independently of the time of observation."""
+        return self._state() == other._state()
 
     # ---- steps -----------------------------------------------------------------
 
@@ -126,25 +164,19 @@ class TypedPlanner:
         return deepcopy(self._steps[step_id])
 
     def _track_start(self, event: dict[str, Any]) -> None:
-        # Only UTC timestamps survive a restart. Rebuild a process-local
-        # monotonic baseline so a wall-clock adjustment cannot add live time.
         step_id = event["detail"]["stepId"]
-        try:
-            created = datetime.fromisoformat(event["at"])
-            elapsed = datetime.fromisoformat(_now()) - created
-        except (KeyError, TypeError, ValueError) as exc:
-            raise PlanningError("Invalid step creation time") from exc
-        if step_id in self._started or elapsed < timedelta(0):
+        if step_id in self._started:
             raise PlanningError("Invalid step creation time")
-        elapsed_us = elapsed // timedelta(microseconds=1)
-        self._started[step_id] = (created, monotonic_ns() - elapsed_us * 1000)
+        self._started[step_id] = (_timestamp(event.get("at")), monotonic_ns(), 0)
+
+    def _elapsed_ns(self, step_id: str, wall: datetime, tick: int) -> int:
+        start, baseline, prior = self._started[step_id]
+        return prior + max(_wall_ns(start, wall), tick - baseline)
 
     def _expire(self, step: dict[str, Any]) -> bool:
         step_id = step["stepId"]
-        created, baseline = self._started[step_id]
-        elapsed = datetime.fromisoformat(_now()) - created
-        elapsed_ms = max(elapsed // timedelta(milliseconds=1), (monotonic_ns() - baseline) // 1_000_000)
-        if elapsed_ms < step["bounds"]["deadlineMs"]:
+        elapsed_ns = self._elapsed_ns(step_id, _timestamp(_now()), monotonic_ns())
+        if elapsed_ns < step["bounds"]["deadlineMs"] * 1_000_000:
             return False
         step["status"] = "failed"
         self._append("step_failed", {"stepId": step_id, "reason": "deadline_exceeded"})
@@ -247,12 +279,15 @@ class TypedPlanner:
                 raise PlanningError("Invalid deadlineMs")
         self.revision += 1
         for step in self._steps.values():
-            if step["status"] in ("pending", "delegated") and new_bounds:
+            if step["status"] in ("pending", "delegated", "verified") and new_bounds:
                 if self._expire(step):
                     continue
-                for bound in ("deadlineMs", "maxRetries", "maxStepCostUsd"):
+                bounds = ("deadlineMs",) if step["status"] == "verified" else ("deadlineMs", "maxRetries", "maxStepCostUsd")
+                for bound in bounds:
                     if bound in new_bounds:
                         step["bounds"][bound] = new_bounds[bound]
+                if "deadlineMs" in new_bounds:
+                    self._expire(step)
         return self._append("replanned", {"revision": self.revision, "bounds": deepcopy(new_bounds or {})})
 
     def pending_steps(self) -> list[str]:

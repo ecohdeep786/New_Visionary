@@ -60,6 +60,75 @@ class DeadlineContracts(unittest.TestCase):
         self.ticks.return_value = 5_000_000_000
         self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
 
+    def test_frozen_wall_clock_cannot_revive_an_expired_verified_tool(self):
+        self.plan.add_step("tool", "tool", BOUNDS)
+        self.plan.verify_step(BACKEND, "tool")
+        self.ticks.return_value = 5_000_000_000
+        saved = json.loads(json.dumps(self.plan.checkpoint()))
+        with self.assertRaisesRegex(PlanningError, "deadline"):
+            self.plan.complete_step(OWNER, "tool")
+        self.ticks.return_value = 0  # a fresh monotonic clock
+        restored = TypedPlanner.restore(saved)
+        with self.assertRaisesRegex(PlanningError, "deadline"):
+            restored.complete_step(OWNER, "tool")
+
+    def test_frozen_wall_clock_carries_unused_time_across_multiple_restores(self):
+        self.ticks.return_value = 4_999_000_000
+        self.restore()
+        self.ticks.return_value += 999_999
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.restore()
+        self.ticks.return_value += 1
+        self.assert_expired(lambda: self.plan.record_outcome("s", True, 0.01))
+
+    def test_adds_downtime_to_elapsed_floor_per_step(self):
+        self.ticks.return_value = 4_990_000_000
+        self.plan.add_step("new", "tool", BOUNDS)
+        saved = json.loads(json.dumps(self.plan.checkpoint()))
+        self.advance(10)
+        self.ticks.return_value = 0
+        self.plan = TypedPlanner.restore(saved, self.verifiers)
+        self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
+        self.plan.verify_step(BACKEND, "new")
+        self.plan.complete_step(OWNER, "new")
+
+    def test_legacy_restore_carries_elapsed_utc_into_the_new_monotonic_clock(self):
+        saved = self.plan.checkpoint()
+        del saved["elapsedNs"], saved["checkpointAt"]
+        self.advance(4999)
+        self.plan = TypedPlanner.restore(saved, self.verifiers)
+        self.ticks.return_value = 1_000_000
+        self.assert_expired(lambda: self.plan.delegate(BACKEND, "s", "worker"))
+
+    def test_incomplete_or_invalid_timing_cannot_restart_the_budget(self):
+        saved = self.plan.checkpoint()
+        for invalid in ({"elapsedNs": {}}, {"elapsedNs": {"s": -1}}, {"elapsedNs": {"s": False}},
+                        {"checkpointAt": None}, {"checkpointAt": "2026-01-01T00:00:00"}):
+            with self.subTest(invalid=invalid), self.assertRaises(PlanningError):
+                TypedPlanner.restore({**saved, **invalid}, self.verifiers)
+
+    def test_backwards_clock_cannot_subtract_time_and_forward_time_is_counted_once(self):
+        self.advance(3500)
+        self.ticks.return_value = 4_000_000_000
+        saved = json.loads(json.dumps(self.plan.checkpoint()))
+        self.advance(-500)
+        self.plan = TypedPlanner.restore(saved, self.verifiers)
+        self.advance(999)
+        self.ticks.return_value += 999_000_000
+        self.plan.delegate(BACKEND, "s", "worker")
+        self.advance(1)
+        self.ticks.return_value += 1_000_000
+        self.assert_expired(lambda: self.plan.record_outcome("s", True, 0.01))
+
+    def test_replan_shortens_a_verified_tool_deadline_before_completion(self):
+        self.plan.add_step("tool", "tool", BOUNDS)
+        self.plan.verify_step(BACKEND, "tool")
+        self.advance(2)
+        self.plan.replan(BACKEND, {"deadlineMs": 1})
+        with self.assertRaises(PlanningError):
+            self.plan.complete_step(OWNER, "tool", effect_revision=2)
+        self.assertEqual(self.plan.checkpoint()["steps"]["tool"]["status"], "failed")
+
     def test_retry_does_not_reset_deadline_or_reuse_previous_claim(self):
         self.plan.delegate(BACKEND, "s", "first")
         self.plan.record_outcome("s", True, 0.01)
