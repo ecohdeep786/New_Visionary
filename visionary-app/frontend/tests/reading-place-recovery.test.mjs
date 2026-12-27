@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { IsRestoringProvider, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StaticRouter } from 'react-router-dom';
 import { screenServer } from './helpers/reactScreen.mjs';
 
@@ -65,4 +66,77 @@ test('ordinary service failure or access denial cannot trigger the saved-place m
     assert.doesNotMatch(html, /history is unchanged|href="\/dashboard\/support"/);
     if (error.status === 503) assert.match(html, /Try again/);
   }
+});
+
+test('the first rendered Learn page uses the server reference without a second request or a save promise', async t => {
+  const entry = await readFile(new URL('../src/entry-server.jsx', import.meta.url), 'utf8');
+  const server = await screenServer({
+    'App.jsx': 'export default null; export const productRoutes = [{ path: "/" }];',
+    'entry-server.jsx': entry + '\nexport { learningPage };',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+    'hooks/useSubjectProgress.js': 'export const useSubjectProgress = () => ({ positions: new Map() });',
+    'components/dashboard/StudyExample.jsx': 'export default () => null;',
+  });
+  t.after(() => server.close());
+  const { learningPage } = await server.ssrLoadModule('/src/entry-server.jsx');
+  const { default: Learn } = await server.ssrLoadModule('/src/components/dashboard/PersonalCurriculum.jsx');
+  const account = { id: 'owner', identity: 'student', account_features: {} };
+  const workspace = { id: 'personal', role: 'OWNER', isPersonal: true };
+  const source = { provider: 'School', kind: 'syllabus', version: '1', medium: 'en',
+    officialUrl: 'https://example.invalid/chapter', verifiedOn: '2026-12-02', sha256: 'a'.repeat(64) };
+  const subject = { title: 'Science', id: 'science', kind: 'subject', bookCount: 1, chapterCount: 1, source, preferred: false };
+  const book = { title: 'Biology', id: 'biology', kind: 'book', childCount: 1 };
+  const chapter = { title: 'Cells', id: 'cells', kind: 'chapter', childCount: 0 };
+  const outline = { version: 1, uid: account.id, workspaceId: workspace.id, status: 'ready',
+    selection: { kind: 'school', medium: 'en', subjectInterests: [] },
+    release: { id: 'course', revision: 1, medium: 'en', academicYear: '2026', manifestDigest: '1'.repeat(64) } };
+  for (const node of [chapter, subject, null]) {
+    const client = new QueryClient();
+    t.after(() => client.clear());
+    const location = '/dashboard/learn' + (node ? '?node=' + node.id : '');
+    const requests = [];
+    const queries = await learningPage(new URL(location, 'http://student.localhost:5197'), account, workspace, async path => {
+      if (path === '/auth/me?passive=1') return account;
+      if (path.startsWith('/account/learning/curriculum/progress?')) {
+        requests.push(path);
+        throw damaged;
+      }
+      if (path.startsWith('/account/learning/curriculum/node?')) return { ...outline, source, node,
+        trail: node === chapter ? [subject, book, chapter] : [subject], children: node === chapter ? [] : [book] };
+      if (path.startsWith('/account/learning/curriculum?')) return { ...outline, subjects: [subject] };
+      throw Object.assign(Error('Unrelated read'), { status: 404 });
+    }, {});
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].includes('view=recent'), node !== chapter);
+    for (const { key, data, error } of queries) {
+      if (error) client.getQueryCache().build(client, { queryKey: key }).setState({
+        status: 'error', error: Object.assign(Error('Read failed'), error), errorUpdatedAt: Date.now(), errorUpdateCount: 1,
+      });
+      else client.setQueryData(key, data);
+    }
+    const html = renderToStaticMarkup(h(QueryClientProvider, { client }, h(IsRestoringProvider, { value: true },
+      h(StaticRouter, { location }, h(Learn, { accountId: account.id, workspaceId: workspace.id, locale: 'en' })))));
+    assert.equal(html.split('href="/dashboard/support"').length, 2, location);
+    assert.equal(html.split(requestId).length, 2);
+    assert.doesNotMatch(html, /sensitive service detail|Save my place|Opening this document saves|Try again/);
+  }
+});
+
+test('Progress withholds an unverified title and count after a failed refresh', async t => {
+  const server = await screenServer({
+    'hooks/useExploreChecks.js': 'export const useExploreChecks = () => ({ summary: { weekCount: 0, due: [] } });',
+  });
+  t.after(() => server.close());
+  const { default: Progress } = await server.ssrLoadModule('/src/components/dashboard/ProgressStory.jsx');
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const queryKey = ['account', 'owner', 'recent-curriculum-reading', 'personal'];
+  const render = () => renderToStaticMarkup(h(StaticRouter, null,
+    h(Progress, { locale: 'en', reading: client.getQueryState(queryKey) })));
+  client.setQueryData(queryKey, { progress: { title: 'Earlier chapter' }, previous: [] });
+  assert.match(render(), /Earlier chapter/);
+  await assert.rejects(client.fetchQuery({ queryKey, retry: false, staleTime: 0, queryFn: async () => { throw damaged; } }));
+  const html = render();
+  assert.doesNotMatch(html, /Earlier chapter|No learning recorded|Reading places/);
+  assert.match(html, /Explore checks/);
 });

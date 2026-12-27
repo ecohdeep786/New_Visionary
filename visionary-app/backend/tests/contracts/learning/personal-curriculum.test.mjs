@@ -667,6 +667,20 @@ test('invalid earlier readings block recent reads and saves without hiding a val
   }
 });
 
+test('a current chapter repeated in earlier reading blocks a move without writing a new receipt', async () => {
+  const { db, docs } = placeStore();
+  const current = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode() }).service);
+  const other = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode('tissue', 'Tissues') }).service);
+  const first = await current.save(placeCommand(0));
+  const { nodeId, releaseId, startedAt, updatedAt } = docs.get(placeKey);
+  docs.get(placeKey).previousPlaces = [{ nodeId, releaseId, startedAt, updatedAt }];
+  const damaged = structuredClone(docs);
+  assert.deepEqual((await current.read()).progress, first.progress);
+  await assert.rejects(current.read('recent'), unconfirmedPlace);
+  await assert.rejects(other.save({ ...placeCommand(first.revision), nodeId: 'tissue' }), unconfirmedPlace);
+  assert.deepEqual(docs, damaged);
+});
+
 test('a damaged command receipt or temporarily unavailable store does not report a damaged reading place', async () => {
   const { db, docs } = placeStore();
   const api = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode() }).service);

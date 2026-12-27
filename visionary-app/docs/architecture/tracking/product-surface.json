@@ -29217,8 +29217,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:36:7",
         "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -29893,8 +29893,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:36:7",
         "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -30572,8 +30572,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:36:7",
         "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -91842,9 +91842,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProgressStory.jsx:36:7",
+      "id": "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "line": 36,
+      "line": 37,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -91871,9 +91871,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
+      "id": "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "line": 37,
+      "line": 38,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -262659,7 +262659,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "sourceSha256": "23ec76b420a61fdd874510232be307bd9645494a185d0f0b88986a46cffae823"
+      "sourceSha256": "36ef0653532e1736a6f51b09daa166a31f6ccbbc91e874c46c69ea1e9cc28b94"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
@@ -263315,7 +263315,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "5a17167241a72d187fb669c1acf0645ce617002b77266d6608a692af6a3eb2be"
+      "sourceSha256": "64f7e8ea2dc26812a2065927fb0df83da6824e6a0f246e5c1cb551bdadad0d3d"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -263363,7 +263363,7 @@
     },
     {
       "file": "frontend/src/hooks/useCurriculumProgress.js",
-      "sourceSha256": "e69a1c4ee2dff142a5acd5ee6b2dd93e1f49930077f3b1c88509a4ed5e6c4fc8"
+      "sourceSha256": "a00159d35f7a601f12e2be5f9a037ca3f0f145949b21888309374eca09a11e46"
     },
     {
       "file": "frontend/src/hooks/useExploreChecks.js",

@@ -23,6 +23,7 @@ export function useCurriculumProgress(accountId, workspaceId, enabled = true, { 
     queryFn: ({ signal }) => client.progress(accountId, workspaceId, signal, { includeRecent }),
     enabled: Boolean(accountId && workspaceId && enabled),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    retryOnMount: query => !needsReadingSupport(query.state.error),
     refetchInterval: query => needsReadingSupport(query.state.error) ? false : 30000,
   });
 }

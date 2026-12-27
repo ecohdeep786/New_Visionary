@@ -6471,7 +6471,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "b731e0743d1e8c4de42bc43f9203c0b116cc205588848426abb1c68eee5a59a0"
+      "sha256Lf": "6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",

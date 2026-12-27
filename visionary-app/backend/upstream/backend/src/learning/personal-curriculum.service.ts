@@ -388,10 +388,11 @@ export class PersonalCurriculumService {
       trail: view.trail.map(item => ({ id: item.id, title: item.title })), startedAt: saved.startedAt, updatedAt: saved.updatedAt };
   }
 
-  private previousPlaces(value: unknown, uid: string, workspaceId: string): ReadingReference[] {
+  private previousPlaces(value: unknown, uid: string, workspaceId: string, currentNodeId: string | undefined): ReadingReference[] {
     if (value === undefined) return [];
     if (!Array.isArray(value) || value.length > earlierReadingLimit) throw unconfirmedReading();
-    const seen = new Set<string>();
+    // The current chapter must not also appear among its predecessors.
+    const seen = new Set<string>(currentNodeId ? [currentNodeId] : []);
     return value.map(row => {
       const place = this.savedPlace({ version: 1, uid, workspaceId, ...row }, uid, workspaceId);
       if (seen.has(place.nodeId)) throw unconfirmedReading();
@@ -439,7 +440,7 @@ export class PersonalCurriculumService {
       if (command ? command.expectedRevision !== revision : revision > 0 && !same) {
         throw new ConflictException({ message: 'Your reading place changed on another device.', currentRevision: revision });
       }
-      const previous = this.previousPlaces(current.data()?.previousPlaces, uid, workspaceId);
+      const previous = this.previousPlaces(current.data()?.previousPlaces, uid, workspaceId, existing?.nodeId);
       const earlierVisit = previous.find(item => item.nodeId === nodeId && item.releaseId === view.release.id);
       const saved = same && (!command || revision > 0) ? existing : {
         version: 1, uid, workspaceId, nodeId, releaseId: view.release.id,
@@ -477,7 +478,7 @@ export class PersonalCurriculumService {
       if (!(error instanceof NotFoundException)) throw error;
     }
     if (!includeRecent) return { ...scope, progress };
-    const previous = await this.publishedPrevious(uid, workspaceId, this.previousPlaces(stored.data()?.previousPlaces, uid, workspaceId));
+    const previous = await this.publishedPrevious(uid, workspaceId, this.previousPlaces(stored.data()?.previousPlaces, uid, workspaceId, saved.nodeId));
     return { ...scope, progress, previous };
   }
 }

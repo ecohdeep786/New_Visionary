@@ -267,12 +267,17 @@ async function learningPage(url, account, workspace, read, preference) {
       addVoice('lesson-' + sessionId, lesson, value => value.publishedLesson && value.session.status === 'active');
     }
   }
-  if (home || (learn && !sessionId && curriculumLearner && searchParams.get('view') !== 'history')) {
+  const learningOutline = learn && !sessionId && curriculumLearner && searchParams.get('view') !== 'history';
+  let recentReading = home;
+  if (home || learningOutline) {
     const node = learn ? searchParams.get('node') : null;
     const outline = node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId);
     add('personal-curriculum', [node || 'root'], outline);
+    // PersonalCurriculum reads the recent list on the shelf and subject pages.
+    recentReading = !node;
     if (node) {
       const selected = await outline.catch(() => null);
+      recentReading = selected?.node?.kind === 'subject';
       if (selected?.node?.kind === 'topic') {
         const edition = selected.release.manifestDigest;
         addQuery(publishedStudyPositionKey(uid, workspaceId, node, edition),
@@ -285,14 +290,14 @@ async function learningPage(url, account, workspace, read, preference) {
       }
     }
   }
-  if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  if (recentReading) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  else if (learningOutline || (ask && !sessionId)) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   const canTransfer = personalOwner && ['student', 'professional', 'teacher'].includes(account.identity) ||
     !workspace.isPersonal && workspace.role === 'OWNER' && account.identity === 'organization' && account.account_features?.organization_seat_requests;
   if (canTransfer && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname)) {
     const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
     add('device-transfer', [], transfer.status());
   }
-  if ((ask || (learn && curriculumLearner)) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (pathname === '/dashboard/ask') {
     const scope = guideSelection(searchParams);
     const client = guideClient(uid, workspaceId, currentAccount, (path, options) => read('/workspaces' + path, options));
