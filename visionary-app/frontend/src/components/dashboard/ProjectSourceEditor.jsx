@@ -82,6 +82,8 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
   const busy = ['loading', 'saving'].includes(phase);
   const needsReadback = connectionVersion !== verifiedConnection;
   const canEdit = online && !restoring && !needsReadback && !locked && phase !== 'unavailable';
+  const fileReadOnly = mode === 'revision' || !canEdit || detached || headChanged || phase === 'loading' ||
+    (['saving', 'retry'].includes(phase) && pending.current?.operation !== 'write');
   const ready = Boolean(view && view.mode === mode && canEdit && !busy);
   const blocked = !ready || Boolean(buffer) || ['retry', 'conflict'].includes(phase);
   const savedSelection = view?.selectedPath === view?.file?.path ? view?.selection ?? sourceSelectionStart : sourceSelectionStart;
@@ -153,7 +155,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
     void read(mode === 'revision' ? view?.file?.path : undefined);
   }, [buffer, busy, connectionVersion, head, locked, mode, needsReadback, online, read, refresh, view]);
 
-  const perform = useCallback(async (action, keepBuffer = false) => {
+  const perform = useCallback(async action => {
     if (!view || !canEdit || !isOnline() || request.current || mode !== 'draft') return;
     const controller = new AbortController();
     request.current = controller;
@@ -173,10 +175,12 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
         return;
       }
       if (attempt.operation === 'create') setPathInput(null);
-      if (!keepBuffer) setBuffer(current => {
-        if (attempt.operation !== 'write' || !current) return null;
-        return current.path === attempt.path && current.text === attempt.text && sameSelection(current.selection, attempt.selection) ? null : current;
-      });
+      // A rebase confirms the stored draft only. Local edits still need their own write.
+      if (attempt.operation === 'reset') setBuffer(null);
+      if (attempt.operation === 'write' || attempt.operation === 'create') {
+        setBuffer(current => current?.path === attempt.path && current.text === attempt.text &&
+          sameSelection(current.selection, attempt.selection) ? null : current);
+      }
       setCompare(false);
       setPhase('idle');
     } catch (failure) {
@@ -224,8 +228,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
   }, [buffer, detached, headChanged, phase, ready, save]);
 
   function edit(event) {
-    if (!editingFile || mode !== 'draft' || !canEdit || !isOnline() || detached || headChanged || phase === 'loading' ||
-        (phase === 'saving' && pending.current?.operation !== 'write')) return;
+    if (!editingFile || fileReadOnly || !isOnline()) return;
     const target = event.currentTarget;
     if (event.type !== 'change' && target !== document.activeElement) return;
     const text = target.value;
@@ -287,7 +290,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
         disabled={!ready || headChanged}>{t('Keep my draft')}</ProductAction>}
     </div>}
     {detached && !headChanged && <div className="project-source-actions mt-3">
-      <ProductAction disabled={!ready || phase === 'retry'} onClick={() => perform({ operation: 'rebase' }, Boolean(buffer))}>{t('Keep draft changes')}</ProductAction>
+      <ProductAction disabled={!ready || phase === 'retry'} onClick={() => perform({ operation: 'rebase' })}>{t('Keep draft changes')}</ProductAction>
       <ProductAction disabled={!ready || phase === 'retry'} onClick={() => {
         if (window.confirm(t('Replace the source draft with the saved version files?'))) void perform({ operation: 'reset' });
       }}>{t('Use saved version files')}</ProductAction>
@@ -323,8 +326,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
             <label className="font-medium" htmlFor={editingFile ? 'project-source-code' : undefined}>{selected.path}</label>
           </div>
           {editingFile && <textarea id="project-source-code" ref={field} className="project-source-code v-field" aria-label={t('Code in {path}', { path: editingFile.path })}
-            readOnly={mode === 'revision' || !canEdit || detached || headChanged || phase === 'loading' ||
-              (phase === 'saving' && pending.current?.operation !== 'write')}
+            readOnly={fileReadOnly}
             value={fileText} rows={10} spellCheck={false}
             onChange={edit} onSelect={edit} onScroll={edit} onBlur={buffer && phase === 'idle' ? save : undefined} />}
           {mode === 'draft' && <div className="project-source-actions project-source-editor-actions">
