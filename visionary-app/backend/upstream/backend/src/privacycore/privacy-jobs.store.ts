@@ -143,7 +143,7 @@ export class PrivacyJobsStore {
     return null;
   }
 
-  settle(claim: Claim, artifact: ExportArtifact | null, retry = true, failureReason?: 'size_limit') {
+  settle(claim: Claim, prepared: { artifact: ExportArtifact; preparedAt: number } | null, retry = true, failureReason?: 'size_limit') {
     const field = dueField(archiveVersionOf(claim));
     return this.db.runTransaction(async tx => {
       const ref = this.jobs.doc(claim.id);
@@ -151,11 +151,19 @@ export class PrivacyJobsStore {
       const now = this.now();
       if (job?.state !== 'processing' || job.lease !== claim.lease ||
           dueField(archiveVersionOf(job)) !== field || !Number.isSafeInteger(job[field]) || job[field]! <= now) return false;
-      const state = artifact ? 'ready' : retry && claim.attempt < maxAttempts ? 'queued' : 'failed';
+      if (prepared && (!Number.isSafeInteger(prepared.preparedAt) || !Number.isSafeInteger(job.requestedAt) ||
+          prepared.preparedAt < job.requestedAt || prepared.preparedAt > now ||
+          (job.downloadUntil !== undefined && !Number.isSafeInteger(job.downloadUntil)))) {
+        throw Error('Invalid export preparation window.');
+      }
+      // Preserve any earlier recorded deadline. Expiry is derived by privacyJobView
+      // and checked again at download authorization, even after a worker restart.
+      const state = prepared ? 'ready' : retry && claim.attempt < maxAttempts ? 'queued' : 'failed';
       const dueAt = state === 'queued' ? now + 15000 * 2 ** (claim.attempt - 1) : FieldValue.delete();
       tx.update(ref, { state, updatedAt: now, lease: FieldValue.delete(), [field]: dueAt,
         ...(state === 'failed' && failureReason && { failureReason }),
-        ...(artifact && { artifact, downloadUntil: now + exportDownloadWindow }),
+        ...(prepared && { artifact: prepared.artifact,
+          downloadUntil: Math.min(prepared.preparedAt + exportDownloadWindow, job.downloadUntil ?? Infinity) }),
       });
       this.audit(tx, job, state, now);
       return true;
