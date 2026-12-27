@@ -37,6 +37,7 @@ try {
   const hasLearning = existsSync(join(backend, 'src/learning/learning.service.ts'));
   if (hasLearning !== existsSync(join(root, 'backend/tests/learning-loop.test.cjs'))) throw Error('Learning loop source/test scope is incomplete.');
   if (hasLearning) tests.push('learning-loop');
+  if (existsSync(join(backend, 'src/guide/ask-run-worker.ts'))) tests.push('guide-learning-scope');
   if (existsSync(join(backend, 'src/voice/voice-state.ts'))) tests.push('live-voice');
   if (existsSync(join(backend, 'src/projects/build-copilot-adapter.ts'))) tests.push('build-copilot');
   tests.push('classroom-live-hub', 'classroom-live-socket');

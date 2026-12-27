@@ -45,11 +45,17 @@ type GuideWorkScope = Pick<RunRow, 'uid' | 'workspaceId' | 'archived' | 'context
 
 export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEnabled: boolean, careerEnabled = false) {
   if (row.archived) return false;
-  const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
-    (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
-    AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
-      AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
+  const [scope] = await tx.$queryRaw<{ allowed: boolean; owner: boolean }[]>`SELECT
+    (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)}) AS allowed,
+    (w.uid=m.uid AND m.role='OWNER') AS owner
+    FROM workspace_memberships m JOIN workspaces w ON w.id=m."workspaceId"
+    WHERE m.uid=${row.uid} AND m."workspaceId"=${row.workspaceId} AND m.role IN ('OWNER','ADMIN','MEMBER')`;
   if (!scope?.allowed) return false;
+  // Learning contexts originate in an owner-only workspace. An ordinary
+  // membership cannot carry that access into a queued question or recording.
+  if (row.contextKind === 'lesson' || row.contextKind === 'curriculum') {
+    return Boolean(scope.owner && row.contextId && row.sourceRevision);
+  }
   if (row.contextKind === 'career') {
     return !!(careerEnabled && row.contextId && row.sourceRevision &&
       await currentCareerMentoringGoal(tx, row, row.contextId, row.sourceRevision));

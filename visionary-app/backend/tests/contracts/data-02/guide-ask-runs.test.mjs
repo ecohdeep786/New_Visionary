@@ -11,7 +11,7 @@ const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { checkGuideAccess } = req('./dist/src/platform/production-readiness.js');
 const { GuideService } = req('./dist/src/guide/guide.service.js');
 const { IntelligenceGateway } = req('./dist/src/guide/intelligence-gateway.js');
-const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
+const { AskRunWorker, guideWorkerScope } = req('./dist/src/guide/ask-run-worker.js');
 const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
 const { createConversation, draftInput, historyQuery, turnInput } = req('./dist/src/guide/guide.contract.js');
 const { CareerDatabase, verifyCareerAccess } = req('./dist/src/career/career-database.js');
@@ -114,6 +114,12 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
     id: actor.workspaceId, uid: actor.uid, isPersonal: true, name: 'Learning', slug: actor.workspaceId,
     memberships: { create: [{ uid: actor.uid, role: 'OWNER', source: 'direct' }, { uid: outsider.uid, role: 'MEMBER', source: 'direct' }] },
   } });
+  for (const contextKind of ['curriculum', 'lesson']) {
+    const context = { contextKind, contextId: 'released-topic', sourceRevision: 'guides-edition-1', archived: false };
+    const allowed = who => workerDb.$transaction(tx => guideWorkerScope(tx, { ...who, ...context }, false));
+    assert.equal(await allowed(actor), true);
+    assert.equal(await allowed(outsider), false);
+  }
   const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : undefined };
   const guide = new GuideService(connection, null, null, curriculum, config);
   const gateway = new IntelligenceGateway(config, connection);
