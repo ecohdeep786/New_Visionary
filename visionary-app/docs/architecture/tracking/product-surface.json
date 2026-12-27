@@ -18440,7 +18440,7 @@
         "frontend/src/components/dashboard/AssignmentPlan.jsx:125:7",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:129:52",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:134:9",
-        "frontend/src/components/dashboard/AssignmentPlan.jsx:143:7",
+        "frontend/src/components/dashboard/AssignmentPlan.jsx:148:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:25:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:31:29",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:34:7",
@@ -18679,48 +18679,48 @@
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:114:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:121:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:241:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:251:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:256:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:265:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:266:41",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:273:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:285:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:288:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:293:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:300:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:302:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:312:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:390:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:416:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:28",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:421:20",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:506:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:511:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:519:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:245:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:255:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:260:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:269:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:270:41",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:277:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:297:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:304:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:306:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:316:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:394:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:424:28",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:425:20",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:510:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:515:25",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:523:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:528:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:534:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:535:46",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:542:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:601:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:609:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:615:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:624:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:633:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:753:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:785:50",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:787:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:788:15",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:797:47",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:805:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:527:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:532:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:538:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:539:46",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:550:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:605:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:613:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:619:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:628:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:637:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:757:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:789:50",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:791:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:792:15",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:801:47",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:809:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:816:30",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:825:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:828:49",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:830:55",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:813:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:820:30",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:829:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:832:49",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:834:55",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:152:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:164:9",
@@ -23471,7 +23471,7 @@
         "frontend/src/components/dashboard/AssignmentPlan.jsx:125:7",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:129:52",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:134:9",
-        "frontend/src/components/dashboard/AssignmentPlan.jsx:143:7",
+        "frontend/src/components/dashboard/AssignmentPlan.jsx:148:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:25:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:31:29",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:34:7",
@@ -23710,48 +23710,48 @@
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:114:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:121:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:241:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:251:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:256:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:265:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:266:41",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:273:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:285:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:288:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:293:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:300:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:302:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:312:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:390:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:416:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:28",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:421:20",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:506:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:511:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:519:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:245:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:255:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:260:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:269:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:270:41",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:277:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:297:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:304:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:306:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:316:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:394:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:424:28",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:425:20",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:510:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:515:25",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:523:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:528:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:534:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:535:46",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:542:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:601:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:609:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:615:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:624:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:633:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:753:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:785:50",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:787:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:788:15",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:797:47",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:805:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:527:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:532:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:538:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:539:46",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:550:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:605:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:613:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:619:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:628:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:637:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:757:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:789:50",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:791:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:792:15",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:801:47",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:809:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:816:30",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:825:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:828:49",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:830:55",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:813:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:820:30",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:829:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:832:49",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:834:55",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:152:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:164:9",
@@ -24421,7 +24421,7 @@
         "frontend/src/components/dashboard/AssignmentPlan.jsx:125:7",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:129:52",
         "frontend/src/components/dashboard/AssignmentPlan.jsx:134:9",
-        "frontend/src/components/dashboard/AssignmentPlan.jsx:143:7",
+        "frontend/src/components/dashboard/AssignmentPlan.jsx:148:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:25:7",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:31:29",
         "frontend/src/components/dashboard/ClassAnnouncements.jsx:34:7",
@@ -24660,48 +24660,48 @@
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:114:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:121:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:241:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:251:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:256:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:265:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:266:41",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:273:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:285:39",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:288:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:293:13",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:300:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:302:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:312:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:390:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:416:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:28",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:421:20",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:506:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:511:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:519:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:245:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:255:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:260:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:269:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:270:41",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:277:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:39",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:297:13",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:304:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:306:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:316:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:394:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:424:28",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:425:20",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:510:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:515:25",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:523:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:528:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:534:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:535:46",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:542:18",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:601:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:609:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:615:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:624:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:633:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:753:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:785:50",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:787:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:788:15",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:797:47",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:805:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:527:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:532:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:538:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:539:46",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:18",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:550:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:605:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:613:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:619:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:628:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:637:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:757:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:789:50",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:791:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:792:15",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:801:47",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:809:11",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:816:30",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:825:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:828:49",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:830:55",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:813:11",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:820:30",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:829:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:832:49",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:834:55",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:152:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:164:9",
@@ -45753,14 +45753,14 @@
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setSchedule(true)}"
+          "expression": "{() => setSchedule({ text: '', issue: '' })}"
         }
       ],
       "calls": [
         "setSchedule"
       ],
       "disabled": "disabled={disabled}",
-      "declarationSha256": "cd650c9f52134d83c80f380e69b42cfd9a1ede86bf9597f66a8a19a0c7de1781",
+      "declarationSha256": "ee8b29683d877adfb3b0582ff6acd1d79bfd168ad091115545e147f1eeb17f45",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -45789,16 +45789,18 @@
       "events": [
         {
           "event": "onChange",
-          "expression": "{event => {\n            const releaseAt = releaseInstant(event.target.value);\n            setInvalidTime(!!event.target.value && !releaseAt);\n            change({ releaseAt });\n          }}"
+          "expression": "{event => {\n            const text = event.target.value;\n            const releaseAt = releaseInstant(text);\n            if (!releaseAt || Date.parse(releaseAt) <= Date.now()) {\n              setSchedule({ text, issue: text && !releaseAt ? 'Choose a valid local time.' : 'Choose a future time or clear the schedule.' });\n              return;\n            }\n            setSchedule(null);\n            change({ releaseAt });\n          }}"
         }
       ],
       "calls": [
+        "Date.now",
+        "Date.parse",
         "change",
         "releaseInstant",
-        "setInvalidTime"
+        "setSchedule"
       ],
       "disabled": "disabled={disabled}",
-      "declarationSha256": "e9c5e6bb916875824698d11cc27918ebab5a826d46e934b5acd739f52083424b",
+      "declarationSha256": "15b4df53e51cd003ae0927f84541e6890dfcb9cd529bc930d548c18625c03b25",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -45819,24 +45821,23 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AssignmentPlan.jsx:143:7",
+      "id": "frontend/src/components/dashboard/AssignmentPlan.jsx:148:7",
       "file": "frontend/src/components/dashboard/AssignmentPlan.jsx",
-      "line": 143,
+      "line": 148,
       "column": 7,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => {\n        change({ releaseAt: null }); setSchedule(false); setInvalidTime(false);\n      }}"
+          "expression": "{() => {\n        setSchedule(null);\n        if (plan.releaseAt !== null) change({ releaseAt: null });\n      }}"
         }
       ],
       "calls": [
         "change",
-        "setInvalidTime",
         "setSchedule"
       ],
       "disabled": "disabled={disabled}",
-      "declarationSha256": "a8ea16c078c1c2a4d798d0cf5cec8c3dffc71bce21b946699875fc0e4631fa6d",
+      "declarationSha256": "e2839ab5f77e287904f395abb5bb8971c9ed11ca617a39b782d634ed570a4628",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -56929,9 +56930,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 229,
+      "line": 233,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -56971,9 +56972,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:241:18",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:245:18",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 241,
+      "line": 245,
       "column": 18,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -57020,9 +57021,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:251:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:255:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 251,
+      "line": 255,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -57067,9 +57068,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:256:39",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:260:39",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 256,
+      "line": 260,
       "column": 39,
       "tag": "input",
       "events": [
@@ -57116,9 +57117,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:265:13",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:269:13",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 265,
+      "line": 269,
       "column": 13,
       "tag": "CurriculumPicker",
       "events": [
@@ -57163,9 +57164,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:266:41",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:270:41",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 266,
+      "line": 270,
       "column": 41,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -57212,9 +57213,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:273:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:277:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 273,
+      "line": 277,
       "column": 9,
       "tag": "LessonChecksEditor",
       "events": [
@@ -57261,9 +57262,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:285:39",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:39",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 285,
+      "line": 289,
       "column": 39,
       "tag": "input",
       "events": [
@@ -57311,9 +57312,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:288:44",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:44",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 288,
+      "line": 292,
       "column": 44,
       "tag": "input",
       "events": [
@@ -57360,9 +57361,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:293:13",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:297:13",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 293,
+      "line": 297,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -57409,9 +57410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:300:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:304:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 300,
+      "line": 304,
       "column": 9,
       "tag": "RubricEditor",
       "events": [
@@ -57458,9 +57459,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:302:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:306:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 302,
+      "line": 306,
       "column": 9,
       "tag": "ClassroomPracticeEditor",
       "events": [
@@ -57507,9 +57508,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:312:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:316:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 312,
+      "line": 316,
       "column": 5,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -57519,8 +57520,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={publicationBlocked || editor.readOnly || !!deliveryWarning || (!published && schedule && !plan?.releaseAt) ||\n        !valid || !readyToPublish || !rubricReady || !questionsReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||\n        !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision}",
-      "declarationSha256": "8c11415b7379e68b74b2ec009e2bdbf593e676c6021d3ccde832f18c510165f7",
+      "disabled": "disabled={publicationBlocked || editor.readOnly || !!deliveryWarning || !!schedule ||\n        !valid || !readyToPublish || !rubricReady || !questionsReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||\n        !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision}",
+      "declarationSha256": "fd48ae77ec797365db65fa79ff1b44d2005094d85bdab54f5c72e7c2f7575fa9",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -57554,9 +57555,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:390:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:394:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 390,
+      "line": 394,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -57601,9 +57602,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:416:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 416,
+      "line": 420,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -57643,9 +57644,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:420:28",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:424:28",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 420,
+      "line": 424,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -57690,9 +57691,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:421:20",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:425:20",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 421,
+      "line": 425,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -57739,9 +57740,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:506:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:510:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 506,
+      "line": 510,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -57786,9 +57787,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:511:25",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:515:25",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 511,
+      "line": 515,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -57836,9 +57837,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:519:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:523:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 519,
+      "line": 523,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -57885,9 +57886,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:523:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:527:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 523,
+      "line": 527,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -57927,9 +57928,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:528:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:532:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 528,
+      "line": 532,
       "column": 9,
       "tag": "ClassroomDraftTextarea",
       "events": [],
@@ -57969,9 +57970,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:534:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:538:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 534,
+      "line": 538,
       "column": 7,
       "tag": "ClassroomDraftTextarea",
       "events": [],
@@ -58011,9 +58012,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:535:46",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:539:46",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 535,
+      "line": 539,
       "column": 46,
       "tag": "ClassroomDocumentImport",
       "events": [
@@ -58058,9 +58059,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:542:18",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:18",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 542,
+      "line": 546,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -58107,9 +58108,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:546:40",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:550:40",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 546,
+      "line": 550,
       "column": 40,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -58154,9 +58155,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:601:27",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:605:27",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 601,
+      "line": 605,
       "column": 27,
       "tag": "RubricScoring",
       "events": [
@@ -58203,9 +58204,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:609:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:613:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 609,
+      "line": 613,
       "column": 7,
       "tag": "ClassroomDraftTextarea",
       "events": [],
@@ -58245,9 +58246,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:615:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:619:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 615,
+      "line": 619,
       "column": 9,
       "tag": "input",
       "events": [
@@ -58295,9 +58296,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:624:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:628:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 624,
+      "line": 628,
       "column": 7,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -58344,9 +58345,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:633:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:637:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 633,
+      "line": 637,
       "column": 7,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -58393,9 +58394,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:753:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:757:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 753,
+      "line": 757,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -58440,9 +58441,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:785:50",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:789:50",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 785,
+      "line": 789,
       "column": 50,
       "tag": "ProductAction",
       "events": [
@@ -58489,9 +58490,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:787:11",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:791:11",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 787,
+      "line": 791,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -58531,9 +58532,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:788:15",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:792:15",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 788,
+      "line": 792,
       "column": 15,
       "tag": "ProductAction",
       "events": [],
@@ -58573,9 +58574,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:797:47",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:801:47",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 797,
+      "line": 801,
       "column": 47,
       "tag": "ProductAction",
       "events": [],
@@ -58615,9 +58616,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:805:11",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:809:11",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 805,
+      "line": 809,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -58657,9 +58658,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:809:11",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:813:11",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 809,
+      "line": 813,
       "column": 11,
       "tag": "summary",
       "events": [],
@@ -58699,9 +58700,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:816:30",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:820:30",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 816,
+      "line": 820,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -58746,9 +58747,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:825:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:829:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 825,
+      "line": 829,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -58795,9 +58796,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:828:49",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:832:49",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 828,
+      "line": 832,
       "column": 49,
       "tag": "LearnerDraft",
       "events": [
@@ -58846,9 +58847,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:830:55",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:834:55",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 830,
+      "line": 834,
       "column": 55,
       "tag": "TeacherDraft",
       "events": [
@@ -262561,7 +262562,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AssignmentPlan.jsx",
-      "sourceSha256": "c6200edca78ddd12497a15d0beed8fe5c0d60e02260d1752b6d519cddc4e4ebf"
+      "sourceSha256": "70c757a53c30e96b9b24c045b47594a9ed76331c4c793c2cec304c814d86e977"
     },
     {
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
@@ -262681,7 +262682,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "sourceSha256": "d4cd49cc8111fd5e32e8243979b1b8d939b51ab6ac109866025e19d6b09308b4"
+      "sourceSha256": "fca73eb40dd50cd1e82e1d7884db9df90d573c58dad94a1de29b5ff591daf455"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
