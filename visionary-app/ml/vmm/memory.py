@@ -107,8 +107,8 @@ class ScopedMemory:
             raise MemoryError("Disable reason required")
         return self._append("disable", {"disablesSeq": entry_seq, "reason": reason[:200]})
 
-    def _related(self, target: int | None = None) -> set[int]:
-        """Select one family for erasure, or all forgotten families for read filtering."""
+    def _families(self) -> tuple[dict[int, int], set[int]]:
+        """Resolve each revision and annotation to its original memory in append order."""
         roots = {}
         hidden = set()
         for entry in self._entries:
@@ -120,6 +120,11 @@ class ScopedMemory:
             else:
                 parent = body.get("correctsSeq", body.get("disablesSeq"))
                 roots[seq] = roots.get(parent, seq)
+        return roots, hidden
+
+    def _related(self, target: int | None = None) -> set[int]:
+        """Select one family for erasure, or all forgotten families for read filtering."""
+        roots, hidden = self._families()
         if target is not None:
             hidden = {roots[target]}
         return {seq for seq, root in roots.items() if root in hidden}
@@ -185,28 +190,23 @@ class ScopedMemory:
         if not self._authorized(actor):
             raise MemoryError("Cross-scope memory retrieval denied")
         query_tags = set(query_tags or [])
-        forgotten = self._related()
-        visible = [e for e in self._entries if e["seq"] not in forgotten]
-        disabled = {e["body"]["disablesSeq"] for e in visible if e["kind"] == "disable"}
-        superseded = {e["body"]["correctsSeq"] for e in visible if e["kind"] == "correction"}
-        originals = {e["seq"]: e for e in visible if e["kind"] == "memory"}
-        active = []
-        for entry in visible:
-            if entry["seq"] in disabled:
+        roots, hidden = self._families()
+        latest = {}
+        for entry in self._entries:
+            if entry["kind"] == "forget":
                 continue
-            if entry["kind"] == "memory":
-                if entry["seq"] in superseded:
-                    continue
-                text, tags, source = entry["body"]["text"], entry["body"]["tags"], entry["body"]["source"]
-            elif entry["kind"] == "correction":
-                # The effective view surfaces the corrected text with the
-                # original entry's tags.
-                original = originals.get(entry["body"]["correctsSeq"])
-                if original is None:
-                    continue
-                text, tags, source = entry["body"]["text"], original["body"]["tags"], original["body"]["source"]
+            root = roots[entry["seq"]]
+            if entry["kind"] == "disable":
+                # Correcting an inspectable, disabled record never opts it back in.
+                hidden.add(root)
             else:
+                latest[root] = entry
+        active = []
+        for root, entry in latest.items():
+            if root in hidden:
                 continue
+            original = self._entry(root)["body"]
+            text, tags, source = entry["body"]["text"], original["tags"], original["source"]
             matches = len(query_tags & set(tags))
             if query_tags and matches == 0:
                 continue

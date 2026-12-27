@@ -190,6 +190,42 @@ class SeparationContracts(unittest.TestCase):
 
 
 class RetrievalContracts(unittest.TestCase):
+    def test_nested_correction_retains_original_tags_and_source_with_the_latest_text(self):
+        memory = ScopedMemory("personal", OWNER["uid"])
+        memory.remember(OWNER, "v1", ["topic"], "lesson")
+        memory.correct(OWNER, 1, "v2")
+        memory.correct(OWNER, 2, "v3")
+        rows = memory.retrieve(OWNER, ["topic"])
+        self.assertEqual([(r["seq"], r["text"], r["tags"], r["source"]) for r in rows],
+                         [(3, "v3", ["topic"], "lesson")])
+
+    def test_only_the_most_recent_sibling_or_descendant_is_retrieved(self):
+        memory = personal_memory()
+        memory.correct(OWNER, 1, "first")
+        memory.correct(OWNER, 1, "sibling")
+        self.assertEqual([r["text"] for r in memory.retrieve(OWNER, ["visual"])], ["sibling"])
+        memory.correct(OWNER, 3, "later correction of first")
+        self.assertEqual([r["text"] for r in memory.retrieve(OWNER, ["visual"])], ["later correction of first"])
+        self.assertEqual([r["seq"] for r in memory.retrieve(OWNER, ["goal"])], [2])
+
+    def test_disabling_any_revision_hides_all_related_text_but_preserves_inspection(self):
+        for target in (1, 3, 4, 5):
+            with self.subTest(target=target):
+                memory = personal_memory()
+                memory.correct(OWNER, 1, "first")
+                memory.correct(OWNER, 3, "nested")
+                memory.correct(OWNER, 1, "sibling")
+                history = memory.inspect(OWNER)
+                memory.disable(OWNER, target, "pause")
+                self.assertEqual(memory.retrieve(OWNER, ["visual"]), [])
+                self.assertEqual([r["seq"] for r in memory.retrieve(OWNER, [])], [2])
+                self.assertEqual(memory.inspect(OWNER)[:-1], history)
+                self.assertEqual(memory.inspect(OWNER)[-1]["body"]["reason"], "pause")
+                memory.correct(OWNER, 4, "newer")
+                self.assertEqual(memory.retrieve(OWNER, ["visual"]), [])
+                self.assertEqual(memory.inspect(OWNER)[-1]["body"]["text"], "newer")
+                self.assertTrue(memory.verify_chain()["ok"])
+
     def test_relevance_ranking_deterministic_with_freshness(self):
         memory = personal_memory()
         memory.remember(OWNER, "Visual preference also applies to physics", ["preference", "physics"], "tutor-loop")
