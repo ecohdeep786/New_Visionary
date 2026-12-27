@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { boundedReference, knowledgeId, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
 import { isReviewedStudySession } from './published-lesson.source';
-import { selectCalibratedModel } from './knowledge-calibration';
+import { requireModelVersion, selectCalibratedModel } from './knowledge-calibration';
 import { teachingLoopState, updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
 
 type AssessmentRef = Pick<KnowledgeProjectionCommand, 'sessionId' | 'receiptId'>;
@@ -100,6 +100,9 @@ export class KnowledgeProjectionService {
     if (!latest || latest.digest !== state.lastReceiptDigest || latest.sequence !== state.lastSequence) throw unavailable();
     await this.verifyReceipt(tx, db, scope, id, latest);
     if (replay && replay.id !== id) await this.verifyReceipt(tx, db, scope, replay.id, replay);
+    // Reads and idempotent retries must honor the same calibration as new evidence.
+    try { requireModelVersion(scope, state.modelVersion); }
+    catch (error) { if (error instanceof TeachingPolicyError) throw mapTeachingError(error); throw error; }
   }
   private requireScope(state: any, expected: LearningScope) {
     if (!state || !(['uid', 'workspaceId', 'conceptId', 'sourceVersion', 'criteriaVersion'] as const)

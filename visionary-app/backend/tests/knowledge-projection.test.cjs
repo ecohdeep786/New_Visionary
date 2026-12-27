@@ -160,7 +160,8 @@ test('a lost commit response maps to a redacted outage and the same command repl
 test('cross-device reads share one owner projection; a stored model change refuses silent inheritance until replay', async () => {
   const m = billingMemory(), a = new KnowledgeProjectionService({ getDatabase: () => m.db });
   const s = seed(m, 'owner');
-  await a.project('owner', command({ sessionId: s.sessionId, receiptId: s.receiptId }));
+  const original = command({ sessionId: s.sessionId, receiptId: s.receiptId });
+  await a.project('owner', original);
   const b = new KnowledgeProjectionService({ getDatabase: () => m.db });
   const seen = await b.projection('owner', s.values);
   assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'doc03-reference-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
@@ -169,6 +170,12 @@ test('cross-device reads share one owner projection; a stored model change refus
   await assert.rejects(b.projection('other', s.values), e => e instanceof NotFoundException);
   const [projectionRow] = knowledgeKeys(m, '/knowledgeProjections/');
   m.rows.set(projectionRow, { ...m.rows.get(projectionRow), modelVersion: 'a2-calib-v0' });
+  const before = structuredClone(m.rows);
+  const changed = error => error.getStatus() === 409 && /model/i.test(error.message);
+  await assert.rejects(b.projection('owner', s.values), changed);
+  await assert.rejects(b.project('owner', original), changed);
+  await assert.rejects(b.project('owner', { ...original, commandId: uuid() }), changed);
+  assert.deepEqual(m.rows, before, 'refusing replay never consumes a fresh command or rewrites evidence');
   const next = seed(m, 'owner');
   await assert.rejects(a.project('owner', command({ sessionId: next.sessionId, receiptId: next.receiptId })), e => e.getStatus() === 409 && /model/i.test(e.message));
   assert.equal(knowledgeKeys(m, '/knowledgeReceipts/').length, 1);
