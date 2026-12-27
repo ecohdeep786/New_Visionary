@@ -5,6 +5,7 @@ import { fileScope } from '../file/file-store.sql';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { askInput, type AskInput, type askResult } from './ask-adapter.contract';
 import { classworkGuideContext } from './classwork-guide-source';
+import { AskRetryAfter } from './cloud-run-intelligence-client';
 
 type Tx = Prisma.TransactionClient;
 type Identity = Parameters<typeof assertWorkspaceRuntimeIdentity>[1];
@@ -144,7 +145,7 @@ export class AskRunWorker {
     });
   }
 
-  async finish(claim: Claim, response: Reply | null) {
+  async finish(claim: Claim, response: Reply | null, retryAfter: number | null = 0) {
     return this.transaction(async tx => {
       const [row] = await tx.$queryRaw<RunRow[]>`SELECT ${runFields}
         FROM guide_ask_jobs j JOIN guide_runs r ON r.id=j.run_id JOIN guide_conversations g ON g.id=r."conversationId"
@@ -155,12 +156,17 @@ export class AskRunWorker {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }
-      if (!response && !row.expired && row.attempt < maximumAttempts) {
-        await tx.$executeRaw`UPDATE guide_ask_jobs SET lease_token=NULL, lease_until=NULL,
-          requested_at=clock_timestamp() + (attempt * interval '5 seconds') WHERE run_id=${row.id}`;
-        await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
-        await event(tx, row.id, 'pending');
-        return false;
+      if (!response && !row.expired && row.attempt < maximumAttempts && retryAfter !== null && retryAfter < 600) {
+        const seconds = Math.max(row.attempt * 5, retryAfter);
+        const scheduled = await tx.$executeRaw`UPDATE guide_ask_jobs SET lease_token=NULL, lease_until=NULL,
+          requested_at=clock_timestamp() + ${seconds}::integer * interval '1 second'
+          WHERE run_id=${row.id} AND clock_timestamp() + ${seconds}::integer * interval '1 second'
+          < enqueued_at + interval '10 minutes'`;
+        if (scheduled === 1) {
+          await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
+          await event(tx, row.id, 'pending');
+          return false;
+        }
       }
       if (!response || response.outcome !== 'answered' || row.expired) {
         await this.terminal(tx, row.id, 'failed');
@@ -193,7 +199,13 @@ export class AskRunWorker {
   async runOne(version: string | null, signal?: AbortSignal) {
     const claim = await this.claim(version);
     if (!claim) return false;
-    const response = await this.adapter.reply(claim.input, claim.adapterVersion, signal).catch(() => null);
+    let response: Reply;
+    try {
+      response = await this.adapter.reply(claim.input, claim.adapterVersion, signal);
+    } catch (error) {
+      await this.finish(claim, null, error instanceof AskRetryAfter ? error.seconds : 0);
+      return true;
+    }
     await this.finish(claim, response);
     return true;
   }

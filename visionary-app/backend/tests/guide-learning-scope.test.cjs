@@ -58,6 +58,70 @@ for (const contextKind of ['lesson', 'curriculum']) {
   }
 }
 
+const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
+const askInput = { version: 1, requestId: '66010498-ef01-40ee-a0fa-000000000001',
+  runId: '66010498-ef01-40ee-a0fa-000000000002', uid: 'student', workspaceId: 'personal',
+  category: 'student', subcategory: 'school', locale: 'en', sources: [], history: [],
+  question: 'private example', sourceRevision: null, context: null };
+
+async function interrupted(status, delay, { allowed = true, attempt = 1, fits = true } = {}) {
+  const row = { ...context, id: askInput.runId, attempt };
+  const { db, writes, tx } = fixture(row, { allowed, owner: true });
+  const execute = tx.$executeRaw;
+  tx.$executeRaw = async (...args) => {
+    await execute(...args);
+    return fits || !writes.at(-1).sql.includes('requested_at') ? 1 : 0;
+  };
+  let calls = 0;
+  const adapter = new AskIntelligenceAdapter('https://fixture.run.app', async () => ({ Authorization: 'Bearer a.b.c' }),
+    async () => {
+      calls++;
+      return new Response('private reply', { status, headers: delay === null ? {} : { 'Retry-After': delay } });
+    });
+  const worker = new AskRunWorker(db, target, adapter, false);
+  worker.claim = async () => ({ id: row.id, token: 'lease', input: askInput, adapterVersion: '1' });
+  await worker.runOne('1');
+  assert.equal(calls, 1);
+  assert.doesNotMatch(JSON.stringify(writes), /private reply|private example/);
+  const update = writes.find(w => w.sql.includes('UPDATE guide_runs'));
+  const state = update.sql.includes("status='pending'") ? 'pending' : update.values[0];
+  const schedule = writes.find(w => w.sql.includes('requested_at'));
+  return { state, schedule };
+}
+
+test('Ask honors provider delay on throttling and outages without shortening the existing retry floor', async () => {
+  for (const [status, delay, expected] of [[429, '90', 90], [503, '125', 125], [429, '1', 10],
+    [503, null, 10], [500, '120', 10]]) {
+    const { state, schedule } = await interrupted(status, delay, { attempt: 2 });
+    assert.equal(state, 'pending');
+    assert.equal(schedule.values[0], expected);
+    assert.match(schedule.sql, /enqueued_at/);
+    assert.match(schedule.sql, /10 minutes/);
+  }
+});
+
+test('Ask accepts an HTTP date without retrying early', async () => {
+  const until = new Date(Date.now() + 90000).toUTCString();
+  const { schedule } = await interrupted(429, until);
+  assert.ok(schedule.values[0] >= 88 && schedule.values[0] <= 90);
+});
+
+test('Ask fails closed when a hold cannot fit the remaining job lifetime', async () => {
+  for (const delay of ['600', '999999999999999999999', '-1', 'raw upstream detail']) {
+    const { state, schedule } = await interrupted(429, delay);
+    assert.equal(state, 'failed');
+    assert.equal(schedule, undefined);
+  }
+  assert.equal((await interrupted(503, '100', { fits: false })).state, 'failed');
+});
+
+test('Revocation and the last attempt take priority over Retry-After', async () => {
+  const cancelled = await interrupted(429, '80', { allowed: false });
+  assert.deepEqual(cancelled, { state: 'cancelled', schedule: undefined });
+  const failed = await interrupted(429, '80', { attempt: 3 });
+  assert.deepEqual(failed, { state: 'failed', schedule: undefined });
+});
+
 test('a general conversation does not require personal workspace ownership', async () => {
   const { tx } = fixture(context, { allowed: true, owner: false });
   const general = { ...context, contextKind: null, contextId: null, sourceRevision: null };
