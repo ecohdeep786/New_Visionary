@@ -10,13 +10,24 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12
 // nativeList returns the newest items first and has no next-page signal.
 const nativeListLimit = 120;
 
-export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view }) {
+const libraryViews = ['home', 'my', 'recent'];
+const supported = { view: libraryViews, scope: ['name', 'all'], type: ['all'], owner: ['any', 'me'], date: ['any'],
+  sort: ['updated'], direction: ['desc'], display: ['grid', 'list'] };
+
+export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view, params }) {
+  if (params) {
+    for (const [key, value] of params) {
+      if (params.getAll(key).length !== 1 || (key !== 'q' &&
+        (!Object.hasOwn(supported, key) || !supported[key].includes(value)))) return false;
+    }
+  }
   return online && !folderId && !selectedId && !linkToken &&
-    ['home', 'my', 'recent'].includes(view) &&
+    libraryViews.includes(view) &&
     error?.status === 404 && error?.code === 'files_unavailable';
 }
 
-export const appAccessLost = error => [401, 403, 409].includes(error?.status) || error?.code === 'file_unavailable';
+export const appAccessLost = error => [401, 403, 409].includes(error?.status) ||
+  ['file_unavailable', 'workspace_unavailable'].includes(error?.code);
 
 export async function recentAppWork(client, signal, { reportLimits = false } = {}) {
   const items = new Map();

@@ -7,7 +7,8 @@ import {
   LayoutGrid, Link2, List, ListTodo, Loader2, LockKeyhole, Menu, MessageSquare, MoreVertical, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
   Search, Settings, Share2, Shapes, SlidersHorizontal, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { nativeLabels } from '@/lib/recentAppWork';
+import { canReadAppWork, nativeLabels } from '@/lib/recentAppWork';
+import SavedAppLibrary from '@/components/dashboard/SavedAppLibrary';
 import { conversationName } from '@/lib/messageFormat';
 import { forgetRenamedItem } from '@/lib/editorWrites';
 import { nativeAppForKind, NATIVE_ROUTES, canAttachInChat, chatShareBody, copyNativeItemWith, isNativeAppKind, isNativeCopyKind, itemShareLink } from '@/lib/fileCrossApp';
@@ -2561,6 +2562,13 @@ export default function WorkspaceFiles() {
     : view === 'starred' ? t('Star items to find them quickly.')
     : view === 'trash' ? t(trashRetention ? 'Items in bin are deleted forever after 30 days. You can restore them any time before then.' : 'Items in the bin stay here until you delete them forever.')
     : '';
+
+  if (!computerMode && !advanced && accountId && workspaceId &&
+    canReadAppWork(activeQuery.error, { online, view, folderId, selectedId, linkToken, params })) {
+    return <SavedAppLibrary key={JSON.stringify([accountId, workspaceId, ctx?.role, search])}
+      client={appsClient} queryRoot={queryRoot} role={ctx?.role} t={t} locale={locale}
+      view={owner === 'me' ? 'my' : view} namesOnly={searchScope === 'name'} search={search} />;
+  }
 
   return (<div ref={fileSurface} className="v-page v-files-page" lang={locale} data-density={preferences.density}
     data-rail-open={railOpen || undefined} data-details={detailsOpen || undefined}
