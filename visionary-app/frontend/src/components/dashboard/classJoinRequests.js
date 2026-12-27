@@ -4,9 +4,22 @@ import { classroomId, joinApprovalLimit } from '../../services/classroomClient.j
 
 // The roster, class overview and invitation sheet must agree on the same
 // pending list. Only teacher accounts can read or approve these requests.
+const joinRequestKey = (scope, classId) =>
+  ['account', scope.personId, 'class-join-requests', scope.workspaceId, classId ?? null, 'pages'];
+
+export function refreshJoinRequests(queries, scope, classId) {
+  if (scope.role !== 'teacher' || !scope.personId || !scope.workspaceId || !classId) return;
+  // The class detail and the paginated approval list have separate readers.
+  // A throttled request already has a timer for its earliest permitted retry.
+  void queries.refetchQueries({
+    queryKey: joinRequestKey(scope, classId), exact: true, type: 'active',
+    predicate: query => query.state.error?.status !== 429,
+  }, { cancelRefetch: false });
+}
+
 export function joinRequestOptions(scope, client, classId) {
   return {
-    queryKey: ['account', scope.personId, 'class-join-requests', scope.workspaceId, classId ?? null, 'pages'],
+    queryKey: joinRequestKey(scope, classId),
     enabled: scope.role === 'teacher' && Boolean(scope.personId && scope.workspaceId && classId),
     initialPageParam: null,
     queryFn: async ({ signal, pageParam }) => {
@@ -75,7 +88,10 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
       try {
         await approveClassRequests({ scope, client, classId, requests, queries, commandId, review: review.ids });
       } catch (error) {
-        if (error?.status === 409) setReview(null);
+        if (error?.status === 400 || error?.status === 409) setReview(null);
+        if (error?.status === 400) {
+          throw Object.assign(new Error('Join approval rejected.', { cause: error }), { status: 400, code: 'join_approval_rejected' });
+        }
         throw error;
       }
       setReview(null);

@@ -30,6 +30,7 @@ test('review survives an uncertain retry, resets on a new list and requires a fr
     sent.push(body);
     if (sent.length < 3) throw Object.assign(Error(), { status: 503 });
     if (sent.length === 3) throw Object.assign(Error(), { status: 409, code: 'join_requests_changed' });
+    if (sent.length === 4) throw Object.assign(Error(), { status: 400 });
     return { ...envelope, commandId: body.commandId, id: classId, state: 'joined', approved: 1 };
   });
   let action, approval, completed = 0;
@@ -73,5 +74,13 @@ test('review survives an uncertain retry, resets on a new list and requires a fr
   await act(approval.submit);
   await act(approval.submit);
   assert.notEqual(sent[3].commandId, sent[2].commandId);
+  assert.equal(action.notice, 'We couldn’t approve the request. Review the list or contact support.');
+  assert.equal(approval.confirming, false);
+  assert.equal(completed, 0);
+  await act(approval.submit);
+  assert.equal(sent.length, 4, 'a rejected review must not resubmit on the next click');
+  await act(approval.submit);
+  assert.notEqual(sent[4].commandId, sent[3].commandId);
+  assert.deepEqual(sent[4].enrollmentIds, [second]);
   assert.equal(completed, 1);
 });

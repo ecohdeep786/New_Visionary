@@ -33,7 +33,7 @@ import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
 import { cancelDeniedRead, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
-import { joinRequestOptions, moreJoinRequests, pendingStudents, refreshClassMembership } from '@/components/dashboard/classJoinRequests';
+import { joinRequestOptions, moreJoinRequests, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
@@ -653,6 +653,7 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
 }
 
 function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep }) {
+  const queries = useQueryClient();
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
   const teacher = role === 'teacher';
@@ -700,7 +701,10 @@ function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, 
     </nav>
   </details>;
   return <>
-    {student || teacher ? <ClassHeading compact={!!workTitle || (teacher && tab !== 'overview')} title={workTitle} classroom={classroom} t={t} refresh={reload}
+    {student || teacher ? <ClassHeading compact={!!workTitle || (teacher && tab !== 'overview')} title={workTitle} classroom={classroom} t={t} refresh={() => {
+      reload();
+      if (teacher && !workTitle && (tab === 'roster' || tab === 'overview')) refreshJoinRequests(queries, scope, classId);
+    }}
       learnerCount={teacher ? view.detail.learnerCount : null} switcher={teacher && <div className="class-heading-actions">
         {tab === 'overview' && <ClassCoverEditor key={classId} classroom={classroom} client={client} reload={reload} t={t} />}
         {switcher}

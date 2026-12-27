@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classroomClient } from '../src/services/classroomClient.js';
 import { classroomCopy } from '../src/lib/classroomCopy.js';
-import { approveClassRequests, joinRequestOptions, pendingStudents, reviewClassRequests } from '../src/components/dashboard/classJoinRequests.js';
+import { approveClassRequests, joinRequestOptions, pendingStudents, refreshJoinRequests, reviewClassRequests } from '../src/components/dashboard/classJoinRequests.js';
 import { cancelDeniedRead, classroomBackoff, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '../src/components/dashboard/classroomUpdates.js';
 
 const scope = { personId: 'teacher', workspaceId: 'school', role: 'teacher' };
@@ -145,8 +145,26 @@ test('only a teacher can send a reviewed batch of unique enrollment IDs and conf
   await assert.rejects(client.approveJoinRequests(classId, { commandId, enrollmentIds: [enrollmentId, classId] }), { status: 503 });
 });
 
+test('manual refresh only rechecks the current teacher’s active request list and respects backoff', () => {
+  const calls = [];
+  const queries = { refetchQueries: (...args) => calls.push(args) };
+  refreshJoinRequests(queries, { ...scope, role: 'student' }, classId);
+  refreshJoinRequests(queries, scope, undefined);
+  assert.equal(calls.length, 0);
+  refreshJoinRequests(queries, scope, classId);
+  assert.equal(calls.length, 1);
+  const [[filter, options]] = calls;
+  assert.deepEqual(filter.queryKey, joinRequestOptions(scope, {}, classId).queryKey);
+  assert.equal(filter.type, 'active');
+  assert.equal(filter.exact, true);
+  assert.equal(filter.predicate({ state: { error: { status: 429 } } }), false);
+  assert.equal(filter.predicate({ state: { error: { status: 403 } } }), true);
+  assert.equal(options.cancelRefetch, false);
+});
+
 test('approval and class copy guidance is available in each classroom language', () => {
   for (const key of ['Review requests', 'Approve {number} requests', 'Approve 1 request',
+    'We couldn’t approve the request. Review the list or contact support.',
     'Join requests changed. Review the list again.',
     'Live documents stay in the original class. Attach them again before publishing.']) {
     const values = { number: 25 };
