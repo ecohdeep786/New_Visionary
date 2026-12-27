@@ -266,6 +266,46 @@ test('already-projected evidence cannot replay under a different own session', a
   assert.equal(JSON.stringify([...m.rows]), before);
 });
 
+test('older failures after three attempts remain bound to the exact assessed revision on replay', async () => {
+  for (const passed of [true, false]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const { sessionId, receiptId, values } = seed(m, 'owner', { passed: false });
+    const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
+    const attempt = m.rows.get(assessmentPath('owner', sessionId, receiptId));
+    attempt.grading = { sourceVersion: values.sourceVersion, criteriaVersion: values.criteriaVersion, teachingRevision: 1 };
+    const path = `${account('owner')}/learningCommands/${receiptId}`;
+    const receipt = { uid: 'owner', sessionId, workspaceId: values.workspaceId, concept: session.concept, revision: 2,
+      receipt: { id: receiptId, checkId: attempt.checkId, passed: false } };
+    const saved = { uid: 'owner', sessionId, commandId: receiptId, kind: 'assess', receipt };
+    m.rows.set(path, saved);
+    const body = command({ sessionId, receiptId });
+    const projected = { ...await service.project('owner', body), replay: true };
+    Object.assign(session.loop, { revision: 6, failedChecks: passed ? 2 : 3,
+      phase: passed ? 'check_passed' : 'review_suggested', lastReceiptId: uuid(), lastReceiptDigest: 'a'.repeat(64) });
+    assert.deepEqual(await service.project('owner', body), projected);
+    const denied = async () => {
+      const before = structuredClone([...m.rows]);
+      await assert.rejects(service.project('owner', body), { status: 503 });
+      await assert.rejects(service.project('owner', { ...body, commandId: uuid() }), { status: 503 });
+      await assert.rejects(service.projection('owner', values), { status: 503 });
+      assert.deepEqual([...m.rows], before);
+    };
+    attempt.grading.teachingRevision = 3;
+    await denied();
+    attempt.grading.teachingRevision = 1;
+    for (const changed of [{ uid: 'another' }, { commandId: uuid() }, { kind: 'open' }, { sessionId: uuid() },
+      { receipt: { ...receipt, workspaceId: 'foreign' } }, { receipt: { ...receipt, concept: {} } },
+      { receipt: { ...receipt, receipt: { ...receipt.receipt, checkId: uuid() } } }]) {
+      m.rows.set(path, { ...saved, ...changed });
+      await denied();
+    }
+    m.rows.delete(path);
+    await denied();
+    delete attempt.grading;
+    assert.deepEqual(await service.project('owner', body), projected);
+  }
+});
+
 test('replay, reads and new estimates require the original reviewed session and matching assessment', async () => {
   for (const mutate of [
     (session) => { delete session.publishedTopic; },

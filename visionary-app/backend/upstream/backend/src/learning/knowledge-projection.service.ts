@@ -71,6 +71,19 @@ export class KnowledgeProjectionService {
     const loop = teachingLoopState(session.loop);
     const latest = loop.lastReceiptId === command.receiptId;
     if (!matchesGradingRevision(assessment.grading, loop, latest)) throw unavailable();
+    if (!latest && assessment.grading !== undefined) {
+      // A later check replaces the loop's receipt. The original assess command
+      // still pins the exact revision committed with this earlier attempt.
+      const commandRef = db.collection(`${accountPath(uid)}/learningCommands`).doc(command.receiptId);
+      const saved = (await tx.get(commandRef)).data();
+      const result = saved?.receipt;
+      if (saved?.kind !== 'assess' || saved.uid !== uid || saved.commandId !== command.receiptId ||
+          saved.sessionId !== command.sessionId || result?.uid !== uid || result.sessionId !== command.sessionId ||
+          result.workspaceId !== scope.workspaceId || result.concept?.conceptId !== scope.conceptId ||
+          result.concept.sourceVersion !== scope.sourceVersion || result.concept.criteriaVersion !== scope.criteriaVersion ||
+          result.revision !== assessment.grading.teachingRevision + 1 || result.receipt?.id !== command.receiptId ||
+          result.receipt.checkId !== assessment.checkId || result.receipt.passed !== assessment.passed) throw unavailable();
+    }
     const passed = loop.phase === 'check_passed';
     if (!loop.lastReceiptId || !loop.lastReceiptDigest || assessment.passed !== (latest && passed)) throw unavailable();
     const earlierFailures = loop.failedChecks - (passed ? 0 : 1);
