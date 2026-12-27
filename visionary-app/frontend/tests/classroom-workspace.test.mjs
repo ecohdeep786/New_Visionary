@@ -97,6 +97,19 @@ test('the landing composer never sends a saved draft or an empty new conversatio
   assert.equal(await firstQuestion({}, {text:'',send:true}, detail, signal), detail);
 });
 
+for (const [reason, change] of [
+  ['missing', { draft: null }],
+  ['changed', { draft: { text: 'Another edit', revision: 1 } }],
+  ['a different revision', { draft: { text: 'Question', revision: 2 } }],
+  ['archived', { conversation: { archivedAt: '2026-11-01T12:00:00Z' } }],
+]) {
+  test('a private first save stays unconfirmed when the draft is ' + reason, async () => {
+    const detail = { conversation: {}, draft: { text: 'Question', revision: 1 }, ...change };
+    const attempt = { conversationId: 'c', text: 'Question', send: false, revision: 1 };
+    await assert.rejects(firstQuestion({ submit: assert.fail }, attempt, detail, signal), { status: 409 });
+  });
+}
+
 test('explicit Send uses the confirmed saved draft and retries only the original command', async () => {
   const detail = { conversation: {}, draft: { text: 'Question', revision: 1 } };
   const attempt = { conversationId: 'c', text: 'Question', send: true };

@@ -263224,7 +263224,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "5078d8bcdad5be85ba643502a1282e5595f5aed7346034708a347222e76e6cd0"
+      "sourceSha256": "c07d5b8914629c15d089930382d492e19b88899e9dcc5f3aac7dd59b86d3d086"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -264520,7 +264520,7 @@
     },
     {
       "file": "frontend/src/lib/firstQuestion.js",
-      "sourceSha256": "51d9dd226fb18b7a32c1e6bbc4558d867737299119317c2d10da8a82afc25960"
+      "sourceSha256": "91f0073b02b8af1efa13b692052106b6b32939a9d089534b89221c4789db4863"
     },
     {
       "file": "frontend/src/lib/fontSurface.js",

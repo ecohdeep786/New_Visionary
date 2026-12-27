@@ -237,21 +237,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setStartFailed(null);
     setStarting(true);
     try {
-      await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
-      let created = await client.detail(attempt.conversationId, controller.signal);
-      if (attempt.text) {
-        const draft = created.draft;
-        if (!created.run && (!draft || draft.text !== attempt.text)) {
-          if (draft?.text) throw Object.assign(new Error('The draft changed.'), { status: 409 });
-          attempt.draftCommandId ??= crypto.randomUUID();
-          await client.save(attempt.conversationId, {
-            commandId: attempt.draftCommandId, expectedRevision: draft?.revision ?? 0, text: attempt.text,
-            selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
-          }, controller.signal);
-        }
-        created = await client.detail(attempt.conversationId, controller.signal);
+      if (!attempt.created) {
+        await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
+        attempt.created = true;
       }
-      created = await firstQuestion(client, attempt, created, controller.signal);
+      // A new conversation starts empty. Never rebase a retry onto a later edit or deletion.
+      if (attempt.text && !attempt.revision) {
+        attempt.draftCommandId ??= crypto.randomUUID();
+        const receipt = await client.save(attempt.conversationId, {
+          commandId: attempt.draftCommandId, expectedRevision: 0, text: attempt.text,
+          selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
+        }, controller.signal);
+        attempt.revision = receipt.revision;
+      }
+      const latest = await client.detail(attempt.conversationId, controller.signal);
+      const created = await firstQuestion(client, attempt, latest, controller.signal);
       await cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
       controller.signal.throwIfAborted();
       cache.setQueryData(guideConversationKey(uid, workspaceId, attempt.conversationId), created);
@@ -263,7 +263,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       nav(guidePath({ id: attempt.conversationId }));
     } catch (error) {
       if (controller.signal.aborted) return;
-      if ([400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
+      if (!attempt.created && [400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
       setStartFailed({ requestId: error?.requestId, send, text: prompt });
     } finally {
       if (createAbort.current === controller) createAbort.current = null;

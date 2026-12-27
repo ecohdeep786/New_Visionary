@@ -18,17 +18,18 @@ export function submitOnEnter(event, touch) {
     !event.repeat && (!touch || event.ctrlKey || event.metaKey);
 }
 
-// Submit only the revision created by the explicit Send action. If a request
-// times out, retry that command, never a second generation for the same text.
+// Confirm the saved question before leaving the editor. A timed-out Send
+// retries the same command and can also be confirmed by its existing run.
 export async function firstQuestion(client, attempt, detail, signal) {
   const { conversationId, text, send } = attempt;
-  if (!text || !send) return detail;
-  if (attempt.sendId && detail.run?.id === attempt.sendId && detail.run.draftRevision === attempt.revision) return detail;
-  if (detail.context?.state === 'unavailable' || detail.conversation.archivedAt ||
+  if (!text) return detail;
+  if (send && attempt.sendId && detail.run?.id === attempt.sendId && detail.run.draftRevision === attempt.revision) return detail;
+  if (detail.context?.state === 'unavailable' || detail.conversation?.archivedAt ||
       detail.draft?.text !== text || !detail.draft?.revision || detail.run ||
       (attempt.revision && attempt.revision !== detail.draft.revision)) {
     throw Object.assign(new Error('The saved draft changed.'), { status: 409 });
   }
+  if (!send) return detail;
   attempt.revision = detail.draft.revision;
   attempt.sendId ??= crypto.randomUUID();
   signal.throwIfAborted();
