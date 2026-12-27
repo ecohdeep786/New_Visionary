@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { fileRuntimeEntries, fileStoreIdentity } from '../../backend/scripts/computer-file-layout.mjs';
 
 const profilePath = '/api/auth/me?passive=1&workspaceFeatures=1';
 const membershipsPath = '/api/overview/workspaces?limit=20';
@@ -96,28 +97,34 @@ export function accountReader() {
   };
 }
 
-async function computerPinned(frontend) {
-  // A non-secret, ignored file records this checkout's explicit choice even
-  // when the private runtime configuration has moved or is temporarily missing.
+async function present(path) {
   try {
-    await lstat(join(frontend, '.visionary-file-computer.local'));
+    await lstat(path);
     return true;
   } catch (error) { if (error?.code !== 'ENOENT') throw error; }
   return false;
 }
 
-// A compiled preview can use the same origin but cannot open the development
-// database. Check the non-secret pin before allowing any hosted File traffic.
-export async function previewFilePolicy(frontend) {
-  if (await computerPinned(frontend)) fail(503);
+function computerDirectory() {
+  return process.platform === 'win32' && process.env.LOCALAPPDATA
+    ? resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment') : null;
+}
+
+// A compiled preview may use the same role origins. Check only existence,
+// never credentials or executable modules, before allowing hosted traffic.
+export async function previewFilePolicy(frontend, directory = computerDirectory()) {
+  if (await present(join(frontend, '.visionary-file-computer.local'))) fail(503);
+  if (directory) {
+    for (const name of ['runtime.json', 'objects', 'postgres', 'admin.json'])
+      if (await present(join(directory, name))) fail(503);
+  }
   return null;
 }
 
 async function installation(frontend) {
-  if (!process.env.LOCALAPPDATA || process.platform !== 'win32' || process.env.NODE_ENV === 'production' || process.env.CI) {
-    return previewFilePolicy(frontend);
-  }
-  return fileInstallation(frontend, resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment'));
+  const directory = computerDirectory();
+  if (!directory || process.env.NODE_ENV === 'production' || process.env.CI) return previewFilePolicy(frontend, directory);
+  return fileInstallation(frontend, directory);
 }
 
 async function regularFile(path) {
@@ -127,21 +134,11 @@ async function regularFile(path) {
 }
 
 export async function fileInstallation(frontend, directory) {
-  const pinned = await computerPinned(frontend);
   const runtime = join(directory, 'runtime.json');
-  try { await lstat(runtime); }
-  catch (error) {
-    if (pinned || error?.code !== 'ENOENT') throw error;
-    for (const name of ['objects', 'postgres', 'admin.json']) {
-      try { await lstat(join(directory, name)); }
-      catch (missing) { if (missing?.code === 'ENOENT') continue; throw missing; }
-      fail(503);
-    }
-    return null;
-  }
+  if (!await present(runtime)) return previewFilePolicy(frontend, directory);
   // An existing computer store is a storage choice, even on a fresh checkout.
   // Never interpret a moved checkout or a lost pin as consent to upload.
-  if (!pinned || await realpath(directory) !== directory) fail(503);
+  if (await realpath(directory) !== directory) fail(503);
   const root = await realpath(frontend);
   const pin = join(root, '.visionary-file-computer.local');
   await Promise.all([regularFile(runtime), regularFile(pin)]);
@@ -152,11 +149,12 @@ export async function fileInstallation(frontend, directory) {
   if (binding.version !== 1 || !isAbsolute(binding.product) || basename(binding.product) !== 'visionary-app'
     || await realpath(binding.product) !== binding.product) fail(503);
   const engine = join(binding.product, 'backend', 'scripts', 'computer-file-database.mjs');
-  const service = join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src',
-    'workspace-files', 'workspace-files.service.js');
   const scripts = join(binding.product, 'backend', 'scripts');
-  const files = [engine, service, join(scripts, 'local-files.mjs'), join(scripts, 'local-files.identity.mjs')];
-  const stamps = await Promise.all(files.map(async file => (await regularFile(file)).mtimeMs));
+  const files = fileRuntimeEntries.map(file => join(binding.product, 'backend', file));
+  const [store, stamps] = await Promise.all([
+    fileStoreIdentity(directory),
+    Promise.all(files.map(async file => (await regularFile(file)).mtimeMs)),
+  ]);
   const open = async (workspaceApps = false) => {
     // Vite can reload both development sites in one Node process. A rebuilt
     // File service must not reuse the earlier server's route implementations.
@@ -173,7 +171,7 @@ export async function fileInstallation(frontend, directory) {
     if (typeof module.openExistingComputerFiles !== 'function') fail(503);
     return module.openExistingComputerFiles(frontend, { workspaceApps });
   };
-  open.bindingId = createHash('sha256').update(raw).update(JSON.stringify(stamps)).digest('hex');
+  open.bindingId = createHash('sha256').update(raw).update(store).update(JSON.stringify(stamps)).digest('hex');
   return open;
 }
 

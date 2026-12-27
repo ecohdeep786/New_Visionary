@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { mkdtemp, mkdir, realpath, rm, unlink, writeFile } from 'node:fs/promises';
+import { fileRuntimeEntries } from '../../scripts/computer-file-layout.mjs';
 import { inspectComputerFiles } from '../../scripts/computer-file-status.mjs';
 import { requireRunningDatabase } from '../../scripts/computer-file-database.mjs';
 
@@ -53,4 +54,16 @@ test('inspection reports independent blockers without printing data or treating 
   for (const fixed of ['frontend', 'product', 'pin', 'marker']) assert.ok(!partial.includes(fixed), fixed);
   assert.ok(partial.includes('database'));
   assert.ok(partial.includes('build'));
+  for (const file of [...fileRuntimeEntries, 'scripts/computer-file-backup.mjs']) {
+    const path = join(product, 'backend', file);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, '');
+  }
+  assert.ok(!(await inspect()).includes('build'));
+  for (const file of ['scripts/local-files.database.mjs', 'upstream/backend/dist/src/workspace-files/workspace-files.storage.js']) {
+    const path = join(product, 'backend', file);
+    await unlink(path);
+    assert.ok((await inspect()).includes('build'), file);
+    await writeFile(path, '');
+  }
 });

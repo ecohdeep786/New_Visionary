@@ -4,6 +4,7 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireRunningDatabase } from './computer-file-database.mjs';
+import { fileRuntimeEntries, fileStoreIdentity } from './computer-file-layout.mjs';
 
 async function regular(path) {
   const info = await lstat(path);
@@ -30,15 +31,11 @@ export async function inspectComputerFiles(product, directory) {
     if (pin.storage !== 'computer') issues.push('pin');
   } catch { issues.push('pin'); }
   try {
-    for (const file of ['scripts/computer-file-database.mjs', 'scripts/computer-file-backup.mjs',
-      'scripts/local-files.mjs', 'scripts/local-files.identity.mjs',
-      'upstream/backend/dist/src/workspace-files/workspace-files.service.js'])
+    for (const file of [...fileRuntimeEntries, 'scripts/computer-file-backup.mjs'])
       await regular(join(product, 'backend', file));
   } catch { issues.push('build'); }
-  try {
-    const instance = await contents(join(directory, 'objects', '.visionary-file-instance'));
-    if (!/^[a-f0-9]{64}$/.test(instance)) issues.push('marker');
-  } catch { issues.push('marker'); }
+  try { await fileStoreIdentity(directory); }
+  catch { issues.push('marker'); }
   try {
     const cluster = join(directory, 'postgres');
     await regular(join(cluster, 'postmaster.pid'));
