@@ -5,7 +5,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import { AvatarFace } from '@/components/ProfileAvatar';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import TeacherCommentBank from './TeacherCommentBank';
 import { AudiencePicker, DeliveryControls, audienceLabel, releaseLabel } from './AssignmentPlan';
@@ -27,7 +27,6 @@ import { classroomEditorPosition, classroomLink } from '@/services/classroomClie
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
   practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
@@ -349,7 +348,7 @@ function EarlierWrittenDraft({ first, client, submissionId, t }) {
   </details>;
 }
 
-function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
+function LearnerDraft({ student, view, client, t, reload, onStep, onPending, reviseTab }) {
   const restoring = useIsRestoring();
   const { submission, assignment, currentAssignmentVersion } = view;
   const id = submission.submissionId;
@@ -426,10 +425,10 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
       </ProductAction>
     </div>}
     <div className={student ? 'v-class-stages' : 'v-classroom-steps'} role="group" aria-label={t('Classwork step')}>
-      {tabs.map(step => <ProductAction key={step} aria-pressed={editor.value.step === step}
+      {tabs.map(step => <ProductAction key={step} ref={step === 'revise' ? reviseTab : undefined} aria-pressed={editor.value.step === step}
         variant={student ? 'quiet' : undefined} className={student ? undefined : 'v-classroom-step' + (editor.value.step === step ? ' is-active' : '')}
         disabled={action.busy || editor.readOnly}
-        onClick={() => editor.setValue(current => ({ ...current, step }))}>{t(stepName[step])}</ProductAction>)}
+        onClick={event => step === 'revise' ? nextStep(event, step) : editor.setValue(current => ({ ...current, step }))}>{t(stepName[step])}</ProductAction>)}
     </div>
     {editor.value.step === 'understand' && <>
       {checks.length ? <ol className="v-written-prompts">{checks.map(check =>
@@ -589,6 +588,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
   const { submission, assignment, history, role } = view;
   const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
   const latestReview = student && currentSubmissionReview(submission, history);
+  const reviseTab = useRef(null);
   const studyLink = role === 'learner' && classroomLink(view.classroom.classId, {
     assignment: assignment.assignmentId, submission: submission.submissionId, step: 'study',
   });
@@ -621,18 +621,20 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
         </span>}
       </div>
       {latestReview && <ReleasedFeedback review={latestReview} current t={t} />}
+      {role === 'learner' && latestReview && <div className="v-classroom-actions">
+        {latestReview.decision === 'returned' ? <>
+          {view.draft && !replaced && <ProductAction variant="primary" disabled={!workspaceWriteAllowed(writeStatus)}
+            onClick={() => reviseTab.current?.click()}>{t('Revise answer')}</ProductAction>}
+          <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>
+        </> : <ProductAction variant="primary" to={studyLink} state={{ practiceFeedback: true }}>
+          {t('Review my work')}
+        </ProductAction>}
+      </div>}
       <WorkMark mark={view.workMark} t={t} />
       <Instructions text={assignment.instructions} />
       <MaterialList items={assignment.materials} assignmentId={assignment.assignmentId} t={t} />
       <AssignedCurriculum compact={sharedBrief} curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
-      {role === 'learner' && latestReview && <div className="v-classroom-next-step">
-        <p className="v-section-label">{connectedSurfaceCopy(locale)('Next step')}</p>
-        <p>{connectedSurfaceCopy(locale)('Turn this feedback into a short practice review.')}</p>
-        <ProductAction variant="primary" to={studyLink} state={{ practiceFeedback: true }}>
-          {connectedSurfaceCopy(locale)('Practice this feedback')}
-        </ProductAction>
-      </div>}
       {role === 'learner' && !latestReview && <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">
@@ -655,7 +657,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
         <ProductAction onClick={() => setDraftPending(false)}>{t('Open current work')}</ProductAction>
       </div>}
       <WorkspaceWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
-        {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t}
+        {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t} reviseTab={reviseTab}
           reload={refresh} onStep={onStep} onPending={setDraftPending} />}
         {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
           reload={refresh} onPending={setDraftPending} />}

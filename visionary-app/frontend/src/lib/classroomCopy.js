@@ -2,6 +2,10 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
+  'Revise answer': ['उत्तर सुधारें', 'উত্তর সংশোধন করো'],
+  'Review my work': ['अपना काम देखें', 'নিজের কাজ দেখো'],
+  'Only you': ['सिर्फ़ आप', 'শুধু তুমি'],
+  'Add a private question': ['निजी सवाल जोड़ें', 'ব্যক্তিগত প্রশ্ন যোগ করো'],
   'Resume rehearsal': ['अभ्यास जारी रखें', 'অনুশীলন চালিয়ে যাও'],
   'Try the task again. What would you change after reading the feedback?': ['कार्य फिर से करें। प्रतिक्रिया पढ़ने के बाद आप क्या बदलेंगे?', 'কাজটি আবার করো। মতামত পড়ে তুমি কী বদলাবে?'],
   'Compare with my submission': ['अपने जमा किए गए उत्तर से तुलना करें', 'আমার জমা দেওয়া উত্তরের সঙ্গে মেলাও'],
