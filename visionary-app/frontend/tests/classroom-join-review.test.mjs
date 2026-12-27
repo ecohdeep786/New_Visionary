@@ -17,7 +17,7 @@ const page = id => ({ isSuccess: true, data: { pageParams: [null], pages: [{
 test('review survives an uncertain retry, resets on a new list and requires a fresh decision on conflict', async t => {
   const server = await createServer({
     configFile: false, root: fileURLToPath(new URL('../', import.meta.url)), appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
     ssr: { external: ['@tanstack/react-query'], resolve: { externalConditions: ['node', 'module-sync'] } },
   });
