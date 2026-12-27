@@ -822,13 +822,40 @@ export class LearningService {
           ...(row.title && { title: row.title }),
           ...(practice && { practice: { subject: practice.subject as string, round: practice.round as number, total: practice.total as number,
             ...(reviewDue && { reviewDueAt }) } }),
-          archived: this.archivedExample(data), completed: Boolean(complete && !reviewDue) };
+          pin: row.publishedTopic, archived: this.archivedExample(data), completed: Boolean(complete && !reviewDue) };
       });
+      // The cursor belongs to the scanned records, including retired editions.
       const last = items.at(-1);
       const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
-      const liveItems = items.filter(item => !item.archived && !item.completed).map(({ archived, completed, ...item }) => item);
-      const archivedScanned = items.filter(item => item.archived).length;
-      const completedScanned = items.filter(item => item.completed).length;
+      const candidates = items.filter(item => !item.archived && !item.completed);
+      const completedScanned = items.filter(item => !item.archived && item.completed).length;
+      // Confirm each distinct topic and edition once per request. Keep catalogue concurrency bounded.
+      const confirmations = new Map<string, Promise<{ title: string; subject: string } | null>>();
+      const confirm = (pin: NonNullable<typeof items[number]['pin']>) => {
+        const key = pin.topicId + '~' + pin.digest;
+        let result = confirmations.get(key);
+        if (!result) {
+          result = this.sourceCatalogue().confirm(uid, workspaceId, pin)
+            .then(material => ({ title: material.pin.title, subject: material.trail[0] }))
+            .catch(error => {
+              if (error instanceof PublishedSourceChanged) return null;
+              throw error;
+            });
+          confirmations.set(key, result);
+        }
+        return result;
+      };
+      const liveItems = [];
+      for (let i = 0; i < candidates.length; i += 4) {
+        const batch = await Promise.all(candidates.slice(i, i + 4).map(async ({ pin, archived, completed, ...item }) => {
+          if (!pin) return item;
+          const current = await confirm(pin);
+          if (!current) return null;
+          return { ...item, title: current.title, ...(item.practice && { practice: { ...item.practice, subject: current.subject } }) };
+        }));
+        for (const item of batch) if (item) liveItems.push(item);
+      }
+      const archivedScanned = items.length - liveItems.length - completedScanned;
       return { version: 1, uid, workspaceId, items: liveItems, nextCursor,
         ...(archivedScanned ? { archivedScanned } : {}),
         ...(completedScanned ? { completedScanned } : {}),

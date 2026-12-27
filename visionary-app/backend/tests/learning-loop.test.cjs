@@ -612,6 +612,56 @@ test('published checks and practice use the reviewed edition across devices and 
   const due = (await first.practice('owner', scope.workspaceId)).items[0];
   assert.equal(due.title, curriculum.node.title);
   assert.deepEqual(due.practice, { subject: 'Mathematics', round: 0, total: 1 });
+  await t.test('changed editions disappear from due work without losing history or the next page', async () => {
+    const path = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const record = rows.get(path);
+    const edition = curriculum.release.manifestDigest;
+    const other = await first.start('owner', startCommand());
+    const lesson = await first.present('owner', other.sessionId, presented(other));
+    await first.assess('owner', lesson.sessionId, answered(lesson));
+    const otherPath = path.replace(session.sessionId, other.sessionId);
+    const inserted = [otherPath];
+    try {
+      rows.set(otherPath, { ...rows.get(otherPath), updatedAt: '2020-01-01T00:00:00.000Z' });
+      for (let i = 0; i < 19; i++) {
+        const id = randomUUID();
+        const key = path.replace(session.sessionId, id);
+        inserted.push(key);
+        rows.set(key, { ...record, sessionId: id, updatedAt: new Date(Date.UTC(2026, 3, 1, 0, i)).toISOString() });
+      }
+      const snapshot = JSON.stringify([...rows]);
+      curriculum.release.manifestDigest = 'a'.repeat(64);
+      let confirmations = 0;
+      const reader = new LearningService({ getDatabase: () => db }, config, {
+        confirm(...args) {
+          assert.equal(args[0], 'owner');
+          assert.equal(args[1], scope.workspaceId);
+          confirmations++;
+          return catalogue.confirm(...args);
+        },
+      });
+      const firstPage = await reader.practice('owner', scope.workspaceId);
+      assert.deepEqual(firstPage.items, []);
+      assert.equal(firstPage.archivedScanned, 20);
+      assert.equal(confirmations, 1, 'one confirmation for the same pinned edition per page');
+      assert.doesNotMatch(JSON.stringify(firstPage), /Division in equal groups|Mathematics|school-maths/);
+      const [updatedAt, id] = firstPage.nextCursor.split('~');
+      const lastPage = await reader.practice('owner', scope.workspaceId, { updatedAt, id });
+      assert.deepEqual(lastPage.items.map(row => row.sessionId), [other.sessionId]);
+      assert.equal(lastPage.nextCursor, null);
+      assert.equal(JSON.stringify([...rows]), snapshot);
+    } finally {
+      curriculum.release.manifestDigest = edition;
+      for (const key of inserted) rows.delete(key);
+    }
+    assert.deepEqual((await first.practice('owner', scope.workspaceId)).items, [due]);
+  });
+  await t.test('catalogue outage cannot advertise a lesson or report an empty queue', async () => {
+    const outage = new LearningService({ getDatabase: () => db }, config, {
+      async confirm() { throw new Error('catalogue unavailable'); },
+    });
+    await assert.rejects(outage.practice('owner', scope.workspaceId), { status: 503 });
+  });
   const practice = (view, kind, fields = {}) => prepare(view, { step: 'practice', practice: { kind, round: 0, ...fields } });
   const draft = await first.checkpointResume('owner', session.sessionId, practice(unlocked, 'draft', { selection: 2 }));
   assert.equal((await read()).practice.selection, 2);
@@ -640,7 +690,8 @@ test('published checks and practice use the reviewed edition across devices and 
     const outage = new LearningService({ getDatabase: () => db }, runtime, {
       async confirm() { throw new Error('catalogue unavailable'); },
     });
-    assert.equal((await outage.practice('owner', scope.workspaceId)).currentPracticeUnavailable, true);
+    // The queue itself now needs the catalogue. A failed lookup must be retryable, even in fixture mode.
+    await assert.rejects(outage.practice('owner', scope.workspaceId), { status: 503 });
   });
   const submit = practice(draft, 'submit', { selection: 2 });
   const scored = await second.checkpointResume('owner', session.sessionId, submit);
