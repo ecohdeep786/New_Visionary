@@ -242,7 +242,7 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
         }, signal);
       } catch (error) {
         if (computerMode || error?.status !== 404 || error?.code !== 'files_unavailable' || pageParam) throw error;
-        const saved = acceptsNative ? await recentAppWork(createWorkspaceAppsClient(scope), signal) : null;
+        const saved = acceptsNative ? await recentAppWork(createWorkspaceAppsClient(scope), signal, { ownedOnly: true }) : null;
         return { mode: 'unavailable', items: saved?.items || [], partial: saved?.partial };
       }
       const source = await filePickerSources({ page, apps: createWorkspaceAppsClient(scope),

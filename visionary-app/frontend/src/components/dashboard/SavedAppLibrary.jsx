@@ -13,9 +13,10 @@ import './saved-app-library.css';
 const pageSize = 24;
 
 export default function SavedAppLibrary({ client, queryRoot, role, ...props }) {
+  const ownedOnly = props.view === 'my';
   const query = useQuery({
-    queryKey: [...queryRoot, 'saved-app-library', role],
-    queryFn: ({ signal }) => recentAppWork(client, signal, { reportLimits: true }),
+    queryKey: [...queryRoot, 'saved-app-library', role, ownedOnly],
+    queryFn: ({ signal }) => recentAppWork(client, signal, { reportLimits: true, ownedOnly }),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
   return <LibraryView query={query} {...props} />;

@@ -24,6 +24,7 @@ import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey,
 import { accountUpdatesClient, inboxKey, inboxSelection, noticeSummaryKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
+import { recommendationsPaused } from './lib/workspaceProvider';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
@@ -134,7 +135,7 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = createConnectedWorkspaces(currentAccount, read);
     addQuery(workspaceSettingsKey(uid, workspaceId), client.workspaceSettings(uid, workspaceId));
   }
-  if (homeRoute && supportsContinuityHome(account.identity)) {
+  if (homeRoute && supportsContinuityHome(account.identity) && !recommendationsPaused(account.identity, url.host)) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());

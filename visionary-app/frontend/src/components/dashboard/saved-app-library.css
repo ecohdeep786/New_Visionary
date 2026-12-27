@@ -1,10 +1,11 @@
 /* Keep the same typography, colors and controls as the surrounding workspace. */
-#main .v-page.saved-library {
-  width: min(100%, 57rem);
+.visionary-workspace.workspace-shell[data-role] #main .workspace-surface > .v-page.saved-library {
+  width: 100%;
+  max-width: 64rem !important;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1rem !important;
   padding-block: clamp(1rem, 3vw, 2.25rem) 4rem;
   min-width: 0;
   color: var(--v-text);
@@ -39,11 +40,11 @@
   flex: 1; width: 0; min-width: 0; font-size: 1rem; padding: 0;
   background: transparent; color: var(--v-text); border: none; box-shadow: none; outline: none;
 }
-.saved-library :is(.saved-caption, .saved-warning) {
-  color: var(--v-muted); line-height: 1.5; font-size: .875rem; margin: 0; overflow-wrap: anywhere;
+#main .v-page.saved-library :is(.saved-caption, .saved-warning) {
+  color: var(--v-muted); line-height: 1.5; font-size: .9375rem !important; margin: 0; overflow-wrap: anywhere;
 }
 .saved-library .saved-bar { min-height: 3rem; margin-block: .25rem; }
-.saved-library .saved-bar h2 { font-size: 1.125rem; font-weight: 600; line-height: 1.35; margin: 0; }
+#main .v-page.saved-library .saved-bar h2 { font-size: 1.25rem !important; font-weight: 600; line-height: 1.35; margin: 0; }
 .saved-library .saved-bar a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--v-action); font-size: .9375rem; }
 .saved-library .saved-list { padding: 0; margin: 0; list-style: none; }
 .saved-library .saved-list li + li { border-top: 1px solid var(--v-border); }

@@ -7,7 +7,7 @@ import {
   LayoutGrid, Link2, List, ListTodo, Loader2, LockKeyhole, Menu, MessageSquare, MoreVertical, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
   Search, Settings, Share2, Shapes, SlidersHorizontal, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { canReadAppWork, nativeLabels } from '@/lib/recentAppWork';
+import { canReadAppWork, failedFileLink, isFailedFileLink, nativeLabels } from '@/lib/recentAppWork';
 import SavedAppLibrary from '@/components/dashboard/SavedAppLibrary';
 import { conversationName } from '@/lib/messageFormat';
 import { forgetRenamedItem } from '@/lib/editorWrites';
@@ -742,6 +742,25 @@ function FilesSettingsDialog({ t, locale, cachedPreferences, preferences, onPref
 }
 
 export default function WorkspaceFiles() {
+  const [params] = useSearchParams();
+  if (isFailedFileLink(params)) return <FileLinkFailure reason={params.get('linkError')} />;
+  return <FileBrowser />;
+}
+
+function FileLinkFailure({ reason }) {
+  const locale = useWorkspace().ctx?.locale || 'en';
+  const t = workspaceFilesCopy(locale);
+  return <div className="v-page saved-library" lang={locale}>
+    <h1 className="v-title">{t('File')}</h1>
+    <StateMessage tone="error" icon={CircleAlert} title={t(reason === 'expired'
+      ? 'This link has expired or was turned off.' : reason === 'storage' ? 'Files unavailable'
+        : 'This link could not be opened. Try again from the original link.')}>
+      <ProductAction to="/dashboard/files" replace>{t('Open File')}</ProductAction>
+    </StateMessage>
+  </div>;
+}
+
+function FileBrowser() {
   const workspaceScope = useWorkspace();
   const { ctx, preference, displaySettings, updateDisplaySettings } = workspaceScope;
   const { account, user } = useAuth();
@@ -1070,8 +1089,7 @@ export default function WorkspaceFiles() {
       setOpeningLink(false);
       const item = result?.item;
       if (!item?.id) {
-        updateParams({ link: null }, { replace: true });
-        announce(t('This link has expired or was turned off.'), 'error');
+        navigate(failedFileLink(), { replace: true });
         return;
       }
       if (nativeRoutes[item.kind]) {
@@ -1083,14 +1101,14 @@ export default function WorkspaceFiles() {
         client.detail(item.shortcutTargetId).then(target => {
           if (cancelled) return;
           const actual = target?.item;
-          if (!actual) { announce(t('This item is no longer available.'), 'error'); return; }
+          if (!actual) { navigate(failedFileLink(), { replace: true }); return; }
           updateParams({
             view: 'shared', folder: actual.kind === 'folder' ? actual.id : null, item: actual.kind === 'file' ? actual.id : null,
             link: null, q: null, type: 'all', date: null, owner: null, sort: 'name',
           }, { replace: true });
           announce(t('Link opened'));
           void refresh();
-        }).catch(error => { if (!cancelled) announce(actionError(error, t), 'error'); });
+        }).catch(error => { if (!cancelled) navigate(failedFileLink(error), { replace: true }); });
         return;
       }
       updateParams({
@@ -1102,9 +1120,7 @@ export default function WorkspaceFiles() {
     }).catch(error => {
       if (cancelled) return;
       setOpeningLink(false);
-      updateParams({ link: null }, { replace: true });
-      announce(actionError(error, t), 'error');
-      void refresh();
+      navigate(failedFileLink(error), { replace: true });
     });
     return () => { cancelled = true; };
   }, [linkToken, accountId, workspaceId, client, updateParams, refresh, t, navigate]);
@@ -2567,7 +2583,7 @@ export default function WorkspaceFiles() {
     canReadAppWork(activeQuery.error, { online, view, folderId, selectedId, linkToken, params })) {
     return <SavedAppLibrary key={JSON.stringify([accountId, workspaceId, ctx?.role, search])}
       client={appsClient} queryRoot={queryRoot} role={ctx?.role} t={t} locale={locale}
-      view={owner === 'me' ? 'my' : view} namesOnly={searchScope === 'name'} search={search} />;
+      view={view} namesOnly={searchScope === 'name'} search={search} />;
   }
 
   return (<div ref={fileSurface} className="v-page v-files-page" lang={locale} data-density={preferences.density}
@@ -2841,7 +2857,9 @@ export default function WorkspaceFiles() {
         title={blocked ? t('Files unavailable') : activityUnavailable ? t('Activity is unavailable in this workspace.') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
         detail={rateLimited ? t('Too many requests. Wait a moment and try again.') : blocked ? t('File storage is not connected in this workspace yet.') : activityUnavailable ? t('Activity needs a newer Files backend.') : t('Check your connection and try again.')}>
         <ProductAction variant="primary" onClick={() => activeQuery.refetch()} disabled={!online} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>
-        {blocked && <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>}
+        {blocked && activeQuery.error?.status === 404 && !computerMode
+          ? <ProductAction variant="quiet" to="/dashboard/files?view=recent">{t('Open File')}</ProductAction>
+          : blocked && <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>}
       </StateMessage> : view === 'storage' ? <section className="files-content files-storage-view" aria-busy={storageQuery.isPending || (storageQuery.isFetching && !storageQuery.isPending) || undefined}>
         {storageQuery.isPending && <div className="files-skeleton" role="status" aria-label={t('Loading files…')}>
           {Array.from({ length: 4 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}<span className="sr-only">{t('Loading files…')}</span>

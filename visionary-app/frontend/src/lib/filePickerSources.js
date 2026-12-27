@@ -61,6 +61,6 @@ export async function filePickerSources({ page, apps, workspaceId, accountId, ac
     return { mode: 'copy', items };
   }
   if (!acceptsNative) return { mode: 'device', items: [] };
-  const native = await recentAppWork(apps, signal);
+  const native = await recentAppWork(apps, signal, { ownedOnly: true });
   return { mode: 'native', items: native.items.filter(item => !item.shared), partial: native.partial };
 }

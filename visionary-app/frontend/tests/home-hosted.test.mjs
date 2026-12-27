@@ -1,14 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StaticRouter } from 'react-router-dom';
 import { screenServer } from './helpers/reactScreen.mjs';
 
+test('server Home issues no recommendation request and serializes no result on either hosted portal', async t => {
+  const entry = await readFile(new URL('../src/entry-server.jsx', import.meta.url), 'utf8');
+  const server = await screenServer({
+    'App.jsx': 'export default null; export const productRoutes = [{ path: "/" }];',
+    'entry-server.jsx': entry + '\nexport { learningPage };',
+  });
+  t.after(() => server.close());
+  const { learningPage } = await server.ssrLoadModule('/src/entry-server.jsx');
+  for (const [identity, host] of [['student', 'student.localhost:5197'], ['teacher', 'teacher.localhost:5198'],
+    ['teacher', 'example.invalid']]) {
+    const paths = [];
+    const queries = await learningPage(new URL('http://' + host + '/dashboard/home'), { id: 'viewer', identity },
+      { id: 'school' }, async path => { paths.push(path); throw Object.assign(Error('No response'), { status: 404 }); }, {});
+    assert.equal(paths.some(path => path.endsWith('/continuity/next')), host === 'example.invalid');
+    assert.equal(queries.some(({ key }) => key.includes('continuity-next')), host === 'example.invalid');
+  }
+});
+
 test('hosted Home excludes even a cached recommendation for both classroom roles', async t => {
   const server = await screenServer({
-    'lib/workspaceProvider.js': 'export const hostedWorktree = true; export function workspaceRequestHeaders() { return {} }',
+    'lib/workspaceProvider.js': (await readFile(new URL('../src/lib/workspaceProvider.js', import.meta.url), 'utf8'))
+      .replace('import.meta.env?.VITE_HOSTED_WORKTREE', "'true'"),
     'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
   });
   t.after(() => server.close());
@@ -42,6 +62,8 @@ test('released work opens the exact submission and never displays a private answ
   assert.ok(page.includes('/dashboard/class/' + classId + '?assignment=' + item.assignmentId + '&amp;submission=' + item.submissionId));
   assert.match(page, /Forces/);
   assert.match(page, /Physics/);
+  const many = render([item, ...[1, 2, 3].map(index => ({ ...item, submissionId: item.submissionId.slice(0, -1) + index }))]);
+  assert.match(many, /Show more/);
   assert.doesNotMatch(page, /Private work|suggested score/i);
   for (const invalid of [{ state: 'submitted' }, { row: { ...item.row, error: { status: 403 } } },
     { submissionId: null }, { workMark: 'excused' }]) assert.equal(render([{ ...item, ...invalid }]), '');

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { HomeClassArtwork } from './HomeArtwork';
@@ -8,6 +9,7 @@ import { classroomId, classroomLink } from '@/services/classroomClient';
 // Returned work already appears in the assignment list for revision.
 // Show only confirmed releases, with no inference about understanding.
 export default function HomeFeedback({ items, locale }) {
+  const [limit, setLimit] = useState(3);
   const rows = items.filter(item => item.state === 'graded' && item.workMark !== 'excused'
     && !item.row?.error && !item.row?.failed && classroomId(item.row?.classId)
     && classroomId(item.assignmentId) && classroomId(item.submissionId));
@@ -21,7 +23,7 @@ export default function HomeFeedback({ items, locale }) {
       </Link>
     </div>
     <ul className="sp-group">
-      {rows.slice(0, 3).map(({ assignmentId, submissionId, title, row }) =>
+      {rows.slice(0, limit).map(({ assignmentId, submissionId, title, row }) =>
         <li key={submissionId}>
           <Link className="sp-row" to={classroomLink(row.classId, { assignment: assignmentId, submission: submissionId })}>
             <HomeClassArtwork room={row} />
@@ -33,5 +35,8 @@ export default function HomeFeedback({ items, locale }) {
           </Link>
         </li>)}
     </ul>
+    {limit < rows.length && <button type="button" className="sp-section-link" onClick={() => setLimit(n => n + 3)}>
+      {t('Show more')}
+    </button>}
   </section>;
 }

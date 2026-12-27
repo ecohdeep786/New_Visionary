@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { continuityClient, supportsContinuityHome } from '@/services/continuityClient';
-import { hostedWorktree } from '@/lib/workspaceProvider';
+import { recommendationsPaused } from '@/lib/workspaceProvider';
 
 export function useContinuityNext(accountId, workspaceId, identity) {
-  const disabled = hostedWorktree && ['student', 'teacher'].includes(identity);
+  const disabled = recommendationsPaused(identity);
   const client = useMemo(() => continuityClient({ accountId, workspaceId, identity }, () => firebaseAuth.currentProfile()?.id),
     [accountId, workspaceId, identity]);
   const query = useQuery({

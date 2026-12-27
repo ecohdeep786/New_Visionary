@@ -23,15 +23,37 @@ async function render({ locale = 'en', query = { isSuccess: true, data: { items 
     createElement(Library, { locale, t: workspaceFilesCopy(locale), query, view: 'home', ...props })));
 }
 
+test('failed share navigation clears the secret and stays separate from the saved library until explicitly left', async () => {
+  const { failedFileLink, isFailedFileLink } = await import('../src/lib/recentAppWork.js');
+  for (const error of [null, missing, { status: 403 }, { status: 503 }]) {
+    const destination = failedFileLink(error);
+    const url = new URL(destination, 'https://example.invalid/dashboard/files?link=private&item=old');
+    assert.equal(url.pathname, '/dashboard/files');
+    assert.equal(url.searchParams.has('link'), false);
+    assert.equal(url.searchParams.has('item'), false);
+    assert.ok(isFailedFileLink(url.searchParams));
+    assert.ok(!canReadAppWork(missing, { ...options, params: url.searchParams }));
+  }
+  assert.equal(isFailedFileLink(new URLSearchParams('')), false);
+});
+
 test('plain title searches are eligible while filters and unsupported views cannot silently broaden', () => {
-  for (const search of ['view=my&owner=me', 'q=waves', 'view=recent', 'scope=name&q=a']) {
+  for (const search of ['view=my', 'q=waves', 'view=recent', 'scope=name&q=a']) {
     const params = new URLSearchParams(search);
     assert.ok(canReadAppWork(missing, { ...options, params }));
   }
   for (const search of ['people=a', 'title=x', 'folder=f', 'item=i', 'link=x', 'depth=tree', 'star=1', 'type=file',
-    'view=unknown', 'owner=others', 'date=today', 'from=2026-01-01', 'view=home&view=trash', 'q=a&q=b']) {
+    'view=unknown', 'owner=me', 'owner=others', 'date=today', 'from=2026-01-01', 'view=home&view=trash', 'q=a&q=b']) {
     assert.equal(canReadAppWork(missing, { ...options, params: new URLSearchParams(search) }), false, search);
   }
+});
+
+test('My files requires explicit workspace evidence, including on a legacy response', async () => {
+  const sources = [false, true, undefined, null, 'false'].map((shared, i) => ({ ...items[0], id: items[i].id, shared }));
+  const result = await recentAppWork({ async appList(app) {
+    return { app, items: app === 'documents' ? sources : [] };
+  } }, new AbortController().signal, { ownedOnly: true });
+  assert.deepEqual(result.items.map(item => item.id), [items[0].id]);
 });
 
 test('a workspace revocation invalidates all seven lists, even after one of them has succeeded', async () => {

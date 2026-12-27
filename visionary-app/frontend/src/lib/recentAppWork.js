@@ -11,8 +11,14 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[89ab][a-f0-9]{3}-[a-f0-9]{12
 const nativeListLimit = 120;
 
 const libraryViews = ['home', 'my', 'recent'];
-const supported = { view: libraryViews, scope: ['name', 'all'], type: ['all'], owner: ['any', 'me'], date: ['any'],
+const supported = { view: libraryViews, scope: ['name', 'all'], type: ['all'], owner: ['any'], date: ['any'],
   sort: ['updated'], direction: ['desc'], display: ['grid', 'list'] };
+
+// Strip the token without dropping the failed-link context on reload.
+export const failedFileLink = error => '/dashboard/files?linkError=' +
+  (error?.code === 'files_unavailable' ? 'storage' : !error || error?.status === 404 ? 'expired' : 'unavailable');
+export const isFailedFileLink = params => params.has('linkError') ||
+  (params.has('link') && (!params.get('link') || params.getAll('link').length !== 1));
 
 export function canReadAppWork(error, { online, folderId, selectedId, linkToken, view, params }) {
   if (params) {
@@ -29,7 +35,7 @@ export function canReadAppWork(error, { online, folderId, selectedId, linkToken,
 export const appAccessLost = error => [401, 403, 409].includes(error?.status) ||
   ['file_unavailable', 'workspace_unavailable'].includes(error?.code);
 
-export async function recentAppWork(client, signal, { reportLimits = false } = {}) {
+export async function recentAppWork(client, signal, { reportLimits = false, ownedOnly = false } = {}) {
   const items = new Map();
   const searchLimits = {};
   const missing = [];
@@ -48,6 +54,7 @@ export async function recentAppWork(client, signal, { reportLimits = false } = {
           if (!item || item.trashedAt || item.app !== app || item.kind !== sources[app] ||
             !uuid.test(item.id) || typeof item.name !== 'string' || !item.name.trim() ||
             !Number.isFinite(Date.parse(item.updatedAt))) continue;
+          if (ownedOnly && item.shared !== false) continue;
           const { id, name, kind, updatedAt } = item;
           items.set(id, { id, name, kind, app, updatedAt, shared: item.shared === true });
         }
