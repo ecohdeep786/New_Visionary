@@ -179,6 +179,30 @@ test('starting a chapter stays unconfirmed if the server readback is empty or ol
   }
 });
 
+test('retrying a lost reading receipt cannot replace a newer place from another device', async () => {
+  const command = { commandId: crypto.randomUUID(), expectedRevision: 3 };
+  const committed = { version: 1, uid: 'u1', workspaceId: 'personal', revision: 4, progress: place };
+  const later = { ...committed, revision: 5, progress: { ...place, updatedAt: '2026-12-04T10:05:00.000Z' } };
+  const { calls, transport } = fixture('progress', { committed, progress: later });
+  let lost = true;
+  const client = createPersonalCurriculum(() => 'u1', async (url, opts) => {
+    const response = await transport(url, opts);
+    if (opts.method !== 'POST') return response;
+    if (lost) {
+      lost = false;
+      throw Error('Connection lost after save');
+    }
+    return { ...response, replayed: true };
+  });
+  const save = () => client.start('u1', 'personal', chapter.id, undefined, command);
+  await assert.rejects(save(), /Connection lost/);
+  await assert.rejects(save(), { status: 409 });
+  const original = { version: 1, workspaceId: 'personal', nodeId: chapter.id, ...command };
+  const posts = calls.filter(([, opts]) => opts.method === 'POST');
+  assert.deepEqual(posts.map(([, opts]) => opts.body), [original, original]);
+  assert.deepEqual(await client.progress('u1', 'personal'), later);
+});
+
 test('an account change before starting never posts the place', async () => {
   let current = 'u1';
   const calls = [];
