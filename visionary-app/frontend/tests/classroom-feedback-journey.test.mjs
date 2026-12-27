@@ -79,6 +79,17 @@ test('a confirmed empty rehearsal opens the comparison, keeping private question
   for (const locale of ['hi', 'bn']) assert.doesNotMatch(render({}, locale, graded), /Only you/);
 });
 
+test('private questions keep the same disclosure around the editor before and after a grade arrives', () => {
+  const submitted = { ...graded, submission: { ...graded.submission, state: 'submitted' }, history: [{ ...graded.history[0], review: null }] };
+  const pending = render({}, 'en', submitted);
+  const released = render({}, 'en', graded);
+  const resumed = render({ draft: { ...draft, question: 'Saved question' } }, 'en', graded);
+  const editor = /<details class="v-details"([^>]*)><summary>[^<]+<\/summary><div class="v-details-body"><section[^>]+aria-label="Study workspace"/;
+  assert.match(pending.match(editor)?.[1] ?? '', /open/);
+  assert.equal(released.match(editor)?.[1], '');
+  assert.match(resumed.match(editor)?.[1] ?? '', /open/);
+});
+
 test('one private question has no dead navigation or class submission and shows only confirmed results', () => {
   const question = { prompt: 'What direction?', options: ['West', 'East'] };
   const page = render({ questions: [question] }, 'en', graded);

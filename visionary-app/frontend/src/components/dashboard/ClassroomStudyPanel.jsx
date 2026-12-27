@@ -21,6 +21,9 @@ export default function ClassroomStudyPanel({ student, study, submission, client
   const requested = useLocation().state?.practiceFeedback === true;
   const feedback = student && feedbackStudy(submission, current);
   const compare = Boolean(feedback && !feedback.rehearsal);
+  // Feedback may arrive during an edit. Keep the editor and its autosave
+  // mounted, and choose the initial disclosure state only on entry.
+  const [questionOpen] = useState(() => !compare || Boolean(current.draft.question || current.guideConversation));
   const editor = <StudyEditor key={checked?.draft.revision ?? 0} study={current} client={client} t={t}
     onCommit={setChecked} startPractice={requested && feedback?.rehearsal} />;
   return <section className="v-classroom-card" aria-label={t('Private study')}>
@@ -59,9 +62,9 @@ export default function ClassroomStudyPanel({ student, study, submission, client
         <ProductAction to={askLink(current.guideConversation)}>{t('Open Ask conversation')}</ProductAction>
       </div>}
       <PracticeAttempts study={current} t={t} />
-    </section> : compare
-      ? <details className="v-details" open={Boolean(current.draft.question || current.guideConversation)}>
-        <summary>{t(current.draft.question ? 'Your private question' : 'Add a private question')}</summary>
+    </section> : !current.questions.length
+      ? <details className="v-details" open={questionOpen}>
+        <summary>{t(current.draft.question || questionOpen ? 'Your private question' : 'Add a private question')}</summary>
         <div className="v-details-body">{editor}</div>
       </details>
       : editor}
