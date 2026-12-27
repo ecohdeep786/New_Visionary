@@ -407,7 +407,10 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', onHide); };
   });
 
+  // Reloading unmounts the source and prompt editors, including their local buffers.
+  const reloadBlocked = Boolean(sourceState?.unsaved || copilotUnsettled);
   function loadSavedPosition(keepEdits = false) {
+    if (reloadBlocked) return;
     restored.current = false;
     runReading.current = null;
     requestedRun.current = null;
@@ -560,10 +563,15 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
           {online && client.position && position?.open !== false && (
             <>
               {['unavailable', 'conflict'].includes(positionState) ? <>
-                <ProductAction variant="quiet" onClick={() => loadSavedPosition(false)}>{copy('Load saved place')}</ProductAction>
-                {positionState === 'conflict' && <ProductAction variant="quiet" onClick={() => loadSavedPosition(true)}>{t('Keep my edits')}</ProductAction>}
-                <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
-                  ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
+                <ProductAction variant="quiet" disabled={reloadBlocked} aria-describedby={workingDocumentId + '-position'}
+                  onClick={() => loadSavedPosition(false)}>{copy('Load saved place')}</ProductAction>
+                {positionState === 'conflict' && <ProductAction variant="quiet" disabled={reloadBlocked} aria-describedby={workingDocumentId + '-position'}
+                  onClick={() => loadSavedPosition(true)}>{t('Keep my edits')}</ProductAction>}
+                <p className="v-muted text-sm" id={workingDocumentId + '-position'} role="alert">
+                  {copy(positionState === 'conflict'
+                    ? 'This project position changed on another device.' : 'Your project position could not be checked.')}
+                  {reloadBlocked && <span className="block">{copy('Save or resolve pending changes to source files or your Copilot prompt before reloading.')}</span>}
+                </p>
               </> : <>
                 <ProductAction variant="quiet" title={t('Remember this view when you reopen the project')} busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
                   onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>

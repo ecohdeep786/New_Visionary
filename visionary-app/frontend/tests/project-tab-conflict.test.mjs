@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { act, createElement } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 let server, Editor;
@@ -25,7 +26,7 @@ const newer = head(2, 'Saved by the other tab', ['c']);
 const place = { id: 'activity', open: true, step: 'editor', offset: 0, revision: 4 };
 const edits = 'Changes in this tab';
 
-async function conflict(t, { latest = newer, filesEdited = false, firstReadFails = '', remoteDraft } = {}) {
+async function conflict(t, { latest = newer, filesEdited = false, firstReadFails = '', remoteDraft, tools = false } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const root = screenRoot(t);
   Object.assign(window, { setTimeout, clearTimeout });
@@ -34,6 +35,7 @@ async function conflict(t, { latest = newer, filesEdited = false, firstReadFails
   let tree, reads = 0, positions = 0;
   const client = {
     filesEnabled: true, revisionFilesEnabled: true,
+    ...(tools && { sources: {}, copilot: {} }),
     async current() {
       if (++reads === 1 && firstReadFails === 'project') throw Error('Interrupted project read');
       return latest;
@@ -78,7 +80,9 @@ async function conflict(t, { latest = newer, filesEdited = false, firstReadFails
   } }]);
   assert.ok(label('Keep my edits'));
   const attemptToLeave = () => act(async () => { await router.navigate('/dashboard/home'); });
-  return { writes, input, files, label, click, flush, attemptToLeave };
+  const source = () => findElement(tree, node => node.props?.onState)?.props;
+  const copilot = () => findElement(tree, node => node.props?.onPending)?.props;
+  return { writes, input, files, label, click, flush, attemptToLeave, source, copilot, readCounts: () => [reads, positions] };
 }
 
 function unloadBlocked() {
@@ -157,3 +161,53 @@ for (const firstReadFails of ['project', 'position']) {
     assert.equal(tab.writes.length, 1);
   });
 }
+
+const pendingNotice = 'Save or resolve pending changes to source files or your Copilot prompt before reloading.';
+
+for (const editor of ['source file', 'Copilot prompt']) {
+  test('an unsettled ' + editor + ' prevents either position reload until it can be resolved', async t => {
+    const tab = await conflict(t, { tools: true });
+    const pending = value => act(async () => {
+      if (editor === 'source file') tab.source().onState({ unsaved: value, headRevision: 1 });
+      else tab.copilot().onPending(value);
+    });
+    await pending(true);
+    const actions = ['Load saved place', 'Keep my edits'];
+    for (const action of actions) {
+      const button = tab.label(action);
+      // Exercise the editor handler directly as well as checking the native disabled state.
+      await act(async () => { button.onClick(); });
+      assert.deepEqual(tab.readCounts(), [0, 0]);
+      assert.equal(button.disabled, true);
+    }
+    assert.ok(tab.label(pendingNotice));
+    assert.equal(tab.input().value, edits);
+    assert.equal(tab.source().locked, false);
+    assert.equal(tab.copilot().blocked, false);
+    await pending(false);
+    assert.equal(tab.label(pendingNotice), undefined);
+    for (const action of actions) assert.equal(tab.label(action).disabled, false);
+    await tab.click(editor === 'source file' ? 'Load saved place' : 'Keep my edits');
+    assert.deepEqual(tab.readCounts(), [1, 1]);
+    assert.equal(tab.input().value, editor === 'source file' ? newer.head.payload.body : edits);
+  });
+}
+
+test('resolving the source conflict alone leaves the Copilot prompt protected', async t => {
+  const tab = await conflict(t, { tools: true });
+  await act(async () => {
+    tab.source().onState({ unsaved: true, headRevision: 1 });
+    tab.copilot().onPending(true);
+  });
+  await act(async () => { tab.source().onState({ unsaved: false, headRevision: 1 }); });
+  assert.equal(tab.label('Keep my edits').disabled, true);
+  assert.equal(tab.label('Load saved place').disabled, true);
+  await act(async () => { tab.copilot().onPending(false); });
+  await tab.click('Keep my edits');
+  assert.ok(tab.label('Use saved version'));
+});
+
+test('the pending-edit guidance is translated for Hindi and Bengali', () => {
+  assert.match(connectedSurfaceCopy('hi')(pendingNotice), /[\u0900-\u097f]/);
+  assert.match(connectedSurfaceCopy('bn')(pendingNotice), /[\u0980-\u09ff]/);
+});

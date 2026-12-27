@@ -8837,35 +8837,35 @@
         "frontend/src/components/dashboard/LessonCanvas.jsx:148:29",
         "frontend/src/components/dashboard/LessonCanvas.jsx:158:11",
         "frontend/src/components/dashboard/LessonCanvas.jsx:165:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:485:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:498:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:9",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:501:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:509:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:514:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:537:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:563:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:564:50",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:568:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:58",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:592:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:610:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:625:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:638:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:657:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:670:19",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:680:19",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:691:21",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:722:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:727:31",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:734:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:760:19",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:776:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:793:19",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:816:27",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:830:31",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:836:78",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:841:29",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:866:19",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:504:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:512:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:517:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:540:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:566:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:568:50",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:576:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:591:58",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:600:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:618:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:633:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:646:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:665:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:678:19",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:688:19",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:699:21",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:730:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:735:31",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:742:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:768:19",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:784:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:801:19",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:824:27",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:838:31",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:844:78",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:849:29",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:874:19",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:220:11",
@@ -90072,9 +90072,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:485:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 485,
+      "line": 488,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -90108,9 +90108,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:498:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:501:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 498,
+      "line": 501,
       "column": 13,
       "tag": "button",
       "events": [
@@ -90143,9 +90143,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:501:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:504:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 501,
+      "line": 504,
       "column": 13,
       "tag": "button",
       "events": [
@@ -90178,9 +90178,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:509:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:512:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 509,
+      "line": 512,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -90211,9 +90211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:514:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:517:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 514,
+      "line": 517,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -90247,9 +90247,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:537:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:540:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 537,
+      "line": 540,
       "column": 13,
       "tag": "textarea",
       "events": [
@@ -90294,9 +90294,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:563:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:566:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 563,
+      "line": 566,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -90308,8 +90308,8 @@
       "calls": [
         "loadSavedPosition"
       ],
-      "disabled": null,
-      "declarationSha256": "eebbdb69f80c974798a683102dbb0bc2cdfd29ec9980105c3eae0fda1a71ed56",
+      "disabled": "disabled={reloadBlocked}",
+      "declarationSha256": "e0a1238a589d224c8ff51f64d2135a1b0044cb003b6124a80a338d4c689f77f8",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -90329,9 +90329,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:564:50",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:568:50",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 564,
+      "line": 568,
       "column": 50,
       "tag": "ProductAction",
       "events": [
@@ -90343,8 +90343,8 @@
       "calls": [
         "loadSavedPosition"
       ],
-      "disabled": null,
-      "declarationSha256": "cb1951685e7ac63c67d737f356e5b934f3ecf99abc9ec2f131715e7a6f914ff6",
+      "disabled": "disabled={reloadBlocked}",
+      "declarationSha256": "f2b5f6e530fef2abc3d57709f48bf661bf0149cf4908c70d6b06f4b630e42e90",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -90364,9 +90364,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:568:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:576:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 568,
+      "line": 576,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -90402,9 +90402,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:58",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:591:58",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 583,
+      "line": 591,
       "column": 58,
       "tag": "a",
       "events": [
@@ -90437,9 +90437,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:592:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:600:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 592,
+      "line": 600,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -90465,9 +90465,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:610:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:618:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 610,
+      "line": 618,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -90502,9 +90502,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:625:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:633:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 625,
+      "line": 633,
       "column": 13,
       "tag": "button",
       "events": [
@@ -90544,9 +90544,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:638:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:646:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 638,
+      "line": 646,
       "column": 13,
       "tag": "button",
       "events": [
@@ -90585,9 +90585,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:657:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:665:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 657,
+      "line": 665,
       "column": 15,
       "tag": "ProjectCopilotPanel",
       "events": [
@@ -90630,9 +90630,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:670:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:678:19",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 670,
+      "line": 678,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -90665,9 +90665,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:680:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:688:19",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 680,
+      "line": 688,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -90703,9 +90703,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:691:21",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:699:21",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 691,
+      "line": 699,
       "column": 21,
       "tag": "textarea",
       "events": [
@@ -90749,9 +90749,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:722:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:730:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 722,
+      "line": 730,
       "column": 17,
       "tag": "ProjectSourceEditor",
       "events": [
@@ -90792,9 +90792,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:727:31",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:735:31",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 727,
+      "line": 735,
       "column": 31,
       "tag": "ProjectDelivery",
       "events": [
@@ -90833,9 +90833,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:734:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:742:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 734,
+      "line": 742,
       "column": 15,
       "tag": "PrivateProjectFiles",
       "events": [
@@ -90871,9 +90871,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:760:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:768:19",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 760,
+      "line": 768,
       "column": 19,
       "tag": "input",
       "events": [
@@ -90907,9 +90907,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:776:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:784:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 776,
+      "line": 784,
       "column": 17,
       "tag": "select",
       "events": [
@@ -90942,9 +90942,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:793:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:801:19",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 793,
+      "line": 801,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -90978,9 +90978,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:816:27",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:824:27",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 816,
+      "line": 824,
       "column": 27,
       "tag": "summary",
       "events": [],
@@ -91006,9 +91006,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:830:31",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:838:31",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 830,
+      "line": 838,
       "column": 31,
       "tag": "ProductAction",
       "events": [
@@ -91043,9 +91043,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:836:78",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:844:78",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 836,
+      "line": 844,
       "column": 78,
       "tag": "ProductAction",
       "events": [
@@ -91078,9 +91078,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:841:29",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:849:29",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 841,
+      "line": 849,
       "column": 29,
       "tag": "button",
       "events": [
@@ -91116,9 +91116,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:866:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:874:19",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 866,
+      "line": 874,
       "column": 19,
       "tag": "button",
       "events": [
@@ -263371,7 +263371,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "sourceSha256": "8fdace58e2c9f84980c5ce3295b0312b1aff67ca59519b8b10356396e89155a5"
+      "sourceSha256": "3f345911748b54a68fae8622eef138396105e229e70cb30f8d61ded872abe036"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
@@ -264343,7 +264343,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "564fdb5bfd94ff3d36e7e5c88db8e236e14436ef6ef7403d60a6d952eb4f6399"
+      "sourceSha256": "8045e98e27ad7ae66d7c31c9610d2edcb0859118d5bc33dcc2a7cc083f34ea10"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
