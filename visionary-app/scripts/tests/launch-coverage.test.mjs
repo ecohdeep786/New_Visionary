@@ -285,3 +285,55 @@ test('matrix-only changes cannot broaden current admission, drop indexed coverag
 test('the product comparison rejects changed source bytes before reading a catalog as data', () => {
   assert.throws(() => verifySchoolEvidence(matrix, () => 'unreviewed source'), /reference source drift/);
 });
+
+test('an exact English outline cannot cross a presentation stage or contradict source metadata', () => {
+  const row = matrix.schoolEvidence.inventory.outlines[0];
+  for (const change of [
+    { category: 'primary' }, { category: 'higher-secondary' }, { provider: 'CISCE' },
+    { sourceKind: 'textbook' }, { kind: 'textbook' }, { verifiedOn: '2000-01-01' },
+    { officialUrl: 'https://example.invalid/other.pdf' }, { provider: null },
+  ]) {
+    const result = inspectCoverageCase(matrix, { ...school, ...row, ...change });
+    assert.equal(result.outlineStatus, 'unverified', JSON.stringify(change));
+    assert.equal(result.releaseQualified, false);
+    assert.equal(result.runtimeAuthorization, false);
+  }
+  assert.equal(row.provider, 'CBSE');
+  assert.equal(row.sourceKind, 'syllabus');
+  assert.match(row.officialUrl, /^https:\/\//);
+  assert.equal(row.verifiedOn, '2026-12-02');
+  assert.equal(inspectCoverageCase(matrix, { ...school, ...row }).outlineStatus, 'partial');
+});
+
+test('class boundaries follow the current school presentation without conferring age or admission', () => {
+  for (const [grade, expected] of [[1,'primary'],[5,'primary'],[6,'secondary'],[10,'secondary'],[11,'higher-secondary'],[12,'higher-secondary']]) {
+    for (const category of ['primary','secondary','higher-secondary']) {
+      const input = { ...school, classLevel: 'Class ' + grade, category };
+      const result = inspectCoverageCase(matrix, input);
+      assert.equal(result.reason === 'school-category-mismatch', category !== expected);
+      assert.equal(result.runtimeAuthorization, false);
+      assert.equal(inspectCoverageCase(matrix, { ...input, ageBand: 'minor', admitted: true }).reason, 'verified-guardian-admission-required');
+    }
+  }
+});
+
+test('the report distinguishes a preferred language from an interface, curriculum or Guide qualification', () => {
+  const report = coverageReport(matrix);
+  const rows = report.split('\n').filter(line => /^\| [A-Za-z]+ \| [a-z]{2,3} \| (Yes|No) \|/.test(line));
+  assert.equal(rows.length, 14);
+  assert.equal(rows.filter(line => line.includes('| Yes |')).length, 3);
+  assert.equal(rows.filter(line => line.includes('English fallback')).length, 11);
+  assert.ok(rows.includes('| Tamil | ta | No | English fallback |'));
+  assert.ok(rows.includes('| Others | und | No | English fallback |'));
+  assert.ok(rows.includes('| Bengali | bn | Yes | bn |'));
+  assert.match(report, /school-category-mismatch/);
+  assert.match(report, /renewal_required/);
+});
+
+test('a plain role or locale list cannot contain transforms, duplicates or an inferred option', () => {
+  const parse = value => selectorValues('export const UI = ' + value + ';', 'UI', 'literals');
+  assert.deepEqual(parse("['en', 'bn', 'hi']"), ['en', 'bn', 'hi']);
+  for (const value of ["['en','en']", "['en'].concat(['ta'])", "[name]", "['en', ...extras]"]) {
+    assert.throws(() => parse(value));
+  }
+});

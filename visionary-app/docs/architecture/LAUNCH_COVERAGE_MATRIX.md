@@ -53,6 +53,8 @@ A later profile or board change needs a reviewed mapping under [KAN-159](https:/
 
 The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.
 
+Admission cases cover learners, guardians and adults. The service distinguishes blocked, pending_guardian and admitted. A guardian link can be absent, requested, approved, linked, revoked or marked renewal_required. Only the service can decide current access.
+
 ## Category coverage
 
 | Category | Candidate setup stage | Category test evidence | Current release state | Mapping boundary |
@@ -76,6 +78,27 @@ The original coverage endpoint limits its checks to adults. The reference produc
 | parent | Connected locally | Verified guardian/child relationship, explicit permitted summary scope and current consent. |
 | professional | Connected locally | Personal ownership plus separately verified employer membership for employer-scoped work. |
 | organization | Connected locally | Verified organization membership and least-privilege shared-content/aggregate authority. |
+
+## Language preferences
+
+When a profile supplies only a preferred language, curriculum and Guide can interpret it differently. The table describes the profile mapping before any provider call. A fallback supplies no evidence for a lesson, translation or speech. Guide remains unqualified.
+
+| Preference | Curriculum code | Interface available | Guide locale |
+| --- | --- | --- | --- |
+| English | en | Yes | en |
+| Hindi | hi | Yes | hi |
+| Bengali | bn | Yes | bn |
+| Tamil | ta | No | English fallback |
+| Telugu | te | No | English fallback |
+| Kannada | kn | No | English fallback |
+| Malayalam | ml | No | English fallback |
+| Marathi | mr | No | English fallback |
+| Gujarati | gu | No | English fallback |
+| Punjabi | pa | No | English fallback |
+| Urdu | ur | No | English fallback |
+| Odia | or | No | English fallback |
+| Assamese | as | No | English fallback |
+| Others | und | No | English fallback |
 
 ## Candidate language and delivery options
 
@@ -104,6 +127,7 @@ These are proposed product acceptance requirements for downstream wiring. The of
 
 | Scenario / diagnostic reason | Required visible outcome | Recovery boundary |
 | --- | --- | --- |
+| School stage / school-category-mismatch | Keep the selected class and show its stage. | Classes 1–5 use primary, 6–10 secondary and 11–12 higher-secondary. Do not infer age or source access. |
 | Minor / verified-guardian-admission-required | Explain that verified guardian admission is required. | Check current age, relationship and consent evidence through the admission service. |
 | Native / native-client-not-released | Identify native delivery as unavailable. | Offer the supported browser journey only when independently available. |
 | Offline or reconnecting / online-domain-authority-required | Show saved draft and pending server validation separately. | Reconnect, revalidate current UID/workspace/consent/source/revision and refetch; no silent inference or duplicate commit. |
@@ -127,7 +151,7 @@ The offline inspector always returns `runtimeAuthorization: false`. The backend 
 
 ## Source anchors
 
-Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 11 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
+Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 17 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
 
 The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.
 

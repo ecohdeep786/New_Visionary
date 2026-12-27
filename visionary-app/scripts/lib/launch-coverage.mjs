@@ -23,7 +23,7 @@ const requiredGates = [...commonGates, 'KAN-44', 'KAN-96'];
 
 // This proposal predates the current catalog. Keep the reference separate from
 // the seven local source pins, so changing either side requires another review.
-const schoolEvidenceDigest = 'ba1c8eea273a8ae6ccfded206a23f312a3aac6c1b27bb9be196ed17313e5e9f1';
+const schoolEvidenceDigest = '75d33be111779ba096e1550cc32d60ce415bb7f0b3d6140957b6d7780fecb6ce';
 const referenceFiles = {
   'src/learning/academy-catalog.data.ts': '18bda4b0aa8f300608e99f77a693288959ed84edd76255fd8b5f009b6aa1941c',
   'src/admission/student-admission.service.ts': '01d31b3bf05ecf3f7333cb4a98660f78df59300e67a10001f5d199938e17fe8a',
@@ -37,6 +37,12 @@ const referenceFiles = {
 // together, independently of the original local and catalog revisions.
 const setupDigest = '7b75eb6221ebc5b47c3526082d835c04a975171cb1cd2f1fd583892feb3d2980';
 const setupFiles = {
+  'frontend/src/lib/stageProfile.ts': 'f390aed31fa27984b5f5540c1ba6ae67a7f3e22ae018163e4d9605970b7083b9',
+  'frontend/src/components/onboarding/steps/IdentitySelection.jsx': '69b785f4420d23d162d9666ba86834fef9020f09a9bfe5cdd18d790fbf65b5d8',
+  'frontend/src/services/settingsPreferences.js': '9d61fb376fc5572a805e950daf8bc01eae5375bfe3fbf702f8dff772d8e695a2',
+  'frontend/src/components/dashboard/WorkspaceSettingsPage.jsx': '777a1e3347feb9264b092e8b15f1f804be4daa08b3ae4dfc60c608e6d845663e',
+  'backend/upstream/backend/src/guide/model-profile.ts': 'a616d8888a1927a0085242ab7f0bdc43344f3fb87823eb82c522726f32773ed8',
+  'backend/upstream/backend/src/admission/admission.contract.ts': '18462a48a8d3a14dea3398a95396b27716b26fba5e1b8521be3cc2e804d7519c',
   'frontend/src/App.jsx': '7346e2edfa21fe5ddddac20d30b7448f106413506ae439928aa1a9b08feef839',
   'frontend/src/pages/Onboarding.jsx': '7a3ac71cd63175d00f724314e5b7c3c512be1cfef79a4c3a43216b8bfc1a9de7',
   'frontend/src/components/onboarding/stepConfigs.jsx': 'c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211',
@@ -49,6 +55,55 @@ const setupFiles = {
   'backend/upstream/backend/src/learning/curriculum-selection.ts': '87da90930bde546bd3b9f2b2f36c114bd92396c5835567f50eda81b2a17b647a',
   'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d',
 };
+
+// A saved preference can select a curriculum medium without selecting a UI
+// language. This snapshot describes the pinned sources, never provider support.
+const preferenceCodes = {
+  English: 'en', Hindi: 'hi', Bengali: 'bn', Tamil: 'ta', Telugu: 'te', Kannada: 'kn', Malayalam: 'ml',
+  Marathi: 'mr', Gujarati: 'gu', Punjabi: 'pa', Urdu: 'ur', Odia: 'or', Assamese: 'as', Others: 'und',
+};
+const guideLabels = ['English', 'Hindi', 'Bengali'];
+
+// Called only after readPinned has verified the full declarations and consumers.
+// Read literal IDs here without importing or evaluating the product checkout.
+function verifyProfileChoices(matrix, setup) {
+  const roles = matrix.dimensions.roles;
+  const labels = matrix.catalog.languageChoices;
+  const ui = matrix.dimensions.interfaceLocales;
+  const matches = (source, pattern) => [...source.matchAll(pattern)].map(match => match[1]);
+  const identity = setup['frontend/src/components/onboarding/steps/IdentitySelection.jsx'];
+  const client = setup['frontend/src/lib/productSetup.js'].split(';')[0];
+  const server = setup['backend/upstream/backend/src/auth/firebase-product/profile.ts'];
+  const choices = setup['frontend/src/components/dashboard/WorkspaceSettingsPage.jsx'];
+  const settings = setup['frontend/src/services/settingsPreferences.js'];
+  const guide = setup['backend/upstream/backend/src/guide/model-profile.ts'];
+  const selection = setup['backend/upstream/backend/src/learning/curriculum-selection.ts'];
+  requireCondition(equalSet(matches(identity, /\{ id: '([a-z]+)', label:/g), roles) &&
+    equalSet(matches(client, /([a-z]+): '/g), roles) &&
+    equalSet(selectorValues(server.replace('const onboardingRoles =', 'const ROLES ='), 'ROLES', 'literals'), roles),
+    'role choices differ across onboarding and the account service');
+  requireCondition(equalSet(matches(choices.match(/^const languageOptions = .*/m)?.[0] ?? '', /\['([a-z]+)',/g), ui) &&
+    equalSet(selectorValues(settings.replace('const interfaceLanguages =', 'const UI ='), 'UI', 'literals'), ui),
+    'interface languages differ from the settings controls');
+  const offered = selectorValues(setup['frontend/src/components/onboarding/stepConfigs.jsx'], 'SERVED_UI_LANGUAGES', 'strings');
+  requireCondition(equalSet(offered.map(label => preferenceCodes[label]), ui), 'onboarding interface languages differ from settings');
+  const purposes = setup['backend/upstream/backend/src/admission/admission.contract.ts'];
+  const stages = setup['frontend/src/lib/stageProfile.ts'];
+  requireCondition(purposes.includes("const purposes = ['learner', 'guardian', 'adult'] as const;") &&
+    stages.includes("return level<=5?'primary':level<=10?'secondary':'higher-secondary'"),
+    'admission purpose or presentation stage changed');
+  const media = selection.split('const languages: Record<string, string> = {')[1]?.split('};')[0] ?? '';
+  const model = guide.split(';')[0];
+  requireCondition(equalSet(labels, Object.keys(preferenceCodes)) &&
+    equalSet(matches(media, /([A-Za-z]+): '/g), labels) &&
+    labels.every(label => media.includes(label + ": '" + preferenceCodes[label] + "'")) &&
+    equalSet(matches(model, /([a-z]+): '/g), guideLabels.map(label => label.toLowerCase())) &&
+    guideLabels.every(label => model.includes(label.toLowerCase() + ": '" + preferenceCodes[label] + "'")) &&
+    guide.includes("profile.learning_language || profile.preferred_language") && guide.includes("? language : 'en'"),
+    'preference mappings differ from curriculum or Guide');
+  return { roles: roles.length, interfaceLocales: ui.length, preferences: labels.length,
+    guideEnglishFallbacks: labels.filter(label => !guideLabels.includes(label)).length };
+}
 
 function validateSetup(matrix) {
   requireCondition(sha256(JSON.stringify([matrix.activeSetup, matrix.catalog])) === setupDigest,
@@ -117,6 +172,7 @@ export function verifySchoolEvidence(matrix, readProduct) {
   validateSetup(matrix);
   const sources = readPinned(referenceFiles, readProduct, 'backend/upstream/backend/');
   const setup = readPinned(setupFiles, readProduct);
+  const profileChoices = verifyProfileChoices(matrix, setup);
   const selectors = setup['frontend/src/components/onboarding/stepConfigs.jsx'];
   const fields = setup['frontend/src/components/onboarding/ProductSetupFields.jsx'];
   const additions = fields.replace('const schoolBoards = [...BOARDS,', 'export const OPEN_SCHOOLS = [');
@@ -157,7 +213,8 @@ export function verifySchoolEvidence(matrix, readProduct) {
         const chapters = books.flatMap(book => book.chapters);
         outlines.push({ sourceId: id, revision, board, classLevel, academicYear, subjectId, sourceVersion: source.version,
           sourceSha256: source.sha256, books: books.length, chapters: chapters.length,
-          topics: chapters.reduce((total, chapter) => total + chapter.topics.length, 0) });
+          topics: chapters.reduce((total, chapter) => total + chapter.topics.length, 0),
+          provider: source.provider, sourceKind: source.kind, officialUrl: source.officialUrl, verifiedOn: source.verifiedOn });
       }
     }
   }
@@ -168,7 +225,7 @@ export function verifySchoolEvidence(matrix, readProduct) {
     evidenceGaps: count('evidence-gap'), outlines,
   };
   requireCondition(JSON.stringify(inventory) === JSON.stringify(matrix.schoolEvidence.inventory), 'school evidence differs from product');
-  return { reference: matrix.schoolEvidence.reference, matchedFiles: Object.keys(sources).length,
+  return { profileChoices, reference: matrix.schoolEvidence.reference, matchedFiles: Object.keys(sources).length,
     activeSetup: { ...setupInventory(matrix, authorities), matchedFiles: Object.keys(setup).length },
     indexedSubjects: subjects.size, partialOutlines: outlines.length };
 }
@@ -176,7 +233,7 @@ export function verifySchoolEvidence(matrix, readProduct) {
 // Deliberately restricted to the current flat literal selector catalogs. A
 // refactor or dynamic expression must receive a reviewed extractor update.
 export function selectorValues(source, name, kind = 'ids') {
-  requireCondition(/^[A-Z_]+$/.test(name) && ['ids', 'strings'].includes(kind), 'unknown selector grammar');
+  requireCondition(/^[A-Z_]+$/.test(name) && ['ids', 'strings', 'literals'].includes(kind), 'unknown selector grammar');
   const declarations = [...source.matchAll(new RegExp(`^export const ${name} = ([\\s\\S]*?);`, 'gm'))];
   requireCondition(declarations.length === 1, `cannot inspect selector ${name}`);
   const body = declarations[0][1];
@@ -192,7 +249,7 @@ export function selectorValues(source, name, kind = 'ids') {
   expect('[');
   let item = next();
   while (item !== ']') {
-    if (kind === 'strings') values.push(string(item));
+    if (kind !== 'ids') values.push(string(item));
     else {
       requireCondition(item === '{', `non-literal selector ${name}`);
       const properties = new Map();
@@ -285,6 +342,10 @@ export function inspectCoverageCase(matrix, input) {
     validateSetup(matrix);
     selection = { outlineStatus: 'unverified', ...schoolChoice(matrix, input) };
     if (selection.reason) return result(selection.reason);
+    // Mirror stageForPerson only for an already validated school choice.
+    const grade = Number((input.classLevel ?? input.class).slice('Class '.length));
+    const stage = grade <= 5 ? 'primary' : grade <= 10 ? 'secondary' : 'higher-secondary';
+    if (input.category !== stage) return result('school-category-mismatch');
   }
   if (input.category === 'competitive' && !matrix.catalog.exams.includes(input.exam)) return result('competitive-target-required');
   if (![input.sourceId, input.sourceVersion, input.sourceLanguage, input.inputLanguage, input.outputLanguage, input.script].every(value => typeof value === 'string' && value.trim().length > 0)) return result('source-and-language-provenance-required');
@@ -299,6 +360,8 @@ export function inspectCoverageCase(matrix, input) {
     input.sourceLanguage === evidence.requiredMedium && input.medium === evidence.requiredMedium &&
     input.state == null && input.exam == null &&
     evidence.inventory.outlines.some(row => (input.classLevel ?? input.class) === row.classLevel &&
+      ['provider', 'officialUrl', 'verifiedOn', 'sourceKind'].every(key => !Object.hasOwn(input, key) || input[key] === row[key]) &&
+      (!Object.hasOwn(input, 'kind') || input.kind === row.sourceKind) &&
       ['sourceId', 'revision', 'sourceVersion', 'sourceSha256', 'subjectId', 'board', 'academicYear'].every(key => input[key] === row[key]));
   return { ...pending, outlineStatus: matched ? 'partial' : 'unverified' };
 }
@@ -339,10 +402,19 @@ export function coverageReport(matrix) {
     '| Withdrawn / source-withdrawn | The source has been withdrawn. Stop using the affected version. |', '',
     '## Admission and account boundaries', '',
     'The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.', '',
+    'Admission cases cover learners, guardians and adults. The service distinguishes blocked, pending_guardian and admitted. A guardian link can be absent, requested, approved, linked, revoked or marked renewal_required. Only the service can decide current access.', '',
     '## Category coverage', '', '| Category | Candidate setup stage | Category test evidence | Current release state | Mapping boundary |', '| --- | --- | --- | --- | --- |');
   for (const row of matrix.categories) lines.push(`| ${row.id} | ${row.stage || 'No distinct stage'} | Synthetic fixtures only | Unqualified | ${row.mappingNote} |`);
   lines.push('', '## Role authority', '', '| Role | Account setup | Domain/relationship requirement |', '| --- | --- | --- |');
   for (const row of matrix.roles) lines.push(`| ${row.id} | Connected locally | ${row.relationshipRequirement} |`);
+  lines.push('', '## Language preferences', '',
+    'When a profile supplies only a preferred language, curriculum and Guide can interpret it differently. The table describes the profile mapping before any provider call. A fallback supplies no evidence for a lesson, translation or speech. Guide remains unqualified.', '',
+    '| Preference | Curriculum code | Interface available | Guide locale |', '| --- | --- | --- | --- |');
+  for (const label of matrix.catalog.languageChoices) {
+    const code = preferenceCodes[label];
+    const available = matrix.dimensions.interfaceLocales.includes(code) ? 'Yes' : 'No';
+    lines.push('| ' + [label, code, available, guideLabels.includes(label) ? code : 'English fallback'].join(' | ') + ' |');
+  }
   lines.push('', '## Candidate language and delivery options', '',
     `- The interface and teaching locale lists contain ${matrix.dimensions.interfaceLocales.join(', ')}.`,
     `- Setup offers ${matrix.catalog.languageChoices.join(', ')} as preferences.`,
@@ -351,6 +423,7 @@ export function coverageReport(matrix) {
     '', '## Open acceptance gates', '', '| Jira gate | Required evidence |', '| --- | --- |');
   for (const gate of matrix.gates) lines.push(`| [${gate.key}](https://visionary-team.atlassian.net/browse/${gate.key}) | ${gate.reason} |`);
   lines.push('', '## Unsupported states and recovery to validate', '', 'These are proposed product acceptance requirements for downstream wiring. The offline inspector supplies reason codes; it does not display these states or enforce product permissions.', '', '| Scenario / diagnostic reason | Required visible outcome | Recovery boundary |', '| --- | --- | --- |',
+    '| School stage / school-category-mismatch | Keep the selected class and show its stage. | Classes 1–5 use primary, 6–10 secondary and 11–12 higher-secondary. Do not infer age or source access. |',
     '| Minor / verified-guardian-admission-required | Explain that verified guardian admission is required. | Check current age, relationship and consent evidence through the admission service. |',
     '| Native / native-client-not-released | Identify native delivery as unavailable. | Offer the supported browser journey only when independently available. |',
     '| Offline or reconnecting / online-domain-authority-required | Show saved draft and pending server validation separately. | Reconnect, revalidate current UID/workspace/consent/source/revision and refetch; no silent inference or duplicate commit. |',

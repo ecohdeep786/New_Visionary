@@ -36,7 +36,11 @@
           "sourceSha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
           "books": 1,
           "chapters": 15,
-          "topics": 88
+          "topics": 88,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cbse-class9-2026-27-en-r2",
@@ -49,7 +53,11 @@
           "sourceSha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
           "books": 1,
           "chapters": 12,
-          "topics": 78
+          "topics": 78,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cbse-class9-2026-27-en-r2",
@@ -62,7 +70,11 @@
           "sourceSha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
           "books": 2,
           "chapters": 16,
-          "topics": 74
+          "topics": 74,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cbse-class10-2026-27-en-r2",
@@ -75,7 +87,11 @@
           "sourceSha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
           "books": 1,
           "chapters": 15,
-          "topics": 36
+          "topics": 36,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cbse-class10-2026-27-en-r2",
@@ -88,7 +104,11 @@
           "sourceSha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
           "books": 1,
           "chapters": 19,
-          "topics": 91
+          "topics": 91,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cbse-class10-2026-27-en-r2",
@@ -101,7 +121,11 @@
           "sourceSha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
           "books": 4,
           "chapters": 22,
-          "topics": 13
+          "topics": 13,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cisce-class9-2027-en-r2",
@@ -114,7 +138,11 @@
           "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
           "books": 1,
           "chapters": 8,
-          "topics": 28
+          "topics": 28,
+          "provider": "CISCE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+          "verifiedOn": "2026-12-02"
         },
         {
           "sourceId": "cisce-class10-2027-en-r2",
@@ -127,7 +155,11 @@
           "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
           "books": 1,
           "chapters": 7,
-          "topics": 20
+          "topics": 20,
+          "provider": "CISCE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+          "verifiedOn": "2026-12-02"
         }
       ]
     }
