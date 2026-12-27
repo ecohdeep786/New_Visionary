@@ -2,6 +2,7 @@ import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
 const labels = {
+  'Open gradebook': ['अंक-पुस्तिका खोलें', 'গ্রেডবুক খুলুন'],
   'Revise answer': ['उत्तर सुधारें', 'উত্তর সংশোধন করো'],
   'Review my work': ['अपना काम देखें', 'নিজের কাজ দেখো'],
   'Only you': ['सिर्फ़ आप', 'শুধু তুমি'],

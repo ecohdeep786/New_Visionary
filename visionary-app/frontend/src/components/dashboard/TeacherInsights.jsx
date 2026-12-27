@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ClipboardCheck, ClipboardList, GraduationCap, Users } from 'lucide-react';
+import { ChevronRight, ClipboardList, GraduationCap, Users } from 'lucide-react';
 import SubjectCover from '@/components/ui/SubjectCover';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { useQueryReconnect } from '@/hooks/useQueryReconnect';
@@ -16,7 +16,7 @@ import ReadRecovery from './ReadRecovery';
 
 const metrics = [
   ['classes', 'Classes', GraduationCap], ['learners', 'Students', Users],
-  ['assignments', 'Assignments', ClipboardList], ['pendingReviews', 'Awaiting review', ClipboardCheck],
+  ['assignments', 'Assignments', ClipboardList],
 ];
 
 export default function TeacherInsights({ scope }) {
@@ -36,26 +36,34 @@ export default function TeacherInsights({ scope }) {
   });
   const { offline, rechecking, refresh } = useQueryReconnect(insights.refetch, true, JSON.stringify(queryKey));
   const denied = [400, 401, 403, 404, 409].includes(insights.error?.status);
-  const report = denied ? null : insights.data;
   const paused = offline || insights.isPaused;
+  const report = paused || denied || insights.isError || rechecking ? null : insights.data;
   const count = new Intl.NumberFormat(locale);
   const totals = report?.totals;
   // Prioritize submitted work within this page. The service owns its cursor and all-class totals.
   const classes = (report?.items ?? []).map(row => ({ ...row, nextTab: insightDestination(row) }))
     .sort((a, b) => Number(b.pendingReviews > 0) - Number(a.pendingReviews > 0));
+  // Only promote a class-specific destination when the entire result is one class.
+  const single = !after && !report?.nextAfter && totals?.classes === 1 && classes.length === 1;
+  const gradebook = single && classes[0].nextTab === 'gradebook' ? classes[0] : null;
+  const prepare = !after && !report?.nextAfter && classes.length === totals?.classes && !classes.some(row => row.nextTab);
   const first = after && <ProductAction to="/dashboard/insights">{t('First page of classes')}</ProductAction>;
 
   return <div className="v-page v-class-main teacher-insights" lang={locale}>
     <header className="v-class-summary">
       <h1 className="v-title">{t('Teaching insights')}</h1>
-      {totals?.classes > 0 && !paused && !insights.isError && !rechecking && <p className="v-muted">
-        {totals.pendingReviews ? copy(totals.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: count.format(totals.pendingReviews) })
-          : copy('No submissions are waiting for review.')}
-      </p>}
-      {totals?.classes > 0 && !paused && !insights.isError && !rechecking &&
-        <Link className="v-action-link desk-reviews-link" to="/dashboard/classes?view=review">
-          {copy('Review submissions')}<ChevronRight size={16} aria-hidden="true" />
-        </Link>}
+      {totals?.classes > 0 && <>
+        <p className="v-muted">{totals.pendingReviews
+          ? copy(totals.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review',
+            { number: count.format(totals.pendingReviews) })
+          : copy('No submissions are waiting for review.')}</p>
+        {totals.pendingReviews > 0
+          ? <ProductAction className="desk-reviews-link" variant="primary" to="/dashboard/classes?view=review">{copy('Review submissions')}</ProductAction>
+          : gradebook
+            ? <ProductAction className="desk-reviews-link" variant="primary" aria-describedby={'class-' + gradebook.classId}
+              to={classroomLink(gradebook.classId, { tab: 'gradebook' })}>{copy('Open gradebook')}</ProductAction>
+            : prepare && <ProductAction className="desk-reviews-link" variant="primary" to="/dashboard/prepare">{surface('Open preparation')}</ProductAction>}
+      </>}
     </header>
     {paused || insights.isError
       ? <ReadRecovery error={insights.error} blocked={denied} offline={paused} item={Boolean(after)}
@@ -70,25 +78,13 @@ export default function TeacherInsights({ scope }) {
         description={copy('Create a class and share its code to see student and assignment totals.')}
         actions={<ProductAction to="/dashboard/classes">{t('Go to classes')}</ProductAction>} />
       : <>
-        {!paused && !insights.isError && !rechecking && <dl className="teaching-counts" aria-label={copy('Across all classes')}>
+        <dl className="teaching-counts" aria-label={copy('Across all classes')}>
           {metrics.map(([key, label, Icon]) => Number.isFinite(totals[key]) &&
             <div key={key} data-count={key}>
               <dt><Icon size={20} strokeWidth={1.85} aria-hidden="true" />{copy(label)}</dt>
               <dd>{count.format(totals[key])}</dd>
             </div>)}
-        </dl>}
-        {!paused && !insights.isError && !rechecking && totals.pendingReviews > 0 && <div className="v-card teacher-focus-card">
-          <p className="v-home-eyebrow">{surface('Focus now')}</p>
-          <h2>{copy(totals.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: count.format(totals.pendingReviews) })}</h2>
-          <p className="v-muted">{surface('Review and return before preparing the next lesson.')}</p>
-          <ProductAction variant="primary" to="/dashboard/classes?view=review">{surface('Review submissions')}</ProductAction>
-        </div>}
-        {!paused && !insights.isError && !rechecking && totals.pendingReviews === 0 && <div className="v-card teacher-focus-card">
-          <p className="v-home-eyebrow">{surface('Focus now')}</p>
-          <h2>{copy('No submissions are waiting for review.')}</h2>
-          <p className="v-muted">{surface('Next useful step: prepare a short check for your next class.')}</p>
-          <ProductAction variant="primary" to="/dashboard/prepare">{surface('Open preparation')}</ProductAction>
-        </div>}
+        </dl>
         <section aria-labelledby="teaching-class-overview">
           <h2 id="teaching-class-overview">{t('Class overview')}</h2>
           <ul className="v-class-tasks v-insight-list">
@@ -105,7 +101,7 @@ export default function TeacherInsights({ scope }) {
                 </span>
                 <ChevronRight size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
               </Link>
-              {row.nextTab && <ProductAction className="v-insight-action" variant="quiet" aria-describedby={'class-' + row.classId}
+              {row.nextTab && !single && <ProductAction className="v-insight-action" variant="quiet" aria-describedby={'class-' + row.classId}
                 to={classroomLink(row.classId, { tab: row.nextTab })}>
                 {row.nextTab === 'review' ? copy(row.pendingReviews === 1 ? 'Review {number} submission' : 'Review {number} submissions',
                   { number: count.format(row.pendingReviews) }) : copy('Gradebook')}
