@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { act, createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { consentsKey } from '../src/services/consentClient.js';
+import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
+
+let server, Consents;
+before(async () => {
+  server = await screenServer({
+    'hooks/ConnectedWorkspaceProvider.jsx': 'export const useConnectedWorkspace = () => ({ data: { preferences: { interfaceLocale: window.consents.locale } } });',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = { currentProfile: () => ({ id: window.consents.account }) };',
+    'api/firebase/authTransport.js': 'export const createAuthTransport = () => (...args) => window.consents.request(...args);',
+  });
+  ({ default: Consents } = await server.ssrLoadModule('/src/components/dashboard/ConnectedConsents.jsx'));
+});
+after(() => server?.close());
+
+const uid = 'owner';
+const active = { id: 'first', purpose: 'document_sharing', resourceId: null, consentVersion: 'policy-1',
+  state: 'active', grantedAt: '2026-01-09T12:30:00.000Z', expiresAt: null, revokedAt: null };
+const scheduled = { ...active, id: 'second', state: 'pending', resourceId: 'private-file-82D934',
+  consentVersion: 'policy-2', grantedAt: '2030-04-02T12:30:00.000Z', expiresAt: '2031-03-02T12:30:00.000Z' };
+const revokedAt = '2026-05-03T14:30:00.000Z';
+const page = grants => ({ version: 1, uid, available: true, grants, nextCursor: null });
+
+async function setup(t, locale = 'en') {
+  const root = screenRoot(t);
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const key = consentsKey(uid);
+  const initial = [active, scheduled, { ...active, id: 'third', state: 'revoked', revokedAt },
+    { ...active, id: 'fourth', state: 'expired', expiresAt: '2026-02-01T12:30:00.000Z' }];
+  client.setQueryData(key, page(initial));
+  let tree, data = initial;
+  const writes = [];
+  window.consents = { locale, account: uid, async request(path, options) {
+    options.beforeSend();
+    if (path === '') return page(data);
+    assert.equal(path, '/revoke');
+    writes.push(options.body);
+    const id = options.body.grantId;
+    data = data.map(row => row.id === id ? { ...row, state: 'revoked', revokedAt } : row);
+    return { version: 1, uid, id, revokedAt };
+  } };
+  function Capture() {
+    tree = Consents({ accountId: uid });
+    return null;
+  }
+  const render = () => act(async () => root.render(h(QueryClientProvider, { client }, h(Capture))));
+  await render();
+  const row = index => findElement(tree, child => child.type === 'ul').props.children[index];
+  const button = (index, label) => findElement(row(index), child => child.type === 'button' && child.props.children === label);
+  return {
+    writes, button, html: () => renderToStaticMarkup(tree), row: index => renderToStaticMarkup(row(index)),
+    async change(grant) {
+      data = [grant, scheduled];
+      await act(async () => { client.setQueryData(key, page(data)); });
+      await render();
+    },
+    async click(index, label) {
+      const control = button(index, label);
+      assert.ok(control && !control.props.disabled, 'Expected available ' + label);
+      await act(async () => { await control.props.onClick(); });
+      await render();
+    },
+  };
+}
+
+test('same purpose shows scope, policy, start, expiry and withdrawal without exposing full item IDs', async t => {
+  const view = await setup(t);
+  assert.match(view.row(0), /Document sharing.*Active.*Whole account.*Policy version policy-1.*2026.*No expiry/);
+  assert.match(view.row(1), /Document sharing.*Scheduled.*One item.*82D934.*Policy version policy-2.*2030.*2031/);
+  assert.ok(view.row(1).includes(scheduled.grantedAt) && view.row(1).includes(scheduled.expiresAt));
+  assert.ok(view.row(2).includes(revokedAt));
+  assert.doesNotMatch(view.html(), /private-file|document_sharing/);
+  for (const index of [2, 3]) assert.doesNotMatch(view.row(index), /<button/);
+});
+
+for (const [index, id] of [[0, 'first'], [1, 'second']]) {
+  test('withdraw only the reviewed ' + (index ? 'scheduled' : 'active') + ' permission, then confirm the server state', async t => {
+    const view = await setup(t);
+    await view.click(index, 'Withdraw consent');
+    assert.match(view.row(index), /Confirm withdrawal/);
+    await view.click(index, 'Keep consent');
+    assert.deepEqual(view.writes, []);
+    await view.click(index, 'Withdraw consent');
+    await view.click(index, 'Confirm withdrawal');
+    assert.deepEqual(view.writes, [{ grantId: id }]);
+    assert.match(view.row(index), /Revoked/);
+    assert.match(view.html(), /Consent revoked\./);
+    assert.ok(view.button(1 - index, 'Withdraw consent'));
+  });
+}
+
+test('a lost withdrawal receipt uses the verified readback without repeating the request', async t => {
+  const view = await setup(t);
+  const send = window.consents.request;
+  window.consents.request = async (...args) => {
+    const result = await send(...args);
+    if (args[0] === '/revoke') throw Error('Receipt interrupted');
+    return result;
+  };
+  await view.click(1, 'Withdraw consent');
+  await view.click(1, 'Confirm withdrawal');
+  assert.deepEqual(view.writes, [{ grantId: 'second' }]);
+  assert.match(view.row(1), /Revoked/);
+  assert.match(view.html(), /Consent revoked\./);
+  assert.doesNotMatch(view.html(), /Could not confirm/);
+});
+
+test('updated terms or a changed account cannot reuse the previous confirmation', async t => {
+  const view = await setup(t);
+  await view.click(0, 'Withdraw consent');
+  await view.change({ ...active, consentVersion: 'revised', resourceId: 'different-resource' });
+  assert.doesNotMatch(view.html(), /Confirm withdrawal/);
+  await view.click(0, 'Withdraw consent');
+  window.consents.account = 'other';
+  await view.click(0, 'Confirm withdrawal');
+  assert.deepEqual(view.writes, []);
+  assert.doesNotMatch(view.html(), /Consent revoked\./);
+});
+
+for (const locale of ['hi', 'bn']) {
+  test('scheduled consent details use the selected language in ' + locale, async t => {
+    const view = await setup(t, locale);
+    assert.doesNotMatch(view.html(), /Whole account|One item|Policy version|Scheduled|document_sharing|No expiry|Withdraw consent|Starts|Expires/);
+    assert.match(view.row(1), locale === 'hi' ? /निर्धारित/ : /নির্ধারিত/);
+  });
+}

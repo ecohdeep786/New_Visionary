@@ -1,18 +1,48 @@
 import { Handshake } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { useIsRestoring, useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dateLocale } from '@/lib/datetime';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { consentsKey, createConsentClient } from '@/services/consentClient';
 
-const states = { active: 'Active', pending: 'Pending', expired: 'Expired', revoked: 'Revoked' };
+const states = { active: 'Active', pending: 'Scheduled', expired: 'Expired', revoked: 'Revoked' };
+const purposes = new Map([
+  ['learning_sessions', 'Learning sessions'], ['document_sharing', 'Document sharing'],
+  ['downloads', 'Downloads'], ['model_context', 'AI context'], ['telemetry_optional', 'Optional analytics'],
+]);
+const canWithdraw = grant => grant.state === 'active' || grant.state === 'pending';
+
+function PermissionDetails({ grant, t, dates }) {
+  const time = value => <time dateTime={value} suppressHydrationWarning>{dates.format(new Date(value))}</time>;
+  // Only a short reference is available here. Never print an opaque resource ID in full.
+  const suffix = grant.resourceId?.match(/.{3,}([A-Za-z0-9]{6})$/)?.[1];
+  return <>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h3 className="min-w-0 break-words font-medium">
+        {purposes.has(grant.purpose) ? t(purposes.get(grant.purpose)) : grant.purpose}
+      </h3>
+      <span className="v-muted text-sm">{t(states[grant.state])}</span>
+    </div>
+    <p className="mt-1 break-words text-sm">
+      {grant.resourceId === null ? t('Whole account') : t('One item')}{suffix && <> · <bdi>…{suffix}</bdi></>}
+      {' · '}{t('Policy version {version}', { version: grant.consentVersion })}
+    </p>
+    <p className="v-muted mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <span>{t('Start')} {time(grant.grantedAt)}</span>
+      <span>{grant.expiresAt ? <>{t('Expiry')} {time(grant.expiresAt)}</> : t('No expiry')}</span>
+      {grant.revokedAt && <span>{t('Withdrawn')} {time(grant.revokedAt)}</span>}
+    </p>
+  </>;
+}
 
 export default function ConnectedConsents({ accountId }) {
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
-  const state = key => t(states[key]);
+  const dates = useMemo(() => new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' }), [locale]);
+  const cache = useQueryClient();
   const restoring = useIsRestoring();
   const [cursor, setCursor] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -28,24 +58,28 @@ export default function ConnectedConsents({ accountId }) {
     retry: false, retryOnMount: false, gcTime: 0, refetchOnMount: false, refetchOnWindowFocus: 'always',
   });
   const page = query.isSuccess ? query.data : null;
-  const actionsDisabled = saving || restoring;
+  const actionsDisabled = saving || restoring || query.isFetching;
 
   async function revoke() {
-    if (restoring || lock.current || !page?.grants.some(row => row.id === selected && row.state === 'active')) return;
+    // A refetch can change the reviewed terms before React delivers the updated row.
+    const latest = cache.getQueryState(consentsKey(accountId, cursor));
+    if (actionsDisabled || lock.current || latest?.status !== 'success' || latest.fetchStatus !== 'idle' ||
+        !selected || !canWithdraw(selected) || !latest.data.grants.includes(selected)) return;
     lock.current = true;
     setSaving(true);
     setNotice(null);
     try {
-      await client.revoke(selected);
-      setSelected(null);
-      const latest = await query.refetch({ throwOnError: true });
-      const revoked = latest.data?.grants.some(row => row.id === selected && row.state === 'revoked');
+      // A dropped receipt can still mean the permission ended. Read once, never retry the write.
+      const received = await client.revoke(selected.id).then(() => true, () => false);
+      const refreshed = await query.refetch({ throwOnError: true });
+      const revoked = refreshed.data?.grants.some(row => row.id === selected.id && row.state === 'revoked');
+      if (!received && !revoked) throw Error('Withdrawal unconfirmed');
       setNotice({ text: revoked ? t('Consent revoked.') : t('Refresh to check the latest consent status.') });
     } catch {
-      await query.refetch();
       setNotice({ error: true, text: t('Could not confirm the latest consent status. Refresh the list before trying again.') });
     } finally {
       lock.current = false;
+      setSelected(null);
       setSaving(false);
     }
   }
@@ -61,20 +95,23 @@ export default function ConnectedConsents({ accountId }) {
     {query.isSuccess && page?.available === false && <p role="status" className="mt-3">{t('Consent controls are not available for this account yet. Your saved account records are unaffected.')}</p>}
     {page?.available && page.grants.length === 0 && <p className="mt-3">{t('No consents on this page.')}</p>}
     {page?.available && page.grants.length > 0 && <ul className="mt-4 divide-y">
-      {page.grants.map(grant => <li key={grant.id} className="py-3">
-        <p className="break-words">{grant.purpose} · {state(grant.state)}</p>
-        {grant.state === 'active' && selected !== grant.id && <button type="button" className="mt-2 min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(grant.id); setNotice(null); }}>{t('Withdraw consent')}</button>}
-        {grant.state === 'active' && selected === grant.id && <div className="mt-2">
-          <p>{t('Confirm withdrawal? This ends access granted through this consent.')}</p>
+      {page.grants.map((grant, index) => <li key={grant.id} className="py-4">
+        <div id={'consent-details-' + index}><PermissionDetails grant={grant} t={t} dates={dates} /></div>
+        {canWithdraw(grant) && selected !== grant && <button type="button" aria-describedby={'consent-details-' + index}
+          className="mt-2 min-h-11 rounded-xl border px-4" disabled={actionsDisabled}
+          onClick={() => { setSelected(grant); setNotice(null); }}>{t('Withdraw consent')}</button>}
+        {canWithdraw(grant) && selected === grant && <div className="mt-3">
+          <p role="status">{grant.state === 'pending' ? t('Withdraw this permission before access begins?')
+            : t('Confirm withdrawal? This ends access granted through this consent.')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={revoke}>{saving ? t('Withdrawing…') : t('Confirm withdrawal')}</button>
+            <button type="button" aria-describedby={'consent-details-' + index} className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={revoke}>{saving ? t('Withdrawing…') : t('Confirm withdrawal')}</button>
             <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => setSelected(null)}>{t('Keep consent')}</button>
           </div>
         </div>}
       </li>)}
     </ul>}
     <div className="mt-4 flex flex-wrap gap-2">
-      <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled || query.isFetching} onClick={() => { setNotice(null); query.refetch(); }}>{t('Refresh consents')}</button>
+      <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); query.refetch(); }}>{t('Refresh consents')}</button>
       {cursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); setCursor(null); }}>{t('First page')}</button>}
       {page?.nextCursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); setCursor(page.nextCursor); }}>{t('Next page')}</button>}
     </div>
