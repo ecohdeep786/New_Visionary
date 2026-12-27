@@ -576,6 +576,8 @@ function StudentClassDirectory({ more, rows, pending, approved, scope, selectedC
 
 function NewAssignment({ classId, client, t, populated, overview = false }) {
   const navigate = useNavigate();
+  const { state, hash } = useLocation();
+  const followUp = overview && state?.followUp === true && hash === '#new-assignment';
   const [title, setTitle] = useState('');
   const action = useClassroomCommand();
   function create(event) {
@@ -591,8 +593,9 @@ function NewAssignment({ classId, client, t, populated, overview = false }) {
   return <TeachingComposer id="new-assignment" label={t('New assignment')} populated={populated} busy={action.busy} t={t}>
   <form className="v-class-create" onSubmit={create}>
     <div className="v-class-summary">
-      <h2>{t('New assignment')}</h2>
-      {!populated && <p className="v-muted">{t('Start with a title. Students see the assignment only after you publish it.')}</p>}
+      <h2>{t(followUp ? 'New follow-up' : 'New assignment')}</h2>
+      {followUp ? <p className="v-muted">{t('Start a new draft for this class. Check who will receive it before publishing.')}</p>
+        : !populated && <p className="v-muted">{t('Start with a title. Students see the assignment only after you publish it.')}</p>}
     </div>
     <div className="v-class-compose">
       <label>{t('Assignment title')}<input className="v-field" disabled={action.readOnly || action.busy} required maxLength={180} value={title}

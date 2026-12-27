@@ -60,6 +60,31 @@ test('a returned answer offers revision ahead of private study and keeps both ed
   assert.doesNotMatch(workPage({ ...submission, draft: null }), /Revise answer/);
 });
 
+test('only the teacher of a current released grade can open a blank follow-up in that class', () => {
+  const teacher = { ...graded, role: 'teacher', learnerName: 'Learner', currentAssignmentVersion: 3,
+    reviewDraft: null, classroom: { classId, archived: false },
+    assignment: { ...graded.assignment, title: 'Forces', instructions: 'Add the vectors.', rubric: [] } };
+  const page = (changes = {}, locale = 'en') => screen(createElement(Submission, {
+    view: { ...teacher, ...changes }, student: false, locale, t: copy(locale),
+  }));
+  const markup = page();
+  assert.match(markup, /Create follow-up/);
+  assert.match(page({ classroom: { classId, joinCode: '12345678' } }), /Create follow-up/);
+  assert.doesNotMatch(page({ classroom: { classId } }), /Create follow-up/);
+  assert.ok(markup.includes('href="/dashboard/class/' + classId + '?tab=overview#new-assignment"'));
+  assert.doesNotMatch(markup, /Private study|Review my work|practiceFeedback/);
+  for (const changes of [{ classroom: { classId, archived: true } }, { currentAssignmentVersion: 4 },
+    { submission: { ...teacher.submission, revision: 3 } }, { role: 'learner' },
+    { submission: submission.submission, history: submission.history }]) {
+    assert.doesNotMatch(page(changes), /Create follow-up|#new-assignment/);
+  }
+  assert.doesNotMatch(workPage(graded), /Create follow-up|#new-assignment/);
+  for (const locale of ['hi', 'bn']) {
+    assert.match(page({}, locale), /#new-assignment/);
+    assert.doesNotMatch(page({}, locale), /Create follow-up/);
+  }
+});
+
 test('a released zero grade links to the matching study without promising a rehearsal', () => {
   const page = workPage(graded);
   assert.match(page, /0 of 10 points/);

@@ -23,7 +23,7 @@ import ClassroomPracticeEditor, { completePractice, normalizePractice } from './
 import LessonChecksEditor from './LessonChecksEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
-import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
+import { classroomCode, classroomEditorPosition, classroomLink } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
@@ -602,6 +602,13 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
   if (!replaced && draftView !== view) setDraftView(view);
   const editing = replaced ? draftView : view;
   const editorKey = replaced ? originalKey : currentKey;
+  // The original Classroom contract required an active join code and had no archive flag.
+  const activeClass = view.classroom.archived === false ||
+    (view.classroom.archived === undefined && view.classroom.codeRevision === undefined && classroomCode(view.classroom.joinCode));
+  const followUp = role === 'teacher' && !student && activeClass &&
+    !view.reviewDraft && !replaced && workspaceWriteAllowed(writeStatus) &&
+    view.currentAssignmentVersion === assignment.version && history[0]?.assignmentVersion === assignment.version &&
+    currentSubmissionReview(submission, history)?.decision === 'graded';
   return <section className={student ? 'v-classroom-card v-learner-work' : 'v-classroom-card'} aria-label={t('Classwork')}>
     <header className={sharedBrief ? 'v-class-brief' : 'v-card v-classroom-card v-classroom-work'}>
       {role === 'teacher' ? <h2 className="sr-only">{t('Classwork')}</h2> : !student && <h2>{assignment.title}</h2>}
@@ -642,6 +649,10 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
         <h3 className={role === 'teacher' && history.length === 1 ? 'sr-only' : undefined}>{t('Submission history')}</h3>
         <h4>{t('Submission {number}', { number: history[0].revision })}</h4>
         <SubmittedWork item={history[0]} assignment={assignment} showReview={!latestReview} t={t} />
+        {followUp && <div className="v-classroom-actions">
+          <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { tab: 'overview' }) + '#new-assignment'}
+            state={{ followUp: true }}>{t('Create follow-up')}</ProductAction>
+        </div>}
         {history.length > 1 && <details className="v-details">
           <summary>{t('Earlier submissions ({count})', { count: history.length - 1 })}</summary>
           {history.slice(1).map(item => <article className="v-classroom-history" key={item.revision}>

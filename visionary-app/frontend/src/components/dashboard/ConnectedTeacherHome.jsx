@@ -142,7 +142,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
 
   const current = activity && !classesDenied && rows.find(row =>
     activity.route.startsWith(classroomLink(row.classId)) && !denied(row.error));
-  const continuation = <div className="v-home-agenda">
+  const continuation = !recommendation.disabled && <div className="v-home-agenda">
     <ContinueCard role="teacher" locale={locale} priority={priority} recommendation={recommendation}
       cover={current ? <SubjectCover subject={current.subject} title={current.name} cover={current.cover} landscape />
         : <StudyArt title={activity?.title} activity="prepare" featured />} />

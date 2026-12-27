@@ -14,6 +14,7 @@ import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
 import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
+import HomeFeedback from './HomeFeedback';
 import ProductAction from '@/components/ui/ProductAction';
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { recoveryText } from '@/lib/readRecovery';
@@ -261,7 +262,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
     kicker: null,
     route: '/dashboard/practice', primaryLabel: t('Open Practice'),
   } : null;
-  const todayPriority = classTask ? taskToday(classTask) : feedbackToday || practiceToday || taskToday(fallbackClassTask);
+  const todayPriority = recommendation.disabled ? null
+    : classTask ? taskToday(classTask) : feedbackToday || practiceToday || taskToday(fallbackClassTask);
   const remainingTasks = todayPriority?.kind === 'classwork'
     ? tasks.filter(item => classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId }) !== todayPriority.route)
     : tasks;
@@ -392,7 +394,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
         subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
     </header>
 
-    {todayPriority ? renderToday() : renderContinue()}
+    {!recommendation.disabled && (todayPriority ? renderToday() : renderContinue())}
 
     {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
     {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
@@ -422,6 +424,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
       </ul>
     </section>}
 
+    {recommendation.disabled && online && classroom.classes.isSuccess && !classroom.paused &&
+      <HomeFeedback items={feedbackItems} locale={locale} />}
     {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
       <div className="sp-section-head">
         <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPracticeRow ? 'Assignments' : 'Due next')}</h2>
