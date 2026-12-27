@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classroomClient } from '../src/services/classroomClient.js';
 import { classroomCopy } from '../src/lib/classroomCopy.js';
-import { approveClassRequests, joinRequestOptions, pendingStudents, refreshJoinRequests, reviewClassRequests } from '../src/components/dashboard/classJoinRequests.js';
+import { approveClassRequests, joinRequestOptions, pendingStudents, refreshJoinRequests } from '../src/components/dashboard/classJoinRequests.js';
 import { cancelDeniedRead, classroomBackoff, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '../src/components/dashboard/classroomUpdates.js';
+
+import { joinList, reviewSelection } from '../src/components/dashboard/joinSelection.js';
 
 const scope = { personId: 'teacher', workspaceId: 'school', role: 'teacher' };
 const classId = '643e9d69-aa8c-44d2-a230-720fbd59eabc';
@@ -11,10 +13,10 @@ const commandId = '662e9d69-aa8c-44d2-a230-720fbd59eabc';
 const enrollmentId = '14c4451f-ab57-4c8c-9b9e-34dc24252be4';
 const person = { enrollmentId, name: 'Asha', device: 'tablet', requestedAt: '2026-12-12T12:30:00.000Z' };
 const envelope = { version: 1, uid: scope.personId, workspaceId: scope.workspaceId, role: scope.role };
-const pending = { ...envelope, classId, items: [person], nextAfter: null };
+const pending = { ...envelope, classId, approvalMode: 'reviewed_ids', items: [person], nextAfter: null };
 const response = { ...envelope, id: classId, commandId, state: 'joined', approved: 1 };
-const valid = { isSuccess: true, data: { pages: [pending] } };
-const review = reviewClassRequests(scope, classId, valid);
+const valid = { isSuccess: true, data: { pages: [pending], pageParams: [null] } };
+const review = reviewSelection(joinList(scope, classId, valid), [enrollmentId]);
 
 test('teacher sees pending joins, approves by receipt, then refreshes roster and Home in that workspace', async t => {
   const before = globalThis.window;
@@ -43,13 +45,13 @@ test('teacher sees pending joins, approves by receipt, then refreshes roster and
   assert.equal(config.refetchInterval({ state: { error: { status: 503 } } }), 8_000);
   assert.equal(config.refetchInterval({ state: { error: { status: 429 } } }), 60_000);
   assert.equal(config.refetchInterval({ state: { error: { status: 403 } } }), false);
-  assert.deepEqual(pendingStudents({ ...valid, isError: true }), []);
+  assert.deepEqual(pendingStudents(scope, classId, { ...valid, isError: true }), []);
   assert.equal(joinRequestOptions({ ...scope, role: 'student' }, client, classId).enabled, false);
   assert.equal(joinRequestOptions(scope, client, undefined).enabled, false);
   assert.deepEqual((await client.roster(classId)).items, []);
   const read = async () => config.queryFn({ signal: new AbortController().signal, pageParam: null });
-  const requests = { isSuccess: true, data: { pages: [await read()] } };
-  assert.deepEqual(pendingStudents(requests), [person]);
+  const requests = { isSuccess: true, data: { pages: [await read()], pageParams: [null] } };
+  assert.deepEqual(pendingStudents(scope, classId, requests), [person]);
   const refreshed = [];
   const queries = { invalidateQueries: ({ queryKey }) => refreshed.push(queryKey) };
   await approveClassRequests({ scope, client, classId, requests, queries, commandId, review });
@@ -91,7 +93,9 @@ test('a poll replacing a reviewed request cannot change the command, even at the
   });
   const first = { ...pending, nextAfter: enrollmentId };
   const second = { ...pending, items: [{ ...person, enrollmentId: classId }] };
-  const reviewed = reviewClassRequests(scope, classId, { ...valid, data: { pages: [first, second] } });
+  const reviewed = reviewSelection(joinList(scope, classId, {
+    ...valid, data: { pages: [first, second], pageParams: [null, enrollmentId] },
+  }), [enrollmentId, classId]);
   assert.ok(Object.isFrozen(reviewed));
   const submit = page => approveClassRequests({ scope, client, classId, commandId, review: reviewed,
     requests: { ...valid, data: { pages: [first, page], pageParams: [null, enrollmentId] } } });
@@ -108,11 +112,14 @@ test('large queues stop at a complete batch and resume with the next review', as
     ...pending, items: ids.slice(20 * i, 20 * i + 20).map(enrollmentId => ({ ...person, enrollmentId })),
     nextAfter: ids[20 * i + 19],
   }));
-  const batch = { ...valid, hasNextPage: true, data: { pages } };
-  assert.equal(reviewClassRequests(scope, classId, { ...batch, data: { pages: pages.slice(0, -1) } }), null);
-  assert.deepEqual(reviewClassRequests(scope, classId, batch), ids.slice(0, 500));
-  const next = { ...valid, data: { pages: [{ ...pending, items: [{ ...person, enrollmentId: ids[500] }] }] } };
-  assert.deepEqual(reviewClassRequests(scope, classId, next), [ids[500]]);
+  const batch = rows => joinList(scope, classId, { ...valid, hasNextPage: Boolean(rows.at(-1).nextAfter),
+    data: { pages: rows, pageParams: rows.map((_, i) => rows[i - 1]?.nextAfter ?? null) } });
+  const partial = batch(pages.slice(0, -1));
+  assert.deepEqual(reviewSelection(partial, [ids[0]]).ids, [ids[0]]);
+  assert.equal(reviewSelection(partial, [ids[480]]), null);
+  assert.deepEqual(reviewSelection(batch(pages), ids.slice(0, 500)).ids, ids.slice(0, 500));
+  const next = batch([{ ...pending, items: [{ ...person, enrollmentId: ids[500] }] }]);
+  assert.deepEqual(reviewSelection(next, [ids[500]]).ids, [ids[500]]);
 });
 
 test('a conflicting approval in another tab reloads the roster and requests instead of reporting success', async t => {

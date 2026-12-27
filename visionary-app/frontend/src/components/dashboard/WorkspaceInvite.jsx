@@ -321,7 +321,7 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
   const selected = allClasses.find(row => row.classId === choice) ?? null;
   const queries = useQueryClient();
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, selected?.classId));
-  const pending = pendingStudents(requests);
+  const pending = pendingStudents(scope, selected?.classId, requests);
   const pendingCount = pending.length;
   const teacherTitle = t(creating ? 'Create a class' : selected && pendingCount ? 'Join requests' : 'Invite students');
 

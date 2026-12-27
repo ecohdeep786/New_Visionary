@@ -773,7 +773,7 @@ function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
   const { classroom, assignments, nextAfter } = detail;
   const { classId } = classroom;
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, classId));
-  const pending = pendingStudents(requests);
+  const pending = pendingStudents(scope, classId, requests);
   const drafts = assignments.filter(item => item.version == null);
   const published = assignments.filter(item => item.version != null);
   const assignmentsPath = classroomLink(classId, { tab: 'assignments' });
@@ -921,7 +921,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   const action = useClassroomCommand();
   const queries = useQueryClient();
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, classroom.classId));
-  const pending = pendingStudents(requests);
+  const pending = pendingStudents(scope, classroom.classId, requests);
   const items = [...roster.items, ...(additional?.items ?? [])];
   const after = additional ? additional.nextAfter : roster.nextAfter;
   async function revoke(enrollmentId) {
