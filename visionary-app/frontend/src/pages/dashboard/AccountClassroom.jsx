@@ -205,7 +205,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
 
 // An empty collection opens directly into its first task. On a populated page
 // the inline form keeps the collection and any typed values in place.
-function TeachingComposer({ id, populated, children, label, busy, t, heading, enabled = true }) {
+function TeachingComposer({ id, populated, children, label, busy, t, heading, enabled = true, onClose }) {
   const { hash } = useLocation();
   const [open, setOpen] = useState(enabled && hash === '#' + id);
   const button = useRef(null);
@@ -219,6 +219,7 @@ function TeachingComposer({ id, populated, children, label, busy, t, heading, en
     if (busy) return;
     setOpen(false);
     button.current?.focus();
+    onClose?.();
   }
   if (!enabled) return children;
   return <div className="teaching-composer" onKeyDown={event => {
@@ -576,8 +577,14 @@ function StudentClassDirectory({ more, rows, pending, approved, scope, selectedC
 
 function NewAssignment({ classId, client, t, populated, overview = false }) {
   const navigate = useNavigate();
-  const { state, hash } = useLocation();
+  const { state, hash, pathname, search } = useLocation();
   const followUp = overview && state?.followUp === true && hash === '#new-assignment';
+  function endFollowUp() {
+    if (!followUp) return;
+    const next = { ...state };
+    delete next.followUp;
+    navigate({ pathname, search, hash: '' }, { replace: true, state: next, preventScrollReset: true });
+  }
   const [title, setTitle] = useState('');
   const action = useClassroomCommand();
   function create(event) {
@@ -590,7 +597,7 @@ function NewAssignment({ classId, client, t, populated, overview = false }) {
       navigate(classroomLink(classId, { assignment: receipt.id, tab: overview ? 'overview' : null }));
     });
   }
-  return <TeachingComposer id="new-assignment" label={t('New assignment')} populated={populated} busy={action.busy} t={t}>
+  return <TeachingComposer id="new-assignment" label={t('New assignment')} populated={populated} busy={action.busy} t={t} onClose={endFollowUp}>
   <form className="v-class-create" onSubmit={create}>
     <div className="v-class-summary">
       <h2>{t(followUp ? 'New follow-up' : 'New assignment')}</h2>
