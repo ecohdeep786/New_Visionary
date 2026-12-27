@@ -417,8 +417,19 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
       if (next) return { ...page, panel: { draft: next } };
     });
   }
+  async function trackDraftAccess(request) {
+    try { return await request; }
+    catch (failure) {
+      // A revoked draft also invalidates its private copies. Preserve the local
+      // edit and let the normal draft hook handle retries and edit conflicts.
+      if (versions && !controller.current?.signal.aborted && failure?.status !== 409 && careerAccessLost(failure)) {
+        setProblem('denied');
+      }
+      throw failure;
+    }
+  }
   async function read() {
-    const checked = await client.review(id, controller.current?.signal);
+    const checked = await trackDraftAccess(client.review(id, controller.current?.signal));
     if (versions) updateReview(previous => {
       if (previous.revision > checked.revision) return;
       if (checked.canSaveVersions && previous.latestVersionRevision > (checked.latestVersionRevision ?? 0)) {
@@ -429,7 +440,7 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
     return { revision: checked.revision, value: checked.body };
   }
   const draft = useServerDraft({ revision: saved.revision, value: saved.body }, {
-    write: (body, commandId, expectedRevision) => client.saveReview({ commandId, goalId: id, expectedRevision, body }),
+    write: (body, commandId, expectedRevision) => trackDraftAccess(client.saveReview({ commandId, goalId: id, expectedRevision, body })),
     read, followSaved: true,
   });
   const history = useInfiniteQuery({
@@ -446,7 +457,9 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
     enabled: versions && open && !draft.readOnly && problem !== 'denied',
     gcTime: 0, retry: false,
   });
-  const unavailable = problem === 'denied' || careerAccessLost(history.error);
+  // A failed retry can replace an access error while keeping its cached pages.
+  // Show them again only after a successful read.
+  const unavailable = draft.readOnly || problem === 'denied' || history.isError;
   const entries = unavailable ? [] : history.data?.pages.flatMap(page => page.items) ?? [];
   const latest = Math.max(saved.latestVersionRevision ?? 0, entries[0]?.revision ?? 0);
   const current = !draft.unsettled && draft.phase !== 'conflict' && draft.phase !== 'rejected' && draft.saved.revision > 0;
@@ -470,7 +483,10 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
         // followSaved adopts this only while the editor is still clean.
         try { await read(); } catch (error) { problem = error; }
       }
-      if (!signal.aborted) setProblem(problem?.status === 409 ? 'conflict' : careerAccessLost(problem) ? 'denied' : 'retry');
+      if (!signal.aborted) {
+        const result = problem?.status === 409 ? 'conflict' : careerAccessLost(problem) ? 'denied' : 'retry';
+        setProblem(previous => previous === 'denied' ? previous : result);
+      }
     } finally {
       saving.current = false;
       if (!signal.aborted) setBusy(false);
@@ -491,7 +507,7 @@ function SelfReview({ id, client, saved, t, locale, scope, versions }) {
         <ProductAction variant="quiet" disabled={!canSave} busy={busy} onClick={saveVersion}>{t('Save version')}</ProductAction>
         <ProductAction variant="quiet" aria-expanded={open} aria-controls={historyId} disabled={!open && (draft.readOnly || problem === 'denied')}
           onClick={() => setOpen(value => !value)}>{t('Saved versions')}</ProductAction>
-        {current && latest === draft.saved.revision && !problem && <p role="status" className="v-muted text-sm">{t('Version saved.')}</p>}
+        {current && !unavailable && latest === draft.saved.revision && !problem && <p role="status" className="v-muted text-sm">{t('Version saved.')}</p>}
       </div>
       {problem && <p role="alert">{t(problem === 'conflict' ? 'Your reflection changed on another device. Check it before saving a version.'
         : problem === 'denied' ? 'Saved versions are unavailable.' : 'The version could not be confirmed. Choose Save version to try again.')}</p>}

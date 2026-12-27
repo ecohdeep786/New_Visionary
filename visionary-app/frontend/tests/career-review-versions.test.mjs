@@ -218,9 +218,11 @@ test('a stale version request follows the other device’s clean draft and never
   assert.deepEqual(view.calls.map(([url]) => url), [root + '/versions', root + '?goal=' + goal]);
 });
 
-test('a revoked history request hides every previously opened copy', async t => {
+test('after a denial, only a confirmed first page may show private history again', async t => {
+  let firstPageReads = 0;
   const view = await editor(t, { transport: async url => {
     if (url.endsWith('before=19')) throw Object.assign(Error('access revoked'), { status: 404 });
+    if (++firstPageReads === 2) throw Object.assign(Error('offline'), { status: 503 });
     return page;
   } });
   await view.click('Saved versions');
@@ -229,7 +231,35 @@ test('a revoked history request hides every previously opened copy', async t => 
   assert.ok(view.alert());
   assert.equal(view.label('Private reflection 23'), undefined);
   assert.equal(view.label('Save version').disabled, true);
+  await view.click('Try again');
+  assert.ok(view.alert());
+  assert.equal(view.label('Private reflection 23'), undefined);
+  assert.equal(view.label('Save version').disabled, true);
+  await view.click('Try again');
+  assert.equal(firstPageReads, 3);
+  assert.ok(view.label('Private reflection 23'));
+  assert.equal(view.label('Save version').disabled, false);
 });
+
+for (const deniedAt of ['write', 'readback']) {
+  test('a denied draft ' + deniedAt + ' hides private history and preserves unsaved text', async t => {
+    const view = await editor(t, { transport: async (url, { body }) => {
+      if (url.includes('/versions?')) return page;
+      if (url === root && deniedAt === 'readback') return { ...scope, id: goal, commandId: body.commandId, revision: 26 };
+      throw Object.assign(Error('access revoked'), { status: deniedAt === 'write' ? 403 : 404 });
+    } });
+    await view.click('Saved versions');
+    assert.ok(view.label('Private reflection 23'));
+    await view.edit('This edit is still mine.');
+    await view.flush(650);
+    assert.equal(view.input().value, 'This edit is still mine.');
+    assert.equal(view.label('Private reflection 23'), undefined);
+    assert.equal(view.label('Save version').disabled, true);
+    assert.ok(view.alert());
+    await view.click('Saved versions');
+    assert.equal(view.label('Saved versions').disabled, true);
+  });
+}
 
 test('a late receipt from another account cannot mark this draft saved or leave the history open', async t => {
   const view = await editor(t, { transport: async (_url, options) => {
