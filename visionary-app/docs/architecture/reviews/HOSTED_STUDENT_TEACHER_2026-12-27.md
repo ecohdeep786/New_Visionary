@@ -27,6 +27,12 @@
 - 424 checks passed across 69 files with new Node listeners blocked. The guard initially stopped an artwork test from creating a WebSocket listener. The in-process fixture now explicitly disables it.
 - Scoped ESLint and both frontend type checks passed. The client and server builds completed at the reviewed code revision. Vite reports an existing warning about the static and dynamic imports of StudentPage.
 
+## Private sign-in check
+
+Teacher initially showed a server render timeout on a cold, signed-out visit. At `da20b9fde9afdaef99bc0f59ea9f4dd47bc7be6c`, the two development hosts let the browser mount the regular login after the service confirms there is no session. The independent reviewer approved that change after checking the authentication boundary and redirects.
+
+After the earlier builds and 424 checks, 14 focused checks passed, including a cold-render regression test covering both hosts, signed-in redirects, registration, service failure and an unrelated host. ESLint passed on all three changed files. Both unsigned login requests returned HTTP 200 without an embedded session or render exception. Both hosted readiness checks returned HTTP 200. These checks do not establish a dedicated user session.
+
 ## Remaining acceptance
 
 Use a separate adult test student and teacher. Keep both current accounts read-only. In a new test class, publish the approved electric-field worksheet as a Classroom text document. Test the incomplete attempt, returned feedback, corrected attempt, grade release and private opposite-charge question. Check that only the two submitted attempts are visible to the teacher. Complete the remaining paired restart and verify persistence under the same dedicated identities before reporting live acceptance. A second independently authored assignment belongs to B.
