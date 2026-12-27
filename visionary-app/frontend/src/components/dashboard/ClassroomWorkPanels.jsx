@@ -540,14 +540,20 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
     <ClassroomDraftStatus draft={editor} copy={t} />
     <div className="v-classroom-actions">
       <ConfirmClassroomAction variant="secondary" label={t('Return for revision')} confirmation={t('Return for revision?')}
-        detail={<>{t('{name} will see your feedback on {title} and can submit a revision.', {
-          name: view.learnerName, title: assignment.title,
-        })}{preview}</>}
+        detail={<>
+          <strong className="v-submit-title"><bdi>{assignment.title}</bdi></strong>
+          <span className="v-submit-note">{t('{name} will see your feedback and can submit a revision.', { name: view.learnerName })}</span>
+          {preview}
+        </>}
         disabled={blocked || !editor.saved.value.feedback.trim()} busy={action.busy} onConfirm={() => release('returned')} t={t} />
       <ConfirmClassroomAction label={t('Release grade')} confirmation={t('Release this grade?')}
-        detail={<>{t('{name} will see your feedback and {points} of {total} points for {title}.', {
-          name: view.learnerName, points: gradePoints, total: assignment.maxPoints, title: assignment.title,
-        })}{preview}</>}
+        detail={<>
+          <strong className="v-submit-title"><bdi>{assignment.title}</bdi></strong>
+          <span className="v-submit-note">{t('{name} will see your feedback and {points} of {total} points.', {
+            name: view.learnerName, points: gradePoints, total: assignment.maxPoints,
+          })}</span>
+          {preview}
+        </>}
         disabled={blocked || gradePoints === null} busy={action.busy} onConfirm={() => release('graded')} t={t} />
     </div>
     <ResultNotice action={action} t={t} />

@@ -60,6 +60,28 @@ test('a returned answer offers revision ahead of private study and keeps both ed
   assert.doesNotMatch(workPage({ ...submission, draft: null }), /Revise answer/);
 });
 
+test('both teacher decisions identify the assignment independently of the surrounding sentence', () => {
+  const title = 'Where does the field vanish?';
+  const view = { ...submission, role: 'teacher', learnerName: 'Sam', draft: null,
+    assignment: { ...submission.assignment, title, instructions: 'Find the position.', maxPoints: 10, rubric: [] },
+    submission: { ...submission.submission, state: 'submitted' },
+    history: [{ ...submission.history[0], review: null }],
+    reviewDraft: { feedback: 'Good reasoning.', points: 8, rubricScores: [], revision: 1 } };
+  for (const locale of ['en', 'hi', 'bn']) {
+    const html = screen(createElement(Submission, { view, student: false, locale, t: copy(locale) }));
+    const dialogs = (html.match(/<dialog\b[\s\S]*?<\/dialog>/g) ?? []).filter(dialog => dialog.includes('Good reasoning.'));
+    assert.equal(dialogs.length, 2);
+    for (const dialog of dialogs) {
+      assert.ok(dialog.includes('<bdi>' + title + '</bdi>'));
+      assert.ok(dialog.includes('Sam') && dialog.includes('Good reasoning.'));
+      assert.doesNotMatch(dialog, /vanish\?\./);
+      if (locale !== 'en') assert.doesNotMatch(dialog, /will see your feedback/);
+    }
+    assert.match(dialogs[1], /8/);
+    assert.match(dialogs[1], /10/);
+  }
+});
+
 test('only the teacher of a current released grade can open a blank follow-up in that class', () => {
   const teacher = { ...graded, role: 'teacher', learnerName: 'Learner', currentAssignmentVersion: 3,
     reviewDraft: null, classroom: { classId, archived: false },

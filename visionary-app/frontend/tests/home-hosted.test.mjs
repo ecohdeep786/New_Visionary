@@ -48,6 +48,33 @@ test('hosted Home excludes even a cached recommendation for both classroom roles
   }
 });
 
+test('returning to Home refreshes class data without repeated reads on quick switches or failed requests', async t => {
+  const server = await screenServer({ 'api/firebase/authAdapter.js': 'export const firebaseAuth = {};' });
+  t.after(() => server.close());
+  const { useClassroomHome } = await server.ssrLoadModule('/src/hooks/useClassroomHome.js');
+  const cache = new QueryClient();
+  t.after(() => cache.clear());
+  function Dashboard({ identity }) {
+    useClassroomHome({ personId: 'test', workspaceId: 'class', role: identity });
+    return null;
+  }
+  for (const identity of ['student', 'teacher']) {
+    cache.setQueryData(['account', 'test', 'classroom-home', 'class', identity], { items: [{ classId: 'lesson' }] });
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: cache }, createElement(Dashboard, { identity })));
+    const queries = cache.getQueryCache().getAll().filter(query => query.options.enabled !== false);
+    assert.ok(queries.some(query => query.queryKey[2] === 'classroom-home-class'));
+    for (const { options } of queries) {
+      const onFocus = (age, error) => options.refetchOnWindowFocus({ state: { dataUpdatedAt: Date.now() - age, error } });
+      assert.equal(onFocus(1000), false);
+      assert.equal(onFocus(9000), 'always');
+      assert.equal(onFocus(60000, { status: 403 }), false);
+      assert.equal(onFocus(60000, { status: 429, retryAt: Date.now() + 10000 }), false);
+      assert.equal(options.refetchInterval({ state: {} }), 30000);
+    }
+    cache.clear();
+  }
+});
+
 test('released work opens the exact submission and never displays a private answer or a suggested score', async t => {
   const server = await screenServer({});
   t.after(() => server.close());

@@ -7,7 +7,10 @@ const homeQuery = {
   retryOnMount: false,
   gcTime: 0,
   staleTime: 30_000,
-  refetchOnWindowFocus: query => !query.state.error,
+  // On return from another tab, use the same minimum interval as the
+  // assignment list. Leave failed reads and rate limits to recovery.
+  refetchOnWindowFocus: ({ state }) =>
+    !state.error && Date.now() - state.dataUpdatedAt >= 8_000 ? 'always' : false,
   refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
   refetchInterval: query => query.state.error ? false : 30_000,
 };
