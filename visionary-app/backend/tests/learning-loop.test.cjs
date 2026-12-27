@@ -574,7 +574,14 @@ test('published checks and practice use the reviewed edition across devices and 
   const assess = (view, selection) => answered(view.session, { checkId: view.question.checkId, selection, expectedResumeRevision: view.resume.revision });
   await assert.rejects(second.assess('owner', session.sessionId, assess(opened, 0)), { status: 409 });
   const attempt = assess(saved, 0);
-  const failure = await second.assess('owner', session.sessionId, attempt);
+  // Two authorized sessions submit the same reviewed check. An exact replay
+  // must see the original result and a competing command cannot add a row.
+  const submitCheck = (service, body) => service.assess('owner', session.sessionId, body);
+  const [failure, replay] = await Promise.all([submitCheck(second, attempt), submitCheck(first, attempt)]);
+  assert.deepEqual(replay, failure);
+  await assert.rejects(submitCheck(first, { ...attempt, commandId: randomUUID() }), { status: 409 });
+  const attempts = () => [...rows.keys()].filter(key => key.includes('/learningSessions/' + session.sessionId + '/assessments/'));
+  assert.equal(attempts().length, 1);
   assert.deepEqual(await first.assess('owner', session.sessionId, attempt), failure);
   assert.equal(failure.receipt.passed, false);
   const retryView = await read();
@@ -587,6 +594,13 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal((await second.assess('owner', session.sessionId, pass)).receipt.passed, true);
   const knowledge = new KnowledgeProjectionService({ getDatabase: () => db });
   const project = receiptId => knowledge.project('owner', { version: 1, commandId: randomUUID(), sessionId: session.sessionId, receiptId });
+  assert.equal(attempts().length, 2);
+  // The earlier failure cannot become a pass after a subsequent attempt.
+  const earlier = rows.get(attempts().find(path => path.endsWith('/' + attempt.commandId)));
+  earlier.passed = true;
+  await assert.rejects(project(attempt.commandId), { status: 503 });
+  assert.equal([...rows.keys()].some(path => path.includes('/knowledge')), false);
+  earlier.passed = false;
   // The first receipt still represents a reviewed answer after the learner retries.
   assert.equal((await project(attempt.commandId)).assessedCount, 1);
   assert.equal((await project(pass.commandId)).assessedCount, 2);

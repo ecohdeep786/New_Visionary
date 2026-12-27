@@ -6,7 +6,7 @@ import { accountPath } from '../auth/firebase-product/account-storage';
 import { boundedReference, knowledgeId, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
 import { isReviewedStudySession } from './published-lesson.source';
 import { selectCalibratedModel } from './knowledge-calibration';
-import { updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
+import { teachingLoopState, updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
 
 type AssessmentRef = Pick<KnowledgeProjectionCommand, 'sessionId' | 'receiptId'>;
 export const KNOWLEDGE_VERSION = 1;
@@ -65,7 +65,17 @@ export class KnowledgeProjectionService {
       sourceVersion: concept.sourceVersion, criteriaVersion: concept.criteriaVersion }, uid);
     if (assessment.uid !== uid ||
       assessment.sessionId !== command.sessionId || assessment.receiptId !== command.receiptId) throw unavailable();
-    if (typeof assessment.passed !== 'boolean' || !boundedReference(assessment.digest)) throw unavailable();
+    if (typeof assessment.passed !== 'boolean' || !boundedReference(assessment.digest) || !boundedReference(assessment.checkId)) throw unavailable();
+    // A pass ends the teaching loop. Older attempts can only be failures.
+    // A newly presented retry changes checkId but keeps the previous receipt.
+    const loop = teachingLoopState(session.loop);
+    const latest = loop.lastReceiptId === command.receiptId;
+    const passed = loop.phase === 'check_passed';
+    if (!loop.lastReceiptId || !loop.lastReceiptDigest || assessment.passed !== (latest && passed)) throw unavailable();
+    const earlierFailures = loop.failedChecks - (passed ? 0 : 1);
+    if (earlierFailures < (latest ? 0 : 1)) throw unavailable();
+    if (latest && (assessment.digest !== loop.lastReceiptDigest ||
+        (loop.phase !== 'check' && assessment.checkId !== loop.checkId))) throw unavailable();
     const assessedAt = Date.parse(assessment.at);
     if (!Number.isSafeInteger(assessedAt) || assessedAt < 0) throw unavailable();
     return { scope, correct: assessment.passed, digest: assessment.digest, assessedAt };

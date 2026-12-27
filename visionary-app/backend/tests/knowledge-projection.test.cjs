@@ -20,7 +20,7 @@ const knowledgeKeys = (m, part) => [...m.rows.keys()].filter(key => key.includes
 // owner session with one immutable server assessment. The projection service
 // consumes this record; a browser verdict is never an input.
 const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {} } = {}) => {
-  const sessionId = uuid(), receiptId = uuid();
+  const sessionId = uuid(), receiptId = uuid(), checkId = uuid();
   const sourceVersion = fields.sourceVersion ?? 'a'.repeat(64);
   const values = { workspaceId: 'demo-adult:student', conceptId: 'published-topic:' + sourceVersion,
     sourceVersion, criteriaVersion: 'published-study-v1', ...fields };
@@ -30,8 +30,8 @@ const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00
     concept: { conceptId: values.conceptId, provider: 'visionary-authored', sourceId: 'doc03-squares', sourceVersion: values.sourceVersion, criteriaVersion: values.criteriaVersion },
     publishedTopic, createdAt: at, updatedAt: at, check: null,
     loop: { ...values, uid, sessionId, revision: 2, phase: passed ? 'check_passed' : 'explain', failedChecks: passed ? 0 : 1, maxFailedChecks: 3,
-      previousStrategy: 'practice', checkId: uuid(), lastReceiptId: receiptId, lastReceiptDigest: digest } });
-  m.rows.set(assessmentPath(uid, sessionId, receiptId), { uid, sessionId, checkId: uuid(), strategy: 'practice', receiptId, digest, passed, at });
+      previousStrategy: 'practice', checkId, lastReceiptId: receiptId, lastReceiptDigest: digest } });
+  m.rows.set(assessmentPath(uid, sessionId, receiptId), { uid, sessionId, checkId, strategy: 'practice', receiptId, digest, passed, at });
   return { sessionId, receiptId, digest, values };
 };
 
@@ -75,6 +75,36 @@ test('a server-assessed pass projects a calibrated estimate from the stored verd
   const [outboxKey] = knowledgeKeys(m, '/knowledgeOutbox/');
   assert.equal(m.rows.get(outboxKey).event, 'knowledge_projected'); assert.equal(m.rows.get(outboxKey).receiptId, s.receiptId);
   assert.equal(m.rows.get(outboxKey).sequence, 1);
+});
+
+test('the first estimate refuses a result that disagrees with its saved check without making a knowledge write', async () => {
+  for (const change of [
+    (_, row) => { row.passed = true; },
+    (_, row) => { row.digest = 'f'.repeat(64); },
+    (_, row) => { row.checkId = uuid(); },
+    loop => { loop.phase = 'check_passed'; },
+    loop => { loop.lastReceiptId = null; },
+    loop => { loop.lastReceiptId = uuid(); },
+  ]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
+    change(m.rows.get(`${account('owner')}/learningSessions/${sessionId}`).loop,
+      m.rows.get(assessmentPath('owner', sessionId, receiptId)));
+    const before = structuredClone([...m.rows]);
+    await assert.rejects(service.project('owner', command({ sessionId, receiptId })), error =>
+      error.getStatus() === 503 && !error.message.includes(receiptId) && !error.message.includes(sessionId));
+    assert.deepEqual([...m.rows], before);
+  }
+});
+
+test('a pending retry can still project the previous failure even though it has a different check', async () => {
+  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
+  const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
+  Object.assign(session.loop, { revision: 3, checkId: uuid(), phase: 'check', previousStrategy: 'analogy' });
+  const saved = await service.project('owner', command({ sessionId, receiptId }));
+  assert.equal(saved.assessedCount, 1);
+  assert.equal(m.rows.get(`${account('owner')}/knowledgeReceipts/${receiptId}`).correct, false);
 });
 
 test('foreign, missing and tampered evidence is refused without inventing projection records', async () => {
