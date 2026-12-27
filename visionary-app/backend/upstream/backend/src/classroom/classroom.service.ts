@@ -341,7 +341,7 @@ export class ClassroomService {
         SELECT e.id,e.learner_name,e.learner_photo,e.device,e.joined_at FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.status='pending' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
           AND e.id>${cursor(after)}::uuid ORDER BY e.id LIMIT ${pageSize + 1}`;
-      return { ...classEnvelope(actor), classId, items: rows.slice(0, pageSize).map(row => ({
+      return { ...classEnvelope(actor), classId, approvalMode: 'reviewed_ids' as const, items: rows.slice(0, pageSize).map(row => ({
         enrollmentId: row.id, name: row.learner_name, photo: row.learner_photo, device: row.device, requestedAt: row.joined_at.toISOString() })),
       nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
     });
