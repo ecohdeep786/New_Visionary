@@ -1,12 +1,45 @@
 # Launch coverage matrix — KAN-29
 
-Generated from `integration/contracts/launch-coverage.v1.json`. Run `npm run coverage:check`; regenerate with `npm run coverage:write` after review.
+**Candidate only. This matrix authorizes no releases.** English is required at launch. An interface translation provides no evidence of teaching, source or speech coverage.
 
-**Candidate only. No released curriculum/provider slice is accepted by this contract.** Five-role account preferences and nine synthetic category scenarios remain distinct from real source rights, verified linked-role admission, speech qualification and hosted feature acceptance.
+## School catalog evidence
+
+Reference `70a8d80b2788291ac068ce45f0eaca7ac22da016` contains the academy index dated 2026-12-10. It lists 41 authorities, 119 authority and class pairs, and 2288 distinct subject entries across classes 9, 10, 11, 12. The index identifies 481 parsed syllabus entries, 4 language groups and 1803 evidence gaps.
+
+The index does not enumerate all intended boards, classes or years. Coverage outside it remains unverified. Classes 1–8 still need an inventory. No all-board coverage percentage can be inferred.
+
+The two checked English curriculum bundles contain 8 partial outlines. The other 2280 indexed entries remain unverified by these bundles. The counts below describe syllabus structure. Textbook edition rights, assessment coverage and approved representations remain unverified for every row.
+
+| Board | Class | Academic year | Subject | Syllabus version | Book entries | Chapters | Topics |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| CBSE | Class 9 | 2026-27 | mathematics | 2026-27 | 1 | 15 | 88 |
+| CBSE | Class 9 | 2026-27 | science | 2026-27 | 1 | 12 | 78 |
+| CBSE | Class 9 | 2026-27 | social-science | 2026-27 | 2 | 16 | 74 |
+| CBSE | Class 10 | 2026-27 | mathematics | 2026-27 | 1 | 15 | 36 |
+| CBSE | Class 10 | 2026-27 | science | 2026-27 | 1 | 19 | 91 |
+| CBSE | Class 10 | 2026-27 | social-science | 2026-27 | 4 | 22 | 13 |
+| CISCE | Class 9 | 2027 examination | mathematics | ICSE Year 2027 · February 2025 | 1 | 8 | 28 |
+| CISCE | Class 10 | 2027 examination | mathematics | ICSE Year 2027 · February 2025 | 1 | 7 | 20 |
+
+Each source ID identifies a bundle release. Its revision, subject ID, board, class, year, English medium, syllabus version and source digest must also match. The matrix retains this evidence in `schoolEvidence`. An outline describes one subject and provides no approval of a category or class range.
+
+A later profile or board change needs a reviewed mapping under [KAN-159](https://visionary-team.atlassian.net/browse/KAN-159). Preserve the previous evidence and check the new selection separately. Neither selection establishes subject mastery.
+
+| Evidence state | Interpretation |
+| --- | --- |
+| Complete | Requires independently accepted source rights, scope and delivery evidence. No row qualifies. |
+| Partial | The exact syllabus has an outline. The learner still needs an authorized source. |
+| Unverified | The selection or edition lacks matching evidence. Keep the selection without substituting another edition. |
+| Unavailable / source-unavailable | The source is reported unavailable. Check availability again before use. |
+| Withdrawn / source-withdrawn | The source has been withdrawn. Stop using the affected version. |
+
+## Admission and account boundaries
+
+The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.
 
 ## Category coverage
 
-| Category | Actual setup stage | Source evidence | Current release state | Mapping boundary |
+| Category | Candidate setup stage | Category test evidence | Current release state | Mapping boundary |
 | --- | --- | --- | --- | --- |
 | primary | school | Synthetic fixtures only | Unqualified | School stage exists; primary class-range acceptance and exact sources remain unqualified. |
 | secondary | school | Synthetic fixtures only | Unqualified | School stage exists; secondary class-range acceptance and exact sources remain unqualified. |
@@ -28,15 +61,13 @@ Generated from `integration/contracts/launch-coverage.v1.json`. Run `npm run cov
 | professional | Connected locally | Personal ownership plus separately verified employer membership for employer-scoped work. |
 | organization | Connected locally | Verified organization membership and least-privilege shared-content/aggregate authority. |
 
-## Independent language and delivery dimensions
+## Candidate language and delivery options
 
-- Interface locales: en, hi, bn. Teaching locale types: en, hi, bn.
-- Setup language labels: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Urdu, Odia, Assamese, Others. These are preferences, not supported source/speech declarations.
-- Language identities: interface, source, input, output, script, speech; each released slice must qualify them explicitly without silent substitution.
-- Boards: CBSE, CISCE, IB, Cambridge, State. State Board needs its state; all boards/exams still need exact source/edition/rights qualification.
-- Modalities: text, voice, visual, build. Devices: desktop-browser, mobile-browser, native-client. Connectivity: online, offline, reconnecting.
-
-Current server activation is adult-only. Under-18 activation remains blocked until verified guardian admission is implemented. Adult school-profile selection does not qualify school curriculum or certify age. Native delivery, offline inference and speech coverage are not inferred from browser controls or translations.
+- The interface and teaching locale lists contain en, hi, bn.
+- Setup offers English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Urdu, Odia, Assamese, Others as preferences.
+- Each release requires separate checks for interface, source, input, output, script, speech.
+- Board choices include CBSE, CISCE, IB, Cambridge, State. A state board also requires the state.
+- Delivery checks cover text, voice, visual, build across desktop-browser, mobile-browser, native-client in these states — online, offline, reconnecting.
 
 ## Open acceptance gates
 
@@ -44,7 +75,7 @@ Current server activation is adult-only. Under-18 activation remains blocked unt
 | --- | --- |
 | [KAN-60](https://visionary-team.atlassian.net/browse/KAN-60) | Approved source ID/version/edition/provenance and publication rights for every actual slice. |
 | [KAN-34](https://visionary-team.atlassian.net/browse/KAN-34) | Provider/output/safety capability qualification; UI names and fixtures are insufficient. |
-| [KAN-44](https://visionary-team.atlassian.net/browse/KAN-44) | Verified guardian-first under-18 admission; preserve current adult-only activation. |
+| [KAN-44](https://visionary-team.atlassian.net/browse/KAN-44) | Check age evidence, the reviewed guardian link and current consent before activation. Verify that expiry or withdrawal stops access. |
 | [KAN-96](https://visionary-team.atlassian.net/browse/KAN-96) | Verified guardian relationship and purpose-bound, expiring/revocable summary sharing. |
 | [KAN-156](https://visionary-team.atlassian.net/browse/KAN-156) | Independent input/output language, script, ASR/TTS and pedagogical-meaning qualification. |
 | [KAN-158](https://visionary-team.atlassian.net/browse/KAN-158) | Founder acceptance of Free/paid/institution access, retained history and bounded usage promises. |
@@ -58,7 +89,7 @@ These are proposed product acceptance requirements for downstream wiring. The of
 
 | Scenario / diagnostic reason | Required visible outcome | Recovery boundary |
 | --- | --- | --- |
-| Minor / guardian-admission-not-connected | Explain that verified guardian admission is required. | Preserve the current admission block; no DOB/profile bypass. |
+| Minor / verified-guardian-admission-required | Explain that verified guardian admission is required. | Check current age, relationship and consent evidence through the admission service. |
 | Native / native-client-not-released | Identify native delivery as unavailable. | Offer the supported browser journey only when independently available. |
 | Offline or reconnecting / online-domain-authority-required | Show saved draft and pending server validation separately. | Reconnect, revalidate current UID/workspace/consent/source/revision and refetch; no silent inference or duplicate commit. |
 | Voice / speech-qualification-required | Explain that speech for the chosen language/script/device is not qualified. | Offer text only if that exact text slice is independently accepted and the user chooses it. |
@@ -72,13 +103,17 @@ These are proposed product acceptance requirements for downstream wiring. The of
 
 ## Product acceptance still required
 
-Pin the first real release slices across role, age/admission, category, source ID/version/rights, board/exam/medium, six language identities, modality, device, connectivity and entitlements. Record accountable founder/source/provider/admission acceptance and actual UI-to-owning-store recovery/deny evidence. Current local account/test-billing availability is not learning coverage. The report preserves all exposed categories rather than silently removing unsupported ones. KAN-29 remains open until its stated accepted matrix exists. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the concrete first-slice proposal and remaining decisions.
+All exposed categories remain in scope. Record the role, admission status, category, source ID, edition, rights, board or exam, medium, six language identities, modality, device, connectivity and entitlements for each proposed release.
 
-The inspector returns engineering reasons and always `runtimeAuthorization: false`; it is not wired to application permission checks. Existing backend UID, workspace, consent, source, billing and admission authority remains unchanged.
+Verify the connected Teach/Learn and Build journeys from the interface through storage and recovery. Record denied access and obtain founder, source, provider and admission review. KAN-29 remains open pending acceptance. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the remaining decisions.
+
+The offline inspector always returns `runtimeAuthorization: false`. The backend retains authority over user identity, workspace, consent, source, billing and admission.
 
 ## Source anchors
 
-All seven normalized source revisions are also pinned independently in the checker. A matrix-only digest refresh cannot certify a changed producer, consumer or authority mapping; inspect the changed source and submit the updated tooling/contract for exact-SHA review.
+Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the reference checkout to verify all five source hashes and recount the catalog. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
+
+The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.
 
 - `integration/contracts/product-surface-review.json` — normalized SHA-256 `78ced2baab2b3f0080a95e992cb88b8d97856460de2ce2a6f074efde699a634e`
 - `frontend/src/components/onboarding/stepConfigs.jsx` — normalized SHA-256 `d3ce5bda017e38e61697bc099d67f2cc2f081c4c912b43f52378f454d0e6b564`

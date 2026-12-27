@@ -5,6 +5,133 @@
   "releaseQualified": false,
   "founderAcceptance": null,
   "releasedSlices": [],
+  "schoolEvidence": {
+    "reference": "70a8d80b2788291ac068ce45f0eaca7ac22da016",
+    "requiredMedium": "en",
+    "admission": "guardian-first-opt-in",
+    "allBoardsVerified": false,
+    "inventory": {
+      "catalogDate": "2026-12-10",
+      "authorities": 41,
+      "classes": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "authorityClasses": 119,
+      "subjects": 2288,
+      "parsedSyllabuses": 481,
+      "languageGroups": 4,
+      "evidenceGaps": 1803,
+      "outlines": [
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "mathematics",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+          "books": 1,
+          "chapters": 15,
+          "topics": 88
+        },
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+          "books": 1,
+          "chapters": 12,
+          "topics": 78
+        },
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "social-science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+          "books": 2,
+          "chapters": 16,
+          "topics": 74
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "mathematics",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+          "books": 1,
+          "chapters": 15,
+          "topics": 36
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+          "books": 1,
+          "chapters": 19,
+          "topics": 91
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "social-science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+          "books": 4,
+          "chapters": 22,
+          "topics": 13
+        },
+        {
+          "sourceId": "cisce-class9-2027-en-r2",
+          "revision": 2,
+          "board": "CISCE",
+          "classLevel": "Class 9",
+          "academicYear": "2027 examination",
+          "subjectId": "mathematics",
+          "sourceVersion": "ICSE Year 2027 · February 2025",
+          "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+          "books": 1,
+          "chapters": 8,
+          "topics": 28
+        },
+        {
+          "sourceId": "cisce-class10-2027-en-r2",
+          "revision": 2,
+          "board": "CISCE",
+          "classLevel": "Class 10",
+          "academicYear": "2027 examination",
+          "subjectId": "mathematics",
+          "sourceVersion": "ICSE Year 2027 · February 2025",
+          "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+          "books": 1,
+          "chapters": 7,
+          "topics": 20
+        }
+      ]
+    }
+  },
   "dimensions": {
     "roles": [
       "student",
@@ -171,7 +298,7 @@
     ]
   },
   "admission": {
-    "currentServer": "adult-only",
+    "candidateServer": "adult-only",
     "minorActivation": "blocked",
     "ageDeclarationIsVerification": false
   },
@@ -387,7 +514,7 @@
     {
       "key": "KAN-44",
       "state": "open",
-      "reason": "Verified guardian-first under-18 admission; preserve current adult-only activation."
+      "reason": "Check age evidence, the reviewed guardian link and current consent before activation. Verify that expiry or withdrawal stops access."
     },
     {
       "key": "KAN-96",

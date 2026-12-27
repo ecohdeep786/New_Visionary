@@ -21,6 +21,79 @@ const categoryStages = { primary: 'school', secondary: 'school', 'higher-seconda
 const commonGates = ['KAN-60', 'KAN-34', 'KAN-156', 'KAN-158', 'KAN-121', 'KAN-127', 'KAN-116'];
 const requiredGates = [...commonGates, 'KAN-44', 'KAN-96'];
 
+// This proposal predates the current catalog. Keep the reference separate from
+// the seven local source pins, so changing either side requires another review.
+const schoolEvidenceDigest = 'ba1c8eea273a8ae6ccfded206a23f312a3aac6c1b27bb9be196ed17313e5e9f1';
+const referenceFiles = {
+  'src/learning/academy-catalog.data.ts': '18bda4b0aa8f300608e99f77a693288959ed84edd76255fd8b5f009b6aa1941c',
+  'src/admission/student-admission.service.ts': '01d31b3bf05ecf3f7333cb4a98660f78df59300e67a10001f5d199938e17fe8a',
+  'src/admission/admission.repository.ts': 'ea8b1fd592efa4bcd9082249e03dfb6c2716881f6430fa8dc2756996df5fe666',
+  'prisma/curriculum/cbse-secondary-2026-27.json': '0699a8fafe820feed33bd2e40760e0d92265188657c0fa87bfe2b44d4cebc34e',
+  'prisma/curriculum/cisce-mathematics-2027.json': 'b9d2c0dd9055535d95682d913d6a207adb1a9473b948e6e73f62f164249f1d1f',
+};
+
+function validateSchoolEvidence(matrix) {
+  requireCondition(matrix.schoolEvidence && sha256(JSON.stringify(matrix.schoolEvidence)) === schoolEvidenceDigest,
+    'school evidence changed. Compare the original catalog and request a new review.');
+}
+
+// Read only the fixed public metadata files. Never execute another checkout's
+// TypeScript, fetch a source URL or infer permission from a published syllabus.
+export function verifySchoolEvidence(matrix, readProduct) {
+  validateSchoolEvidence(matrix);
+  const sources = {};
+  for (const [file, digest] of Object.entries(referenceFiles)) {
+    const text = readProduct('backend/upstream/backend/' + file);
+    requireCondition(sha256(text) === digest, `reference source drift: ${file}`);
+    sources[file] = text;
+  }
+  const catalog = sources['src/learning/academy-catalog.data.ts'];
+  const authorities = catalog.split('\n').filter(line => line.startsWith('  {'))
+    .map(line => JSON.parse(line.trim().replace(/,$/, '')));
+  const subjects = new Map(), grades = new Set();
+  let authorityClasses = 0;
+  const key = (board, grade, subject) => JSON.stringify([board, grade, subject]);
+  for (const authority of authorities) {
+    for (const [grade, entries] of authority.classes) {
+      grades.add(grade);
+      authorityClasses++;
+      for (const [subject, , state] of entries) {
+        const id = key(authority.id, 'Class ' + grade, subject);
+        requireCondition(!subjects.has(id), 'duplicate board, class and subject');
+        subjects.set(id, state);
+      }
+    }
+  }
+  const count = state => [...subjects.values()].filter(value => value === state).length;
+  const outlines = [];
+  for (const [file, content] of Object.entries(sources)) {
+    if (!file.endsWith('.json')) continue;
+    for (const release of JSON.parse(content).releases) {
+      const { id, revision, board, classLevel, academicYear, medium } = release;
+      requireCondition(release.kind === 'school' && release.state === null && release.exam === null &&
+        release.status === 'published' && release.current === true &&
+        medium === matrix.schoolEvidence.requiredMedium, 'expected a current English syllabus');
+      for (const { id: subjectId, source, books } of release.subjects) {
+        requireCondition(subjects.get(key(board, classLevel, subjectId)) === 'parsed-official-syllabus' &&
+          source.kind === 'syllabus' && source.medium === medium && source.provider === board, 'unmatched syllabus');
+        const chapters = books.flatMap(book => book.chapters);
+        outlines.push({ sourceId: id, revision, board, classLevel, academicYear, subjectId, sourceVersion: source.version,
+          sourceSha256: source.sha256, books: books.length, chapters: chapters.length,
+          topics: chapters.reduce((total, chapter) => total + chapter.topics.length, 0) });
+      }
+    }
+  }
+  const inventory = {
+    catalogDate: /academyCatalogDate = "([0-9-]+)"/.exec(catalog)?.[1],
+    authorities: authorities.length, classes: [...grades].sort((a, b) => a - b), authorityClasses, subjects: subjects.size,
+    parsedSyllabuses: count('parsed-official-syllabus'), languageGroups: count('language-bucket'),
+    evidenceGaps: count('evidence-gap'), outlines,
+  };
+  requireCondition(JSON.stringify(inventory) === JSON.stringify(matrix.schoolEvidence.inventory), 'school evidence differs from product');
+  return { reference: matrix.schoolEvidence.reference, matchedFiles: Object.keys(sources).length,
+    indexedSubjects: subjects.size, partialOutlines: outlines.length };
+}
+
 // Deliberately restricted to the current flat literal selector catalogs. A
 // refactor or dynamic expression must receive a reviewed extractor update.
 export function selectorValues(source, name, kind = 'ids') {
@@ -70,6 +143,7 @@ export function validateCoverage(matrix, read) {
   requireCondition(matrix?.schemaVersion === 1 && matrix.task === 'KAN-29 / SCOPE-02', 'unknown contract');
   requireCondition(matrix.status === 'candidate' && matrix.releaseQualified === false && matrix.founderAcceptance === null, 'candidate cannot claim accepted release coverage');
   requireCondition(Array.isArray(matrix.releasedSlices) && matrix.releasedSlices.length === 0, 'release slices require separately accepted, provenance-qualified evidence');
+  validateSchoolEvidence(matrix);
   const anchors = matrix.sourceAnchors;
   requireCondition(Array.isArray(anchors), 'source anchors missing');
   const seen = new Set();
@@ -92,7 +166,7 @@ export function validateCoverage(matrix, read) {
   requireCondition(equalSet(d.modalities, ['text', 'voice', 'visual', 'build']) && equalSet(d.devices, ['desktop-browser', 'mobile-browser', 'native-client']) && equalSet(d.connectivity, ['online', 'offline', 'reconnecting']), 'modality/device/connectivity dimensions incomplete');
   requireCondition(Array.isArray(matrix.categories) && equalSet(matrix.categories.map(row => row.id), d.categories), 'every category needs one explicit matrix row');
   requireCondition(Array.isArray(matrix.roles) && equalSet(matrix.roles.map(row => row.id), d.roles), 'every role needs an authority row');
-  requireCondition(matrix.admission?.currentServer === 'adult-only' && matrix.admission.minorActivation === 'blocked' && matrix.admission.ageDeclarationIsVerification === false, 'current guardian admission cannot be promoted by a matrix');
+  requireCondition(matrix.admission?.candidateServer === 'adult-only' && matrix.admission.minorActivation === 'blocked' && matrix.admission.ageDeclarationIsVerification === false, 'guardian admission cannot be granted by a matrix');
   requireCondition(matrix.catalog?.choicesAreCoverage === false && Array.isArray(matrix.catalog.boards) && matrix.catalog.boards.length === 5 && Array.isArray(matrix.catalog.languageChoices) && matrix.catalog.languageChoices.length === 14, 'selector choices are not source qualification');
   const choicesPath = 'frontend/src/components/onboarding/stepConfigs.jsx';
   requireCondition(seen.has(choicesPath), 'selector source anchor missing');
@@ -120,7 +194,7 @@ export function inspectCoverageCase(matrix, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return result('invalid-input');
   const dimensions = { role: 'roles', category: 'categories', interfaceLocale: 'interfaceLocales', ageBand: 'ageBands', modality: 'modalities', device: 'devices', connectivity: 'connectivity' };
   for (const [key, dimension] of Object.entries(dimensions)) if (!matrix.dimensions[dimension].includes(input[key])) return result(`unsupported-${key}`);
-  if (input.ageBand === 'minor') return result('guardian-admission-not-connected');
+  if (input.ageBand === 'minor') return result('verified-guardian-admission-required');
   if (input.device === 'native-client') return result('native-client-not-released');
   if (input.connectivity !== 'online') return result('online-domain-authority-required');
   if (input.modality === 'voice') return result('speech-qualification-required');
@@ -129,22 +203,64 @@ export function inspectCoverageCase(matrix, input) {
   if (categoryStages[input.category] === 'school') {
     if (!matrix.catalog.boards.includes(input.board)) return result('school-board-required');
     if (input.board === 'State' && !matrix.catalog.states.includes(input.state)) return result('state-board-state-required');
-    if (!matrix.catalog.classes.includes(input.class)) return result('school-class-required');
+    if (!matrix.catalog.classes.includes(input.classLevel ?? input.class) ||
+        (input.classLevel !== undefined && input.class !== undefined && input.classLevel !== input.class)) return result('school-class-required');
   }
   if (input.category === 'competitive' && !matrix.catalog.exams.includes(input.exam)) return result('competitive-target-required');
   if (![input.sourceId, input.sourceVersion, input.sourceLanguage, input.inputLanguage, input.outputLanguage, input.script].every(value => typeof value === 'string' && value.trim().length > 0)) return result('source-and-language-provenance-required');
-  return result('release-source-provider-and-founder-acceptance-required');
+  const pending = result('release-source-provider-and-founder-acceptance-required');
+  if (categoryStages[input.category] !== 'school') return pending;
+  if (['withdrawn', 'unavailable'].includes(input.sourceStatus)) {
+    return { ...result('source-' + input.sourceStatus), outlineStatus: input.sourceStatus };
+  }
+  validateSchoolEvidence(matrix);
+  const evidence = matrix.schoolEvidence;
+  const matched = (input.sourceStatus === undefined || input.sourceStatus === 'published') &&
+    input.sourceLanguage === evidence.requiredMedium && input.medium === evidence.requiredMedium &&
+    input.state == null && input.exam == null &&
+    evidence.inventory.outlines.some(row => (input.classLevel ?? input.class) === row.classLevel &&
+      ['sourceId', 'revision', 'sourceVersion', 'sourceSha256', 'subjectId', 'board', 'academicYear'].every(key => input[key] === row[key]));
+  return { ...pending, outlineStatus: matched ? 'partial' : 'unverified' };
 }
 
 export function coverageReport(matrix) {
-  const lines = ['# Launch coverage matrix — KAN-29', '', 'Generated from `integration/contracts/launch-coverage.v1.json`. Run `npm run coverage:check`; regenerate with `npm run coverage:write` after review.', '', '**Candidate only. No released curriculum/provider slice is accepted by this contract.** Five-role account preferences and nine synthetic category scenarios remain distinct from real source rights, verified linked-role admission, speech qualification and hosted feature acceptance.', '', '## Category coverage', '', '| Category | Actual setup stage | Source evidence | Current release state | Mapping boundary |', '| --- | --- | --- | --- | --- |'];
+  const { reference, inventory } = matrix.schoolEvidence;
+  const lines = ['# Launch coverage matrix — KAN-29', '',
+    '**Candidate only. This matrix authorizes no releases.** English is required at launch. An interface translation provides no evidence of teaching, source or speech coverage.', '',
+    '## School catalog evidence', '',
+    `Reference \`${reference}\` contains the academy index dated ${inventory.catalogDate}. It lists ${inventory.authorities} authorities, ${inventory.authorityClasses} authority and class pairs, and ${inventory.subjects} distinct subject entries across classes ${inventory.classes.join(', ')}. The index identifies ${inventory.parsedSyllabuses} parsed syllabus entries, ${inventory.languageGroups} language groups and ${inventory.evidenceGaps} evidence gaps.`, '',
+    'The index does not enumerate all intended boards, classes or years. Coverage outside it remains unverified. Classes 1–8 still need an inventory. No all-board coverage percentage can be inferred.', '',
+    `The two checked English curriculum bundles contain ${inventory.outlines.length} partial outlines. The other ${inventory.subjects - inventory.outlines.length} indexed entries remain unverified by these bundles. The counts below describe syllabus structure. Textbook edition rights, assessment coverage and approved representations remain unverified for every row.`, '',
+    '| Board | Class | Academic year | Subject | Syllabus version | Book entries | Chapters | Topics |',
+    '| --- | --- | --- | --- | --- | ---: | ---: | ---: |'];
+  for (const row of inventory.outlines) {
+    lines.push(`| ${row.board} | ${row.classLevel} | ${row.academicYear} | ${row.subjectId} | ${row.sourceVersion} | ${row.books} | ${row.chapters} | ${row.topics} |`);
+  }
+  lines.push('',
+    'Each source ID identifies a bundle release. Its revision, subject ID, board, class, year, English medium, syllabus version and source digest must also match. The matrix retains this evidence in `schoolEvidence`. An outline describes one subject and provides no approval of a category or class range.', '',
+    'A later profile or board change needs a reviewed mapping under [KAN-159](https://visionary-team.atlassian.net/browse/KAN-159). Preserve the previous evidence and check the new selection separately. Neither selection establishes subject mastery.', '',
+    '| Evidence state | Interpretation |', '| --- | --- |',
+    '| Complete | Requires independently accepted source rights, scope and delivery evidence. No row qualifies. |',
+    '| Partial | The exact syllabus has an outline. The learner still needs an authorized source. |',
+    '| Unverified | The selection or edition lacks matching evidence. Keep the selection without substituting another edition. |',
+    '| Unavailable / source-unavailable | The source is reported unavailable. Check availability again before use. |',
+    '| Withdrawn / source-withdrawn | The source has been withdrawn. Stop using the affected version. |', '',
+    '## Admission and account boundaries', '',
+    'The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.', '',
+    '## Category coverage', '', '| Category | Candidate setup stage | Category test evidence | Current release state | Mapping boundary |', '| --- | --- | --- | --- | --- |');
   for (const row of matrix.categories) lines.push(`| ${row.id} | ${row.stage || 'No distinct stage'} | Synthetic fixtures only | Unqualified | ${row.mappingNote} |`);
   lines.push('', '## Role authority', '', '| Role | Account setup | Domain/relationship requirement |', '| --- | --- | --- |');
   for (const row of matrix.roles) lines.push(`| ${row.id} | Connected locally | ${row.relationshipRequirement} |`);
-  lines.push('', '## Independent language and delivery dimensions', '', `- Interface locales: ${matrix.dimensions.interfaceLocales.join(', ')}. Teaching locale types: ${matrix.dimensions.teachingLocaleTypes.join(', ')}.`, `- Setup language labels: ${matrix.catalog.languageChoices.join(', ')}. These are preferences, not supported source/speech declarations.`, `- Language identities: ${matrix.dimensions.languageAxes.join(', ')}; each released slice must qualify them explicitly without silent substitution.`, `- Boards: ${matrix.catalog.boards.join(', ')}. State Board needs its state; all boards/exams still need exact source/edition/rights qualification.`, `- Modalities: ${matrix.dimensions.modalities.join(', ')}. Devices: ${matrix.dimensions.devices.join(', ')}. Connectivity: ${matrix.dimensions.connectivity.join(', ')}.`, '', 'Current server activation is adult-only. Under-18 activation remains blocked until verified guardian admission is implemented. Adult school-profile selection does not qualify school curriculum or certify age. Native delivery, offline inference and speech coverage are not inferred from browser controls or translations.', '', '## Open acceptance gates', '', '| Jira gate | Required evidence |', '| --- | --- |');
+  lines.push('', '## Candidate language and delivery options', '',
+    `- The interface and teaching locale lists contain ${matrix.dimensions.interfaceLocales.join(', ')}.`,
+    `- Setup offers ${matrix.catalog.languageChoices.join(', ')} as preferences.`,
+    `- Each release requires separate checks for ${matrix.dimensions.languageAxes.join(', ')}.`,
+    `- Board choices include ${matrix.catalog.boards.join(', ')}. A state board also requires the state.`,
+    `- Delivery checks cover ${matrix.dimensions.modalities.join(', ')} across ${matrix.dimensions.devices.join(', ')} in these states — ${matrix.dimensions.connectivity.join(', ')}.`,
+    '', '## Open acceptance gates', '', '| Jira gate | Required evidence |', '| --- | --- |');
   for (const gate of matrix.gates) lines.push(`| [${gate.key}](https://visionary-team.atlassian.net/browse/${gate.key}) | ${gate.reason} |`);
   lines.push('', '## Unsupported states and recovery to validate', '', 'These are proposed product acceptance requirements for downstream wiring. The offline inspector supplies reason codes; it does not display these states or enforce product permissions.', '', '| Scenario / diagnostic reason | Required visible outcome | Recovery boundary |', '| --- | --- | --- |',
-    '| Minor / guardian-admission-not-connected | Explain that verified guardian admission is required. | Preserve the current admission block; no DOB/profile bypass. |',
+    '| Minor / verified-guardian-admission-required | Explain that verified guardian admission is required. | Check current age, relationship and consent evidence through the admission service. |',
     '| Native / native-client-not-released | Identify native delivery as unavailable. | Offer the supported browser journey only when independently available. |',
     '| Offline or reconnecting / online-domain-authority-required | Show saved draft and pending server validation separately. | Reconnect, revalidate current UID/workspace/consent/source/revision and refetch; no silent inference or duplicate commit. |',
     '| Voice / speech-qualification-required | Explain that speech for the chosen language/script/device is not qualified. | Offer text only if that exact text slice is independently accepted and the user chooses it. |',
@@ -155,8 +271,12 @@ export function coverageReport(matrix) {
     '| Missing provenance / source-and-language-provenance-required | Identify the missing source/version/language/script. | No substituted source, language or edition; retain the original selection. |',
     '| Complete candidate / release-source-provider-and-founder-acceptance-required | Explain that current coverage is unqualified. | Require reviewed source/provider/admission/entitlement and product acceptance before learning delivery. |',
     '| Unknown dimension / unsupported-* | Identify the unsupported selection without a support claim. | Preserve input and offer only separately accepted choices. |');
-  lines.push('', '## Product acceptance still required', '', 'Pin the first real release slices across role, age/admission, category, source ID/version/rights, board/exam/medium, six language identities, modality, device, connectivity and entitlements. Record accountable founder/source/provider/admission acceptance and actual UI-to-owning-store recovery/deny evidence. Current local account/test-billing availability is not learning coverage. The report preserves all exposed categories rather than silently removing unsupported ones. KAN-29 remains open until its stated accepted matrix exists. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the concrete first-slice proposal and remaining decisions.', '', 'The inspector returns engineering reasons and always `runtimeAuthorization: false`; it is not wired to application permission checks. Existing backend UID, workspace, consent, source, billing and admission authority remains unchanged.', '', '## Source anchors', '');
-  lines.push('All seven normalized source revisions are also pinned independently in the checker. A matrix-only digest refresh cannot certify a changed producer, consumer or authority mapping; inspect the changed source and submit the updated tooling/contract for exact-SHA review.', '');
+  lines.push('', '## Product acceptance still required', '',
+    'All exposed categories remain in scope. Record the role, admission status, category, source ID, edition, rights, board or exam, medium, six language identities, modality, device, connectivity and entitlements for each proposed release.', '',
+    'Verify the connected Teach/Learn and Build journeys from the interface through storage and recovery. Record denied access and obtain founder, source, provider and admission review. KAN-29 remains open pending acceptance. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the remaining decisions.', '',
+    'The offline inspector always returns `runtimeAuthorization: false`. The backend retains authority over user identity, workspace, consent, source, billing and admission.', '', '## Source anchors', '');
+  lines.push('Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the reference checkout to verify all five source hashes and recount the catalog. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.', '',
+    'The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.', '');
   for (const anchor of matrix.sourceAnchors) lines.push(`- \`${anchor.file}\` — normalized SHA-256 \`${anchor.sha256}\``);
   return lines.join('\n') + '\n';
 }

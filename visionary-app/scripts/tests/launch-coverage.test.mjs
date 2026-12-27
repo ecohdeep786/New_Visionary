@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coverageReport, inspectCoverageCase, selectorValues, sha256, validateCoverage } from '../lib/launch-coverage.mjs';
+import { coverageReport, inspectCoverageCase, selectorValues, sha256, validateCoverage, verifySchoolEvidence } from '../lib/launch-coverage.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const matrix = JSON.parse(read('integration/contracts/launch-coverage.v1.json'));
@@ -88,7 +88,7 @@ test('synthetic fixtures, role preferences and admission declarations cannot clo
 test('diagnostic cases distinguish unknown locale, guardian, speech, native, offline and relationship gates', () => {
   const reason = changes => inspectCoverageCase(matrix, { ...adult, ...changes }).reason;
   assert.equal(reason({ interfaceLocale: 'ta' }), 'unsupported-interfaceLocale');
-  assert.equal(reason({ ageBand: 'minor' }), 'guardian-admission-not-connected');
+  assert.equal(reason({ ageBand: 'minor' }), 'verified-guardian-admission-required');
   assert.equal(reason({ modality: 'voice' }), 'speech-qualification-required');
   assert.equal(reason({ device: 'native-client' }), 'native-client-not-released');
   assert.equal(reason({ connectivity: 'offline' }), 'online-domain-authority-required');
@@ -123,4 +123,80 @@ test('a complete self-asserted source/language tuple is still not founder/provid
   const result = inspectCoverageCase(matrix, { ...adult, sourceId: 'claimed-source', sourceVersion: '1', sourceLanguage: 'en', inputLanguage: 'en', outputLanguage: 'en', script: 'Latn', founderAccepted: true, providerQualified: true });
   assert.equal(result.reason, 'release-source-provider-and-founder-acceptance-required');
   assert.equal(result.runtimeAuthorization, false); assert.equal(result.releaseQualified, false);
+});
+
+const school = {
+  ...adult, category: 'secondary', board: 'CBSE', classLevel: 'Class 9', subjectId: 'mathematics',
+  sourceId: 'cbse-class9-2026-27-en-r2', sourceVersion: '2026-27', academicYear: '2026-27',
+  sourceSha256: '932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32',
+  sourceLanguage: 'en', medium: 'en', revision: 2, inputLanguage: 'en', outputLanguage: 'en', script: 'Latn',
+};
+
+test('a pinned English syllabus supplies a partial outline, never a book licence, assessment or release', () => {
+  const result = inspectCoverageCase(matrix, { ...school, founderAccepted: true, rights: 'granted', coverage: 'complete' });
+  assert.equal(result.outlineStatus, 'partial');
+  assert.equal(result.runtimeAuthorization, false);
+  assert.equal(result.releaseQualified, false);
+  assert.equal(result.reason, 'release-source-provider-and-founder-acceptance-required');
+  const { inventory } = matrix.schoolEvidence;
+  assert.equal(inventory.subjects, 2288);
+  assert.equal(inventory.outlines.length, 8);
+  assert.equal(inventory.outlines.reduce((sum, row) => sum + row.chapters, 0), 114);
+  assert.equal(inventory.outlines.reduce((sum, row) => sum + row.topics, 0), 428);
+  for (const row of inventory.outlines) {
+    const inspected = inspectCoverageCase(matrix, { ...school, ...row });
+    assert.equal(inspected.outlineStatus, 'partial', row.sourceId);
+    assert.equal(inspected.releaseQualified, false);
+    assert.equal(inspected.runtimeAuthorization, false);
+  }
+});
+
+test('withdrawal and unavailability override the outline and unknown editions cannot inherit evidence', () => {
+  for (const [change, expected] of [
+    [{ sourceStatus: 'withdrawn' }, 'withdrawn'], [{ sourceStatus: 'unavailable' }, 'unavailable'],
+    [{ sourceStatus: 'draft' }, 'unverified'], [{ sourceStatus: 'complete' }, 'unverified'],
+    [{ subjectId: 'history' }, 'unverified'], [{ sourceVersion: 'later' }, 'unverified'],
+    [{ sourceId: 'cbse-class10-2026-27-en-r2' }, 'unverified'], [{ sourceSha256: 'a'.repeat(64) }, 'unverified'],
+    [{ classLevel: 'Class 10' }, 'unverified'], [{ academicYear: '2027-28' }, 'unverified'],
+    [{ board: 'CISCE' }, 'unverified'], [{ sourceLanguage: 'hi' }, 'unverified'],
+    [{ medium: 'hi' }, 'unverified'], [{ medium: undefined }, 'unverified'],
+    [{ revision: 1 }, 'unverified'], [{ revision: undefined }, 'unverified'],
+    [{ exam: 'NEET' }, 'unverified'], [{ state: 'Bihar' }, 'unverified'],
+    [{ interfaceLocale: 'bn' }, 'partial'],
+  ]) {
+    const result = inspectCoverageCase(matrix, { ...school, ...change });
+    assert.equal(result.outlineStatus, expected, JSON.stringify(change));
+    if (['withdrawn', 'unavailable'].includes(expected)) {
+      assert.equal(result.reason, 'source-' + expected);
+      assert.match(coverageReport(matrix), new RegExp(result.reason));
+    }
+    assert.equal(result.runtimeAuthorization, false);
+    assert.equal(result.releaseQualified, false);
+  }
+});
+
+test('evidence cannot bypass current guardian checks, conflicting grades or linked-role authority', () => {
+  const inspect = fields => inspectCoverageCase(matrix, { ...school, ...fields });
+  assert.equal(inspect({ ageBand: 'minor', consent: true, guardianVerified: true }).reason, 'verified-guardian-admission-required');
+  assert.equal(inspect({ role: 'teacher', verifiedRelationship: true }).reason, 'server-verified-relationship-required');
+  assert.equal(inspect({ class: 'Class 6' }).reason, 'school-class-required');
+  assert.equal(inspect({ modality: 'voice' }).reason, 'speech-qualification-required');
+});
+
+test('matrix-only changes cannot broaden current admission, drop indexed coverage or certify rights', () => {
+  for (const mutate of [
+    s => { s.reference = 'a'.repeat(40); }, s => { s.requiredMedium = 'bn'; }, s => { s.admission = 'automatic'; },
+    s => { s.inventory.subjects--; }, s => { s.inventory.outlines.pop(); },
+    s => { s.inventory.outlines[0].sourceSha256 = 'a'.repeat(64); }, s => { s.inventory.outlines[0].rights = 'licensed'; },
+    s => { s.inventory.outlines[1] = s.inventory.outlines[0]; }, s => { s.allBoardsVerified = true; },
+  ]) {
+    const candidate = copy();
+    mutate(candidate.schoolEvidence);
+    assert.throws(() => validateCoverage(candidate, read), /school evidence/);
+    assert.throws(() => inspectCoverageCase(candidate, school), /school evidence/);
+  }
+});
+
+test('the product comparison rejects changed source bytes before reading a catalog as data', () => {
+  assert.throws(() => verifySchoolEvidence(matrix, () => 'unreviewed source'), /reference source drift/);
 });
