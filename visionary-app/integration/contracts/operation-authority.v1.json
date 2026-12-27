@@ -6627,7 +6627,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/overview-types.ts",
-      "sha256Lf": "1c12846bb86b7ebc27a6bf2295eb0af18cdd878767cc4636136eb4dfc60f2bda"
+      "sha256Lf": "f475223bdcb8e9ceea556c71ec9166324fb74a35d549742a65b24b231ae99b73"
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
@@ -6635,7 +6635,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "6f90c171886f3ac02010ef43747b74d9d4019d080bd0953a14aaa9cd9fd32922"
+      "sha256Lf": "366f598db0005e2681397922ee71fc8b38755a8636372effafcf4faa5090c71a"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",

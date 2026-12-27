@@ -64,7 +64,7 @@ export interface ConsentProjection {
   purpose: string;
   resourceId: string | null;
   consentVersion: string;
-  state: 'active' | 'expired' | 'revoked';
+  state: 'pending' | 'active' | 'expired' | 'revoked';
   grantedAt: string;
   expiresAt: string | null;
   revokedAt: string | null;
