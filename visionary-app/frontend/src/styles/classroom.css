@@ -1092,6 +1092,11 @@
   border-block-start: 1px solid var(--v-border);
 }
 
+.v-class-register > .v-join-panel.is-roster {
+  padding-block: 1rem 1.25rem;
+  border-block-end: 1px solid var(--v-border);
+}
+
 .v-classroom-roster-person {
   display: flex;
   flex-wrap: wrap;

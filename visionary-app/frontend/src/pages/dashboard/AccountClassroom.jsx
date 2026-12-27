@@ -33,7 +33,7 @@ import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
 import { cancelDeniedRead, classroomRefreshDelay, scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
-import { joinRequestOptions, moreJoinRequests, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
+import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
@@ -943,8 +943,11 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   }
   const classCode = <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />;
   const directory = <ProductAction variant="quiet" to={'/dashboard/learners?class=' + classroom.classId}>{t('Student directory')}</ProductAction>;
+  const approvals = <ClassJoinApproval key={classroom.classId} {...{ scope, client, requests, queries, action, t }}
+    classId={classroom.classId} surface="roster" classNameLabel={classroom.name} onApproved={() => setAdditional(null)} />;
   if (!items.length && !after && requests.isSuccess && !requests.isPaused && !pending.length) {
     return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
+      {approvals}
       <div className="class-access-tools">{classCode}{directory}</div>
       <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
         actions={<WorkspaceInvite scope={scope} directory />} />
@@ -965,26 +968,8 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       : requests.isError ? <ReadRecovery error={requests.error} title={t('Join requests could not be loaded.')} headingLevel={3}
         onRetry={() => requests.refetch()} busy={requests.isFetching} />
       : requests.isPending ? <WorkspaceSkeleton label={t('Loading students…')} rows={2} />
-      : pending.length > 0 && <section className="v-classroom-card" aria-label={t('Join requests')}>
-        <header className="v-classroom-panel-head">
-          <h3 aria-live="polite">{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</h3>
-          <ClassJoinApproval {...{ scope, client, requests, queries, action, t }} classId={classroom.classId}
-            onApproved={() => setAdditional(null)} />
-        </header>
-        <ul className="v-classroom-roster-list">
-          {pending.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
-            <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>
-              <AvatarFace name={row.name} photo={row.photo} />
-            </span>
-            <div className="v-classroom-person-copy v-classroom-roster-copy">
-              <p className="v-classroom-person-name" dir="auto">{row.name}</p>
-              <p className="v-classroom-person-role">{t('Waiting for approval')} · {t(classroomDeviceName(row.device))}</p>
-            </div>
-          </li>)}
-        </ul>
-        {moreJoinRequests(requests, pending) && <ProductAction disabled={requests.isFetching || action.busy} busy={requests.isFetchingNextPage}
-          onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</ProductAction>}
-      </section>}
+      : null}
+    {approvals}
     {classCode}
     {items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
       {items.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">

@@ -1,19 +1,19 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardPaste, Copy, Eye, EyeOff, Plus, UserRoundPlus } from 'lucide-react';
 import ReadRecovery from './ReadRecovery';
-import { joinRequestOptions, moreJoinRequests, pendingStudents } from './classJoinRequests';
+import { joinRequestOptions, pendingStudents } from './classJoinRequests';
 import ClassJoinApproval from './ClassJoinApproval';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ProductAction from '@/components/ui/ProductAction';
-import ProfileAvatar, { AvatarFace } from '@/components/ProfileAvatar';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import { useAuth } from '@/lib/AuthContext';
 import { classCodeDigits, pastedClassCode } from '@/lib/classCode';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { classroomAvatarHue, classroomDeviceKind, classroomDeviceName } from '@/lib/classroomDevice';
+import { classroomDeviceKind } from '@/lib/classroomDevice';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, selectedClassListLink } from '@/services/classroomClient';
 import ClassCreationPreview from './ClassCreationPreview';
@@ -22,21 +22,6 @@ import SubjectCover from '@/components/ui/SubjectCover';
 const subscribeOnline = notify => onlineManager.subscribe(notify);
 const isOnline = () => onlineManager.isOnline();
 const initiallyOnline = () => true;
-
-function DeviceIcon({ device, size = 12 }) {
-  const Icon = device === 'tablet' ? Tablet : device === 'phone' ? Smartphone : device === 'desktop' ? Monitor : Laptop;
-  return <Icon size={size} strokeWidth={2.4} aria-hidden="true" />;
-}
-
-function PersonAvatar({ name, photo, device, t }) {
-  return <span className="v-invite-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(name) }}>
-    <AvatarFace name={name} photo={photo} />
-    <span className="v-invite-roster-check" title={t(classroomDeviceName(device))}>
-      <DeviceIcon device={device} />
-      <span className="sr-only">{t(classroomDeviceName(device))}</span>
-    </span>
-  </span>;
-}
 
 /* The Apple Classroom invitation sheet leads with a large, quiet person-plus
    glyph on the bare surface. This is a local SVG so the plus badge can carry a
@@ -229,25 +214,6 @@ function StudentJoinForm({ scope, t, onJoined, dialogHeading }) {
   </form>;
 }
 
-function RosterGroup({ label, rows, pending = false, t }) {
-  return <div className="v-invite-roster-group">
-    <h3 className="v-invite-roster-heading">
-      {label}
-      <span className="v-invite-roster-count" aria-hidden="true">{rows.length}</span>
-    </h3>
-    <ul className="v-invite-roster-grid">
-      {rows.map(row => <li key={row.enrollmentId}
-        className={pending ? 'v-invite-roster-person is-pending' : 'v-invite-roster-person'}>
-        <PersonAvatar name={row.name} photo={row.photo} device={row.device} t={t} />
-        <p className="v-invite-roster-name" title={row.name} aria-label={row.name}>{row.name}</p>
-        {pending && <p className="v-invite-roster-status">
-          <Clock size={12} aria-hidden="true" />{t('Waiting for approval')}
-        </p>}
-      </li>)}
-    </ul>
-  </div>;
-}
-
 function PendingStudents({ requests, pending, t, close }) {
   const paused = requests?.isPaused;
   const loading = requests?.isPending;
@@ -262,11 +228,7 @@ function PendingStudents({ requests, pending, t, close }) {
     <span className="v-invite-empty-icon" aria-hidden="true"><UserRoundPlus size={24} strokeWidth={1.7} /></span>
     <p className="v-invite-empty-title">{t('No new join requests')}</p>
   </div>;
-  else body = <>
-    <RosterGroup label={t('New join requests')} rows={pending} pending t={t} />
-    {moreJoinRequests(requests, pending) && <button type="button" className="v-invite-inline-action" disabled={requests.isFetching}
-      onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</button>}
-  </>;
+  else return null;
   return <section className={`v-invite-roster${quiet ? ' is-quiet' : ''}`} aria-label={t('Students')} aria-live="polite">
     {body}
   </section>;
@@ -504,8 +466,8 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
             <p className="v-invite-class-subject">{selected.subject}</p>}
         </header>
         <PendingStudents requests={requests} pending={pending} t={t} close={close} />
-        {pendingCount > 0 && <ClassJoinApproval {...{ scope, client, requests, queries, action, t }} classId={selected.classId}
-          className="v-approve-requests" disabled={!online} onApproved={() => { if (!requests.hasNextPage) close(); }} />}
+        <ClassJoinApproval key={selected.classId} {...{ scope, client, requests, queries, action, t }} classId={selected.classId}
+          surface="invite" classNameLabel={selected.name} disabled={!online} />
         {action.notice && <p className="v-join-error" role="alert">{t(action.notice)}</p>}
       </div>
       <section className="v-invite-code-section" aria-label={t('Class code')}>

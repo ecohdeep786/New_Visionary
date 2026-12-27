@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { joinList, reviewSelection, sameReview } from './joinSelection.js';
 import { readJoinOutcome } from './joinOutcome.js';
 import { classroomBackoff } from './classroomUpdates.js';
-import { classroomId, joinApprovalLimit } from '../../services/classroomClient.js';
 
 // The roster, class overview and invitation sheet must agree on the same
 // pending list. Only teacher accounts can read or approve these requests.
@@ -50,8 +49,6 @@ export function joinRequestOptions(scope, client, classId) {
 export function pendingStudents(scope, classId, requests) {
   return joinList(scope, classId, requests).rows;
 }
-
-export const moreJoinRequests = (requests, pending) => requests.hasNextPage && pending.length < joinApprovalLimit;
 
 const changedNotice = 'Join requests changed. Review the list again.';
 const denied = error => [401, 403, 404].includes(error?.status);
@@ -142,7 +139,7 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
   }
   function complete() {
     setState({ ...empty(scopeKey), notice: 'Class membership confirmed.' });
-    onApproved();
+    onApproved?.();
   }
   function failed(error, decision) {
     if (denied(error) || [400, 409].includes(error?.status)) {
