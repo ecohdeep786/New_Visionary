@@ -11,6 +11,87 @@ const req = () => ({ url, method: 'POST', headers: { host, origin: 'http://' + h
 const me = { id: 'learner', identity: 'student', onboarding_complete: true, email: 'a@example.test', age_band: 'adult' };
 const ws = { id: 'personal', role: 'OWNER', isPersonal: true };
 const check = (profile, member) => verifyFileUser(async path => path.startsWith('/api/auth/') ? profile : { items: [member] }, 'learner', 'personal');
+
+test('a stale installation never forwards a cold write or consults an account, even without a pin', async t => {
+  const { fileInstallation } = await import('../scripts/worktree-file-service.mjs');
+  const { mkdtemp, writeFile, mkdir, rm, realpath, unlink } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'file-binding-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const product = join(root, 'visionary-app'), frontend = join(product, 'frontend');
+  const folder = join(root, 'private'), runtime = join(folder, 'runtime.json');
+  const scripts = join(product, 'backend', 'scripts'), pin = join(frontend, '.visionary-file-computer.local');
+  await mkdir(folder);
+  await mkdir(frontend, { recursive: true });
+  await mkdir(scripts, { recursive: true });
+  const config = { version: 1, product, frontendRoot: frontend, databaseUrl: 'synthetic' };
+  const save = (fields = {}) => writeFile(runtime, JSON.stringify({ ...config, ...fields }));
+  let lookups = 0;
+  const resolveInstallation = path => fileInstallation(path, folder);
+  const route = () => mountComputerFiles(frontend, host, 'https://example.invalid', () => {}, resolveInstallation,
+    async () => { lookups++; return check(me, ws); });
+  const invoke = async middleware => {
+    const request = req();
+    const res = { writeHead(code) { this.status = code; }, end() {} };
+    return (await middleware(request, res, productHeaders(request, host), new URL(url, 'https://example.invalid'))) ? res.status : null;
+  };
+  assert.equal(await invoke(route()), null, 'an unconfigured computer retains its hosted route');
+  await save({ frontendRoot: join(root, 'old') });
+  assert.equal(await invoke(route()), 503);
+  await save();
+  await writeFile(join(scripts, 'computer-file-database.mjs'), 'export const openExistingComputerFiles = async () => ({ handle(req, res) { res.writeHead(200); res.end(); } });');
+  assert.equal(await invoke(route()), 503, 'matching runtime alone cannot select a missing pin');
+  await writeFile(pin, '{"storage":"other"}');
+  assert.equal(await invoke(route()), 503);
+  await writeFile(pin, '{"storage":"computer"}');
+  assert.equal(await invoke(route()), 503, 'missing compiled service');
+  assert.equal(lookups, 0);
+  const build = join(product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-files');
+  await mkdir(build, { recursive: true });
+  for (const path of [join(build, 'workspace-files.service.js'), join(scripts, 'local-files.mjs'), join(scripts, 'local-files.identity.mjs')])
+    await writeFile(path, '');
+  const active = route();
+  assert.equal(await invoke(active), 200);
+  await save({ databaseUrl: 'changed' });
+  assert.equal(await invoke(active), 503, 'an open service cannot shadow a changed runtime');
+  await unlink(runtime);
+  assert.equal(await invoke(active), 503);
+  await unlink(pin);
+  await mkdir(join(folder, 'objects'));
+  assert.equal(await invoke(route()), 503, 'store still exists after both configuration files disappeared');
+  assert.equal(lookups, 1);
+});
+
+test('an in-flight lookup cannot reuse the service after the binding changes', async () => {
+  let version = 'first', writes = 0;
+  const configure = async () => Object.assign(async () => ({
+    handle: async () => { writes++; },
+  }), { bindingId: version });
+  const service = mountComputerFiles('frontend', host, 'https://example.invalid', () => {}, configure, async () => {
+    version = 'second';
+    return check(me, ws);
+  });
+  const request = req();
+  const res = { writeHead(code) { this.status = code; }, end() {} };
+  await service(request, res, productHeaders(request, host), new URL(url, 'https://example.invalid'));
+  assert.equal(writes, 0);
+  assert.equal(res.status, 503);
+});
+test('an opener cannot deliver a pending write after its configuration is replaced', async () => {
+  let version = 'first', writes = 0;
+  const configure = async () => Object.assign(async () => {
+    version = 'replacement';
+    return { handle: async () => { writes++; } };
+  }, { bindingId: version });
+  const service = mountComputerFiles('frontend', host, 'https://example.invalid', () => {}, configure, () => check(me, ws));
+  const request = req();
+  const res = { writeHead(code) { this.status = code; }, end() {} };
+  await service(request, res, productHeaders(request, host), new URL(url, 'https://example.invalid'));
+  assert.equal(writes, 0);
+  assert.equal(res.status, 503);
+});
+
 test('private File writes require both host cookies, the active account, a matching origin and CSRF token', () => {
   assert.equal(fileIdentityInput(req(), host, cookie), 'learner');
   for (const c of ['', cookie.split(';')[0], cookie.replace('session=', 'missed='), cookie.replace(csrf,'a'.repeat(64)),

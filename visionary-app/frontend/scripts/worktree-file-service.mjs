@@ -2,7 +2,7 @@
 // validate the person and personal workspace before the private File module sees
 // any bytes. Neither file bodies nor search terms belong in the identity calls.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readFile, realpath } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -100,7 +100,7 @@ async function computerPinned(frontend) {
   // A non-secret, ignored file records this checkout's explicit choice even
   // when the private runtime configuration has moved or is temporarily missing.
   try {
-    await stat(join(frontend, '.visionary-file-computer.local'));
+    await lstat(join(frontend, '.visionary-file-computer.local'));
     return true;
   } catch (error) { if (error?.code !== 'ENOENT') throw error; }
   return false;
@@ -114,43 +114,77 @@ export async function previewFilePolicy(frontend) {
 }
 
 async function installation(frontend) {
-  const pinned = await computerPinned(frontend);
   if (!process.env.LOCALAPPDATA || process.platform !== 'win32' || process.env.NODE_ENV === 'production' || process.env.CI) {
-    if (pinned) fail(503);
+    return previewFilePolicy(frontend);
+  }
+  return fileInstallation(frontend, resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment'));
+}
+
+async function regularFile(path) {
+  const info = await lstat(path);
+  if (!info.isFile() || info.nlink !== 1 || await realpath(path) !== path) fail(503);
+  return info;
+}
+
+export async function fileInstallation(frontend, directory) {
+  const pinned = await computerPinned(frontend);
+  const runtime = join(directory, 'runtime.json');
+  try { await lstat(runtime); }
+  catch (error) {
+    if (pinned || error?.code !== 'ENOENT') throw error;
+    for (const name of ['objects', 'postgres', 'admin.json']) {
+      try { await lstat(join(directory, name)); }
+      catch (missing) { if (missing?.code === 'ENOENT') continue; throw missing; }
+      fail(503);
+    }
     return null;
   }
-  const directory = resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment');
-  let binding;
-  try { binding = JSON.parse(await readFile(join(directory, 'runtime.json'), 'utf8')); }
-  catch (error) { if (!pinned && error?.code === 'ENOENT') return null; throw error; }
-  if (binding.frontendRoot !== await realpath(frontend)) { if (pinned) fail(503); return null; }
+  // An existing computer store is a storage choice, even on a fresh checkout.
+  // Never interpret a moved checkout or a lost pin as consent to upload.
+  if (!pinned || await realpath(directory) !== directory) fail(503);
+  const root = await realpath(frontend);
+  const pin = join(root, '.visionary-file-computer.local');
+  await Promise.all([regularFile(runtime), regularFile(pin)]);
+  if (JSON.parse(await readFile(pin, 'utf8')).storage !== 'computer') fail(503);
+  const raw = await readFile(runtime, 'utf8');
+  const binding = JSON.parse(raw);
+  if (binding.frontendRoot !== root) fail(503);
   if (binding.version !== 1 || !isAbsolute(binding.product) || basename(binding.product) !== 'visionary-app'
-    || await realpath(binding.product) !== binding.product || await realpath(directory) !== directory) fail(503);
+    || await realpath(binding.product) !== binding.product) fail(503);
   const engine = join(binding.product, 'backend', 'scripts', 'computer-file-database.mjs');
-  if (await realpath(engine) !== engine) fail(503);
-  return async (workspaceApps = false) => {
+  const service = join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src',
+    'workspace-files', 'workspace-files.service.js');
+  const scripts = join(binding.product, 'backend', 'scripts');
+  const files = [engine, service, join(scripts, 'local-files.mjs'), join(scripts, 'local-files.identity.mjs')];
+  const stamps = await Promise.all(files.map(async file => (await regularFile(file)).mtimeMs));
+  const open = async (workspaceApps = false) => {
     // Vite can reload both development sites in one Node process. A rebuilt
     // File service must not reuse the earlier server's route implementations.
-    const service = join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src',
-      'workspace-files', 'workspace-files.service.js');
-    const scripts = join(binding.product, 'backend', 'scripts');
     const appBuild = workspaceApps ? [
       join(scripts, 'local-workspace-apps.mjs'), join(scripts, 'local-collaboration.mjs'),
       join(scripts, 'local-classroom-documents.mjs'),
       ...['workspace-native.service.js', 'workspace-meetings.signaling.js', 'document-collab.socket.js']
         .map(file => join(binding.product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-apps', file)),
     ] : [];
-    const build = await Promise.all([engine, service, join(scripts, 'local-files.mjs'), join(scripts, 'local-files.identity.mjs'), ...appBuild]
-      .map(async file => (await stat(file)).mtimeMs));
+    const build = stamps.concat(await Promise.all(appBuild.map(async file => (await regularFile(file)).mtimeMs)));
     const entry = pathToFileURL(engine);
     entry.searchParams.set('build', build.join('-'));
     const module = await import(/* @vite-ignore */ entry.href);
-    return module.openComputerFiles(frontend, { workspaceApps });
+    if (typeof module.openExistingComputerFiles !== 'function') fail(503);
+    return module.openExistingComputerFiles(frontend, { workspaceApps });
   };
+  open.bindingId = createHash('sha256').update(raw).update(JSON.stringify(stamps)).digest('hex');
+  return open;
 }
 
 export function mountComputerFiles(frontend, host, revision, onClose, configuration = installation, lookup = accountReader()) {
-  let bound = false;
+  let bound = false, bindingId;
+  async function currentInstallation() {
+    const start = await configuration(frontend);
+    if (bound && (!start || start.bindingId !== bindingId)) fail(503);
+    if (start) { bound = true; bindingId = start.bindingId; }
+    return start;
+  }
   const openings = new Map();
   onClose(() => { for (const promise of openings.values()) promise.then(service => service.close()).catch(() => {}); });
   let sockets = false;
@@ -163,13 +197,12 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
     if (!unified && selection === undefined && scope[2] === 'apps' && !classroom) return false;
     try {
       if (!scope || ((classroom || selection !== undefined) && !unified)) fail(403);
-      const start = await configuration(frontend);
+      const start = await currentInstallation();
       if (!start) {
         // Never send a local write to a different storage provider during a restart.
         if (bound || unified) fail(503);
         return false;
       }
-      bound = true;
       if (target.pathname !== req.url.split('?')[0]) fail(404);
       let workspaceId;
       try { workspaceId = decodeURIComponent(scope[1]); } catch { fail(404); }
@@ -177,7 +210,14 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
       const accountId = fileIdentityInput(req, host, headers.cookie);
       const principal = await lookup(accountId, workspaceId, headers, revision);
       if (res.destroyed) return true;
-      if (!openings.has(unified)) openings.set(unified, start(unified).catch(error => { openings.delete(unified); throw error; }));
+      if (start.bindingId) await currentInstallation();
+      if (!openings.has(unified)) openings.set(unified, start(unified).then(async service => {
+        if (start.bindingId) {
+          try { await currentInstallation(); }
+          catch (error) { await service.close?.(); throw error; }
+        }
+        return service;
+      }).catch(error => { openings.delete(unified); throw error; }));
       const service = await openings.get(unified);
       if (!res.destroyed) {
         if (scope[2] === 'apps') {
@@ -211,7 +251,7 @@ export function mountComputerFiles(frontend, host, revision, onClose, configurat
         const service = await openings.get(true);
         if (socket.destroyed) return;
         await service.handleCollaboration(req, socket, head, session, async (uid, workspaceId) => {
-          if (!await configuration(frontend)) fail(503);
+          if (!await currentInstallation()) fail(503);
           return lookup(uid, workspaceId, {
             ...headers, 'x-serverless-authorization': await invoker(),
           }, revision);
