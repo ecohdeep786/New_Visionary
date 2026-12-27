@@ -185,7 +185,12 @@ test('external class changes refresh only pending memberships, assignment lists,
   const base = { classId, role: 'student', tab: 'assignments', online: true, view: { data: { detail: {} } } };
   const student = { role: 'learner', submission: { state: 'submitted' } };
   assert.equal(classroomRefreshDelay(base), 8_000);
-  assert.equal(classroomRefreshDelay({ ...base, view: { data: { submission: student } } }), 8_000);
+  for (const role of ['student', 'professional']) {
+    assert.equal(classroomRefreshDelay({ ...base, role, view: { data: { submission: student } } }), 8_000);
+    for (const change of [{ draft: {} }, { reviewDraft: {} }, { submission: { state: 'returned' } }]) {
+      assert.equal(classroomRefreshDelay({ ...base, role, view: { data: { submission: { ...student, ...change } } } }), false);
+    }
+  }
   assert.equal(classroomRefreshDelay({ ...base, role: 'teacher', tab: 'review', view: { data: { queue: {} } } }), 8_000);
   assert.equal(classroomRefreshDelay({ ...base, classId: null, view: { data: { list: { pending: [person] } } } }), 8_000);
   for (const options of [{ prepare: true }, { online: false }, { tab: 'library' }, { role: 'teacher' }, { view: null },

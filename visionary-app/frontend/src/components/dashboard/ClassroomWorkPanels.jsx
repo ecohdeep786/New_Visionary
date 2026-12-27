@@ -24,7 +24,7 @@ import ClassroomPracticeEditor, { completePractice, normalizePractice } from './
 import LessonChecksEditor from './LessonChecksEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
-import { classroomCode, classroomEditorPosition, classroomLink } from '@/services/classroomClient';
+import { classroomCode, classroomEditorPosition, classroomLink, confirmedSubmissionChange } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
@@ -467,12 +467,10 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending, rev
     const expectedRevision = editor.saved.revision;
     await action.run('submit:' + expectedRevision, async commandId => {
       const receipt = await client.submit(id, { commandId, expectedRevision });
-      const current = await client.submission(id);
-      if (current.submission.state !== 'submitted' || current.submission.revision !== receipt.revision ||
-          current.history[0]?.answer !== (checks.length ? '' : editor.saved.value.answer) ||
-          !same(writtenResponseValues(current.history[0]?.responses), editor.saved.value.responses) ||
-          current.history[0]?.assignmentVersion !== assignment.version) throw Error();
-      reload('submitted');
+      const { item, state } = await confirmedSubmissionChange(client, view, receipt, 'submitted');
+      if (item.answer !== (checks.length ? '' : editor.saved.value.answer) ||
+          !same(writtenResponseValues(item.responses), editor.saved.value.responses)) throw Error();
+      reload(state);
     });
   }
   async function adopt() {
@@ -583,13 +581,12 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
     await action.run(decision + ':' + expectedRevision, async commandId => {
       const command = { commandId, expectedRevision, submissionRevision };
       const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command));
-      const current = await client.submission(id);
-      const check = current.history[0]?.review;
-      if (receipt.state !== decision || current.submission.state !== decision || current.submission.revision !== submissionRevision ||
-          check?.feedback !== editor.saved.value.feedback ||
+      const { item, state } = await confirmedSubmissionChange(client, view, receipt, decision);
+      const check = item.review;
+      if (check?.feedback !== editor.saved.value.feedback ||
           check.points !== (decision === 'graded' ? gradePoints : null) ||
           !same(normalizeScores(check.rubricScores), decision === 'graded' ? savedScores : [])) throw Error();
-      reload(decision);
+      reload(state);
     });
   }
   const blocked = editor.readOnly || editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
@@ -677,11 +674,65 @@ function submissionDraftKey(view) {
   return draft ? JSON.stringify([submission.state, submission.revision, assignment.version]) : null;
 }
 
+function useEarlierSubmissions(view, client, reload) {
+  const { uid, workspaceId, role, classroom, assignment, submission, history, historyBeforeRevision } = view;
+  const scope = JSON.stringify([uid, workspaceId, role, classroom.classId, assignment.assignmentId, assignment.version,
+    view.currentAssignmentVersion, view.lifecycle?.revision, submission.submissionId, submission.state, submission.revision, historyBeforeRevision]);
+  const [saved, setSaved] = useState(null);
+  const [blocked, setBlocked] = useState(null);
+  const pending = useRef(null);
+  const heading = useRef(null);
+  const action = useRef(null);
+  if (saved && saved.scope !== scope) setSaved(null);
+  const page = saved?.scope === scope ? saved : { scope, rows: [], before: historyBeforeRevision };
+
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [scope]);
+  // A class status update can copy the view without rechecking the submission.
+  // Only a fresh history read can restore rows hidden after a denial.
+  useEffect(() => { setBlocked(null); }, [history]);
+  useEffect(() => {
+    if (!page.first && !page.failed) return;
+    const node = page.failed ? action.current : heading.current;
+    if (!node?.closest('details')?.open) return;
+    const doc = node.ownerDocument;
+    if (doc.activeElement === doc.body || doc.activeElement === action.current) node.focus();
+  }, [page.first, page.failed]);
+
+  async function load() {
+    if (pending.current || !page.before || blocked) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setSaved({ scope, rows: page.rows, before: page.before, busy: true });
+    try {
+      const result = await client.submissionHistory(view, page.before, controller.signal);
+      if (controller.signal.aborted) return;
+      setSaved({ scope, rows: [...page.rows, ...result.history], before: result.historyBeforeRevision,
+        first: result.history[0].revision });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if ([400, 401, 403, 404, 409, 410].includes(error?.status)) {
+        setSaved(null);
+        setBlocked(error.status);
+        reload();
+      } else {
+        setSaved({ scope, rows: page.rows, before: page.before, failed: true });
+      }
+    } finally {
+      if (pending.current === controller) pending.current = null;
+    }
+  }
+  return { ...page, blocked, heading, action, load };
+}
+
 export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep }) {
   const { submission, assignment, history, role } = view;
+  const earlier = useEarlierSubmissions(view, client, reload);
   const paused = role === 'learner' && responsesPaused(view.lifecycle);
   const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
-  const latestReview = student && currentSubmissionReview(submission, history);
+  const latestReview = !earlier.blocked && student && currentSubmissionReview(submission, history);
   const reviseTab = useRef(null);
   const studyLink = role === 'learner' && classroomLink(view.classroom.classId, {
     assignment: assignment.assignmentId, submission: submission.submissionId, step: 'study',
@@ -696,6 +747,11 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
   if (!replaced && draftView !== view) setDraftView(view);
   const editing = replaced ? draftView : view;
   const editorKey = replaced ? originalKey : currentKey;
+  const historyNotice = earlier.blocked && <div className="v-notice v-classroom-card">
+    <p role="alert">{t(earlier.blocked === 409 ? 'The classroom record changed. Refresh and try again.' : 'This assignment is unavailable.')}</p>
+    <ProductAction variant="quiet" onClick={reload}>{t('Refresh classroom')}</ProductAction>
+  </div>;
+  if (historyNotice && (earlier.blocked !== 409 || !draftPending)) return historyNotice;
   // The original Classroom contract required an active join code and had no archive flag.
   const activeClass = view.classroom.archived === false ||
     (view.classroom.archived === undefined && view.classroom.codeRevision === undefined && classroomCode(view.classroom.joinCode));
@@ -740,7 +796,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
       {role === 'learner' && !latestReview && <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">
-      {history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>
+      {historyNotice || (history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>
         <h3 className={role === 'teacher' && history.length === 1 ? 'sr-only' : undefined}>{t('Submission history')}</h3>
         <h4>{t('Submission {number}', { number: history[0].revision })}</h4>
         <SubmittedWork item={history[0]} assignment={assignment} showReview={!latestReview} t={t} />
@@ -748,15 +804,20 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
           <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { tab: 'overview' }) + '#new-assignment'}
             state={{ followUp: true }}>{t('Create follow-up')}</ProductAction>
         </div>}
-        {history.length > 1 && <details className="v-details">
-          <summary>{t('Earlier submissions ({count})', { count: history.length - 1 })}</summary>
-          {history.slice(1).map(item => <article className="v-classroom-history" key={item.revision}>
-            <h4>{t('Submission {number}', { number: item.revision })}</h4>
+        {history.length > 1 && <details key={earlier.scope} className="v-details">
+          <summary>{view.historyBeforeRevision || history.length === submission.revision
+            ? t('Earlier submissions ({count})', { count: submission.revision - 1 }) : t('Earlier submissions')}</summary>
+          {[...history.slice(1), ...earlier.rows].map(item => <article className="v-classroom-history" key={item.revision}>
+            <h4 ref={item.revision === earlier.first ? earlier.heading : undefined} tabIndex={-1}>{t('Submission {number}', { number: item.revision })}</h4>
             <SubmittedWork item={item} assignment={assignment} t={t} />
           </article>)}
+          {earlier.failed && <p role="alert" className="v-notice">{t('Could not load older submissions. Try again.')}</p>}
+          {earlier.before && <ProductAction ref={earlier.action} variant="quiet" busy={earlier.busy} onClick={earlier.load}>
+            {t(earlier.busy ? 'Loading older submissions…' : 'Show older submissions')}
+          </ProductAction>}
         </details>}
-      </section>}
-      {view.earlierResponseDraft && <EarlierWrittenDraft key={`${submission.submissionId}:${assignment.version}`} first={view.earlierResponseDraft}
+      </section>)}
+      {!historyNotice && view.earlierResponseDraft && <EarlierWrittenDraft key={`${submission.submissionId}:${assignment.version}`} first={view.earlierResponseDraft}
         client={client} submissionId={submission.submissionId} t={t} />}
       {replaced && <div className="v-notice v-classroom-card">
         <p role="alert">{t('This classwork changed. You can copy your draft before opening the current work.')}</p>

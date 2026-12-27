@@ -7,7 +7,7 @@ import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentLifecycle, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
   classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, joinApproval, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide, classroomCover, classroomCodeChange, teacherComments, newAnnouncement, changeAnnouncement,
-  studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
+  studyPosition, submissionHistoryQuery, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
 import { ClassroomTeachingService } from './classroom-teaching.service';
@@ -302,6 +302,13 @@ export class ClassroomController extends ProductRequestAuthority {
   async submission(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
     @Query('beforeVersion') beforeVersion?: unknown) {
     return this.classwork.read(await this.actor(req, workspace), classroomId(id), classroomVersion(beforeVersion));
+  }
+
+  @Get('submissions/:submissionId/history')
+  @Header('Cache-Control', 'no-store')
+  async submissionHistory(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
+    @Query() query: Record<string, unknown>) {
+    return this.classwork.history(await this.actor(req, workspace), classroomId(id), submissionHistoryQuery(query));
   }
 
   @Get('submissions/:submissionId/study')

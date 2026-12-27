@@ -226,6 +226,14 @@ export function classroomVersion(value: unknown) {
   return integer(Number(value), 1);
 }
 
+export function submissionHistoryQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => key !== 'beforeRevision' && key !== 'currentRevision')) throw invalid();
+  const beforeRevision = classroomVersion(query.beforeRevision);
+  const currentRevision = classroomVersion(query.currentRevision);
+  if (beforeRevision === null || currentRevision === null || beforeRevision < 2 || beforeRevision > currentRevision) throw invalid();
+  return { beforeRevision, currentRevision };
+}
+
 export function classroomStudyVersion(query: Record<string, unknown>) {
   if (Object.keys(query).some(key => key !== 'assignmentVersion')) throw invalid();
   return classroomVersion(query.assignmentVersion);

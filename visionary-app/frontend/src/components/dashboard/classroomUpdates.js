@@ -26,7 +26,7 @@ export function classroomRefreshDelay({ role, classId, tab, prepare, online, vie
   }
   if (study || assignment) return false;
   if (submission) {
-    return role === 'student' && submission.role === 'learner' && !submission.draft && !submission.reviewDraft
+    return (role === 'student' || role === 'professional') && submission.role === 'learner' && !submission.draft && !submission.reviewDraft
       && submission.submission?.state === 'submitted' ? delay(8_000) : false;
   }
   if (role === 'teacher') return tab === 'review' && queue ? delay(8_000) : false;

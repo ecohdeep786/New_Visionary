@@ -147,6 +147,52 @@ function published(value, target) {
     validMaterials(value.materials ?? []) && validWrittenQuestions(value.checks ?? []);
 }
 
+const historySize = 10;
+const onlyKeys = (value, keys) => Object.keys(value).every(key => keys.includes(key));
+function validHistory(rows, assignment) {
+  const checks = assignment.checks ?? [];
+  return Array.isArray(rows) && rows.length <= historySize && rows.every(row =>
+    number(row?.revision) && number(row.assignmentVersion) && date(row.submittedAt) &&
+    (checks.length ? row.assignmentVersion === assignment.version && row.answer === '' && validWrittenResponses(row.responses, checks, true)
+      : valid(row.answer, 1, 12000) && row.responses === undefined) &&
+    (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
+      confirmedReleasedGrade(row.review) && date(row.review.releasedAt)));
+}
+
+// Older services omit the cursor. Once advertised, every page must join the preceding one without gaps.
+function continuousHistory({ history, historyBeforeRevision }, assignment, first) {
+  return history.length === Math.min(first, historySize) &&
+    historyBeforeRevision === (first > historySize ? first - historySize + 1 : undefined) &&
+    history.every((row, index) => row.revision === first - index && row.assignmentVersion === assignment.version &&
+      onlyKeys(row, ['revision', 'assignmentVersion', 'answer', 'responses', 'submittedAt', 'review']) &&
+      (row.review === null || (onlyKeys(row.review, ['decision', 'feedback', 'points', 'maxPoints', 'releasedAt', 'rubricScores']) &&
+        row.review.rubricScores.every(score => onlyKeys(score, ['criterionId', 'label', 'maxPoints', 'points'])))));
+}
+
+// The other person can respond before our first read, or before a retry of the same command.
+// Check the immutable attempt named by the receipt, then focus the current status.
+export async function confirmedSubmissionChange(client, view, receipt, decision) {
+  const { submission, assignment } = view;
+  const revision = submission.revision + (decision === 'submitted' ? 1 : 0);
+  if (receipt.id !== submission.submissionId || receipt.state !== decision || receipt.revision !== revision) throw unconfirmed();
+  const current = await client.submission(submission.submissionId);
+  const { state, revision: latest } = current.submission;
+  if (latest < revision || current.classroom.classId !== view.classroom.classId ||
+      current.assignment.assignmentId !== assignment.assignmentId || current.assignment.version !== assignment.version ||
+      current.role !== view.role || current.uid !== view.uid || current.workspaceId !== view.workspaceId) throw unconfirmed();
+  let rows = current.history;
+  if (latest - revision >= historySize) {
+    if (!current.historyBeforeRevision) throw Object.assign(new Error('Refresh to see newer work.'), { status: 409 });
+    const before = revision + (latest - revision) % historySize + 1;
+    rows = (await client.submissionHistory(current, before)).history;
+  }
+  const item = rows.find(row => row.revision === revision);
+  const status = item?.review?.decision ?? 'submitted';
+  if (item?.assignmentVersion !== assignment.version || (decision !== 'submitted' && status !== decision) ||
+      (latest === revision ? status !== state : status !== 'returned')) throw unconfirmed();
+  return { item, state };
+}
+
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
 const validPreference = value => gradebookStatuses.includes(value?.status) && cursor(value.assignmentId);
 
@@ -452,13 +498,27 @@ export function classroomClient(scope, active, currentAccount, request = transpo
             !confirmedRubricScores(reviewDraft.rubricScores, assignment.rubric) ||
             (assignment.rubric.length > 0 && reviewDraft.points !== null) ||
             (reviewDraft.points !== null && (!points(reviewDraft.points) || reviewDraft.points > assignment.maxPoints)))) ||
-          !Array.isArray(history) || history.length > 10 || !history.every(row =>
-            number(row?.revision) && number(row.assignmentVersion) && date(row.submittedAt) &&
-            (checks.length ? row.assignmentVersion === assignment.version && row.answer === '' && validWrittenResponses(row.responses, checks, true)
-              : valid(row.answer, 1, 12000) && row.responses === undefined) &&
-            (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
-              confirmedReleasedGrade(row.review) && date(row.review.releasedAt)))) throw unconfirmed();
+          !validHistory(history, assignment) || (reply.historyBeforeRevision !== undefined &&
+            !continuousHistory(reply, assignment, submission.revision))) throw unconfirmed();
       return reply;
+    },
+    async submissionHistory(view, beforeRevision, signal) {
+      if (!owned(view)) throw unavailable();
+      const { submission, assignment, classroom, historyBeforeRevision } = view;
+      const currentRevision = submission?.revision;
+      if (!number(currentRevision, historySize + 1) || currentRevision > 2147483646 ||
+          !classroomId(classroom?.classId) || !classroomId(assignment?.assignmentId) || !number(assignment.version) ||
+          historyBeforeRevision !== currentRevision - historySize + 1 || !number(beforeRevision, 2) ||
+          beforeRevision > historyBeforeRevision || (historyBeforeRevision - beforeRevision) % historySize !== 0) throw unavailable();
+      const path = workPath(submission.submissionId) + '/history?beforeRevision=' + beforeRevision + '&currentRevision=' + currentRevision;
+      const reply = await send(path, { signal });
+      if (reply.classroomId !== classroom.classId || reply.submissionId !== submission.submissionId ||
+          reply.assignmentId !== assignment.assignmentId || reply.assignmentVersion !== assignment.version ||
+          reply.currentRevision !== currentRevision ||
+          !onlyKeys(reply, ['version', 'uid', 'role', 'workspaceId', 'classroomId', 'assignmentId', 'assignmentVersion',
+            'submissionId', 'currentRevision', 'history', 'historyBeforeRevision']) ||
+          !validHistory(reply.history, assignment) || !continuousHistory(reply, assignment, beforeRevision - 1)) throw unconfirmed();
+      return { history: reply.history, ...(reply.historyBeforeRevision && { historyBeforeRevision: reply.historyBeforeRevision }) };
     },
     create: command => write('/classes', command),
     async manage(classId, command) {
