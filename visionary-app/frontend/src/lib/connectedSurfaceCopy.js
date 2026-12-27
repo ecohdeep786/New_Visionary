@@ -417,6 +417,7 @@ const entries = [
 	['This ends your other sessions and signs you out of this browser.', 'इससे आपके दूसरे सत्र बंद होंगे और आप इस ब्राउज़र से भी साइन आउट होंगे।', 'এতে অন্য সেশনগুলো বন্ধ হবে এবং এই ব্রাউজার থেকেও সাইন আউট হবেন।'],
 	['Signed out', 'साइन आउट हुआ', 'সাইন আউট হয়েছে'],
 	['Could not confirm sign-out on all devices. Check your connection and try again.', 'सभी डिवाइस पर साइन आउट पक्का नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।', 'সব ডিভাইসে সাইন আউট নিশ্চিত হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।'],
+	['Practice changed. You can copy your answer before loading your saved place.', 'अभ्यास बदल गया है। सहेजी गई जगह खोलने से पहले आप अपना उत्तर कॉपी कर सकते हैं।', 'অনুশীলন বদলেছে। সংরক্ষিত অবস্থান খোলার আগে আপনার উত্তর কপি করতে পারেন।'],
 	// ConnectedConsents
 	['Scheduled', 'निर्धारित', 'নির্ধারিত'],
 	['Learning sessions', 'अध्ययन सत्र', 'শেখার সেশন'],

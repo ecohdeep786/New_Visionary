@@ -16,6 +16,7 @@ import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { dateLocale } from '@/lib/datetime';
+import { matchesPracticeDraft, practiceAnswerDraft } from '@/lib/practiceAnswerDraft';
 import { conceptLabel, lessonStepLabel, phaseDescription, phaseKey } from '@/lib/learningSessionPresentation';
 import { sample } from '@/lib/authoredExamples';
 import { measureLessonPosition, restoreLessonPosition, sameReadingAnchor } from '@/lib/lessonReadingPosition';
@@ -317,9 +318,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const storedSession = data?.session;
   const editedChoice = choice && choice.question.checkId === data?.question?.checkId && choice.teachingRevision === storedSession?.revision;
-  const replacedChoice = data && choice && !editedChoice ? choice : null;
-  const positionConflict = (!closed && saveState === 'conflict') ||
-    Boolean(replacedChoice && saveState !== 'saving' && assessmentState !== 'sending');
   const published = data?.publishedLesson;
   const example = storedSession?.authoredExample && storedSession.sourceId === 'sample:math' && storedSession.provider === 'Visionary authored samples'
     ? sample(locale).concepts.find(concept => concept.id === storedSession.concept &&
@@ -327,6 +325,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         concept.provenance.version === storedSession.sourceVersion && concept.provenance.version === storedSession.criteriaVersion)
     : null;
   const practice = (example || published?.study) && !closed ? data.practice : undefined;
+  const editingPractice = Boolean(practice && practiceChoice && matchesPracticeDraft(practiceChoice, data));
+  const replacedPractice = data && practiceChoice && !editingPractice ? practiceChoice : null;
+  const replacedChoice = data && choice && !editedChoice ? choice : replacedPractice;
+  const positionConflict = (!closed && saveState === 'conflict') ||
+    Boolean(replacedChoice && saveState !== 'saving' && assessmentState !== 'sending');
   const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
   const readingPosition = activePosition?.step === displayedStep ? activePosition : null;
 
@@ -491,7 +494,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const questionVisible = question && (view.id === 'check' || imported && view.id === 'practice');
   const practiceStep = view.id === 'practice' ? practice : undefined;
   const checkStatus = session.phase === 'explain' ? 'Preparing your check…' : phaseDescription(session.phase, session.status);
-  const editingPractice = practice?.question && practice.passed === undefined && practiceChoice?.round === practice.round;
   const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;
   const editedPractice = editingPractice && practiceSelection !== (practice.selection ?? null);
   const initialPoint = example?.representations[0]?.numberLine?.initial;
@@ -791,7 +793,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
         runtime={practiceRuntime} notice={hintFailure === practice.round}
         sourceLocale={published?.locale}
-        disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
+        disabled={stale || editsLocked} onSelect={selection => {
+          beginEdit();
+          setPracticeChoice(practiceAnswerDraft(data, selection, locale));
+        }} onAction={savePosition} />
         : view.id === 'practice' && earlierPractice ? <div className="mt-3" lang={attachment.locale}>
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Earlier practice draft')}</p>
           <p className="mt-2 break-words">{earlierPractice.question.prompt}</p>
@@ -867,7 +872,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       onTurn={() => { void read.refetch(); }} /></div>}
 
     {positionConflict && !rechecking && (!doubtOpen || replacedChoice) ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
-      <p role="alert">{t(replacedChoice ? 'The saved check changed. You can copy your draft before loading your saved place.'
+      <p role="alert">{t(replacedPractice ? 'Practice changed. You can copy your answer before loading your saved place.'
+        : replacedChoice ? 'The saved check changed. You can copy your draft before loading your saved place.'
         : 'This lesson changed on another device. Your selected view is still here.')}</p>
       {replacedChoice && <div role="group" aria-labelledby="lesson-unsaved-answer" className="mt-3 space-y-1 text-sm">
         <p id="lesson-unsaved-answer" className="font-medium">{t('Your unsaved answer')}</p>
