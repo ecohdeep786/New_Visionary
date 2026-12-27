@@ -4,10 +4,11 @@ import { request } from 'node:https';
 import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { mountComputerFiles, previewFilePolicy } from './worktree-file-service.mjs';
 import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
+// A cold Windows Cloud SDK invocation can take longer than a network request.
+const cloudCliOptions = { timeout: process.platform === 'win32' ? 60000 : 15000, windowsHide: true, maxBuffer: 32768 };
 
 // Only the two loopback product servers use the private staging revision.
 // Cloud Run verifies the developer's invoker identity separately from the
@@ -47,7 +48,7 @@ export async function stagingEnvironment(settings) {
   const windows = process.platform === 'win32';
   const { stdout } = await exec(windows ? process.env.ComSpec : 'gcloud',
     windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-access-token --quiet'] : ['auth', 'print-access-token', '--quiet'],
-    { timeout: 15000, windowsHide: true, maxBuffer: 32768 });
+    cloudCliOptions);
   async function readFirebase(url) {
     const response = await fetch(url, {
       redirect: 'error', signal: AbortSignal.timeout(15000),
@@ -105,7 +106,7 @@ async function invoker() {
     // No request input is used for the CLI, destination, or identity.
     const token = exec(windows ? process.env.ComSpec : 'gcloud',
       windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-identity-token --quiet'] : ['auth', 'print-identity-token', '--quiet'],
-      { timeout: 15000, windowsHide: true, maxBuffer: 32768 }).then(({ stdout }) => {
+      cloudCliOptions).then(({ stdout }) => {
       const jwt = stdout.trim();
       if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jwt)) throw Error('Cloud login required');
       const { exp } = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
@@ -113,7 +114,8 @@ async function invoker() {
       if (invocation?.token === token) invocation.until = Math.min(Date.now() + 300000, exp * 1000 - 30000);
       return 'Bearer ' + jwt;
     });
-    invocation = { token, until: Date.now() + 20000 };
+    invocation = { token, until: Date.now() + cloudCliOptions.timeout + 5000 };
+    token.catch(() => { if (invocation?.token === token) invocation = undefined; });
   }
   return invocation.token;
 }
@@ -159,10 +161,17 @@ export async function liveClassDetail(path, accountId, {cookie, 'user-agent': ag
   return response.json();
 }
 
-function productCloud(host, server, compiled) {
-  const handleFiles = mountComputerFiles(server.config.root, host, revision,
-    cleanup => server.httpServer?.once('close', cleanup), compiled ? previewFilePolicy : undefined);
-  if (!compiled && server.httpServer) handleFiles.attachCollaboration(server.httpServer, productHeaders, invoker);
+// An old tab may have an unsaved computer edit. Never send it to a different
+// store after a restart. The marker is stripped by productHeaders, not an identity.
+export function hostedRequestAllowed(req, pathname) {
+  const selection = req.headers['x-visionary-workspace-storage'];
+  if (selection !== undefined && selection !== 'hosted') return false;
+  if (!/^\/api\/workspaces\/[^/]+\/(?:apps|files)(?:\/|$)/.test(pathname)) return selection === undefined;
+  if (/^\/api\/workspaces\/[^/]+\/apps\/classroom-documents(?:\/|$)/.test(pathname)) return false;
+  return selection === 'hosted' || ['GET', 'HEAD'].includes(req.method);
+}
+
+function productCloud(host) {
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403); return res.end(); }
@@ -172,9 +181,12 @@ function productCloud(host, server, compiled) {
       if (target.origin !== revision || !target.pathname.startsWith('/api/') || !['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
         res.writeHead(400); return res.end();
       }
+      if (!hostedRequestAllowed(req, target.pathname)) {
+        res.writeHead(409, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify({ code: 'workspace_changed', message: 'Keep a copy of your changes before reopening this workspace.' }));
+      }
       headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
-      if (await handleFiles(req, res, headers, target)) return;
       const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
         const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
@@ -223,7 +235,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     if (host) {
       // Never let an unhandled API request fall through to the local QA proxy.
       config.proxy = undefined;
-      server.middlewares.use(productCloud(host, server, compiled));
+      server.middlewares.use(productCloud(host));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;
@@ -272,13 +284,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         if (result.location) res.setHeader('Location', result.location);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.statusCode = result.status;
-        let html = result.html;
-        if (typeof html === 'string' && host && !compiled && process.env.LOCALAPPDATA && process.platform === 'win32'
-          && await stat(resolve(root, '.visionary-file-computer.local')).then(info => info.isFile(), () => false)
-          && await stat(resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment', 'workspace-apps.json')).then(info => info.isFile(), () => false)) {
-          html = html.replace('</head>', '<meta name="visionary-computer-apps" content="available"></head>');
-        }
-        res.end(req.method === 'HEAD' ? undefined : html);
+        res.end(req.method === 'HEAD' ? undefined : result.html);
       } catch (error) { next(error); }
     });
   }

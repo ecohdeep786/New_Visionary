@@ -45,6 +45,7 @@ import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
 import ClassroomLive3d from '@/components/dashboard/ClassroomLive3d';
+import { hostedWorktree } from '@/lib/workspaceProvider';
 import { useClassroomConnection } from '@/hooks/useClassroomLive3d';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
@@ -176,7 +177,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const managing = role === 'teacher' && !prepare;
   const room=state.data?.detail?.classroom;
   const liveClient=useClassroomConnection({scope,classId,
-    enabled:Boolean(allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
+    enabled:Boolean(!hostedWorktree && allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
   return <WorkspaceWriteContext.Provider value={classId || prepare || managing ? writeStatus : null}>
     <div className={role === 'student' || managing ? 'v-page v-classroom v-class-main' : prepare ? 'v-page v-classroom v-prepare-page' : 'v-page v-classroom'} lang={locale}>
@@ -696,7 +697,7 @@ function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, 
       </div>}
       back={studyReturn || (workTitle ? returnTo : listLink)}
       backLabel={studyReturn ? 'Back to classwork' : workTitle ? returnLabel : 'Back to classes'}>
-      {!classroom.archived && (teacher || student)
+      {!hostedWorktree && !classroom.archived && (teacher || student)
         ? <ClassroomLive3d key={classId} liveClient={liveClient} teacher={teacher} classroom={classroom} locale={locale}>
           {!workTitle && tabs}
         </ClassroomLive3d> : !workTitle && tabs}
