@@ -19,6 +19,15 @@ def measurement(medium="en"):
 
 
 class Coverage(unittest.TestCase):
+    def test_matches_the_curriculum_reader_default_and_language_tags(self):
+        snapshot = release("mai-IN")
+        del snapshot["revision"]
+        result, = audit.evaluate([snapshot], [dict(measurement("mai-IN"), revision=1)])
+        self.assertEqual(result["queries"], 1)
+        for tag in ("en-x", "en-123456789"):
+            with self.assertRaises(ValueError):
+                audit.evaluate([release(tag)], [])
+
     def test_missing_observations_and_withdrawn_release(self):
         old = dict(release(), id="r0", current=False)
         revoked = dict(release(), id="r2", status="withdrawn")

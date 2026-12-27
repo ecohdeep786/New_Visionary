@@ -37,8 +37,8 @@ def catalog(releases):
         if not edition["current"] or edition["status"] != "published":
             continue
         name = label(edition["id"])
-        revision = edition["revision"]
-        check(name not in seen and type(revision) is int and revision > 0)
+        revision = 1 if edition.get("revision") is None else edition["revision"]
+        check(name not in seen and type(revision) is int and 0 < revision < 2**53)
         seen.add(name)
         subjects = set()
         check(edition["subjects"])
@@ -48,7 +48,8 @@ def catalog(releases):
             subjects.add(category)
             source = subject["source"]
             language = label(source["medium"])
-            check(language == edition["medium"] and re.fullmatch(r"[a-z]{2}(?:-[A-Za-z0-9]+)*", language))
+            check(language == edition["medium"] and len(language) <= 35
+                  and re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", language))
             check(re.fullmatch("[0-9a-f]{64}", source["sha256"]))
             topics = set()
             for book in subject["books"]:
