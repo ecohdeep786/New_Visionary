@@ -75,6 +75,37 @@ test('returning to Home refreshes class data without repeated reads on quick swi
   }
 });
 
+test('only the waiting student checks the class list sooner and returns to normal after the last approval', async t => {
+  const server = await screenServer({ 'api/firebase/authAdapter.js': 'export const firebaseAuth = {};' });
+  t.after(() => server.close());
+  const { useClassroomHome } = await server.ssrLoadModule('/src/hooks/useClassroomHome.js');
+  const cache = new QueryClient();
+  t.after(() => cache.clear());
+  function Dashboard({ role }) {
+    useClassroomHome({ personId: 'viewer', workspaceId: 'school', role });
+    return null;
+  }
+  for (const role of ['student', 'teacher']) {
+    const key = ['account', 'viewer', 'classroom-home', 'school', role];
+    const waiting = { items: [{ classId: 'current' }], pending: [{ classId: 'requested' }] };
+    cache.setQueryData(key, waiting);
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: cache }, createElement(Dashboard, { role })));
+    const list = cache.getQueryCache().find({ queryKey: key });
+    const interval = list.options.refetchInterval;
+    assert.equal(interval(list), role === 'student' ? 8000 : 30000);
+    assert.notEqual(list.options.refetchIntervalInBackground, true);
+    for (const error of [{ status: 403 }, { status: 429, retryAt: Date.now() + 60000 }, Error('Offline')]) {
+      assert.equal(interval({ state: { data: waiting, error } }), false);
+    }
+    for (const query of cache.getQueryCache().getAll().filter(q => q !== list)) {
+      assert.equal(query.options.refetchInterval({ state: { data: waiting } }), 30000);
+    }
+    cache.setQueryData(key, { items: [...waiting.items, ...waiting.pending], pending: [] });
+    assert.equal(interval(list), 30000);
+    cache.clear();
+  }
+});
+
 test('released work opens the exact submission and never displays a private answer or a suggested score', async t => {
   const server = await screenServer({});
   t.after(() => server.close());

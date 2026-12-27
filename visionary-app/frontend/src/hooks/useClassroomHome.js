@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { classroomRole } from '@/services/classroomClient';
 import { useClassroomClient } from './useClassroomClient';
 
+const classRefreshMs = 8_000;
 const homeQuery = {
   retry: false,
   retryOnMount: false,
@@ -10,7 +11,7 @@ const homeQuery = {
   // On return from another tab, use the same minimum interval as the
   // assignment list. Leave failed reads and rate limits to recovery.
   refetchOnWindowFocus: ({ state }) =>
-    !state.error && Date.now() - state.dataUpdatedAt >= 8_000 ? 'always' : false,
+    !state.error && Date.now() - state.dataUpdatedAt >= classRefreshMs ? 'always' : false,
   refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
   refetchInterval: query => query.state.error ? false : 30_000,
 };
@@ -30,6 +31,12 @@ export function useClassroomHome(scope) {
     queryFn: ({ signal }) => client.list(null, signal),
     enabled,
     ...homeQuery,
+    // Only the list can confirm admission. Keep assignment and teacher reads at their usual cadence.
+    refetchInterval: query => {
+      const { data, error } = query.state;
+      if (role === 'student' && !error && data?.pending?.length) return classRefreshMs;
+      return homeQuery.refetchInterval(query);
+    },
   });
   const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
   const rows = enabled && classes.data && !restricted(classes.error) ? classes.data.items.slice(0, detailLimit) : [];
