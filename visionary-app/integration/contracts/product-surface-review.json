@@ -2807,7 +2807,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "A learner submits a code to request access. The owning teacher reads pending requests and approves them through the class service.",
+      "reason": "A learner submits a code to request access. The teacher can confirm selected pending requests when the class service supports reviewed IDs. Earlier services show a read-only list.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -3058,11 +3058,24 @@
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding"
       ]
     },
+    "frontend/src/components/student/HomeFeedback.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Student Home links to released, graded work from authorized class detail. Show more reveals existing results. The class page checks access again.",
+      "followUp": [
+        "ROLE-02",
+        "ROLE-03"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
+    },
     "frontend/src/components/dashboard/ClassJoinApproval.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The teacher confirms the displayed pending enrollment IDs. A changed review requires fresh confirmation. The server checks the owner and all requests together and leaves new arrivals pending.",
+      "reason": "The teacher reviews the names and count of selected requests. The server verifies ownership and every selected ID together. Unselected requests and later arrivals stay pending.",
       "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
@@ -3140,6 +3153,20 @@
       "followUp": [
         "SCOPE-06",
         "FILE-01"
+      ]
+    },
+    "frontend/src/components/dashboard/SavedAppLibrary.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "When File reports storage unavailable, seven authorized editor lists supply saved work. Search filters the loaded names and app labels. Opening an item returns to its editor. No upload, folder or permission command runs here.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items"
       ]
     },
     "frontend/src/pages/dashboard/WorkspaceFiles.jsx": {
@@ -4813,6 +4840,7 @@
       "files": [
         "frontend/src/components/dashboard/WorkspaceInvite.jsx",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx",
+        "frontend/src/components/student/HomeFeedback.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
         "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",
@@ -5284,6 +5312,8 @@
       "files": [
         "frontend/src/components/dashboard/WorkspaceAppsShared.jsx",
         "frontend/src/services/workspaceAppsClient.js",
+        "frontend/src/components/dashboard/SavedAppLibrary.jsx",
+        "frontend/src/lib/recentAppWork.js",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
         "frontend/src/pages/dashboard/WorkspaceNotes.jsx",
         "frontend/src/pages/dashboard/WorkspaceSheets.jsx",
