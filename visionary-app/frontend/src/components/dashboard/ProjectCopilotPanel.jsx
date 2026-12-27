@@ -198,7 +198,7 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
     const decisions = dismissals(state);
     if (run?.dismissed) decisions.push(run);
     rememberDismissals(cache, cacheKey, decisions);
-    if (pending.current?.kind === 'dismiss' && decisions.some(item => item.runId === pending.current.runId)) {
+    if (['dismiss', 'cancel'].includes(pending.current?.kind) && decisions.some(item => item.runId === pending.current.runId)) {
       pending.current = null;
       setNotice(null);
     }
@@ -249,9 +249,14 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
         setNotice(error?.code === 'copilot_active' ? 'A run is already working on this project.'
           : error?.code === 'copilot_conflict' && action.kind === 'apply' ? 'Your source draft changed. Generate a plan from the latest files.'
           : error?.code === 'awaiting_model_runtime' ? 'Copilot is waiting for its model runtime.' : 'Copilot could not confirm this action.');
-        if (error?.code === 'copilot_conflict' && action.kind !== 'dismiss') onSourceChange();
-        if (action.kind === 'dismiss') await reload();
-        else void reload();
+        if (action.kind === 'dismiss' || action.kind === 'cancel') {
+          const refreshed = await reload();
+          const current = refreshed?.data?.run;
+          if (mounted.current && current?.runId === action.runId && current.dismissed) setNotice(null);
+        } else {
+          if (error?.code === 'copilot_conflict') onSourceChange();
+          void reload();
+        }
       } else setNotice('Copilot could not confirm this action.');
     } finally {
       sending.current = false;

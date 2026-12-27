@@ -224,6 +224,21 @@ test('a decision conflict rechecks the selected run without overwriting a change
   assert.equal(view.text('Try again'), undefined);
 });
 
+test('a device cancelling a stale generation refreshes the saved dismissal without reloading the draft', async t => {
+  const running = { ...ready, status: 'running', revision: 3, plan: null, changes: [], proposalDigest: null };
+  const view = await mount(t, { run: running, stale: true, send: async (url, options) => {
+    if (options.method === 'POST') throw Object.assign(Error('already dismissed'), { status: 409, code: 'copilot_conflict' });
+    if (url.includes(runId)) return { ...owner, runId, revision: 3, run: null };
+    return state(dismissed, [freshSummary]);
+  } });
+  await view.click('Cancel generation');
+  assert.equal(view.sourceChanges(), 0);
+  assert.equal(view.error(), undefined);
+  assert.equal(view.text('Dismissed')?.role, 'status');
+  assert.equal(view.text('Cancel generation'), undefined);
+  assert.equal(view.text('Try again'), undefined);
+});
+
 test('restored dismissals and cancelled generations have distinct localized labels', async t => {
   const view = await mount(t, { run: dismissed, selected: runId });
   assert.equal(view.text('Dismissed')?.role, 'status');

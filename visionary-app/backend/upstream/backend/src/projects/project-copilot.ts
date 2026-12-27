@@ -146,6 +146,7 @@ export class ProjectCopilot {
   async cancel(tx: Tx, scope: ProjectSourceScope, runId: string) {
     const row = await runRow(tx, scope.projectId, runId);
     if (!row) throw new ProjectError('unavailable');
+    if (row.status === 'cancelled' && row.proposalDigest !== null) throw stale('This suggestion was already dismissed.');
     if (row.status !== 'cancelled') {
       if (!active(row.status)) throw stale('This run has already finished.');
       await tx.$executeRaw`UPDATE build_copilot_runs SET status='cancelled',progress=NULL,revision=revision+1,updated_at=clock_timestamp()

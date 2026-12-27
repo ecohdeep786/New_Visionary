@@ -124,6 +124,18 @@ test('wrong project, wrong run, changed proposal, ordinary cancellation and comp
   }
 });
 
+test('a stale generation cancel after another device dismissed must refresh instead of replaying the wrong decision', async () => {
+  const { tx, scope, runId, reject, row, writes } = fixture();
+  const oldDevice = new ProjectCopilot();
+  await reject();
+  const saved = structuredClone(row);
+  await assert.rejects(oldDevice.cancel(tx, scope, runId),
+    error => conflict(error) && error.getResponse().code === 'copilot_conflict');
+  assert.equal((await oldDevice.read(tx, scope, runId, 2)).run.dismissed, true);
+  assert.deepEqual(row, saved);
+  assert.deepEqual(writes, ['cancelled']);
+});
+
 test('a different draft blocks applying a suggestion but does not prevent dismissing it', async () => {
   const { draft, apply, reject, writes } = fixture();
   draft.manifest = normalizeSources([{ path: 'index.html', text: 'latest edit' }]);

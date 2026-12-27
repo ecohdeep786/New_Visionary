@@ -8897,20 +8897,20 @@
         "frontend/src/components/dashboard/ProjectAppPreview.jsx:105:37",
         "frontend/src/components/dashboard/ProjectAppPreview.jsx:106:29",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:146:11",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:5",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:278:7",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:284:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:286:36",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:276:5",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:7",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:288:9",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:297:35",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:300:60",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:301:91",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:304:40",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:312:38",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:315:41",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:324:7",
-        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:365:55",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:289:9",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:291:36",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:293:9",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:302:35",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:305:60",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:306:91",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:309:40",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:317:38",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:320:41",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:329:7",
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:370:55",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:59:10",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:72:22",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:75:17",
@@ -92406,9 +92406,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:271:5",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:276:5",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 271,
+      "line": 276,
       "column": 5,
       "tag": "form",
       "events": [
@@ -92447,9 +92447,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:278:7",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:7",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 278,
+      "line": 283,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -92486,9 +92486,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:283:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:288:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 283,
+      "line": 288,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -92525,9 +92525,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:284:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:289:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 284,
+      "line": 289,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -92564,9 +92564,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:286:36",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:291:36",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 286,
+      "line": 291,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -92601,9 +92601,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:288:9",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:293:9",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 288,
+      "line": 293,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -92633,9 +92633,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:297:35",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:302:35",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 297,
+      "line": 302,
       "column": 35,
       "tag": "ProductAction",
       "events": [
@@ -92672,9 +92672,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:300:60",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:305:60",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 300,
+      "line": 305,
       "column": 60,
       "tag": "ProductAction",
       "events": [
@@ -92711,9 +92711,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:301:91",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:306:91",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 301,
+      "line": 306,
       "column": 91,
       "tag": "summary",
       "events": [],
@@ -92743,9 +92743,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:304:40",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:309:40",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 304,
+      "line": 309,
       "column": 40,
       "tag": "ProductAction",
       "events": [
@@ -92782,9 +92782,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:312:38",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:317:38",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 312,
+      "line": 317,
       "column": 38,
       "tag": "ProductAction",
       "events": [
@@ -92822,9 +92822,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:315:41",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:320:41",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 315,
+      "line": 320,
       "column": 41,
       "tag": "ProductAction",
       "events": [
@@ -92861,9 +92861,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:324:7",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:329:7",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 324,
+      "line": 329,
       "column": 7,
       "tag": "select",
       "events": [
@@ -92900,9 +92900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:365:55",
+      "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:370:55",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "line": 365,
+      "line": 370,
       "column": 55,
       "tag": "ProductAction",
       "events": [
@@ -263141,7 +263141,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
-      "sourceSha256": "dafd639a45fe45328e020ab68aecade707036b2c932b985cde95e8e5ecd31593"
+      "sourceSha256": "c84121454cadb4cce1c77a4630b8ed655421c0a77749e89363a023a7bc9d4ec3"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectCriteria.jsx",

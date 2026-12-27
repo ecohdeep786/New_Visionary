@@ -6331,7 +6331,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot.ts",
-      "sha256Lf": "a1685ba9b38ab6cd69a57a4eb8f1b424f6e7fb9317e98b5d9c304bdaaf77d537"
+      "sha256Lf": "c3869c487c27d1088838096517ec22731f2fec82f5c270655c0ad4f22e7650d2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot-authority.ts",
