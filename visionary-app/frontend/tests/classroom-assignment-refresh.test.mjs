@@ -110,6 +110,15 @@ test('older classrooms and unselected rooms keep the single class access check',
   }
 });
 
+test('every learner assignment list refreshes after a release change, never an editor', () => {
+  const input = { classId, online: true, tab: 'assignments', view: { data: { detail } } };
+  for (const role of ['student', 'professional']) {
+    assert.equal(updates.classroomRefreshDelay({ ...input, role }), 8000);
+    assert.equal(updates.classroomRefreshDelay({ ...input, role, view: { data: { detail, submission } } }), false);
+  }
+  assert.equal(updates.classroomRefreshDelay({ ...input, role: 'teacher' }), false);
+});
+
 test('only a loaded learner library uses the normal visible-page interval and error backoff', () => {
   const input = { classId, online: true, tab: 'library', role: 'student', view: { data: { detail, library: { items: [] } } } };
   assert.equal(updates.classroomRefreshDelay(input), 8000);

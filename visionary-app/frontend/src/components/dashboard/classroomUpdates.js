@@ -30,8 +30,10 @@ export function classroomRefreshDelay({ role, classId, tab, prepare, online, vie
       && submission.submission?.state === 'submitted' ? delay(8_000) : false;
   }
   if (role === 'teacher') return tab === 'review' && queue ? delay(8_000) : false;
-  if (tab === 'library' && view.data.library && (role === 'student' || role === 'professional')) return delay(8_000);
-  return role === 'student' && tab === 'assignments' ? delay(8_000) : false;
+  if (role !== 'student' && role !== 'professional') return false;
+  // ClassroomRoom shows the assignment list for all other learner tabs.
+  const visibleList = tab === 'library' ? view.data.library : view.data.detail;
+  return visibleList ? delay(8_000) : false;
 }
 
 // One timer per successful read. A new timer is armed after the next response,
