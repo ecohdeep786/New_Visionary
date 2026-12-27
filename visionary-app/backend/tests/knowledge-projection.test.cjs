@@ -274,6 +274,13 @@ test('replay, reads and new estimates require the original reviewed session and 
     (session) => { session.concept.sourceId = 'another-release'; },
     (_, assessment) => { assessment.passed = false; },
     (_, assessment) => { assessment.digest = 'b'.repeat(64); },
+    (_, assessment) => { assessment.grading = null; },
+    (session, assessment) => { assessment.grading = { sourceVersion: session.concept.sourceVersion,
+      criteriaVersion: 'another-rubric', teachingRevision: 1 }; },
+    (session, assessment) => { assessment.grading = { sourceVersion: 'wrong-edition',
+      criteriaVersion: session.concept.criteriaVersion, teachingRevision: 1 }; },
+    (session, assessment) => { assessment.grading = { sourceVersion: session.concept.sourceVersion,
+      criteriaVersion: session.concept.criteriaVersion, teachingRevision: session.loop.revision }; },
   ]) {
     const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
     const first = seed(m, 'owner'), next = seed(m, 'owner');

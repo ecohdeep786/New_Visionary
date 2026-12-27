@@ -582,6 +582,19 @@ test('published checks and practice use the reviewed edition across devices and 
   await assert.rejects(submitCheck(first, { ...attempt, commandId: randomUUID() }), { status: 409 });
   const attempts = () => [...rows.keys()].filter(key => key.includes('/learningSessions/' + session.sessionId + '/assessments/'));
   assert.equal(attempts().length, 1);
+  const original = rows.get(attempts()[0]);
+  const grading = { sourceVersion: saved.session.concept.sourceVersion,
+    criteriaVersion: saved.session.concept.criteriaVersion, teachingRevision: saved.session.revision };
+  assert.deepEqual(original.grading, grading);
+  assert.doesNotMatch(JSON.stringify(original), /selection|answerIndex|answerDraft|prompt/);
+  for (const invalid of [null, {}, { ...grading, sourceVersion: 'stale' },
+    { ...grading, criteriaVersion: 'wrong' }, { ...grading, teachingRevision: grading.teachingRevision + 1 }]) {
+    original.grading = invalid;
+    await assert.rejects(read(), { status: 503 });
+  }
+  delete original.grading;
+  assert.equal((await read()).lastAssessment.id, attempt.commandId);
+  original.grading = grading;
   assert.deepEqual(await first.assess('owner', session.sessionId, attempt), failure);
   assert.equal(failure.receipt.passed, false);
   const retryView = await read();
@@ -597,6 +610,9 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal(attempts().length, 2);
   // The earlier failure cannot become a pass after a subsequent attempt.
   const earlier = rows.get(attempts().find(path => path.endsWith('/' + attempt.commandId)));
+  assert.deepEqual(earlier.grading, grading);
+  const newest = rows.get(attempts().find(path => path.endsWith('/' + pass.commandId)));
+  assert.deepEqual(newest.grading, { ...grading, teachingRevision: retry.session.revision });
   earlier.passed = true;
   await assert.rejects(project(attempt.commandId), { status: 503 });
   assert.equal([...rows.keys()].some(path => path.includes('/knowledge')), false);

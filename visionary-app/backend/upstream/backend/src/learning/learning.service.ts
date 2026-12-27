@@ -4,7 +4,7 @@ import { FieldPath, Firestore, type DocumentData, type DocumentReference, type Q
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
-import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
+import { matchesGradingRevision, TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type ResumeStep, type SavedLearningPosition } from './learning-resume.contract';
@@ -623,6 +623,7 @@ export class LearningService {
         if (!learningId.test(id)) throw new ServiceUnavailableException('The check result could not be confirmed.');
         const result = (await tx.get(ref.collection('assessments').doc(id))).data();
         if (result?.receiptId !== id || result.uid !== uid || result.sessionId !== sessionId ||
+            !matchesGradingRevision(result.grading, data.loop, true) ||
             !referenceText(result.checkId, 256) || result.checkId !== data.loop.checkId || result.digest !== data.loop.lastReceiptDigest ||
             result.passed !== (view.session.phase === 'check_passed')) {
           throw new ServiceUnavailableException('The check result could not be confirmed.');
@@ -1175,6 +1176,7 @@ export class LearningService {
               ...(disclosure === undefined ? {} : { disclosure }), ...(representationOpen === undefined ? {} : { representationOpen }) }, updatedAt: at });
         }
         tx.create(sessionRef.collection('assessments').doc(command.commandId), { uid, sessionId, checkId: command.checkId,
+          grading: { sourceVersion: loop.sourceVersion, criteriaVersion: loop.criteriaVersion, teachingRevision: loop.revision },
           strategy: check.strategy, receiptId: command.commandId, digest: receiptDigest, passed, at });
         tx.set(receiptRef, { uid, commandId: command.commandId, kind: 'assess', fingerprint, sessionId, receipt, createdAt: at });
         return receipt;

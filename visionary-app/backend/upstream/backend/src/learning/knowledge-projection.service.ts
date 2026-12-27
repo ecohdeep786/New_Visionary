@@ -6,7 +6,7 @@ import { accountPath } from '../auth/firebase-product/account-storage';
 import { boundedReference, knowledgeId, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
 import { isReviewedStudySession } from './published-lesson.source';
 import { requireModelVersion, selectCalibratedModel } from './knowledge-calibration';
-import { teachingLoopState, updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
+import { matchesGradingRevision, teachingLoopState, updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
 
 type AssessmentRef = Pick<KnowledgeProjectionCommand, 'sessionId' | 'receiptId'>;
 export const KNOWLEDGE_VERSION = 1;
@@ -70,6 +70,7 @@ export class KnowledgeProjectionService {
     // A newly presented retry changes checkId but keeps the previous receipt.
     const loop = teachingLoopState(session.loop);
     const latest = loop.lastReceiptId === command.receiptId;
+    if (!matchesGradingRevision(assessment.grading, loop, latest)) throw unavailable();
     const passed = loop.phase === 'check_passed';
     if (!loop.lastReceiptId || !loop.lastReceiptDigest || assessment.passed !== (latest && passed)) throw unavailable();
     const earlierFailures = loop.failedChecks - (passed ? 0 : 1);
