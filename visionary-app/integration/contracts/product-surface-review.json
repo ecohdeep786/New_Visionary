@@ -2777,6 +2777,20 @@
         "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ]
     },
+    "frontend/src/components/dashboard/ReadingPlaceHelp.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "A confirmed saved-place error shows a checked request reference and links to Support. The link sends no reading history and makes no repair or support request.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/curriculum/progress",
+        "POST /api/account/learning/curriculum/progress"
+      ]
+    },
     "frontend/src/components/dashboard/PersonalCurriculum.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -5218,6 +5232,7 @@
       ],
       "files": [
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
+        "frontend/src/components/dashboard/ReadingPlaceHelp.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/services/personalCurriculum.js",

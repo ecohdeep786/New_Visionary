@@ -18,7 +18,8 @@ import CourseArtwork from '@/components/ui/CourseArtwork';
 import ChapterPlate from '@/components/ui/ChapterPlate';
 import { hasPrintedNumber, matchingRows, savedInBook } from '@/lib/courseOutline';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { createPersonalCurriculum } from '@/services/personalCurriculum';
+import { createPersonalCurriculum, needsReadingSupport } from '@/services/personalCurriculum';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import PublishedChapterTopics from '@/components/dashboard/PublishedChapterTopics';
@@ -271,10 +272,14 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     preparationController.current = controller;
     preparation.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId });
   }
+  const starting = start.variables?.node === nodeId && start.variables.account === accountId &&
+    start.variables.workspace === workspaceId && !start.variables.signal.aborted ? start : null;
+  const recovery = needsReadingSupport(place.error) ? place.error
+    : !place.isError && needsReadingSupport(starting?.error) ? starting.error : null;
   function recordPlace() {
     // The official document opens natively; saving the place is secondary and
     // reports its own outcome below the action.
-    if (start.isPending) return;
+    if (start.isPending || recovery) return;
     if (pendingPlace.current?.key !== viewKey) {
       pendingPlace.current = { key: viewKey, command: { commandId: crypto.randomUUID(),
         expectedRevision: place.data && !place.isError && !place.isPaused ? place.data.revision ?? 0 : undefined } };
@@ -482,9 +487,9 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
   const sourceNoun = source ? t(sourceNouns[source.kind] || 'source') : '';
   const official = source ? t('official {source}', { source: sourceNoun }) : '';
-  const starting = selected && start.variables?.node === selected.id ? start : null;
   let placeStatus = null;
-  if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
+  if (recovery) placeStatus = { text: t('Help with your saved place'), help: <ReadingPlaceHelp error={recovery} locale={locale} /> };
+  else if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
   else if (starting?.isError && starting.error?.status === 409) placeStatus = { role: 'alert',
     text: saved ? t('Another device saved {title} as your reading place.', { title: saved.title }) : t('Your reading place changed on another device.') };
   else if (savedHere) placeStatus = { role: 'status', text: t('Saved on {date}', {date: openedDate(locale, saved.updatedAt)}) };
@@ -501,7 +506,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const model = canExplore && (featured?.model || exampleFor(title, studyArt({ subject: trail[0].title })));
   if (canExplore && params.get('explore') === '1') {
     return <StudyExample key={viewKey + ':' + releaseKey} heading={heading} model={model || 'reading'} locale={locale}
-      accountId={accountId} workspaceId={workspaceId} outline={data} savePlace={featured ? undefined : recordPlace} placeStatus={placeStatus} />;
+      accountId={accountId} workspaceId={workspaceId} outline={data} savePlace={featured || recovery ? undefined : recordPlace} placeStatus={placeStatus} />;
   }
   const guide = !model && canExplore && notesFor(studyArt({ subject: trail[0].title }), locale);
   const resumeBook = savedInBook(saved, trail[0]?.id, singleBook?.id || (selected?.kind === 'book' ? selected.id : null));
@@ -517,11 +522,11 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     </nav>}
     {isRoot && releaseNotice && <p className="pc-release-note" role="status">{t('Curriculum updated to release {release}. This page now shows the latest published version.', { release: releaseNotice })}</p>}
     {isRoot && place.isPending && !place.isPaused && <WorkspaceSkeleton label={t('Checking where you left off…')} rows={1} />}
-    {(isRoot || learnable.includes(selected?.kind)) && (place.isError || place.isPaused) && <div className="pc-place-recovery" role={place.isError ? 'alert' : 'status'}>
+    {placeStatus?.help || ((isRoot || learnable.includes(selected?.kind)) && (place.isError || place.isPaused) && <div className="pc-place-recovery" role={place.isError ? 'alert' : 'status'}>
       <p>{place.isPaused ? t('Reconnect to check your saved place.') : t('Your saved place could not be checked. The curriculum is still available. Try again without losing any saved work.')}</p>
       <RequestReference id={place.error?.requestId} locale={locale} />
       <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Try again')}</ProductAction>
-    </div>}
+    </div>)}
     {isRoot && saved && <ProductPanel variant="soft" className="pc-continue" aria-labelledby="pc-continue-title">
       <CourseArtwork title={saved.title} subject={saved.trail?.[0]?.title} />
       <div className="pc-continue-copy">
@@ -633,10 +638,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
           </div>
           <div className="pc-start-action">
             <ProductAction variant={model ? 'quiet' : !children.length && selected.kind === 'chapter' ? 'primary' : 'secondary'} href={source.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordPlace}
-              aria-describedby={placeStatus ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></ProductAction>
+              aria-describedby={placeStatus?.role ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></ProductAction>
             {!placeStatus && <p className="pc-place-status">{t('Opening this document saves your place.')}</p>}
             {placeStatus?.role === 'alert' && <p id="pc-place-status" className="pc-place-status v-error" role="alert">{placeStatus.text}</p>}
-            <RequestReference id={starting?.error?.requestId} locale={locale} />
+            {!recovery && <RequestReference id={starting?.error?.requestId} locale={locale} />}
             {placeStatus?.role === 'alert' && <div className="pc-actions">
               {saved && !savedHere && <ProductAction to={address(saved.nodeId)}>{t('Open saved place')}</ProductAction>}
               <ProductAction onClick={recordPlace} busy={place.isFetching}>{t('Save this reading place')}</ProductAction>

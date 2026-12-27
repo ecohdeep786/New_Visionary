@@ -58,6 +58,10 @@ function common(result, accountId, workspaceId) {
 }
 function path(suffix) { return `/account/learning/curriculum${suffix}`; }
 
+export function needsReadingSupport(error) {
+  return error?.status === 503 && error.code === 'curriculum_place_unconfirmed';
+}
+
 export function createPersonalCurriculum(getAccountId, transport = request) {
   function options(accountId, signal) {
     const check = () => { if (!accountId || getAccountId() !== accountId) throw Object.assign(invalid(), { status: 401 }); };

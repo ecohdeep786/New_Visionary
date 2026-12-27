@@ -15,6 +15,8 @@ import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
 import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
 import HomeFeedback from './HomeFeedback';
+import ReadingPlaceHelp from '@/components/dashboard/ReadingPlaceHelp';
+import { needsReadingSupport } from '@/services/personalCurriculum';
 import ProductAction from '@/components/ui/ProductAction';
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { recoveryText } from '@/lib/readRecovery';
@@ -300,7 +302,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const showClasses = checkingClasses || classRows.length > 0 || classFailed || classPaused || pendingClasses.length > 0 || showInvite;
 
   const readingDenied = unavailable(place.error);
-  const recentReadings = readingDenied ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
+  const readingHelp = needsReadingSupport(place.error);
+  const recentReadings = readingDenied || readingHelp ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
   const readingStale = !readingDenied && (place.isError || place.isPaused);
   const showRecent = recentReadings.length > 0 || readingStale;
 
@@ -600,7 +603,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
             </Link>
           </li>)}
         </ul>}
-        {readingStale && <HomeState tone={place.isPaused ? 'offline' : 'error'}
+        {readingHelp && <ReadingPlaceHelp error={place.error} locale={locale} />}
+        {readingStale && !readingHelp && <HomeState tone={place.isPaused ? 'offline' : 'error'}
           message={recentReadings.length ? t('Showing the last saved reading places.') : t('Recent reading could not be checked.')}
           referenceId={place.error?.requestId} locale={locale}
           actions={online && <RetryRead variant="quiet" error={place.error} locale={locale} busy={place.isFetching}

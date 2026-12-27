@@ -205,15 +205,17 @@ test('the journey offers a real place to return to and never a fabricated lesson
   const cancellation = 'await Promise.all([queryClient.cancelQueries(scope), queryClient.cancelQueries(recent)])';
   const refresh = 'if (stillCurrent()) await Promise.all([queryClient.invalidateQueries(scope), queryClient.invalidateQueries(recent)])';
   assert.ok(component.includes(cancellation) && component.indexOf(refresh) > component.indexOf(cancellation));
-  // The save status is bound to the node whose link was activated.
-  assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
+  // Navigation, an account switch, or cancellation must retire the previous save status.
+  assert.match(component, /const nodeId = params\.get\('node'\)/);
+  assert.match(component, /const starting = start\.variables\?\.node === nodeId && start\.variables\.account === accountId &&\s*start\.variables\.workspace === workspaceId && !start\.variables\.signal\.aborted \? start : null/);
+  assert.match(component, /if \(start\.isPending \|\| recovery\) return;/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id, role\)/);
   assert.match(continueCard, /Checking where you left off/);
   assert.match(read('services/continuityClient.js'), /kind === 'CURRICULUM'[\s\S]{0,240}new URLSearchParams\(\{ node: activityId \}\)/);
   assert.doesNotMatch(continueCard, /\/dashboard\/learn\/sources/);
   // A release that retires the saved node must not leave a stale place on screen.
-  assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
+  assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: query => needsReadingSupport\(query\.state\.error\) \? false : 30000/);
   const next = read('hooks/useContinuityNext.js');
   assert.match(next, /refetchInterval: current => current\.state\.error \? false : 30_000/,
     'confirmed continuity data refreshes every 30s, while failures wait for recovery');

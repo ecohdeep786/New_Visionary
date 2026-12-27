@@ -6,6 +6,8 @@ import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import GroupedList, { GroupedRow } from '@/components/ui/GroupedList';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { needsReadingSupport } from '@/services/personalCurriculum';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
@@ -132,7 +134,8 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
     to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: item.title ?? conceptLabel(item.concept),
     detail: t(phaseKey(item.phase, item.status)), updatedAt: item.updatedAt,
   }));
-  if (!denied && place.data) {
+  const readingHelp = !denied && needsReadingSupport(place.error);
+  if (!denied && !readingHelp && place.data) {
     const seen = new Set([currentNode]);
     for (const saved of [place.data.progress, ...(place.data.previous || [])]) {
       if (!saved || seen.has(saved.nodeId)) continue;
@@ -146,7 +149,7 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
   const failed = sessions.isError || place.isError;
   const offline = sessions.isPaused || place.isPaused;
   const pending = sessions.isPending || place.isPending;
-  const retry = () => Promise.all([sessions.refetch(), place.refetch()]);
+  const retry = () => Promise.all([sessions.refetch(), !readingHelp && place.refetch()]);
 
   // An archived lesson may only be reachable from Progress. Preserve that
   // destination without creating an entire module for the current lesson.
@@ -164,7 +167,8 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
         leading={<SubjectGlyph glyph="reading" />} title={row.title}
         meta={<><span>{row.detail}</span><span className="v-home-recent-date"> · <time dateTime={row.updatedAt}>{date.format(new Date(row.updatedAt))}</time></span></>} />)}
     </GroupedList>}
-    {failed ? <HomeInlineState tone="error" message={t('Saved learning could not be loaded. Try again.')}
+    {readingHelp && <ReadingPlaceHelp error={place.error} locale={locale} />}
+    {failed && (!readingHelp || sessions.isError) ? <HomeInlineState tone="error" message={t('Saved learning could not be loaded. Try again.')}
       referenceId={sessions.error?.requestId ?? place.error?.requestId} locale={locale}>
       <ProductAction variant="quiet" disabled={!online} busy={retrying} onClick={retry}>{t('Try again')}</ProductAction>
     </HomeInlineState>

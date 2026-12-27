@@ -6471,7 +6471,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540"
+      "sha256Lf": "b731e0743d1e8c4de42bc43f9203c0b116cc205588848426abb1c68eee5a59a0"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -6767,7 +6767,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "317d5368b457131b656ffd4fc0c807e4f4d5e10206b7a43fce856d002c81110a"
+      "sha256Lf": "87053e4cb8b45d86b5ba128dc479225e66455a6a902014cfb035c942ed9a30f2"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
@@ -6859,7 +6859,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "19355392d5391bc943bbc956c4d47cf2e58e1ba227b20ac69ea7f4f92c7ce17d"
+      "sha256Lf": "c09ead9b16b9352ad8fe97c6ab6a2e7161ea7b40c4788af3bb2107591bca20aa"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

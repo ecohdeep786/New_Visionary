@@ -5,6 +5,8 @@ import {createRequire} from 'node:module';
 import { randomUUID } from 'node:crypto';
 
 const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
+const {BaseExceptionFilter} = require('@nestjs/core');
+const {beginProductRequest} = require('./dist/src/platform/product-request-reference.js');
 const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
 const {normalizeCurriculumBundle, CurriculumBundleError} = require('./dist/src/learning/curriculum-bundle.js');
 const {PersonalCurriculumService, publishedReadingTitles} = require('./dist/src/learning/personal-curriculum.service.js');
@@ -555,21 +557,128 @@ test('a place moves only to another learnable node and follows workspace and rel
   }
 });
 
-test('a node retired by a newer release leaves no saved place; an unconfirmed record fails closed until a verified start replaces it', async () => {
+test('a node retired by a newer release is omitted without changing the saved place', async () => {
   const key = 'visionary_accounts/uid/learningCurriculumProgress/personal';
   const noPlace = {version: 1, uid: 'uid', workspaceId: 'personal', progress: null};
   const {db, docs} = placeStore();
   await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', 'cell');
+  const original = structuredClone(docs.get(key));
   // The newer current release for this account no longer contains the saved chapter.
   assert.deepEqual(await serviceFor(profile(), {db}).service.progress('uid', 'personal'), noPlace);
   // No release for this account at all: the stored place still cannot be confirmed.
   assert.deepEqual(await serviceFor(profile(), {db, release: false}).service.progress('uid', 'personal'), noPlace);
-  docs.set(key, {version: 1, uid: 'someone-else', workspaceId: 'personal', nodeId: 'cell', startedAt: now.toISOString(), updatedAt: now.toISOString()});
-  const unconfirmed = error => error.getStatus() === 503 && /could not be confirmed/.test(error.message);
-  await assert.rejects(serviceFor(profile(), {db}).service.progress('uid', 'personal'), unconfirmed);
-  // A verified start replaces the unconfirmed record instead of failing forever.
-  const current = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
-  assert.equal((await current.service.start('uid', 'personal', 'tissue')).progress.title, 'Tissues');
-  assert.equal(docs.get(key).uid, 'uid');
-  assert.equal((await current.service.progress('uid', 'personal')).progress.nodeId, 'tissue');
+  assert.deepEqual(docs.get(key), original);
+});
+
+const placeKey = 'visionary_accounts/uid/learningCurriculumProgress/personal';
+const placeCommand = expectedRevision => ({ commandId: randomUUID(), expectedRevision });
+const genericOutage = error => error.status === 503 && error.body.code === undefined;
+
+// Use the registered controller and Nest error response without opening a port.
+function placeApi(service) {
+  const origin = 'https://study.example', token = 'a'.repeat(64);
+  const controller = new PersonalCurriculumController({
+    authenticate: async uid => ({ uid }), rateLimit: async () => {},
+  }, { get: key => ({ DATA_PERSONAL_CURRICULUM_ENABLED: 'true', AUTH_PUBLIC_ORIGIN: origin })[key] }, service);
+  const filter = new BaseExceptionFilter({
+    isHeadersSent: () => false,
+    reply: (res, body, status) => { res.body = body; res.status = status; },
+  });
+  async function send(method, payload) {
+    const headers = new Headers();
+    const res = { setHeader: (key, value) => headers.set(key, value) };
+    const reference = beginProductRequest(res);
+    const request = {
+      res, cookies: { '__Host-visionary-session': 'uid', '__Host-visionary-csrf': token },
+      get: name => ({ Origin: origin, 'X-CSRF-Token': token, 'X-Visionary-Account': 'uid' })[name],
+    };
+    try { return await controller[method](request, payload); }
+    catch (error) {
+      filter.catch(error, { getArgByIndex: index => [request, res][index] });
+      assert.equal(headers.get('X-Request-Id'), reference.id);
+      throw Object.assign(new Error(res.body.message), { status: res.status, body: res.body });
+    }
+  }
+  return {
+    read: view => send('progress', { workspaceId: 'personal', view }),
+    save: command => send('start', { version: 1, workspaceId: 'personal', nodeId: 'cell', ...command }),
+  };
+}
+
+function unconfirmedPlace(response) {
+  assert.equal(response.status, 503);
+  assert.equal(response.body.code, 'curriculum_place_unconfirmed');
+  assert.deepEqual(Object.keys(response.body).sort(), ['code', 'message']);
+  assert.match(response.body.message, /support/i);
+  assert.doesNotMatch(response.body.message, /private-marker|personal|\buid\b/);
+  return true;
+}
+
+test('a damaged owned reading place returns support guidance without changing history, even on a legacy save', async () => {
+  for (const command of [undefined, placeCommand(0)]) {
+    const { db, docs } = placeStore();
+    const { service } = serviceFor(profile(), { db, chapterNode: chapterNode() });
+    const api = placeApi(service);
+    const first = await api.save(command);
+    docs.get(placeKey).updatedAt = 'private-marker';
+    const damaged = structuredClone(docs);
+    await assert.rejects(api.read(), unconfirmedPlace);
+    await assert.rejects(api.read('recent'), unconfirmedPlace);
+    await assert.rejects(api.save(placeCommand(first.revision ?? 0)), unconfirmedPlace);
+    await assert.rejects(api.save(), unconfirmedPlace);
+    if (command) assert.deepEqual(await api.save(command), { ...first, replayed: true });
+    assert.deepEqual(docs, damaged);
+  }
+});
+
+test('an unverified owner, workspace or schema receives no bookmark diagnosis and no replacement', async () => {
+  const { db, docs } = placeStore();
+  const api = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode() }).service);
+  await api.save();
+  const original = docs.get(placeKey);
+  const earlier = { nodeId: 'private-marker', releaseId: original.releaseId, startedAt: now.toISOString(), updatedAt: now.toISOString() };
+  for (const patch of [{ uid: 'foreign' }, { workspaceId: 'elsewhere' }, { version: 2 }, { version: undefined },
+    { previousPlaces: [{ ...earlier, uid: 'foreign' }] }, { previousPlaces: [{ ...earlier, version: 2 }] }]) {
+    docs.set(placeKey, { ...original, ...patch });
+    const damaged = structuredClone(docs);
+    await assert.rejects(api.read('recent'), genericOutage);
+    await assert.rejects(api.save(placeCommand(0)), genericOutage);
+    await assert.rejects(api.save(), genericOutage);
+    assert.deepEqual(docs, damaged);
+  }
+});
+
+test('invalid earlier readings block recent reads and saves without hiding a valid current reading or losing a receipt', async () => {
+  const { db, docs } = placeStore();
+  const api = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode() }).service);
+  const command = placeCommand(0);
+  const first = await api.save(command);
+  const earlier = { nodeId: 'private-marker', releaseId: docs.get(placeKey).releaseId, startedAt: now.toISOString(), updatedAt: now.toISOString() };
+  for (const previousPlaces of [null, [{ ...earlier, startedAt: 'invalid' }], [earlier, earlier], Array(4).fill(earlier)]) {
+    docs.get(placeKey).previousPlaces = previousPlaces;
+    const damaged = structuredClone(docs);
+    assert.deepEqual((await api.read()).progress, first.progress);
+    await assert.rejects(api.read('recent'), unconfirmedPlace);
+    await assert.rejects(api.save(placeCommand(1)), unconfirmedPlace);
+    await assert.rejects(api.save(), unconfirmedPlace);
+    await assert.rejects(api.save(placeCommand(0)), error => error.status === 409);
+    assert.deepEqual(await api.save(command), { ...first, replayed: true });
+    assert.deepEqual(docs, damaged);
+  }
+});
+
+test('a damaged command receipt or temporarily unavailable store does not report a damaged reading place', async () => {
+  const { db, docs } = placeStore();
+  const api = placeApi(serviceFor(profile(), { db, chapterNode: chapterNode() }).service);
+  const command = placeCommand(0);
+  const first = await api.save(command);
+  const receipt = docs.get('visionary_accounts/uid/learningCommands/' + command.commandId);
+  receipt.place = { ...receipt.place, updatedAt: 'private-marker' };
+  const damaged = structuredClone(docs);
+  await assert.rejects(api.save(command), genericOutage);
+  assert.deepEqual((await api.read()).progress, first.progress);
+  const offline = placeApi(serviceFor(profile(), { db: { collection() { throw Error('private-marker'); } }, chapterNode: chapterNode() }).service);
+  await assert.rejects(offline.read('recent'), genericOutage);
+  await assert.rejects(offline.save(placeCommand(1)), genericOutage);
+  assert.deepEqual(docs, damaged);
 });
