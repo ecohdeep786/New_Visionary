@@ -24,7 +24,7 @@ import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey,
 import { accountUpdatesClient, inboxKey, inboxSelection, noticeSummaryKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
-import { recommendationsPaused } from './lib/workspaceProvider';
+import { hostedOrigin, recommendationsPaused } from './lib/workspaceProvider';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
@@ -508,6 +508,11 @@ export async function renderPage(template, url, read, manifest = {}) {
     return { status: 302, location: linkForDestination('/onboarding', url.pathname + url.search) };
   }
   if (url.pathname === '/signin') return { status: 302, location: authLink('/login', url) };
+  // Let a signed-out worktree browser mount the regular login directly.
+  // A cold Vite route graph can exceed React's server render deadline.
+  if (import.meta.env?.DEV && hostedOrigin(url.host) && url.pathname === '/login' && !session.account && !session.unavailable) {
+    return { status: 200, html: template };
+  }
   if (url.pathname === '/career') return { status: 302, location: '/careers' };
   const topic = /^\/dashboard\/learn\/([^/]+)\/?$/.exec(url.pathname);
   if (topic && topic[1] !== 'sources') {

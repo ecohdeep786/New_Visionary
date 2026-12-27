@@ -1,6 +1,6 @@
 // The two development origins use the private hosted workspace. An old
 // computer preference must never select a provider, even across reloads.
-const hostedOrigin = host => ['student.localhost:5197', 'teacher.localhost:5198'].includes(host);
+export const hostedOrigin = host => ['student.localhost:5197', 'teacher.localhost:5198'].includes(host);
 export const hostedWorktree = import.meta.env?.VITE_HOSTED_WORKTREE === 'true'
   || (typeof window !== 'undefined' && hostedOrigin(window.location?.host));
 
