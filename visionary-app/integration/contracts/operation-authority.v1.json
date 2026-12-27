@@ -6383,7 +6383,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "6f66dbada4e9677f5e03db2541af4352876861a2092a3e553baae924a4bb318d"
+      "sha256Lf": "503d820299acc729283001c03b73ad5ffb5e8ddf27b8784211f58271c483a7d1"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
