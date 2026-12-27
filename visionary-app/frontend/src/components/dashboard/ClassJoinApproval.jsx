@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { AvatarFace } from '@/components/ProfileAvatar';
 import ProductAction from '@/components/ui/ProductAction';
 import { classroomAvatarHue, classroomDeviceName } from '@/lib/classroomDevice';
 import { useJoinApproval } from './classJoinRequests';
 
-export default function ClassJoinApproval({ t, disabled = false, classNameLabel, surface, ...props }) {
+export default function ClassJoinApproval({ t, disabled = false, classNameLabel, surface, escapeRef, ...props }) {
   const approval = useJoinApproval(props);
   const { list, checkedIds, review, phase, notice, canSubmit, canCheck, blocked, toggle, toggleShown,
     submit, back, cancel, check } = approval;
@@ -32,6 +32,19 @@ export default function ClassJoinApproval({ t, disabled = false, classNameLabel,
     }
   }, [phase, selecting, busy, requests.isFetching]);
 
+  const escape = useCallback(event => {
+    if (event.key !== 'Escape' || (!count && selecting)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!busy) cancel();
+  }, [count, selecting, busy, cancel]);
+  // The dialog captures Escape on the document before the row handler runs.
+  useEffect(() => {
+    if (!escapeRef) return;
+    escapeRef.current = escape;
+    return () => { escapeRef.current = null; };
+  }, [escapeRef, escape]);
+
   if (list.mode === 'unavailable' || (readOnly && !selecting)) {
     return notice && !requests.isError && !requests.isPaused ? <p role="status" className="v-muted">{t(notice)}</p> : null;
   }
@@ -45,12 +58,7 @@ export default function ClassJoinApproval({ t, disabled = false, classNameLabel,
   const canChoose = selecting && !readOnly;
 
   return <section ref={root} className={`v-join-panel is-${surface}`} aria-label={t('Join requests')}
-    data-stage={phase} onKeyDown={event => {
-      if (event.key !== 'Escape' || busy || (!count && selecting)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      cancel();
-    }}>
+    data-stage={phase} onKeyDown={escape}>
     {rows.length > 0 && <header className="v-join-heading">
       <h3 tabIndex={-1}>{selecting ? t('New join requests') : <bdi>{classNameLabel}</bdi>}</h3>
       <span>{selecting ? t('{number} shown', { number: new Intl.NumberFormat(scope.locale).format(rows.length) })

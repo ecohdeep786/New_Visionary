@@ -917,7 +917,10 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
 
 function Roster({ scope, roster, classroom, client, t, reload }) {
   const [removing, setRemoving] = useState(null);
-  const [additional, setAdditional] = useState(null);
+  const [loaded, setAdditional] = useState(null);
+  // A refreshed first page invalidates every cursor derived from the old one,
+  // including a late page that was requested before the invitation changed.
+  const additional = loaded?.firstPage === roster ? loaded : null;
   const action = useClassroomCommand();
   const queries = useQueryClient();
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, classroom.classId));
@@ -938,22 +941,14 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   async function more() {
     await action.run('roster:' + after, async () => {
       const next = await client.roster(classroom.classId, after);
-      setAdditional({ ...next, items: [...(additional?.items ?? []), ...next.items] });
+      setAdditional({ ...next, firstPage: roster, items: [...(additional?.items ?? []), ...next.items] });
     });
   }
   const classCode = <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />;
   const directory = <ProductAction variant="quiet" to={'/dashboard/learners?class=' + classroom.classId}>{t('Student directory')}</ProductAction>;
   const approvals = <ClassJoinApproval key={classroom.classId} {...{ scope, client, requests, queries, action, t }}
     classId={classroom.classId} surface="roster" classNameLabel={classroom.name} onApproved={() => setAdditional(null)} />;
-  if (!items.length && !after && requests.isSuccess && !requests.isPaused && !pending.length) {
-    return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
-      {approvals}
-      <div className="class-access-tools">{classCode}{directory}</div>
-      <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
-        actions={<WorkspaceInvite scope={scope} directory />} />
-      {actionMessage(action, t)}
-    </section>;
-  }
+  const empty = !items.length && !after && requests.isSuccess && !requests.isPaused && !pending.length;
   return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
     <header className="v-classroom-panel-head">
       <div className="v-classroom-roster-title">
@@ -971,6 +966,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       : null}
     {approvals}
     {classCode}
+    {empty && <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')} />}
     {items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
       {items.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
         <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>

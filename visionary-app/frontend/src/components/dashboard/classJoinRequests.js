@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { joinList, reviewSelection, sameReview } from './joinSelection.js';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { joinList, joinScopeKey, reviewSelection, sameReview } from './joinSelection.js';
 import { readJoinOutcome } from './joinOutcome.js';
 import { classroomBackoff } from './classroomUpdates.js';
 
@@ -8,23 +8,62 @@ import { classroomBackoff } from './classroomUpdates.js';
 const joinRequestKey = (scope, classId) =>
   ['account', scope.personId, 'class-join-requests', scope.workspaceId, classId ?? null, 'pages'];
 
+// A status check reads the same endpoint as both list observers. Respect the
+// server deadline across focus changes and remounts without storing any rows.
+const deadlines = new Map();
+const listeners = new Set();
+const subscribe = notify => {
+  listeners.add(notify);
+  return () => listeners.delete(notify);
+};
+const remaining = key => Math.max(0, (deadlines.get(key) ?? 0) - Date.now());
+
+function rememberLimit(key, error) {
+  if (error?.status !== 429) return;
+  const until = Date.now() + classroomBackoff(error);
+  if ((deadlines.get(key) ?? 0) >= until) return;
+  deadlines.set(key, until);
+  for (const notify of listeners) notify();
+  function expire() {
+    if (deadlines.get(key) !== until) return;
+    const delay = remaining(key);
+    if (delay) {
+      setTimeout(expire, Math.min(delay, 2_147_483_647))?.unref?.();
+      return;
+    }
+    deadlines.delete(key);
+    for (const notify of listeners) notify();
+  }
+  expire();
+}
+
 export function refreshJoinRequests(queries, scope, classId) {
   if (scope.role !== 'teacher' || !scope.personId || !scope.workspaceId || !classId) return;
+  if (remaining(joinScopeKey(scope, classId))) return;
   // The class detail and the paginated approval list have separate readers.
   // A throttled request already has a timer for its earliest permitted retry.
   void queries.refetchQueries({
     queryKey: joinRequestKey(scope, classId), exact: true, type: 'active',
-    predicate: query => query.state.error?.status !== 429,
+    predicate: query => !query.state.data?.accessDenied && query.state.error?.status !== 429,
   }, { cancelRefetch: false });
 }
 
 export function joinRequestOptions(scope, client, classId) {
+  const key = joinScopeKey(scope, classId);
+  const canRefresh = query => !remaining(key) && !query.state.data?.accessDenied && !query.state.error;
   return {
     queryKey: joinRequestKey(scope, classId),
     enabled: scope.role === 'teacher' && Boolean(scope.personId && scope.workspaceId && classId),
     initialPageParam: null,
     queryFn: async ({ signal, pageParam }) => {
-      const page = await client.joinRequests(classId, pageParam, signal);
+      if (remaining(key)) throw Object.assign(Error('Retry later.'), { status: 429, retryAt: deadlines.get(key) });
+      let page;
+      try {
+        page = await client.joinRequests(classId, pageParam, signal);
+      } catch (error) {
+        rememberLimit(key, error);
+        throw error;
+      }
       if (page.classId !== classId || (page.nextAfter && page.nextAfter !== page.items.at(-1)?.enrollmentId)
         || page.items.some((item, index) => item.enrollmentId <= (page.items[index - 1]?.enrollmentId ?? pageParam ?? ''))) {
         throw Error('Invalid join requests.');
@@ -35,14 +74,19 @@ export function joinRequestOptions(scope, client, classId) {
     retry: false,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: ({ state: { error } }) => {
+    refetchInterval: ({ state: { error, data } }) => {
+      if (data?.accessDenied) return false;
+      const delay = remaining(key);
+      if (delay) return Math.min(delay, 2_147_483_647);
       if (!error) return 8_000;
       // Do not leave a temporary service failure on screen after approval.
       // Keep pending names hidden and approval disabled until a fresh receipt.
       if (error.status === 429) return classroomBackoff(error);
       return [408, 500, 502, 503, 504].includes(error.status) ? 8_000 : false;
     },
-    refetchOnWindowFocus: query => query.state.error ? false : 'always',
+    refetchOnWindowFocus: query => canRefresh(query) ? 'always' : false,
+    refetchOnMount: canRefresh,
+    refetchOnReconnect: canRefresh,
   };
 }
 
@@ -88,32 +132,28 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
   const { scopeKey } = current;
   const [state, setState] = useState(() => empty(scopeKey));
   const operation = useRef(null);
-  const accessLost = denied(requests.error);
+  const accessLost = denied(requests.error) || Boolean(requests.data?.accessDenied);
+  const incompatible = accessLost || current.mode === 'readOnly';
+  const retryAt = useSyncExternalStore(subscribe, () => deadlines.get(scopeKey) ?? 0, () => 0);
   useEffect(() => () => {
     operation.current?.abort();
     operation.current = null;
-  }, [scopeKey, accessLost]);
-
-  useEffect(() => {
-    if (!state.retryAt) return;
-    const timer = setTimeout(() => setState(previous => ({ ...previous, retryAt: 0 })), Math.max(0, state.retryAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [state.retryAt]);
+  }, [scopeKey, incompatible]);
 
   // Never let an old decision reappear if the same request returns on a later poll.
   const { phase, selection } = state;
   const deciding = phase === 'select' || phase === 'review' || phase === 'retry';
   const reviewChanged = selection && deciding && !sameReview(selection, current);
-  if (state.scopeKey !== scopeKey || (accessLost && selection)) setState(empty(scopeKey));
+  if (state.scopeKey !== scopeKey || (incompatible && selection)) setState(empty(scopeKey));
   else if (reviewChanged) setState({ ...empty(scopeKey), notice: changedNotice });
 
   const waiting = state.waitFor !== undefined && requests.dataUpdatedAt === state.waitFor;
   const list = waiting && state.denied ? { ...current, mode: 'unavailable', rows: [], more: false } : current;
-  const blocked = Boolean(waiting || state.retryAt || action.busy || action.readOnly || requests.isFetching ||
+  const blocked = Boolean(waiting || retryAt || action.busy || action.readOnly || requests.isFetching ||
     list.mode !== 'selectable');
   const checkedIds = selection?.ids ?? [];
   const canSubmit = Boolean(selection && deciding && !blocked && !reviewChanged);
-  const canCheck = phase === 'unconfirmed' && !state.retryAt && !requests.isFetching &&
+  const canCheck = phase === 'unconfirmed' && !retryAt && !requests.isFetching &&
     !action.busy && list.mode === 'selectable';
 
   function choose(ids) {
@@ -135,7 +175,7 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
   function cancel() {
     if (operation.current) return;
     action.clearNotice();
-    setState({ ...empty(scopeKey), retryAt: state.retryAt });
+    setState(empty(scopeKey));
   }
   function complete() {
     setState({ ...empty(scopeKey), notice: 'Class membership confirmed.' });
@@ -143,14 +183,20 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
   }
   function failed(error, decision) {
     if (denied(error) || [400, 409].includes(error?.status)) {
-      if (denied(error)) queries.removeQueries({ queryKey: joinRequestKey(scope, classId), exact: true });
+      if (denied(error)) {
+        const queryKey = joinRequestKey(scope, classId);
+        // Removing an observed query alone leaves its observers holding names.
+        void queries.cancelQueries?.({ queryKey, exact: true }, { revert: false });
+        queries.setQueryData?.(queryKey, { pages: [], pageParams: [], accessDenied: true });
+        queries.removeQueries({ queryKey, exact: true, type: 'inactive' });
+      }
       const notice = denied(error) ? 'Join requests are unavailable.' : error.status === 400
         ? 'We couldn’t approve the request. Review the list or contact support.' : changedNotice;
       setState({ ...empty(scopeKey), waitFor: requests.dataUpdatedAt, denied: denied(error), notice });
       return;
     }
-    const retryAt = error?.status === 429 ? Date.now() + classroomBackoff(error) : 0;
-    setState({ ...decision, phase: 'unconfirmed', retryAt,
+    rememberLimit(scopeKey, error);
+    setState({ ...decision, phase: 'unconfirmed',
       receiptReceived: Boolean(decision.receiptReceived || error?.receiptReceived),
       notice: 'Check whether these students joined before trying again.' });
   }
@@ -202,7 +248,8 @@ export function useJoinApproval({ scope, classId, requests, client, queries, act
       if (operation.current === controller) operation.current = null;
     }
   }
-  return { list, checkedIds, review: phase === 'select' ? null : selection, phase, notice: state.notice,
+  const notice = accessLost ? 'Join requests are unavailable.' : state.notice;
+  return { list, checkedIds, review: phase === 'select' ? null : selection, phase, notice,
     canSubmit, canCheck, blocked, toggle, toggleShown, submit, back, cancel, check };
 }
 

@@ -23,6 +23,7 @@ for (const surface of ['roster', 'invite']) {
     const { useClassroomCommand } = await server.ssrLoadModule('/src/hooks/useClassroomCommand.js');
     const root = screenRoot(t);
     let tree, confirmed = 0;
+    const escapeRef = { current: null };
     const writes = [];
     const client = {
       approveJoinRequests: async (id, command) => { writes.push(command); return { id, state: 'joined', approved: 1 }; },
@@ -30,7 +31,7 @@ for (const surface of ['roster', 'invite']) {
     };
     function Harness({ requests }) {
       const action = useClassroomCommand();
-      tree = ClassJoinApproval({ scope, classId, classNameLabel: 'Optics', surface, client, requests, action,
+      tree = ClassJoinApproval({ scope, classId, classNameLabel: 'Optics', surface, client, requests, action, escapeRef,
         queries: { resetQueries() {}, invalidateQueries() {} }, t: classroomCopy('en'), onApproved: () => confirmed++ });
       return null;
     }
@@ -64,7 +65,9 @@ for (const surface of ['roster', 'invite']) {
     assert.match(html(), /Approve 1 request/);
     await press('Back');
     await press('Review 1 request');
-    await act(async () => tree.props.onKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} }));
+    const escape = { key: 'Escape', preventDefault() { this.prevented = true; }, stopPropagation() {} };
+    await act(async () => { if (surface === 'invite') escapeRef.current(escape); else tree.props.onKeyDown(escape); });
+    assert.ok(escape.prevented);
     master().ref(box);
     assert.equal(box.indeterminate, false);
     assert.equal(writes.length, 0);
@@ -96,6 +99,7 @@ test('both parents supply the class context and a partial approval never closes 
   assert.ok(invite.includes('surface="invite"') && invite.includes('classNameLabel={selected.name}'));
   assert.ok(roster.includes('surface="roster"') && roster.includes('classNameLabel={classroom.name}'));
   assert.ok(!invite.includes('if (!requests.hasNextPage) close()'));
+  assert.ok(invite.includes('onEscapeKeyDown='));
   assert.ok(roster.includes('onApproved={() => setAdditional(null)}'));
 });
 
@@ -110,4 +114,59 @@ test('selection, confirmation and recovery are translated with local counts', ()
       assert.doesNotMatch(t(key, { number: 2 }), /\{number\}/);
     }
   }
+});
+
+// Run the actual roster's state and handlers, isolated from the rest of the route.
+async function rosterParent(t) {
+  const name = 'pages/dashboard/AccountClassroom.jsx';
+  const source = readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
+  const server = await screenServer({ [name]: `
+    import { useState } from 'react'
+    import { pendingStudents } from '../../components/dashboard/classJoinRequests.js'
+    let current
+    export const set = value => { current = value }
+    function WorkspaceInvite() {}
+    function ClassJoinApproval() {}
+    function ProductState() {}
+    const ProductAction = () => null, ClassCodePanel = ProductAction, EmptyArtwork = ProductAction,
+      AvatarFace = ProductAction, DeviceIcon = ProductAction, classroomAvatarHue = () => 0,
+      classroomDeviceName = x => x, actionMessage = () => null, useQueryClient = () => ({}),
+      useClassroomCommand = () => ({ run: (_, fn) => fn() }), useInfiniteQuery = () => current,
+      joinRequestOptions = () => ({}), classroomLink = () => '#'
+    export ${source.slice(source.indexOf('function Roster('))}
+  ` });
+  t.after(() => server.close());
+  const { Roster, set } = await server.ssrLoadModule('/src/' + name);
+  const root = screenRoot(t);
+  let tree;
+  const client = { roster: async () => ({ items: [item(ids[2])], nextAfter: null }) };
+  function Harness({ roster }) {
+    tree = Roster({ scope, roster, classroom: { name: 'Optics', classId }, client, t: label => label });
+    return null;
+  }
+  return async (pending, rows = [], nextAfter = null) => {
+    set({ isSuccess: true, data: { pages: [page(pending)], pageParams: [null] } });
+    await act(async () => root.render(createElement(Harness, { roster: { items: rows.map(item), nextAfter } })));
+    return () => tree;
+  };
+}
+
+test('the invitation trigger keeps one parent across empty, pending and active states', async t => {
+  const show = await rosterParent(t);
+  for (const [pending, active] of [[[], []], [[a], []], [[], [a]]]) {
+    const tree = await show(pending, active);
+    const header = findElement(tree(), el => el.type === 'header');
+    assert.ok(findElement(header, el => el.type?.name === 'WorkspaceInvite'));
+  }
+});
+
+test('a fresh first page from an Invite approval drops the previous cursor and extra rows', async t => {
+  const show = await rosterParent(t);
+  const tree = await show([a], [b], b);
+  const more = () => findElement(tree(), el => el.props?.children === 'Load more students');
+  await act(async () => { await more().props.onClick(); });
+  assert.ok(!more());
+  await show([], [a], a);
+  assert.ok(more());
+  assert.equal(findElement(tree(), el => el.type === 'ul').props.children.length, 1);
 });

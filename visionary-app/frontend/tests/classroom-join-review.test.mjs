@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { act, createElement } from 'react';
 import { classroomClient } from '../src/services/classroomClient.js';
-import { useJoinApproval } from '../src/components/dashboard/classJoinRequests.js';
+import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
+import { joinRequestOptions, refreshJoinRequests, useJoinApproval } from '../src/components/dashboard/classJoinRequests.js';
 import { screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 const scope = { personId: 'teacher', workspaceId: 'school', role: 'teacher' };
@@ -13,13 +14,13 @@ const row = enrollmentId => ({ enrollmentId, name: 'Sam', device: 'phone', reque
 const page = ids => ({ ...envelope, classId, approvalMode: 'reviewed_ids', nextAfter: null, items: ids.map(row) });
 const failure = status => Object.assign(Error('Service failure'), { status });
 
-async function mount(t) {
+async function mount(t, sharedQueries) {
   const server = await screenServer({});
   t.after(() => server.close());
   const { useClassroomCommand } = await server.ssrLoadModule('/src/hooks/useClassroomCommand.js');
   const root = screenRoot(t);
   const state = { sent: [], reads: [], pending: [a], active: [], completed: 0, refreshed: [], removed: [], resets: 0 };
-  const queries = {
+  const queries = sharedQueries ?? {
     invalidateQueries({ queryKey }) { state.refreshed.push(queryKey); },
     resetQueries() { state.resets++; },
     removeQueries({ queryKey }) { state.removed.push(queryKey); },
@@ -163,20 +164,7 @@ test('a valid receipt followed by a failed read never offers another write', asy
   assert.equal(m.sent.length, 1);
 });
 
-test('a wrong count is unconfirmed and retry delays block manual status checks', async t => {
-  const m = await mount(t);
-  m.post = body => ({ ...envelope, commandId: body.commandId, id: classId, state: 'joined', approved: 2 });
-  await m.review();
-  await m.go('submit');
-  assert.equal(m.completed, 0);
-  m.readError = Object.assign(failure(429), { retryAt: Date.now() + 5000 });
-  await m.go('check');
-  const before = m.reads.length;
-  await m.go('check');
-  await m.go('submit');
-  assert.equal(m.reads.length, before);
-  assert.equal(m.sent.length, 1);
-});
+
 
 test('a denied command clears names and scoped cache immediately', async t => {
   const m = await mount(t);
@@ -204,4 +192,65 @@ test('a different class cannot inherit a late receipt or selected names', async 
   });
   assert.equal(m.completed, 0);
   assert.equal(m.reads.length, 0);
+});
+
+test('a denial in one view clears both current observers and ignores a late list read', async t => {
+  const queries = new QueryClient();
+  const deferred = Promise.withResolvers();
+  const options = joinRequestOptions(scope, { joinRequests: () => deferred.promise }, classId);
+  queries.setQueryData(options.queryKey, { pageParams: [null], pages: [page([a])] });
+  const views = [new InfiniteQueryObserver(queries, options), new InfiniteQueryObserver(queries, options)];
+  for (const view of views) {
+    t.after(view.subscribe(() => {}));
+    assert.equal(view.getCurrentResult().data.pages[0].items.length, 1);
+  }
+  const m = await mount(t, queries);
+  m.post = () => { throw failure(403); };
+  await m.review();
+  await m.go('submit');
+  deferred.resolve(page([a]));
+  await deferred.promise;
+  await new Promise(resolve => setImmediate(resolve));
+  for (const view of views) assert.deepEqual(view.getCurrentResult().data?.pages ?? [], []);
+});
+
+test('an uncertain decision on a downgraded server leaves current requests readable', async t => {
+  const m = await mount(t);
+  m.post = () => { throw failure(503); };
+  await m.review();
+  await m.go('submit');
+  await m.show([a, b], { approvalMode: undefined });
+  assert.equal(m.approval.phase, 'select');
+  assert.equal(m.approval.list.mode, 'readOnly');
+  assert.equal(m.approval.list.rows.length, 2);
+  assert.equal(m.approval.review, null);
+  assert.equal(m.approval.canSubmit, false);
+  await m.go('submit');
+  assert.equal(m.sent.length, 1);
+});
+
+test('a wrong count is unconfirmed and retry delays block manual status checks', async t => {
+  const m = await mount(t);
+  m.post = body => ({ ...envelope, commandId: body.commandId, id: classId, state: 'joined', approved: 2 });
+  await m.review();
+  await m.go('submit');
+  assert.equal(m.completed, 0);
+  m.readError = Object.assign(failure(429), { retryAt: Date.now() + 5000 });
+  await m.go('check');
+  const before = m.reads.length;
+  await m.go('check');
+  await m.go('submit');
+  assert.equal(m.reads.length, before);
+  assert.equal(m.sent.length, 1);
+  let reads = 0;
+  const options = joinRequestOptions(scope, { joinRequests: async () => { reads++; return page([a]); } }, classId);
+  const query = { state: {} };
+  assert.equal(options.refetchOnWindowFocus(query), false);
+  assert.equal(options.refetchOnReconnect(query), false);
+  assert.equal(options.refetchOnMount(query), false);
+  assert.ok(options.refetchInterval(query) <= 5000);
+  refreshJoinRequests({ refetchQueries: () => reads++ }, scope, classId);
+  await assert.rejects(options.queryFn({ signal: new AbortController().signal, pageParam: null }), { status: 429 });
+  assert.equal(reads, 0);
+  assert.equal(joinRequestOptions(scope, {}, crypto.randomUUID()).refetchOnWindowFocus(query), 'always');
 });

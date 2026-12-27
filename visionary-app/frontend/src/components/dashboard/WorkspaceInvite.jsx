@@ -234,7 +234,7 @@ function PendingStudents({ requests, pending, t, close }) {
   </section>;
 }
 
-function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
+function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft, escapeRef }) {
   const navigate = useNavigate();
   const match = useMatch('/dashboard/class/:classId');
   const current = match?.params.classId;
@@ -467,7 +467,7 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
         </header>
         <PendingStudents requests={requests} pending={pending} t={t} close={close} />
         <ClassJoinApproval key={selected.classId} {...{ scope, client, requests, queries, action, t }} classId={selected.classId}
-          surface="invite" classNameLabel={selected.name} disabled={!online} />
+          surface="invite" escapeRef={escapeRef} classNameLabel={selected.name} disabled={!online} />
         {action.notice && <p className="v-join-error" role="alert">{t(action.notice)}</p>}
       </div>
       <section className="v-invite-code-section" aria-label={t('Class code')}>
@@ -569,6 +569,7 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
   const [open, setOpen] = useState(false);
   const destination = useRef(null);
   const dialogHeading = useRef(null);
+  const escapeRef = useRef(null);
   const navigate = useNavigate();
   const t = classroomCopy(scope.locale);
   const teacher = scope.role === 'teacher';
@@ -607,7 +608,8 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
           <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" /><span>{t(teacher ? 'Invite' : 'Join class')}</span>
         </button>}
     </DialogTrigger>
-    <DialogContent lang={scope.locale} className="workspace-invite-dialog" onOpenAutoFocus={event => {
+    <DialogContent lang={scope.locale} className="workspace-invite-dialog" onEscapeKeyDown={event => escapeRef.current?.(event)}
+      onOpenAutoFocus={event => {
       event.preventDefault();
       const panel = dialogHeading.current?.closest('[role="dialog"]');
       const target = teacher
@@ -626,7 +628,7 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
       (document.getElementById('class-choice-' + destination.current) ?? document.getElementById('main'))?.focus();
       destination.current = null;
     }}>
-      {open && (teacher ? <TeacherInvitation scope={scope} t={t} close={close} preserveDraft={!!recipientPicker} dialogHeading={dialogHeading} />
+      {open && (teacher ? <TeacherInvitation scope={scope} t={t} close={close} escapeRef={escapeRef} preserveDraft={!!recipientPicker} dialogHeading={dialogHeading} />
         : <StudentJoinForm scope={scope} t={t} onJoined={showJoinedClass} dialogHeading={dialogHeading} />)}
     </DialogContent>
   </Dialog>;
