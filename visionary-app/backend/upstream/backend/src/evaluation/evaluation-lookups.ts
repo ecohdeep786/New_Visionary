@@ -21,7 +21,7 @@ export class InMemoryEvaluationStore implements EvaluationStore {
   private outcomes: (EvaluationResult & { answer: unknown; owner: EvaluationOwner })[] = [];
 
   setAnswerKey(conceptId: string, key: AnswerKey): void {
-    this.keys.set(`${conceptId}@${key.sourceVersion}|${key.checkId}`, { ...key });
+    this.keys.set(`${conceptId}@${key.sourceVersion}|${key.checkId}`, structuredClone(key));
   }
 
   setCriteria(conceptId: string, sourceVersion: string, checkId: string, criteria: EvaluationCriteria): void {
@@ -30,7 +30,7 @@ export class InMemoryEvaluationStore implements EvaluationStore {
 
   async answerKey(check: { conceptId: string; sourceVersion: string; checkId: string }): Promise<AnswerKey | undefined> {
     const found = this.keys.get(`${check.conceptId}@${check.sourceVersion}|${check.checkId}`);
-    return found ? { ...found } : undefined;
+    return found ? structuredClone(found) : undefined;
   }
 
   async criteriaFor(check: { conceptId: string; sourceVersion: string; checkId: string }): Promise<EvaluationCriteria | undefined> {
@@ -39,12 +39,12 @@ export class InMemoryEvaluationStore implements EvaluationStore {
   }
 
   async recordOutcome(owner: EvaluationOwner, result: EvaluationResult, answer: unknown): Promise<void> {
-    this.outcomes = [...this.outcomes, { ...result, answer, owner: { ...owner } }];
+    this.outcomes = [...this.outcomes, structuredClone({ ...result, answer, owner })];
   }
 
   async outcomesFor(owner: EvaluationOwner, checkId: string): Promise<(EvaluationResult & { answer: unknown })[]> {
     return this.outcomes
-      .filter((o) => o.owner.uid === owner.uid && o.checkId === checkId)
-      .map((o) => ({ ...o, owner: undefined })) as (EvaluationResult & { answer: unknown })[];
+      .filter((o) => o.owner.uid === owner.uid && o.owner.workspaceId === owner.workspaceId && o.checkId === checkId)
+      .map(({ owner: _owner, ...outcome }) => structuredClone(outcome));
   }
 }

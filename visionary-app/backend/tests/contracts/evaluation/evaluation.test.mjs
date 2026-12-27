@@ -106,6 +106,51 @@ test('every evaluation appends an immutable assessed outcome whose rubric ref is
   assert.equal(JSON.stringify(after.slice(0, 2)), before, 'append-only: earlier outcomes unchanged');
 });
 
+test('assessment history is scoped to the learner, workspace and check together', async () => {
+  const { store, svc } = makeService();
+  const company = { ...OWNER, workspaceId: 'ws_company' };
+  const colleague = { ...company, uid: 'uid_learner_2' };
+  for (const [owner, submissionId] of [[OWNER, 'personal'], [company, 'company'], [colleague, 'colleague']]) {
+    await svc.evaluate({ owner, submissionId, check: CHECK, answer: CORRECT });
+  }
+  const ids = async (owner) => (await store.outcomesFor(owner, CHECK.checkId)).map((outcome) => outcome.submissionId);
+  assert.deepEqual(await ids(OWNER), ['personal']);
+  assert.deepEqual(await ids(company), ['company']);
+  assert.deepEqual(await ids(colleague), ['colleague']);
+  assert.deepEqual(await ids({ ...OWNER, workspaceId: 'ws_other' }), []);
+  assert.deepEqual(await store.outcomesFor(OWNER, 'another_check'), []);
+});
+
+test('editing the submitted answer cannot rewrite the recorded evidence', async () => {
+  const { store, svc } = makeService();
+  const answer = { steps: [{ choiceIndex: 0 }] };
+  await svc.evaluate({ owner: OWNER, submissionId: 's1', check: CHECK, answer });
+  answer.steps[0].choiceIndex = 2;
+  const [record] = await store.outcomesFor(OWNER, CHECK.checkId);
+  assert.deepEqual(record.answer, { steps: [{ choiceIndex: 0 }] });
+});
+
+test('editing a returned answer cannot change the next history read', async () => {
+  const { store, svc } = makeService();
+  await svc.evaluate({ owner: OWNER, submissionId: 's1', check: CHECK, answer: { selections: [1] } });
+  const [first] = await store.outcomesFor(OWNER, CHECK.checkId);
+  first.answer.selections.push(2);
+  const [second] = await store.outcomesFor(OWNER, CHECK.checkId);
+  assert.deepEqual(second.answer, { selections: [1] });
+});
+
+test('mutating the original or returned key cannot change a later verdict', async () => {
+  const { store, svc } = makeService();
+  const key = { selections: [2] };
+  store.setAnswerKey(CHECK.conceptId, { checkId: CHECK.checkId, sourceVersion: CHECK.sourceVersion, key });
+  key.selections[0] = 0;
+  const read = await store.answerKey(CHECK);
+  assert.deepEqual(read.key, { selections: [2] });
+  read.key.selections[0] = 1;
+  const result = await svc.evaluate({ owner: OWNER, submissionId: 's1', check: CHECK, answer: { selections: [2] } });
+  assert.equal(result.passed, true);
+});
+
 test('unknown check or criteria refused (fail closed)', async () => {
   const { svc } = makeService();
   await assert.rejects(
