@@ -263223,7 +263223,7 @@
     },
     {
       "file": "frontend/src/hooks/useClassroomHome.js",
-      "sourceSha256": "c95ff26cfdfb6a129974bf2b0190c7484c7f68eb2d1c4da8b1958e839b47c04c"
+      "sourceSha256": "27cf379146758cd0e0b08273dd54e1c58562ff865916d5fb2af713b7404b91af"
     },
     {
       "file": "frontend/src/hooks/useClassroomLive3d.js",
