@@ -75,6 +75,7 @@ export class EvaluationError extends Error {
   constructor(
     public readonly code:
       | 'not_owner'
+      | 'invalid_submission'
       | 'unknown_check'
       | 'unknown_criteria'
       | 'key_not_protected'

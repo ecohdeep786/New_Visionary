@@ -151,6 +151,102 @@ test('mutating the original or returned key cannot change a later verdict', asyn
   assert.equal(result.passed, true);
 });
 
+test('in-flight edits cannot move an answer or mix the key and points of different checks', async () => {
+  const { store } = makeService();
+  const at = '2026-12-01T10:00:00.000Z';
+  const svc = new EvaluationService(store, () => new Date(at));
+  const business = { uid: 'uid_learner_2', workspaceId: 'ws_company' };
+  const nested = (choice) => ({ steps: [{ answers: [choice] }] });
+  for (const [checkId, choice, points] of [['A', 2, 7], ['B', 3, 10]]) {
+    store.setAnswerKey(CHECK.conceptId, { checkId, sourceVersion: CHECK.sourceVersion, key: nested(choice) });
+    store.setCriteria(CHECK.conceptId, CHECK.sourceVersion, checkId, { criteriaVersion: checkId, points, passThreshold: 1 });
+  }
+  const input = {
+    owner: { ...OWNER }, submissionId: 'original', check: { ...CHECK, checkId: 'A' },
+    answer: nested(0), claim: { claimedPass: true, claimedScore: 7 },
+  };
+  const pending = svc.evaluate(input);
+  input.owner.workspaceId = business.workspaceId;
+  input.owner.uid = business.uid;
+  input.check.checkId = 'B';
+  input.answer.steps[0].answers[0] = 2;
+  input.claim.claimedPass = false;
+  Object.assign(input, { submissionId: 'edited', owner: business, check: { ...CHECK, checkId: 'B' },
+    answer: nested(2), claim: { claimedPass: false, claimedScore: 0 } });
+
+  const result = await pending;
+  assert.deepEqual(result, { submissionId: 'original', checkId: 'A', criteriaVersion: 'A', points: 7,
+    awarded: 0, passed: false, claimOverruled: true, evaluatedAt: at });
+  assert.deepEqual(await store.outcomesFor(OWNER, 'A'), [{ ...result, answer: nested(0) }]);
+  assert.deepEqual(await store.outcomesFor(business, 'B'), []);
+});
+
+test('a store cannot change the pinned check or its returned answer key during the criteria lookup', async () => {
+  const { store } = makeService();
+  const key = await store.answerKey(CHECK);
+  const criteria = await store.criteriaFor(CHECK);
+  store.answerKey = async (check) => {
+    check.checkId = 'changed';
+    return key;
+  };
+  store.criteriaFor = async (check) => {
+    assert.deepEqual(check, CHECK);
+    key.key.choiceIndex = 0;
+    return criteria;
+  };
+  const record = store.recordOutcome.bind(store);
+  store.recordOutcome = async (owner, outcome, answer) => {
+    await record(owner, outcome, answer);
+    criteria.points = 99;
+    outcome.points = 99;
+  };
+  const result = await new EvaluationService(store).evaluate({
+    owner: OWNER, submissionId: 's1', check: { ...CHECK }, answer: { choiceIndex: 0 },
+  });
+  assert.equal(result.passed, false);
+  assert.equal(result.points, 10);
+  assert.equal(result.checkId, CHECK.checkId);
+});
+
+test('invalid submissions stop before any protected lookup and reveal no input details', async () => {
+  const { store, svc } = makeService();
+  let lookups = 0;
+  const read = store.answerKey.bind(store);
+  store.answerKey = async (check) => { lookups++; return read(check); };
+  const valid = { owner: OWNER, submissionId: 's1', check: CHECK, answer: CORRECT };
+  const cyclic = {};
+  cyclic.privateValue = cyclic;
+  for (const edit of [
+    { owner: { ...OWNER, workspaceId: ' ' } }, { owner: { ...OWNER, uid: null } },
+    { submissionId: '' }, { check: { ...CHECK, conceptId: '' } }, { check: { ...CHECK, sourceVersion: null } },
+    { check: { ...CHECK, checkId: 1 } }, { claim: { claimedPass: 'yes', claimedScore: null } },
+    { claim: { claimedPass: false, claimedScore: Infinity } }, { answer: { choiceIndex: NaN } },
+    { answer: undefined }, { answer: { privateValue: () => 'privateValue' } }, { answer: cyclic },
+  ]) {
+    await assert.rejects(svc.evaluate({ ...valid, ...edit }), (error) =>
+      ['not_owner', 'unknown_check', 'invalid_submission'].includes(error.code) && error.message === error.code);
+  }
+  assert.equal(lookups, 0);
+  assert.deepEqual(await store.outcomesFor(OWNER, CHECK.checkId), []);
+});
+
+test('wrong key versions and invalid grading criteria cannot create an outcome', async () => {
+  const { store, svc } = makeService();
+  const key = await store.answerKey(CHECK);
+  const criteria = await store.criteriaFor(CHECK);
+  const submit = () => svc.evaluate({ owner: OWNER, submissionId: 's1', check: CHECK, answer: CORRECT });
+  for (const edit of [{ checkId: 'other' }, { sourceVersion: 'stale' }, { key: undefined }]) {
+    store.answerKey = async () => ({ ...key, ...edit });
+    await assert.rejects(submit, (error) => error.code === 'unknown_check');
+  }
+  store.answerKey = async () => key;
+  for (const edit of [{ criteriaVersion: '' }, { points: 0 }, { passThreshold: NaN }]) {
+    store.criteriaFor = async () => ({ ...criteria, ...edit });
+    await assert.rejects(submit, (error) => error.code === 'unknown_criteria');
+  }
+  assert.deepEqual(await store.outcomesFor(OWNER, CHECK.checkId), []);
+});
+
 test('unknown check or criteria refused (fail closed)', async () => {
   const { svc } = makeService();
   await assert.rejects(

@@ -23,6 +23,22 @@ import type {
 import { EvaluationError } from './evaluation-types';
 import type { EvaluationStore } from './evaluation-lookups';
 
+const hasId = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+// Preserve exact JSON scoring without letting unsupported values disappear or
+// change to null. Serialization errors must not expose an answer or key.
+function encodedAnswer(answer: unknown, code: 'invalid_submission' | 'unknown_check'): string {
+  try {
+    return JSON.stringify(answer, (_, value) => {
+      if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)
+        || Array.isArray(value) || (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype)) return value;
+      throw new EvaluationError(code);
+    });
+  } catch {
+    throw new EvaluationError(code);
+  }
+}
+
 export class EvaluationService {
   constructor(
     private readonly store: EvaluationStore,
@@ -33,38 +49,57 @@ export class EvaluationService {
    * Authoritatively evaluate one submission. The verdict comes ONLY from the
    * server key + versioned criteria; the client claim never decides.
    */
-  async evaluate(input: {
+  async evaluate(request: {
     owner: EvaluationOwner;
     submissionId: string;
     check: CheckRef;
     answer: unknown;
     claim?: ClientClaim;
   }): Promise<EvaluationResult> {
-    const key = await this.store.answerKey(input.check);
-    if (!key) throw new EvaluationError('unknown_check');
-    const criteria = await this.store.criteriaFor(input.check);
-    if (!criteria) throw new EvaluationError('unknown_criteria');
+    // The caller may reuse its draft as soon as evaluation starts.
+    let input: typeof request;
+    try { input = structuredClone(request); }
+    catch { throw new EvaluationError('invalid_submission'); }
+    if (!hasId(input?.owner?.uid) || !hasId(input.owner.workspaceId)) throw new EvaluationError('not_owner');
+    if (!hasId(input.check?.conceptId) || !hasId(input.check.sourceVersion) || !hasId(input.check.checkId))
+      throw new EvaluationError('unknown_check');
+    if (!hasId(input.submissionId)) throw new EvaluationError('invalid_submission');
+    const { claim } = input;
+    if (claim !== undefined && (typeof claim?.claimedPass !== 'boolean' ||
+      (claim.claimedScore !== null && !Number.isFinite(claim.claimedScore)))) {
+      throw new EvaluationError('invalid_submission');
+    }
+    const answer = encodedAnswer(input.answer, 'invalid_submission');
 
-    // Server-side scoring against the protected key (exact match scoring).
-    const correct = this.isCorrect(input.answer, key.key);
-    const awarded = correct ? criteria.points : 0;
-    const passed = awarded / criteria.points >= criteria.passThreshold;
+    // Give each lookup its own copy. Capture the key before waiting for the rubric.
+    const key = await this.store.answerKey({ ...input.check });
+    if (!key || key.checkId !== input.check.checkId || key.sourceVersion !== input.check.sourceVersion)
+      throw new EvaluationError('unknown_check');
+    const correct = answer === encodedAnswer(key.key, 'unknown_check');
+    const criteria = await this.store.criteriaFor({ ...input.check });
+    if (!criteria) throw new EvaluationError('unknown_criteria');
+    const { criteriaVersion, points, passThreshold } = criteria;
+    if (!hasId(criteriaVersion) || !Number.isFinite(points) || points <= 0 ||
+      !Number.isFinite(passThreshold) || passThreshold < 0 || passThreshold > 1)
+      throw new EvaluationError('unknown_criteria');
+    const awarded = correct ? points : 0;
+    const passed = awarded / points >= passThreshold;
 
     // The client claim is recorded, never authoritative: a disagreeing claim
     // is overruled by the server verdict.
-    const claimOverruled = input.claim !== undefined && input.claim.claimedPass !== passed;
+    const claimOverruled = claim !== undefined && claim.claimedPass !== passed;
 
     const result: EvaluationResult = {
       submissionId: input.submissionId,
       checkId: input.check.checkId,
-      criteriaVersion: criteria.criteriaVersion,
+      criteriaVersion,
       awarded,
-      points: criteria.points,
+      points,
       passed,
       claimOverruled,
       evaluatedAt: this.now().toISOString(),
     };
-    await this.store.recordOutcome(input.owner, result, input.answer);
+    await this.store.recordOutcome(input.owner, { ...result }, input.answer);
     return result;
   }
 
@@ -75,9 +110,5 @@ export class EvaluationService {
   static verdictDigest(result: Pick<EvaluationResult, 'criteriaVersion' | 'awarded' | 'points' | 'passed'>): string {
     const canonical = `${result.criteriaVersion}|${result.awarded}|${result.points}|${result.passed}`;
     return createHash('sha256').update(canonical, 'utf8').digest('hex').slice(0, 16);
-  }
-
-  private isCorrect(answer: unknown, key: unknown): boolean {
-    return JSON.stringify(answer ?? null) === JSON.stringify(key ?? null);
   }
 }
