@@ -1,7 +1,7 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
@@ -9,6 +9,7 @@ import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
+import { dateLocale } from '@/lib/datetime';
 import { careerAccessLost, careerClient, careerDirectionURL, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -31,7 +32,8 @@ const validGoal = value => [value.title, value.category, value.skill].every(fiel
   bytes(value.outcome) <= 6000 && bytes(value.recipient) <= 254;
 const emptyGoal = { title: '', outcome: '', category: '', skill: '', step: 'direction',
   evidence: { source: null, note: '' }, portfolio: null, recipient: '' };
-const DraftStatus = ({ draft, t }) => <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave career editor?" />;
+const DraftStatus = ({ draft, t, autoSaveOnly = false }) =>
+  <ClassroomDraftStatus draft={draft} copy={t} autoSaveOnly={autoSaveOnly} leaveLabel="Leave career editor?" />;
 
 export default function AccountCareer({ growth = false }) {
   const { ctx, active } = useWorkspace();
@@ -49,7 +51,7 @@ export default function AccountCareer({ growth = false }) {
     context={ctx} active={active} growth={growth} teaching={teaching} />;
 }
 
-function CareerPage({ context: { personId, workspaceId, locale }, active, growth, teaching }) {
+function CareerPage({ context: { personId, workspaceId, locale, role }, active, growth, teaching }) {
   const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
   const selection = careerSelection(search);
@@ -152,6 +154,7 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
               ? <NewGoal teaching={teaching} key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
                 path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
               : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
+              personalReview={!teaching && role === 'professional' && active.isPersonal === true && active.role === 'OWNER' && visible.goals.personal === true}
               client={client} scope={scope} panel={visible.panel} t={t} locale={locale} path={path} showGoal={showGoal} reload={reload}
               catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
         </WorkspaceWriteContext.Provider>
@@ -292,7 +295,7 @@ function NewGoal({ client, t, scope, catalogue, path, cancel, teaching }) {
   </form>;
 }
 
-function CareerGoal({ goal, step, client, scope, panel, t, locale, path, showGoal, reload, mentoring, catalogue }) {
+function CareerGoal({ goal, step, client, scope, panel, t, locale, path, showGoal, reload, mentoring, catalogue, personalReview }) {
   const [confirmed, setConfirmed] = useState(goal);
   const record = goal.data.step === step && goal.revision > confirmed.revision ? goal : confirmed;
   const writeStatus = useContext(WorkspaceWriteContext);
@@ -336,7 +339,8 @@ function CareerGoal({ goal, step, client, scope, panel, t, locale, path, showGoa
         {failed && <ProductAction className="justify-self-start" disabled={readOnly}
           onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
-      : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
+      : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} locale={locale} scope={scope}
+        versions={personalReview && panel.draft.canSaveVersions === true} />
       : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} locale={locale}
         showGoal={showGoal} reload={reload} mentoring={mentoring} catalogue={catalogue} />}
   </>;
@@ -390,21 +394,127 @@ function MentoringAction({ client, id, revision, ready, t }) {
   </div>;
 }
 
-function SelfReview({ id, client, saved, t }) {
+function SelfReview({ id, client, saved, t, locale, scope, versions }) {
+  const cache = useQueryClient();
+  const controller = useRef(null);
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const [open, setOpen] = useState(false);
+  const historyId = useId();
+  useEffect(() => {
+    const active = new AbortController();
+    controller.current = active;
+    return () => active.abort();
+  }, []);
+
+  // Career and Growth can both open this goal. Keep their confirmed draft
+  // current without remounting the editor or discarding a newer local edit.
+  function updateReview(change) {
+    cache.setQueriesData({ queryKey: scope }, page => {
+      if (page?.step !== 'review' || page.goals?.selected?.id !== id) return;
+      const next = change(page.panel.draft);
+      if (next) return { ...page, panel: { draft: next } };
+    });
+  }
+  async function read() {
+    const checked = await client.review(id, controller.current?.signal);
+    if (versions) updateReview(previous => {
+      if (previous.revision > checked.revision) return;
+      if (checked.canSaveVersions && previous.latestVersionRevision > (checked.latestVersionRevision ?? 0)) {
+        return { ...checked, latestVersionRevision: previous.latestVersionRevision };
+      }
+      return checked;
+    });
+    return { revision: checked.revision, value: checked.body };
+  }
   const draft = useServerDraft({ revision: saved.revision, value: saved.body }, {
     write: (body, commandId, expectedRevision) => client.saveReview({ commandId, goalId: id, expectedRevision, body }),
-    read: async () => {
-      const checked = await client.review(id);
-      return { revision: checked.revision, value: checked.body };
-    }, followSaved: true,
+    read, followSaved: true,
   });
+  const history = useInfiniteQuery({
+    queryKey: [...scope, 'review-versions', id, saved.latestVersionRevision],
+    initialPageParam: null,
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await client.reviewVersions(id, pageParam, signal);
+      if (pageParam === null && (page.items[0]?.revision ?? 0) < (saved.latestVersionRevision ?? 0)) {
+        throw Error('The saved versions could not be confirmed.');
+      }
+      return page;
+    },
+    getNextPageParam: page => page.next ?? undefined,
+    enabled: versions && open && !draft.readOnly && problem !== 'denied',
+    gcTime: 0, retry: false,
+  });
+  const unavailable = problem === 'denied' || careerAccessLost(history.error);
+  const entries = unavailable ? [] : history.data?.pages.flatMap(page => page.items) ?? [];
+  const latest = Math.max(saved.latestVersionRevision ?? 0, entries[0]?.revision ?? 0);
+  const current = !draft.unsettled && draft.phase !== 'conflict' && draft.phase !== 'rejected' && draft.saved.revision > 0;
+  const canSave = versions && current && !draft.readOnly && !unavailable && draft.saved.revision > latest && !!draft.value.trim();
+
+  async function saveVersion() {
+    if (!canSave || saving.current) return;
+    const expectedRevision = draft.saved.revision;
+    const signal = controller.current.signal;
+    saving.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const receipt = await client.saveReviewVersion(id, expectedRevision, signal);
+      updateReview(previous => previous.canSaveVersions && previous.revision >= receipt.revision &&
+        receipt.revision > (previous.latestVersionRevision ?? 0) && { ...previous, latestVersionRevision: receipt.revision });
+    } catch (failure) {
+      if (signal.aborted) return;
+      let problem = failure;
+      if (failure?.status === 409) {
+        // followSaved adopts this only while the editor is still clean.
+        try { await read(); } catch (error) { problem = error; }
+      }
+      if (!signal.aborted) setProblem(problem?.status === 409 ? 'conflict' : careerAccessLost(problem) ? 'denied' : 'retry');
+    } finally {
+      saving.current = false;
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  const when = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   return <section className="v-card grid gap-4" aria-label={t('Private self-review')}>
     <h2 className="text-lg font-semibold">{t('Private self-review')}</h2>
-    <p className="v-muted">{t('Use this private reflection to record what you learned and what to improve.')}</p>
+    <p className="v-muted">{t(versions ? 'Your reflection saves automatically. Choose Save version to keep a private copy.'
+      : 'Use this private reflection to record what you learned and what to improve.')}</p>
     <label className="grid gap-1 text-sm font-medium">{t('Your reflection')}
       <textarea className="v-field" rows={7} maxLength={3000} value={draft.value} readOnly={draft.readOnly}
         onChange={event => draft.setValue(event.target.value)} />
     </label>
-    <DraftStatus draft={draft} t={t} />
+    <DraftStatus draft={draft} t={t} autoSaveOnly={versions} />
+    {versions && <>
+      <div className="flex flex-wrap items-center gap-2">
+        <ProductAction variant="quiet" disabled={!canSave} busy={busy} onClick={saveVersion}>{t('Save version')}</ProductAction>
+        <ProductAction variant="quiet" aria-expanded={open} aria-controls={historyId} disabled={!open && (draft.readOnly || problem === 'denied')}
+          onClick={() => setOpen(value => !value)}>{t('Saved versions')}</ProductAction>
+        {current && latest === draft.saved.revision && !problem && <p role="status" className="v-muted text-sm">{t('Version saved.')}</p>}
+      </div>
+      {problem && <p role="alert">{t(problem === 'conflict' ? 'Your reflection changed on another device. Check it before saving a version.'
+        : problem === 'denied' ? 'Saved versions are unavailable.' : 'The version could not be confirmed. Choose Save version to try again.')}</p>}
+      <section id={historyId} hidden={!open} aria-label={t('Saved versions')}>
+        {open && <div className="grid gap-3">
+          {history.isPending && !unavailable && <p role="status">{t('Loading saved versions…')}</p>}
+          {entries.length > 0 && <ol className="grid gap-3">{entries.map(item => <li key={item.revision}>
+            <details className="v-card">
+              <summary className="cursor-pointer font-medium">{t('Revision {number}', { number: item.revision })} ·{' '}
+                <time dateTime={item.savedAt}>{when.format(new Date(item.savedAt))}</time>
+              </summary>
+              <p className="mt-3 whitespace-pre-wrap break-words" dir="auto">{item.body}</p>
+            </details>
+          </li>)}</ol>}
+          {history.isSuccess && !entries.length && !unavailable && <p className="v-muted">{t('No versions saved yet.')}</p>}
+          {history.isError && <p role="alert">{t('Saved versions are unavailable.')}</p>}
+          {(history.hasNextPage || history.isError) && <ProductAction className="justify-self-start" variant="quiet"
+            disabled={draft.readOnly || problem === 'denied'} busy={history.isFetching}
+            onClick={() => history.hasNextPage && !unavailable ? history.fetchNextPage({ cancelRefetch: false }) : history.refetch()}>
+            {t(history.isError ? 'Try again' : 'Older versions')}
+          </ProductAction>}
+        </div>}
+      </section>
+    </>}
   </section>;
 }

@@ -22807,36 +22807,40 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:45:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:120:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:133:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:142:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:143:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:175:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:179:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:47:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:112:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:130:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:134:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:135:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:144:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:176:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:50",
         "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:186:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:227:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:231:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:237:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:271:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:275:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:285:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:288:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:289:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:329:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:336:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:360:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:388:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:405:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:185:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:189:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:234:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:240:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:274:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:278:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:279:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:288:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:291:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:292:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:332:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:485:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:491:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:492:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:503:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:56",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -29329,36 +29333,40 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:45:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:120:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:133:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:142:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:143:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:175:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:179:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:47:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:112:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:130:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:134:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:135:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:144:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:176:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:50",
         "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:186:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:227:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:231:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:237:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:271:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:275:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:285:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:288:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:289:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:329:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:336:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:360:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:388:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:405:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:185:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:189:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:234:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:240:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:274:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:278:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:279:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:288:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:291:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:292:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:332:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:485:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:491:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:492:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:503:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30006,36 +30014,40 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:45:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:120:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:133:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:142:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:143:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:175:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:179:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:47:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:112:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:130:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:134:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:135:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:144:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:176:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:50",
         "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:186:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:227:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:231:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:237:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:271:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:275:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:285:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:288:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:289:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:329:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:336:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:360:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:388:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:405:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:185:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:189:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:234:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:240:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:274:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:278:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:279:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:288:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:291:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:292:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:332:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:485:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:491:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:492:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:503:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30686,36 +30698,40 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:45:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:120:37",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:133:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:142:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:143:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:175:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:179:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:47:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:112:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:122:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:130:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:134:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:135:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:144:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:145:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:176:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:178:50",
         "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:186:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:195:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:227:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:231:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:237:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:271:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:275:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:285:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:288:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:289:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:329:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:336:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:360:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:388:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:405:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:185:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:189:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:234:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:240:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:274:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:278:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:279:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:288:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:291:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:292:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:332:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:485:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:491:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:492:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:503:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:511:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -32905,7 +32921,7 @@
       "controller": "CareerController",
       "handler": "saveDirection",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 50,
+      "line": 51,
       "column": 3
     },
     {
@@ -32914,7 +32930,7 @@
       "controller": "CareerController",
       "handler": "createGoalFromDirection",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 58,
+      "line": 59,
       "column": 3
     },
     {
@@ -32923,7 +32939,7 @@
       "controller": "CareerController",
       "handler": "goals",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 32,
+      "line": 33,
       "column": 3
     },
     {
@@ -32932,7 +32948,7 @@
       "controller": "CareerController",
       "handler": "save",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 44,
+      "line": 45,
       "column": 3
     },
     {
@@ -32941,7 +32957,7 @@
       "controller": "CareerController",
       "handler": "evidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 73,
+      "line": 74,
       "column": 3
     },
     {
@@ -32950,7 +32966,7 @@
       "controller": "CareerController",
       "handler": "addEvidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 79,
+      "line": 80,
       "column": 3
     },
     {
@@ -32959,7 +32975,7 @@
       "controller": "CareerController",
       "handler": "mentoring",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 66,
+      "line": 67,
       "column": 3
     },
     {
@@ -32968,7 +32984,7 @@
       "controller": "CareerController",
       "handler": "preview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 109,
+      "line": 123,
       "column": 3
     },
     {
@@ -32977,7 +32993,7 @@
       "controller": "CareerController",
       "handler": "shares",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 118,
+      "line": 132,
       "column": 3
     },
     {
@@ -32986,7 +33002,7 @@
       "controller": "CareerController",
       "handler": "share",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 125,
+      "line": 139,
       "column": 3
     },
     {
@@ -32995,7 +33011,7 @@
       "controller": "CareerController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 131,
+      "line": 145,
       "column": 3
     },
     {
@@ -33004,7 +33020,7 @@
       "controller": "CareerController",
       "handler": "review",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 85,
+      "line": 86,
       "column": 3
     },
     {
@@ -33013,7 +33029,25 @@
       "controller": "CareerController",
       "handler": "saveReview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 91,
+      "line": 92,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/career/self-reviews/versions",
+      "controller": "CareerController",
+      "handler": "reviewVersions",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 98,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/career/self-reviews/versions",
+      "controller": "CareerController",
+      "handler": "saveReviewVersion",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 104,
       "column": 3
     },
     {
@@ -33022,7 +33056,7 @@
       "controller": "CareerController",
       "handler": "sources",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 97,
+      "line": 111,
       "column": 3
     },
     {
@@ -33031,7 +33065,7 @@
       "controller": "CareerController",
       "handler": "revisions",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 103,
+      "line": 117,
       "column": 3
     },
     {
@@ -33040,7 +33074,7 @@
       "controller": "CareerController",
       "handler": "tracks",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 38,
+      "line": 39,
       "column": 3
     },
     {
@@ -118862,9 +118896,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:45:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:47:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 45,
+      "line": 47,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -118881,7 +118915,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -118892,14 +118926,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:112:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 110,
+      "line": 112,
       "column": 9,
       "tag": "ReadRecovery",
       "events": [
@@ -118920,7 +118956,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -118931,14 +118967,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:120:37",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:122:37",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 120,
+      "line": 122,
       "column": 37,
       "tag": "RetryRead",
       "events": [
@@ -118959,7 +118997,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -118970,14 +119008,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:124:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 124,
+      "line": 126,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -118993,7 +119033,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119004,14 +119044,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:128:44",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:130:44",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 128,
+      "line": 130,
       "column": 44,
       "tag": "ProductAction",
       "events": [],
@@ -119027,7 +119069,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119038,14 +119080,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:132:32",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:134:32",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 132,
+      "line": 134,
       "column": 32,
       "tag": "ProductAction",
       "events": [],
@@ -119061,7 +119105,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119072,14 +119116,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:133:18",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:135:18",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 133,
+      "line": 135,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -119095,7 +119141,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119106,14 +119152,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:137:44",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:139:44",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 137,
+      "line": 139,
       "column": 44,
       "tag": "ProductAction",
       "events": [],
@@ -119129,7 +119177,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119140,14 +119188,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:142:32",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:144:32",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 142,
+      "line": 144,
       "column": 32,
       "tag": "ProductAction",
       "events": [],
@@ -119163,7 +119213,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119174,14 +119224,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:143:30",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:145:30",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 143,
+      "line": 145,
       "column": 30,
       "tag": "ProductAction",
       "events": [],
@@ -119197,7 +119249,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119208,14 +119260,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:173:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:176:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 173,
+      "line": 176,
       "column": 7,
       "tag": "input",
       "events": [
@@ -119238,7 +119292,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119249,14 +119303,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:175:50",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:178:50",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 175,
+      "line": 178,
       "column": 50,
       "tag": "CareerTracks",
       "events": [
@@ -119277,7 +119333,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119288,14 +119344,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:179:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 179,
+      "line": 182,
       "column": 9,
       "tag": "input",
       "events": [
@@ -119318,7 +119376,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119329,14 +119387,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:182:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:185:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 182,
+      "line": 185,
       "column": 9,
       "tag": "input",
       "events": [
@@ -119359,7 +119419,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119370,14 +119430,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:186:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:189:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 186,
+      "line": 189,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -119400,7 +119462,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119411,14 +119473,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:195:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:198:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 195,
+      "line": 198,
       "column": 5,
       "tag": "ProductAction",
       "events": [],
@@ -119434,7 +119498,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119445,14 +119509,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:227:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 227,
+      "line": 230,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -119475,7 +119541,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119486,14 +119552,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:231:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:234:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 231,
+      "line": 234,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -119509,7 +119577,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119520,14 +119588,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:237:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:240:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 237,
+      "line": 240,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -119548,7 +119618,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119559,14 +119629,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:271:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:274:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 271,
+      "line": 274,
       "column": 10,
       "tag": "form",
       "events": [
@@ -119587,7 +119659,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119598,14 +119670,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:275:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:278:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 275,
+      "line": 278,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -119621,7 +119695,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119632,14 +119706,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:276:69",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:279:69",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 276,
+      "line": 279,
       "column": 69,
       "tag": "button",
       "events": [
@@ -119666,7 +119742,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119677,14 +119753,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:285:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:288:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 285,
+      "line": 288,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -119708,7 +119786,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119719,14 +119797,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:288:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:291:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 288,
+      "line": 291,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -119742,7 +119822,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119753,14 +119833,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:289:18",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:292:18",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 289,
+      "line": 292,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -119776,7 +119858,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119787,14 +119869,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:329:34",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:332:34",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 329,
+      "line": 332,
       "column": 34,
       "tag": "ProductAction",
       "events": [],
@@ -119810,7 +119894,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119821,14 +119905,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:336:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:339:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 336,
+      "line": 339,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -119852,7 +119938,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119863,14 +119949,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:360:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:364:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 360,
+      "line": 364,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -119893,7 +119981,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119904,14 +119992,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:388:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:392:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 388,
+      "line": 392,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -119932,7 +120022,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119943,14 +120033,16 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:405:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:485:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 405,
+      "line": 485,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -119973,7 +120065,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -119984,7 +120076,173 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:491:9",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 491,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{saveVersion}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!canSave}",
+      "declarationSha256": "ad81e4e9b6bd9fb4f8b3e566777f71678463869ec5bb07a348ac2d6d802ebfd4",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:492:9",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 492,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setOpen(value => !value)}"
+        }
+      ],
+      "calls": [
+        "setOpen"
+      ],
+      "disabled": "disabled={!open && (draft.readOnly || problem === 'denied')}",
+      "declarationSha256": "ce8aa4c5622cb314f5c06b5fb5ca3790b741aa1600d5c35681b060d02bd147a1",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:503:15",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 503,
+      "column": 15,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "bce1db5c8bc916bea2f579ced57db90de945dc886a53333d701e23a5f27e2d7a",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:511:56",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 511,
+      "column": 56,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => history.hasNextPage && !unavailable ? history.fetchNextPage({ cancelRefetch: false }) : history.refetch()}"
+        }
+      ],
+      "calls": [
+        "history.fetchNextPage",
+        "history.refetch"
+      ],
+      "disabled": "disabled={draft.readOnly || problem === 'denied'}",
+      "declarationSha256": "c3451e4888776d5fe5459dd7ace1a64319062dd20eced99b54fccf52f7ec980e",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ],
       "hostedVerified": false
     },
@@ -264005,7 +264263,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "713c4a7e2724da81fab682b1186facc08b1068efa1e406fcff5af131c9436afc"
+      "sourceSha256": "622a18d5181b8f388d9ac85e33346fa5ad6b0faa69b4f426b5f90140ac9167f9"
     },
     {
       "file": "frontend/src/lib/chapterExamples.js",
@@ -264777,7 +265035,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "ae3ebf029cfbdaa342dadd5999edea1bae9cfc6a8ea97dcfdfc349a433315ebc"
+      "sourceSha256": "872e12b305dfb3d4f05c5c57ace6a099d3c2ddcd48541f7b2b2983c5e313ae5d"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -265041,7 +265299,7 @@
     },
     {
       "file": "frontend/src/services/careerClient.js",
-      "sourceSha256": "34384dca7dff266a57e0e555dcfc48c5c0eb6fc8d1c9ce1c2e4b1da392385236"
+      "sourceSha256": "fbac57b1c271d4badb2f597ad579442770c3e33e6dc55432c2f9d3c329e80d2d"
     },
     {
       "file": "frontend/src/services/classroomAssessment.js",
@@ -265331,7 +265589,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sourceSha256": "4169c1598a03e0b22cf5d6040d97f9d6eba08883fc2cb0254a2f807ea46992b3"
+      "sourceSha256": "5cf68842359f11974ea96ada91911908f93062d8eaad386b83a5e84e3551ad53"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -267185,7 +267443,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+        "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
@@ -267196,7 +267454,9 @@
           "POST /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
           "GET /api/workspaces/:workspaceId/career/self-reviews",
-          "POST /api/workspaces/:workspaceId/career/self-reviews"
+          "POST /api/workspaces/:workspaceId/career/self-reviews",
+          "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+          "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
         ]
       },
       "frontend/src/pages/dashboard/AccountGuide.jsx": {
@@ -270532,7 +270792,7 @@
           "frontend/src/components/dashboard/CareerPortfolio.jsx",
           "frontend/src/pages/dashboard/AccountPortfolio.jsx"
         ],
-        "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+        "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
@@ -270546,6 +270806,8 @@
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
           "GET /api/workspaces/:workspaceId/career/self-reviews",
           "POST /api/workspaces/:workspaceId/career/self-reviews",
+          "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+          "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
           "GET /api/workspaces/:workspaceId/career/sources",
           "GET /api/workspaces/:workspaceId/career/sources/revisions",
           "GET /api/workspaces/:workspaceId/career/portfolio/preview",
@@ -271048,12 +271310,12 @@
   },
   "counts": {
     "routes": 84,
-    "registeredEndpoints": 422,
-    "controlDeclarations": 5216,
-    "routeReachableDeclarations": 5117,
+    "registeredEndpoints": 424,
+    "controlDeclarations": 5220,
+    "routeReachableDeclarations": 5121,
     "controlFiles": 288,
     "states": {
-      "connected": 4956,
+      "connected": 4960,
       "preview": 108,
       "missing": 50,
       "intentionally-unreleased": 102

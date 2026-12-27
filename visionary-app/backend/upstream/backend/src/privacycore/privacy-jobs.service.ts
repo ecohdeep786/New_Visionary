@@ -111,6 +111,7 @@ export class PrivacyJobsService {
           archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions) ||
           archive.savedPreparation !== undefined && !Array.isArray(archive.savedPreparation?.drafts) ||
           archive.savedGrowth !== undefined && !['goals', 'evidence', 'selfReviews', 'shares'].every(key => Array.isArray(archive.savedGrowth?.[key])) ||
+          archive.savedGrowth?.selfReviewVersions !== undefined && !Array.isArray(archive.savedGrowth.selfReviewVersions) ||
           archive.savedContinuity !== undefined && !['planDeferrals', 'earlierClassroomStudies', 'stageDrafts', 'stageTransitions']
             .every(key => Array.isArray(archive.savedContinuity?.[key])) ||
           archive.savedContinuity?.earlierMentorHistory !== undefined && !Array.isArray(archive.savedContinuity.earlierMentorHistory) ||

@@ -1673,7 +1673,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -1684,7 +1684,9 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ]
     },
     "frontend/src/pages/dashboard/AccountGuide.jsx": {
@@ -4995,7 +4997,7 @@
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/pages/dashboard/AccountPortfolio.jsx"
       ],
-      "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+      "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -5009,6 +5011,8 @@
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions",
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",

@@ -138,6 +138,8 @@ test('the export worker reads bounded personal saved work using only the release
       VALUES (${id}::uuid,${owner},${workspace},${kind},1,${JSON.stringify({...goalData,title})}::jsonb,${savedAt})`;
     await db.$executeRaw`INSERT INTO self_reviews(goal_id,revision,body,updated_at)
       VALUES (${id}::uuid,1,${id === teachingGoal ? reflection : title},${savedAt})`;
+    await db.$executeRaw`INSERT INTO self_review_versions(goal_id,revision,body,saved_at)
+      VALUES (${id}::uuid,1,${id === professionalGoal ? 'My saved version' : 'Excluded version'},${savedAt})`;
   }
   const evidenceId = randomUUID();
   await db.$executeRaw`INSERT INTO career_evidence(id,goal_id,kind,source_id,source_revision,title,note,created_at)
@@ -148,6 +150,10 @@ test('the export worker reads bounded personal saved work using only the release
   await assert.rejects(runtime.$queryRaw`SELECT recipient_uid FROM portfolio_shares`, /permission denied/i);
   await assert.rejects(runtime.$queryRaw`SELECT snapshot FROM portfolio_shares`, /permission denied/i);
   await assert.rejects(runtime.$executeRaw`UPDATE self_reviews SET body='Replacement'`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE self_review_versions SET body='Replacement'`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`DELETE FROM self_review_versions`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`INSERT INTO self_review_versions(goal_id,revision,body)
+    VALUES (${professionalGoal}::uuid,2,'Other')`, /permission denied/i);
 
   const earlierDirectionId = randomUUID();
   const earlierText = { title: 'Earlier goal draft', outcome: 'Earlier notes.', savedAt: savedAt.toISOString() };
@@ -272,6 +278,11 @@ test('the export worker reads bounded personal saved work using only the release
   assert.equal(Date.parse(directionAt), savedAt.getTime());
   assert.equal(growth.selfReviews.find(review => review.goalId === teachingGoal).body, reflection);
   assert.deepEqual(growth.selfReviews.map(review => review.goalId).sort(), [teachingGoal,professionalGoal].sort());
+  assert.equal(growth.selfReviewVersions.length, 1);
+  const { savedAt: versionTime, ...version } = growth.selfReviewVersions[0];
+  assert.deepEqual(version, { goalId: professionalGoal, revision: 1, body: 'My saved version' });
+  assert.equal(Date.parse(versionTime), savedAt.getTime());
+  assert.doesNotMatch(JSON.stringify(archive), /Excluded version/);
   assert.deepEqual(growth.evidence.map(({id,goalId,sourceId,sourceRevision,note}) => ({id,goalId,sourceId,sourceRevision,note})), [
     {id:evidenceId,goalId:teachingGoal,sourceId:projectId,sourceRevision:'1',note:'I tested the diagrams.'},
   ]);
