@@ -4,13 +4,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { act, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
 import { organizationCopy } from '../src/lib/organizationCopy.js';
 import { organizationInvitations } from '../src/services/organizationInvitations.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
-let server, ConnectedWorkspaces, OrganizationInvitations, WorkspaceInvitationReview, workspace;
+let server, ConnectedWorkspaces, OrganizationInvitations, WorkspaceInvitationReview, workspace, createQueryClient;
 before(async () => {
   server = await screenServer({
     'lib/AuthContext.jsx': `export const useAuth = () => ({ account: { id: 'reader', identity: 'professional' },
@@ -23,12 +23,13 @@ before(async () => {
   ({ default: OrganizationInvitations } = await server.ssrLoadModule('/src/components/dashboard/OrganizationInvitations.jsx'));
   ({ default: WorkspaceInvitationReview } = await server.ssrLoadModule('/src/components/dashboard/WorkspaceInvitationReview.jsx'));
   ({ workspace } = await server.ssrLoadModule('/src/hooks/ConnectedWorkspaceProvider.jsx'));
+  ({ createQueryClient } = await server.ssrLoadModule('/src/lib/queryClientSetup.js'));
 });
 after(() => server.close());
 
 async function screen(t, locale, component, invitationRequest, list) {
   const root = screenRoot(t);
-  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const cache = createQueryClient();
   t.after(() => cache.clear());
   const page = { items: [], hasMore: false, nextCursor: null };
   cache.setQueryData(['account', 'reader', 'workspaces', null, null], { items: [], next: null });
@@ -38,7 +39,7 @@ async function screen(t, locale, component, invitationRequest, list) {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === '/api/auth/csrf') return Response.json({ token: 'csrf' });
     if (url.startsWith('/api/overview/workspaces?')) return Response.json(page);
-    if (url.startsWith('/api/account/invitations?')) return list ? list(invitations) : Response.json(invitations);
+    if (url.startsWith('/api/account/invitations?')) return list ? list(invitations, url) : Response.json(invitations);
     if (invitationRequest) return invitationRequest(url, options);
     assert.equal(url, '/api/account/invitations/accept');
     const { token } = JSON.parse(options.body);
@@ -57,6 +58,7 @@ async function screen(t, locale, component, invitationRequest, list) {
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
     createElement(MemoryRouter, { initialEntries: ['/dashboard/workspaces?invitation=1'] }, createElement(Harness)))));
   const find = predicate => findElement(tree, node => node.props && predicate(node.props, node.type))?.props;
+  find.cache = cache;
   find.refresh = () => cache.invalidateQueries({ queryKey: ['account', 'reader', 'organization', 'school', 'invitations'] });
   return find;
 }
@@ -98,12 +100,34 @@ test('a denied withdrawal removes the address and dialog until invitations are c
   const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: '2027-01-01T00:00:00.000Z' };
   const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }),
     page => Response.json({ ...page, entries: [row] }));
+  await act(async () => { await find.refresh(); });
   await settle(() => find(props => props.children === 'Withdraw invitation'));
   await act(async () => find(props => props.children === 'Withdraw invitation').onClick());
   await act(async () => find(props => props.children === 'Confirm withdrawal').onClick());
   await settle(() => find(props => props.children === 'Review invitation requirements'));
   assert.equal(find(props => props.children === 'Confirm withdrawal'), undefined);
   assert.equal(find(props => props.children === row.email), undefined);
+});
+
+test('refresh on a denied second page checks the first page on the first click', async t => {
+  let reads = 0;
+  const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }), (page, url) => {
+    reads++;
+    const after = new URL(url, 'https://example.invalid').searchParams.get('after');
+    const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: '2027-01-01T00:00:00.000Z' };
+    return Response.json({ ...page, after, entries: after ? [row] : [], next: after ? null : 'cursor' });
+  });
+  await act(async () => { await find.refresh(); });
+  await settle(() => find(props => props.children === 'Next page'));
+  await act(async () => find(props => props.children === 'Next page').onClick());
+  await settle(() => find(props => props.children === 'Withdraw invitation'));
+  await act(async () => find(props => props.children === 'Withdraw invitation').onClick());
+  await act(async () => find(props => props.children === 'Confirm withdrawal').onClick());
+  await settle(() => find(props => props.children === 'Refresh invitations'));
+  const beforeRefresh = reads;
+  await act(async () => { await find(props => props.children === 'Refresh invitations').onClick(); });
+  await settle(() => find(props => props.id === 'organization-invite-email'));
+  assert.equal(reads, beforeRefresh + 1);
 });
 
 test('a late confirmation cannot restore a code after a denied background read', async t => {
@@ -117,13 +141,20 @@ test('a late confirmation cannot restore a code after a denied background read',
     return pending.promise;
   }, page => blocked ? Response.json({}, { status: 403 }) : Response.json(page));
   await settle(() => confirming);
-  blocked = true;
-  await act(async () => { await find.refresh(); });
+  const key = workspaceId => ['account', 'reader', 'organization', workspaceId, 'invitations', 'other-page'];
+  find.cache.setQueryData(key('school'), { entries: ['private'] });
+  find.cache.setQueryData(key('separate'), { entries: ['other'] });
+  await act(async () => {
+    blocked = true;
+    await find.refresh();
+    blocked = false;
+    pending.resolve(Response.json({ invitationId: 'i1' }));
+  });
   await settle(() => confirming.aborted);
-  blocked = false;
+  assert.equal(find.cache.getQueryData(key('school')), null);
+  assert.deepEqual(find.cache.getQueryData(key('separate')), { entries: ['other'] });
   await act(async () => { await find.refresh(); });
   await settle(() => find(props => props.id === 'organization-invite-email'));
-  await act(async () => { pending.resolve(Response.json({ invitationId: 'i1' })); });
   assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
   assert.equal(find(props => props.children === 'Retry confirmation'), undefined);
   assert.equal(find(props => props.id === 'organization-invite-email').disabled, false);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -16,8 +16,6 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   const after = invitationCursor(params);
   const client = useMemo(() => organizationInvitations(uid, workspaceId, () => firebaseAuth.currentProfile()?.id), [uid, workspaceId]);
   const cache = useQueryClient();
-  const query = useQuery({ queryKey: organizationInvitationsKey(uid, workspaceId, after),
-    queryFn: ({ signal }) => client.page(after, signal), retry: false, retryOnMount: false });
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('MEMBER');
   const [issued, setIssued] = useState(null);
@@ -28,7 +26,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   const operation = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
 
-  const clearAccess = useCallback(() => {
+  function clearAccess() {
     operation.current?.abort();
     operation.current = null;
     setBusy(false);
@@ -42,10 +40,18 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
     const pages = { queryKey: ['account', uid, 'organization', workspaceId, 'invitations'] };
     void cache.cancelQueries(pages);
     cache.setQueriesData(pages, null);
-  }, [cache, uid, workspaceId]);
-  useEffect(() => {
-    if (denied(query.error)) clearAccess();
-  }, [query.error, clearAccess]);
+    void cache.invalidateQueries({ ...pages, refetchType: 'none' });
+  }
+
+  const query = useQuery({ queryKey: organizationInvitationsKey(uid, workspaceId, after),
+    queryFn: async ({ signal }) => {
+      try { return await client.page(after, signal); }
+      catch (problem) {
+        // Cancel confirmation now, before a later success can replace a batched error.
+        if (!signal.aborted && denied(problem)) clearAccess();
+        throw problem;
+      }
+    }, retry: false, retryOnMount: false });
 
   function move(next) {
     const updated = new URLSearchParams(params);
