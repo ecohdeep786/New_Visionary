@@ -21,6 +21,14 @@ Older frontend `src/`, `public/` and `tests/` paths are now relative to `fronten
 
 ## Working rules
 
+For all local Visionary work, use only `http://student.localhost:5197` for Student
+and `http://teacher.localhost:5198` for Teacher. Reuse the running pair and keep
+the strict ports in `frontend/scripts/worktree-dev.mjs`. Build without starting
+a separate preview. Check scripts and helpers for automatic startup before use.
+Do not open another port, even temporarily for tests. Use in-process checks
+where possible. If a port is occupied by another process or a required check
+needs an extra listener, report the blocker and leave existing services intact.
+
 When finalizing agent-completed Jira Testing work, locate and resume that task's
 existing implementation branch and checkout. Do not create a replacement task
 lane merely to continue its review; attach the original branch only if its
