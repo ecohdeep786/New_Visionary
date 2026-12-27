@@ -179,7 +179,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     if (delay) return scheduleClassroomRefresh(delay, () => {
       if (!reading.current && onlineManager.isOnline()) reload();
     }, { backoff: view.retry });
-    if (!classId || !online || !view?.data || prepare || classroomRole(role) !== 'learner') return;
+    if (!classId || !online || !view?.data || prepare) return;
+    const teacherReview = role === 'teacher' && view.data.submission?.role === 'teacher';
+    if (classroomRole(role) !== 'learner' && !teacherReview) return;
     return watchClassroomAccess(client, classId, onAccessDenied, scheduleClassroomRefresh, view.failure, { data: view.data, onLifecycle: lifecycle => {
       setState(current => {
         if (current.key !== key) return current;

@@ -103,6 +103,16 @@ export function useLearnerTextRecovery(editor) {
 
 export async function checkClassroomAccess(client, classId, signal, data) {
   try {
+    // The teacher still owns the class after a learner leaves. Recheck the
+    // submission itself, without importing another device's review draft.
+    const review = data?.submission;
+    if (review?.role === 'teacher') {
+      const id = review.submission.submissionId;
+      const reply = await client.submission(id, signal);
+      if (reply.classroom.classId !== classId || !sameAssignment(review, reply) ||
+          reply.submission.submissionId !== id) return { denied: { status: 403 } };
+      return { delay: 8_000 };
+    }
     const item = learnerAssignment(data);
     if (item) {
       const reply = await client.assignment(selectedId(item), signal);

@@ -561,18 +561,29 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending, rev
   </section>;
 }
 
-function TeacherDraft({ view, client, t, reload, onPending }) {
+function TeacherDraft({ view, client, t, reload, onPending, onAccessDenied }) {
   const { submission, assignment, reviewDraft } = view;
   const id = submission.submissionId;
   const feedbackId = useId();
   const submissionRevision = submission.revision;
   const rubric = assignment.rubric;
+  // A review command can detect removal before the next access check.
+  // Leave revision conflicts and temporary failures to the editor.
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  function reviewFailed(error) {
+    if (active.current && [401, 403, 404, 410].includes(error?.status)) onAccessDenied?.(error);
+    throw error;
+  }
   const editor = useClassroomDraft(draftState(reviewDraft, reviewValues), {
     followSaved: true,
     validate: value => confirmedRubricScores(value.rubricScores, rubric) &&
       (value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints),
-    write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
-    read: async () => draftState((await client.submission(id)).reviewDraft, reviewValues),
+    write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }).catch(reviewFailed),
+    read: async () => draftState((await client.submission(id).catch(reviewFailed)).reviewDraft, reviewValues),
   });
   useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);
   const action = useClassroomCommand();
@@ -584,8 +595,8 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
     const expectedRevision = editor.saved.revision;
     await action.run(decision + ':' + expectedRevision, async commandId => {
       const command = { commandId, expectedRevision, submissionRevision };
-      const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command));
-      const { item, state } = await confirmedSubmissionChange(client, view, receipt, decision);
+      const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command)).catch(reviewFailed);
+      const { item, state } = await confirmedSubmissionChange(client, view, receipt, decision).catch(reviewFailed);
       const check = item.review;
       if (check?.feedback !== editor.saved.value.feedback ||
           check.points !== (decision === 'graded' ? gradePoints : null) ||
@@ -832,7 +843,7 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
         {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t} reviseTab={reviseTab}
           reload={refresh} onStep={onStep} onPending={setDraftPending} paused={paused} />}
         {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
-          reload={refresh} onPending={setDraftPending} />}
+          reload={refresh} onPending={setDraftPending} onAccessDenied={onAccessDenied} />}
       </WorkspaceWriteContext.Provider>
     </div>
   </section>;
