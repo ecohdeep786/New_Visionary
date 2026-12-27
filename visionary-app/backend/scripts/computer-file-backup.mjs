@@ -5,13 +5,10 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
-import { connectLocalFiles, requireBackend } from './local-files.database.mjs';
 
-const { PrismaClient } = requireBackend('@prisma/client');
-const { assertSyntheticUrl } = requireBackend('./dist/src/data/migration-identities.js');
 const product = fileURLToPath(new URL('../../', import.meta.url));
 const marker = '.visionary-file-instance';
 const nameFormat = /^snapshot-[a-f0-9]{32}$/;
@@ -112,7 +109,8 @@ async function checkArchive(root, digest) {
   if (!digestFormat.test(digest) || createHash('sha256').update(raw).digest('hex') !== digest) invalid();
   const manifest = JSON.parse(raw.toString('utf8'));
   if (manifest.version !== 1 || !schemaFormat.test(manifest.schema) || !Array.isArray(manifest.files) ||
-      !files.has(marker) || !files.has('files.dump') || !files.delete('manifest.json')) invalid();
+      files.get(marker)?.size !== 64 || !files.has('files.dump') || !files.delete('manifest.json')) invalid();
+  if (!digestFormat.test(await readFile(join(root, marker), 'utf8'))) invalid();
   for (const { name, size, sha256 } of manifest.files) {
     if (!files.has(name) || !Number.isSafeInteger(size) || size < 1 || files.get(name).size !== size ||
         !digestFormat.test(sha256) || await checksum(join(root, name)) !== sha256) invalid();
@@ -124,7 +122,11 @@ async function checkArchive(root, digest) {
 
 export async function verifyFileSnapshot(path, digest) {
   developmentOnly();
-  try { return await checkArchive(path, digest); }
+  try {
+    // Only capture may inspect its own unpublished staging folder.
+    if (/^pending-/i.test(basename(resolve(path)))) invalid();
+    return await checkArchive(path, digest);
+  }
   catch { throw Error('Snapshot verification failed.'); }
 }
 
@@ -156,6 +158,10 @@ async function capture({ adminUrl, databaseUrl, storageRoot }, bin, copying = un
   developmentOnly();
   let admin, stage = 'checking the installation';
   try {
+    // Verification must remain usable when the compiled backend is unavailable.
+    const { connectLocalFiles, requireBackend } = await import('./local-files.database.mjs');
+    const { PrismaClient } = requireBackend('@prisma/client');
+    const { assertSyntheticUrl } = requireBackend('./dist/src/data/migration-identities.js');
     const source = assertSyntheticUrl(adminUrl), runtime = assertSyntheticUrl(databaseUrl);
     const schema = runtime.searchParams.get('schema');
     if (source.hostname !== '127.0.0.1' || !source.port || source.username !== 'visionary_file_setup' ||
