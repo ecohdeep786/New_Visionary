@@ -215,6 +215,6 @@ test('the controller requires current account, CSRF, feature admission and an ac
   await assert.rejects(dismiss({}, { version: 1, ...command, uid: scope.uid }), invalid);
   assert.deepEqual(writes, []);
   assert.equal((await dismiss()).dismissed, true);
-  assert.deepEqual(calls.at(-1), ['project-copilot-command', scope.uid, 45, 120]);
+  assert.deepEqual(calls.at(-1), ['project-copilot-command', scope.uid, 45]);
   assert.deepEqual(writes, ['cancelled']);
 });
