@@ -674,7 +674,7 @@ function submissionDraftKey(view) {
   return draft ? JSON.stringify([submission.state, submission.revision, assignment.version]) : null;
 }
 
-function useEarlierSubmissions(view, client, reload) {
+function useEarlierSubmissions(view, client, reload, onAccessDenied) {
   const { uid, workspaceId, role, classroom, assignment, submission, history, historyBeforeRevision } = view;
   const scope = JSON.stringify([uid, workspaceId, role, classroom.classId, assignment.assignmentId, assignment.version,
     view.currentAssignmentVersion, view.lifecycle?.revision, submission.submissionId, submission.state, submission.revision, historyBeforeRevision]);
@@ -713,10 +713,11 @@ function useEarlierSubmissions(view, client, reload) {
         first: result.history[0].revision });
     } catch (error) {
       if (controller.signal.aborted) return;
-      if ([400, 401, 403, 404, 409, 410].includes(error?.status)) {
+      if ([401, 403, 404, 409, 410].includes(error?.status)) {
+        if (error.status !== 409 && onAccessDenied) onAccessDenied(error);
+        else reload();
         setSaved(null);
         setBlocked(error.status);
-        reload();
       } else {
         setSaved({ scope, rows: page.rows, before: page.before, failed: true });
       }
@@ -727,9 +728,9 @@ function useEarlierSubmissions(view, client, reload) {
   return { ...page, blocked, heading, action, load };
 }
 
-export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep }) {
+export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep, onAccessDenied }) {
   const { submission, assignment, history, role } = view;
-  const earlier = useEarlierSubmissions(view, client, reload);
+  const earlier = useEarlierSubmissions(view, client, reload, onAccessDenied);
   const paused = role === 'learner' && responsesPaused(view.lifecycle);
   const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
   const latestReview = !earlier.blocked && student && currentSubmissionReview(submission, history);

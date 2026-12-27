@@ -32,7 +32,7 @@ function example() {
   };
 }
 
-async function mount(t, initial = example(), locale = 'en') {
+async function mount(t, initial = example(), locale = 'en', onAccessDenied) {
   const root = screenRoot(t);
   const calls = [], focused = [];
   let tree, refreshes = 0, open = true;
@@ -46,7 +46,7 @@ async function mount(t, initial = example(), locale = 'en') {
   };
   const find = match => findElement(tree, match);
   function Harness({ view }) {
-    tree = Panel({ student: view.role === 'learner', view, client, t: text, locale, reload: () => { refreshes++; } });
+    tree = Panel({ student: view.role === 'learner', view, client, t: text, locale, onAccessDenied, reload: () => { refreshes++; } });
     const heading = find(el => el.type === 'h4' && el.ref);
     if (heading) heading.ref.current = {
       focus: () => focused.push(heading.props.children),
@@ -127,6 +127,22 @@ test('a teacher can retry a temporary failure without losing rows or disclosing 
   await act(async () => retry.resolve({ history: page(2, 2) }));
   assert.doesNotMatch(ui.html(), /role="alert"/);
   assert.equal(ui.button(), undefined);
+});
+
+test('a revoked learner hands the denial to the page while their unsaved answer is still mounted', async t => {
+  const view = example();
+  view.submission.state = 'returned';
+  view.history[0].review = { ...view.history[0].review, decision: 'returned', points: null };
+  view.draft = { revision: 5, step: 'revise', answer: 'My saved response' };
+  const calls = [];
+  const ui = await mount(t, view, 'en', error => calls.push([error.status, Boolean(ui.editor())]));
+  await act(async () => ui.editor().props.onPending(true));
+  const pending = await ui.click();
+  await act(async () => pending.reject({ status: 404 }));
+  assert.deepEqual(calls, [[404, true]]);
+  assert.equal(ui.refreshes(), 0);
+  assert.equal(ui.editor(), undefined);
+  assert.doesNotMatch(ui.html(), /Response #|Feedback #|My saved response/);
 });
 
 test('revocation or a conflicting revision clears history until a new authorized view arrives', async t => {

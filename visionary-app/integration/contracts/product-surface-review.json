@@ -2177,15 +2177,17 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Verifies publication, submission, grade release and the exact curriculum reference. Teachers can close, archive, restore as closed or reopen released work after confirmation.",
+      "reason": "Verifies publication, the saved submission, grade release and the exact curriculum reference. Earlier attempts require a fresh membership check for each page. Teachers can close, archive, restore as closed or reopen released work after confirmation.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
+        "ROLE-03",
         "SYNC-02"
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
@@ -4909,6 +4911,7 @@
         "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/classes",
         "POST /api/workspaces/:workspaceId/classes/join",
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",

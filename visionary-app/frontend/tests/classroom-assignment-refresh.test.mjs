@@ -140,7 +140,12 @@ test('recovery keeps only changed learner text, excluding saved answers, prompts
   assert.equal(updates.unsavedLearnerText({ question: 'My private note', choice: 'private choice' }, { question: 'Old' }), 'My private note');
 });
 
-test('a mounted learner page applies closure in place, then clears the room and retains only local unsaved text on archival', async t => {
+test('a mounted learner page applies closure in place, then clears the room and retains only local unsaved text on archival',
+  t => verifyRecovery(t, false));
+test('an older submissions denial captures unsaved learner text before the editor unmounts',
+  t => verifyRecovery(t, true));
+
+async function verifyRecovery(t, fromHistory) {
   const server = await screenServer({
     'hooks/useWorkspace.js': "export const useWorkspace = () => ({ ctx: { role: 'student', locale: 'en', workspaceId: 'school', personId: 'learner-a' } });",
     'lib/AuthContext.jsx': 'export const useAuth = () => ({});',
@@ -195,13 +200,18 @@ test('a mounted learner page applies closure in place, then clears the room and 
   await tick();
   assert.equal(room().submission.lifecycle.state, 'closed');
   assert.equal(room().submission.draft, selected.draft);
-  archived = true;
-  await tick();
+  if (fromHistory) {
+    const panel = findElement(tree, el => el.props?.view?.submission);
+    await act(async () => panel.props.onAccessDenied({ status: 404 }));
+  } else {
+    archived = true;
+    await tick();
+  }
   assert.equal(classReads, 1);
-  assert.equal(assignmentReads, 2);
+  assert.equal(assignmentReads, fromHistory ? 1 : 2);
   assert.equal(timers.size, 0);
   assert.equal(room(), undefined);
   const text = findElement(tree, el => el.type === 'textarea');
   assert.ok(text?.props.readOnly);
   assert.equal(text.props.value, 'My unsaved response');
-});
+}

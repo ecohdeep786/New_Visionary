@@ -285,6 +285,7 @@ const assignments = {
     'GET /api/workspaces/:workspaceId/classes/:classId/gradebook',
     'GET /api/workspaces/:workspaceId/assignments/:assignmentId',
     'GET /api/workspaces/:workspaceId/submissions/:submissionId',
+    'GET /api/workspaces/:workspaceId/submissions/:submissionId/history',
   ],
   classroomWrite: [
     'POST /api/workspaces/:workspaceId/classes',

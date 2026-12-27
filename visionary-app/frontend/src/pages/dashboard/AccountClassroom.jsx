@@ -114,6 +114,12 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     const text = error?.status === 404 && recovery.current?.key === key ? recovery.current.text : undefined;
     return { key, unavailable: true, failure: readFailure(error), text };
   }, [key]);
+  const onAccessDenied = useCallback(error => {
+    cancelDeniedRead(reading, key);
+    // Capture only this learner's unsaved text before removing the editor and its recovery registration.
+    const blocked = denied(error);
+    setState(current => current.key === key ? blocked : current);
+  }, [denied, key]);
   const [connection, setConnection] = useState({ online: true, version: 0 });
   const { online, version: connectionVersion } = connection;
   const initial = useRef(seed ? key : null);
@@ -174,18 +180,14 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       if (!reading.current && onlineManager.isOnline()) reload();
     }, { backoff: view.retry });
     if (!classId || !online || !view?.data || prepare || classroomRole(role) !== 'learner') return;
-    return watchClassroomAccess(client, classId, error => {
-      cancelDeniedRead(reading, key);
-      const blocked = denied(error);
-      setState(current => current.key === key ? blocked : current);
-    }, scheduleClassroomRefresh, view.failure, { data: view.data, onLifecycle: lifecycle => {
+    return watchClassroomAccess(client, classId, onAccessDenied, scheduleClassroomRefresh, view.failure, { data: view.data, onLifecycle: lifecycle => {
       setState(current => {
         if (current.key !== key) return current;
         const data = applyAssignmentLifecycle(current.data, view.data, lifecycle);
         return data === current.data ? current : { ...current, data };
       });
     } });
-  }, [classId, client, denied, key, online, prepare, reload, role, tab, view]);
+  }, [classId, client, onAccessDenied, online, prepare, reload, role, tab, view, key]);
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   const back = classId
     ? tab === 'review' && submissionId && role === 'teacher' && classroomId(classId)
@@ -209,7 +211,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       </div>}
       {allowed && view?.data ? classId
         ? <LearnerTextRecovery.Provider value={learnerAssignment(view.data) ? rememberText : null}>
-          <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+          <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
         </LearnerTextRecovery.Provider>
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
@@ -687,7 +689,7 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
   </div>;
 }
 
-function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep }) {
+function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep, onAccessDenied }) {
   const queries = useQueryClient();
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
@@ -705,7 +707,7 @@ function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, 
   const submission = view.submission && <div className="v-classroom-card">
     {!student && !teacher && <ProductAction to={returnTo}>{t(returnLabel)}</ProductAction>}
     <ClassroomSubmissionPanel student={student} key={view.submission.submission.submissionId}
-      view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+      view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
   </div>;
   const workTitle = view.assignment?.published?.title || view.assignment?.draft?.title ||
     ((student || teacher) && (view.study?.title || view.submission?.assignment.title)) || null;

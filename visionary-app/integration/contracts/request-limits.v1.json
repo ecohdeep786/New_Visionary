@@ -487,6 +487,7 @@
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events": "existing-json",
     "GET /api/workspaces/:workspaceId/submissions/:submissionId": "existing-json",
+    "GET /api/workspaces/:workspaceId/submissions/:submissionId/history": "existing-json",
     "GET /api/workspaces/:workspaceId/submissions/:submissionId/study": "existing-json",
     "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId": "existing-json",
     "PATCH /api/account/preferences": "existing-json",
