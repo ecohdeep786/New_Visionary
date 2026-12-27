@@ -9,33 +9,45 @@
     "teach_learn": ["next_permitted_action", "support_intervention", "explanation", "grounded_question_answer", "independent_practice"],
     "build": ["bounded_plan", "document_artifact", "data_artifact", "code_artifact", "revision_explanation", "verified_handoff"]
   },
+  "ageAdmission": {
+    "student": {
+      "eligibleAges": "all",
+      "adult": ["current_adult_assurance"],
+      "minor": ["current_minor_assurance", "current_guardian_adult_assurance", "current_reviewed_relationship_and_consent", "explicit_guardian_confirmation"],
+      "scope": "admission_only"
+    },
+    "teacher": ["verified_teacher_identity", "current_workspace", "ownership_for_class_actions"],
+    "parent_guardian": ["verified_adult_account", "current_purpose_specific_relationship_for_child_access"],
+    "professional": ["verified_personal_workspace", "separate_grant_for_company_access"],
+    "organization": ["current_membership", "requested_workspace_permission"]
+  },
   "scenarios": {
     "student": {
-      "admission": "Use the admitted profile and guardian-first rules where required.",
+      "admission": "ageAdmission.student",
       "teach_learn": "Study a published chapter and attempt a protected check independently.",
       "build": "Create a private project directly or connect it to the chapter.",
       "boundary": "An artifact or explanation cannot count as a passed assessment."
     },
     "teacher": {
-      "admission": "Check teacher identity, workspace and ownership before any classroom action.",
+      "admission": "ageAdmission.teacher",
       "teach_learn": "Study privately before preparing a lesson.",
       "build": "Create and test a teaching aid, then choose whether to share it.",
       "boundary": "Keep private study separate from class records and learner submissions."
     },
     "parent_guardian": {
-      "admission": "Verify the adult account and any active, purpose-specific child relationship.",
+      "admission": "ageAdmission.parent_guardian",
       "teach_learn": "Learn from authorized material or a permitted summary.",
       "build": "Create an independent family study resource.",
       "boundary": "A link grants only the approved summary. Do not expose private answers or continue access after revocation."
     },
     "professional": {
-      "admission": "Verify the personal workspace and any separate company grant.",
+      "admission": "ageAdmission.professional",
       "teach_learn": "Examine the relevant revision of a permitted artifact.",
       "build": "Start a standalone brief without a course or assessment.",
       "boundary": "Keep personal projects and company work separate unless explicitly shared."
     },
     "organization": {
-      "admission": "Verify current membership and the requested workspace permission.",
+      "admission": "ageAdmission.organization",
       "teach_learn": "Study approved organizational sources.",
       "build": "Prepare and test an internal artifact within the authorized workspace.",
       "boundary": "Require separate permission for publication. Protect individual records."

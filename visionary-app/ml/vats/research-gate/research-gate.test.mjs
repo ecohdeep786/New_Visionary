@@ -58,16 +58,31 @@ test('research eligibility requires an independent current decision for the exac
   const source = { sourceRef: 'test-only', revision: 'v1', purpose: 'isolated_research',
     sha256: createHash('sha256').update('Authored test case. Which number follows two?').digest('hex'),
     receiptRef: 'fixture-only' };
-  const decision = { ...source, current: true, permitted: true, provenance: 'authored' };
+  const decision = { ...source, current: true, permitted: true, provenance: 'authored',
+    issuerRef: 'fixture-owner', signatureRef: 'fixture-signature' };
   assert.equal(gate.sourceEligible(source), false);
   assert.equal(gate.sourceEligible(source, () => null), false);
   assert.equal(gate.sourceEligible(source, () => { throw Error('unavailable'); }), false);
   assert.equal(gate.sourceEligible(source, ref => ref === source.receiptRef ? decision : null), true);
+  assert.equal(gate.sourceEligible(source, () => ({ ...decision, provenance: 'rights_cleared' })), true);
   for (const patch of [{ current: false }, { permitted: false }, { sourceRef: 'other' }, { revision: 'v2' },
     { sha256: '0'.repeat(64) }, { receiptRef: 'stale' }, { purpose: 'training' }, { provenance: 'public' }]) {
     assert.equal(gate.sourceEligible(source, () => ({ ...decision, ...patch })), false);
   }
   refuses('D3-license-policy', ({ matrix }) => matrix.sources.push(source));
+  const { issuerRef, signatureRef, ...unsigned } = decision;
+  for (const invalid of [unsigned, { ...unsigned, issuerRef }, { ...unsigned, signatureRef },
+    { ...decision, issuerRef: ' ' }, { ...decision, signatureRef: true },
+    { ...decision, withdrawn: true }, { ...decision, status: 'expired' }]) {
+    assert.equal(gate.sourceEligible(source, () => invalid), false);
+  }
+  assert.equal(gate.sourceEligible({ ...source, issuerRef, signatureRef }, () => decision), false);
+});
+
+test('the proposal cannot replace independent rights review or drop the protected input rules', () => {
+  refuses('D3-license-policy', ({ manifest }) => { manifest.dataLicensePolicy.receiptAuthority = 'self'; });
+  refuses('D3-license-policy', ({ manifest }) => { manifest.dataLicensePolicy.excluded = []; });
+  refuses('D3-license-policy', ({ manifest }) => { delete manifest.dataLicensePolicy.rule; });
 });
 
 test('credential markers, protected inputs and escaping any private directory fail closed', () => {
@@ -100,6 +115,38 @@ test('Ask and Practice are supporting surfaces and both modes apply to every adm
   }
   refuses('D9-role-scope', ({ matrix }) => matrix.modes.push('ask'));
   refuses('D9-role-scope', ({ matrix }) => { matrix.surfaces = ['learn', 'build']; });
+});
+
+test('a proposal cannot move an excluded outcome into scope or add a verification channel', () => {
+  refuses('D5-no-forbidden-claims', ({ matrix: { claimsLedger } }) => {
+    claimsLedger.proposed.push(claimsLedger.notClaimed.pop());
+  });
+  refuses('D5-no-forbidden-claims', ({ matrix }) => matrix.claimsLedger.proposed.splice(1, 1));
+  refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.notClaimed = ['unknown']; });
+  refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.verified = ['AGI']; });
+});
+
+test('only dataset splits, thresholds and sample rationale may be deferred to KAN-172', () => {
+  refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.deferred[0].item = 'metric ownership'; });
+  refuses('D5-no-forbidden-claims', ({ matrix }) => matrix.claimsLedger.deferred.push({ owner: 'KAN-172' }));
+  refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.deferred[0].approved = true; });
+});
+
+test('all student ages remain eligible and a minor still needs current guardian confirmation', () => {
+  refuses('D9-role-scope', ({ matrix }) => { delete matrix.ageAdmission; });
+  refuses('D9-role-scope', ({ matrix }) => { matrix.ageAdmission.student.eligibleAges = '13+'; });
+  refuses('D9-role-scope', ({ matrix }) => { matrix.ageAdmission.student.adult = []; });
+  refuses('D9-role-scope', ({ matrix }) => { matrix.ageAdmission.student.minor = ['current_minor_assurance']; });
+  refuses('D9-role-scope', ({ matrix }) => matrix.ageAdmission.student.minor.pop());
+  refuses('D9-role-scope', ({ matrix }) => { matrix.ageAdmission.student.scope = 'admission_and_reporting'; });
+});
+
+test('each scenario must use its own role admission requirements', () => {
+  refuses('D9-role-scope', ({ matrix }) => { matrix.scenarios.student.admission = 'bypass'; });
+  for (const role of proposal.matrix.roles) {
+    refuses('D9-role-scope', ({ matrix }) => { delete matrix.ageAdmission[role]; });
+    refuses('D9-role-scope', ({ matrix }) => { matrix.ageAdmission[role] = ['onboarding_profile']; });
+  }
 });
 
 test('only English is required and unverified voice and OCR remain explicit requirements', () => {
@@ -148,4 +195,18 @@ test('malformed evidence lists and extra private destinations fail closed', () =
   refuses('D5-no-forbidden-claims', ({ matrix }) => { matrix.claimsLedger.proposed = 'unknown'; });
   refuses('D9-role-scope', ({ matrix }) => { matrix.taskFamilies.teach_learn = ['independent_practice']; });
   refuses('D13-measurement', ({ plan }) => { delete plan.ownership.deferredNumerics; });
+});
+
+test('measurement belongs to the fixed Tiny-D1 task and paired independent comparison', () => {
+  refuses('D13-measurement', ({ plan }) => { delete plan.researchTask; });
+  refuses('D13-measurement', ({ plan }) => { plan.planId = 'other-plan'; });
+  refuses('D13-measurement', ({ plan }) => { plan.researchTask = 'classify misconceptions from counts'; });
+  refuses('D13-measurement', ({ plan }) => { plan.primaryMetric.name = 'generated output count'; });
+  refuses('D13-measurement', ({ plan }) => { plan.primaryMetric.definition = 'compare to self'; });
+});
+
+test('the engineering proposals cannot silently relax the declared acceptance limits', () => {
+  for (const key of ['denySuite', 'contractSuite', 'tinyInference', 'promotionRule', 'sliceDegradation']) {
+    refuses('D13-measurement', ({ plan }) => { plan.engineeringAcceptanceProposals[key] = 'any result passes'; });
+  }
 });

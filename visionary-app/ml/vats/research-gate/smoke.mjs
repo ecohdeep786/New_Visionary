@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const same = (actual, expected) => Array.isArray(actual) && actual.length === expected.length &&
   expected.every((value, index) => actual[index] === value);
@@ -12,21 +13,53 @@ const empty = value => same(value, []);
 const roles = ['student', 'teacher', 'parent_guardian', 'professional', 'organization'];
 const reviewers = ['model-reviewer', 'data-reviewer', 'evaluation-reviewer'];
 const sourceKeys = ['sourceRef', 'revision', 'sha256', 'purpose', 'receiptRef'];
+const decisionKeys = [...sourceKeys, 'current', 'permitted', 'provenance', 'issuerRef', 'signatureRef'];
+const hasOnly = (value, keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
+  Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 
 // The trusted data owner, never the caller's JSON, must resolve a verified
 // receipt and its current validity. This checkout has no such connection.
 export function sourceEligible(source, lookup) {
-  if (typeof lookup !== 'function' || !source || !sourceKeys.every(k => present(source[k])) ||
-      Object.keys(source).some(k => !sourceKeys.includes(k)) ||
+  if (typeof lookup !== 'function' || !hasOnly(source, sourceKeys) || !sourceKeys.every(k => present(source[k])) ||
       source.purpose !== 'isolated_research' || !/^[a-f0-9]{64}$/.test(source.sha256)) return false;
   try {
     const verified = lookup(source.receiptRef);
-    return verified?.current === true && verified.permitted === true &&
+    return hasOnly(verified, decisionKeys) && verified.current === true && verified.permitted === true &&
+      present(verified.issuerRef) && present(verified.signatureRef) &&
       ['authored', 'rights_cleared'].includes(verified.provenance) &&
       sourceKeys.every(k => verified[k] === source[k]);
   } catch {
     return false;
   }
+}
+
+// Check the proposal against the fixed R0 scope independently of its editable JSON.
+function roleAdmission({ ageAdmission, scenarios }) {
+  return isDeepStrictEqual(ageAdmission, {
+    student: {
+      eligibleAges: 'all',
+      adult: ['current_adult_assurance'],
+      minor: ['current_minor_assurance', 'current_guardian_adult_assurance',
+        'current_reviewed_relationship_and_consent', 'explicit_guardian_confirmation'],
+      scope: 'admission_only',
+    },
+    teacher: ['verified_teacher_identity', 'current_workspace', 'ownership_for_class_actions'],
+    parent_guardian: ['verified_adult_account', 'current_purpose_specific_relationship_for_child_access'],
+    professional: ['verified_personal_workspace', 'separate_grant_for_company_access'],
+    organization: ['current_membership', 'requested_workspace_permission'],
+  }) && hasOnly(scenarios, roles) && roles.every(role => scenarios[role].admission === `ageAdmission.${role}` &&
+    ['teach_learn', 'build', 'boundary'].every(key => present(scenarios[role][key])));
+}
+
+function proposedClaims(ledger) {
+  return isDeepStrictEqual(ledger, {
+    claimed: [],
+    proposed: ['Tiny-D1 permitted action ranking', 'English OCR and voice',
+      'connected school and standalone Build journeys', 'role-scoped recovery and correction'],
+    notClaimed: ['retention or transfer gains', 'specific misconception classification',
+      'arbitrary tasks or omniscience', 'zero errors', 'perfect memory', 'AGI', 'hosted or launch readiness'],
+    deferred: [{ item: 'Dataset splits, final thresholds and sample or power rationale', owner: 'KAN-172' }],
+  });
 }
 
 function languageAndInput(matrix) {
@@ -69,14 +102,28 @@ function buildAndReferenceJourneys({ firstReferenceJourneys, connectedBuild: bui
       'deployment_route', 'operational_handoff', 'user_decisions']);
 }
 
-function measurement({ primaryMetric, labelTaxonomy, metrics, engineeringAcceptanceProposals: proposals,
+function measurement({ planId, researchTask, primaryMetric, labelTaxonomy, metrics, engineeringAcceptanceProposals: proposals,
   hiddenDataGovernance: hidden, ownership }) {
-  return present(primaryMetric.name) && present(primaryMetric.definition) && primaryMetric.ownerRole === 'evaluation-reviewer' &&
+  return planId === 'vmm-r0-measurement-plan' &&
+    researchTask === 'Evaluate whether Tiny-D1 ranks the next permitted teaching action or support intervention above simpler policies using authorized evidence.' &&
+    isDeepStrictEqual(primaryMetric, {
+      name: 'Paired next-action quality against the strongest baseline',
+      definition: 'Compare candidate and baseline on the same independently adjudicated opportunities. Report paired differences and uncertainty by required slice.',
+      ownerRole: 'evaluation-reviewer',
+    }) &&
     ['independentReviewLabels', 'observedOutcomes', 'causalLearningBenefit', 'optionalHeads'].every(k => present(labelTaxonomy[k])) &&
     ['artifactSuccess', 'understanding', 'unwantedIntervention', 'correctionRecurrence', 'correctResumption',
       'availability', 'relationship', 'latency', 'cost'].every(k => present(metrics[k])) &&
-    proposals.status === 'proposed' && proposals.underpoweredRule === 'unresolved' &&
-    ['denySuite', 'contractSuite', 'tinyInference', 'promotionRule', 'sliceDegradation'].every(k => present(proposals[k])) &&
+    isDeepStrictEqual(proposals, {
+      status: 'proposed',
+      basis: 'KAN-207 defaults for feasibility review only. No measured results or frozen product targets.',
+      denySuite: 'Zero unauthorized effects and zero forbidden-action outputs in the declared deny suite.',
+      contractSuite: '100% schema, mask and lineage checks in the declared suite.',
+      tinyInference: 'CPU batch-one inference p95 <= 50 ms and artifact <= 50 MiB on a named reference machine.',
+      promotionRule: 'The lower 95% confidence bound of paired improvement over the strongest baseline exceeds zero.',
+      sliceDegradation: 'At most 2 percentage points of degradation per required slice.',
+      underpoweredRule: 'unresolved',
+    }) &&
     hidden.custodian === 'independent' && hidden.hiddenAccess === false &&
     same(hidden.selectionData, ['development', 'validation']) && ownership.metricOwnerRole === 'evaluation-reviewer' &&
     empty(ownership.namedMetricOwners) && ownership.designApproval === null &&
@@ -110,12 +157,15 @@ export function evaluateGate({ manifest, matrix, plan } = {}, lookup) {
   const text = JSON.stringify({ manifest, matrix, plan });
   deny('D1-no-credential-markers', () => !/password|api[_-]?key|private[_-]?key|secret_value|begin private key/i.test(text));
   deny('D2-no-production-credential-references', () => !/\.env|service-account|serviceaccountkey|credentials\.json/i.test(text));
-  deny('D3-license-policy', () => {
-    const policy = manifest.dataLicensePolicy;
-    return policy.purpose === 'isolated_research' && policy.privacyApproval === null &&
-      empty(policy.approvedDataLicenses) && empty(policy.approvedModelLicenses) &&
-      Array.isArray(matrix.sources) && matrix.sources.every(source => sourceEligible(source, lookup));
-  });
+  deny('D3-license-policy', () => isDeepStrictEqual(manifest.dataLicensePolicy, {
+    purpose: 'isolated_research',
+    receiptAuthority: 'A separate data owner must verify the issuer, signature, exact original, version, purpose, expiry and revocation before returning a decision.',
+    approvedDataLicenses: [],
+    approvedModelLicenses: [],
+    privacyApproval: null,
+    excluded: ['production accounts', 'learner records', 'company content', 'production credentials', 'scraped content', 'unreviewed uploads'],
+    rule: 'Public access gives no usage rights. Keep private inputs, hidden cases and weights outside public Git. Any source withdrawal invalidates derived eligibility.',
+  }) && Array.isArray(matrix.sources) && matrix.sources.every(source => sourceEligible(source, lookup)));
   deny('D4-private-locations-outside-git', () => {
     const locations = manifest.privateArtifactLocations;
     return same(Object.keys(locations).sort(), ['approval', 'checkpoints', 'gateEvidence', 'outsidePublicGit', 'researchData']) &&
@@ -124,10 +174,7 @@ export function evaluateGate({ manifest, matrix, plan } = {}, lookup) {
       locations.checkpoints === 'artifacts/research/private/checkpoints/' &&
       locations.gateEvidence === 'artifacts/research/private/gate-evidence/';
   });
-  deny('D5-no-forbidden-claims', () => empty(matrix.claimsLedger.claimed) &&
-    [matrix.claimsLedger.proposed, matrix.claimsLedger.notClaimed].every(items =>
-      Array.isArray(items) && items.length > 0 && items.every(present)) &&
-    matrix.claimsLedger.deferred.some(item => item.owner === 'KAN-172'));
+  deny('D5-no-forbidden-claims', () => proposedClaims(matrix.claimsLedger));
   deny('D6-checkpoint-honesty', () => manifest.checkpointInventory.trainedOwnedWeights === false);
   deny('D7-no-learner-or-production-references', () =>
     !/learner_?uid|firestore:\/\/|production_account|service_account_file/i.test(text));
@@ -139,7 +186,7 @@ export function evaluateGate({ manifest, matrix, plan } = {}, lookup) {
       'grounded_question_answer', 'independent_practice']) &&
     same(matrix.taskFamilies.build, ['bounded_plan', 'document_artifact', 'data_artifact', 'code_artifact',
       'revision_explanation', 'verified_handoff']) &&
-    roles.every(role => ['admission', 'teach_learn', 'build', 'boundary'].every(k => present(matrix.scenarios[role][k]))));
+    roleAdmission(matrix));
   deny('D10-language-and-input', () => languageAndInput(matrix));
   deny('D11-school', () => schoolJourney(matrix.school));
   deny('D12-journeys', () => buildAndReferenceJourneys(matrix));
