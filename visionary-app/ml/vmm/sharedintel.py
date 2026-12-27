@@ -1,5 +1,5 @@
 """VMM-18 (KAN-186) — shared intelligence across Learn/Ask/Practice/Build and
-the five roles: one committed journey, second-device resume, role-scoped
+the five roles: one committed journey, second-device resume, recipient-scoped
 sharing with immediate revocation.
 
 Composes the REAL VMM-25 personal memory (`ScopedMemory`) as the durable
@@ -12,10 +12,9 @@ anchor for every committed artifact:
   - SECOND-DEVICE RESUME: `resume_state()` rebuilds the journey deterministically
     from the committed event chain — a second device sees the same seq, the
     same per-surface counts and the same digest chain.
-  - FIVE-ROLE SHARING: the owner may grant teacher/guardian/professional/
-    company scoped read access; a viewer reads only granted, un-revoked
-    artifacts; revocation cuts access IMMEDIATELY (fail closed); the student
-    role is the owner and cannot be granted away.
+  - FIVE-ROLE SHARING: the owner grants access to a named recipient in one
+    role for the outcomes committed so far. Revocation applies immediately to
+    that pair. The simulation relies on the caller for verified identities and roles.
   - DENY PATHS: cross-user commit, unknown role, ungranted or revoked read,
     unknown surface.
 """
@@ -54,7 +53,7 @@ class SharedIntelligenceJourney:
         self._owner = uid
         self._memory = ScopedMemory("personal", uid)  # REAL VMM-25 anchor
         self._artifacts: list[dict[str, Any]] = []
-        self._grants: dict[str, dict[str, Any]] = {}
+        self._grants: dict[tuple[str, str], dict[str, Any]] = {}
 
     def commit(self, actor: dict[str, Any], surface: str, payload_ref: dict[str, Any]) -> dict[str, Any]:
         """Commit one surface outcome: digest-referenced, memory-anchored."""
@@ -81,33 +80,40 @@ class SharedIntelligenceJourney:
         chain = _digest([a["refDigest"] for a in self._artifacts])
         return {"contract": JOURNEY_CONTRACT, "ownerUid": self._owner, "committed": len(self._artifacts), "perSurface": per_surface, "chainDigest": chain}
 
-    def share_with(self, actor: dict[str, Any], role: str) -> dict[str, Any]:
+    def _grant_key(self, role: str, recipient_uid: str | None) -> tuple[str, str]:
+        if type(role) is not str or role not in SHARE_ROLES:
+            raise SharedIntelligenceError("Invalid share role")
+        if (type(recipient_uid) is not str or not recipient_uid or not recipient_uid.isprintable()
+                or recipient_uid.strip() != recipient_uid or recipient_uid == self._owner):
+            raise SharedIntelligenceError("A named recipient other than the owner is required")
+        return recipient_uid, role
+
+    def share_with(self, actor: dict[str, Any], role: str, recipient_uid: str | None = None) -> dict[str, Any]:
         if actor.get("uid") != self._owner:
             raise SharedIntelligenceError("Only the owner may grant access")
-        if role == "student":
-            raise SharedIntelligenceError("The student role IS the owner; nothing to grant")
-        if role not in SHARE_ROLES:
-            raise SharedIntelligenceError(f"Unknown share role: {role}")
-        self._grants[role] = {"granted": True, "revoked": False, "at": _now()}
-        return {"role": role, "granted": True}
+        key = self._grant_key(role, recipient_uid)
+        # The journey is append-only. Later commits require a new owner grant.
+        self._grants[key] = {"revoked": False, "at": _now(), "throughSeq": len(self._artifacts)}
+        return {"recipientUid": recipient_uid, "role": role, "granted": True}
 
-    def revoke(self, actor: dict[str, Any], role: str) -> dict[str, Any]:
+    def revoke(self, actor: dict[str, Any], role: str, recipient_uid: str | None = None) -> dict[str, Any]:
         if actor.get("uid") != self._owner:
             raise SharedIntelligenceError("Only the owner may revoke access")
-        grant = self._grants.get(role)
+        grant = self._grants.get(self._grant_key(role, recipient_uid))
         if grant is None:
             raise SharedIntelligenceError("No grant to revoke")
         grant["revoked"] = True
         grant["revokedAt"] = _now()
-        return {"role": role, "granted": False, "revoked": True}
+        return {"recipientUid": recipient_uid, "role": role, "granted": False, "revoked": True}
 
     def read_as(self, viewer: dict[str, Any], role: str) -> list[dict[str, Any]]:
-        """Role-scoped read: owner reads all; others only granted, un-revoked."""
-        if viewer.get("uid") == self._owner:
+        """An owner reads as a student. All other reads need an active named grant."""
+        if type(viewer) is not dict or viewer.get("role", role) != role:
+            raise SharedIntelligenceError("Viewer role mismatch")
+        uid = viewer.get("uid")
+        if uid == self._owner and role == "student":
             return deepcopy(self._artifacts)
-        if role == "student":
-            raise SharedIntelligenceError("A student viewer must be the owner")
-        grant = self._grants.get(role)
+        grant = self._grants.get(self._grant_key(role, uid))
         if grant is None or grant["revoked"]:
-            raise SharedIntelligenceError(f"No active {role} grant for this journey")
-        return deepcopy(self._artifacts)
+            raise SharedIntelligenceError("No active grant for this recipient and role")
+        return deepcopy(self._artifacts[:grant["throughSeq"]])
