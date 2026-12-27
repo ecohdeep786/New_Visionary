@@ -11,10 +11,16 @@ const fileId = (value) =>
   typeof value === 'string' && /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(value);
 const states = new Set(['uploading', 'checking', 'ready', 'rejected', 'cancelled', 'expired', 'unavailable']);
 
-function checked(value, expectedId) {
+function sameFile(value, expected) {
+  return value.expectedDigest === expected.expectedDigest &&
+    value.declaredSize === expected.declaredSize && value.declaredType === expected.declaredType;
+}
+
+function checked(value, expectedId, expected) {
   if (
     !fileId(value?.uploadId) ||
     (expectedId && value.uploadId !== expectedId) ||
+    (expected && !sameFile(value, expected)) ||
     typeof value.name !== 'string' ||
     value.name.length < 1 ||
     value.name.length > 180 ||
@@ -28,6 +34,7 @@ function checked(value, expectedId) {
     !Number.isSafeInteger(value.bytesReceived) ||
     value.bytesReceived < 0 ||
     value.bytesReceived > value.declaredSize ||
+    ((value.state === 'checking' || value.state === 'ready') && value.bytesReceived !== value.declaredSize) ||
     (value.bytesReceived !== value.declaredSize && value.bytesReceived % value.chunkBytes !== 0) ||
     typeof value.expectedDigest !== 'string' ||
     !/^[a-f0-9]{64}$/.test(value.expectedDigest) ||
@@ -44,10 +51,11 @@ export function privateProjectUploads(projectPath, send) {
     if (!fileId(file)) throw Error('Invalid project file.');
     return root(id) + '/' + file;
   };
-  async function complete(id, uploadId, signal) {
+  async function complete(id, uploadId, signal, expected) {
     return checked(
       await send(path(id, uploadId) + '/complete', { method: 'POST', body: {}, signal }),
       uploadId,
+      expected,
     );
   }
   return {
@@ -58,13 +66,14 @@ export function privateProjectUploads(projectPath, send) {
         throw Error('Invalid project files.');
       return { items: page.items.map((row) => checked(row)), next: page.next };
     },
-    async progress(id, uploadId, signal) {
-      return checked(await send(path(id, uploadId), { signal }), uploadId);
+    async progress(id, uploadId, signal, expected) {
+      return checked(await send(path(id, uploadId), { signal }), uploadId, expected);
     },
-    async cancel(id, uploadId, signal) {
+    async cancel(id, uploadId, signal, expected) {
       return checked(
         await send(path(id, uploadId) + '/cancel', { method: 'POST', body: {}, signal }),
         uploadId,
+        expected,
       );
     },
     complete,
@@ -90,11 +99,8 @@ export function privateProjectUploads(projectPath, send) {
               signal,
             }),
           );
-      if (
-        receipt.expectedDigest !== expectedDigest ||
-        receipt.declaredSize !== file.size ||
-        receipt.declaredType !== declaredType
-      )
+      const expected = { expectedDigest, declaredSize: file.size, declaredType };
+      if (!sameFile(receipt, expected))
         throw Object.assign(Error('Choose the original file.'), { code: 'different_file' });
       const uploadId = receipt.uploadId;
       onProgress(receipt);
@@ -109,16 +115,13 @@ export function privateProjectUploads(projectPath, send) {
             signal,
           }),
           uploadId,
+          expected,
         );
-        if (
-          receipt.bytesReceived < end ||
-          receipt.expectedDigest !== expectedDigest ||
-          receipt.declaredSize !== file.size
-        )
+        if (receipt.bytesReceived < end)
           throw Error('Upload progress could not be confirmed.');
         onProgress(receipt);
       }
-      return receipt.state === 'uploading' ? complete(id, uploadId, signal) : receipt;
+      return receipt.state === 'uploading' ? complete(id, uploadId, signal, expected) : receipt;
     },
   };
 }

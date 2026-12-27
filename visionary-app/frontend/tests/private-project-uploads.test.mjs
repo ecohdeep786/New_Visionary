@@ -6,6 +6,61 @@ import { createAuthTransport } from '../src/api/firebase/authTransport.js';
 import { projectCopy, uploadedPercent } from '../src/lib/projectCopy.js';
 
 const id = 'file_e678f9ee-f308-4fdb-a217-fcd9e2f562b7';
+
+const smallFile = new File(['notes'], 'Notes.txt', { type: 'text/plain' });
+const original = {
+  uploadId: id, name: smallFile.name, expectedDigest: createHash('sha256').update('notes').digest('hex'),
+  declaredSize: smallFile.size, declaredType: smallFile.type, chunkBytes: 4,
+  state: 'uploading', bytesReceived: 4, expiresAt: '2027-01-01T00:00:00Z',
+};
+const full = { ...original, bytesReceived: smallFile.size };
+
+test('only complete files can be checking or ready, including list and status reads', async () => {
+  for (const state of ['checking', 'ready']) {
+    for (const bytesReceived of [0, 4, 5]) {
+      const row = { ...original, state, bytesReceived };
+      const files = privateProjectUploads(() => '/project', async path =>
+        path.endsWith('/uploads') ? { items: [row], next: null } : row);
+      if (bytesReceived < row.declaredSize) {
+        await assert.rejects(files.list('project'), /Invalid project file receipt/);
+        await assert.rejects(files.progress('project', id), /Invalid project file receipt/);
+      } else {
+        assert.deepEqual((await files.list('project')).items, [row]);
+        assert.deepEqual(await files.progress('project', id), row);
+      }
+    }
+  }
+  for (const state of ['uploading', 'cancelled', 'expired', 'rejected', 'unavailable']) {
+    const files = privateProjectUploads(() => '/project', async () => ({ ...original, state }));
+    assert.equal((await files.progress('project', id)).state, state);
+  }
+});
+
+for (const stage of ['part', 'completion']) {
+  test(stage + ' must still describe the selected file before reporting progress or success', async () => {
+    for (const change of [{ declaredType: 'image/png' }, { expectedDigest: '0'.repeat(64) },
+      { declaredSize: 6, bytesReceived: 6 }]) {
+      const progress = [];
+      const files = privateProjectUploads(() => '/project', async path => {
+        if (path.endsWith('/parts/4')) return stage === 'part' ? { ...full, ...change } : full;
+        if (path.endsWith('/complete')) return { ...full, state: 'ready', ...change };
+        return original;
+      });
+      await assert.rejects(files.transfer('project', smallFile, {
+        signal: new AbortController().signal, resumeId: id, onProgress: receipt => progress.push(receipt),
+      }), /could not be confirmed|Invalid project file receipt/);
+      assert.deepEqual(progress, stage === 'part' ? [original] : [original, full]);
+    }
+  });
+}
+
+test('a status refresh, manual completion or cancellation cannot replace the displayed file', async () => {
+  const files = privateProjectUploads(() => '/project', async () => ({ ...full, expectedDigest: '0'.repeat(64) }));
+  for (const action of ['progress', 'complete', 'cancel']) {
+    await assert.rejects(files[action]('project', id, undefined, full), /Invalid project file receipt/);
+  }
+});
+
 test('a new browser instance resumes from the server offset and refuses a different file', async () => {
   const bytes = Buffer.alloc(524290, 65);
   const file = new File([bytes], 'My notes.txt', { type: 'text/plain' });

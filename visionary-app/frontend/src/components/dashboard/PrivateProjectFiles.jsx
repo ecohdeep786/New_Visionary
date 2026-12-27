@@ -96,7 +96,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
       if (!document.hidden) {
         try {
           const row = checking[turn.current++ % checking.length];
-          const next = await files.progress(id, row.uploadId, signal);
+          const next = await files.progress(id, row.uploadId, signal, row);
           if (!signal.aborted) remember(next);
         } catch (error) {
           if (!signal.aborted) onError(error, 'File status could not be refreshed.');
@@ -260,7 +260,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                       else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);
                       else
                         void run(async (signal) => {
-                          const next = await files.complete(id, row.uploadId, signal);
+                          const next = await files.complete(id, row.uploadId, signal, row);
                           if (!signal.aborted) remember(next);
                         }, 'File status could not be refreshed.');
                     }}
@@ -275,7 +275,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                     onClick={() => {
                       void run(
                         async (signal) => {
-                          const next = await files.cancel(id, row.uploadId, signal);
+                          const next = await files.cancel(id, row.uploadId, signal, row);
                           if (!signal.aborted) {
                             remember(next);
                             setRetry((current) => (current?.resumeId === row.uploadId ? null : current));

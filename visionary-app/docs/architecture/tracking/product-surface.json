@@ -91321,7 +91321,7 @@
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => {\n                      if (retry?.resumeId === row.uploadId) void upload(retry);\n                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);\n                      else\n                        void run(async (signal) => {\n                          const next = await files.complete(id, row.uploadId, signal);\n                          if (!signal.aborted) remember(next);\n                        }, 'File status could not be refreshed.');\n                    }}"
+          "expression": "{() => {\n                      if (retry?.resumeId === row.uploadId) void upload(retry);\n                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);\n                      else\n                        void run(async (signal) => {\n                          const next = await files.complete(id, row.uploadId, signal, row);\n                          if (!signal.aborted) remember(next);\n                        }, 'File status could not be refreshed.');\n                    }}"
         }
       ],
       "calls": [
@@ -91332,7 +91332,7 @@
         "upload"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "dcde18bfb60161029b3b514a87693f9170ea3069a5c48ac1c2ca4fdba88a0431",
+      "declarationSha256": "db0619c3784c64dea7e40cd04c2ccf7645a03fe86dfd326323e9c8f53923fa58",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -91363,7 +91363,7 @@
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => {\n                      void run(\n                        async (signal) => {\n                          const next = await files.cancel(id, row.uploadId, signal);\n                          if (!signal.aborted) {\n                            remember(next);\n                            setRetry((current) => (current?.resumeId === row.uploadId ? null : current));\n                          }\n                        },\n                        'File status could not be refreshed.',\n                        row.uploadId,\n                      );\n                    }}"
+          "expression": "{() => {\n                      void run(\n                        async (signal) => {\n                          const next = await files.cancel(id, row.uploadId, signal, row);\n                          if (!signal.aborted) {\n                            remember(next);\n                            setRetry((current) => (current?.resumeId === row.uploadId ? null : current));\n                          }\n                        },\n                        'File status could not be refreshed.',\n                        row.uploadId,\n                      );\n                    }}"
         }
       ],
       "calls": [
@@ -91373,7 +91373,7 @@
         "setRetry"
       ],
       "disabled": "disabled={busy && transferring.current !== row.uploadId}",
-      "declarationSha256": "c4a3f5f6c3fdbaf42f405e947c5eb150b4cbb87e05dcb81ac5b5c9a0600ee18a",
+      "declarationSha256": "af20d929879dd07edc940d46f6b9d25bf9e0b045a5986845cd987a4ad5c7d65c",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -263383,7 +263383,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "sourceSha256": "23516f3373a4a3ae37cd3b784273b8e044738d3703970ece06b341edf4ec76c3"
+      "sourceSha256": "1e755f796d41381d6a0a84946a63681ed924514a823812b8a89597434f31515e"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectList.jsx",
@@ -265527,7 +265527,7 @@
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
-      "sourceSha256": "92306787c05f41a1d3d3ffc77b6dae19542ec69f26fb9a536ac3e8e7659ba737"
+      "sourceSha256": "26cc30206884b961a0179b0cd67e3255c0a10ab704b58bdf3fbeb277a514bd6b"
     },
     {
       "file": "frontend/src/services/projectAppClient.js",
