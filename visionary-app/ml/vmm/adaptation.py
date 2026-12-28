@@ -41,6 +41,21 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _same_receipt_value(original: Any, replay: Any) -> bool:
+    """Compare nested receipt fields without equating a boolean with a number."""
+    if type(original) is not type(replay):
+        return False
+    if isinstance(original, dict):
+        return original.keys() == replay.keys() and all(
+            _same_receipt_value(value, replay[key]) for key, value in original.items()
+        )
+    if isinstance(original, (list, tuple)):
+        return len(original) == len(replay) and all(
+            _same_receipt_value(a, b) for a, b in zip(original, replay)
+        )
+    return original == replay
+
+
 class PersonalAdaptation:
     """Three-mode personal adaptation with a measured comparison."""
 
@@ -81,6 +96,8 @@ class PersonalAdaptation:
         if type(receipt_id) is not str or not receipt_id:
             raise AdaptationError("Invalid receiptId")
         if receipt_id in self._receipts:
+            if not _same_receipt_value(self._receipts[receipt_id], receipt):
+                raise AdaptationError("Receipt id replayed with different content")
             return {"ingested": False, "duplicate": True}
         self._receipts[receipt_id] = deepcopy(receipt)
         return {"ingested": True, "duplicate": False}

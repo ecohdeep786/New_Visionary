@@ -9,6 +9,24 @@ def receipt(rid, concept="newton", correct=True):
 
 
 class IngestionContracts(unittest.TestCase):
+    def test_repeated_receipt_id_requires_identical_content_without_changing_adaptation(self):
+        adaptation = PersonalAdaptation()
+        first = {**receipt("r1"), "source": {"versions": [1]}}
+        self.assertTrue(adaptation.ingest_verified_outcome(first)["ingested"])
+        before = adaptation.improvement_report("newton")
+        first["source"]["versions"][0] = 2
+        retry = {"source": {"versions": [1]}, **receipt("r1")}
+        for changed in (first, {**retry, "correct": False}, {**retry, "conceptId": "ratios"},
+                        {**retry, "source": {"versions": [True]}}, {**retry, "workspaceId": "other"},
+                        receipt("r1"), {**retry, "assessedBy": "model"}, {**retry, "correct": 1}):
+            with self.subTest(changed=changed), self.assertRaises(AdaptationError):
+                adaptation.ingest_verified_outcome(changed)
+        self.assertEqual(adaptation.ingest_verified_outcome(retry), {"ingested": False, "duplicate": True})
+        self.assertEqual(adaptation.improvement_report("newton"), before)
+        self.assertEqual(adaptation.improvement_report("ratios")["reason"], "no_verified_outcomes")
+        self.assertTrue(adaptation.ingest_verified_outcome(receipt("r2", correct=False))["ingested"])
+        self.assertEqual(adaptation.improvement_report("newton")["verifiedAttempts"], 2)
+
     def test_only_backend_verified_outcomes_ingest(self):
         adaptation = PersonalAdaptation()
         self.assertTrue(adaptation.ingest_verified_outcome(receipt("r1"))["ingested"])
