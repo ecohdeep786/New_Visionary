@@ -5,6 +5,15 @@ import { useClassroomClient } from './useClassroomClient';
 
 const classRefreshMs = 8_000;
 const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
+const rosterKey = (personId, workspaceId) => ['account', personId, 'class-roster-preview', workspaceId];
+
+export function rosterPreviewQuery({ personId, workspaceId }, classId, client) {
+  return {
+    queryKey: [...rosterKey(personId, workspaceId), classId],
+    queryFn: privateRead(restricted, ({ signal }) => client.roster(classId, null, signal)),
+  };
+}
+
 const homeQuery = {
   retry: false,
   retryOnMount: false,
@@ -30,9 +39,10 @@ export function useClassroomHome(scope) {
   const enabled = Boolean(personId && workspaceId && classroomRole(role));
   const detailKey = ['account', personId, 'classroom-home-class', workspaceId];
   const insightsKey = ['account', personId, 'classroom-home-insights', workspaceId];
+  const previews = rosterKey(personId, workspaceId);
   const classes = useQuery({
     queryKey: ['account', personId, 'classroom-home', workspaceId, role],
-    queryFn: privateRead(restricted, ({ signal }) => client.list(null, signal), detailKey, insightsKey),
+    queryFn: privateRead(restricted, ({ signal }) => client.list(null, signal), detailKey, insightsKey, previews),
     enabled,
     ...homeQuery,
     // Only the list can confirm admission. Keep assignment and teacher reads at their usual cadence.
@@ -46,7 +56,8 @@ export function useClassroomHome(scope) {
   const details = useQueries({
     queries: rows.map(row => ({
       queryKey: [...detailKey, row.classId],
-      queryFn: privateRead(restricted, ({ signal }) => client.detail(row.classId, null, signal), insightsKey),
+      queryFn: privateRead(restricted, ({ signal }) => client.detail(row.classId, null, signal),
+        insightsKey, [...previews, row.classId]),
       ...homeQuery,
     })),
   });

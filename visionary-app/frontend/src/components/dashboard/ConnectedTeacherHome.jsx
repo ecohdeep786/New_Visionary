@@ -18,7 +18,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery from './ReadRecovery';
 import { workspaceText } from '@/lib/workspaceStrings';
-import { useClassroomHome } from '@/hooks/useClassroomHome';
+import { rosterPreviewQuery, useClassroomHome } from '@/hooks/useClassroomHome';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -67,8 +67,7 @@ function HomeReadError({ message, error, busy, retry, locale, t }) {
 function ClassRosterPeek({ row, scope, client }) {
   const enabled = Boolean(scope.personId && scope.workspaceId && row.learners > 0 && !denied(row.error));
   const roster = useQuery({
-    queryKey: ['account', scope.personId, 'class-roster-preview', scope.workspaceId, row.classId],
-    queryFn: ({ signal }) => client.roster(row.classId, null, signal),
+    ...rosterPreviewQuery(scope, row.classId, client),
     enabled,
     retry: false,
     retryOnMount: false,

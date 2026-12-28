@@ -204,6 +204,72 @@ test('Home drops denied class data through an outage and keeps the server retry 
   }
 });
 
+test('Teacher Home drops private roster previews on lost access until a new roster arrives', async t => {
+  const server = await screenServer({
+    'hooks/useClassroomClient.js': `
+      let status;
+      export function rejectWith(code) { status = code; }
+      export function useClassroomClient() {
+        const read = async () => { throw Object.assign(Error('Read failed'), { status }); };
+        return { list: read, detail: read, roster: read, insights: read };
+      }`,
+    'components/dashboard/TeachingSubjects.jsx': 'export default () => null;',
+    'components/dashboard/TeachingCalendar.jsx': 'export default () => null;',
+    'components/dashboard/ReadRecovery.jsx': 'export default () => null;',
+    'components/dashboard/HomeWorkspace.jsx': 'export const HomeUpdates = () => null;',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+  });
+  t.after(() => server.close());
+  const { rejectWith } = await server.ssrLoadModule('/src/hooks/useClassroomClient.js');
+  const { default: TeacherHome } = await server.ssrLoadModule('/src/components/dashboard/ConnectedTeacherHome.jsx');
+  const scope = { personId: 'owner', workspaceId: 'school', role: 'teacher', locale: 'en' };
+  const id = '12345678-1234-4321-9876-123456789abc';
+  const list = ['account', 'owner', 'classroom-home', 'school', 'teacher'];
+  const detail = ['account', 'owner', 'classroom-home-class', 'school', id];
+  const roster = ['account', 'owner', 'class-roster-preview', 'school', id];
+  const sibling = ['account', 'owner', 'class-roster-preview', 'school', 'other'];
+  const outside = [['account', 'other', 'class-roster-preview', 'school', id],
+    ['account', 'owner', 'class-roster-preview', 'elsewhere', id]];
+  const preview = name => ({ items: [{ enrollmentId: 'member', name }] });
+  for (const key of [roster, detail, list]) await t.test(key[2], async t => {
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    t.after(() => cache.clear());
+    const showClass = () => {
+      cache.setQueryData(list, { items: [{ classId: id, name: 'Class', subject: 'Reading' }] });
+      cache.setQueryData(detail, { assignments: [], learnerCount: 1 });
+    };
+    showClass();
+    for (const k of [...outside, sibling, roster]) cache.setQueryData(k, preview('Old Learner'));
+    const draw = () => renderToStaticMarkup(createElement(QueryClientProvider, { client: cache },
+      createElement(StaticRouter, { location: '/dashboard/home' },
+        createElement(TeacherHome, { scope, work: { scope: 'teacher' }, recommendation: { disabled: true } }))));
+    assert.ok(draw().includes('Old Learner'));
+    const read = async (queryKey, status) => {
+      rejectWith(status);
+      const { queryFn } = cache.getQueryCache().find({ queryKey }).options;
+      await assert.rejects(cache.fetchQuery({ queryKey, queryFn, staleTime: 0 }), { status });
+    };
+    await read(roster, 503);
+    assert.ok(draw().includes('Old Learner'), 'temporary outage alone preserves the prior confirmed preview');
+    const late = Promise.withResolvers();
+    const pending = key === roster ? null : cache.fetchQuery({ queryKey: roster, queryFn: () => late.promise }).catch(() => null);
+    await read(key, 403);
+    late.resolve(preview('Late Learner'));
+    await pending;
+    assert.equal(draw().includes('Old Learner'), false, 'denied preview remains visible');
+    showClass();
+    assert.equal(/Old Learner|Late Learner/.test(draw()), false, 'old roster returned without a fresh read');
+    await read(roster, 503);
+    assert.equal(cache.getQueryData(roster), null);
+    assert.equal(/Old Learner|Late Learner/.test(draw()), false, 'old roster returned without a fresh read');
+    for (const k of outside) assert.equal(cache.getQueryData(k).items[0].name, 'Old Learner');
+    if (key === list) assert.equal(cache.getQueryData(sibling), null);
+    else assert.equal(cache.getQueryData(sibling).items[0].name, 'Old Learner');
+    cache.setQueryData(roster, preview('Current Learner'));
+    assert.ok(draw().includes('Current Learner'));
+  });
+});
+
 test('returning to Home refreshes class data without repeated reads on quick switches or failed requests', async t => {
   const server = await screenServer({ 'api/firebase/authAdapter.js': 'export const firebaseAuth = {};' });
   t.after(() => server.close());
