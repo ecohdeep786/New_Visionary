@@ -22,6 +22,68 @@ def loop(**overrides):
 
 
 class FlowContracts(unittest.TestCase):
+    def test_first_miss_requires_an_explanation_before_retry_and_replays_every_step(self):
+        for strategies in (ALLOWED, ["socratic"]):
+            with self.subTest(strategies=strategies):
+                session = loop(allowed_strategies=strategies)
+                reader = loop(allowed_strategies=strategies)
+                states = [session.state()]
+                session.begin_check()
+                states.append(session.state())
+                miss = session.record_check_result(False)
+                states.append(session.state())
+                self.assertIsNone(miss["detail"]["previousStrategy"])
+                self.assertEqual(session.failed_checks, 1)
+                self.assertEqual(session.phase, "explain")
+                session.attach_to_build("offline")
+                states.append(session.state())
+                explanation = session.explain(False, False)["detail"]
+                states.append(session.state())
+                self.assertIn(explanation["strategy"], strategies)
+                self.assertEqual(explanation["sourceCitation"], PINNED["sourceVersion"])
+                self.assertEqual(explanation["answerPolicy"], "hints_only")
+                session.begin_check()
+                states.append(session.state())
+                session.record_check_result(True)
+                states.append(session.state())
+                self.assertTrue(session.closed)
+                self.assertEqual(session.phase, "check_passed")
+                self.assertEqual(session.failed_checks, 1)
+                self.assertFalse(session.state()["masteryGranted"])
+                for length, state in enumerate(states, 1):
+                    resumed = reader.resume(session.events[:length])
+                    resumed.pop("identicalToOriginal")
+                    self.assertEqual(resumed, state)
+
+    def test_first_miss_cannot_skip_the_explanation_in_flow_or_replay(self):
+        session = loop()
+        check = session.begin_check()
+        session.record_check_result(False)
+        before = deepcopy(session.events)
+        with self.assertRaises(LoopError):
+            session.begin_check()
+        self.assertEqual(session.events, before)
+        with self.assertRaises(LoopError):
+            session.resume(before + [dict(check, seq=4)])
+
+    def test_first_miss_counts_toward_the_three_failure_limit(self):
+        session = loop()
+        session.begin_check()
+        session.record_check_result(False)
+        first = session.explain(False, False)["detail"]["strategy"]
+        session.begin_check()
+        session.record_check_result(False)
+        second = session.explain(False, False)["detail"]["strategy"]
+        self.assertNotEqual(first, second)
+        session.begin_check()
+        session.record_check_result(False)
+        self.assertEqual(session.failed_checks, 3)
+        self.assertTrue(session.closed)
+        self.assertEqual(session.phase, "review")
+        self.assertEqual(loop().resume(session.events)["phase"], "review")
+        with self.assertRaises(LoopError):
+            session.begin_check()
+
     def test_real_flow_explain_doubt_check_complete(self):
         session = loop()
         session.explain(first_encounter=True, approved_visual_available=False)

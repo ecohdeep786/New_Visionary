@@ -108,6 +108,12 @@ class BoundedTutorLoop:
 
     def _policy_decision(self, observations: dict[str, Any]) -> dict[str, Any]:
         """The VMM-05 reproduction of the reference policy decides every transition."""
+        # A missed opening check costs an attempt but did not test a teaching
+        # strategy. Keep the same remaining budget in the strategy policy.
+        unassisted = sum(
+            event["kind"] == "remediation" and event["detail"]["previousStrategy"] is None
+            for event in self.events
+        )
         request = {
             "contractVersion": "vats-pedagogy.v1",
             "requestId": f"{self.loop_id}-{len(self.events) + 1}",
@@ -120,8 +126,8 @@ class BoundedTutorLoop:
             "nodes": [{"conceptId": self.concept_id, "prerequisites": [], "pKnown": self.p_known, "assessedCount": self.assessed_count}],
             "teaching": {
                 "phase": "check" if self.phase == "check" else ("check_passed" if self.phase == "check_passed" else ("review_suggested" if self.phase == "review" else "explain")),
-                "failedChecks": self.failed_checks,
-                "maxFailedChecks": 3,
+                "failedChecks": self.failed_checks - unassisted,
+                "maxFailedChecks": 3 - unassisted,
                 "previousStrategy": self.previous_strategy,
                 "allowedStrategies": self.allowed,
             },
@@ -173,6 +179,8 @@ class BoundedTutorLoop:
         """Check phase: the EXPECTED ANSWER never enters the loop; hints only."""
         if self.closed or self.phase not in ("explain", "doubt"):
             raise LoopError(f"begin_check is invalid in phase {self.phase}")
+        if self.failed_checks and self.previous_strategy is None:
+            raise LoopError("Explain before retrying the opening check")
         decision = self._policy_decision({
             "errorClass": None, "firstEncounter": False,
             "approvedVisualAvailable": False, "hintsOnly": True,
@@ -250,6 +258,8 @@ class BoundedTutorLoop:
             elif kind == "doubt_recorded" and phase == "doubt":
                 phase = "explain"
             elif kind == "check_started" and phase in ("explain", "doubt"):
+                if failures and previous is None:
+                    raise LoopError("Missing explanation before retry")
                 if detail.get("expectedAnswerStored") is not False or detail.get("answerPolicy") != "hints_only":
                     raise LoopError("Invalid check policy")
                 phase = "check"
