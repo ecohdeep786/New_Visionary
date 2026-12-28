@@ -55,6 +55,33 @@ test('the project client binds reads and writes to the active account and worksp
   assert.equal(calls.length, 4);
 });
 
+for (const outcome of ['committed', 'duplicate']) {
+  test(`${outcome} restore receipts must identify the requested source revision`, async () => {
+    const command = { commandId: 'restore-first', baseRevision: 3, fromRevision: 1 };
+    const receipt = {
+      projectId: id, revisionNo: 4, outcome,
+      manifest: { contentDigest: 'a'.repeat(64), byteSize: 84, restoredFrom: 1 },
+    };
+    const client = privateProjects(scope, () => scope.personId, () => true, async () => receipt);
+    assert.equal((await client.restore(id, command)).manifest.restoredFrom, 1);
+    for (const source of [2, null, '1', undefined]) {
+      if (source === undefined) delete receipt.manifest.restoredFrom;
+      else receipt.manifest.restoredFrom = source;
+      await assert.rejects(client.restore(id, command), /Unverified save receipt/, `source ${source}`);
+    }
+  });
+
+  test(`${outcome} ordinary saves accept a receipt with no restore source`, async () => {
+    const client = privateProjects(scope, () => scope.personId, () => true, async () => ({
+      projectId: id, revisionNo: 4, outcome,
+      manifest: { contentDigest: 'a'.repeat(64), byteSize: 84, restoredFrom: null },
+    }));
+    const draft = { title: 'Notes', body: 'Updated', milestones: [true, false, false], status: 'draft' };
+    const saved = await client.save(id, { commandId: 'save-notes', baseRevision: 3, draft });
+    assert.equal(saved.outcome, outcome);
+  });
+}
+
 test('navigation and recovery actions use the selected project language', () => {
   for (const [locale, script] of [['bn', /\p{Script=Bengali}/u], ['hi', /\p{Script=Devanagari}/u]]) {
     for (const action of ['Back to projects', 'Cancel', 'Project unavailable', 'Keep editing', 'Leave project']) {

@@ -123,12 +123,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   async function write(id, suffix, command) {
     if (new TextEncoder().encode(JSON.stringify(command)).length > 24 * 1024)
       throw Object.assign(new Error('The document exceeds the request limit.'), { status: 413 });
+    const fromRevision = command.fromRevision;
     const r = await send(path(id) + suffix, command);
     if (
       r?.projectId !== id ||
       !['committed', 'duplicate'].includes(r.outcome) ||
       r.revisionNo !== command.baseRevision + 1 ||
       !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      (suffix === '/restore' && (!Number.isSafeInteger(fromRevision) || fromRevision < 1 ||
+        r.manifest.restoredFrom !== fromRevision)) ||
       (command.sourceDraft && r.manifest.sourceFilesDigest !== command.sourceDraft.digest)
     )
       throw Error('Unverified save receipt.');
