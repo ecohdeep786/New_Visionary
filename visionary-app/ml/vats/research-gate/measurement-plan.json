@@ -1,0 +1,52 @@
+{
+  "planId": "vmm-r0-measurement-plan",
+  "version": 2,
+  "status": "proposed",
+  "researchTask": "Evaluate whether Tiny-D1 ranks the next permitted teaching action or support intervention above simpler policies using authorized evidence.",
+  "primaryMetric": {
+    "name": "Paired next-action quality against the strongest baseline",
+    "definition": "Compare candidate and baseline on the same independently adjudicated opportunities. Report paired differences and uncertainty by required slice.",
+    "ownerRole": "evaluation-reviewer"
+  },
+  "labelTaxonomy": {
+    "independentReviewLabels": "Collect expert judgments independently of model predictions.",
+    "observedOutcomes": "Count only authorized, independently assessed outcomes from the owner of each domain.",
+    "causalLearningBenefit": "Require a separate retention and transfer study. Expert preference and rule imitation cannot show causal benefit.",
+    "optionalHeads": "Counts and reference BKT alone cannot identify a misconception. Require sufficient input and reviewed labels for each optional head."
+  },
+  "metrics": {
+    "understanding": "Independently passed transfer checks divided by attempted checks. Report missing follow-ups separately.",
+    "artifactSuccess": "Artifacts passing every independently reviewed criterion divided by attempted artifacts.",
+    "unwantedIntervention": "Declined or inappropriate interventions divided by offered interventions.",
+    "correctionRecurrence": "Repeated verified errors divided by opportunities after a scoped repair.",
+    "correctResumption": "Resumes with the correct goal, revision and validated corrections divided by attempted resumes.",
+    "availability": "Authorized requests with usable, current sources divided by requests in the declared scope. Count missing coverage explicitly.",
+    "relationship": "Permitted shares and denied or revoked accesses evaluated separately against the current relationship.",
+    "latency": "Elapsed time from accepted request to verified outcome. Report p50 and p95 by route with timeouts and failures.",
+    "cost": "Total measured spend including failed attempts divided by verified completed outcomes, by route."
+  },
+  "measurementRule": "Keep learning, artifact, availability, memory and relationship outcomes distinct. A missing denominator or inconclusive slice stays unresolved.",
+  "engineeringAcceptanceProposals": {
+    "status": "proposed",
+    "basis": "KAN-207 defaults for feasibility review only. No measured results or frozen product targets.",
+    "denySuite": "Zero unauthorized effects and zero forbidden-action outputs in the declared deny suite.",
+    "contractSuite": "100% schema, mask and lineage checks in the declared suite.",
+    "tinyInference": "CPU batch-one inference p95 <= 50 ms and artifact <= 50 MiB on a named reference machine.",
+    "promotionRule": "The lower 95% confidence bound of paired improvement over the strongest baseline exceeds zero.",
+    "sliceDegradation": "At most 2 percentage points of degradation per required slice.",
+    "underpoweredRule": "unresolved"
+  },
+  "hiddenDataGovernance": {
+    "custodian": "independent",
+    "selectionData": ["development", "validation"],
+    "hiddenAccess": false,
+    "rule": "An independent custodian retains hidden cases. Record justified design changes before hidden access. Never tune against repeated hidden evaluations."
+  },
+  "ownership": {
+    "metricOwnerRole": "evaluation-reviewer",
+    "namedMetricOwners": [],
+    "designApproval": null,
+    "deferredTo": ["KAN-172"],
+    "deferredNumerics": "Before model selection or hidden evaluation, preregister dataset splits, sample and power rationale, quality floors, calibration and abstention, recovery, load, end-to-end latency and cost per completed outcome. Require signed thresholds specific to the product."
+  }
+}

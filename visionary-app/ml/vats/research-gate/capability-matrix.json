@@ -1,0 +1,121 @@
+{
+  "matrixId": "vmm-r0-capability-matrix",
+  "version": 2,
+  "status": "proposed",
+  "roles": ["student", "teacher", "parent_guardian", "professional", "organization"],
+  "modes": ["teach_learn", "build"],
+  "surfaces": ["learn", "ask", "practice", "build"],
+  "taskFamilies": {
+    "teach_learn": ["next_permitted_action", "support_intervention", "explanation", "grounded_question_answer", "independent_practice"],
+    "build": ["bounded_plan", "document_artifact", "data_artifact", "code_artifact", "revision_explanation", "verified_handoff"]
+  },
+  "ageAdmission": {
+    "student": {
+      "eligibleAges": "all",
+      "adult": ["current_adult_assurance"],
+      "minor": ["current_minor_assurance", "current_guardian_adult_assurance", "current_reviewed_relationship_and_consent", "explicit_guardian_confirmation"],
+      "scope": "admission_only"
+    },
+    "teacher": ["verified_teacher_identity", "current_workspace", "ownership_for_class_actions"],
+    "parent_guardian": ["verified_adult_account", "current_purpose_specific_relationship_for_child_access"],
+    "professional": ["verified_personal_workspace", "separate_grant_for_company_access"],
+    "organization": ["current_membership", "requested_workspace_permission"]
+  },
+  "scenarios": {
+    "student": {
+      "admission": "ageAdmission.student",
+      "teach_learn": "Study a published chapter and attempt a protected check independently.",
+      "build": "Create a private project directly or connect it to the chapter.",
+      "boundary": "An artifact or explanation cannot count as a passed assessment."
+    },
+    "teacher": {
+      "admission": "ageAdmission.teacher",
+      "teach_learn": "Study privately before preparing a lesson.",
+      "build": "Create and test a teaching aid, then choose whether to share it.",
+      "boundary": "Keep private study separate from class records and learner submissions."
+    },
+    "parent_guardian": {
+      "admission": "ageAdmission.parent_guardian",
+      "teach_learn": "Learn from authorized material or a permitted summary.",
+      "build": "Create an independent family study resource.",
+      "boundary": "A link grants only the approved summary. Do not expose private answers or continue access after revocation."
+    },
+    "professional": {
+      "admission": "ageAdmission.professional",
+      "teach_learn": "Examine the relevant revision of a permitted artifact.",
+      "build": "Start a standalone brief without a course or assessment.",
+      "boundary": "Keep personal projects and company work separate unless explicitly shared."
+    },
+    "organization": {
+      "admission": "ageAdmission.organization",
+      "teach_learn": "Study approved organizational sources.",
+      "build": "Prepare and test an internal artifact within the authorized workspace.",
+      "boundary": "Require separate permission for publication. Protect individual records."
+    }
+  },
+  "sourceClasses": ["authorized_textbook", "permitted_photo", "approved_brief", "saved_revision", "permitted_summary"],
+  "sources": [],
+  "coverageRule": "Evaluate each admitted role and mode against the applicable task, permitted source, script, modality and age or relationship rules. No combination grants a permission or implies measured coverage.",
+  "languages": [
+    { "code": "en-IN", "script": "Latn", "status": "required" },
+    { "code": "hi", "script": "Deva", "status": "expansion" },
+    { "code": "bn", "script": "Beng", "status": "expansion" }
+  ],
+  "modalities": ["text", "photo_ocr", "voice"],
+  "voice": {
+    "status": "required",
+    "qualified": false,
+    "checks": ["explicit_consent", "natural_clear_speech", "interrupt_and_resume", "text_fallback", "no_impersonation"],
+    "boundary": "Honor microphone controls and revocation. Never promise perfect memory."
+  },
+  "ocrSlices": [
+    { "slice": "printed_english", "status": "required", "qualified": false },
+    { "slice": "handwritten_english", "status": "required", "qualified": false },
+    { "slice": "printed_hindi", "status": "expansion", "qualified": false },
+    { "slice": "printed_bengali", "status": "expansion", "qualified": false }
+  ],
+  "firstReferenceJourneys": [
+    {
+      "journeyId": "J1-ocr-practice",
+      "steps": ["permitted_photographed_work", "ocr_with_correction_and_provenance", "supported_explanation", "independent_practice", "persisted_evidence", "next_session_guidance"]
+    },
+    {
+      "journeyId": "J2-standalone-build",
+      "steps": ["standalone_brief", "bounded_plan", "document_or_data_or_code_artifact", "isolated_tests_or_preview", "user_approved_save_export_publication", "recovery_and_later_correction"]
+    }
+  ],
+  "school": {
+    "status": "required_unverified",
+    "variables": ["class", "board", "year", "source", "edition"],
+    "inventoryOwners": ["KAN-29", "KAN-144"],
+    "reconcileBeforeRelease": ["KAN-169", "KAN-203"],
+    "coverage": "Track each released syllabus and exact source edition, current rights, gaps and withdrawals. Never substitute another board or a demonstration for unavailable content.",
+    "steps": [
+      "admitted_profile", "released_syllabus_subject_chapter", "authorized_textbook_or_photo",
+      "stepwise_teaching_approved_representation", "doubt_follow_up", "independent_practice",
+      "persisted_assessed_evidence", "home_due_review_exam_plan", "connected_build_explanation",
+      "resume", "permitted_teacher_guardian_connection"
+    ],
+    "outcomes": ["learning", "artifact", "availability", "memory", "relationship"]
+  },
+  "connectedBuild": {
+    "status": "required_unverified",
+    "learningOptional": true,
+    "protectedAssessment": "never_solve",
+    "steps": [
+      "state_product_goal", "choose_direct_or_guided", "construct_and_test", "approve_saved_revision",
+      "explain_actual_revision", "optional_learn_or_teach", "revise", "restore_goal_revision_corrections_on_another_device"
+    ],
+    "proposedCategories": ["documents", "data_analysis", "applications"],
+    "approvedStacks": [],
+    "stackAndCategoryApproval": null,
+    "deploymentEvidence": ["requirements", "ux", "backend_data_auth_when_needed", "independent_tests", "deployment_route", "operational_handoff", "user_decisions"],
+    "blockers": "A missing integration or credential blocks the affected stage. Require independent receipts for each claimed outcome, including deployment."
+  },
+  "claimsLedger": {
+    "claimed": [],
+    "proposed": ["Tiny-D1 permitted action ranking", "English OCR and voice", "connected school and standalone Build journeys", "role-scoped recovery and correction"],
+    "notClaimed": ["retention or transfer gains", "specific misconception classification", "arbitrary tasks or omniscience", "zero errors", "perfect memory", "AGI", "hosted or launch readiness"],
+    "deferred": [{ "item": "Dataset splits, final thresholds and sample or power rationale", "owner": "KAN-172" }]
+  }
+}
