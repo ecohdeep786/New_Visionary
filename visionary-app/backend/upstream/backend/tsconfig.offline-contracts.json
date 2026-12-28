@@ -4,6 +4,7 @@
     "contracts/attempts/**/*.ts",
     "contracts/learningsession/**/*.ts",
     "contracts/mediagate/**/*.ts",
+    "contracts/projections/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
     "src/airaflow/**/*.ts",
     "src/changefeed/**/*.ts",
