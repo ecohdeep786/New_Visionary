@@ -47,15 +47,38 @@ function CohortAccess({ t, error }) {
   </>;
 }
 
+function cohortAccess(cache, uid, workspace) {
+  const client = cohortsClient(uid, workspace, currentAccount);
+  const views = { queryKey: cohortsKey(uid, workspace, savedSelection).slice(0, -1) };
+  async function checked(request, signal, reading) {
+    try { return await request; }
+    catch (error) {
+      if (denied(error) && !signal?.aborted) {
+        // Keep the rejecting query's error. Stop other pages before clearing their snapshots.
+        void cache.cancelQueries({ ...views, predicate: query => query.queryKey.at(-1) !== reading?.at(-1) });
+        cache.setQueriesData(views, null);
+      }
+      throw error;
+    }
+  }
+  return {
+    options(selection) {
+      const queryKey = cohortsKey(uid, workspace, selection);
+      return { queryKey, queryFn: ({ signal }) => checked(client.list(selection, signal), signal, queryKey),
+        retry: false, retryOnMount: false, staleTime: 0, structuralSharing: false };
+    },
+    command: (request, signal) => checked(client.command(request, signal), signal),
+  };
+}
+
 function ScopedCohorts({ uid, workspace, t, locale, curriculum }) {
   const [params, setParams] = useSearchParams();
   const selection = useMemo(() => cohortSelection(params), [params]);
-  const client = useMemo(() => cohortsClient(uid, workspace, currentAccount), [uid, workspace]);
+  const cache = useQueryClient();
+  const client = useMemo(() => cohortAccess(cache, uid, workspace), [cache, uid, workspace]);
   const directory = useMemo(() => organizationClient(uid, workspace, currentAccount), [uid, workspace]);
-  const key = cohortsKey(uid, workspace, selection);
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(selection, signal),
-    retry: false, retryOnMount: false });
-  if (denied(query.error)) return <CohortAccess t={t} error={query.error} />;
+  const query = useQuery(client.options(selection));
+  if (denied(query.error) || query.isSuccess && query.data === null) return <CohortAccess t={t} error={query.error} />;
   if (!query.data) return <>
     <header><h1 className="v-title">{t('Cohorts')}</h1></header>
     {query.isError || query.isPaused ? <ReadRecovery title={t('Cohort records could not be confirmed.')}
@@ -65,10 +88,10 @@ function ScopedCohorts({ uid, workspace, t, locale, curriculum }) {
       : <WorkspaceSkeleton label={t('Loading cohorts…')} />}
   </>;
   return <CohortWorkspace {...{ uid, workspace, selection, setParams, client, directory, t, locale, curriculum }}
-    current={query.data} uncertain={query.isError} />;
+    current={query.data} uncertain={query.isError || query.isPaused} refreshing={query.isFetching} />;
 }
 
-function CohortWorkspace({ uid, workspace, selection, setParams, client, directory, t, locale, curriculum, current, uncertain }) {
+function CohortWorkspace({ uid, workspace, selection, setParams, client, directory, t, locale, curriculum, current, uncertain, refreshing }) {
   const cache = useQueryClient();
   const [editorOpen, setEditorOpen] = useState(false);
   const [intent, setIntent] = useState(null);
@@ -81,16 +104,27 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
   useEffect(() => () => operation.current?.abort(), []);
   const { selected, position } = current;
   const refresh = useCallback(async (target = selection, signal) => {
-    const next = await client.list(target, signal);
-    cache.setQueryData(cohortsKey(uid, workspace, target), next);
+    // Confirm the write with a new read that can be cancelled when another view loses access.
+    signal?.throwIfAborted();
+    const options = client.options(target);
+    await cache.cancelQueries({ queryKey: options.queryKey, exact: true });
+    signal?.throwIfAborted();
+    const next = await cache.fetchQuery(options);
+    signal?.throwIfAborted();
     return next;
-  }, [cache, client, selection, uid, workspace]);
+  }, [cache, client, selection]);
   const readDraft = useCallback(async () => (await refresh()).draft, [refresh]);
   const writeDraft = useCallback((value, commandId, expectedRevision) =>
     client.command({ action: 'draft', commandId, expectedRevision, value }), [client]);
   const draft = useClassroomDraft(current.draft, { read: readDraft, write: writeDraft, validate: validCohortDraft, followSaved: true });
   const editing = editorOpen || hasDraft(draft.value);
-  const blocked = busy || uncertain || draft.unsettled || Boolean(retry);
+  function matchesRoster(request) {
+    if (!selected || selected.archivedAt || selected.id !== request.cohortId || selected.revision !== request.expectedRevision) return false;
+    const present = selected.members.some(member => member.id === request.memberId);
+    return request.add ? !present : present;
+  }
+  const staleRetry = retry?.action === 'member' && !matchesRoster(retry);
+  const blocked = busy || uncertain || refreshing || draft.unsettled || Boolean(retry && !staleRetry);
   const editConflict = Boolean(draft.value.cohortId && selected?.id === draft.value.cohortId &&
     selected.revision !== draft.value.baseRevision);
   const canSubmit = draft.saved.value.name.trim() && draft.saved.revision > 0 && !blocked && draft.phase !== 'conflict';
@@ -109,6 +143,11 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
 
   async function perform(request, fromDialog = false) {
     if (operation.current) return;
+    if (request.action === 'member') {
+      const view = cache.getQueryCache().find({ queryKey: cohortsKey(uid, workspace, selection), exact: true });
+      if (!view?.isActive() || view.state.status !== 'success' || view.state.fetchStatus !== 'idle' ||
+        view.state.data !== current || !matchesRoster(request) || draft.unsettled) return;
+    }
     const controller = new AbortController();
     operation.current = controller;
     setStatus(null);
@@ -159,6 +198,7 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
   }
 
   function changeMember(memberId, add) {
+    if (blocked) return;
     return perform(body('member', selected.revision, { cohortId: selected.id, memberId, add }));
   }
 
@@ -170,7 +210,9 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
     </header>
 
     {status && <div className={status.error ? 'v-notice v-error' : 'v-muted'} role={status.error ? 'alert' : 'status'}>
-      {t(status.key)}{retry && <ProductAction className="ms-3" busy={busy} onClick={() => perform(retry)}>{t('Retry change')}</ProductAction>}
+      {t(staleRetry ? messageFor.cohort_members_changed : status.key)}
+      {retry && !staleRetry && <ProductAction className="ms-3" busy={busy} disabled={uncertain || refreshing}
+        onClick={() => perform(retry)}>{t('Retry change')}</ProductAction>}
     </div>}
     {uncertain && <ProductPanel><p role="alert">{t('Cohort records could not be confirmed.')}</p>
       <ProductAction className="mt-4" onClick={() => cache.invalidateQueries({ queryKey: cohortsKey(uid, workspace, selection) })}>{t('Refresh cohorts')}</ProductAction>
