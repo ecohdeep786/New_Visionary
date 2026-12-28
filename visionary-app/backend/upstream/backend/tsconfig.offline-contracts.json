@@ -17,6 +17,7 @@
     "contracts/mediagate/**/*.ts",
     "contracts/mlgate/**/*.ts",
     "contracts/mlresilience/**/*.ts",
+    "contracts/modalities/**/*.ts",
     "contracts/projections/**/*.ts",
     "contracts/providerscope/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
