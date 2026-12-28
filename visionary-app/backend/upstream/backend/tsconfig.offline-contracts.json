@@ -5,6 +5,7 @@
     "contracts/conversation/**/*.ts",
     "contracts/dailyplan/**/*.ts",
     "contracts/draftrecovery/**/*.ts",
+    "contracts/guidedbriefs/**/*.ts",
     "contracts/journey/**/*.ts",
     "contracts/learningsession/**/*.ts",
     "contracts/mediagate/**/*.ts",
