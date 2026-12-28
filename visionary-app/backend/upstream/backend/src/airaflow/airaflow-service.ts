@@ -159,15 +159,6 @@ export class AiraFlowService {
     const step = flow.steps.find((s) => s.stepId === stepId);
     if (!step) throw new AiraFlowError('unknown_step');
 
-    // Idempotent replay: an already-succeeded step never re-executes.
-    if (step.status === 'succeeded') {
-      return {
-        flow,
-        stepId,
-        observation: { ...step.observed!, effect: step.observed!.effect },
-      };
-    }
-
     // Per-call policy checks (a past check is never reused).
     const spec = await this.store.tool(step.tool);
     if (!spec) throw new AiraFlowError('tool_not_allowlisted');
@@ -177,6 +168,11 @@ export class AiraFlowService {
     }
     if (spec.requiredParams.some((p) => !(p in step.params))) {
       throw new AiraFlowError('schema_invalid');
+    }
+
+    // Replay requires current permission but consumes no attempt, approval or usage.
+    if (step.status === 'succeeded') {
+      return { flow, stepId, observation: { ...step.observed! } };
     }
     if (step.attempt + 1 > flow.maxAttempts) throw new AiraFlowError('retry_bound_exceeded');
 

@@ -220,6 +220,68 @@ test('PINNED versions: server-recorded drift refuses every call; the pins stay i
   assert.deepEqual(current.pinned, PINNED);
 });
 
+for (const [change, expected] of [
+  ['source revision', 'version_drift'],
+  ['registry version', 'version_drift'],
+  ['required capability', 'capability_required'],
+  ['required parameters', 'schema_invalid'],
+]) {
+  test(`an approved step rechecks its ${change} on replay without repeating work`, async () => {
+    const { store, service } = await makeHarness();
+    const flow = await service.startFlow(OWNER, 'proj_1', PINNED, [
+      { tool: 'record_draft', params: { draftId: 'draft_1' } },
+      { tool: 'retrieve', params: { query: 'orbits' } },
+    ]);
+    const { runId, steps: [{ stepId }] } = flow;
+    const execute = () => service.executeStep(runId, OWNER, stepId);
+    await assert.rejects(execute(), { code: 'approval_required' });
+    await service.approveStep(runId, OWNER, stepId);
+    const original = await execute();
+    assert.equal(original.observation.effect, 'applied');
+    const spec = await store.tool('record_draft');
+    if (change === 'source revision') store.setVersions('rev-2', PINNED.toolRegistry);
+    if (change === 'registry version') store.setVersions(PINNED.sourceRevision, 'registry-v2');
+    if (change === 'required capability') await service.registerTool({ ...spec, capability: 'airaflow.draft.new' });
+    if (change === 'required parameters') await service.registerTool({ ...spec, requiredParams: ['draftId', 'revision'] });
+
+    await assert.rejects(execute(), { code: expected });
+    assert.deepEqual(await service.getFlow(runId, OWNER), original.flow);
+    store.setVersions(PINNED.sourceRevision, PINNED.toolRegistry);
+    await service.registerTool(spec);
+    assert.deepEqual(await execute(), original);
+    assert.equal(await store.effectCount(runId, stepId), 1);
+    assert.equal(await store.usageDebited(OWNER), 3);
+  });
+}
+
+test('restart preserves a last-attempt success but replay still requires the current tool and grant', async () => {
+  const { store, service } = await makeHarness();
+  const flow = await service.startFlow(OWNER, 'proj_1', PINNED, [
+    { tool: 'retrieve', params: { query: 'orbits' } },
+    { tool: 'compose_hint', params: { conceptId: 'c_orbits' } },
+  ]);
+  const { runId, steps: [{ stepId }] } = flow;
+  store.queueToolFailures('retrieve', 1);
+  await service.executeStep(runId, OWNER, stepId);
+  const original = await service.executeStep(runId, OWNER, stepId);
+  assert.equal(original.flow.steps[0].attempt, 2);
+  assert.equal(original.observation.outcome, 'succeeded');
+
+  const resumed = new AiraFlowService(store);
+  const checkpoint = await resumed.restart(runId, OWNER);
+  const replay = () => resumed.executeStep(runId, OWNER, stepId);
+  const tool = store.tool.bind(store);
+  const granted = store.capabilityGranted.bind(store);
+  store.tool = async () => undefined;
+  await assert.rejects(replay(), { code: 'tool_not_allowlisted' });
+  store.tool = tool;
+  store.capabilityGranted = async () => false;
+  await assert.rejects(replay(), { code: 'capability_required' });
+  store.capabilityGranted = granted;
+  assert.deepEqual(await replay(), { flow: checkpoint, stepId, observation: original.observation });
+  assert.equal(await store.usageDebited(OWNER), 2);
+});
+
 test('BOUNDED branches/retries: the step budget bounds the whole flow; a step retried beyond the attempt bound refuses', async () => {
   const { store, service } = await makeHarness();
   const bigPlan = Array.from({ length: 9 }, () => ({ tool: 'retrieve', params: { query: 'x' } }));
