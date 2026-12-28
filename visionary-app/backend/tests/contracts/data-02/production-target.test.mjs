@@ -1,3 +1,4 @@
+import { expectedVersions } from './expected-versions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
@@ -11,12 +12,14 @@ const config=()=>({migrationUrl:url('visionary_migrator'),runtimeUrl:url(),migra
 const source='a'.repeat(40),digest='b'.repeat(64),sha=s=>createHash('sha256').update(s).digest('hex');
 const receipt=()=>JSON.stringify({environment:'staging',sourceCommit:source,registryDigest:digest,project:target.project,region:target.region,instance:target.instance,database:'visionary_data_staging_kan37',schema:'product',status:'verified',appliedVersions:[1,2],verifiedAt:new Date().toISOString()});
 
-test('isolated development migrations admit only the workspace target and cannot attest production', () => {
+test('isolated development migrations admit only the workspace target and cannot attest production', async () => {
   const dev = { ...target, environment: 'staging', project: 'visionary-product-dev-174851', instance: 'visionary-staging-sql', database: 'visionary_data_staging_app' };
   const env = { NODE_ENV: 'production', DATA_DATABASE_MODE: 'staging', DATA_GCP_PROJECT: dev.project, DATA_GCP_REGION: dev.region,
     DATA_CLOUD_SQL_INSTANCE: dev.instance, DATA_DATABASE_NAME: dev.database, DATA_MIGRATION_DATABASE_URL: url('visionary_staging_migrator',dev),
     DATA_RUNTIME_DATABASE_URL: url('visionary_staging_runtime',dev), DATA_MIGRATION_ROLE: 'visionary_staging_migrator', DATA_RUNTIME_ROLE: 'visionary_staging_runtime', DATA_DATABASE_SCHEMA: 'product' };
   assert.deepEqual(commandConfiguration(env).cloudSql, dev);
+  const plan = await runMigrationCommand('plan', env, backend);
+  assert.deepEqual(plan.versions, expectedVersions);
   for (const change of [{ DATA_DATABASE_MODE: 'production' }, { DATA_GCP_PROJECT: 'visionary-research' },
     { DATA_CLOUD_SQL_INSTANCE: 'another-instance' }, { DATA_DATABASE_NAME: 'visionary_data_staging_retrieval' }, { DATA_RUNTIME_DATABASE_URL: url() },
     { DATA_RUNTIME_DATABASE_URL: url('other_runtime', dev), DATA_RUNTIME_ROLE: 'other_runtime' }]) {
@@ -71,8 +74,9 @@ test('actual command executes and verifies durable canonical migration with quot
   try{
     const env={DATA_DATABASE_MODE:'synthetic',DATA_MIGRATION_DATABASE_URL:f.config.migrationUrl,DATA_RUNTIME_DATABASE_URL:f.config.runtimeUrl,
       DATA_MIGRATION_ROLE:f.migrationRole,DATA_RUNTIME_ROLE:f.runtimeRole,DATA_DATABASE_SCHEMA:f.schema,VISIONARY_RELEASE_COMMIT:source};
-    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106]);
+    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,expectedVersions);
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
+    assert.deepEqual(result.appliedVersions,expectedVersions);
     const topicId = 'qa:subject:math:book:school:chapter:numbers:topic:' + 'a'.repeat(200);
     const bank = { content: '{"version":1}', edition: '1'.repeat(64), source: '2'.repeat(64), digest: '3'.repeat(64) };
     await f.db.$executeRaw`INSERT INTO published_topic_studies (topic_id, release_digest, source_digest, content_digest, content)
@@ -80,6 +84,7 @@ test('actual command executes and verifies durable canonical migration with quot
     const [study] = await f.db.$queryRaw`SELECT topic_id FROM published_topic_studies WHERE topic_id = ${topicId}`;
     assert.equal(study.topic_id, topicId);
     const fresh=await runMigrationCommand('verify',env,backend);assert.equal(fresh.registryDigest,result.registryDigest);
+    assert.deepEqual(fresh.appliedVersions,expectedVersions);
     assert.equal((await f.db.$queryRawUnsafe('SELECT "appliedBy" FROM "_visionary_migrations"'))[0].appliedBy,f.migrationRole);
 
     const { uid } = await f.db.person.create({ data: { uid: 'classroom_migration_verification' } });

@@ -3,11 +3,20 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { appRoute, localApps } from '../../scripts/local-workspace-apps.mjs';
 import { verifiedActor } from '../../scripts/local-files.identity.mjs';
-import { requireBackend } from '../../scripts/local-files.database.mjs';
+import { backend, localFileMigrations, requireBackend } from '../../scripts/local-files.database.mjs';
 import { localCollaboration } from '../../scripts/local-collaboration.mjs';
 import { EventEmitter } from 'node:events';
 
 const actor = { uid: 'author', workspaceId: 'test:author', canShare: true };
+
+test('Computer File installs and upgrades stop before hosted assignment and career changes', () => {
+  const { canonicalMigrations } = requireBackend('./dist/src/data/migration-registry.js');
+  const versions = localFileMigrations().map(row => row.version);
+  const hosted = canonicalMigrations(backend).map(row => row.version);
+  assert.deepEqual(versions.slice(-4), [103, 104, 105, 106]);
+  assert.deepEqual(versions, hosted.filter(version => version <= 106));
+  assert.deepEqual(hosted.slice(versions.length, versions.length + 2), [107, 108]);
+});
 const route = (method, suffix) => appRoute({ method, url: '/api/workspaces/test%3Aauthor/apps/' + suffix });
 const status = code => error => error?.getStatus?.() === code;
 

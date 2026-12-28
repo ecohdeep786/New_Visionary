@@ -1,12 +1,11 @@
 // Add the workspace applications to a private, already initialized Computer File
 // installation. The runtime never receives setup credentials, DDL, or ledger access.
-import { backend, connectLocalFiles, requireBackend } from './local-files.database.mjs';
+import { connectLocalFiles, localFileMigrations, requireBackend } from './local-files.database.mjs';
 
 const { PrismaClient } = requireBackend('@prisma/client');
 const { assertSyntheticUrl, quoteIdentifier } = requireBackend('./dist/src/data/migration-identities.js');
 const { PostgresMigrationStore } = requireBackend('./dist/src/data/migration-store.js');
 const { MigrationRunner } = requireBackend('./dist/src/data/migration-runner.js');
-const { canonicalMigrations } = requireBackend('./dist/src/data/migration-registry.js');
 
 const grants = [
   ['SELECT, INSERT, UPDATE, DELETE', [
@@ -70,8 +69,7 @@ export async function upgradeWorkspace({ adminUrl, databaseUrl, storageRoot }) {
     installation = await connectLocalFiles({ databaseUrl, storageRoot });
     const { schema, role, database } = installation.identity;
     const owner = schema + '_migration';
-    const migrations = canonicalMigrations(backend);
-    if (migrations.filter(m => m.version > 102).map(m => m.version).join(',') !== '103,104,105,106') throw Error();
+    const migrations = localFileMigrations();
     const baseline = migrations.filter(m => m.version <= 102);
     admin = new PrismaClient({ datasources: { db: { url } } });
     const applied = await admin.$transaction(async tx => {
