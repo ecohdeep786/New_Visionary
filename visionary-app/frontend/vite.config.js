@@ -188,12 +188,9 @@ export default defineConfig(({ mode, isSsrBuild }) => {
               if (id.includes('framer-motion')) {
                 return 'vendor-motion';
               }
-              if (id.includes('react-router-dom')) {
-                return 'vendor-router';
-              }
-              if (id.includes('@radix-ui')) {
-                return 'vendor-radix';
-              }
+              // Keep icons together to avoid a request per shared glyph.
+              // Let the router and Radix follow their importers. Forcing
+              // both into vendor groups made every entry fetch lazy UI code.
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
               }

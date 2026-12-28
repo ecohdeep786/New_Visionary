@@ -9,6 +9,30 @@ const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN:
 const config = { port: 5197, host: '127.0.0.1', strictPort: true };
 const host = 'student.localhost:5197';
 
+test('the launcher waits for both development service checks without serializing them', async () => {
+  const { verifiedDevelopment } = await import('../scripts/worktree-rendering.mjs');
+  const started = [];
+  const settings = { project: 'verified' };
+  let finish;
+  const gate = new Promise(resolve => { finish = resolve; });
+  let ready = false;
+  const pending = verifiedDevelopment(async () => {
+    started.push('settings');
+    return settings;
+  }, async () => {
+    started.push('readiness');
+    await gate;
+  }).then(result => { ready = true; return result; });
+  assert.deepEqual(started, ['settings', 'readiness']);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ready, false);
+  finish();
+  assert.equal(await pending, settings);
+  const fail = async () => { throw Error('Unavailable'); };
+  await assert.rejects(verifiedDevelopment(fail, async () => {}), /Unavailable/);
+  await assert.rejects(verifiedDevelopment(async () => settings, fail), /Unavailable/);
+});
+
 test('both verified role servers start together and a failed start waits for cleanup', async () => {
   const { startRoleServers } = await import('../scripts/worktree-rendering.mjs');
   const started = [], closed = [];

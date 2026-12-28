@@ -42,3 +42,6 @@ for (const task of ['lint', 'typecheck', 'test', 'build']) {
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
+const performanceBudget = spawnSync(process.execPath, [path.join(root, 'frontend/scripts/qa-perf.mjs')], { cwd: root, stdio: 'inherit' });
+if (performanceBudget.error) throw performanceBudget.error;
+if (performanceBudget.status !== 0) process.exit(performanceBudget.status ?? 1);

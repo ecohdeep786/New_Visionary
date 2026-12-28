@@ -10,7 +10,9 @@ async function close() {
 const problem = 'Cannot reach Visionary development. Check the network and run gcloud auth login with the development account.';
 try {
   const settings = loadEnv('development', process.cwd(), 'VITE_FIREBASE_');
+  const started = performance.now();
   const environment = await stagingEnvironment(settings);
+  const verified = performance.now();
   Object.assign(process.env, environment);
   const pair = await startRoleServers(port => createServer({
     define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
@@ -18,6 +20,7 @@ try {
     server: { host: '127.0.0.1', port, strictPort: true, open: false },
   }));
   servers.push(...pair);
+  console.log(`Development checks ${Math.round(verified - started)} ms, role servers ${Math.round(performance.now() - verified)} ms`);
   for (const host of productPorts.values()) console.log('http://' + host + '/dashboard/home');
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => {

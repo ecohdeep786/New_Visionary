@@ -65,7 +65,18 @@ export function developmentGoogleSignIn(providers, domains) {
   return Boolean(enabled && [...productPorts.values()].every(host => domains?.includes(host.split(':')[0])));
 }
 
-export async function stagingEnvironment(settings) {
+// Neither check depends on the other's credentials. Do not publish any
+// settings or create a listening server until both have succeeded.
+export async function verifiedDevelopment(readSettings, checkReady) {
+  const [environment] = await Promise.all([readSettings(), checkReady()]);
+  return environment;
+}
+
+export function stagingEnvironment(settings) {
+  return verifiedDevelopment(() => firebaseEnvironment(settings), checkStagingReady);
+}
+
+async function firebaseEnvironment(settings) {
   const windows = process.platform === 'win32';
   const { stdout } = await exec(windows ? process.env.ComSpec : 'gcloud',
     windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-access-token --quiet'] : ['auth', 'print-access-token', '--quiet'],
@@ -80,28 +91,34 @@ export async function stagingEnvironment(settings) {
   }
   const webApps = 'https://firebase.googleapis.com/v1beta1/projects/' + staging + '/webApps';
   const identity = 'https://identitytoolkit.googleapis.com/admin/v2/projects/' + staging;
-  const [{ apps }, providers, auth] = await Promise.all([
-    readFirebase(webApps),
+  async function webSettings() {
+    const { apps } = await readFirebase(webApps);
+    const eligible = apps?.filter(app => app.projectId === staging && app.state === 'ACTIVE' && app.displayName === 'Visionary Web Development');
+    if (eligible?.length !== 1) invalidSettings();
+    const appId = eligible[0].appId;
+    const config = await readFirebase(webApps + '/' + encodeURIComponent(appId) + '/config');
+    if (config.appId !== appId) invalidSettings();
+    return publicWebSettings(config, settings);
+  }
+  const [environment, providers, auth] = await Promise.all([
+    webSettings(),
     readFirebase(identity + '/defaultSupportedIdpConfigs').catch(() => null),
     readFirebase(identity + '/config').catch(() => null),
   ]);
-  const eligible = apps?.filter(app => app.projectId === staging && app.state === 'ACTIVE' && app.displayName === 'Visionary Web Development');
-  if (eligible?.length !== 1) invalidSettings();
-  const appId = eligible[0].appId;
-  const config = await readFirebase(webApps + '/' + encodeURIComponent(appId) + '/config');
-  if (config.appId !== appId) invalidSettings();
-  const environment = publicWebSettings(config, settings);
   // Project settings and OAuth secrets stay on the server. Missing permission
   // to inspect providers must never offer an unconfirmed Google sign-in.
   environment.VITE_FIREBASE_GOOGLE_ENABLED = String(developmentGoogleSignIn(
     providers?.defaultSupportedIdpConfigs, auth?.authorizedDomains,
   ));
+  return environment;
+}
+
+async function checkStagingReady() {
   const response = await fetch(revision + '/api/ready', {
     redirect: 'error', headers: { 'X-Serverless-Authorization': await invoker() }, signal: AbortSignal.timeout(30000),
   });
   if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw Error('Cloud Run unavailable');
   if ((await response.json()).status !== 'ready') throw Error('Cloud Run is not ready');
-  return environment;
 }
 
 export function productHost(config, firebase) {
