@@ -74,6 +74,7 @@ class OcrBenchmarkHarness:
         self._thresholds: dict[str, dict[str, float]] | None = None
         self._thresholds_digest: str | None = None
         self._measurements: dict[str, list[dict[str, Any]]] = {}
+        self._run_number = 0
 
     def preregister(self, custodian: dict[str, Any], thresholds: dict[str, dict[str, float]]) -> dict[str, Any]:
         """Per-slice thresholds BEFORE measurement (custodian-only)."""
@@ -98,13 +99,24 @@ class OcrBenchmarkHarness:
             raise OcrBenchmarkError("Thresholds must be preregistered before measurement")
         if runner.get("role") != "runner":
             raise OcrBenchmarkError("Measurement is runner-recorded")
+        if type(cases) is not list or not cases:
+            raise OcrBenchmarkError("A run requires benchmark cases")
+        seen = set()
         by_slice: dict[str, list[dict[str, Any]]] = {}
         for case in cases:
             if type(case) is not dict or not {"caseId", "slice", "expectedText", "correctionProbe"} <= set(case):
                 raise OcrBenchmarkError("Case fields must be caseId/slice/expectedText/correctionProbe")
+            case_id = case["caseId"]
+            if type(case_id) is not str or not case_id.strip() or case_id in seen:
+                raise OcrBenchmarkError("Case references must be nonempty unique strings")
+            seen.add(case_id)
+            if type(case["expectedText"]) is not str or type(case["correctionProbe"]) is not bool:
+                raise OcrBenchmarkError("Invalid scoring labels")
             slice_name = case["slice"]
-            if slice_name not in SLICES:
+            if type(slice_name) is not str or slice_name not in SLICES:
                 raise OcrBenchmarkError(f"Unknown slice: {slice_name}")
+        for case in cases:
+            slice_name = case["slice"]
             # Synthetic engines receive the case reference. Reference text,
             # reviewer notes and correction labels belong to the scorer.
             out = engine.invoke({"caseId": case["caseId"], "slice": slice_name})
@@ -127,8 +139,11 @@ class OcrBenchmarkHarness:
                 "downstreamError": (not out["abstained"]) and cer > 0.3,  # would propagate into assessment
                 "corrected": out["corrected"],
             })
+        # Retain prior measurements without carrying them into this run's verdict.
+        self._run_number += 1
         for slice_name, results in by_slice.items():
-            self._measurements.setdefault(slice_name, []).append({"run": deepcopy(results), "thresholdsDigest": self._thresholds_digest, "measuredAt": _now()})
+            self._measurements.setdefault(slice_name, []).append({"runNumber": self._run_number,
+                "run": deepcopy(results), "thresholdsDigest": self._thresholds_digest, "measuredAt": _now()})
         return {"measuredCases": sum(len(v) for v in by_slice.values()), "slices": sorted(by_slice)}
 
     def report(self, custodian: dict[str, Any]) -> dict[str, Any]:
@@ -141,7 +156,7 @@ class OcrBenchmarkHarness:
         overall = True
         for slice_name in SLICES:
             runs = self._measurements.get(slice_name, [])
-            if not runs:
+            if not runs or runs[-1]["runNumber"] != self._run_number:
                 slice_reports.append({"slice": slice_name, "cases": 0, "qualified": False, "inconclusive": True, "reason": "no_measurement"})
                 overall = False
                 continue

@@ -145,6 +145,26 @@ class VerdictContracts(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(OcrBenchmarkError):
                 harness(Invalid())
 
+    def test_each_report_uses_one_measurement_run(self):
+        h = harness(GoodEngine())
+        h.measure(RUNNER, BadEngine(), cases_for(["table"]))
+        report = h.report(CUSTODIAN)
+        self.assertFalse(report["overallQualified"])
+        self.assertEqual(sum(row["cases"] for row in report["slices"]), 3)
+        h.measure(RUNNER, GoodEngine(), cases_for(SLICES))
+        self.assertTrue(h.report(CUSTODIAN)["overallQualified"])
+
+    def test_case_references_are_nonempty_unique_strings(self):
+        h = OcrBenchmarkHarness("test")
+        h.preregister(CUSTODIAN, THRESHOLDS)
+        for invalid in (dict(cases_for(["print"])[0]), None, "  ", 1, "case-2"):
+            cases = cases_for(["print"])
+            cases[0]["caseId"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaises(OcrBenchmarkError):
+                h.measure(RUNNER, GoodEngine(), cases)
+        with self.assertRaises(OcrBenchmarkError):
+            h.report(CUSTODIAN)
+
     def test_good_engine_qualifies_on_every_slice(self):
         h = harness(GoodEngine())
         report = h.report(CUSTODIAN)
