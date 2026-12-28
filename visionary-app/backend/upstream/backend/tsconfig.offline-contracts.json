@@ -35,6 +35,7 @@
     "contracts/scopedcache/**/*.ts",
     "contracts/sharing/**/*.ts",
     "contracts/submissions/**/*.ts",
+    "contracts/supportcases/**/*.ts",
     "src/airaflow/**/*.ts",
     "src/changefeed/**/*.ts",
     "src/coaching/**/*.ts",
