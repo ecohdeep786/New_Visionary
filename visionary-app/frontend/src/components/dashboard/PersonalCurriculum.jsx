@@ -20,6 +20,7 @@ import { hasPrintedNumber, matchingRows, savedInBook } from '@/lib/courseOutline
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createPersonalCurriculum, needsReadingSupport } from '@/services/personalCurriculum';
 import ReadingPlaceHelp from './ReadingPlaceHelp';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import PublishedChapterTopics from '@/components/dashboard/PublishedChapterTopics';
@@ -274,8 +275,55 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   }
   const starting = start.variables?.node === nodeId && start.variables.account === accountId &&
     start.variables.workspace === workspaceId && !start.variables.signal.aborted ? start : null;
-  const recovery = needsReadingSupport(place.error) ? place.error
-    : !place.isError && needsReadingSupport(starting?.error) ? starting.error : null;
+  const failedSave = needsReadingSupport(starting?.error) ? starting.variables : null;
+  const recovery = needsReadingSupport(place.error) ? place.error : failedSave ? starting.error : null;
+  const historyCheck = useRef(null);
+  const [checkingHistory, setCheckingHistory] = useState(false);
+  useEffect(() => {
+    setCheckingHistory(false);
+    return () => {
+      historyCheck.current?.abort();
+      historyCheck.current = null;
+    };
+  }, [accountId, workspaceId, nodeId, query.data?.release?.manifestDigest]);
+
+  async function refreshReading() {
+    if (!failedSave || historyCheck.current || pendingPlace.current?.command !== failedSave.command) return;
+    // A chapter refresh skips earlier places, which the save also validates.
+    // Only a new full read may dismiss the warning. Keep the original command for an explicit retry.
+    const keys = ['personal-curriculum-place', 'recent-curriculum-reading']
+      .map(name => ['account', accountId, name, workspaceId]);
+    const before = keys.map(key => queryClient.getQueryState(key));
+    if (before.some(state => state && state.fetchStatus !== 'idle')) return;
+    const check = new AbortController();
+    historyCheck.current = check;
+    setCheckingHistory(true);
+    try {
+      const latest = await client.progress(accountId, workspaceId, check.signal, { includeRecent: true });
+      if (check.signal.aborted || failedSave.signal.aborted || pendingPlace.current?.command !== failedSave.command ||
+          firebaseAuth.currentProfile()?.id !== accountId || latest.progress?.nodeId !== nodeId ||
+          !latest.revision || latest.revision < (failedSave.command.expectedRevision ?? 0)) return;
+      const { version, uid, revision, progress } = latest;
+      const updated = Date.parse(progress.updatedAt);
+      if (updated < Date.parse(progress.startedAt)) return;
+      for (const [index, state] of before.entries()) {
+        const prior = state?.data;
+        if (state !== queryClient.getQueryState(keys[index]) || prior?.revision > revision ||
+            (prior?.revision === revision && prior.progress?.nodeId !== nodeId) ||
+            (prior?.progress?.nodeId === nodeId && Date.parse(prior.progress.updatedAt) > updated)) return;
+      }
+      queryClient.setQueryData(keys[0], { version, uid, workspaceId, revision, progress });
+      if (before[1]) queryClient.setQueryData(keys[1], latest);
+      start.reset();
+    } catch {
+      // Keep the original support reference when the history cannot be confirmed.
+    } finally {
+      if (historyCheck.current === check) {
+        historyCheck.current = null;
+        setCheckingHistory(false);
+      }
+    }
+  }
   function recordPlace() {
     // The official document opens natively; saving the place is secondary and
     // reports its own outcome below the action.
@@ -488,11 +536,15 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
   const sourceNoun = source ? t(sourceNouns[source.kind] || 'source') : '';
   const official = source ? t('official {source}', { source: sourceNoun }) : '';
   let placeStatus = null;
-  if (recovery) placeStatus = { text: t('Help with your saved place'), help: <ReadingPlaceHelp error={recovery} locale={locale} /> };
+  if (recovery) placeStatus = { text: t('Help with your saved place'), help: <>
+    <ReadingPlaceHelp error={recovery} locale={locale} />
+    {failedSave && <ProductAction variant="quiet" onClick={refreshReading} busy={checkingHistory}
+      disabled={place.isFetching || place.isPaused}>{connectedSurfaceCopy(locale)('Refresh reading')}</ProductAction>}
+  </> };
   else if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
   else if (starting?.isError && starting.error?.status === 409) placeStatus = { role: 'alert',
     text: saved ? t('Another device saved {title} as your reading place.', { title: saved.title }) : t('Your reading place changed on another device.') };
-  else if (savedHere) placeStatus = { role: 'status', text: t('Saved on {date}', {date: openedDate(locale, saved.updatedAt)}) };
+  else if (savedHere && !starting?.isError) placeStatus = { role: 'status', text: t('Saved on {date}', {date: openedDate(locale, saved.updatedAt)}) };
   else if (starting && !starting.variables.signal.aborted && (starting.isError || starting.isSuccess)) {
     placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
   }
