@@ -172,3 +172,29 @@ test('a selection acknowledgement for the previous account cannot publish a work
 	await assert.rejects(context.choose(org.id, 0), error => error.status === 401);
 	assert.equal(workspaces.calls.list.length, 0);
 });
+
+test('a revoked workspace load cannot start provisioning from a late denial', async () => {
+	const denied = Promise.withResolvers();
+	const workspaces = mockWorkspaces({ list: () => denied.promise });
+	const context = createConnectedWorkspaceContext({ getAccountId: () => 'owner', workspaces });
+	const read = context.load();
+	context.reset();
+	denied.reject(Object.assign(Error('Denied'), { status: 403 }));
+	await assert.rejects(read, { status: 401 });
+	assert.equal(workspaces.calls.provision.length, 0);
+});
+
+test('reset invalidates reads and selection acknowledgements even for the same account', async () => {
+	for (const operation of ['read', 'selection']) {
+		const pending = Promise.withResolvers();
+		const workspaces = mockWorkspaces();
+		workspaces.preferences = () => pending.promise;
+		workspaces.saveSelection = () => pending.promise;
+		const context = createConnectedWorkspaceContext({ getAccountId: () => 'owner', workspaces });
+		const result = operation === 'read' ? context.load() : context.choose(org.id, 0);
+		context.reset();
+		pending.resolve({ lastWorkspaceId: org.id, revision: 1 });
+		await assert.rejects(result, { status: 401 });
+		assert.equal(workspaces.calls.list.length, operation === 'read' ? 1 : 0);
+	}
+});
