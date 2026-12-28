@@ -1,95 +1,105 @@
-// AI-07 (KAN-89) — the usage domain's typed state seams. The owning store
-// (quota balances, reservations, measured ledger) implements this at
-// integration; the in-memory implementation is contract-true: the reservation
-// critical section is synchronous (the SQL adapter mirrors it with a
-// transaction), so two concurrent reservations can never both consume the last
-// unit.
+// AI-07 (KAN-89). A durable adapter must commit the balance, run mapping,
+// reservation and measured ledger together, including the concurrent replay path.
+import { randomUUID } from 'node:crypto';
 import type { UsageLedgerEntry, UsageOwner, UsageReservation } from './usage-reservation-types';
+import { UsageError, requireCount } from './usage-reservation-types';
+
+type Settlement =
+  | { outcome: 'settled' | 'duplicate'; usedTokens: number; releasedTokens: number }
+  | { ok: false; reason: 'not_owner' | 'unknown_reservation' };
 
 export interface UsageStore {
-  /**
-   * ATOMIC check-and-deduct: quota check + deduction in ONE critical section.
-   * Returns granted=false with the remaining balance when quota is insufficient.
-   */
-  tryReserve(owner: UsageOwner, amountTokens: number): Promise<{ granted: boolean; remaining: number }>;
-  /** ATOMIC terminal settlement: conditional on the reservation's status being
-   * 'reserved' — credits the remainder and marks settled TOGETHER, so two
-   * concurrent settles can never both credit (the ambiguous-timeout retry
-   * converges to duplicate). (SQL adapter: one UPDATE ... WHERE status =
-   * 'reserved' inside the credit transaction.) */
-  settleReservation(reservationId: string, measuredUsedTokens: number, settledAt: string): Promise<{ ok: true; releasedTokens: number } | { ok: false; reason: 'not_reserved' }>;
-  saveReservation(reservation: UsageReservation): Promise<void>;
-  byReservationId(reservationId: string): Promise<UsageReservation | undefined>;
-  updateReservation(reservation: UsageReservation): Promise<void>;
-  appendLedgerEntry(entry: UsageLedgerEntry): Promise<void>;
+  reserve(owner: UsageOwner, runId: string, amount: number, at: string): Promise<UsageReservation>;
+  settle(owner: UsageOwner, reservationId: string, used: number, at: string): Promise<Settlement>;
   ledgerFor(owner: UsageOwner): Promise<UsageLedgerEntry[]>;
 }
 
-/** Contract-true in-memory store; synchronous critical section, append-only ledger. */
+function scope(owner: UsageOwner): string {
+  if (typeof owner.uid !== 'string' || !owner.uid.trim() ||
+      typeof owner.workspaceId !== 'string' || !owner.workspaceId.trim()) {
+    throw new UsageError('not_owner');
+  }
+  return JSON.stringify([owner.uid, owner.workspaceId]);
+}
+
+function entry(reservation: UsageReservation, kind: UsageLedgerEntry['kind'], amountTokens: number, at: string): UsageLedgerEntry {
+  return {
+    entryId: 'uln_' + randomUUID(), reservationId: reservation.reservationId,
+    owner: { ...reservation.owner }, kind, amountTokens, at,
+  };
+}
+
+function snapshot(r: UsageReservation): UsageReservation {
+  return { ...r, owner: { ...r.owner } };
+}
+
+/** In-process contract. Prepare receipts before the synchronous commit, with no await inside. */
 export class InMemoryUsageStore implements UsageStore {
-  private balances = new Map<string, number>();
-  private reservations = new Map<string, UsageReservation>();
-  private ledger: UsageLedgerEntry[] = [];
+  private readonly balances = new Map<string, number>();
+  private readonly reservations = new Map<string, UsageReservation>();
+  private readonly runs = new Map<string, string>();
+  private readonly ledger: UsageLedgerEntry[] = [];
 
-  private key(owner: UsageOwner): string {
-    return `${owner.uid}|${owner.workspaceId}`;
-  }
-
-  /** Seed a quota balance for tests/integration. */
   seedQuota(owner: UsageOwner, tokens: number): void {
-    this.balances.set(this.key(owner), tokens);
+    requireCount(tokens);
+    this.balances.set(scope(owner), tokens);
   }
 
-  async tryReserve(owner: UsageOwner, amountTokens: number): Promise<{ granted: boolean; remaining: number }> {
-    // CRITICAL SECTION: no await between check and deduct (atomic).
-    const key = this.key(owner);
+  async reserve(owner: UsageOwner, runId: string, amount: number, at: string): Promise<UsageReservation> {
+    const key = scope(owner);
+    requireCount(amount, 1);
+    if (typeof runId !== 'string' || !runId.trim()) throw new UsageError('run_conflict');
+    const run = JSON.stringify([key, runId]);
+    const previous = this.runs.get(run);
+    if (previous !== undefined) {
+      const saved = this.reservations.get(previous);
+      if (!saved || saved.reservedTokens !== amount) throw new UsageError('run_conflict');
+      return snapshot(saved);
+    }
     const balance = this.balances.get(key) ?? 0;
-    if (balance < amountTokens) {
-      return { granted: false, remaining: balance };
-    }
-    this.balances.set(key, balance - amountTokens);
-    return { granted: true, remaining: balance - amountTokens };
+    if (balance < amount) throw new UsageError('insufficient_quota');
+
+    const reservation: UsageReservation = {
+      reservationId: 'res_' + randomUUID(), owner: { uid: owner.uid, workspaceId: owner.workspaceId },
+      reservedTokens: amount, status: 'reserved', settledUsedTokens: null, createdAt: at,
+    };
+    const receipt = entry(reservation, 'reserved', amount, at);
+    this.balances.set(key, balance - amount);
+    this.reservations.set(reservation.reservationId, reservation);
+    this.runs.set(run, reservation.reservationId);
+    this.ledger.push(receipt);
+    return snapshot(reservation);
   }
 
-  async saveReservation(reservation: UsageReservation): Promise<void> {
-    this.reservations.set(reservation.reservationId, { ...reservation, owner: { ...reservation.owner } });
-  }
-
-  async byReservationId(reservationId: string): Promise<UsageReservation | undefined> {
-    const found = this.reservations.get(reservationId);
-    return found ? { ...found, owner: { ...found.owner } } : undefined;
-  }
-
-  async updateReservation(reservation: UsageReservation): Promise<void> {
-    this.reservations.set(reservation.reservationId, { ...reservation, owner: { ...reservation.owner } });
-  }
-
-  async settleReservation(reservationId: string, measuredUsedTokens: number, settledAt: string): Promise<{ ok: true; releasedTokens: number } | { ok: false; reason: 'not_reserved' }> {
-    // CRITICAL SECTION: no await between the status check, the credit, and the
-    // settle mark (atomic — the concurrent second settle converges to duplicate).
+  async settle(owner: UsageOwner, reservationId: string, used: number, at: string): Promise<Settlement> {
+    const key = scope(owner);
     const reservation = this.reservations.get(reservationId);
-    if (!reservation || reservation.status !== 'reserved') return { ok: false, reason: 'not_reserved' };
-    const released = reservation.reservedTokens - measuredUsedTokens;
-    if (released > 0) {
-      const key = this.key(reservation.owner);
-      this.balances.set(key, (this.balances.get(key) ?? 0) + released);
+    if (!reservation) return { ok: false, reason: 'unknown_reservation' };
+    if (scope(reservation.owner) !== key) return { ok: false, reason: 'not_owner' };
+    requireCount(used);
+    if (used > reservation.reservedTokens) throw new UsageError('bound_exceeded');
+    if (reservation.settledUsedTokens !== null) {
+      return { outcome: 'duplicate', usedTokens: reservation.settledUsedTokens, releasedTokens: 0 };
     }
-    this.reservations.set(reservationId, { ...reservation, status: 'settled', settledUsedTokens: measuredUsedTokens });
-    return { ok: true, releasedTokens: released };
-  }
-  async appendLedgerEntry(entry: UsageLedgerEntry): Promise<void> {
-    // Append-only: the array is replaced with a new tail entry, never rewritten.
-    this.ledger = [...this.ledger, { ...entry, owner: { ...entry.owner } }];
+
+    const released = reservation.reservedTokens - used;
+    const balance = (this.balances.get(key) ?? 0) + released;
+    requireCount(balance);
+    const receipts = [entry(reservation, 'settled', used, at)];
+    if (released > 0) receipts.push(entry(reservation, 'released', released, at));
+
+    this.balances.set(key, balance);
+    this.reservations.set(reservationId, { ...reservation, status: 'settled', settledUsedTokens: used });
+    this.ledger.push(...receipts);
+    return { outcome: 'settled', usedTokens: used, releasedTokens: released };
   }
 
   async ledgerFor(owner: UsageOwner): Promise<UsageLedgerEntry[]> {
-    return this.ledger
-      .filter((e) => e.owner.uid === owner.uid && e.owner.workspaceId === owner.workspaceId)
-      .map((e) => ({ ...e, owner: { ...e.owner } }));
+    const key = scope(owner);
+    return this.ledger.filter(e => scope(e.owner) === key).map(e => ({ ...e, owner: { ...e.owner } }));
   }
 
-  /** Test/integration hook: read a balance without mutating. */
   balanceOf(owner: UsageOwner): number {
-    return this.balances.get(this.key(owner)) ?? 0;
+    return this.balances.get(scope(owner)) ?? 0;
   }
 }

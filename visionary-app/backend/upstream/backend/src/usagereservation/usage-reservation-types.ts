@@ -5,7 +5,7 @@
 // The checkpoint here is bounded, measured, honest usage:
 //   - Reservation is ATOMIC: the quota check and the deduction happen in one
 //     critical section — two concurrent reservations can never both consume the
-//     last unit (the SQL adapter mirrors this with a transaction).
+//     last unit (a SQL adapter must mirror this with a transaction).
 //   - Everything is BOUNDED: tokens per request, tool loops, and attempts are
 //     capped; exceeding a bound refuses (bound_exceeded) before any spend.
 //   - The ledger is MEASURED: every entry records exactly what happened
@@ -67,6 +67,7 @@ export interface SettleResult {
 export class UsageError extends Error {
   constructor(
     public readonly code:
+      | 'run_conflict'
       | 'insufficient_quota'
       | 'bound_exceeded'
       | 'unknown_reservation'
@@ -74,4 +75,9 @@ export class UsageError extends Error {
   ) {
     super(code);
   }
+}
+
+
+export function requireCount(value: number, min = 0): void {
+  if (!Number.isSafeInteger(value) || value < min) throw new UsageError('bound_exceeded');
 }

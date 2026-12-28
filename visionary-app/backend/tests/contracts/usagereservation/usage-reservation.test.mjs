@@ -137,3 +137,96 @@ test('wrong-user and unknown-reservation settles fail closed; unused reservation
   assert.deepEqual(unused, { outcome: 'settled', usedTokens: 0, releasedTokens: 300 });
   assert.equal(store.balanceOf(OWNER), 1000, 'the full reservation was released without charge');
 });
+
+test('quota and ledger reject malformed bounds and amounts before mutation', async () => {
+  const { store, svc } = await makeService(1000);
+  const bad = { code: 'bound_exceeded' };
+  for (const value of [-1, 1.5, NaN, Infinity, -Infinity, 2 ** 53, '4', null]) {
+    await assert.rejects(svc.reserve(OWNER, value, BOUNDS), bad);
+    for (const cap of Object.keys(BOUNDS)) {
+      await assert.rejects(svc.reserve(OWNER, 1, { ...BOUNDS, [cap]: value }), bad);
+    }
+    for (const kind of ['toolLoop', 'attempt']) {
+      assert.throws(() => svc.ensureWithinBound(kind, value, BOUNDS), bad);
+    }
+  }
+  await assert.rejects(svc.reserve(OWNER, 0, BOUNDS), bad);
+  assert.equal(store.balanceOf(OWNER), 1000);
+  assert.deepEqual(await store.ledgerFor(OWNER), []);
+  const hold = await svc.reserve(OWNER, 200, BOUNDS);
+  for (const value of [-1, 1.5, 201, NaN, Infinity, '1', undefined]) {
+    await assert.rejects(svc.settle(OWNER, hold.reservationId, value), bad);
+  }
+  assert.equal(store.balanceOf(OWNER), 800);
+  assert.equal((await store.ledgerFor(OWNER)).length, 1);
+  assert.equal((await svc.settle(OWNER, hold.reservationId, 0)).releasedTokens, 200);
+});
+
+test('concurrent settlements return the one measured result, even to the losing caller', async () => {
+  const { store, svc } = await makeService(1000);
+  const hold = await svc.reserve(OWNER, 400, BOUNDS);
+  const results = await Promise.all([100, 250, 0].map(
+    amount => new UsageReservationService(store).settle(OWNER, hold.reservationId, amount)
+  ));
+  assert.equal(results.filter(r => r.outcome === 'settled').length, 1);
+  assert.equal(results.filter(r => r.outcome === 'duplicate').length, 2);
+  const winner = results.find(r => r.outcome === 'settled');
+  for (const r of results) assert.equal(r.usedTokens, winner.usedTokens);
+  assert.equal(store.balanceOf(OWNER), 1000 - winner.usedTokens);
+  const entries = await store.ledgerFor(OWNER);
+  assert.deepEqual(entries.map(e => e.kind), ['reserved', 'settled', 'released']);
+  assert.equal(entries[1].amountTokens, winner.usedTokens);
+});
+
+test('a failure while preparing a receipt cannot leave a debit without its ledger entry', async () => {
+  const { store, svc } = await makeService(1000);
+  const broken = new UsageReservationService(store, () => { throw Error('clock unavailable'); });
+  await assert.rejects(broken.reserve(OWNER, 500, BOUNDS), /clock unavailable/);
+  assert.equal(store.balanceOf(OWNER), 1000);
+  assert.deepEqual(await store.ledgerFor(OWNER), []);
+  const hold = await svc.reserve(OWNER, 500, BOUNDS);
+  await assert.rejects(broken.settle(OWNER, hold.reservationId, 20), /clock unavailable/);
+  assert.equal(store.balanceOf(OWNER), 500);
+  assert.equal((await store.ledgerFor(OWNER)).length, 1);
+  assert.equal((await svc.settle(OWNER, hold.reservationId, 20)).outcome, 'settled');
+});
+
+test('scope is a pair, stays fixed at call time and cannot be changed through a returned record', async () => {
+  const { store, svc } = await makeService(1000);
+  const first = { uid: 'a|b', workspaceId: 'c' };
+  const second = { uid: 'a', workspaceId: 'b|c' };
+  store.seedQuota(first, 80);
+  store.seedQuota(second, 60);
+  const mutable = { ...first };
+  const pending = svc.reserve(mutable, 50, BOUNDS);
+  Object.assign(mutable, second);
+  const hold = await pending;
+  assert.deepEqual(hold.owner, first);
+  assert.equal(store.balanceOf(first), 30);
+  assert.equal(store.balanceOf(second), 60);
+  hold.owner.uid = 'changed';
+  assert.deepEqual(await svc.settle(second, hold.reservationId, 5), { ok: false, reason: 'not_owner' });
+  assert.equal((await svc.settle(first, hold.reservationId, 5)).usedTokens, 5);
+  assert.equal(store.balanceOf(first), 75);
+  assert.deepEqual(await store.ledgerFor(second), []);
+  assert.equal((await store.ledgerFor(first)).length, 3);
+});
+
+test('retry a server run after losing the reservation or settlement response without a second debit', async () => {
+  const { store, svc } = await makeService(1000);
+  const restart = new UsageReservationService(store);
+  const holds = await Promise.all([svc, restart].map(s => s.reserve(OWNER, 400, BOUNDS, 'run-1')));
+  assert.equal(holds[0].reservationId, holds[1].reservationId);
+  assert.equal(store.balanceOf(OWNER), 600);
+  await assert.rejects(svc.reserve(OWNER, 300, BOUNDS, 'run-1'), { code: 'run_conflict' });
+  const other = await svc.reserve(OTHER, 400, BOUNDS, 'run-1');
+  assert.notEqual(other.reservationId, holds[0].reservationId);
+  await svc.settle(OWNER, holds[0].reservationId, 100);
+  const replay = await restart.reserve(OWNER, 400, BOUNDS, 'run-1');
+  assert.equal(replay.status, 'settled');
+  assert.equal(replay.settledUsedTokens, 100);
+  assert.deepEqual(await restart.settle(OWNER, replay.reservationId, 20),
+    { outcome: 'duplicate', usedTokens: 100, releasedTokens: 0 });
+  assert.equal(store.balanceOf(OWNER), 900);
+  assert.equal((await store.ledgerFor(OWNER)).length, 3);
+});
