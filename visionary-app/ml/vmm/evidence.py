@@ -64,7 +64,8 @@ def _validate_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     if receipt["assessedBy"] not in ALLOWED_ASSESSORS:
         raise EvidenceError(f"Only backend assessment is authoritative (refused assessedBy: {receipt['assessedBy']})")
     try:
-        datetime.fromisoformat(receipt["assessedAt"].replace("Z", "+00:00"))
+        if datetime.fromisoformat(receipt["assessedAt"]).tzinfo is None:
+            raise ValueError("Missing assessment offset")
     except (ValueError, TypeError) as exc:
         raise EvidenceError("Invalid assessedAt") from exc
     return deepcopy(receipt)
@@ -108,23 +109,20 @@ class EvidenceConnector:
 
         A pure function of the receipt SET — arrival order never matters.
         """
-        by_concept: dict[str, list[bool]] = {}
-        criteria_seen: set[int] = set()
-        for receipt in sorted(self._receipts.values(), key=lambda r: (r["conceptId"], r["assessedAt"], r["receiptId"])):
-            if receipt["workspaceId"] != workspace_id:
-                continue
-            by_concept.setdefault(receipt["conceptId"], []).append(receipt["correct"])
-            criteria_seen.add(receipt["criteriaVersion"])
+        groups: dict[tuple[str, str], list[bool]] = {}
+        owned = [r for r in self._receipts.values() if r["workspaceId"] == workspace_id]
+        for receipt in sorted(owned, key=lambda r: (datetime.fromisoformat(r["assessedAt"]), r["receiptId"])):
+            key = (receipt["conceptId"], receipt["sourceVersion"])
+            groups.setdefault(key, []).append(receipt["correct"])
 
         projections = []
-        for concept_id in sorted(by_concept):
-            attempts = by_concept[concept_id]
-            scm = scm_project(concept_id, attempts, self._bkt, f"criteria-v{self._pinned_criteria_version}", self._pinned_criteria_version)
+        for (concept_id, source), attempts in sorted(groups.items()):
+            scm = scm_project(concept_id, attempts, self._bkt, source, self._pinned_criteria_version)
             evidence_snapshot = {
                 "contract": "vmm-scm-evidence.v1",
                 "conceptId": concept_id,
                 "attempts": attempts,
-                "sourceRefs": [f"criteria-v{self._pinned_criteria_version}"],
+                "sourceRefs": [source],
                 "criteriaVersion": self._pinned_criteria_version,
             }
             from vmm.features import extract_features
@@ -146,7 +144,7 @@ class EvidenceConnector:
             "workspaceId": workspace_id,
             "pinnedCriteriaVersion": self._pinned_criteria_version,
             "featureVersion": self._feature_version,
-            "receiptCount": len([r for r in self._receipts.values() if r["workspaceId"] == workspace_id]),
+            "receiptCount": len(owned),
             "projections": projections,
             "masteryGranted": False,
             "projectedAt": _now(),

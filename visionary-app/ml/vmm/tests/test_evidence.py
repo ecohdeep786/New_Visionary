@@ -22,6 +22,22 @@ def receipt(receipt_id, concept="newton", correct=True, workspace="ws_personal",
 
 
 class IngestionContracts(unittest.TestCase):
+    def test_projections_separate_editions_and_sort_by_actual_instant(self):
+        connector = EvidenceConnector(1)
+        connector.ingest(BACKEND, receipt("a", source="A", correct=False, assessed_at="2026-10-30T08:00:00Z"))
+        connector.ingest(BACKEND, receipt("b", source="A", assessed_at="2026-10-30T12:00:00+05:30"))
+        connector.ingest(BACKEND, receipt("c", source="B"))
+        rows = connector.project("ws_personal")["projections"]
+        self.assertEqual([(r["provenance"]["sourceVersion"], r["attemptCount"]) for r in rows],
+                         [("A", 2), ("B", 1)])
+        reference = EvidenceConnector(1)
+        reference.ingest(BACKEND, receipt("b", source="A", assessed_at="2026-10-30T06:30:00Z"))
+        reference.ingest(BACKEND, receipt("a", source="A", correct=False, assessed_at="2026-10-30T08:00:00Z"))
+        self.assertEqual(rows[0], reference.rebuild("ws_personal")["projections"][0])
+        for stamp in ("2026-10-30T09:30:00", None):
+            with self.assertRaises(EvidenceError):
+                connector.ingest(BACKEND, receipt("d", assessed_at=stamp))
+
     def test_backend_receipt_accepted_and_client_model_ocr_build_refused(self):
         connector = EvidenceConnector(pinned_criteria_version=1)
         self.assertTrue(connector.ingest(BACKEND, receipt("r1"))["ingested"])
