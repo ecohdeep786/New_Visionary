@@ -6,7 +6,7 @@ import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { cohortSelection, cohortsClient, cohortsKey, cohortsPage, cohortSearch, emptyCohortDraft, validCohortDraft } from '@/services/organizationCohortsClient';
 import { organizationClient } from '@/services/organizationClient';
-import { useOrganizationPeople } from '@/hooks/useOrganizationPeople';
+import { addCurrentMember, useOrganizationPeople } from '@/hooks/useOrganizationPeople';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -327,10 +327,7 @@ function MemberPicker({ uid, workspace, directory, selected, t, blocked, add }) 
   const valid = candidates.includes(candidate);
   return <form className="mt-4 grid gap-3" onSubmit={event => {
     event.preventDefault();
-    if (valid && !blocked && isCurrent(candidate)) {
-      void add(candidate.id);
-      setCandidate(null);
-    }
+    if (valid && addCurrentMember(candidate, blocked, isCurrent, add)) setCandidate(null);
   }}>
     <div><label htmlFor="add-cohort-member" className="block text-sm">{t('Workspace member')}</label>
       <select className="v-field mt-2" id="add-cohort-member" value={valid ? candidate.id : ''} onChange={event => setCandidate(candidates.find(person => person.id === event.target.value) ?? null)}>

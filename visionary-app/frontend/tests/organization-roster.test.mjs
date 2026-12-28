@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { act, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { StaticRouter } from 'react-router-dom';
-import { screenServer } from './helpers/reactScreen.mjs';
+import { screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { orgPeopleKey } from '../src/services/organizationClient.js';
 
 const view = { role: 'all', after: null };
@@ -74,4 +74,81 @@ test('denial followed by an outage cannot reveal the old roster or enable a stal
   assert.equal(observer.shouldFetchOnWindowFocus(), false);
   assert.equal(observer.shouldFetchOnReconnect(), false);
   observer.destroy();
+});
+
+test('cohort picker submits only the available member from this read', async t => {
+  const { client, query, server } = await setup(t);
+  const { addCurrentMember, currentMember } = await server.ssrLoadModule('/src/hooks/useOrganizationPeople.js');
+  const entries = [];
+  const submit = (candidate, blocked = false) =>
+    addCurrentMember(candidate, blocked, person => currentMember(client, key, person), id => entries.push(id));
+  assert.equal(submit(null), false);
+  assert.equal(submit(row, true), false);
+  query.setState({ fetchStatus: 'fetching' });
+  assert.equal(submit(row), false);
+  query.setState({ fetchStatus: 'paused' });
+  assert.equal(submit(row), false);
+  const changed = { ...row, membershipRevision: 'b'.repeat(64) };
+  query.setState({ fetchStatus: 'idle', data: { entries: [changed] } });
+  assert.equal(submit(row), false);
+  assert.equal(submit(changed), true);
+  query.setState({ status: 'error', error: { status: 403 } });
+  assert.equal(submit(changed), false);
+  assert.deepEqual(entries, [row.id]);
+});
+
+test('a paused roster hides removal, then rechecks the exact membership before retrying the original command', async t => {
+  const { server, client } = await setup(t);
+  const { useMemberRemoval } = await server.ssrLoadModule('/src/hooks/useOrganizationPeople.js');
+  const root = screenRoot(t);
+  const calls = [];
+  let review, fail;
+  const directory = { revokeMember: async (member, command) => {
+    calls.push([member, command]);
+    return new Promise((_, reject) => { fail = reject; });
+  } };
+  let visible;
+  function Harness({ query }) {
+    review = useMemberRemoval({ client: directory, cache: client, personId: 'operator', workspaceId: 'school',
+      view, query, people: visible, isCurrent: member => visible?.entries.includes(member) });
+    return null;
+  }
+  const show = async (people, query = {}) => {
+    visible = people;
+    await act(async () => root.render(createElement(Harness, { query })));
+  };
+  await show(roster);
+  await act(() => review.changeReview(row));
+  const stale = review.confirmRemoval;
+  let result;
+  await act(() => { result = review.confirmRemoval(); });
+  await show(null, { isPaused: true });
+  assert.ok(!review.member);
+  await act(async () => { fail({ status: 503 }); await result; });
+  await act(stale);
+  assert.equal(calls.length, 1);
+  const reloaded = { ...row, name: 'New Name' };
+  await show({ entries: [reloaded] });
+  assert.equal(review.member, reloaded);
+  assert.equal(review.error, 'retry');
+  await act(() => { result = review.confirmRemoval(); });
+  assert.equal(calls[1][1], calls[0][1]);
+  assert.equal(calls[1][0], reloaded);
+  await act(async () => { fail({ status: 409 }); await result; });
+  await show(null);
+  await show(roster);
+  assert.ok(!review.member);
+  assert.equal(review.error, 'changed');
+  await act(stale);
+  assert.equal(calls.length, 2);
+  for (const next of [{ entries: [] }, { entries: [{ ...row, membershipRevision: 'b'.repeat(64) }] }, null]) {
+    await show(roster);
+    await act(() => review.changeReview(row));
+    const original = review.confirmRemoval;
+    await show(next, next ? {} : { isError: true, error: { status: 403 } });
+    await show(roster);
+    assert.ok(!review.member);
+    await act(original);
+    assert.equal(calls.length, 2);
+  }
 });

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { useOrganizationPeople } from '@/hooks/useOrganizationPeople';
+import { useMemberRemoval, useOrganizationPeople } from '@/hooks/useOrganizationPeople';
 import { useAuth } from '@/lib/AuthContext';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPosition, organizationClient,
@@ -66,50 +66,10 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
   const navigate = useNavigate();
   const cache = useQueryClient();
   const { query, people: value, isCurrent } = useOrganizationPeople(personId, workspaceId, view, client);
-  const [review, setReview] = useState(null);
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState(null);
-  const [notice, setNotice] = useState(null);
-  const operation = useRef(null);
-  const reviewing = review && value?.entries.includes(review.member);
-  useEffect(() => () => operation.current?.abort(), []);
-  useEffect(() => {
-    if (review && !reviewing) {
-      setReview(null);
-      setError(null);
-    }
-    if (query.isError || query.isPaused) setNotice(null);
-  }, [query.isError, query.isPaused, review, reviewing]);
-
-  function changeReview(next) {
-    if (operation.current || (next && !isCurrent(next.member))) return;
-    setReview(next);
-    setError(null);
-    setNotice(null);
-  }
-
-  async function confirmRemoval() {
-    if (!reviewing || operation.current || error === 'changed' || !isCurrent(review.member)) return;
-    const controller = new AbortController();
-    operation.current = controller;
-    setRemoving(true);
-    setError(null);
-    try {
-      await client.revokeMember(review.member, review.commandId, controller.signal);
-      if (controller.signal.aborted) return;
-      setReview(null);
-      setNotice(t('Workspace access removed for {name}.', { name: review.name }));
-      await cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId] });
-    } catch (failure) {
-      if (controller.signal.aborted) return;
-      const changed = [400, 403, 404, 409].includes(failure?.status);
-      setError(changed ? 'changed' : 'retry');
-      if (changed) cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId, 'people'] });
-    } finally {
-      if (operation.current === controller) operation.current = null;
-      if (!controller.signal.aborted) setRemoving(false);
-    }
-  }
+  const { member, removing, error, removed, changeReview, confirmRemoval } = useMemberRemoval({
+    client, cache, personId, workspaceId, view, query, people: value, isCurrent,
+  });
+  const name = row => row.name || t(roleNames[row.role]);
 
   function refreshPeople() {
     if (view.after) navigate(orgPeopleURL({ ...view, after: null }), { replace: true });
@@ -127,7 +87,8 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
       </div>
     </ProductPanel>
     {!value && !query.isError && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
-    {notice && value && <p role="status" className="v-notice">{notice}</p>}
+    {removed && value && <p role="status" className="v-notice">{t('Workspace access removed for {name}.', { name: name(removed) })}</p>}
+    {error === 'changed' && <p role="alert" className="v-notice">{t('The membership changed. Refresh People to review it again.')}</p>}
     {(query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
       title={t('Organization records are currently unavailable.')}
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
@@ -141,7 +102,7 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
           <th scope="row" className="py-3 pr-3 break-words font-medium">{row.name || t(roleNames[row.role])}{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}
             {row.membershipRevision && <div className="mt-2">
               <ProductAction aria-label={t('Remove access for {name}', { name: row.name || t(roleNames[row.role]) })}
-                onClick={() => changeReview({ member: row, name: row.name || t(roleNames[row.role]), commandId: crypto.randomUUID() })}>
+                onClick={() => changeReview(row)}>
                 {t('Remove access')}
               </ProductAction>
             </div>}
@@ -155,15 +116,14 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
       </nav>}
     </ProductPanel>}
     {invitations && <OrganizationInvitations uid={personId} {...{ workspaceId, locale, t }} />}
-    <Dialog open={!!reviewing} onOpenChange={open => { if (!open) changeReview(null); }}>
-      {reviewing && <DialogContent lang={locale}>
-        <DialogTitle>{t('Remove access for {name}?', { name: review.name })}</DialogTitle>
+    <Dialog open={!!member} onOpenChange={open => { if (!open) changeReview(null); }}>
+      {member && <DialogContent lang={locale}>
+        <DialogTitle>{t('Remove access for {name}?', { name: name(member) })}</DialogTitle>
         <DialogDescription>{t('Their access to this workspace and its cohorts ends when you confirm.')}</DialogDescription>
-        {error && <p role="alert">{t(error === 'changed' ? 'The membership changed. Refresh People to review it again.'
-          : 'The change could not be confirmed. Retry to check the same request.')}</p>}
+        {error === 'retry' && <p role="alert">{t('The change could not be confirmed. Retry to check the same request.')}</p>}
         <div className="flex flex-wrap gap-2">
           <ProductAction onClick={() => changeReview(null)} disabled={removing}>{t('Cancel')}</ProductAction>
-          <ProductAction variant="primary" busy={removing} disabled={error === 'changed'} onClick={confirmRemoval}>
+          <ProductAction variant="primary" busy={removing} onClick={confirmRemoval}>
             {error === 'retry' ? t('Retry confirmation') : t('Confirm removal')}
           </ProductAction>
         </div>
