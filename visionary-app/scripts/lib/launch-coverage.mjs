@@ -356,17 +356,19 @@ export function inspectCoverageCase(matrix, input) {
     const grade = Number((input.classLevel ?? input.class).slice('Class '.length));
     const stage = grade <= 5 ? 'primary' : grade <= 10 ? 'secondary' : 'higher-secondary';
     if (input.category !== stage) return result('school-category-mismatch');
+    // A known withdrawal still applies when language or edition details are missing.
+    const blocked = ['withdrawn', 'unavailable'].find(state => input.sourceStatus === state || input.status === state);
+    if (blocked) return { ...result('source-' + blocked), outlineStatus: blocked };
   }
   if (input.category === 'competitive' && !matrix.catalog.exams.includes(input.exam)) return result('competitive-target-required');
   if (![input.sourceId, input.sourceVersion, input.sourceLanguage, input.inputLanguage, input.outputLanguage, input.script].every(value => typeof value === 'string' && value.trim().length > 0)) return result('source-and-language-provenance-required');
   const pending = result('release-source-provider-and-founder-acceptance-required');
   if (categoryStages[input.category] !== 'school') return pending;
-  if (['withdrawn', 'unavailable'].includes(input.sourceStatus)) {
-    return { ...result('source-' + input.sourceStatus), outlineStatus: input.sourceStatus };
-  }
   validateSchoolEvidence(matrix);
   const evidence = matrix.schoolEvidence;
-  const matched = selection.catalogStatus === 'indexed' && (input.sourceStatus === undefined || input.sourceStatus === 'published') &&
+  const matched = selection.catalogStatus === 'indexed' &&
+    ['sourceStatus', 'status'].every(key => !Object.hasOwn(input, key) || input[key] === 'published') &&
+    ['current', 'isCurrent'].every(key => !Object.hasOwn(input, key) || input[key] === true) &&
     input.sourceLanguage === evidence.requiredMedium && input.medium === evidence.requiredMedium &&
     input.state == null && input.exam == null &&
     evidence.inventory.outlines.some(row => (input.classLevel ?? input.class) === row.classLevel &&

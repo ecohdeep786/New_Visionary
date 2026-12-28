@@ -279,6 +279,35 @@ test('withdrawal and unavailability override the outline and unknown editions ca
   }
 });
 
+test('both publication fields and the current edition must agree before an outline can count', () => {
+  const outline = { ...school, ...matrix.schoolEvidence.inventory.outlines[0] };
+  for (const [change, state] of [
+    [{ status: 'withdrawn' }, 'withdrawn'],
+    [{ status: 'unavailable', sourceStatus: 'published' }, 'unavailable'],
+    [{ status: 'withdrawn', sourceStatus: 'unavailable' }, 'withdrawn'],
+    [{ sourceStatus: 'withdrawn', script: '' }, 'withdrawn'],
+    [{ sourceStatus: 'unavailable', sourceVersion: '' }, 'unavailable'],
+    [{ status: 'draft' }, 'unverified'],
+    [{ status: null }, 'unverified'],
+    [{ current: false }, 'unverified'],
+    [{ current: 'true' }, 'unverified'],
+    [{ isCurrent: false }, 'unverified'],
+    [{ current: true, isCurrent: false }, 'unverified'],
+    [{ isCurrent: 'true' }, 'unverified'],
+    [{ isCurrent: true, current: true, status: 'published' }, 'partial'],
+    [{ current: null }, 'unverified'],
+    [{ current: true, status: 'published', sourceStatus: 'published' }, 'partial'],
+  ]) {
+    const result = inspectCoverageCase(matrix, { ...outline, ...change });
+    assert.equal(result.outlineStatus, state, JSON.stringify(change));
+    assert.equal(result.releaseQualified, false);
+    assert.equal(result.runtimeAuthorization, false);
+    if (state === 'withdrawn' || state === 'unavailable') assert.equal(result.reason, 'source-' + state);
+  }
+  assert.equal(inspectCoverageCase(matrix, { ...outline, status: 'withdrawn', ageBand: 'minor' }).reason,
+    'verified-guardian-admission-required');
+});
+
 test('evidence cannot bypass current guardian checks, conflicting grades or linked-role authority', () => {
   const inspect = fields => inspectCoverageCase(matrix, { ...school, ...fields });
   assert.equal(inspect({ ageBand: 'minor', consent: true, guardianVerified: true }).reason, 'verified-guardian-admission-required');
