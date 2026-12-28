@@ -13,6 +13,7 @@
     "contracts/deviceadapter/**/*.ts",
     "contracts/draftrecovery/**/*.ts",
     "contracts/export/**/*.ts",
+    "contracts/guardian/**/*.ts",
     "contracts/guidedbriefs/**/*.ts",
     "contracts/journey/**/*.ts",
     "contracts/learningsession/**/*.ts",
