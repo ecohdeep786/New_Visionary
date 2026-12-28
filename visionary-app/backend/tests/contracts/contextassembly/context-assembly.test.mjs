@@ -249,6 +249,69 @@ test('two controllers correcting the same observation cannot overwrite each othe
   assert.deepEqual(await observed(svc), ['first']);
 });
 
+for (const hasMemory of [true, false]) {
+  test(`an in-flight request retains its authorized context with memory=${hasMemory}`, async () => {
+    const { store, svc } = await makeAssembler();
+    store.seedConversation({ conversationId: 'other', owner: STRANGER,
+      turns: [{ turnId: 'private', role: 'learner', body: 'unrelated conversation' }] });
+    store.seedMemories(hasMemory ? [memory('note', 'original')] : [], OWNER);
+    store.seedMemories([memory('note', 'other')], STRANGER);
+    const input = { owner: { ...OWNER }, conversationId: CONV, budgetTokens: 100,
+      requiredGroundingIds: [], approvedAuthoredFallback: [], maxHistoryTurns: 1 };
+    const pending = svc.assemble(input);
+    await Promise.resolve();
+    if (hasMemory) input.owner.uid = STRANGER.uid;
+    else input.conversationId = 'other';
+    const result = await pending;
+    assert.deepEqual(result.observations.map(row => row.content), hasMemory ? ['original'] : []);
+    assert.deepEqual(result.history.map(row => row.turnId), ['t12']);
+    assert.equal(result.conversationId, CONV);
+    assert.equal(result.groundingStatus, hasMemory ? 'grounded' : 'abstained');
+  });
+}
+
+test('changing returned history cannot rewrite the next authorized history snapshot', async () => {
+  const { svc } = await makeAssembler();
+  const input = { owner: OWNER, conversationId: CONV, budgetTokens: 100,
+    requiredGroundingIds: [], approvedAuthoredFallback: [], maxHistoryTurns: 1 };
+  const result = await svc.assemble(input);
+  result.history[0].body = 'caller mutation';
+  assert.equal((await svc.assemble(input)).history[0].body, 'turn 12');
+});
+
+test('required grounding follows corrections once and uses the live content length', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'a'), memory('other', 'unrelated')]);
+  const first = await svc.correctMemory(OWNER, 'note', 'b');
+  await svc.correctMemory(OWNER, first.observationId, 'long correction');
+  const input = { owner: OWNER, conversationId: CONV, budgetTokens: 4,
+    requiredGroundingIds: ['note', first.observationId], approvedAuthoredFallback: [], maxHistoryTurns: 1 };
+  const pending = svc.assemble(input);
+  input.requiredGroundingIds.length = 0;
+  input.approvedAuthoredFallback.push('later');
+  assert.equal((await pending).abstainReason, 'budget_would_drop_grounding');
+  const original = { ...input, requiredGroundingIds: ['note', first.observationId], approvedAuthoredFallback: [] };
+  assert.equal((await svc.assemble(original)).abstainReason, 'budget_would_drop_grounding');
+  assert.equal((await svc.assemble({ ...original, budgetTokens: 15 })).groundingStatus, 'grounded');
+  assert.equal((await svc.assemble({ ...original, approvedAuthoredFallback: ['allowed'] })).groundingStatus, 'grounded');
+});
+
+test('an unrelated observation cannot substitute for disabled, missing or circular required evidence', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original'), memory('other', 'unrelated'),
+    { ...memory('cycle', 'circular'), supersededBy: 'cycle' }]);
+  await svc.correctMemory(OWNER, 'note', 'corrected');
+  await svc.disableMemory(OWNER, 'note');
+  for (const id of ['note', 'missing', 'cycle']) {
+    const input = { owner: OWNER, conversationId: CONV, budgetTokens: 100,
+      requiredGroundingIds: [id], approvedAuthoredFallback: [], maxHistoryTurns: 1 };
+    const result = await svc.assemble(input);
+    assert.equal(result.abstainReason, 'insufficient_evidence');
+    assert.deepEqual(result.observations, []);
+    assert.equal((await svc.assemble({ ...input, approvedAuthoredFallback: ['allowed'] })).groundingStatus, 'grounded');
+  }
+});
+
 test('no automatic training: the assembly exposes no training write path', async () => {
   const { svc } = await makeAssembler();
   const assembly = await svc.assemble({

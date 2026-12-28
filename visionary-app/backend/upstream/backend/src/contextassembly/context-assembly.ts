@@ -88,7 +88,7 @@ export class AiraContextAssembler {
    * Assemble the AIRA context (P0–P3) behind the scoped conversation boundary.
    * Grounding is never dropped for budget — the assembly abstains instead.
    */
-  async assemble(input: {
+  async assemble(request: {
     owner: AssemblyOwner;
     conversationId: string;
     /** Token budget for the non-grounding (discretionary) portions. */
@@ -99,6 +99,12 @@ export class AiraContextAssembler {
     approvedAuthoredFallback: readonly string[];
     maxHistoryTurns: number;
   }): Promise<ContextAssembly> {
+    const input = {
+      ...request,
+      owner: { ...request.owner },
+      requiredGroundingIds: [...request.requiredGroundingIds],
+      approvedAuthoredFallback: [...request.approvedAuthoredFallback],
+    };
     // Scoped conversation boundary: owner-checked (KAN-86 semantics).
     const conversation = await this.store.conversation(input.conversationId);
     if (!conversation) throw new AssemblyError('unknown_conversation');
@@ -134,22 +140,8 @@ export class AiraContextAssembler {
     const allMemories = await this.store.memories(input.owner);
     const liveMemories = allMemories.filter((m) => !m.disabled && m.supersededBy === null);
 
-    // GROUNDING RULE: required grounding must never be dropped for budget.
-    const groundingObservations = liveMemories.filter((m) => input.requiredGroundingIds.includes(m.observationId));
-    const groundingTokens = groundingObservations.reduce((sum, m) => sum + m.content.length, 0);
-    if (groundingTokens > input.budgetTokens) {
-      // The budget would cut required grounding: ABSTAIN (never truncate).
-      // Approved authored material is the only alternate grounding source.
-      if (input.approvedAuthoredFallback.length === 0) {
-        return buildAbstained(this.store, input, constitutionVersion, snapshot, historyBound, retrievalSources, 'budget_would_drop_grounding');
-      }
-    }
-
-    // Insufficient evidence: return fewer observations, never invent.
-    const observations = liveMemories;
-    if (observations.length === 0 && groundingObservations.length === 0 && input.approvedAuthoredFallback.length === 0) {
-      return buildAbstained(this.store, input, constitutionVersion, snapshot, historyBound, retrievalSources, 'insufficient_evidence');
-    }
+    const abstainReason = input.approvedAuthoredFallback.length > 0 ? null
+      : groundingFailure(allMemories, input.requiredGroundingIds, input.budgetTokens, liveMemories.length);
 
     return {
       conversationId: input.conversationId,
@@ -158,40 +150,35 @@ export class AiraContextAssembler {
       history: includedTurns,
       historyBound,
       retrievalSources,
-      observations,
-      groundingStatus: 'grounded',
-      abstainReason: null,
+      observations: abstainReason ? [] : liveMemories,
+      groundingStatus: abstainReason ? 'abstained' : 'grounded',
+      abstainReason,
       assembledAt: this.now().toISOString(),
     };
   }
 
 }
 
-/** Module-level abstention builder — deliberately NOT a class method, so the
- * service's public surface stays exactly the four assembly operations (the
- * no-automatic-training surface test inspects this). */
-async function buildAbstained(
-  store: ContextAssemblyStore,
-  input: { owner: AssemblyOwner; conversationId: string; maxHistoryTurns: number },
-  constitutionVersion: number,
-  snapshot: readonly { factId: string; key: string; value: string; onboardingFact: boolean }[],
-  historyBound: { included: number; dropped: number },
-  retrievalSources: readonly string[],
-  reason: 'budget_would_drop_grounding' | 'insufficient_evidence',
-): Promise<ContextAssembly> {
-  const conversation = await store.conversation(input.conversationId);
-  return {
-    conversationId: input.conversationId,
-    constitutionVersion,
-    snapshot,
-    history: (conversation?.turns ?? []).slice(-input.maxHistoryTurns),
-    historyBound,
-    retrievalSources,
-    observations: [],
-    groundingStatus: 'abstained',
-    abstainReason: reason,
-    assembledAt: new Date().toISOString(),
-  };
+/** Follow saved IDs to current evidence and count shared replacements once. */
+function groundingFailure(
+  rows: MemoryObservation[], required: string[], budget: number, liveCount: number,
+): ContextAssembly['abstainReason'] {
+  if (!liveCount) return 'insufficient_evidence';
+  const byId = new Map(rows.map(row => [row.observationId, row]));
+  const evidence = new Set<MemoryObservation>();
+  for (const id of required) {
+    let row = byId.get(id);
+    const seen = new Set<string>();
+    while (row && !row.disabled && row.supersededBy !== null) {
+      if (seen.has(row.observationId)) return 'insufficient_evidence';
+      seen.add(row.observationId);
+      row = byId.get(row.supersededBy);
+    }
+    if (!row || row.disabled) return 'insufficient_evidence';
+    evidence.add(row);
+  }
+  const size = [...evidence].reduce((total, row) => total + row.content.length, 0);
+  return size > budget ? 'budget_would_drop_grounding' : null;
 }
 
 export type { AssemblyErrorType };

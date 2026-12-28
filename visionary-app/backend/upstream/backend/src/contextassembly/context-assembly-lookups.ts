@@ -58,7 +58,9 @@ export class InMemoryContextStore implements ContextAssemblyStore {
   }
 
   seedConversation(conversation: AssemblyConversation): void {
-    this.conversations.set(conversation.conversationId, { ...conversation, owner: { ...conversation.owner }, turns: [...conversation.turns] });
+    this.conversations.set(conversation.conversationId, {
+      ...conversation, owner: { ...conversation.owner }, turns: conversation.turns.map(turn => ({ ...turn })),
+    });
   }
 
   seedFacts(facts: readonly PermittedFact[]): void {
@@ -78,7 +80,7 @@ export class InMemoryContextStore implements ContextAssemblyStore {
 
   async conversation(conversationId: string): Promise<AssemblyConversation | undefined> {
     const found = this.conversations.get(conversationId);
-    return found ? { ...found, owner: { ...found.owner }, turns: [...found.turns] } : undefined;
+    return found ? { ...found, owner: { ...found.owner }, turns: found.turns.map(turn => ({ ...turn })) } : undefined;
   }
 
   async permittedFacts(context: { role: string; workspaceId: string; purpose: string; language: string }): Promise<PermittedFact[]> {
