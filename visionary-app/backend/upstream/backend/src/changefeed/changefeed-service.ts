@@ -133,13 +133,12 @@ export class ChangefeedService {
         throw new ChangefeedError('cursor_invalid');
       }
       if (cursor.surface !== surface) throw new ChangefeedError('cursor_invalid');
-      const latest = await this.store.latestSeq(owner, surface);
-      if (cursor.seq < latest - this.limits.retentionWindow) {
-        // Honest expiry: the cursor fell out of the retention window.
-        throw new ChangefeedError('cursor_expired');
-      }
       afterSeq = cursor.seq;
     }
+    // Starting from the beginning requires a retained history too. A caller
+    // with an older position must refetch its surface and use a fresh cursor.
+    const latest = await this.store.latestSeq(owner, surface);
+    if (afterSeq < latest - this.limits.retentionWindow) throw new ChangefeedError('cursor_expired');
     const window = await this.store.eventsAfter(owner, surface, afterSeq, limit + 1);
     const events = window.slice(0, limit);
     await this.assertNotRevoked(owner);

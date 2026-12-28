@@ -155,6 +155,21 @@ test('expiry: a cursor fallen out of the retention window refuses honestly with 
   assert.equal(page.events.length, 0);
 });
 
+test('an initial page never hands out an already expired continuation', async () => {
+  const { service } = await makeService({ maxPageSize: 2, retentionWindow: 3 });
+  await seedBuildEvents(service, OWNER, 3);
+  const page = await service.poll(OWNER, 'build', null, 2);
+  assert.deepEqual(page.events.map(e => e.seq), [1, 2]);
+  assert.deepEqual((await service.poll(OWNER, 'build', page.nextCursor.token, 2)).events.map(e => e.seq), [3]);
+  await seedBuildEvents(service, OWNER, 3);
+  await assert.rejects(service.poll(OWNER, 'build', null, 2), { code: 'cursor_expired' });
+  const current = await service.issueCursor(OWNER, 'build');
+  assert.equal(current.seq, 6);
+  await seedBuildEvents(service, OWNER, 1);
+  const resumed = await service.poll(OWNER, 'build', current.token, 2);
+  assert.deepEqual(resumed.events.map(e => e.seq), [7]);
+});
+
 test('bounded polling: page limits are enforced', async () => {
   const { service } = await makeService({ maxPageSize: 3, retentionWindow: 1000 });
   const cursor = await service.issueCursor(OWNER, 'build'); // seq 0
