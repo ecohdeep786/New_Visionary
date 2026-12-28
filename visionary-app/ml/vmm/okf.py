@@ -99,6 +99,9 @@ class OKFAdapter:
             if not record.get("license") or not record.get("consentRef"):
                 excluded.append({"recordId": record_id, "reason": "rights_missing"})
                 continue
+            if record.get("storageClass") != "public" or record.get("tenant", self.tenant) != self.tenant:
+                excluded.append({"recordId": record_id, "reason": "restricted"})
+                continue
             text = record.get("text", "")
             _scan_text(text)
             body = {
@@ -135,14 +138,15 @@ class OKFAdapter:
 
     def import_bundle(self, bundle: dict[str, Any], tenant: str | None = None) -> dict[str, Any]:
         """Validate and import a bundle; everything re-verified, nothing trusted."""
-        expected_tenant = tenant or self.tenant
+        expected_tenant = self.tenant
+        if tenant is not None and tenant != expected_tenant:
+            raise OKFError("Cross-tenant import refused")
         if bundle.get("specVersion") != PINNED_SPEC_VERSION:
             raise OKFError(f"Stale SPEC version: {bundle.get('specVersion')} != {PINNED_SPEC_VERSION}")
         if bundle.get("tenant") != expected_tenant:
             raise OKFError("Cross-tenant bundle refused")
-        signature = bundle.pop("bundleSignature", None)
-        digest = _digest(bundle)
-        bundle["bundleSignature"] = signature
+        signature = bundle.get("bundleSignature")
+        digest = _digest({k: v for k, v in bundle.items() if k != "bundleSignature"})
         if type(signature) is not str or not hmac.compare_digest(
             hmac.new(self._key, digest.encode("utf-8"), hashlib.sha256).hexdigest(), signature
         ):

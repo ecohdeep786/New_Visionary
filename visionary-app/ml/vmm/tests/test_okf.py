@@ -11,11 +11,11 @@ TENANT = "tenant-visionary"
 def seed_records():
     return [
         {
-            "recordId": "rec-1", "title": "Newton", "text": "Force equals mass times acceleration",
+            "recordId": "rec-1", "storageClass": "public", "title": "Newton", "text": "Force equals mass times acceleration",
             "sourceRef": "src-1", "license": "cc-by-4", "consentRef": "consent-1", "contentDigest": "a" * 64,
         },
         {
-            "recordId": "rec-2", "title": "Ratios", "text": "A rate compares two quantities with different units",
+            "recordId": "rec-2", "storageClass": "public", "title": "Ratios", "text": "A rate compares two quantities with different units",
             "sourceRef": "src-2", "license": "cc-by-4", "consentRef": "consent-2", "contentDigest": "b" * 64,
         },
     ]
@@ -42,6 +42,19 @@ class RoundTripContracts(unittest.TestCase):
 
 
 class RefusalContracts(unittest.TestCase):
+    def test_private_or_unspecified_storage_is_not_transferable(self):
+        adapter = OKFAdapter(KEY, TENANT)
+        row = seed_records()[0]
+        for storage in ("private", "unknown", None):
+            bundle = adapter.export_bundle([{**row, "storageClass": storage}])
+            self.assertEqual(bundle["records"], [])
+            self.assertNotIn(row["text"], json.dumps(bundle))
+
+    def test_caller_cannot_override_the_adapter_tenant(self):
+        foreign = OKFAdapter(KEY, "other").export_bundle(seed_records())
+        with self.assertRaises(OKFError):
+            OKFAdapter(KEY, TENANT).import_bundle(foreign, tenant="other")
+
     def test_restricted_exports_excluded(self):
         adapter = OKFAdapter(KEY, TENANT)
         records = seed_records()
