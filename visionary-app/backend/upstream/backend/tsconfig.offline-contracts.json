@@ -28,6 +28,7 @@
     "contracts/projections/**/*.ts",
     "contracts/providerscope/**/*.ts",
     "contracts/reports/**/*.ts",
+    "contracts/restoretombstone/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
     "contracts/runs/**/*.ts",
     "contracts/scopedcache/**/*.ts",
