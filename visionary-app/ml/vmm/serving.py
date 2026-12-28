@@ -84,7 +84,7 @@ class InferenceWorker:
     def infer(self, request: dict[str, Any], teacher=None) -> dict[str, Any]:
         """One versioned inference: authz -> scope -> staleness -> deadline ->
         prediction (with safe fallback) -> receipt."""
-        started = time.perf_counter()
+        started_ns = time.perf_counter_ns()
         self.authorize(request.get("caller"))
         if self._model is None or self._served_manifest is None:
             raise ServingError("Worker has no deployed model")
@@ -101,7 +101,7 @@ class InferenceWorker:
             raise ServingError("A requestId is required")
 
         def total_elapsed_ms() -> int:
-            return elapsed_before + int((time.perf_counter() - started) * 1000)
+            return elapsed_before + (time.perf_counter_ns() - started_ns) // 1_000_000
 
         elapsed_ms = total_elapsed_ms()
         if elapsed_ms >= deadline_ms:

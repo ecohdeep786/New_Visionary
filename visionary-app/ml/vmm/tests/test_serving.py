@@ -149,10 +149,23 @@ class _StubModel:
 
 
 class DeadlineAndFallbackContracts(unittest.TestCase):
+    START_NS = 10_000_000_000
+
+    def test_deadline_reached_during_request_validation_cancels_before_prediction(self):
+        worker, _, _ = make_worker()
+        ticks = [self.START_NS, self.START_NS + 10_000_000]
+        with patch("vmm.serving.time.perf_counter_ns", side_effect=ticks):
+            result = worker.infer(request(deadlineMs=100, elapsedBeforeMs=90))
+        self.assertEqual(result["latencyMs"], 100)
+        self.assertTrue(result["cancelled"])
+        self.assertNotIn("action", result)
+
     def test_prediction_and_queue_time_share_one_deadline(self):
         worker, _, _ = make_worker()
-        for queued, total in [(89, 99), (90, 100), (95, 105)]:
-            with self.subTest(queued=queued), patch("vmm.serving.time.perf_counter", side_effect=[0, 0, 0.010]):
+        for queued, work_ns, total in [(89, 10_000_000, 99), (90, 9_999_999, 99),
+                                       (90, 10_000_000, 100), (95, 10_000_000, 105)]:
+            ticks = [self.START_NS, self.START_NS, self.START_NS + work_ns]
+            with self.subTest(queued=queued, work_ns=work_ns), patch("vmm.serving.time.perf_counter_ns", side_effect=ticks):
                 result = worker.infer(request(deadlineMs=100, elapsedBeforeMs=queued))
                 self.assertEqual(result["latencyMs"], total)
                 if total < 100:
@@ -167,20 +180,21 @@ class DeadlineAndFallbackContracts(unittest.TestCase):
         def unexpected_fallback(vector, allowed):
             self.fail("The deadline elapsed while predicting")
 
-        with patch("vmm.serving.time.perf_counter", side_effect=[0, 0, 0.010]):
-            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=95),
+        ticks = [self.START_NS, self.START_NS, self.START_NS + 10_000_000]
+        with patch("vmm.serving.time.perf_counter_ns", side_effect=ticks):
+            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=90),
                                   teacher=unexpected_fallback)
         self.assertTrue(result["cancelled"])
-        self.assertEqual(result["latencyMs"], 105)
+        self.assertEqual(result["latencyMs"], 100)
 
     def test_fallback_consumes_the_remaining_request_budget(self):
         worker, _, _ = make_worker()
-        with patch("vmm.serving.time.perf_counter", return_value=0) as clock:
+        with patch("vmm.serving.time.perf_counter_ns", return_value=self.START_NS) as clock:
             def delayed_teacher(vector, allowed):
-                clock.return_value = 0.005
+                clock.return_value = self.START_NS + 10_000_000
                 return teacher(vector, allowed)
 
-            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=95),
+            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=90),
                                   teacher=delayed_teacher)
         self.assertEqual(result["latencyMs"], 100)
         self.assertTrue(result["cancelled"])
