@@ -127,6 +127,23 @@ async function coldPage(port, url, ssrLoadModule) {
 
 const emptyShell = { status: 200, html: '<div id="root"></div>', cache: 'private, no-store', forwarded: undefined };
 
+test('core learning routes recover from cold renderer deadlines on either local portal only', async () => {
+  const aborted = Error('The render was aborted by the server without a reason.');
+  const render = error => async () => ({ async renderPage() { throw error; } });
+  const denied = Object.assign(Error(aborted.message), { statusCode: 403 });
+  for (const port of [5197, 5198]) {
+    for (const route of ['learn', 'practice', 'progress', 'career']) {
+      const path = '/dashboard/' + route;
+      assert.deepEqual(await coldPage(port, path + '?source=private', render(aborted)), emptyShell);
+      assert.deepEqual(await coldPage(port, path, async () => { throw viteTimeout; }), emptyShell);
+      assert.equal((await coldPage(port, path, render(denied))).forwarded, denied);
+      assert.equal((await coldPage(port, path + '/private', render(aborted))).forwarded, aborted);
+      assert.equal(workspaceShellOnTimeout(host, true, path, aborted), false);
+      assert.equal(workspaceShellOnTimeout('example.org', false, path, aborted), false);
+    }
+  }
+});
+
 test('reloading a private draft after a render deadline returns only the sign-in shell', async () => {
   for (const port of [5197, 5198]) {
     const page = await coldPage(port, '/dashboard/ask?conversation=private', async () => ({
