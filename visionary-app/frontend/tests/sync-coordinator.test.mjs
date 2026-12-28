@@ -143,6 +143,72 @@ test('account switch resets cursors, dedup state and applied revisions (no cross
   assert.equal(transport.calls[calls].identity.uid, 'uid_learner_2');
 });
 
+const OTHER_ACCOUNT = { ...IDENTITY, uid: 'uid_learner_2' };
+for (const [transition, change] of [
+  ['account switch', (c) => c.switchAccount(OTHER_ACCOUNT)],
+  ['workspace switch', (c) => c.switchAccount({ ...IDENTITY, workspaceId: 'ws_class' })],
+  ['switch away and back', (c) => { c.switchAccount(OTHER_ACCOUNT); c.switchAccount(IDENTITY); }],
+  ['revocation', (c) => c.markRevoked()],
+  ['revocation and reauthorization', (c) => { c.markRevoked(); c.reauthorize(IDENTITY); }],
+  ['credential refresh', (c) => c.reauthorize(IDENTITY)],
+]) {
+  test(`a deferred poll after ${transition} cannot deliver events or advance sync state`, async () => {
+    const delayed = Promise.withResolvers();
+    const fresh = event('build', 1, 'fresh');
+    const transport = fakeTransport([() => delayed.promise, { events: [fresh], nextCursor: 'current' }]);
+    const coordinator = new SyncCoordinator(IDENTITY, transport);
+    const a = adapter();
+    coordinator.registerAdapter(a.registration);
+    const pending = coordinator.pollOnce('build');
+    change(coordinator);
+    delayed.resolve({ events: [event('build', 9, 'old')], nextCursor: 'old' });
+    assert.deepEqual(await pending, []);
+    assert.deepEqual(a.applied, []);
+    assert.deepEqual(a.invalidated, []);
+    assert.equal(coordinator.countersNow().applied, 0);
+    if (!coordinator.canReconnect()) coordinator.reauthorize(IDENTITY);
+    assert.deepEqual(await coordinator.pollOnce('build'), [fresh]);
+    assert.equal(transport.calls[1].cursorToken, null);
+  });
+}
+
+test('a late empty page cannot overwrite a newer account cursor', async () => {
+  const delayed = Promise.withResolvers();
+  const transport = fakeTransport([() => delayed.promise, { events: [], nextCursor: 'fresh' }]);
+  const coordinator = new SyncCoordinator(IDENTITY, transport);
+  const pending = coordinator.pollOnce('build');
+  coordinator.switchAccount(OTHER_ACCOUNT);
+  await coordinator.pollOnce('build');
+  delayed.resolve({ events: [], nextCursor: 'old' });
+  await pending;
+  await coordinator.pollOnce('build');
+  assert.equal(transport.calls[2].cursorToken, 'fresh');
+});
+
+test('a stale transport failure is discarded while current failures still propagate', async () => {
+  const delayed = Promise.withResolvers();
+  const transport = fakeTransport([() => delayed.promise, () => { throw new Error('current failure'); }]);
+  const coordinator = new SyncCoordinator(IDENTITY, transport);
+  const pending = coordinator.pollOnce('build');
+  coordinator.reauthorize(IDENTITY);
+  delayed.reject(new Error('old failure'));
+  assert.deepEqual(await pending, []);
+  await assert.rejects(coordinator.pollOnce('build'), /current failure/);
+});
+
+test('revocation during validation prevents delivery and preserves the cursor for retry', async () => {
+  const transport = fakeTransport([{ events: [event('build', 1)], nextCursor: 'old' }]);
+  const coordinator = new SyncCoordinator(IDENTITY, transport);
+  const a = adapter(() => { coordinator.markRevoked(); return true; });
+  coordinator.registerAdapter(a.registration);
+  assert.deepEqual(await coordinator.pollOnce('build'), []);
+  assert.deepEqual(a.applied, []);
+  assert.deepEqual(a.invalidated, []);
+  coordinator.reauthorize(IDENTITY);
+  await coordinator.pollOnce('build');
+  assert.equal(transport.calls[1].cursorToken, null);
+});
+
 test('revocation: polling stops and only an explicit reauthorize resumes it', async () => {
   const a = adapter();
   const transport = fakeTransport([{ events: [event('build', 1)], nextCursor: 'c1' }]);

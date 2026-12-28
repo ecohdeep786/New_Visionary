@@ -78,6 +78,8 @@ export class SyncCoordinator {
   private adapters: AdapterRegistration[] = [];
   private counters: CoordinatorCounters = { applied: 0, rejectedSchema: 0, rejectedStale: 0, duplicates: 0, gaps: 0, resyncs: 0 };
   private revoked = false;
+  // A returning identity or refreshed credential must never revive an old poll.
+  private authGeneration = 0;
   private reconnectAttempts = 0;
   private activeConnections = 0;
   private readonly maxConnections = 2;
@@ -102,6 +104,7 @@ export class SyncCoordinator {
   /** Account switch: reset all per-account sync state (no leakage). */
   switchAccount(identity: SyncIdentity): void {
     if (identity.uid === this.identity.uid && identity.workspaceId === this.identity.workspaceId) return;
+    this.authGeneration += 1;
     this.identity = { ...identity };
     this.cursors.clear();
     this.lastSeq.clear();
@@ -112,11 +115,13 @@ export class SyncCoordinator {
 
   /** Revoked delivery stops polling until an explicit reauthorize. */
   markRevoked(): void {
+    this.authGeneration += 1;
     this.revoked = true;
   }
 
   reauthorize(identity: SyncIdentity): void {
     this.switchAccount(identity);
+    this.authGeneration += 1;
     this.revoked = false;
     this.reconnectAttempts = 0;
   }
@@ -171,15 +176,17 @@ export class SyncCoordinator {
   async pollOnce(surface: SyncSurface): Promise<SyncEvent[]> {
     if (this.revoked) return [];
     if (this.activeConnections >= this.maxConnections) return [];
+    const generation = this.authGeneration;
+    const isCurrent = () => generation === this.authGeneration;
     this.activeConnections += 1;
     try {
       const page = await this.transport.poll(
-        this.identity,
+        { ...this.identity },
         surface,
         this.cursors.get(surface) ?? null,
         MAX_PAGE,
       );
-      if (page.nextCursor !== null) this.cursors.set(surface, page.nextCursor);
+      if (!isCurrent()) return [];
       const seen = this.seen.get(surface) ?? new Set<number>();
       this.seen.set(surface, seen);
       const ordered = [...page.events].sort((a, b) => a.seq - b.seq);
@@ -190,7 +197,10 @@ export class SyncCoordinator {
           continue;
         }
         const adapter = this.adapters.find((a) => a.scope === `${surface}:*` || a.scope === `${surface}:${event.refs.ref ?? ''}`);
-        if (!adapter || !adapter.validate(event)) {
+        // Adapter callbacks may themselves change authorization.
+        const valid = adapter?.validate(event);
+        if (!isCurrent()) return [];
+        if (!adapter || !valid) {
           this.counters.rejectedSchema += 1;
           continue;
         }
@@ -204,13 +214,19 @@ export class SyncCoordinator {
           this.counters.gaps += 1;
         }
         adapter.apply(event);
+        if (!isCurrent()) return [];
         adapter.invalidate(`${surface}:${event.refs.ref ?? '*'}`);
+        if (!isCurrent()) return [];
         seen.add(event.seq);
         this.lastSeq.set(surface, event.seq);
         this.counters.applied += 1;
         applied.push(event);
       }
+      if (page.nextCursor !== null) this.cursors.set(surface, page.nextCursor);
       return applied;
+    } catch (error) {
+      if (!isCurrent()) return [];
+      throw error;
     } finally {
       this.activeConnections -= 1;
     }
