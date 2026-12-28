@@ -92,6 +92,32 @@ class PlanningContracts(unittest.TestCase):
         self.assertTrue(duplicate["duplicate"])
         self.assertEqual(len(p._events), 1)
 
+    def test_event_reuse_requires_the_same_complete_payload(self):
+        p = planner()
+        event = {"eventId": "evt-1", "kind": "assessed_attempt", "details": [{"correct": True}]}
+        p.record_event(event)
+        event["details"][0]["correct"] = False
+        retry = {"details": [{"correct": True}], "kind": "assessed_attempt", "eventId": "evt-1"}
+        for changed in (event, {**retry, "kind": "exam_changed"}, {**retry, "details": [{"correct": 1}]},
+                        {**retry, "conceptId": "ratios"}, {"eventId": "evt-1", "kind": "assessed_attempt"}):
+            with self.subTest(changed=changed), self.assertRaises(GoalError):
+                p.record_event(changed)
+        self.assertTrue(p.record_event(retry)["duplicate"])
+        self.assertEqual(p._events, {"evt-1": retry})
+
+    def test_resume_rejects_conflicts_with_prior_history_and_between_device_events(self):
+        p = planner()
+        g = goal(p)
+        original = {"eventId": "evt-1", "kind": "assessed_attempt"}
+        changed = {**original, "kind": "exam_changed"}
+        p.record_event(original)
+        with self.assertRaises(GoalError):
+            p.resume(g, [changed])
+        with self.assertRaises(GoalError):
+            planner().resume(g, [original, changed])
+        self.assertTrue(p.resume(g, [original, dict(original)])["identicalToOriginal"])
+        self.assertTrue(p.record_event(original)["duplicate"])
+
     def test_second_device_resume_identical(self):
         p = planner()
         g = goal(p)

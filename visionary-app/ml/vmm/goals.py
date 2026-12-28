@@ -45,6 +45,21 @@ def _iso(value: Any) -> str:
     return value
 
 
+def _same_event_value(original: Any, replay: Any) -> bool:
+    """Compare nested event fields without equating a boolean with a number."""
+    if type(original) is not type(replay):
+        return False
+    if isinstance(original, dict):
+        return original.keys() == replay.keys() and all(
+            _same_event_value(value, replay[key]) for key, value in original.items()
+        )
+    if isinstance(original, (list, tuple)):
+        return len(original) == len(replay) and all(
+            _same_event_value(a, b) for a, b in zip(original, replay)
+        )
+    return original == replay
+
+
 class GoalPlanner:
     """Versioned goals + deterministic curriculum-aware planning."""
 
@@ -69,6 +84,14 @@ class GoalPlanner:
 
     # ---- events (idempotent) -------------------------------------------------
 
+    def _check_replay(self, event: dict[str, Any]) -> bool:
+        original = self._events.get(event["eventId"])
+        if original is None:
+            return False
+        if not _same_event_value(original, event):
+            raise GoalError("Event id replayed with different content")
+        return True
+
     def record_event(self, event: dict[str, Any]) -> dict[str, Any]:
         required = {"eventId", "kind"}
         if type(event) is not dict or not required <= set(event):
@@ -76,7 +99,7 @@ class GoalPlanner:
         event_id = event["eventId"]
         if type(event_id) is not str or not event_id:
             raise GoalError("Invalid eventId")
-        if event_id in self._events:
+        if self._check_replay(event):
             return {"recorded": False, "duplicate": True, "eventId": event_id}
         self._events[event_id] = deepcopy(event)
         return {"recorded": True, "duplicate": False, "eventId": event_id}
@@ -202,6 +225,7 @@ class GoalPlanner:
         replay = GoalPlanner(self.pinned, self.exam_ready_threshold, list(self.evidence.values()))
         for event in events:
             replay.record_event(event)
+            self._check_replay(event)
         home = replay.home_state(goal)
         original = self.home_state(goal)
         # Timestamps are receipt metadata; the deterministic content must match.
