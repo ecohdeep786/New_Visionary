@@ -100,17 +100,23 @@ class InferenceWorker:
         if type(request_id) is not str or not request_id:
             raise ServingError("A requestId is required")
 
-        elapsed_ms = elapsed_before + int((time.perf_counter() - started) * 1000)
+        def total_elapsed_ms() -> int:
+            return elapsed_before + int((time.perf_counter() - started) * 1000)
+
+        elapsed_ms = total_elapsed_ms()
         if elapsed_ms >= deadline_ms:
             return self._cancelled(request_id, "deadline_exceeded", elapsed_ms)
 
         prediction = self._model.predict(request["vector"], allowed_actions=request.get("allowedActions"))
         fallback = None
         if prediction.get("abstained") and teacher is not None:
+            elapsed_ms = total_elapsed_ms()
+            if elapsed_ms >= deadline_ms:
+                return self._cancelled(request_id, "deadline_exceeded", elapsed_ms)
             fallback = "policy-teacher"
             prediction = teacher(request["vector"], request.get("allowedActions"))
 
-        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        elapsed_ms = total_elapsed_ms()
         if elapsed_ms >= deadline_ms:
             return self._cancelled(request_id, "deadline_exceeded", elapsed_ms)
         return {

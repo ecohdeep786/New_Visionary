@@ -1,6 +1,7 @@
 """VMM-11 (KAN-179) — backend-authorized serving contracts (synthetic)."""
 import json
 import unittest
+from unittest.mock import patch
 
 from vmm.registry import ModelRegistry
 from vmm.serving import InferenceWorker, ServingError
@@ -148,6 +149,43 @@ class _StubModel:
 
 
 class DeadlineAndFallbackContracts(unittest.TestCase):
+    def test_prediction_and_queue_time_share_one_deadline(self):
+        worker, _, _ = make_worker()
+        for queued, total in [(89, 99), (90, 100), (95, 105)]:
+            with self.subTest(queued=queued), patch("vmm.serving.time.perf_counter", side_effect=[0, 0, 0.010]):
+                result = worker.infer(request(deadlineMs=100, elapsedBeforeMs=queued))
+                self.assertEqual(result["latencyMs"], total)
+                if total < 100:
+                    self.assertIn("action", result)
+                else:
+                    self.assertTrue(result["cancelled"])
+                    self.assertEqual(result["reason"], "deadline_exceeded")
+                    self.assertNotIn("action", result)
+
+    def test_expired_abstention_does_not_start_the_fallback(self):
+        worker, _, _ = make_worker()
+        def unexpected_fallback(vector, allowed):
+            self.fail("The deadline elapsed while predicting")
+
+        with patch("vmm.serving.time.perf_counter", side_effect=[0, 0, 0.010]):
+            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=95),
+                                  teacher=unexpected_fallback)
+        self.assertTrue(result["cancelled"])
+        self.assertEqual(result["latencyMs"], 105)
+
+    def test_fallback_consumes_the_remaining_request_budget(self):
+        worker, _, _ = make_worker()
+        with patch("vmm.serving.time.perf_counter", return_value=0) as clock:
+            def delayed_teacher(vector, allowed):
+                clock.return_value = 0.005
+                return teacher(vector, allowed)
+
+            result = worker.infer(request(vector=[-1.0] * 7, deadlineMs=100, elapsedBeforeMs=95),
+                                  teacher=delayed_teacher)
+        self.assertEqual(result["latencyMs"], 100)
+        self.assertTrue(result["cancelled"])
+        self.assertNotIn("action", result)
+
     def test_exhausted_deadline_yields_defined_cancellation(self):
         worker, _, _ = make_worker()
         # Queue time consumed the whole budget: deterministic cancellation.
