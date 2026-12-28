@@ -185,6 +185,35 @@ for (const status of [403, 503]) {
   });
 }
 
+for (const [index, target] of [[0, active], [1, scheduled]]) {
+  test('a later verified read reconciles only the ' + target.state + ' withdrawal without another write', async t => {
+    const view = await setup(t);
+    const send = window.consents.request;
+    window.consents.request = async (...args) => {
+      if (args[0] === '/revoke') await send(...args);
+      throw Error('Connection interrupted');
+    };
+    await view.click(index, 'Withdraw consent');
+    await view.click(index, 'Confirm withdrawal');
+    assert.match(view.html(), /Could not confirm/);
+    const refresh = async () => {
+      await act(async () => { await view.client.invalidateQueries({ queryKey: consentsKey(uid) }); });
+      await view.render();
+    };
+    const other = index ? active : scheduled;
+    window.consents.request = async () => page([{ ...other, state: 'revoked', revokedAt }]);
+    await refresh();
+    assert.doesNotMatch(view.html(), /Consent revoked\./);
+    assert.match(view.html(), /Could not confirm/);
+    window.consents.request = send;
+    await refresh();
+    assert.match(view.row(index), /Revoked/);
+    assert.doesNotMatch(view.html(), /Could not confirm/);
+    assert.match(view.html(), /Consent revoked\./);
+    assert.deepEqual(view.writes, [{ grantId: target.id }]);
+  });
+}
+
 test('a lost withdrawal receipt uses the verified readback without repeating the request', async t => {
   const view = await setup(t);
   const send = window.consents.request;

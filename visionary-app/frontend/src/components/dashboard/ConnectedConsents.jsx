@@ -60,6 +60,10 @@ export default function ConnectedConsents({ accountId }) {
     retry: false, retryOnMount: false, gcTime: 0, refetchOnMount: false, refetchOnWindowFocus: 'always',
   });
   const page = query.isSuccess && !query.isPaused ? query.data : null;
+  // A later focus or reconnect read can settle an interrupted withdrawal.
+  const revoked = notice && page?.available && page.grants.some(row =>
+    row.id === notice.grantId && row.state === 'revoked');
+  const unconfirmed = notice && !revoked && !notice.received;
   const actionsDisabled = saving || restoring || query.fetchStatus !== 'idle';
   function clearReview() {
     activeReview.current = null;
@@ -95,12 +99,10 @@ export default function ConnectedConsents({ accountId }) {
     try {
       // A dropped receipt can still mean the permission ended. Read once, never retry the write.
       const received = await client.revoke(selected.id).then(() => true, () => false);
-      const refreshed = await query.refetch({ throwOnError: true });
-      const revoked = refreshed.data?.grants.some(row => row.id === selected.id && row.state === 'revoked');
-      if (!received && !revoked) throw Error('Withdrawal unconfirmed');
-      setNotice({ text: revoked ? t('Consent revoked.') : t('Refresh to check the latest consent status.') });
+      await query.refetch({ throwOnError: true });
+      setNotice({ grantId: selected.id, received });
     } catch {
-      setNotice({ error: true, text: t('Could not confirm the latest consent status. Refresh the list before trying again.') });
+      setNotice({ grantId: selected.id, received: false });
     } finally {
       lock.current = false;
       clearReview();
@@ -140,6 +142,10 @@ export default function ConnectedConsents({ accountId }) {
       {cursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { clearReview(); setNotice(null); setCursor(null); }}>{t('First page')}</button>}
       {page?.nextCursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { clearReview(); setNotice(null); setCursor(page.nextCursor); }}>{t('Next page')}</button>}
     </div>
-    {notice && <p className="mt-3" role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+    {notice && <p className="mt-3" role={unconfirmed ? 'alert' : 'status'}>
+      {revoked ? t('Consent revoked.') : unconfirmed
+        ? t('Could not confirm the latest consent status. Refresh the list before trying again.')
+        : t('Refresh to check the latest consent status.')}
+    </p>}
   </section>;
 }
