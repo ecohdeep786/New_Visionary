@@ -23,6 +23,7 @@
     "contracts/mlresilience/**/*.ts",
     "contracts/modalities/**/*.ts",
     "contracts/organization/**/*.ts",
+    "contracts/privacyjobs/**/*.ts",
     "contracts/professional/**/*.ts",
     "contracts/projections/**/*.ts",
     "contracts/providerscope/**/*.ts",
