@@ -21,7 +21,7 @@ scoped connectors.
 from __future__ import annotations
 
 import hashlib
-import json
+import re
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -36,6 +36,21 @@ class PublicationError(ValueError):
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _actor_uid(actor: dict[str, Any], role: str) -> str:
+    uid = actor.get("uid") if isinstance(actor, dict) else None
+    if type(uid) is not str or not uid or not uid.isprintable() or uid != uid.strip() or actor.get("role") != role:
+        raise PublicationError(f"An identified {role} is required")
+    return uid
+
+
+def _publication_key(artifact_digest: str, revision: int) -> str:
+    if type(artifact_digest) is not str or not re.fullmatch(r"[a-f0-9]{64}", artifact_digest):
+        raise PublicationError("Invalid artifact digest")
+    if type(revision) is not int or revision < 1:
+        raise PublicationError("Invalid revision")
+    return f"{artifact_digest}:{revision}"
 
 
 class PublicationAuthority:
@@ -58,13 +73,8 @@ class PublicationAuthority:
         connector_refs: list[str] | None = None,
     ) -> dict[str, Any]:
         """Owner requests publication of an exact artifact revision."""
-        if owner.get("role") != "owner":
-            raise PublicationError("Only the owner may request publication")
-        if type(artifact_digest) is not str or len(artifact_digest) != 64:
-            raise PublicationError("Invalid artifact digest")
-        if type(revision) is not int or revision < 1:
-            raise PublicationError("Invalid revision")
-        pub_key = f"{artifact_digest}:{revision}"
+        requester = _actor_uid(owner, "owner")
+        pub_key = _publication_key(artifact_digest, revision)
         if pub_key in self._published:
             raise PublicationError("Duplicate publication: this artifact+revision is already published")
         if pub_key in self._requests:
@@ -76,7 +86,7 @@ class PublicationAuthority:
             "artifactDigest": artifact_digest,
             "revision": revision,
             "connectorRefs": sorted(set(connector_refs or [])),
-            "requestedBy": owner.get("uid"),
+            "requestedBy": requester,
             "requestedAt": _now(),
         }
         self._requests[pub_key] = request
@@ -86,17 +96,18 @@ class PublicationAuthority:
 
     def approve(self, custodian: dict[str, Any], artifact_digest: str, revision: int) -> dict[str, Any]:
         """Custodian approves the publication request (bound to exact digest+revision)."""
-        if custodian.get("role") != "custodian":
-            raise PublicationError("Only the custodian may approve publication")
-        pub_key = f"{artifact_digest}:{revision}"
+        approver = _actor_uid(custodian, "custodian")
+        pub_key = _publication_key(artifact_digest, revision)
         request = self._requests.get(pub_key)
         if request is None:
             raise PublicationError("No publication request for this artifact+revision")
+        if request["requestedBy"] == approver:
+            raise PublicationError("The requester cannot approve their own publication")
         if pub_key in self._revoked:
             raise PublicationError("Approval has been revoked for this artifact")
         approval = {
             "publicationKey": pub_key,
-            "approvedBy": custodian.get("uid"),
+            "approvedBy": approver,
             "artifactDigest": artifact_digest,
             "revision": revision,
             "approvedAt": _now(),
@@ -106,9 +117,8 @@ class PublicationAuthority:
 
     def revoke_approval(self, custodian: dict[str, Any], artifact_digest: str, revision: int) -> dict[str, Any]:
         """Revoke an approval; a previously published artifact stops serving."""
-        if custodian.get("role") != "custodian":
-            raise PublicationError("Only the custodian may revoke an approval")
-        pub_key = f"{artifact_digest}:{revision}"
+        _actor_uid(custodian, "custodian")
+        pub_key = _publication_key(artifact_digest, revision)
         if pub_key not in self._approvals:
             raise PublicationError("No approval to revoke")
         self._revoked.add(pub_key)
@@ -121,9 +131,8 @@ class PublicationAuthority:
 
     def publish(self, owner: dict[str, Any], artifact_digest: str, revision: int, artifact_bytes: bytes) -> dict[str, Any]:
         """Publish an approved artifact. Duplicate publication refused."""
-        if owner.get("role") != "owner":
-            raise PublicationError("Only the owner may publish")
-        pub_key = f"{artifact_digest}:{revision}"
+        publisher = _actor_uid(owner, "owner")
+        pub_key = _publication_key(artifact_digest, revision)
         if pub_key in self._revoked:
             raise PublicationError("Approval has been revoked; publication refused")
         approval = self._approvals.get(pub_key)
@@ -131,8 +140,12 @@ class PublicationAuthority:
             raise PublicationError("No approved publication request for this artifact+revision")
         if pub_key in self._published:
             raise PublicationError("Duplicate publication: this artifact+revision is already published")
-        # Credential refs stay private — only refs, never values.
         request = self._requests[pub_key]
+        if request["requestedBy"] != publisher:
+            raise PublicationError("Only the requesting owner may publish")
+        if type(artifact_bytes) is not bytes or hashlib.sha256(artifact_bytes).hexdigest() != artifact_digest:
+            raise PublicationError("Artifact bytes do not match the approved digest")
+        # Credential refs stay private — only refs, never values.
         connector_refs = request.get("connectorRefs", [])
         for ref in connector_refs:
             if ref not in self._connectors:
@@ -148,7 +161,7 @@ class PublicationAuthority:
             "status": "published",
             "connectorRefs": connector_refs,
             "credentialValuesExposed": False,
-            "publishedBy": owner.get("uid"),
+            "publishedBy": publisher,
             "publishedAt": _now(),
         }
         self._published[pub_key] = published
@@ -182,11 +195,13 @@ class PublicationAuthority:
 
     def rollback(self, owner: dict[str, Any], artifact_digest: str, from_revision: int, to_revision: int) -> dict[str, Any]:
         """Deterministic rollback to an earlier PUBLISHED revision."""
-        if to_revision >= from_revision:
+        requester = _actor_uid(owner, "owner")
+        to_key = _publication_key(artifact_digest, to_revision)
+        if type(from_revision) is not int or to_revision >= from_revision:
             raise PublicationError("Rollback must target an EARLIER revision")
-        to_key = f"{artifact_digest}:{to_revision}"
-        if to_key not in self._published or self._published[to_key]["status"] != "published":
-            raise PublicationError("Rollback target must be a PUBLISHED revision")
+        target = self._published.get(to_key)
+        if not target or target["status"] != "published" or target["publishedBy"] != requester:
+            raise PublicationError("Rollback requires a published revision owned by the requester")
         return {
             "rolledBackFrom": from_revision,
             "rolledBackTo": to_revision,

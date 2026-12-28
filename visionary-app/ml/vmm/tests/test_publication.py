@@ -1,4 +1,5 @@
 """BUILD-LAUNCH-03 (KAN-134) — publication contracts (synthetic)."""
+import hashlib
 import unittest
 
 from vmm.publication import PublicationAuthority, PublicationError
@@ -7,11 +8,57 @@ OWNER = {"uid": "uid_builder", "role": "owner"}
 CUSTODIAN = {"uid": "uid_custodian", "role": "custodian"}
 STRANGER = {"uid": "uid_stranger", "role": "user"}
 
-DIGEST = "a" * 64
-DIGEST_V2 = "b" * 64
+DIGEST = hashlib.sha256(b"artifact").hexdigest()
+DIGEST_V2 = hashlib.sha256(b"v2").hexdigest()
 
 
 class PublicationContracts(unittest.TestCase):
+    def test_approved_digest_must_match_the_bytes_and_a_refusal_preserves_the_request(self):
+        for changed in (b"Artifact", b"", "artifact", None):
+            with self.subTest(changed=changed):
+                pub = PublicationAuthority()
+                pub.request_publication(OWNER, DIGEST, 1)
+                pub.approve(CUSTODIAN, DIGEST, 1)
+                with self.assertRaises(PublicationError):
+                    pub.publish(OWNER, DIGEST, 1, changed)
+                self.assertEqual(pub.publish(OWNER, DIGEST, 1, b"artifact")["artifactDigest"], DIGEST)
+
+    def test_request_needs_an_identified_owner_and_a_sha256_digest(self):
+        for uid in (None, "", "   ", " uid_builder", 42):
+            with self.subTest(uid=uid), self.assertRaises(PublicationError):
+                PublicationAuthority().request_publication({**OWNER, "uid": uid}, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            PublicationAuthority().request_publication(OWNER, "x" * 64, 1)
+
+    def test_only_a_separate_identified_custodian_can_approve(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1)
+        for uid in (None, "", "  ", OWNER["uid"], OWNER["uid"] + " "):
+            with self.subTest(uid=uid), self.assertRaises(PublicationError):
+                pub.approve({**CUSTODIAN, "uid": uid}, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.publish(OWNER, DIGEST, 1, b"artifact")
+
+    def test_another_owner_cannot_use_the_requesters_approval(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1)
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.publish({"uid": "another", "role": "owner"}, DIGEST, 1, b"artifact")
+        self.assertEqual(pub.publish(OWNER, DIGEST, 1, b"artifact")["publishedBy"], OWNER["uid"])
+
+    def test_text_revisions_cannot_alias_integer_approval_keys(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.approve(CUSTODIAN, DIGEST, "1")
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.revoke_approval(CUSTODIAN, DIGEST, "1")
+        with self.assertRaises(PublicationError):
+            pub.publish(OWNER, DIGEST, "1", b"artifact")
+        self.assertEqual(pub.publish(OWNER, DIGEST, 1, b"artifact")["revision"], 1)
+
     def test_owner_requests_custodian_approves_then_publishes(self):
         pub = PublicationAuthority()
         pub.request_publication(OWNER, DIGEST, revision=1)
@@ -48,6 +95,14 @@ class PublicationContracts(unittest.TestCase):
 
 
 class RevocationContracts(unittest.TestCase):
+    def test_revocation_needs_an_identified_custodian(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1)
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.revoke_approval({"role": "custodian"}, DIGEST, 1)
+        self.assertEqual(pub.publish(OWNER, DIGEST, 1, b"artifact")["status"], "published")
+
     def test_revoked_approval_refuses_publication(self):
         pub = PublicationAuthority()
         pub.request_publication(OWNER, DIGEST, revision=1)
@@ -111,11 +166,23 @@ class ConnectorContracts(unittest.TestCase):
 
 
 class RollbackContracts(unittest.TestCase):
+    def test_rollback_requires_the_owner_of_the_published_target(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1)
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        pub.publish(OWNER, DIGEST, 1, b"artifact")
+        pub.request_publication(OWNER, DIGEST_V2, 2)
+        pub.approve(CUSTODIAN, DIGEST_V2, 2)
+        pub.publish(OWNER, DIGEST_V2, 2, b"v2")
+        for actor in (STRANGER, CUSTODIAN, {"uid": "another", "role": "owner"}):
+            with self.subTest(actor=actor), self.assertRaises(PublicationError):
+                pub.rollback(actor, DIGEST, 2, 1)
+
     def test_rollback_to_earlier_published_revision(self):
         pub = PublicationAuthority()
         pub.request_publication(OWNER, DIGEST, revision=1)
         pub.approve(CUSTODIAN, DIGEST, revision=1)
-        pub.publish(OWNER, DIGEST, revision=1, artifact_bytes=b"v1")
+        pub.publish(OWNER, DIGEST, revision=1, artifact_bytes=b"artifact")
         pub.request_publication(OWNER, DIGEST_V2, revision=2)
         pub.approve(CUSTODIAN, DIGEST_V2, revision=2)
         pub.publish(OWNER, DIGEST_V2, revision=2, artifact_bytes=b"v2")
