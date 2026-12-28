@@ -129,6 +129,39 @@ class RecordContracts(unittest.TestCase):
         self.assertNotIn("rights-cleared source paragraph", json.dumps(registry.records()), "raw source text never enters the registry")
 
 
+    def test_registry_rechecks_serialized_rights_and_admission_before_storing(self):
+        mc, act = make_ontologies()
+        valid = valid_record(mc, act)
+        rejected = [{k: v for k, v in valid.items() if k != field}
+                    for field in ("license", "consentRef", "cohort", "contentDigest", "sourceRef")]
+        for field, value in [
+            ("license", "  "), ("consentRef", None), ("sourceRef", ""),
+            ("contentDigest", "z" * 64), ("contentDigest", "+" + "0" * 63),
+            ("cohort", dict(valid["cohort"], ageGroup="child", admissionApproved=1)),
+            ("cohort", dict(valid["cohort"], ageGroup="minor", admissionApproved=False)),
+            ("datasetVersion", True), ("recordedAt", "not-a-time"), ("rawText", "unreviewed"),
+        ]:
+            rejected.append(dict(valid, **{field: value}))
+        for index, candidate in enumerate(rejected):
+            with self.subTest(index=index):
+                registry = SeedDatasetRegistry("seed-l1-core", 1)
+                self.assertRaises(SeedError, registry.add, candidate)
+                self.assertEqual(registry.records(), [])
+                self.assertEqual(registry.trainable_records(), [])
+                self.assertEqual(registry.add(valid), valid)
+
+    def test_revoked_source_cannot_add_new_material_or_change_the_withdrawal_receipt(self):
+        mc, act = make_ontologies()
+        registry = SeedDatasetRegistry("seed-l1-core", 1)
+        first = valid_record(mc, act, source_ref="src-1")
+        registry.add(first)
+        receipt = registry.revoke_source("src-1", "withdrawal")
+        self.assertRaises(SeedError, registry.add, dict(first, recordId="next"))
+        self.assertEqual(registry.records(), [first])
+        self.assertEqual(registry.revocations(), [receipt])
+        self.assertEqual(registry.trainable_records(), [])
+
+
 class ExclusionAndRevocationContracts(unittest.TestCase):
     def test_benchmark_exclusions_are_versioned_and_contamination_refused(self):
         mc, act = make_ontologies()

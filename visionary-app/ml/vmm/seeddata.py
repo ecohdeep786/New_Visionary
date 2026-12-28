@@ -58,12 +58,8 @@ def _text(value: Any, field: str, maximum: int = _MAX_TEXT) -> str:
 
 
 def _digest(value: Any, field: str) -> str:
-    if type(value) is not str or len(value) != 64:
+    if type(value) is not str or len(value) != 64 or any(c not in "0123456789abcdefABCDEF" for c in value):
         raise SeedError(f"Invalid {field} digest")
-    try:
-        int(value, 16)
-    except ValueError as exc:
-        raise SeedError(f"Invalid {field} digest") from exc
     return value.lower()
 
 
@@ -171,25 +167,6 @@ def build_record(
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
     """Validate one seed record (fail closed). Labels are NEVER derived here."""
-    _text(record_id, "record id", 80)
-    _text(dataset_id, "dataset id", 80)
-    if type(dataset_version) is not int or dataset_version < 1:
-        raise SeedError("Invalid dataset version")
-    if mode not in MODES:
-        raise SeedError("Invalid mode")
-    if role not in ROLES:
-        raise SeedError("Invalid cohort role")
-    if age_group not in AGE_GROUPS:
-        raise SeedError("Invalid age group")
-    if age_group in ("child", "minor") and admission_approved is not True:
-        raise SeedError("Minor cohorts require approved admission")
-    _text(language, "language", 32)
-    _text(script, "script", 32)
-    _text(source_ref, "source ref", 120)
-    _text(license, "license")
-    _text(consent_ref, "consent ref", 120)
-    _digest(content_digest, "content")
-
     labels = list(misconception_labels or [])
     if len(labels) > _MAX_LABELS:
         raise SeedError("Too many misconception labels")
@@ -201,15 +178,7 @@ def build_record(
     if pedagogical_action is not None and not action_ontology.known(pedagogical_action):
         raise SeedError(f"Unknown pedagogical action: {pedagogical_action}")
 
-    if build_outcome is not None:
-        if type(build_outcome) is not dict or set(build_outcome) != {"successful", "criteriaRef"}:
-            raise SeedError("Invalid buildOutcome fields")
-        if type(build_outcome["successful"]) is not bool:
-            raise SeedError("buildOutcome.successful must be a bool")
-    if preference_signals is not None and type(preference_signals) is not dict:
-        raise SeedError("Invalid preferenceSignals")
-
-    return {
+    record = {
         "contract": SEED_CONTRACT,
         "recordId": record_id,
         "datasetId": dataset_id,
@@ -227,6 +196,58 @@ def build_record(
         "preferenceSignals": deepcopy(preference_signals) if preference_signals is not None else None,
         "recordedAt": _iso(recorded_at or _now()),
     }
+    _validate_record(record)
+    return record
+
+
+def _validate_record(record: dict[str, Any]) -> None:
+    """Check the serialized fields at both creation and registry admission.
+
+    References alone do not establish rights, approval or ontology membership.
+    """
+    if type(record) is not dict or set(record) != RECORD_FIELDS or record["contract"] != SEED_CONTRACT:
+        raise SeedError("Invalid seed record fields")
+    _text(record["recordId"], "record id", 80)
+    _text(record["datasetId"], "dataset id", 80)
+    if type(record["datasetVersion"]) is not int or record["datasetVersion"] < 1:
+        raise SeedError("Invalid dataset version")
+    if record["mode"] not in MODES:
+        raise SeedError("Invalid mode")
+    cohort = record["cohort"]
+    if type(cohort) is not dict or set(cohort) != {"role", "ageGroup", "admissionApproved"}:
+        raise SeedError("Invalid cohort fields")
+    if cohort["role"] not in ROLES or cohort["ageGroup"] not in AGE_GROUPS:
+        raise SeedError("Invalid cohort")
+    if type(cohort["admissionApproved"]) is not bool:
+        raise SeedError("Invalid admission status")
+    if cohort["ageGroup"] in ("child", "minor") and not cohort["admissionApproved"]:
+        raise SeedError("Minor cohorts require approved admission")
+    locale = record["locale"]
+    if type(locale) is not dict or set(locale) != {"language", "script"}:
+        raise SeedError("Invalid locale")
+    _text(locale["language"], "language", 32)
+    _text(locale["script"], "script", 32)
+    _text(record["sourceRef"], "source ref", 120)
+    _text(record["license"], "license")
+    _text(record["consentRef"], "consent ref", 120)
+    _digest(record["contentDigest"], "content")
+    _iso(record["recordedAt"])
+    labels = record["misconceptionLabels"]
+    if type(labels) is not list or len(labels) > _MAX_LABELS:
+        raise SeedError("Invalid misconception labels")
+    for label in labels:
+        _text(label, "misconception label")
+    if record["pedagogicalAction"] is not None:
+        _text(record["pedagogicalAction"], "pedagogical action")
+    outcome = record["buildOutcome"]
+    if outcome is not None:
+        if type(outcome) is not dict or set(outcome) != {"successful", "criteriaRef"}:
+            raise SeedError("Invalid buildOutcome fields")
+        if type(outcome["successful"]) is not bool:
+            raise SeedError("buildOutcome.successful must be a bool")
+        _text(outcome["criteriaRef"], "criteria ref")
+    if record["preferenceSignals"] is not None and type(record["preferenceSignals"]) is not dict:
+        raise SeedError("Invalid preferenceSignals")
 
 
 # --------------------------------------------------------------------------- #
@@ -285,18 +306,22 @@ class SeedDatasetRegistry:
 
     def __init__(self, dataset_id: str, dataset_version: int):
         self.dataset_id = _text(dataset_id, "dataset id", 80)
+        if type(dataset_version) is not int or dataset_version < 1:
+            raise SeedError("Invalid dataset version")
         self.dataset_version = dataset_version
         self._records: list[dict[str, Any]] = []
         self._revocations: list[dict[str, Any]] = []
 
     def add(self, record: dict[str, Any]) -> dict[str, Any]:
-        if record.get("contract") != SEED_CONTRACT:
-            raise SeedError("Not a VMM seed record")
+        record = deepcopy(record)
+        _validate_record(record)
         if record["datasetId"] != self.dataset_id or record["datasetVersion"] != self.dataset_version:
             raise SeedError("Record belongs to a different dataset version")
         if any(r["recordId"] == record["recordId"] for r in self._records):
             raise SeedError("Duplicate record id")
-        self._records.append(deepcopy(record))
+        if any(entry["sourceRef"] == record["sourceRef"] for entry in self._revocations):
+            raise SeedError("Source already revoked")
+        self._records.append(record)
         return deepcopy(record)
 
     def records(self) -> list[dict[str, Any]]:
