@@ -11,6 +11,7 @@
     "contracts/mediagate/**/*.ts",
     "contracts/projections/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
+    "contracts/runs/**/*.ts",
     "src/airaflow/**/*.ts",
     "src/changefeed/**/*.ts",
     "src/coaching/**/*.ts",
