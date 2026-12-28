@@ -336,6 +336,7 @@ function ConnectedWorkspaceShell() {
   function unavailable(message, onRetry) {
     return shellFor(<div className="workspace-surface min-h-full flex items-center justify-center p-4" lang={locale}>
       <ReadRecovery className="w-full max-w-md" headingLevel={1} offline={offline} error={connected.failure}
+        workspaceSetup={status === 'unavailable' && connected.errorKey === 'unavailable'}
         title={recoveryCopy('Workspace unavailable')} detail={shell[connected.errorKey] || message}
         onRetry={onRetry} retryLabel={recoveryCopy('Retry workspace')}
         alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />

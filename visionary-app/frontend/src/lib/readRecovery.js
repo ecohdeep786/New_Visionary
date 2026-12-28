@@ -19,11 +19,12 @@ export function readFailure(error) {
   return { status, ...(requestId && { requestId }), ...(retryAt && { retryAt }) };
 }
 
-export function readState(error, { offline, blocked } = {}) {
+export function readState(error, { offline, blocked, workspaceSetup } = {}) {
   if (offline) return 'offline';
   if (error?.status === 429) return 'rate-limited';
   if (error?.status === 401) return 'expired';
-  if (blocked || [400, 403, 404, 410].includes(error?.status)) return 'blocked';
+  // Workspace setup can be temporarily unavailable while the account is provisioned.
+  if (blocked || [400, 403, 410].includes(error?.status) || (error?.status === 404 && !workspaceSetup)) return 'blocked';
   return 'error';
 }
 
