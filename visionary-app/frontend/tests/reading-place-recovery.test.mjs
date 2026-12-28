@@ -259,3 +259,20 @@ test('Progress withholds an unverified title and count after a failed refresh', 
   assert.doesNotMatch(html, /Earlier chapter|No learning recorded|Reading places/);
   assert.match(html, /Explore checks/);
 });
+
+test('Progress reports a practice total only after a complete, confirmed queue read', async t => {
+  const server = await screenServer({
+    'hooks/useExploreChecks.js': 'export const useExploreChecks = () => ({ summary: { weekCount: 0, due: [] } });',
+  });
+  t.after(() => server.close());
+  const { default: Progress } = await server.ssrLoadModule('/src/components/dashboard/ProgressStory.jsx');
+  const render = practice => renderToStaticMarkup(h(StaticRouter, null,
+    h(Progress, { locale: 'en', reading: { data: { previous: [] } }, practice })));
+  const queue = { isSuccess: true, due: [{ id: 'a' }], currentPractice: { id: 'a' } };
+  assert.match(render(queue), /Practice ready<\/dt><dd>1<\/dd>/);
+  assert.match(render({ isSuccess: true, due: [] }), /Practice ready<\/dt><dd>0<\/dd>/);
+  for (const unavailable of [{ isSuccess: false }, { isPaused: true }, { hasNextPage: true },
+    { currentPracticeUnavailable: true }, { isError: true }]) {
+    assert.doesNotMatch(render({ ...queue, ...unavailable }), /Practice ready|No learning recorded/);
+  }
+});

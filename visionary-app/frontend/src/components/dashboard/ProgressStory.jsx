@@ -7,20 +7,24 @@ import './progress-story.css';
 export default function ProgressStory({ locale, reading, practice }) {
   const t = connectedSurfaceCopy(locale);
   const { summary } = useExploreChecks();
-  const confirmed = reading?.error ? null : reading?.data;
+  const confirmed = reading?.error || reading?.isPaused ? null : reading?.data;
   const places = confirmed && [confirmed.progress, ...(confirmed.previous ?? [])].filter(Boolean).length;
-  const practiceReady = (practice?.due?.length ?? 0) + (practice?.currentPractice ? 1 : 0);
+  const completeQueue = practice?.isSuccess && !practice.isError && !practice.isPaused &&
+    !practice.currentPracticeUnavailable && !practice.hasNextPage;
+  const practiceReady = completeQueue
+    ? new Set([...practice.due, practice.currentPractice].filter(Boolean).map(item => item.id)).size
+    : null;
   const readingTitle = confirmed?.progress?.title;
   const highlight = summary.weekCount > 0
     ? t('You checked {count} ideas this week with {correct} correct.', { count: summary.weekCount, correct: summary.weekCorrect }) +
       (summary.due.length > 0 ? ' ' + t('A check is ready to revisit in Practice.') : '')
     : readingTitle
       ? t('Your place in {title} is saved. Try a short check to turn reading into evidence.', { title: readingTitle })
-      : confirmed && t('No learning recorded this week yet.');
+      : null;
   const metrics = [
     ...(confirmed ? [['places', BookOpen, t('Reading places'), places]] : []),
     ['checks', BookOpenCheck, t('Explore checks'), summary.weekCount],
-    ['practice', ClipboardCheck, t('Practice ready'), practiceReady],
+    ...(completeQueue ? [['practice', ClipboardCheck, t('Practice ready'), practiceReady]] : []),
   ];
   return <section className="v-card progress-story" aria-labelledby="progress-story-title">
     <p className="v-home-eyebrow">{t('This week')}</p>
