@@ -89,6 +89,57 @@ class RoutingContracts(unittest.TestCase):
         with self.assertRaises(RoutingError):
             r.route(BACKEND, request(contextRefs=[{"ref": "doc-b", "revision": 2}]))  # revoked
 
+    def test_only_the_exact_current_context_revision_routes(self):
+        r = router()
+        for revision in (4, 6):
+            with self.subTest(revision=revision), self.assertRaises(RoutingError):
+                r.route(BACKEND, request(contextRefs=[{"ref": "doc-a", "revision": revision}]))
+        req = request(contextRefs=[{"ref": "doc-a", "revision": 5}])
+        self.assertEqual(r.route(BACKEND, req)["authorizedContextRefs"], req["contextRefs"])
+        for current in (None, 0, -1, 5.0, "5", True):
+            r.revision_lookup = lambda ref: current
+            with self.subTest(current=current), self.assertRaises(RoutingError):
+                r.route(BACKEND, req)
+
+    def test_missing_revision_lookup_cannot_grant_revision_one(self):
+        r = router()
+        del r.revision_lookup
+        with self.assertRaises(RoutingError):
+            r.route(BACKEND, request(contextRefs=[{"ref": "doc-a", "revision": 1}]))
+        self.assertTrue(r.route(BACKEND, request(contextRefs=[]))["routed"])
+
+    def test_only_opaque_reference_ids_reach_the_authorizer(self):
+        r = router(context_auth=lambda *_: self.fail("invalid reference reached the authorizer"))
+        for ref in (None, {}, [], True, 2, "", "  "):
+            with self.subTest(ref=ref), self.assertRaises(RoutingError):
+                r.route(BACKEND, request(contextRefs=[{"ref": ref, "revision": 1}]))
+
+    def test_caller_workspace_is_required_and_checked_before_permission_callbacks(self):
+        seen = []
+        r = router(context_auth=lambda ref, ws: seen.append((ref, ws)) or True)
+        for caller, workspace in [
+            (dict(BACKEND, workspaceId="ws_other"), "ws_personal"),
+            (BACKEND, "ws_other"),
+            ({"kind": "backend-service"}, "ws_personal"),
+            (dict(BACKEND, workspaceId="  "), "  "),
+        ]:
+            with self.subTest(caller=caller, workspace=workspace), self.assertRaises(RoutingError):
+                r.route(caller, request(workspaceId=workspace, memoryScopes=[]))
+        self.assertEqual(seen, [])
+
+    def test_callbacks_cannot_substitute_unchecked_references_in_a_decision(self):
+        req = request()
+        r = router()
+
+        def revoked(ref, workspace):
+            req["contextRefs"][0]["revision"] = 99
+            req["contextRefs"][1]["ref"] = "substituted"
+            return False
+
+        r.revocation_lookup = revoked
+        decision = r.route(BACKEND, req)
+        self.assertEqual(decision["authorizedContextRefs"], request()["contextRefs"])
+
 
 class ToolContracts(unittest.TestCase):
     def test_allowlist_intersection_and_unknown_refused(self):
@@ -119,6 +170,28 @@ class MemoryContracts(unittest.TestCase):
 
 
 class FallbackAndHandoffContracts(unittest.TestCase):
+    def test_handoff_keeps_prior_workspace_without_memory_scopes(self):
+        r = router()
+        prior = r.route(BACKEND, request(memoryScopes=[]))
+        with self.assertRaises(RoutingError):
+            r.handoff_mode(dict(BACKEND, workspaceId="ws_other"), prior, "speech")
+        self.assertEqual(r.handoff_mode(BACKEND, prior, "speech")["workspaceId"], "ws_personal")
+        prior.pop("workspaceId")
+        with self.assertRaises(RoutingError):
+            r.handoff_mode(BACKEND, prior, "speech")
+
+    def test_handoff_requires_a_successful_route_and_still_current_context(self):
+        r = router()
+        prior = r.route(BACKEND, request())
+        for revision in (4, 6):
+            r.revision_lookup = lambda ref: revision if ref == "doc-a" else 2
+            with self.subTest(revision=revision), self.assertRaises(RoutingError):
+                r.handoff_mode(BACKEND, prior, "speech")
+        unavailable = router(availability=lambda _: False)
+        refused = unavailable.route(BACKEND, request())
+        with self.assertRaises(RoutingError):
+            unavailable.handoff_mode(BACKEND, refused, "speech")
+
     def test_fallback_order_and_safe_refusal_when_all_unavailable(self):
         r = router(availability=lambda m: m != "tiny-d1")
         decision = r.route(BACKEND, request())

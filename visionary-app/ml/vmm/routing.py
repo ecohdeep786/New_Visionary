@@ -11,9 +11,8 @@ accepted source/learner/goal/artifact contracts:
     global allowlist; unknown tools are refused outright.
   - MEMORY IS CONSENT-BOUND: memory scopes resolve only with ACTIVE consent;
     revoked consent and cross-scope reads are denied.
-  - STALE REVISIONS AND REVOKED PERMISSIONS ARE REFUSED: context refs carry
-    revisions; a ref below the current revision is stale and rejected, and a
-    permission revoked after request construction fails closed.
+  - PINNED CONTEXT: each ref must match its current revision in the caller's
+    workspace. A missing revision or revoked permission fails closed.
   - MODE / VOICE-TEXT HANDOFF: modality handoff records the SAME pinned context
     (no content re-scoping across a handoff).
   - DETERMINISTIC ROUTING: the versioned routing table maps request classes to
@@ -69,22 +68,26 @@ class AIRARouter:
             raise RoutingError(f"Unknown request class: {request_class}")
         entry = entries[0]
         workspace = request.get("workspaceId")
-        if type(workspace) is not str or not workspace:
-            raise RoutingError("Invalid workspaceId")
+        if type(workspace) is not str or not workspace.strip() or caller.get("workspaceId") != workspace:
+            raise RoutingError("An exact caller workspace is required")
         if request.get("tableVersion") != self.table.get("tableVersion"):
             raise RoutingError("Stale routing table version")
 
         # --- safe context: references only, each permission-checked -----------
         authorized_refs = []
-        for ref in request.get("contextRefs", []):
+        # Callbacks must not change the reference or version after authorization.
+        for ref in deepcopy(request.get("contextRefs", [])):
             if type(ref) is not dict or set(ref) != {"ref", "revision"}:
                 raise RoutingError("Context refs must be {ref, revision} pairs")
+            if type(ref["ref"]) is not str or not ref["ref"].strip():
+                raise RoutingError("Invalid context reference")
             if type(ref["revision"]) is not int or ref["revision"] < 1:
                 raise RoutingError("Invalid context revision")
             if not callable(self._authorizer) or not self._authorizer(ref["ref"], workspace):
                 raise RoutingError(f"Permission denied for context ref: {ref['ref']}")
-            if ref["revision"] < self._current_revision(ref["ref"]):
-                raise RoutingError(f"Stale revision for context ref: {ref['ref']}")
+            current = self._current_revision(ref["ref"])
+            if type(current) is not int or ref["revision"] != current:
+                raise RoutingError(f"Revision mismatch for context ref: {ref['ref']}")
             if self._revoked(ref["ref"], workspace):
                 raise RoutingError(f"Permission revoked for context ref: {ref['ref']}")
             authorized_refs.append({"ref": ref["ref"], "revision": ref["revision"]})
@@ -127,6 +130,7 @@ class AIRARouter:
         return {
             "contract": ROUTING_CONTRACT,
             "routed": True,
+            "workspaceId": workspace,
             "requestClass": request_class,
             "model": chosen,
             "pinnedModelVersion": profile.get("pinnedVersions", {}).get(chosen),
@@ -144,10 +148,12 @@ class AIRARouter:
         """Mode/voice-text handoff: the SAME pinned context re-routes with the new modality."""
         if new_modality not in ("text", "speech"):
             raise RoutingError("Invalid handoff modality")
+        if prior_decision.get("routed") is not True:
+            raise RoutingError("Handoff requires a successful prior route")
         handoff_request = {
             "caller": caller,
             "requestClass": prior_decision["requestClass"],
-            "workspaceId": caller.get("workspaceId"),
+            "workspaceId": prior_decision.get("workspaceId"),
             "contextRefs": prior_decision["authorizedContextRefs"],
             "tools": prior_decision["allowedTools"],
             "memoryScopes": prior_decision["memoryScopes"],
@@ -164,7 +170,9 @@ class AIRARouter:
 
     def _current_revision(self, ref: str) -> int:
         holder = getattr(self, "revision_lookup", None)
-        return holder(ref) if callable(holder) else ref_revision_floor(ref)
+        if not callable(holder):
+            raise RoutingError("A current revision lookup is required for context")
+        return holder(ref)
 
     def _revoked(self, ref: str, workspace: str) -> bool:
         revocations = getattr(self, "revocation_lookup", None)
