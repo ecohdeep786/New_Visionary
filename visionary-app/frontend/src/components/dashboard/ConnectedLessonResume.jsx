@@ -496,6 +496,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const checkStatus = session.phase === 'explain' ? 'Preparing your check…' : phaseDescription(session.phase, session.status);
   const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;
   const editedPractice = editingPractice && practiceSelection !== (practice.selection ?? null);
+  // A save can conflict before the next read reveals whether the question changed.
+  const conflictChoice = replacedChoice ?? (editedChoice && answer !== savedAnswer ? choice : editedPractice ? practiceChoice : null);
   const initialPoint = example?.representations[0]?.numberLine?.initial;
   const savedRepresentation = data.resume?.representation ?? { mode: preferText ? 'text' : 'model', size: 3, rotation: 25,
     ...(initialPoint === undefined ? {} : { point: initialPoint }) };
@@ -875,11 +877,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       <p role="alert">{t(replacedPractice ? 'Practice changed. You can copy your answer before loading your saved place.'
         : replacedChoice ? 'The saved check changed. You can copy your draft before loading your saved place.'
         : 'This lesson changed on another device. Your selected view is still here.')}</p>
-      {replacedChoice && <div role="group" aria-labelledby="lesson-unsaved-answer" className="mt-3 space-y-1 text-sm">
+      {conflictChoice && <div role="group" aria-labelledby="lesson-unsaved-answer" className="mt-3 space-y-1 text-sm">
         <p id="lesson-unsaved-answer" className="font-medium">{t('Your unsaved answer')}</p>
-        <p className="select-text break-words" lang={replacedChoice.locale}>{replacedChoice.question.prompt}</p>
-        <p className="select-text break-words" lang={replacedChoice.selection === null ? undefined : replacedChoice.locale}>
-          {replacedChoice.selection === null ? t('Selection cleared') : replacedChoice.question.options[replacedChoice.selection]}
+        <p className="select-text break-words" lang={conflictChoice.locale}>{conflictChoice.question.prompt}</p>
+        <p className="select-text break-words" lang={conflictChoice.selection === null ? undefined : conflictChoice.locale}>
+          {conflictChoice.selection === null ? t('Selection cleared') : conflictChoice.question.options[conflictChoice.selection]}
         </p>
       </div>}
       <div className="mt-3 flex flex-wrap gap-2">
