@@ -210,7 +210,7 @@ function productCloud(host) {
 
 export function workspaceShellOnTimeout(host, compiled, path, error) {
   if (compiled || ![...productPorts.values()].includes(host)) return false;
-  const workspace = /^\/dashboard\/(?:home|ask|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
+  const workspace = /^\/dashboard\/(?:home|ask|build|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
   const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
   if (!workspace.test(path) && !classroom.test(path)) return false;
   if (error?.status != null || error?.statusCode != null) return false;

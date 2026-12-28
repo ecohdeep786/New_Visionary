@@ -158,3 +158,12 @@ test('renderer recovery never masks access errors, unrelated Vite failures or ot
   assert.equal(workspaceShellOnTimeout(host, true, '/dashboard/ask', viteTimeout), false);
   assert.equal(workspaceShellOnTimeout('example.org', false, '/dashboard/ask', viteTimeout), false);
 });
+
+for (const [port, path] of [[5197, '/dashboard/build?artifact=private'], [5198, '/dashboard/build']]) {
+  test('the paired Build deadline recovers only on the exact page on ' + port, async () => {
+    const deadline = Error('The render was aborted by the server without a reason.');
+    const renderer = async () => ({ async renderPage() { throw deadline; } });
+    assert.equal((await coldPage(port, '/dashboard/build/private', renderer)).forwarded, deadline);
+    assert.deepEqual(await coldPage(port, path, renderer), emptyShell);
+  });
+}
