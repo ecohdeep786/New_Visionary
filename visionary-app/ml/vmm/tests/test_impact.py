@@ -18,6 +18,67 @@ def seeded(protocol="protocol-2026-11") -> LearningImpactEvaluator:
 
 
 class ImpactTest(unittest.TestCase):
+    def test_one_backend_receipt_cannot_satisfy_the_cohort_by_replay(self):
+        ev = LearningImpactEvaluator("synthetic")
+        actor = dict(backend_actor(), receiptId="r1")
+        args = ("uid-x", "build", 0.125, 0.75)
+        first = ev.record_assessment(actor, *args)
+        first["gain"] = 99
+        for _ in range(MIN_COHORT - 1):
+            ev.record_assessment(actor.copy(), *args)
+        self.assertEqual(len(ev.impacts()), 1)
+        self.assertEqual(ev.record_assessment(actor, *args), ev.impacts()[0])
+        self.assertEqual(ev.impacts()[0]["gain"], 0.625)
+        self.assertNotIn("receiptId", ev.impacts()[0])
+        with self.assertRaises(ImpactError):
+            ev.evaluate()
+
+    def test_receipt_retry_preserves_estimate_and_separate_ledgers(self):
+        ev = seeded()
+        actor = dict(backend_actor(), receiptId="r1")
+        args = ("uid-x", "retention", 0.75, 0.5, 7)
+        first = ev.record_assessment(actor, *args)
+        ev.ingest_benchmark("fluency", 0.95)
+        ev.record_stakeholder_feedback("teacher", 4, "artifact")
+        before = ev.evaluate()
+        replay = ev.record_assessment(actor, *args)
+        self.assertEqual(ev.evaluate(), before)
+        self.assertEqual(replay, first)
+        self.assertIsNot(replay, first)
+
+    def test_conflicting_or_unauthorized_receipt_reuse_leaves_original_intact(self):
+        ev = LearningImpactEvaluator("synthetic")
+        actor = dict(backend_actor(), receiptId="r1", workspaceId="ws1", conceptId="c1")
+        args = ("uid-x", "retention", 0.25, 0.5, 7)
+        first = ev.record_assessment(actor, *args)
+        for changed in [
+            ("uid-y", "retention", 0.25, 0.5, 7),
+            ("uid-x", "transfer", 0.25, 0.5, 7),
+            ("uid-x", "retention", 0.5, 0.75, 7),
+            ("uid-x", "retention", 0.25, 0.5000001, 7),
+            ("uid-x", "retention", 0.25, 0.5, 8),
+        ]:
+            with self.subTest(changed=changed), self.assertRaises(ImpactError):
+                ev.record_assessment(actor, *changed)
+        for override in ({"assessedBy": "frontend"}, {"workspaceId": "ws2"}, {"conceptId": "c2"}):
+            with self.subTest(override=override), self.assertRaises(ImpactError):
+                ev.record_assessment({**actor, **override}, *args)
+        self.assertEqual(ev.impacts(), [first])
+
+    def test_invalid_explicit_receipt_cannot_fall_back_to_unkeyed_recording(self):
+        ev = LearningImpactEvaluator("synthetic")
+        for invalid in (None, True, 1, [], "", "  ", "x" * 81):
+            with self.subTest(invalid=invalid), self.assertRaises(ImpactError):
+                ev.record_assessment(dict(backend_actor(), receiptId=invalid), "uid-x", "transfer", 0.5, 0.75)
+        self.assertEqual(ev.impacts(), [])
+
+    def test_equal_scores_remain_distinct_without_a_shared_receipt(self):
+        ev = LearningImpactEvaluator("synthetic")
+        for actor in (backend_actor(), backend_actor(), dict(backend_actor(), receiptId="r1"),
+                      dict(backend_actor(), receiptId="r2")):
+            ev.record_assessment(actor, "uid-x", "tutoring", 0.25, 0.5)
+        self.assertEqual(len(ev.impacts()), 4)
+
     def test_verified_gains_evaluate_with_honest_uncertainty(self):
         ev = seeded()
         verdict = ev.evaluate()
