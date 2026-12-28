@@ -72,6 +72,71 @@ class UploadContracts(unittest.TestCase):
 
 
 class ParserJobContracts(unittest.TestCase):
+    def test_owner_retry_reuses_the_first_success_and_keeps_it_private(self):
+        class CountingEngine(FakeEngine):
+            calls = 0
+
+            def recognize(self, content):
+                self.calls += 1
+                self.last = super().recognize(content)
+                return self.last
+
+        engine = CountingEngine()
+        q = OcrQuarantine(engine)
+        owner = {"kind": "user", "uid": "learner"}
+        upload = q.admit_upload(owner, "page.png", PNG)
+        job_id = q.start_job(owner, upload["uploadId"])["jobId"]
+        first = q.complete_job(owner, job_id)
+        snapshot = q.read_result(owner, job_id)
+        first["pages"].clear()
+        engine.last[0]["regions"][0]["bbox"]["x"] = -1
+        with self.assertRaises(OcrError):
+            q.complete_job({"kind": "user", "uid": "other"}, job_id)
+        retry = q.complete_job(owner, job_id)
+        self.assertEqual(engine.calls, 1)
+        self.assertEqual(retry, snapshot)
+        retry["pages"].clear()
+        self.assertEqual(q.read_result(owner, job_id), snapshot)
+        self.assertFalse(q.cancel_job(owner, job_id)["cancelled"])
+        self.assertEqual(q.complete_job(owner, job_id), snapshot)
+
+    def test_cancellation_during_recognition_cannot_publish_or_restart(self):
+        class CancellingEngine(FakeEngine):
+            def recognize(self, content):
+                q.cancel_job(owner, job_id)
+                return super().recognize(content)
+
+        q = OcrQuarantine(CancellingEngine())
+        owner = {"kind": "user", "uid": "learner"}
+        upload = q.admit_upload(owner, "page.png", PNG)
+        job_id = q.start_job(owner, upload["uploadId"])["jobId"]
+        with self.assertRaises(OcrError):
+            q.complete_job(owner, job_id)
+        with self.assertRaises(OcrError):
+            q.read_result(owner, job_id)
+        with self.assertRaises(OcrError):
+            q.complete_job(owner, job_id)
+
+    def test_a_second_completion_cannot_reenter_a_running_engine(self):
+        class ReentrantEngine(FakeEngine):
+            calls = 0
+
+            def recognize(self, content):
+                self.calls += 1
+                if self.calls == 1:
+                    with test.assertRaises(OcrError):
+                        q.complete_job(owner, job_id)
+                return super().recognize(content)
+
+        test = self
+        owner = {"kind": "user", "uid": "learner"}
+        engine = ReentrantEngine()
+        q = OcrQuarantine(engine)
+        upload = q.admit_upload(owner, "page.png", PNG)
+        job_id = q.start_job(owner, upload["uploadId"])["jobId"]
+        q.complete_job(owner, job_id)
+        self.assertEqual(engine.calls, 1)
+
     def test_structural_result_with_untrusted_hypotheses(self):
         q = OcrQuarantine(FakeEngine())
         owner = {"kind": "user", "uid": "uid_learner"}

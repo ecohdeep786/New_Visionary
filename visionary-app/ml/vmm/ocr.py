@@ -24,6 +24,7 @@ import json
 import re
 from copy import deepcopy
 from datetime import datetime, timezone
+from threading import Lock
 from typing import Any
 
 OCR_CONTRACT = "vmm-ocr.v1"
@@ -73,6 +74,7 @@ class OcrQuarantine:
         self._uploads: dict[str, dict[str, Any]] = {}
         self._jobs: dict[str, dict[str, Any]] = {}
         self._results: dict[str, dict[str, Any]] = {}
+        self._job_lock = Lock()
         self._upload_counter = 0
         self._job_counter = 0
 
@@ -121,7 +123,10 @@ class OcrQuarantine:
         job = self._jobs.get(job_id)
         if job is None or job["owner"]["uid"] != owner.get("uid"):
             raise OcrError("Cross-owner cancellation denied")
-        job["status"] = "cancelled"
+        with self._job_lock:
+            if job["status"] == "succeeded":
+                return {"jobId": job_id, "cancelled": False}
+            job["status"] = "cancelled"
         return {"jobId": job_id, "cancelled": True}
 
     def complete_job(self, owner: dict[str, Any], job_id: str) -> dict[str, Any]:
@@ -129,8 +134,32 @@ class OcrQuarantine:
         job = self._jobs.get(job_id)
         if job is None or job["owner"]["uid"] != owner.get("uid"):
             raise OcrError("Cross-owner completion denied")
-        if job["status"] == "cancelled":
-            raise OcrError("Job was cancelled")
+        with self._job_lock:
+            if job["status"] == "succeeded":
+                return deepcopy(self._results[job_id])
+            if job["status"] == "cancelled":
+                raise OcrError("Job was cancelled")
+            if job["status"] != "running":
+                raise OcrError("Recognition already in progress")
+            job["status"] = "recognizing"
+
+        # Leave cancellation and other jobs available while the engine runs.
+        try:
+            result = deepcopy(self._recognize(job_id, job))
+        except Exception:
+            with self._job_lock:
+                if job["status"] == "recognizing":
+                    job["status"] = "running"
+            raise
+
+        with self._job_lock:
+            if job["status"] == "cancelled":
+                raise OcrError("Job was cancelled")
+            self._results[job_id] = result
+            job["status"] = "succeeded"
+        return deepcopy(result)
+
+    def _recognize(self, job_id: str, job: dict[str, Any]) -> dict[str, Any]:
         upload = self._uploads[job["uploadId"]]
         pages_raw = self._engine.recognize(upload["bytes"])
 
@@ -155,7 +184,7 @@ class OcrQuarantine:
                 })
             pages.append({"page": page_index, "regions": regions})
 
-        result = {
+        return {
             "contract": OCR_CONTRACT,
             "jobId": job_id,
             "uploadId": job["uploadId"],
@@ -169,9 +198,6 @@ class OcrQuarantine:
             "note": "Parsing is NOT source authorization; benchmark qualification (VOCR-02) remains open.",
             "completedAt": _now(),
         }
-        self._results[job_id] = result
-        job["status"] = "succeeded"
-        return deepcopy(result)
 
     def read_result(self, actor: dict[str, Any], job_id: str) -> dict[str, Any]:
         result = self._results.get(job_id)
