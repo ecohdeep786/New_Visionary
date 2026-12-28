@@ -1298,12 +1298,18 @@ export function mergeResponseSheet(existingContent, workbook) {
   return merged;
 }
 
+function parseVideoLink(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed : null;
+  } catch { return null; }
+}
+
 export function videoEmbedInfo(url) {
   const raw = String(url || '').trim();
-  if (!raw) return null;
-  let parsed;
-  try { parsed = new URL(raw); } catch { return null; }
-  if (parsed.protocol !== 'https:') return null;
+  const parsed = parseVideoLink(raw);
+  if (!parsed) return null;
   const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
   if (['youtu.be', 'youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
     const id = youtubeTarget(parsed, { shortLink: host === 'youtu.be', allowLive: true });
@@ -1319,8 +1325,7 @@ export function videoEmbedInfo(url) {
 
 export function safeExternalVideoUrl(url) {
   const raw = String(url || '').trim();
-  if (!raw) return '';
-  try { const parsed = new URL(raw); return parsed.protocol === 'https:' ? raw : ''; } catch { return ''; }
+  return parseVideoLink(raw) ? raw : '';
 }
 
 export function formDraftKey(itemId, accountId = '') {

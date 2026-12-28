@@ -491,6 +491,23 @@ test('publish readiness, response overview, summaries, charts, sheets workbook a
   assert.equal(isValidEmail('bad'), false);
 });
 
+test('Forms does not embed or link video URLs containing sign-in details', () => {
+  for (const url of [
+    'https://sample@video.example.test/clip.mp4',
+    'https://:example@video.example.test/clip.webm',
+    'https://sample:example@youtu.be/abcdefghijk',
+    'https://sample@vimeo.com/123456789',
+    'https://sample@video.example.test/watch',
+  ]) {
+    assert.equal(videoEmbedInfo(url), null);
+    assert.equal(safeExternalVideoUrl(url), '');
+  }
+
+  const plain = 'https://video.example.test/@lesson/clip.mp4?view=demo@school#start';
+  assert.deepEqual(videoEmbedInfo(plain), { kind: 'video', src: plain, provider: 'file' });
+  assert.equal(safeExternalVideoUrl(plain), plain);
+});
+
 test('Forms embeds only complete YouTube and Vimeo ID segments', () => {
   for (const route of ['embed', 'shorts', 'live']) {
     const base = 'https://www.youtube.com/' + route + '/';
