@@ -107,7 +107,7 @@ async function decisionFixture() {
     proposalId: proposal.proposalId, manifest: validManifest() });
   const first = await admit(svc);
   const peer = new DeclarativeActivityService(activityStore);
-  return { svc, peer, admit, project, store, command: { owner: OWNER, activityId: first.activityId, decisionId: 'same' } };
+  return { svc, peer, admit, project, store, activityStore, command: { owner: OWNER, activityId: first.activityId, decisionId: 'same' } };
 }
 
 test('a matching decision key cannot bypass ownership or replace an acceptance with rejection', async () => {
@@ -138,6 +138,34 @@ test('simultaneous acceptance from two controllers appends exactly one revision'
   const outcomes = await Promise.all([svc.accept(command), peer.accept(command)]);
   assert.deepEqual(outcomes.map(o => o.outcome).sort(), ['committed', 'duplicate']);
   assert.equal(await store.currentRevision(project.projectId), 2);
+});
+
+test('admission ties a proposal to its project even with the same owner and revision', async () => {
+  const { a, svc } = await makeHarness();
+  const first = await seededProject(a, 'first');
+  const second = await seededProject(a, 'second');
+  const { proposal } = await liveProposal(a, first.projectId);
+  const input = { owner: OWNER, projectId: second.projectId, proposalId: proposal.proposalId, manifest: validManifest() };
+  await expectCode(svc.admit(input), 'unknown_proposal');
+  input.projectId = first.projectId;
+  const op = svc.admit(input);
+  input.projectId = second.projectId;
+  input.manifest.params.options[0] = 'changed';
+  const activity = await op;
+  assert.equal(activity.projectId, first.projectId);
+  assert.equal(activity.manifest.params.options[0], 'Earth');
+});
+
+test('nested options from admission and later reads cannot rewrite the accepted revision', async () => {
+  const { svc, peer, store, project, admit, activityStore } = await decisionFixture();
+  const admitted = await admit(svc);
+  admitted.manifest.params.options[0] = 'changed';
+  const read = await activityStore.byActivityId(admitted.activityId);
+  assert.equal(read.manifest.params.options[0], 'Earth');
+  read.manifest.params.options[0] = 'other';
+  await peer.accept({ owner: OWNER, activityId: admitted.activityId, decisionId: 'fixed' });
+  const payload = await store.payloadAt(project.projectId, 2);
+  assert.equal(payload.manifest.params.options[0], 'Earth');
 });
 
 test('ADMISSION + TRUSTED PREVIEW: valid manifest admits, preview serves the fixed safe plain-text view', async () => {

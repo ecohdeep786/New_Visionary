@@ -44,12 +44,12 @@ export class InMemoryActivityStore implements ActivityStore {
   }
 
   async saveActivity(activity: DeclarativeActivity): Promise<void> {
-    this.activities.set(activity.activityId, { ...activity, owner: { ...activity.owner }, manifest: { ...activity.manifest, params: { ...activity.manifest.params } } });
+    this.activities.set(activity.activityId, structuredClone(activity));
   }
 
   async byActivityId(activityId: string): Promise<DeclarativeActivity | undefined> {
     const found = this.activities.get(activityId);
-    return found ? { ...found, owner: { ...found.owner }, manifest: { ...found.manifest, params: { ...found.manifest.params } } } : undefined;
+    return found ? structuredClone(found) : undefined;
   }
 
   async decide(command: Decision): Promise<{ outcome: 'committed' | 'duplicate'; newRevisionNo: number | null }> {

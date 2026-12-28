@@ -47,12 +47,13 @@ export class DeclarativeActivityService {
     proposalId: string;
     manifest: ActivityManifest;
   }): Promise<DeclarativeActivity> {
+    input = { ...input, owner: { ...input.owner }, manifest: structuredClone(input.manifest) };
     const project = await this.store.byProjectId(input.projectId);
     if (!project) throw new DeclarativeError('unknown_project');
     this.denyIfNotOwner(project.owner, input.owner);
 
     const proposal = await this.store.byProposal(input.proposalId);
-    if (!proposal) throw new DeclarativeError('unknown_proposal');
+    if (!proposal || proposal.projectId !== input.projectId) throw new DeclarativeError('unknown_proposal');
     this.denyIfNotOwner(proposal.owner, input.owner);
     if ((await this.store.runStatus(proposal.runId)) === 'cancelled') {
       throw new DeclarativeError('run_cancelled');
@@ -68,7 +69,7 @@ export class DeclarativeActivityService {
       projectId: input.projectId,
       proposalId: input.proposalId,
       baseRevision: proposal.baseRevision,
-      manifest: structuredClone(input.manifest) as ActivityManifest,
+      manifest: input.manifest,
       status: 'pending',
     };
     await this.store.saveActivity(activity);
