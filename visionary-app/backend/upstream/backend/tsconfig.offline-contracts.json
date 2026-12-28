@@ -4,6 +4,7 @@
     "contracts/assignment/**/*.ts",
     "contracts/attempts/**/*.ts",
     "contracts/benchmark/**/*.ts",
+    "contracts/cachepolicy/**/*.ts",
     "contracts/classroom/**/*.ts",
     "contracts/completion/**/*.ts",
     "contracts/conversation/**/*.ts",
