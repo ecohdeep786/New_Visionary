@@ -77,6 +77,27 @@ class ModeSeparationContracts(unittest.TestCase):
 
 
 class MeasuredComparisonContracts(unittest.TestCase):
+    def test_improvement_uses_correct_counts_before_rounding_display_accuracies(self):
+        for samples, threshold, established in ((6, 0.166667, False), (6, 0.166666, True), (5, 0.2, True)):
+            with self.subTest(samples=samples, threshold=threshold):
+                adaptation = PersonalAdaptation(min_improvement_delta=threshold)
+                for i in range(8):
+                    adaptation.ingest_verified_outcome(receipt(f"r{i}"))
+                report = adaptation.compare_modes("newton", [True] * samples)
+                self.assertEqual(report["verifiedOutcomeDelta"], round(1 / samples, 6))
+                self.assertIs(report["improvementEstablished"], established)
+                self.assertIs(report["inconclusive"], not established)
+
+    def test_heldout_labels_must_be_actual_booleans(self):
+        adaptation = PersonalAdaptation()
+        for i in range(8):
+            adaptation.ingest_verified_outcome(receipt(f"r{i}"))
+        before = adaptation.improvement_report("newton")
+        for labels in ([1] * 6, [True] * 5 + [0], ["false"] * 6, [None], None):
+            with self.subTest(labels=labels), self.assertRaises(AdaptationError):
+                adaptation.compare_modes("newton", labels)
+        self.assertEqual(adaptation.improvement_report("newton"), before)
+
     def test_improvement_established_only_over_the_predeclared_delta(self):
         adaptation = PersonalAdaptation()
         for i in range(8):

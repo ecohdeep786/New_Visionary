@@ -149,9 +149,11 @@ class PersonalAdaptation:
     def compare_modes(self, concept_id: str, heldout_tasks: list[bool]) -> dict[str, Any]:
         """Measure each mode on HELD-OUT verified tasks; added value requires
         the verified-outcome mode to beat cold-start by the pre-registered delta."""
+        if type(heldout_tasks) is not list or any(type(label) is not bool for label in heldout_tasks):
+            raise AdaptationError("Held-out outcomes must be a list of booleans")
         if len(heldout_tasks) < self.min_heldout_samples:
             return {"contract": ADAPTATION_CONTRACT, "inconclusive": True, "reason": "insufficient_heldout_samples", "improvementEstablished": False}
-        modes = {}
+        correct_counts = {}
         for mode in ("coldStart", "memoryOnly", "verifiedOutcome"):
             adapted = self.adapt(concept_id)
             p = adapted[mode].get("p_init", self.base.p_init)
@@ -166,14 +168,14 @@ class PersonalAdaptation:
                 if (p_known >= 0.5) == correct:
                     correct_predictions += 1
                 p_known = bkt_update(p_known, correct, sim_params)
-            modes[mode] = {"accuracy": round(correct_predictions / len(heldout_tasks), 6)}
-        delta = modes["verifiedOutcome"]["accuracy"] - modes["coldStart"]["accuracy"]
+            correct_counts[mode] = correct_predictions
+        delta = (correct_counts["verifiedOutcome"] - correct_counts["coldStart"]) / len(heldout_tasks)
         established = delta >= self.min_improvement_delta
         return {
             "contract": ADAPTATION_CONTRACT,
             "conceptId": concept_id,
             "heldoutSamples": len(heldout_tasks),
-            "modes": modes,
+            "modes": {mode: {"accuracy": round(count / len(heldout_tasks), 6)} for mode, count in correct_counts.items()},
             "verifiedOutcomeDelta": round(delta, 6),
             "minImprovementDelta": self.min_improvement_delta,
             "improvementEstablished": established,
