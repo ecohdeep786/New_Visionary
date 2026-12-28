@@ -15,7 +15,7 @@ test('source-backed candidate retains five roles, nine categories and separate l
   assert.deepEqual(candidate, { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 7, releasedSlices: 0 });
   assert.deepEqual(activeSetup, {
     reference: '0af1d14416ac59b6f0d08ae4cbccc656993cd2bd',
-    choices: 437, classes1to8: 288, indexed: 88, uncatalogued: 241, unmapped: 108, choicesWithOutlines: 4,
+    choices: 437, classes1to8: 288, indexed: 94, viaAlias: 6, uncatalogued: 235, unmapped: 108, choicesWithOutlines: 4,
   });
   assert.equal(read('docs/architecture/LAUNCH_COVERAGE_MATRIX.md').replaceAll('\r\n', '\n'), coverageReport(matrix));
   assert.equal(matrix.categories.find(row => row.id === 'vocational').stage, null);
@@ -170,8 +170,8 @@ test('the generated setup table shows the actual open-school choices and their e
 test('exact authority and grade distinguish missing mappings, absent index rows and unverified selections', () => {
   for (const [board, state, grade, authority, status] of [
     ['CBSE', undefined, 1, 'CBSE', 'uncatalogued'], ['IB', undefined, 9, 'IB', 'uncatalogued'],
-    ['Cambridge', undefined, 10, 'Cambridge', 'uncatalogued'], ['State', 'Gujarat', 10, null, 'unmapped'],
-    ['State', 'West Bengal', 10, 'WBBSE', 'uncatalogued'], ['State', 'West Bengal', 11, 'WB-WBCHSE', 'indexed'],
+    ['Cambridge', undefined, 10, 'Cambridge', 'indexed'], ['State', 'Gujarat', 10, null, 'unmapped'],
+    ['State', 'West Bengal', 10, 'WBBSE', 'indexed'], ['State', 'West Bengal', 11, 'WB-WBCHSE', 'indexed'],
     ['State', 'Telangana', 10, 'TG-BSE', 'indexed'], ['State', 'Telangana', 12, 'TG-BIE', 'indexed'],
     ['State', 'Andhra Pradesh', 12, 'AP-BSE', 'uncatalogued'], ['State', 'Sikkim', 12, null, 'unmapped'],
   ]) {
@@ -181,6 +181,25 @@ test('exact authority and grade distinguish missing mappings, absent index rows 
     assert.equal(result.outlineStatus, 'unverified');
     assert.equal(result.runtimeAuthorization, false);
     assert.equal(result.releaseQualified, false);
+  }
+});
+
+test('the two documented catalog aliases only match their indexed grades and never authorize delivery', () => {
+  for (const [board, state] of [['Cambridge', undefined], ['State', 'West Bengal']]) {
+    for (let grade = 1; grade <= 12; grade++) {
+      const result = inspectCoverageCase(matrix, { ...adult, board, state, classLevel: 'Class ' + grade,
+        category: grade > 10 ? 'higher-secondary' : grade >= 9 ? 'secondary' : 'primary' });
+      assert.equal(result.authority, state ? grade > 10 ? 'WB-WBCHSE' : 'WBBSE' : 'Cambridge');
+      assert.equal(result.catalogAuthority, state ? grade > 10 ? 'WB-WBCHSE' : 'WB-WBBSE' : 'IN-CA');
+      assert.equal(result.catalogStatus, grade >= 9 ? 'indexed' : 'uncatalogued');
+      assert.equal(result.outlineStatus, 'unverified');
+      assert.equal(result.runtimeAuthorization, false);
+      assert.equal(result.releaseQualified, false);
+    }
+  }
+  for (const board of ['IN-CA', 'WB-WBBSE']) {
+    const result = inspectCoverageCase(matrix, { ...adult, category: 'secondary', board, classLevel: 'Class 10' });
+    assert.equal(result.catalogStatus, 'invalid');
   }
 });
 

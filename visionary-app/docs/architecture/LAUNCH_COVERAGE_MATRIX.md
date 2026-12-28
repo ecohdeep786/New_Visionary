@@ -12,9 +12,11 @@ At `0af1d14416ac59b6f0d08ae4cbccc656993cd2bd`, the student onboarding form offer
 | Assam State Open School | Class 12 | AS-ASOS | Assam |
 | BOSSE | Class 10, Class 12 | SK-BOSSE | Sikkim |
 
-The academy index contains 88 exact authority and class matches. Only 4 choices have any partial outlines. The other 241 mapped choices lack an exact catalog entry. Another 108 choices have no mapped authority across Arunachal Pradesh, Gujarat, Jharkhand, Manipur, Sikkim, Delhi, Jammu and Kashmir, Ladakh, Puducherry.
+The academy index matches 94 authority and class choices, including 6 through documented aliases. Only 4 have partial outlines in the two checked bundles. The other 235 mapped choices lack a catalog entry. Another 108 choices have no mapped authority across Arunachal Pradesh, Gujarat, Jharkhand, Manipur, Sikkim, Delhi, Jammu and Kashmir, Ladakh, Puducherry.
 
-IB, Cambridge and West Bengal’s WBBSE below Class 11 do not match IN-IB, IN-CA and WB-WBBSE. For Classes 11 and 12, West Bengal maps to WB-WBCHSE and Telangana to TG-BIE. Only exact IDs and classes count.
+The 18 December curriculum source check documents two catalog aliases. Cambridge matches IN-CA for Classes 9–12. West Bengal maps WBBSE to WB-WBBSE for Classes 9–10 and retains WB-WBCHSE for Classes 11–12. IB has no confirmed alias here. Catalog aliases cannot establish edition rights or allow delivery.
+
+That dated staging inventory reported 138 board, class and medium selections with 1,000 subjects and 13,969 chapters or units. The two local manifests below cover a smaller set. The counts have different scopes and should never be added together.
 
 The inspector keeps selectable choices unverified until the exact source and language evidence matches. It rejects unsupported classes and stale state fields. The draft clears incompatible grades and states when the board changes. The server checks the reviewed profile separately. An English setup default cannot supply missing medium or source language evidence.
 
@@ -151,7 +153,7 @@ The offline inspector always returns `runtimeAuthorization: false`. The backend 
 
 ## Source anchors
 
-Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 17 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
+Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 18 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
 
 The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.
 

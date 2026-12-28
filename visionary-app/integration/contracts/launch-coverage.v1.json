@@ -197,7 +197,10 @@
       "West Bengal": "WBBSE"
     },
     "seniorSecondaryAuthorities": { "Telangana": "TG-BIE", "West Bengal": "WB-WBCHSE" },
+    "indexAliases": { "Cambridge": "IN-CA", "WBBSE": "WB-WBBSE" },
     "indexedChoices": [
+      { "classes": [9, 10], "authorities": ["WB-WBBSE"] },
+      { "classes": [9, 10, 11, 12], "authorities": ["IN-CA"] },
       { "classes": [9, 10], "authorities": ["AP-BSE", "CG-CGBSE", "KA-KSEEB", "KL-BPE", "MH-MSB", "OD-BSE", "RJ-BSER", "TG-BSE"] },
       { "classes": [9, 10, 11, 12], "authorities": ["AS-ASSEB", "BR-BSEB", "CBSE", "CISCE", "GA-GBSHSE", "HP-BOSE", "HR-BSEH", "ML-MBOSE", "MP-BSE", "MZ-MBSE", "NL-NBSE", "PB-PSEB", "TN-SCB", "TR-TBSE", "UP-MSP"] },
       { "classes": [10, 11, 12], "authorities": ["UK-UBSE"] },

@@ -35,8 +35,9 @@ const referenceFiles = {
 // The active route reuses the candidate's literal lists, but appends three
 // boards and restricts their levels. Pin the shared lists and the additions
 // together, independently of the original local and catalog revisions.
-const setupDigest = '7b75eb6221ebc5b47c3526082d835c04a975171cb1cd2f1fd583892feb3d2980';
+const setupDigest = '7cfa509eed197d4cbd0980860a63225771b0bf302bc4010f89c38b807ab0cd3c';
 const setupFiles = {
+  'docs/visionary/design/CURRICULUM_SOURCE_CHECK_2026-12-18.md': '103e8affd4468183c7431a96a4b0ad8f55024abbac25b1b01bdae7f32097fab1',
   'frontend/src/lib/stageProfile.ts': 'f390aed31fa27984b5f5540c1ba6ae67a7f3e22ae018163e4d9605970b7083b9',
   'frontend/src/components/onboarding/steps/IdentitySelection.jsx': '69b785f4420d23d162d9666ba86834fef9020f09a9bfe5cdd18d790fbf65b5d8',
   'frontend/src/services/settingsPreferences.js': '9d61fb376fc5572a805e950daf8bc01eae5375bfe3fbf702f8dff772d8e695a2',
@@ -110,6 +111,12 @@ function validateSetup(matrix) {
     'active setup changed. Review the linked onboarding and curriculum sources.');
 }
 
+// Only the index uses these identifiers. Keep the learner's original authority
+// for selecting an edition, checking source provenance and reporting gaps.
+function catalogId(setup, authority) {
+  return Object.hasOwn(setup.indexAliases, authority) ? setup.indexAliases[authority] : authority;
+}
+
 function schoolChoice({ catalog, activeSetup }, { role, board, state, classLevel, class: alternate }) {
   const invalid = reason => ({ reason, catalogStatus: 'invalid' });
   if (role !== 'student') return invalid('student-school-setup-required');
@@ -123,26 +130,29 @@ function schoolChoice({ catalog, activeSetup }, { role, board, state, classLevel
   const grade = Number(level.slice('Class '.length));
   const senior = grade >= 11 ? activeSetup.seniorSecondaryAuthorities[state] : undefined;
   const authority = board === 'State' ? senior ?? activeSetup.stateAuthorities[state] ?? null : open?.authority ?? board;
-  const indexed = activeSetup.indexedChoices.some(row => row.classes.includes(grade) && row.authorities.includes(authority));
-  return { authority, authorityState: open?.authorityState ?? state ?? null,
+  const id = catalogId(activeSetup, authority);
+  const indexed = activeSetup.indexedChoices.some(row => row.classes.includes(grade) && row.authorities.includes(id));
+  return { authority, catalogAuthority: id, authorityState: open?.authorityState ?? state ?? null,
     catalogStatus: !authority ? 'unmapped' : indexed ? 'indexed' : 'uncatalogued' };
 }
 
 function setupInventory(matrix, authorities) {
   const { catalog, activeSetup, schoolEvidence } = matrix;
-  const counts = { reference: activeSetup.reference, choices: 0, classes1to8: 0, indexed: 0, uncatalogued: 0, unmapped: 0, choicesWithOutlines: 0 };
+  const counts = { reference: activeSetup.reference, choices: 0, classes1to8: 0, indexed: 0, viaAlias: 0, uncatalogued: 0, unmapped: 0, choicesWithOutlines: 0 };
   const regular = catalog.boards.flatMap(board => board === 'State'
     ? catalog.states.map(state => ({ board, state })) : [{ board }]);
   for (const { board, state, classes = catalog.classes } of [...regular, ...activeSetup.openSchools]) {
     for (const classLevel of classes) {
-      const { authority, catalogStatus } = schoolChoice(matrix, { role: 'student', board, state, classLevel });
+      const { authority, catalogAuthority, catalogStatus } = schoolChoice(matrix, { role: 'student', board, state, classLevel });
       requireCondition(catalogStatus !== 'invalid', 'invalid active setup choice');
       if (authorities) {
-        const indexed = authorities.some(row => row.id === authority && row.classes.some(([grade]) => 'Class ' + grade === classLevel));
+        const indexed = authorities.some(row => row.id === catalogAuthority &&
+          row.classes.some(([grade]) => 'Class ' + grade === classLevel));
         requireCondition(indexed === (catalogStatus === 'indexed'), 'active setup differs from the academy index');
       }
       counts.choices++;
       counts[catalogStatus]++;
+      if (catalogStatus === 'indexed' && authority !== catalogAuthority) counts.viaAlias++;
       if (/^Class [1-8]$/.test(classLevel)) counts.classes1to8++;
       if (schoolEvidence.inventory.outlines.some(row => row.board === authority && row.classLevel === classLevel)) counts.choicesWithOutlines++;
     }
@@ -379,8 +389,9 @@ export function coverageReport(matrix) {
     lines.push(`| ${row.board} | ${row.classes.join(', ')} | ${row.authority} | ${row.authorityState ?? '—'} |`);
   }
   lines.push('',
-    `The academy index contains ${setup.indexed} exact authority and class matches. Only ${setup.choicesWithOutlines} choices have any partial outlines. The other ${setup.uncatalogued} mapped choices lack an exact catalog entry. Another ${setup.unmapped} choices have no mapped authority across ${unmapped.join(', ')}.`, '',
-    'IB, Cambridge and West Bengal’s WBBSE below Class 11 do not match IN-IB, IN-CA and WB-WBBSE. For Classes 11 and 12, West Bengal maps to WB-WBCHSE and Telangana to TG-BIE. Only exact IDs and classes count.', '',
+    `The academy index matches ${setup.indexed} authority and class choices, including ${setup.viaAlias} through documented aliases. Only ${setup.choicesWithOutlines} have partial outlines in the two checked bundles. The other ${setup.uncatalogued} mapped choices lack a catalog entry. Another ${setup.unmapped} choices have no mapped authority across ${unmapped.join(', ')}.`, '',
+    'The 18 December curriculum source check documents two catalog aliases. Cambridge matches IN-CA for Classes 9–12. West Bengal maps WBBSE to WB-WBBSE for Classes 9–10 and retains WB-WBCHSE for Classes 11–12. IB has no confirmed alias here. Catalog aliases cannot establish edition rights or allow delivery.', '',
+    'That dated staging inventory reported 138 board, class and medium selections with 1,000 subjects and 13,969 chapters or units. The two local manifests below cover a smaller set. The counts have different scopes and should never be added together.', '',
     'The inspector keeps selectable choices unverified until the exact source and language evidence matches. It rejects unsupported classes and stale state fields. The draft clears incompatible grades and states when the board changes. The server checks the reviewed profile separately. An English setup default cannot supply missing medium or source language evidence.', '',
     '## School catalog evidence', '',
     `Reference \`${reference}\` contains the academy index dated ${inventory.catalogDate}. It lists ${inventory.authorities} authorities, ${inventory.authorityClasses} authority and class pairs, and ${inventory.subjects} distinct subject entries across classes ${inventory.classes.join(', ')}. The index identifies ${inventory.parsedSyllabuses} parsed syllabus entries, ${inventory.languageGroups} language groups and ${inventory.evidenceGaps} evidence gaps.`, '',
