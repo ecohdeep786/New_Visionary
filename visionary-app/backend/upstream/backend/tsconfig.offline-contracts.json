@@ -12,6 +12,7 @@
     "contracts/deadline/**/*.ts",
     "contracts/deviceadapter/**/*.ts",
     "contracts/draftrecovery/**/*.ts",
+    "contracts/entitlement/**/*.ts",
     "contracts/export/**/*.ts",
     "contracts/guardian/**/*.ts",
     "contracts/guidedbriefs/**/*.ts",
