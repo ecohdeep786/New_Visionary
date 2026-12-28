@@ -27,12 +27,8 @@ const place = { id: 'activity', open: true, step: 'editor', offset: 0, revision:
 const edits = 'Changes in this tab';
 
 async function conflict(t, { latest = newer, filesEdited = false, firstReadFails = '', remoteDraft, tools = false } = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const root = screenRoot(t);
-  Object.assign(window, { setTimeout, clearTimeout });
-  globalThis.document = new EventTarget();
   const writes = [];
-  let tree, reads = 0, positions = 0;
+  let reads = 0, positions = 0;
   const client = {
     filesEnabled: true, revisionFilesEnabled: true,
     ...(tools && { sources: {}, copilot: {} }),
@@ -54,7 +50,25 @@ async function conflict(t, { latest = newer, filesEdited = false, firstReadFails
       },
     },
   };
-  const props = { id, client, initial: { record: original, position: place }, locale: 'en' };
+  const tab = await mountEditor(t, client, { record: original, position: place });
+  const { input, files, flush, label } = tab;
+  await act(async () => { input().onChange({ target: { value: edits } }); });
+  if (filesEdited) await act(async () => { files().onSelect('a', false); });
+  await flush();
+  assert.deepEqual(writes, [{ projectId: id, expectedRevision: 4, content: {
+    ...payload(edits), sourceRevision: 1, fileIds: filesEdited ? ['b'] : ['a', 'b'],
+  } }]);
+  assert.ok(label('Keep my edits'));
+  return { ...tab, writes, readCounts: () => [reads, positions] };
+}
+
+async function mountEditor(t, client, initial) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const root = screenRoot(t);
+  Object.assign(window, { setTimeout, clearTimeout });
+  globalThis.document = new EventTarget();
+  let tree;
+  const props = { id, client, initial, locale: 'en' };
   function Capture() {
     tree = Editor(props);
     return null;
@@ -72,17 +86,10 @@ async function conflict(t, { latest = newer, filesEdited = false, firstReadFails
     await act(async () => { button.onClick(); });
   };
   const flush = () => act(async () => { t.mock.timers.tick(500); });
-  await act(async () => { input().onChange({ target: { value: edits } }); });
-  if (filesEdited) await act(async () => { files().onSelect('a', false); });
-  await flush();
-  assert.deepEqual(writes, [{ projectId: id, expectedRevision: 4, content: {
-    ...payload(edits), sourceRevision: 1, fileIds: filesEdited ? ['b'] : ['a', 'b'],
-  } }]);
-  assert.ok(label('Keep my edits'));
   const attemptToLeave = () => act(async () => { await router.navigate('/dashboard/home'); });
   const source = () => findElement(tree, node => node.props?.onState)?.props;
   const copilot = () => findElement(tree, node => node.props?.onPending)?.props;
-  return { writes, input, files, label, click, flush, attemptToLeave, source, copilot, readCounts: () => [reads, positions] };
+  return { input, files, label, click, flush, attemptToLeave, source, copilot };
 }
 
 function unloadBlocked() {
@@ -211,3 +218,66 @@ test('the pending-edit guidance is translated for Hindi and Bengali', () => {
   assert.match(connectedSurfaceCopy('hi')(pendingNotice), /[\u0900-\u097f]/);
   assert.match(connectedSurfaceCopy('bn')(pendingNotice), /[\u0980-\u09ff]/);
 });
+
+for (const state of ['loading', 'saving', 'retry', 'conflict', 'unavailable', 'no position']) {
+  test('restore confirmation follows the project position while ' + state, async t => {
+    const pending = Promise.withResolvers();
+    const saves = [];
+    const restored = { ...original.head, revisionNo: 3, manifest: { contentDigest: 'restored' } };
+    const restore = t.mock.fn(async () => restored);
+    const position = {
+      read: async () => state === 'loading' ? pending.promise : { ...place, revision: 6 },
+      async save(projectId, base, change) {
+        saves.push(change);
+        if (saves.length === 1) {
+          if (state === 'saving') await pending.promise;
+          const status = { retry: 503, conflict: 409, unavailable: 403 }[state];
+          if (status) throw Object.assign(Error('Position not confirmed'), { status });
+        }
+        return { ...base, step: change.step, revision: base.revision + 1 };
+      },
+    };
+    const client = {
+      position: state === 'no position' ? undefined : position,
+      restore,
+      current: async () => restore.mock.callCount()
+        ? { ...newer, project: { ...newer.project, currentRevision: 3 }, head: restored } : newer,
+    };
+    const tab = await mountEditor(t, client, { record: newer, position: state === 'loading' ? undefined : place,
+      history: { items: [{ ...original.head, savedAt: '2026-01-01T12:00:00Z', manifest: { restoredFrom: null } }] } });
+    let accept = false;
+    const confirm = t.mock.fn(() => accept);
+    window.confirm = confirm;
+    if (state !== 'loading' && client.position) {
+      await tab.click('Save my place');
+      assert.equal(saves.length, 1);
+      assert.equal(saves[0].content, undefined, 'Only the view changed');
+    }
+
+    const label = 'Restore this version';
+    if (['loading', 'saving', 'retry', 'conflict'].includes(state)) {
+      const button = tab.label(label);
+      assert.equal(button.disabled, true);
+      await act(async () => { button.onClick(); });
+      assert.equal(confirm.mock.callCount(), 0);
+      if (state === 'retry') await tab.click('Try again');
+      else if (state === 'conflict') await tab.click('Keep my edits');
+      else await act(async () => { pending.resolve(place); });
+      await tab.flush();
+      assert.equal(confirm.mock.callCount(), 0);
+      assert.equal(restore.mock.callCount(), 0);
+    }
+
+    await tab.click(label);
+    assert.equal(confirm.mock.callCount(), 1);
+    assert.equal(restore.mock.callCount(), 0);
+    accept = true;
+    await tab.click(label);
+    assert.equal(confirm.mock.callCount(), 2);
+    assert.equal(restore.mock.callCount(), 1);
+    const [projectId, command] = restore.mock.calls[0].arguments;
+    assert.equal(projectId, id);
+    assert.equal(command.baseRevision, 2);
+    assert.equal(command.fromRevision, 1);
+  });
+}

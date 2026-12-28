@@ -221,8 +221,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
     window.addEventListener('beforeunload', before);
     return () => window.removeEventListener('beforeunload', before);
   }, [unsaved]);
+  const positionBlocksCommit = Boolean(client.position && ['saving', 'retry', 'conflict'].includes(positionState));
   async function commit(action) {
-    if (!online || lock.current || client.position && ['saving', 'retry', 'conflict'].includes(positionState)) return;
+    if (!online || lock.current || positionBlocksCommit) return;
     lock.current = true;
     setBusy(true);
     setMessage('');
@@ -430,7 +431,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   const versionSaved = message === 'Project saved.' && !dirty && !sourceState?.unsaved;
   const brief = suggestedProjectBrief(projectIdea, record, draft, locale);
   const blocked = busy || copilotApplying || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
-  const saveBlocked = !online || blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
+  const restoreBlocked = !online || blocked || dirty || positionBlocksCommit;
+  const saveBlocked = !online || blocked || positionBlocksCommit || Boolean(client.position && positionState === 'unavailable') ||
     Boolean(client.sources && (!sourceState || sourceState.blocksVersion || sourceState.headRevision !== record?.project.currentRevision));
   const sourceText = projectSourceCopy(locale);
   const copilotText = projectCopilotCopy(locale);
@@ -848,8 +850,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                           {!r.payload.deviceTextOnly && r.revisionNo !== record.project.currentRevision && (
                             <button
                               className="v-button"
-                              disabled={!online || blocked || dirty}
+                              disabled={restoreBlocked}
                               onClick={() => {
+                                if (restoreBlocked) return;
                                 if (window.confirm(t('Restore this version as a new revision?')))
                                   commit({
                                     kind: 'restore',
