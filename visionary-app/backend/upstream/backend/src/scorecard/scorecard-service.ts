@@ -59,10 +59,47 @@ function validThresholds(def: ScorecardDefinition): boolean {
     ALL_DIMENSIONS.includes(d) && score(def.thresholds.perDimensionMin?.[d]));
 }
 
-/** Center before summing so repeated equal decimal scores retain their value. */
-function average(values: number[]): number {
-  const origin = values[0];
-  return origin + values.reduce((sum, value) => sum + (value - origin), 0) / values.length;
+// Scores are validated nonnegative decimal measurements. Use their serialized
+// digits for decisions. A floating-point tolerance could admit a lower score.
+type Ratio = { numerator: bigint; denominator: bigint };
+function decimal(score: number): Ratio {
+  const [digits, exponent] = score.toExponential().split('e');
+  const coefficient = digits.replace('.', '');
+  const places = coefficient.length - 1 - Number(exponent);
+  return {
+    numerator: BigInt(coefficient) * 10n ** BigInt(Math.max(0, -places)),
+    denominator: 10n ** BigInt(Math.max(0, places)),
+  };
+}
+
+function average(values: Ratio[]): Ratio | null {
+  if (!values.length) return null;
+  // Trial denominators are powers of ten. Only the six dimension means
+  // can have other denominators, when their trial counts differ.
+  let numerator = 0n;
+  let denominator = 1n;
+  for (const value of values) {
+    if (denominator % value.denominator === 0n) {
+      numerator += value.numerator * (denominator / value.denominator);
+    } else if (value.denominator % denominator === 0n) {
+      numerator = numerator * (value.denominator / denominator) + value.numerator;
+      denominator = value.denominator;
+    } else {
+      numerator = numerator * value.denominator + value.numerator * denominator;
+      denominator *= value.denominator;
+    }
+  }
+  return { numerator, denominator: denominator * BigInt(values.length) };
+}
+
+function belowMinimum(value: Ratio, minimum: number): boolean {
+  const threshold = decimal(minimum);
+  return value.numerator * threshold.denominator < threshold.numerator * value.denominator;
+}
+
+function display(value: Ratio | null): number | null {
+  if (!value) return null;
+  return Number((200n * value.numerator + value.denominator) / (2n * value.denominator)) / 100;
 }
 
 export class ScorecardService {
@@ -284,9 +321,8 @@ export class ScorecardService {
     } else if (incompleteRepeats || reliability.means.some((m) => m.mean === null)) {
       verdict = { verdict: 'pending_review', reason: 'incomplete_released_coverage' };
     } else {
-      const below = reliability.raw.filter(m => m.mean < def.thresholds.perDimensionMin[m.dimension]);
-      const overall = reliability.rawOverall;
-      if (below.length || overall < def.thresholds.overallMin) {
+      const below = reliability.raw.filter(m => belowMinimum(m.mean, def.thresholds.perDimensionMin[m.dimension]));
+      if (below.length || belowMinimum(reliability.rawOverall, def.thresholds.overallMin)) {
         verdict = {
           verdict: 'below_product_threshold',
           reason: below.length
@@ -351,19 +387,15 @@ export class ScorecardService {
     trials: { trial: TrialRecord; family: TaskFamily }[],
     dimensions: readonly ScoreDimension[],
   ) {
-    const raw: DimensionScore[] = dimensions.map((dimension) => {
+    const raw = dimensions.map((dimension) => {
       const inDim = trials.filter((u) => u.trial.dimension === dimension);
       if (!inDim.length) return { dimension, mean: null, trials: 0 };
-      const mean = average(inDim.map(u => u.trial.score));
+      const mean = average(inDim.map(u => decimal(u.trial.score)));
       return { dimension, mean, trials: inDim.length };
     });
-    const measured = raw.filter((m) => m.mean !== null) as (DimensionScore & { mean: number })[];
-    const rawOverall = measured.length
-      ? average(measured.map(m => m.mean))
-      : null;
-    // Round once, for display only. Decisions use the original measurements.
-    const display = (n: number | null) => n === null ? null : Math.round(n * 100) / 100;
-    return { raw, rawOverall, means: raw.map(m => ({ ...m, mean: display(m.mean) })), overall: display(rawOverall) };
+    const rawOverall = average(raw.filter(m => m.mean !== null).map(m => m.mean));
+    const means: DimensionScore[] = raw.map(m => ({ ...m, mean: display(m.mean) }));
+    return { raw, rawOverall, means, overall: display(rawOverall) };
   }
 }
 

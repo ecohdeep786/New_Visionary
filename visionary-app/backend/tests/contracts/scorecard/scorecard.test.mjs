@@ -444,6 +444,28 @@ test('inclusive decimal thresholds accept exact equality across six dimensions',
   }
 });
 
+test('mixed trials compare using their decimal mean, including a mean of unequal group sizes', async () => {
+  const { service } = await makeService();
+  await seedFamilies(service);
+  const trials = [[67.6, 67.8], [65.3, 65.3, 65.6]];
+  const dimensions = ['reasoning', 'permitted_memory'];
+  for (const overallMin of [66.55, 66.55000000000001]) {
+    const version = overallMin === 66.55 ? 2 : 3;
+    await service.defineScorecard(definition({ version, dimensions,
+      thresholds: { overallMin, perDimensionMin: { reasoning: 67.7, permitted_memory: 65.4 } } }));
+    await service.reviewThresholds('product_capability', version, 'reviewer');
+    const run = await service.startRun(OWNER, 'product_capability', version);
+    for (const [i, dimension] of dimensions.entries()) {
+      const familyId = dimension === 'reasoning' ? 'fam_rel_reason' : 'fam_rel_' + dimension;
+      for (const [index, score] of trials[i].entries()) {
+        await service.recordTrial(run.runId, OWNER, trial({ familyId, dimension, attempt: index + 1, score }));
+      }
+    }
+    const report = await service.report(run.runId, OWNER);
+    assert.equal(report.verdict.reason, version === 2 ? 'all_reviewed_thresholds_met' : 'overall_below_min:' + overallMin);
+  }
+});
+
 test('reviewed thresholds produce a BELOW verdict when a dimension or the overall is under the minimum', async () => {
   const { service } = await makeService();
   await seedFamilies(service);
