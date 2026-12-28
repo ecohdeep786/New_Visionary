@@ -49,6 +49,7 @@ class CorrectionAuthority:
         self._verifiers = deepcopy(verifiers)
         self._max_recurrence = max_recurrence
         self._records: list[dict[str, Any]] = []
+        self._repairs: dict[tuple[str, str, int], dict[str, Any]] = {}
         self._invalidated: dict[tuple[str, str], set[int]] = {}
         self._recurrence: dict[tuple[str, str], int] = {}
 
@@ -59,6 +60,8 @@ class CorrectionAuthority:
         ref: str,
         artifact_digest: str,
         claimed_fix: str,
+        *,
+        affected_revision: int | None = None,
     ) -> dict[str, Any]:
         """Report + VERIFY a correction; classify through the domain verifier."""
         if domain not in DOMAINS:
@@ -68,6 +71,8 @@ class CorrectionAuthority:
         for value in (ref, artifact_digest, claimed_fix):
             if type(value) is not str or not value:
                 raise CorrectionError("Invalid correction fields")
+        if affected_revision is not None and (type(affected_revision) is not int or affected_revision < 1):
+            raise CorrectionError("Invalid affected revision")
         verifier = self._verifiers[domain]
         classification = verifier(actor, ref, artifact_digest, claimed_fix)
         if classification not in ("confirmed_error", "false_correction", "valid_preference"):
@@ -77,6 +82,7 @@ class CorrectionAuthority:
             "domain": domain,
             "ref": ref,
             "artifactDigest": artifact_digest,
+            "affectedRevision": affected_revision,
             "claimedFix": claimed_fix[:400],
             "classification": classification,
             "reportedBy": actor.get("uid"),
@@ -85,8 +91,17 @@ class CorrectionAuthority:
         self._records.append(record)
         return deepcopy(record)
 
-    def apply_repair(self, actor: dict[str, Any], domain: str, ref: str, artifact_digest: str, new_revision: int) -> dict[str, Any]:
-        """Repair ONLY a confirmed error: invalidate the affected revision."""
+    def apply_repair(
+        self,
+        actor: dict[str, Any],
+        domain: str,
+        ref: str,
+        artifact_digest: str,
+        new_revision: int,
+        *,
+        affected_revision: int | None = None,
+    ) -> dict[str, Any]:
+        """Use the verified report's revision, or require an explicit one for legacy reports."""
         if domain not in DOMAINS:
             raise CorrectionError("Unknown domain")
         if not self._owns(actor, domain, ref):
@@ -99,9 +114,41 @@ class CorrectionAuthority:
         ]
         if not confirmed:
             raise CorrectionError("Repair requires a VERIFIED confirmed error for this exact digest")
+        if type(new_revision) is not int or new_revision < 1:
+            raise CorrectionError("Invalid replacement revision")
+        if affected_revision is not None and (type(affected_revision) is not int or affected_revision < 1):
+            raise CorrectionError("Invalid affected revision")
+        # A replacement uniquely identifies its original repair even if the
+        # same content digest is later reported for another revision.
         key = (domain, ref)
+        repair_key = (domain, ref, new_revision)
+        previous = self._repairs.get(repair_key)
+        if previous is not None:
+            if previous["repairedDigest"] != artifact_digest or affected_revision not in (None, previous["affectedRevision"]):
+                raise CorrectionError("Conflicting repair for an existing replacement")
+            return deepcopy(previous)
+
+        reported = {r["affectedRevision"] for r in confirmed if r.get("affectedRevision") is not None}
+        if affected_revision is None and len(reported) == 1:
+            affected_revision = next(iter(reported))
+        if affected_revision is None:
+            raise CorrectionError("An explicit affected revision is required")
+        if new_revision <= affected_revision:
+            raise CorrectionError("The replacement must be a later revision")
+        if reported and affected_revision not in reported:
+            raise CorrectionError("Revision differs from the verified report")
+        if self.is_stale(domain, ref, affected_revision) or self.is_stale(domain, ref, new_revision):
+            raise CorrectionError("Revision already superseded")
+        if self._recurrence.get(key, 0) >= self._max_recurrence:
+            raise CorrectionError("Repair loop closed for human review")
+        if not reported and any(
+            (d, r) == key and repair["repairedDigest"] == artifact_digest
+            for (d, r, _), repair in self._repairs.items()
+        ):
+            raise CorrectionError("Legacy report already bound to another revision")
+
         invalidated = self._invalidated.setdefault(key, set())
-        invalidated.add(new_revision)
+        invalidated.add(affected_revision)
         recurrence = self._recurrence.get(key, 0) + 1
         self._recurrence[key] = recurrence
         escalated = recurrence >= self._max_recurrence
@@ -110,15 +157,17 @@ class CorrectionAuthority:
             "domain": domain,
             "ref": ref,
             "repairedDigest": artifact_digest,
+            "affectedRevision": affected_revision,
             "newRevision": new_revision,
             "invalidatedRevisions": sorted(invalidated),
             "recurrenceCount": recurrence,
             "escalatedToReview": escalated,
-            "repairCount": len(confirmed),
+            "repairCount": sum(r.get("affectedRevision") in (None, affected_revision) for r in confirmed),
             "at": _now(),
         }
-        self._records.append({"contract": CORRECTIONS_CONTRACT, "kind": "repair", **deepcopy(receipt)})
-        return receipt
+        self._repairs[repair_key] = receipt
+        self._records.append({"contract": CORRECTIONS_CONTRACT, "kind": "repair", **receipt})
+        return deepcopy(receipt)
 
     def recurrence_status(self, domain: str, ref: str) -> dict[str, Any]:
         key = (domain, ref)
