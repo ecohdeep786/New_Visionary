@@ -28,7 +28,7 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
@@ -135,12 +135,12 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const requested = guideSelection(params);
   const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
   const historyKey = guideHistoryKey(uid, workspaceId, requested);
-  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(requested, signal),
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: privateRead(guideAccessLost, ({ signal }) => client.list(requested, signal)),
     refetchInterval: 30000 });
   const scope = resolvedGuideSelection(requested, guideAccessLost(history.error) ? null : history.data);
   const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
-  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: privateRead(guideAccessLost, ({ signal }) => client.detail(id, signal, scope.before)),
     enabled: Boolean(id), refetchInterval: query =>
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
@@ -162,7 +162,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const ready = history.isSuccess && !history.isPaused && online;
   const disabled = history.error?.code === 'guide_disabled';
   const liveList = guideAccessLost(history.error) ? null : history.data;
-  const detail = guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const detail = history.data === null || guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
   const [draftPending, setDraftPending] = useState(false);
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));

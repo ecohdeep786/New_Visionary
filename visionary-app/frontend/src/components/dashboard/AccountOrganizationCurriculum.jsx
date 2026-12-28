@@ -16,7 +16,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery from './ReadRecovery';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const denied = error => [401, 403, 404].includes(error?.status);
 const notices = {
@@ -56,7 +56,7 @@ function ScopedCurriculum({ uid, workspace, t, tc, title, library }) {
   const selection = useMemo(() => organizationCurriculumSelection(params), [params]);
   const client = useMemo(() => organizationCurriculumClient(uid, workspace, currentAccount), [uid, workspace]);
   const query = useQuery({ queryKey: organizationCurriculumKey(uid, workspace, selection),
-    queryFn: ({ signal }) => client.list(selection, signal), retry: false, retryOnMount: false });
+    queryFn: privateRead(denied, ({ signal }) => client.list(selection, signal)), retry: false, retryOnMount: false });
   if (denied(query.error)) return <CurriculumAccess error={query.error} {...{ t, title, library }} />;
   if (!query.data) return <>
     <header><h1 className="v-title">{title}</h1></header>

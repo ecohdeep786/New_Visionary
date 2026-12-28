@@ -14,7 +14,7 @@ import { useCareerAction } from '@/hooks/useCareerAction';
 import { useAccountUpdatePosition } from '@/hooks/useAccountUpdatePosition';
 import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
 import { accountUpdatesClient, inboxKey, inboxSelection, notificationKinds, updatesAccessLost, updatesURL } from '@/services/accountUpdatesClient';
-
+import { privateRead } from '@/lib/privateRead';
 const path = '/dashboard/notifications';
 const eventIcons = { classwork_submitted: FileCheck2, classwork_returned: MessageSquareText, classwork_graded: ClipboardCheck };
 function EventMark({ kind }) {
@@ -33,7 +33,7 @@ function Inbox({ context: { locale, personId } }) {
   const selection = inboxSelection(search);
   const client = useMemo(() => accountUpdatesClient(personId, () => firebaseAuth.currentProfile()?.id), [personId]);
   const query = useQuery({ queryKey: inboxKey(personId, selection),
-    queryFn: ({ signal }) => client.inbox(selection, signal), retry: false, retryOnMount: false,
+    queryFn: privateRead(updatesAccessLost, ({ signal }) => client.inbox(selection, signal)), retry: false, retryOnMount: false,
     refetchInterval: current => current.state.error ? false : 15000,
     refetchOnWindowFocus: current => !current.state.error });
   const t = accountUpdatesCopy(locale);

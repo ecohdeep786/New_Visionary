@@ -23,7 +23,7 @@ import CareerEvidence from '@/components/dashboard/CareerEvidence';
 import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 import CareerTracks from '@/components/dashboard/CareerTracks';
 import WorkspaceRecordIndex from '@/components/dashboard/WorkspaceRecordIndex';
-
+import { privateRead } from '@/lib/privateRead';
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
 const bytes = value => new TextEncoder().encode(value).length;
@@ -65,8 +65,8 @@ function CareerPage({ context: { personId, workspaceId, locale, role }, active, 
   const key = careerKey(personId, workspaceId, id, step, page, teaching, direction, directionAfter);
   const requested = useMemo(() => ({ goal: id, step, page, direction, directionAfter }), [id, step, page, direction, directionAfter]);
   const opened = useRef(null);
-  const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
-    opened.current?.requested === requested ? opened.current.selection : requested, signal),
+  const current = useQuery({ queryKey: key, queryFn: privateRead(careerAccessLost, ({ signal }) => loadCareerPage(client,
+    opened.current?.requested === requested ? opened.current.selection : requested, signal)),
     retry: false, retryOnMount: false, refetchOnReconnect: false,
     refetchOnWindowFocus: query => !query.state.error });
   const { offline, rechecking, refresh } = useQueryReconnect(current.refetch, true, JSON.stringify(key));
