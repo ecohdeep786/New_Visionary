@@ -1309,11 +1309,11 @@ export function videoEmbedInfo(url) {
     return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? { kind: 'iframe', src: `https://www.youtube.com/embed/${id}`, provider: 'youtube' } : null;
   }
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
-    const id = parsed.searchParams.get('v') || (parsed.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,20})/) || [])[1];
+    const id = parsed.searchParams.get('v') || (parsed.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,20})(?:\/|$)/) || [])[1];
     return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? { kind: 'iframe', src: `https://www.youtube.com/embed/${id}`, provider: 'youtube' } : null;
   }
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
-    const id = (parsed.pathname.match(/\/(\d{5,12})/) || [])[1];
+    const id = (parsed.pathname.match(/\/(\d{5,12})(?:\/|$)/) || [])[1];
     return id ? { kind: 'iframe', src: `https://player.vimeo.com/video/${id}`, provider: 'vimeo' } : null;
   }
   if (/\.(mp4|webm|ogg)$/i.test(parsed.pathname)) return { kind: 'video', src: raw, provider: 'file' };

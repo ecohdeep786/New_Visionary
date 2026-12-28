@@ -491,6 +491,30 @@ test('publish readiness, response overview, summaries, charts, sheets workbook a
   assert.equal(isValidEmail('bad'), false);
 });
 
+test('Forms embeds only complete YouTube and Vimeo ID segments', () => {
+  for (const route of ['embed', 'shorts', 'live']) {
+    const base = 'https://www.youtube.com/' + route + '/';
+    for (const id of ['ab_-19', 'x'.repeat(20)]) {
+      assert.deepEqual(videoEmbedInfo(base + id + '/?t=30'), {
+        kind: 'iframe', src: 'https://www.youtube.com/embed/' + id, provider: 'youtube',
+      });
+    }
+    for (const id of ['abcde', 'x'.repeat(21), 'abc123.bad']) {
+      assert.equal(videoEmbedInfo(base + id), null, route + '/' + id);
+    }
+  }
+  for (const base of ['https://vimeo.com/', 'https://player.vimeo.com/video/']) {
+    for (const id of ['12345', '123456789012']) {
+      assert.deepEqual(videoEmbedInfo(base + id + '?h=abc'), {
+        kind: 'iframe', src: 'https://player.vimeo.com/video/' + id, provider: 'vimeo',
+      });
+    }
+    for (const id of ['1234', '1234567890123', '123456x']) {
+      assert.equal(videoEmbedInfo(base + id), null, base + id);
+    }
+  }
+});
+
 test('theme, settings, closing state, video embeds, shuffling and legacy helpers stay deterministic', () => {
   const theme = normalizeFormTheme({
     accent: '#AF52DE', style: 'plain', fontHeader: 'Georgia', fontQuestion: 'Bad', fontBody: 'Verdana',
