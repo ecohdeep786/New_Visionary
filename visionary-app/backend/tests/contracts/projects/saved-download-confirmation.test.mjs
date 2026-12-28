@@ -13,7 +13,7 @@ const policy = 'review-v1';
 const confirm = () => ({ policy, confirmed: true, confirmationId: randomUUID() });
 const denied = { code: 'download_permission' };
 
-function fixture() {
+function fixture(dynamic = false) {
   const state = { reads: 0, grants: new Map(), now: 0, allowed: true, generation: 1 };
   const tx = { async $queryRaw(strings, ...args) {
     const sql = strings.join('?');
@@ -44,7 +44,7 @@ function fixture() {
   } };
   const service = new PrivateProjectService({ $transaction: work => work(tx) }, undefined, undefined, {
     read: async () => { state.reads++; return Uint8Array.of(1); },
-  }, policy);
+  }, dynamic ? () => state.policy ?? policy : policy);
   const run = (body, recheck = async () => {}, version = 3, file = upload) =>
     service.downloadFile(project, owner, version, file, recheck, undefined, body);
   return { state, run };
@@ -56,6 +56,14 @@ test('only explicit confirmation of the current policy can start a read', async 
     { ...confirm(), policy: 'old' }, { ...confirm(), confirmationId: 'invalid' }, { ...confirm(), uid: 'other' }])
     await assert.rejects(run(body), denied);
   assert.equal(state.reads, 0);
+});
+
+test('a policy change during storage cancels delivery and invalidates older reviews', async () => {
+  const { state, run } = fixture(true);
+  await assert.rejects(run(confirm(), async () => { state.policy = 'review-v2'; }), denied);
+  await assert.rejects(run(confirm()), denied);
+  assert.equal(state.reads, 1);
+  assert.deepEqual(await run({ ...confirm(), policy: state.policy }), Uint8Array.of(1));
 });
 
 test('one confirmation survives neither concurrent replay nor a different file or revision', async () => {

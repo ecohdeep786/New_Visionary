@@ -101,7 +101,7 @@ function projectId(id: string) {
 export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
-    private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
+    private readonly downloadPolicyVersion?: string | (() => string | undefined), private readonly sources?: ProjectSources,
     private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments, private readonly copilot?: ProjectCopilot,
     private readonly apps?: ProjectApps) {}
 
@@ -273,7 +273,9 @@ export class PrivateProjectService {
     if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647)
       throw new ProjectError('invalid_project');
     if (!this.originals?.read) throw Error('Private original read unavailable.');
-    const policy = this.downloadPolicyVersion;
+    const currentPolicy = () => typeof this.downloadPolicyVersion === 'function'
+      ? this.downloadPolicyVersion() : this.downloadPolicyVersion;
+    const policy = currentPolicy();
     const input = confirmation as Record<string, unknown> | null;
     if (!isConsentVersion(policy) || !input || typeof input !== 'object' || Array.isArray(input) ||
         Object.keys(input).sort().join(',') !== 'confirmationId,confirmed,policy' ||
@@ -289,6 +291,7 @@ export class PrivateProjectService {
     // Serialize with withdrawal on the person lock, but never hold SQL open during storage I/O.
     const pin = (action: 'issue' | 'consume') => this.scoped(subject, async (tx, owner) => {
       const file = await savedFileForDownload(tx, owner, id, version, uploadId);
+      if (currentPolicy() !== policy) throw new ProjectError('download_permission');
       const [result] = await tx.$queryRaw<Array<{ accepted: boolean }>>`
         SELECT saved_download_once(${owner.uid}, ${receipt}, ${resource}, ${policy}, ${action}) AS accepted`;
       if (result?.accepted !== true) throw new ProjectError('download_permission');
@@ -307,6 +310,7 @@ export class PrivateProjectService {
     signal?.throwIfAborted();
     await confirmSession();
     const after = await pin('consume');
+    if (currentPolicy() !== policy) throw new ProjectError('download_permission');
     signal?.throwIfAborted();
     if (before.objectId !== after.objectId || before.generation !== after.generation ||
         before.storageGeneration !== after.storageGeneration || before.digest !== after.digest ||

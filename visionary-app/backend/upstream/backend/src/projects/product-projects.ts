@@ -176,7 +176,11 @@ export class ProductProjects implements OnModuleDestroy {
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
     const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
-    const policy = this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
+    // This connection outlives a single request. Resolve the active policy at each permission check.
+    const policy = () => this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' &&
+      this.config.get('DATA_CONSENT_ENABLED') === 'true' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
+      this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true'
+      ? this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION') : undefined;
     return new PrivateProjectService(db, undefined, undefined, originals, policy, sources, runs, deployments, copilot, apps);
   }
   /**

@@ -6583,11 +6583,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "738a43ace203c074257a3065101165e88fd936293fd42c52349ae58ee1c5e1cc"
+      "sha256Lf": "8f63e1d6de3aa85126ecdbf9a9203754a7d892105bdb84b0f1726f4aa2937dd3"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "d0427b7058443a2c674f53399c9b63fb7f4ea6f061c7362392be7a687b8f7a48"
+      "sha256Lf": "ff35d4d4d7431f706e3f53026710cbe0a85044de03e8ca48c6952a15735dadc2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
