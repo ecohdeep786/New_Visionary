@@ -62,6 +62,10 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
   const [retry, setRetry] = useState(null);
   const capture = useRef(null);
   const request = useRef(null);
+  // A classwork conversation can stay readable after its assigned curriculum is withdrawn.
+  const writableSource = ready && !readOnly && detail.context?.state !== 'unavailable' &&
+    detail.context?.curriculum?.status !== 'unavailable';
+  const canTranscribe = writableSource && state === 'ready';
 
   const endCapture = useCallback(keep => {
     const active = capture.current;
@@ -98,7 +102,7 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
       onCaptureChange?.(false);
     };
   }, [endCapture, onCaptureChange]);
-  useEffect(() => { if (!ready || state !== 'ready') endCapture(false); }, [endCapture, ready, state]);
+  useEffect(() => { if (!canTranscribe) endCapture(false); }, [endCapture, canTranscribe]);
   useEffect(() => {
     if (!staged || staged.clipId !== clip?.id) return;
     setStaged(null);
@@ -107,8 +111,8 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
 
   const pendingClip = ['queued', 'running', 'ready'].includes(clip?.status);
   const activeAsk = ['pending', 'running'].includes(detail.run?.status);
-  const canRecord = ready && !readOnly && state === 'ready' && detail.context?.state !== 'unavailable' &&
-    !staged && !busy && !pendingClip;
+  const canRecord = canTranscribe && !staged && !busy && !pendingClip;
+  const canApply = writableSource && !draftPending && !activeAsk && clip?.status === 'ready';
 
   async function record() {
     if (capture.current || voiceBusy || !canRecord || document.hidden) return;
@@ -144,7 +148,7 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
   }
 
   async function upload() {
-    if (!staged || !ready || request.current) return;
+    if (!staged || !canTranscribe || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setBusy('upload');
@@ -163,8 +167,7 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
   }
 
   async function review(decision) {
-    if (!clip || !ready || !pendingClip || request.current || (decision === 'apply' &&
-      (readOnly || draftPending || activeAsk || clip.status !== 'ready' || detail.context?.state === 'unavailable'))) return;
+    if (!clip || !ready || !pendingClip || request.current || (decision === 'apply' && !canApply)) return;
     const command = retry?.clipId === clip.id && retry.command.decision === decision ? retry.command : {
       commandId: crypto.randomUUID(), decision, expectedRevision: decision === 'apply' ? detail.draft?.revision ?? 0 : null,
     };
@@ -213,7 +216,7 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
         : 'Your clip is uploaded for transcription. You can review the text before adding it to your draft.')}</p>
     </>}
     {staged && <div className="flex flex-wrap gap-2">
-      <ProductAction variant="primary" busy={busy === 'upload'} disabled={!ready} onClick={upload}>
+      <ProductAction variant="primary" busy={busy === 'upload'} disabled={!canTranscribe} onClick={upload}>
         {t(notice ? 'Retry upload' : 'Transcribe clip')}
       </ProductAction>
       <ProductAction variant="quiet" disabled={Boolean(busy)} onClick={() => { setStaged(null); setNotice(null); }}>
@@ -223,7 +226,7 @@ export default function GuideClipComposer({ detail, client, locale, ready, onRea
     {clip?.status === 'ready' && <p className="whitespace-pre-wrap break-words text-sm">{clip.transcript}</p>}
     {pendingClip && <div className="flex flex-wrap gap-2">
       {clip.status === 'ready' && !readOnly && <ProductAction busy={busy === 'apply'}
-        disabled={!ready || draftPending || activeAsk || busy === 'discard' || detail.context?.state === 'unavailable'}
+        disabled={!canApply || busy === 'discard'}
         onClick={() => review('apply')}>{t(retrying && retry.command.decision === 'apply' ? 'Retry action' : 'Add to draft')}</ProductAction>}
       <ProductAction variant="quiet" busy={busy === 'discard'} disabled={!ready || Boolean(busy)}
         onClick={() => review('discard')}>{t(retrying && retry.command.decision === 'discard' ? 'Retry action' : 'Discard recording')}</ProductAction>
