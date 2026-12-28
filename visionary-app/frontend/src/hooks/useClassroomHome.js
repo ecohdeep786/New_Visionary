@@ -1,8 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { privateRead } from '@/lib/privateRead';
 import { classroomRole } from '@/services/classroomClient';
 import { useClassroomClient } from './useClassroomClient';
 
 const classRefreshMs = 8_000;
+const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
 const homeQuery = {
   retry: false,
   retryOnMount: false,
@@ -26,9 +28,11 @@ export function useClassroomHome(scope) {
   const { personId, workspaceId, role, detailLimit = 8 } = scope;
   const client = useClassroomClient(scope);
   const enabled = Boolean(personId && workspaceId && classroomRole(role));
+  const detailKey = ['account', personId, 'classroom-home-class', workspaceId];
+  const insightsKey = ['account', personId, 'classroom-home-insights', workspaceId];
   const classes = useQuery({
     queryKey: ['account', personId, 'classroom-home', workspaceId, role],
-    queryFn: ({ signal }) => client.list(null, signal),
+    queryFn: privateRead(restricted, ({ signal }) => client.list(null, signal), detailKey, insightsKey),
     enabled,
     ...homeQuery,
     // Only the list can confirm admission. Keep assignment and teacher reads at their usual cadence.
@@ -38,18 +42,17 @@ export function useClassroomHome(scope) {
       return homeQuery.refetchInterval(query);
     },
   });
-  const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
   const rows = enabled && classes.data && !restricted(classes.error) ? classes.data.items.slice(0, detailLimit) : [];
   const details = useQueries({
     queries: rows.map(row => ({
-      queryKey: ['account', personId, 'classroom-home-class', workspaceId, row.classId],
-      queryFn: ({ signal }) => client.detail(row.classId, null, signal),
+      queryKey: [...detailKey, row.classId],
+      queryFn: privateRead(restricted, ({ signal }) => client.detail(row.classId, null, signal), insightsKey),
       ...homeQuery,
     })),
   });
   const insights = useQuery({
-    queryKey: ['account', personId, 'classroom-home-insights', workspaceId],
-    queryFn: ({ signal }) => client.insights(null, signal),
+    queryKey: insightsKey,
+    queryFn: privateRead(restricted, ({ signal }) => client.insights(null, signal)),
     enabled: enabled && role === 'teacher',
     ...homeQuery,
   });

@@ -126,6 +126,84 @@ test('hosted Home excludes even a cached recommendation for both classroom roles
   }
 });
 
+test('Home drops denied class data through an outage and keeps the server retry delay', async t => {
+  const server = await screenServer({ 'hooks/useClassroomClient.js': `
+    let status, retryAt;
+    export function rejectWith(code, until) { status = code; retryAt = until; }
+    export function useClassroomClient() {
+      const read = async () => { throw Object.assign(Error('Read failed'), { status, retryAt }); };
+      return { list: read, detail: read, insights: read };
+    }` });
+  t.after(() => server.close());
+  const { rejectWith } = await server.ssrLoadModule('/src/hooks/useClassroomClient.js');
+  const { useClassroomHome } = await server.ssrLoadModule('/src/hooks/useClassroomHome.js');
+  for (const kind of ['classroom-home-class', 'classroom-home-insights', 'classroom-home']) {
+    await t.test(kind, async t => {
+      const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      t.after(() => cache.clear());
+      const list = ['account', 'owner', 'classroom-home', 'school', 'teacher'];
+      const detail = ['account', 'owner', 'classroom-home-class', 'school', 'one'];
+      const insights = ['account', 'owner', 'classroom-home-insights', 'school'];
+      const outside = ['account', 'owner', kind, 'outside'];
+      cache.setQueryData(outside, { untouched: true });
+      cache.setQueryData(list, { items: [{ classId: 'one', name: 'Private class' }] });
+      cache.setQueryData(detail, { assignments: [{ title: 'Private work' }], learnerCount: 5 });
+      cache.setQueryData(insights, { items: [{ classId: 'one', learners: 5, pendingReviews: 4 }], totals: { pendingReviews: 4 } });
+      let home;
+      function Dashboard() {
+        home = useClassroomHome({ personId: 'owner', workspaceId: 'school', role: 'teacher' });
+        return null;
+      }
+      const draw = () => renderToStaticMarkup(createElement(QueryClientProvider, { client: cache }, createElement(Dashboard)));
+      draw();
+      const queryKey = [list, detail, insights].find(key => key[2] === kind);
+      const options = cache.getQueryCache().find({ queryKey }).options;
+      const fail = async status => {
+        rejectWith(status);
+        await assert.rejects(cache.fetchQuery({ queryKey, queryFn: options.queryFn, staleTime: 0 }), { status });
+        draw();
+      };
+      assert.equal(home.assignments.length, 1);
+      await fail(503);
+      assert.equal(home.assignments.length, 1, 'temporary failures alone preserve the last authorized read');
+      const retryAt = Date.now() + 120000;
+      if (kind !== 'classroom-home-insights') {
+        const readInsights = cache.getQueryCache().find({ queryKey: insights }).options.queryFn;
+        rejectWith(429, retryAt);
+        await assert.rejects(cache.fetchQuery({ queryKey: insights, queryFn: readInsights }), { status: 429 });
+      }
+      const late = Promise.withResolvers();
+      const earlier = kind !== 'classroom-home' ? null : cache.fetchQuery({
+        queryKey: detail, queryFn: () => late.promise, staleTime: 0,
+      }).catch(() => null);
+      await fail(403);
+      late.resolve({ assignments: [{ title: 'Outdated' }] });
+      await earlier;
+      await fail(503);
+      if (kind === 'classroom-home') {
+        assert.equal(home.rows.length, 0);
+        assert.equal(cache.getQueryData(detail), null);
+        assert.equal(cache.getQueryData(insights), null);
+      } else if (kind === 'classroom-home-class') {
+        assert.equal(home.assignments.length, 0);
+        assert.equal(home.rows[0].learners, null);
+      } else {
+        assert.equal(home.totals, null);
+        assert.equal(home.rows[0].pendingReviews, null);
+      }
+      if (kind !== 'classroom-home-insights') {
+        assert.equal(cache.getQueryData(insights), null);
+        assert.equal(cache.getQueryState(insights).error?.retryAt, retryAt);
+      }
+      assert.equal(cache.getQueryData(outside).untouched, true);
+      cache.setQueryData(list, { items: [{ classId: 'one', name: 'Rejoined class' }] });
+      cache.setQueryData(detail, { assignments: [{ title: 'New work' }], learnerCount: 3 });
+      draw();
+      assert.deepEqual(home.assignments.map(task => task.title), ['New work']);
+    });
+  }
+});
+
 test('returning to Home refreshes class data without repeated reads on quick switches or failed requests', async t => {
   const server = await screenServer({ 'api/firebase/authAdapter.js': 'export const firebaseAuth = {};' });
   t.after(() => server.close());
