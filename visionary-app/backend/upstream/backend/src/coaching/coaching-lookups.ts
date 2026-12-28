@@ -7,6 +7,7 @@ import type {
   CoachOwner,
   TeachingGoal,
 } from './coaching-types';
+import { CoachingError } from './coaching-types';
 
 export interface CoachingStore {
   saveGoal(goal: TeachingGoal): Promise<void>;
@@ -15,7 +16,8 @@ export interface CoachingStore {
   checkpoints(goalId: string): Promise<CoachingCheckpoint[]>;
   saveSuggestion(suggestion: CoachingSuggestion): Promise<void>;
   suggestion(suggestionId: string): Promise<CoachingSuggestion | undefined>;
-  saveCorrection(correction: CoachingCorrection): Promise<void>;
+  /** Bind the write, review history and journal to the current permission in one transaction. */
+  commitCorrection(expected: TeachingGoal, correction: CoachingCorrection, journalId: string): Promise<CoachingSuggestion>;
   corrections(suggestionId: string): Promise<CoachingCorrection[]>;
   appendJournalEntry(entry: CoachingJournalEntry): Promise<void>;
   journal(goalId: string): Promise<CoachingJournalEntry[]>;
@@ -45,11 +47,11 @@ export class InMemoryCoachingStore implements CoachingStore {
   private adapterAccepted = false;
 
   seedClassSummary(teacherUid: string, classSummaryRef: string): void {
-    this.permittedSummaries.add(`${teacherUid}|${classSummaryRef}`);
+    this.permittedSummaries.add(JSON.stringify([teacherUid, classSummaryRef]));
   }
   /** REVOKE the permission (changed employment / revocation / class change). */
   revokeClassSummary(teacherUid: string, classSummaryRef: string): void {
-    this.permittedSummaries.delete(`${teacherUid}|${classSummaryRef}`);
+    this.permittedSummaries.delete(JSON.stringify([teacherUid, classSummaryRef]));
   }
   setConnectedAdapterAccepted(accepted: boolean): void {
     this.adapterAccepted = accepted;
@@ -77,10 +79,28 @@ export class InMemoryCoachingStore implements CoachingStore {
     const found = this.suggestionsById.get(suggestionId);
     return found ? clone(found) : undefined;
   }
-  async saveCorrection(correction: CoachingCorrection): Promise<void> {
-    const list = this.correctionsBySuggestion.get(correction.suggestionId) ?? [];
-    list.push(clone(correction));
-    this.correctionsBySuggestion.set(correction.suggestionId, list);
+  async commitCorrection(expected: TeachingGoal, correction: CoachingCorrection, journalId: string): Promise<CoachingSuggestion> {
+    const { suggestionId, correctedAt, correctedBody, byUid } = correction;
+    const current = this.suggestionsById.get(suggestionId);
+    const goal = this.goalsById.get(expected.goalId);
+    if (!current || !goal || current.goalId !== goal.goalId) throw new CoachingError('unknown_goal');
+    if (goal.owner.uid !== byUid || expected.owner.uid !== byUid) throw new CoachingError('not_owner');
+    if (goal.owner.workspaceId !== expected.owner.workspaceId) throw new CoachingError('workspace_mismatch');
+    if (goal.status === 'revoked') throw new CoachingError('goal_revoked');
+    if (goal.chosenClassSummary !== expected.chosenClassSummary ||
+        !this.permittedSummaries.has(JSON.stringify([byUid, goal.chosenClassSummary]))) {
+      throw new CoachingError('class_summary_not_permitted');
+    }
+    const next = { ...current, body: correctedBody, corrected: true };
+    const entry: CoachingJournalEntry = {
+      journalId, goalId: goal.goalId, entryType: 'correction', at: correctedAt, detail: { suggestionId },
+    };
+    const history = this.correctionsBySuggestion.get(suggestionId) ?? [];
+    const journal = this.journalByGoal.get(goal.goalId) ?? [];
+    this.correctionsBySuggestion.set(suggestionId, [...history, clone(correction)]);
+    this.suggestionsById.set(suggestionId, next);
+    this.journalByGoal.set(goal.goalId, [...journal, entry]);
+    return clone(next);
   }
   async corrections(suggestionId: string): Promise<CoachingCorrection[]> {
     return clone(this.correctionsBySuggestion.get(suggestionId) ?? []);
@@ -94,7 +114,7 @@ export class InMemoryCoachingStore implements CoachingStore {
     return clone(this.journalByGoal.get(goalId) ?? []);
   }
   async isClassSummaryCurrentlyPermitted(teacherUid: string, classSummaryRef: string): Promise<boolean> {
-    return this.permittedSummaries.has(`${teacherUid}|${classSummaryRef}`);
+    return this.permittedSummaries.has(JSON.stringify([teacherUid, classSummaryRef]));
   }
   connectedAdapterAccepted(): boolean {
     return this.adapterAccepted;

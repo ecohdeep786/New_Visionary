@@ -54,11 +54,6 @@ function clone<T>(value: T): T {
 }
 
 export class CoachingService {
-  private goalCounter = 0;
-  private checkpointCounter = 0;
-  private suggestionCounter = 0;
-  private correctionCounter = 0;
-  private journalCounter = 0;
 
   constructor(
     private readonly store: CoachingStore,
@@ -81,7 +76,7 @@ export class CoachingService {
       throw new CoachingError('class_summary_not_permitted');
     }
     const goal: TeachingGoal = {
-      goalId: `goal_${++this.goalCounter}`,
+      goalId: `goal_${crypto.randomUUID()}`,
       owner,
       focus,
       target,
@@ -114,7 +109,7 @@ export class CoachingService {
       throw new CoachingError('private_learner_doubt_forbidden');
     }
     const checkpoint: CoachingCheckpoint = {
-      checkpointId: `chk_${++this.checkpointCounter}`,
+      checkpointId: `chk_${crypto.randomUUID()}`,
       goalId,
       kind,
       evidenceRef,
@@ -164,7 +159,7 @@ export class CoachingService {
     }
 
     const suggestion: CoachingSuggestion = {
-      suggestionId: `sug_${++this.suggestionCounter}`,
+      suggestionId: `sug_${crypto.randomUUID()}`,
       goalId,
       body,
       reason,
@@ -183,23 +178,23 @@ export class CoachingService {
     suggestionId: string,
     correctedBody: string,
   ): Promise<CoachingSuggestion> {
+    owner = { ...owner };
     const suggestion = await this.store.suggestion(suggestionId);
     if (!suggestion) throw new CoachingError('unknown_goal');
     const goal = await this.requireGoal(owner, suggestion.goalId);
-    void goal;
-    if (!correctedBody) throw new CoachingError('suggestion_definition_invalid');
-    const corrected: CoachingSuggestion = { ...suggestion, body: correctedBody, corrected: true };
-    await this.store.saveSuggestion(corrected);
+    if (goal.status === 'revoked') throw new CoachingError('goal_revoked');
+    if (!(await this.store.isClassSummaryCurrentlyPermitted(owner.uid, goal.chosenClassSummary))) {
+      throw new CoachingError('class_summary_not_permitted');
+    }
+    if (!correctedBody?.trim()) throw new CoachingError('suggestion_definition_invalid');
     const correction: CoachingCorrection = {
-      correctionId: `cor_${++this.correctionCounter}`,
+      correctionId: `cor_${crypto.randomUUID()}`,
       suggestionId,
       correctedBody,
       correctedAt: this.now().toISOString(),
       byUid: owner.uid,
     };
-    await this.store.saveCorrection(correction);
-    await this.appendJournal(suggestion.goalId, 'correction', { suggestionId });
-    return corrected;
+    return this.store.commitCorrection(goal, correction, `log_${crypto.randomUUID()}`);
   }
 
   /** Revoke a goal — further coaching on it refuses (`goal_revoked`). */
@@ -250,7 +245,7 @@ export class CoachingService {
     detail: Record<string, string>,
   ): Promise<void> {
     const entry: CoachingJournalEntry = {
-      journalId: `log_${++this.journalCounter}`,
+      journalId: `log_${crypto.randomUUID()}`,
       goalId,
       entryType,
       at: this.now().toISOString(),

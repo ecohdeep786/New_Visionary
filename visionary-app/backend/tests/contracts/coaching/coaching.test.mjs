@@ -134,6 +134,62 @@ test('MANUAL correction: the teacher corrects a suggestion (append-only, marked 
   );
 });
 
+test('withdrawn permission or goal stops corrections while leaving private history intact', async () => {
+  for (const mode of ['goal', 'summary', 'during']) {
+    const { service, store } = makeService(true);
+    const goal = await service.createGoal(TEACHER, 'subject', 'fractions', CLASS_SUMMARY);
+    const suggestion = await service.suggest(TEACHER, goal.goalId);
+    if (mode === 'goal') await service.revokeGoal(TEACHER, goal.goalId);
+    if (mode === 'summary') store.revokeClassSummary(TEACHER.uid, CLASS_SUMMARY);
+    if (mode === 'during') {
+      const read = store.isClassSummaryCurrentlyPermitted.bind(store);
+      store.isClassSummaryCurrentlyPermitted = async (...args) => {
+        const allowed = await read(...args);
+        store.revokeClassSummary(TEACHER.uid, CLASS_SUMMARY);
+        return allowed;
+      };
+    }
+    const previous = await service.resumeCoach(TEACHER, goal.goalId);
+    await assert.rejects(service.correctSuggestion(TEACHER, suggestion.suggestionId, 'later'), {
+      code: mode === 'goal' ? 'goal_revoked' : 'class_summary_not_permitted',
+    });
+    assert.deepEqual(await store.suggestion(suggestion.suggestionId), suggestion);
+    assert.deepEqual(await store.corrections(suggestion.suggestionId), []);
+    assert.deepEqual(await service.resumeCoach(TEACHER, goal.goalId), previous);
+  }
+});
+
+test('a similar teacher and class cannot restore a withdrawn permission', async () => {
+  const { store, service } = makeService(false);
+  const chosen = 'school|math';
+  store.seedClassSummary(TEACHER.uid, chosen);
+  const goal = await service.createGoal(TEACHER, 'subject', 'fractions', chosen);
+  const suggestion = await service.suggest(TEACHER, goal.goalId);
+  store.revokeClassSummary(TEACHER.uid, chosen);
+  store.seedClassSummary(TEACHER.uid + '|school', 'math');
+  await assert.rejects(service.correctSuggestion(TEACHER, suggestion.suggestionId, 'unavailable'), {
+    code: 'class_summary_not_permitted',
+  });
+});
+
+test('corrections remain attached to the original goal across two active devices', async () => {
+  const { service, store } = makeService(false);
+  const second = new CoachingService(store);
+  const a = await service.createGoal(TEACHER, 'subject', 'fractions', CLASS_SUMMARY);
+  const first = await service.suggest(TEACHER, a.goalId);
+  await service.revokeGoal(TEACHER, a.goalId);
+  const b = await second.createGoal(TEACHER, 'subject', 'geometry', CLASS_SUMMARY);
+  const other = await second.suggest(TEACHER, b.goalId);
+  assert.notEqual(a.goalId, b.goalId);
+  assert.notEqual(first.suggestionId, other.suggestionId);
+  await assert.rejects(second.correctSuggestion(TEACHER, first.suggestionId, 'stale'), { code: 'goal_revoked' });
+  await service.correctSuggestion(TEACHER, other.suggestionId, 'triangles');
+  await second.correctSuggestion(TEACHER, other.suggestionId, 'angles');
+  const history = await store.corrections(other.suggestionId);
+  assert.deepEqual(history.map(c => c.correctedBody), ['triangles', 'angles']);
+  assert.notEqual(history[0].correctionId, history[1].correctionId);
+});
+
 test('REVOCATION: revoking the goal makes further coaching refuse (goal_revoked)', async () => {
   const { service } = makeService(true);
   const goal = await service.createGoal(TEACHER, 'subject', 'fractions mastery', CLASS_SUMMARY);
