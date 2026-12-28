@@ -87,18 +87,24 @@ export class ChangefeedService {
 
   /** Issue a fresh opaque scoped cursor at the current revision. */
   async issueCursor(owner: FeedOwner, surface: FeedSurface): Promise<FeedCursor> {
+    owner = { ...owner };
     this.assertSurface(surface);
     await this.assertNotRevoked(owner);
+    return this.savePosition(owner, surface, await this.store.latestSeq(owner, surface));
+  }
+
+  private async savePosition(owner: FeedOwner, surface: FeedSurface, seq: number): Promise<FeedCursor> {
     const cursor: FeedCursor = {
       // Opaque: a crypto-random capability token — the sequence number is
       // never exposed raw and the token is not a guessable artifact.
       token: `cur_${randomUUID()}`,
       owner: { ...owner },
       surface,
-      seq: await this.store.latestSeq(owner, surface),
+      seq,
       issuedAt: new Date().toISOString(),
     };
     await this.store.saveCursor(cursor);
+    await this.assertNotRevoked(owner);
     return cursor;
   }
 
@@ -112,6 +118,7 @@ export class ChangefeedService {
     cursorToken: string | null,
     limit: number,
   ): Promise<FeedPage> {
+    owner = { ...owner };
     this.assertSurface(surface);
     await this.assertNotRevoked(owner);
     if (!Number.isInteger(limit) || limit < 1 || limit > this.limits.maxPageSize) {
@@ -119,7 +126,7 @@ export class ChangefeedService {
     }
     let afterSeq = 0;
     let nextCursor: FeedCursor | null = null;
-    if (cursorToken) {
+    if (cursorToken !== null) {
       const cursor = await this.store.cursor(cursorToken);
       // A cursor alone is worthless: it must exist AND belong to THIS caller.
       if (!cursor || cursor.owner.uid !== owner.uid || cursor.owner.workspaceId !== owner.workspaceId) {
@@ -133,13 +140,13 @@ export class ChangefeedService {
       }
       afterSeq = cursor.seq;
     }
-    const events = (await this.store.eventsAfter(owner, surface, afterSeq)).slice(0, limit);
+    const window = await this.store.eventsAfter(owner, surface, afterSeq, limit + 1);
+    const events = window.slice(0, limit);
+    await this.assertNotRevoked(owner);
     if (events.length) {
-      nextCursor = await this.issueCursor(owner, surface);
-      nextCursor.seq = events[events.length - 1].seq;
-      await this.store.saveCursor(nextCursor);
+      nextCursor = await this.savePosition(owner, surface, events[events.length - 1].seq);
     }
-    return { surface, events, nextCursor, hasMore: events.length === limit };
+    return { surface, events, nextCursor, hasMore: window.length > limit };
   }
 
   /**

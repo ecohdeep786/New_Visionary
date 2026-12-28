@@ -172,6 +172,51 @@ test('bounded polling: page limits are enforced', async () => {
   assert.equal(page2.hasMore, false);
 });
 
+test('full final pages have no continuation and only read one extra row', async () => {
+  const { service, store } = await makeService({ maxPageSize: 2, retentionWindow: 1000 });
+  await seedBuildEvents(service, OWNER, 4);
+  await assert.rejects(service.poll(OWNER, 'build', '', 2), { code: 'cursor_invalid' });
+  const read = store.eventsAfter.bind(store);
+  const counts = [];
+  store.eventsAfter = async (...args) => {
+    const rows = await read(...args);
+    counts.push(rows.length);
+    return rows;
+  };
+  const first = await service.poll(OWNER, 'build', null, 2);
+  const last = await service.poll(OWNER, 'build', first.nextCursor.token, 2);
+  assert.equal(first.hasMore, true);
+  assert.equal(last.hasMore, false);
+  assert.deepEqual(counts, [3, 2]);
+  assert.deepEqual(last.events.map(e => e.seq), [3, 4]);
+  await seedBuildEvents(service, OWNER, 1);
+  const next = await service.poll(OWNER, 'build', last.nextCursor.token, 2);
+  assert.deepEqual(next.events.map(e => e.seq), [5]);
+});
+
+test('a page cannot leave after revocation while persisting its cursor', async () => {
+  const { service, store } = await makeService();
+  await seedBuildEvents(service, OWNER, 2);
+  const save = store.saveCursor.bind(store);
+  store.saveCursor = async cursor => {
+    await save(cursor);
+    await service.setDeliveryRevoked(OWNER, true);
+  };
+  await assert.rejects(service.poll(OWNER, 'build', null, 1), { code: 'delivery_revoked' });
+});
+
+test('scope keys and in-flight polls keep their original identity', async () => {
+  const { service } = await makeService();
+  const a = { uid: 'owner|x', workspaceId: 'team' };
+  const b = { uid: 'owner', workspaceId: 'x|team' };
+  await seedBuildEvents(service, a, 1);
+  const reading = service.poll(b, 'build', null, 1);
+  Object.assign(b, a);
+  assert.equal((await reading).events.length, 0);
+  await service.setDeliveryRevoked(a, true);
+  assert.equal((await service.poll({ uid: 'owner', workspaceId: 'x|team' }, 'build', null, 1)).events.length, 0);
+});
+
 test('run observation rides the same authorized cursor path', async () => {
   const { service } = await makeService();
   const cursor = await service.issueCursor(OWNER, 'build');

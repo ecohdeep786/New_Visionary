@@ -20,7 +20,7 @@ export interface ChangefeedStore {
     event: Omit<FeedEvent, 'seq'>,
   ): Promise<FeedEvent>;
   /** Events strictly after seq for one owner+surface, in seq order. */
-  eventsAfter(owner: FeedOwner, surface: FeedSurface, afterSeq: number): Promise<FeedEvent[]>;
+  eventsAfter(owner: FeedOwner, surface: FeedSurface, afterSeq: number, take: number): Promise<FeedEvent[]>;
   latestSeq(owner: FeedOwner, surface: FeedSurface): Promise<number>;
   saveCursor(cursor: FeedCursor): Promise<void>;
   cursor(token: string): Promise<FeedCursor | undefined>;
@@ -39,8 +39,8 @@ export class InMemoryChangefeedStore implements ChangefeedStore {
   private cursors = new Map<string, FeedCursor>();
   private revoked = new Set<string>();
 
-  private key(owner: FeedOwner, surface: FeedSurface): string {
-    return `${owner.uid}|${owner.workspaceId}|${surface}`;
+  private key(owner: FeedOwner, surface?: FeedSurface): string {
+    return JSON.stringify([owner.uid, owner.workspaceId, surface]);
   }
 
   async appendEvent(owner: FeedOwner, surface: FeedSurface, event: Omit<FeedEvent, 'seq'>): Promise<FeedEvent> {
@@ -56,9 +56,10 @@ export class InMemoryChangefeedStore implements ChangefeedStore {
     return clone(committed);
   }
 
-  async eventsAfter(owner: FeedOwner, surface: FeedSurface, afterSeq: number): Promise<FeedEvent[]> {
+  async eventsAfter(owner: FeedOwner, surface: FeedSurface, afterSeq: number, take: number): Promise<FeedEvent[]> {
     const list = this.events.get(this.key(owner, surface)) ?? [];
-    return list.filter((e) => e.seq > afterSeq).map(clone);
+    // Sequences in this append-only store start at one and have no gaps.
+    return list.slice(afterSeq, afterSeq + take).map(clone);
   }
 
   async latestSeq(owner: FeedOwner, surface: FeedSurface): Promise<number> {
@@ -76,11 +77,11 @@ export class InMemoryChangefeedStore implements ChangefeedStore {
   }
 
   async setDeliveryRevoked(owner: FeedOwner, revoked: boolean): Promise<void> {
-    if (revoked) this.revoked.add(`${owner.uid}|${owner.workspaceId}`);
-    else this.revoked.delete(`${owner.uid}|${owner.workspaceId}`);
+    if (revoked) this.revoked.add(this.key(owner));
+    else this.revoked.delete(this.key(owner));
   }
 
   async isDeliveryRevoked(owner: FeedOwner): Promise<boolean> {
-    return this.revoked.has(`${owner.uid}|${owner.workspaceId}`);
+    return this.revoked.has(this.key(owner));
   }
 }
