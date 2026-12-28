@@ -46,6 +46,44 @@ class ClassificationContracts(unittest.TestCase):
 
 
 class ScopedRepairContracts(unittest.TestCase):
+    def test_owner_and_reference_separators_cannot_alias_a_different_principal(self):
+        authority = CorrectionAuthority({"memory": confirm_memory})
+        tenant = {"uid": "tenant"}
+        learner = {"uid": "tenant:learner"}
+        literal = {"uid": "tenant%3Alearner"}
+        ref = owned_ref(learner["uid"], "thing")
+        sibling = owned_ref(tenant["uid"], "learner:thing")
+        escaped = owned_ref(literal["uid"], "thing")
+        self.assertEqual(owned_ref("tenant", "thing"), "tenant:thing")
+        self.assertEqual(escaped, "tenant%3Alearner:thing")
+        authority.report_correction(learner, "memory", ref, DIGEST, "private", affected_revision=2)
+        for actor in (tenant, literal):
+            with self.subTest(actor=actor), self.assertRaises(CorrectionError):
+                authority.history(actor, "memory", ref)
+            with self.subTest(actor=actor), self.assertRaises(CorrectionError):
+                authority.apply_repair(actor, "memory", ref, DIGEST, 5)
+        self.assertEqual(len({ref, sibling, escaped}), 3)
+        self.assertEqual(authority.history(tenant, "memory", sibling), [])
+        self.assertEqual(authority.history(literal, "memory", escaped), [])
+        with self.assertRaises(CorrectionError):
+            authority.history(learner, "memory", escaped)
+        authority.apply_repair(learner, "memory", ref, DIGEST, 5)
+        self.assertEqual(len(authority.history(REVIEWER, "memory", ref)), 2)
+        self.assertFalse(authority.is_stale("memory", sibling, 2))
+
+    def test_ambiguous_legacy_scope_is_unavailable_even_to_a_reviewer(self):
+        authority = CorrectionAuthority({"memory": confirm_memory})
+        legacy = "tenant:learner:thing"
+        for actor in ({"uid": "tenant"}, {"uid": "tenant:learner"}, REVIEWER):
+            with self.subTest(actor=actor), self.assertRaises(CorrectionError):
+                authority.report_correction(actor, "memory", legacy, DIGEST, "fix", affected_revision=1)
+            with self.subTest(actor=actor), self.assertRaises(CorrectionError):
+                authority.history(actor, "memory", legacy)
+        with self.assertRaises(CorrectionError):
+            authority.recurrence_status("memory", legacy)
+        with self.assertRaises(CorrectionError):
+            authority.is_stale("memory", legacy, 1)
+
     def test_repair_invalidates_only_the_affected_revision(self):
         authority = CorrectionAuthority({"memory": confirm_memory, "ocr": confirm_memory})
         report = authority.report_correction(ACTOR, "memory", REF, DIGEST, "fix", affected_revision=2)

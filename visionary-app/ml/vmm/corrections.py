@@ -170,6 +170,7 @@ class CorrectionAuthority:
         return deepcopy(receipt)
 
     def recurrence_status(self, domain: str, ref: str) -> dict[str, Any]:
+        _scope_owner(ref)
         key = (domain, ref)
         return {
             "recurrenceCount": self._recurrence.get(key, 0),
@@ -180,6 +181,7 @@ class CorrectionAuthority:
 
     def is_stale(self, domain: str, ref: str, revision: int) -> bool:
         """Dependent artifacts fail closed against an invalidated revision."""
+        _scope_owner(ref)
         return revision in self._invalidated.get((domain, ref), set())
 
     def history(self, actor: dict[str, Any], domain: str, ref: str) -> list[dict[str, Any]]:
@@ -188,15 +190,35 @@ class CorrectionAuthority:
         return [deepcopy(r) for r in self._records if r.get("domain") == domain and r.get("ref") == ref]
 
     def _owns(self, actor: dict[str, Any], domain: str, ref: str) -> bool:
-        """Scope ownership: the actor uid must match the ref's owner prefix, or
-        an authorized reviewer role may act on any ref."""
-        if actor.get("role") == "reviewer":
-            return True
-        owner_uid = actor.get("uid")
-        if type(owner_uid) is not str or not owner_uid:
-            return False
-        return ref.startswith(f"{owner_uid}:")
+        owner = _scope_owner(ref)
+        uid = actor.get("uid")
+        return actor.get("role") == "reviewer" or (type(uid) is str and uid == owner)
 
 
 def owned_ref(uid: str, ref: str) -> str:
-    return f"{uid}:{ref}"
+    if type(uid) is not str or not uid or type(ref) is not str or not ref:
+        raise CorrectionError("Invalid correction scope")
+    if ":" not in uid and ":" not in ref:
+        return f"{uid}:{ref}"
+    # Legacy keys always contain a colon. Use a disjoint encoding for names
+    # containing separators, and never percent-decode a legacy principal.
+    return f"v1.{uid.encode().hex()}.{ref.encode().hex()}"
+
+
+def _scope_owner(scope: str) -> str:
+    if type(scope) is not str:
+        raise CorrectionError("Invalid correction scope")
+    if ":" in scope:
+        uid, _, ref = scope.partition(":")
+        if not uid or not ref or ":" in ref:
+            raise CorrectionError("Ambiguous correction scope")
+        return uid
+    try:
+        version, encoded_uid, encoded_ref = scope.split(".")
+        uid = bytes.fromhex(encoded_uid).decode()
+        ref = bytes.fromhex(encoded_ref).decode()
+    except ValueError as exc:
+        raise CorrectionError("Invalid correction scope") from exc
+    if version != "v1" or owned_ref(uid, ref) != scope:
+        raise CorrectionError("Invalid correction scope")
+    return uid
