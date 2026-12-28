@@ -101,8 +101,14 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
   const [dialogError, setDialogError] = useState('');
   const dialog = useRef(null);
   const operation = useRef(null);
+  const pendingAdds = useRef(new Map());
   useEffect(() => () => operation.current?.abort(), []);
   const { selected, position } = current;
+  const currentView = useCallback(() => {
+    const view = cache.getQueryCache().find({ queryKey: cohortsKey(uid, workspace, selection), exact: true });
+    return view?.isActive() && view.state.status === 'success' && view.state.fetchStatus === 'idle' &&
+      view.state.data === current;
+  }, [cache, uid, workspace, selection, current]);
   const refresh = useCallback(async (target = selection, signal) => {
     // Confirm the write with a new read that can be cancelled when another view loses access.
     signal?.throwIfAborted();
@@ -114,9 +120,12 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
     return next;
   }, [cache, client, selection]);
   const readDraft = useCallback(async () => (await refresh()).draft, [refresh]);
-  const writeDraft = useCallback((value, commandId, expectedRevision) =>
-    client.command({ action: 'draft', commandId, expectedRevision, value }), [client]);
-  const draft = useClassroomDraft(current.draft, { read: readDraft, write: writeDraft, validate: validCohortDraft, followSaved: true });
+  const writeDraft = useCallback((value, commandId, expectedRevision) => {
+    if (!currentView()) throw Error('Cohort records could not be confirmed.');
+    return client.command({ action: 'draft', commandId, expectedRevision, value });
+  }, [client, currentView]);
+  const draft = useClassroomDraft(current.draft, { read: readDraft, write: writeDraft,
+    validate: value => !uncertain && !refreshing && validCohortDraft(value), followSaved: true });
   const editing = editorOpen || hasDraft(draft.value);
   function matchesRoster(request) {
     if (!selected || selected.archivedAt || selected.id !== request.cohortId || selected.revision !== request.expectedRevision) return false;
@@ -125,6 +134,10 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
   }
   const staleRetry = retry?.action === 'member' && !matchesRoster(retry);
   const blocked = busy || uncertain || refreshing || draft.unsettled || Boolean(retry && !staleRetry);
+  const confirmation = intent?.command;
+  const staleConfirmation = confirmation && (confirmation.action === 'archive'
+    ? selected?.id !== confirmation.cohortId || selected.revision !== confirmation.expectedRevision
+    : current.draft.revision !== confirmation.expectedRevision);
   const editConflict = Boolean(draft.value.cohortId && selected?.id === draft.value.cohortId &&
     selected.revision !== draft.value.baseRevision);
   const canSubmit = draft.saved.value.name.trim() && draft.saved.revision > 0 && !blocked && draft.phase !== 'conflict';
@@ -142,12 +155,10 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
   }
 
   async function perform(request, fromDialog = false) {
-    if (operation.current) return;
-    if (request.action === 'member') {
-      const view = cache.getQueryCache().find({ queryKey: cohortsKey(uid, workspace, selection), exact: true });
-      if (!view?.isActive() || view.state.status !== 'success' || view.state.fetchStatus !== 'idle' ||
-        view.state.data !== current || !matchesRoster(request) || draft.unsettled) return;
-    }
+    if (operation.current || !currentView() || draft.unsettled) return;
+    if (request.action === 'member' && !matchesRoster(request)) return;
+    const adding = request.action === 'member' && request.add;
+    if (adding) pendingAdds.current.delete(request.memberId);
     const controller = new AbortController();
     operation.current = controller;
     setStatus(null);
@@ -179,7 +190,9 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
         await cache.invalidateQueries({ queryKey: cohortsKey(uid, workspace, selection) });
       } else if (fromDialog) setDialogError('The change could not be confirmed. Retry the same action.');
       else {
-        setRetry(request);
+        // Retrying an add must go through the current People page and its eligibility check.
+        if (adding) pendingAdds.current.set(request.memberId, request);
+        else setRetry(request);
         setStatus({ key: 'The change could not be confirmed. Retry the same action.', error: true });
       }
     } finally {
@@ -199,6 +212,8 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
 
   function changeMember(memberId, add) {
     if (blocked) return;
+    const previous = add && pendingAdds.current.get(memberId);
+    if (previous && matchesRoster(previous)) return perform(previous);
     return perform(body('member', selected.revision, { cohortId: selected.id, memberId, add }));
   }
 
@@ -231,7 +246,7 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
           <textarea className="v-field mt-2" id="cohort-purpose" maxLength={1000} rows={3} value={draft.value.purpose} disabled={busy || uncertain}
             onChange={event => draft.setValue({ ...draft.value, purpose: event.target.value })} /></div>
         {(hasDraft(draft.value) || draft.unsettled || draft.phase === 'conflict') &&
-          <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave cohort editor?" />}
+          <ClassroomDraftStatus draft={draft} copy={t} disabled={uncertain || refreshing} leaveLabel="Leave cohort editor?" />}
         {editConflict && <div className="v-notice"><p>{t('This cohort has a newer version. Review it before saving your changes.')}</p>
           {!selected.archivedAt && <ProductAction className="mt-3" disabled={blocked}
             onClick={() => openDialog('Keep edits on the current cohort version?', 'Keep my edits', null, selected.name)}>
@@ -286,7 +301,8 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
       {dialogError && <p className="v-notice v-error mt-3" role="alert">{t(dialogError)}</p>}
       <div className="v-classroom-actions mt-4">
         <ProductAction disabled={busy} onClick={() => dialog.current?.close()}>{t('Cancel')}</ProductAction>
-        <ProductAction busy={busy} variant="primary" onClick={() => {
+        <ProductAction busy={busy} disabled={blocked || Boolean(staleConfirmation)} variant="primary" onClick={() => {
+          if (blocked || staleConfirmation || !currentView()) return;
           if (intent?.command) void perform(intent.command, true);
           else if (intent && selected && !selected.archivedAt && selected.id === draft.value.cohortId) {
             draft.setValue({ ...draft.value, baseRevision: selected.revision });

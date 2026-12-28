@@ -5,6 +5,7 @@ import { act, createElement as h } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { cohortsKey, emptyCohortDraft } from '../src/services/organizationCohortsClient.js';
+import { orgPeopleKey } from '../src/services/organizationClient.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 let server, AccountCohorts, fixture;
@@ -22,6 +23,8 @@ const cohortId = '60000000-1111-4000-8111-000000000001';
 const position = { status: 'active', search: '', after: null, cohortId };
 const selection = { view: position, membersAfter: null };
 const key = cohortsKey('operator', 'school', selection);
+const peopleKey = orgPeopleKey('operator', 'school', { role: 'all', after: null });
+const candidate = { id: 'applicant', role: 'MEMBER', name: 'New member', currentAccount: false, joinedAt: '2026-12-01T00:00:00.000Z' };
 const saved = cohortsKey('operator', 'school', { view: null, membersAfter: null });
 const later = cohortsKey('operator', 'school', { ...selection, membersAfter: 'other' });
 const other = [cohortsKey('another', 'school', selection), cohortsKey('operator', 'elsewhere', selection),
@@ -37,22 +40,33 @@ async function mount(t) {
   const root = screenRoot(t);
   const cache = new QueryClient();
   const writes = [];
-  let workspace, detail;
-  const state = { read: () => structuredClone(snapshot), write: () => null };
+  let workspace, detail, picker;
+  const state = { read: () => structuredClone(snapshot), write: () => null, people: () => [candidate] };
   fixture.request = async (path, options) => {
+    if (path === '/workspaces/school/organization/people?role=all') {
+      return { version: 1, uid: 'operator', workspaceId: 'school', workspaceName: 'Private School',
+        role: 'all', after: null, nextCursor: null, entries: structuredClone(state.people()) };
+    }
     assert.ok(path.startsWith('/workspaces/school/organization/cohorts'));
     if (options.method !== 'POST') return state.read();
     const { action, commandId, expectedRevision } = options.body;
     writes.push(options.body);
-    state.write();
-    return { version: 1, uid: 'operator', workspaceId: 'school', commandId, action, cohortId,
+    state.write(options.body);
+    return { version: 1, uid: 'operator', workspaceId: 'school', commandId, action,
+      cohortId: action === 'draft' ? options.body.value.cohortId : cohortId,
       revision: expectedRevision + 1, replayed: false };
   };
   const scope = AccountCohorts({ account: { id: 'operator', account_features: { organization_cohorts: true } },
     active: { id: 'school', role: 'ADMIN' }, locale: 'en' }).props.children;
+  function Picker({ element }) {
+    picker = element.type(element.props);
+    return null;
+  }
   function Detail({ element }) {
     detail = element.type(element.props);
-    return null;
+    const add = findElement(detail, node => node.props?.add);
+    picker = null;
+    return add ? h(Picker, { element: add }) : null;
   }
   function Workspace({ element }) {
     workspace = element.type(element.props);
@@ -62,14 +76,14 @@ async function mount(t) {
   }
   function Screen() {
     const element = scope.type(scope.props);
-    workspace = detail = null;
+    workspace = detail = picker = null;
     return element.props.current ? h(Workspace, { element }) : null;
   }
   const router = createMemoryRouter([{ path: '*', element: h(Screen) }],
     { initialEntries: ['/dashboard/cohorts?status=active&cohortId=' + cohortId] });
   t.after(() => { router.dispose(); cache.clear(); });
   await act(async () => root.render(h(QueryClientProvider, { client: cache }, h(RouterProvider, { router }))));
-  const find = predicate => findElement([workspace, detail], el => el.props && predicate(el.props))?.props;
+  const find = predicate => findElement([workspace, detail, picker], el => el.props && predicate(el.props))?.props;
   const label = text => find(props => props.children === text);
   const remove = () => label('Remove member');
   const flush = () => act(async () => { await delay(10); });
@@ -207,16 +221,115 @@ test('an explicit retry after a fresh unchanged read keeps the original membersh
   assert.equal(page.label('Retry change'), undefined);
 });
 
-test('an outage and a paused refresh preserve a legitimate unsaved cohort draft', async t => {
+for (const mode of ['paused', 'failed']) test(mode + ' read suspends manual and automatic saves until a fresh read', async t => {
   const page = await mount(t);
   await act(async () => page.label('Create cohort').onClick());
   const name = () => page.find(props => props.id === 'cohort-name');
+  const status = () => page.find(props => props.draft?.save);
   await act(async () => name().onChange({ target: { value: 'Unsaved title' } }));
-  page.state.read = () => failure(503);
-  await page.refresh();
-  assert.equal(name().value, 'Unsaved title');
-  await act(async () => page.query.setState({ status: 'success', error: null, fetchStatus: 'paused' }));
-  await page.flush();
+  const earlier = status().draft.save;
+  if (mode === 'failed') {
+    page.state.read = () => failure(503);
+    await page.refresh();
+  } else {
+    await act(async () => page.query.setState({ fetchStatus: 'paused' }));
+    await page.flush();
+  }
+  await act(async () => { await delay(750); });
   assert.equal(name().value, 'Unsaved title');
   assert.equal(page.writes.length, 0);
+  assert.ok(status().disabled || status().draft.readOnly);
+  await act(async () => { await earlier(); });
+  assert.equal(page.writes.length, 0);
+  page.state.read = () => structuredClone(snapshot);
+  page.state.write = command => {
+    page.state.read = () => ({ ...snapshot, draft: { revision: 1, value: command.value } });
+  };
+  page.query.setState({ fetchStatus: 'idle' });
+  await page.refresh();
+  assert.equal(name().value, 'Unsaved title');
+  await act(async () => { await status().draft.save(); });
+  assert.equal(page.writes.length, 1);
+  assert.equal(page.writes[0].value.name, 'Unsaved title');
+  assert.equal(status().draft.phase, 'saved');
 });
+
+for (const action of ['archive', 'save', 'discard']) {
+  for (const mode of ['paused', 'denied']) test(action + ' confirmation cannot write after a ' + mode + ' read', async t => {
+    const page = await mount(t);
+    if (action !== 'archive') {
+      page.state.read = () => ({ ...snapshot, draft: { revision: 2, value: { ...emptyCohortDraft, name: 'My draft' } } });
+      await page.refresh();
+    }
+    await act(async () => {
+      if (action === 'save') page.find(props => props.onSubmit).onSubmit({ preventDefault() {} });
+      else page.label(action === 'archive' ? 'Archive cohort' : 'Discard draft').onClick();
+    });
+    const confirm = () => page.find(props => props.variant === 'primary' && props.busy !== undefined && props.onClick);
+    const earlier = confirm();
+    assert.ok(earlier);
+    if (mode === 'paused') {
+      await act(async () => {
+        page.query.setState({ fetchStatus: 'paused' });
+        earlier.onClick();
+      });
+      await page.flush();
+      assert.equal(page.writes.length, 0);
+      assert.equal(confirm().disabled, true);
+      assert.equal(page.label('Cancel').disabled, false);
+      page.query.setState({ fetchStatus: 'idle' });
+      await page.refresh();
+      await act(async () => earlier.onClick());
+      assert.equal(page.writes.length, 0);
+      assert.equal(confirm().disabled, false);
+      await act(async () => confirm().onClick());
+      await page.flush();
+      assert.equal(page.writes.length, 1);
+      assert.equal(page.writes[0].action, action === 'discard' ? 'draft' : action);
+    } else {
+      page.state.read = () => failure(403);
+      await page.refresh();
+      assertHidden(page);
+      await act(async () => earlier.onClick());
+      assert.equal(page.writes.length, 0);
+    }
+  });
+}
+
+for (const change of ['removed', 'guest', 'denied']) {
+  test('an interrupted add requires an eligible selection after the person is ' + change, async t => {
+    const page = await mount(t);
+    page.state.write = () => failure(503);
+    await act(async () => page.label('Add a person').onClick());
+    await page.flush();
+    const select = () => page.find(props => props.id === 'add-cohort-member');
+    const choose = () => act(async () => select().onChange({ target: { value: candidate.id } }));
+    const form = () => page.find(props => props.onSubmit);
+    await choose();
+    const earlier = form();
+    await act(async () => earlier.onSubmit({ preventDefault() {} }));
+    await page.flush();
+    assert.equal(page.writes.length, 1);
+    assert.equal(page.writes[0].add, true);
+    const retry = page.label('Retry change');
+    page.state.people = () => change === 'denied' ? failure(403) : change === 'guest' ? [{ ...candidate, role: 'GUEST' }] : [];
+    const reload = async () => {
+      await act(async () => { await page.cache.refetchQueries({ queryKey: peopleKey, exact: true }); });
+      await page.flush();
+    };
+    await reload();
+    await act(async () => {
+      earlier.onSubmit({ preventDefault() {} });
+      await retry?.onClick();
+    });
+    assert.equal(page.writes.length, 1);
+    assert.equal(page.label('Add member')?.disabled ?? true, true);
+    page.state.write = () => null;
+    page.state.people = () => [candidate];
+    await reload();
+    await choose();
+    await act(async () => form().onSubmit({ preventDefault() {} }));
+    await page.flush();
+    assert.deepEqual(page.writes, [page.writes[0], page.writes[0]]);
+  });
+}
