@@ -60,9 +60,9 @@ export default function ConnectedConsents({ accountId }) {
   const page = query.isSuccess && !query.isPaused ? query.data : null;
   const actionsDisabled = saving || restoring || query.fetchStatus !== 'idle';
   useEffect(() => {
-    // A reconnect can return the same cached grant object. Require a fresh review.
-    if (query.isPaused) setSelected(null);
-  }, [query.isPaused]);
+    // A retry can return the same cached grant object. Require a fresh review.
+    if (query.isPaused || query.isError) setSelected(null);
+  }, [query.isPaused, query.isError]);
 
   async function revoke() {
     // A refetch can change the reviewed terms before React delivers the updated row.

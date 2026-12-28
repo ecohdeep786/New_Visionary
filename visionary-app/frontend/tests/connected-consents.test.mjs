@@ -120,6 +120,31 @@ test('an offline refresh hides old permissions and requires a new review on reco
   assert.deepEqual(view.writes, []);
 });
 
+for (const status of [403, 503]) {
+  test('a ' + status + ' refresh requires a new review even when the same permission returns', async t => {
+    const view = await setup(t);
+    await view.click(1, 'Withdraw consent');
+    assert.ok(view.button(1, 'Confirm withdrawal'));
+    const request = window.consents.request;
+    const refresh = async () => {
+      await act(async () => { await view.client.invalidateQueries({ queryKey: consentsKey(uid) }); });
+      await view.render();
+    };
+    window.consents.request = async (path, options) => {
+      if (path === '') throw Object.assign(Error('Read interrupted'), { status });
+      return request(path, options);
+    };
+    await refresh();
+    assert.match(view.html(), /Consent controls are unavailable/);
+    assert.doesNotMatch(view.html(), /Confirm withdrawal|policy-2/);
+    window.consents.request = request;
+    await refresh();
+    assert.ok(view.button(1, 'Withdraw consent'));
+    assert.doesNotMatch(view.html(), /Confirm withdrawal/);
+    assert.deepEqual(view.writes, []);
+  });
+}
+
 test('a lost withdrawal receipt uses the verified readback without repeating the request', async t => {
   const view = await setup(t);
   const send = window.consents.request;
