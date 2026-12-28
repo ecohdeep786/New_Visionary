@@ -33,6 +33,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
 
+from vmm.blindeval import BLIND_CONTRACT
 from vmm.supplychain import authorize_read, verify_lineage, verify_signature
 
 REGISTRY_CONTRACT = "vmm-registry.v1"
@@ -48,6 +49,32 @@ def _now() -> str:
 
 def _digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _verify_evaluation(report: dict[str, Any], pin_token: str) -> None:
+    """The custodian adds the private unblind() mapping only after grading."""
+    if type(report) is not dict or report.get("contract") != BLIND_CONTRACT:
+        raise RegistryError("A VMM-09 evaluation report is required")
+    model = report.get("modelBlindedId")
+    baseline = report.get("baselineBlindedId")
+    names = report.get("unblinded")
+    if (type(model) is not str or not model or type(baseline) is not str or not baseline or model == baseline
+            or type(names) is not dict or names.get(model) != pin_token
+            or type(names.get(baseline)) is not str or not names[baseline]
+            or list(names.values()).count(pin_token) != 1):
+        raise RegistryError("The evaluated candidate must unblind to the exact registered model pin")
+    if report.get("modelAccepted") is not True or report.get("acceptanceOpen") is not False:
+        raise RegistryError("Evaluation report does not accept the model")
+    failures = report.get("modelSafetyFailuresCount")
+    if type(failures) is not int or failures != 0 or report.get("modelSafetyFailures") != []:
+        raise RegistryError("Evaluation report must confirm zero model safety failures")
+    candidates = report.get("candidates")
+    eligibility = report.get("eligibility")
+    if (type(candidates) is not dict or type(eligibility) is not dict or not eligibility
+            or type(candidates.get(model)) is not dict or type(candidates.get(baseline)) is not dict
+            or candidates[model].keys() != eligibility.keys() or not eligibility.keys() <= candidates[baseline].keys()
+            or any(status != "eligible" for status in eligibility.values())):
+        raise RegistryError("Evaluation report must cover each eligible model slice and its baseline")
 
 
 class ModelRegistry:
@@ -132,19 +159,20 @@ class ModelRegistry:
     # ---- approval + deployment status ----------------------------------------
 
     def attach_approval(self, custodian: dict[str, Any], model_id: str, version: int, evaluation_report: dict[str, Any]) -> dict[str, Any]:
-        """Approval binds an ACCEPTED VMM-09 report (modelAccepted, zero model
-        safety failures). Wrong rights or a failed report are rejected."""
+        """Blind the model under its pinToken, then supply the graded VMM-09
+        report with the custodian's post-grade mapping in 'unblinded'."""
         if custodian.get("role") != "custodian":
             raise RegistryError("Only the custodian may attach an approval")
         key = (model_id, version)
-        if key not in self._manifests:
-            raise RegistryError("Approval requires a registered version")
-        if not evaluation_report.get("modelAccepted"):
-            raise RegistryError("Evaluation report does not accept the model")
-        if evaluation_report.get("modelSafetyFailuresCount", 1) != 0:
-            raise RegistryError("Evaluation report carries model safety failures")
+        manifest = self._manifests.get(key)
+        if type(version) is not int or manifest is None or manifest["kind"] != "model":
+            raise RegistryError("Approval requires a registered model version")
+        uid = custodian.get("uid")
+        if type(uid) is not str or not uid.strip() or uid.strip() == manifest["producer"].strip():
+            raise RegistryError("Approval requires an identified custodian independent of the model producer")
+        _verify_evaluation(evaluation_report, self.pin(custodian, model_id, version)["pinToken"])
         approval = {
-            "approvedBy": custodian.get("uid"),
+            "approvedBy": uid,
             "reportDigest": _digest(evaluation_report),
             "approvedAt": _now(),
         }

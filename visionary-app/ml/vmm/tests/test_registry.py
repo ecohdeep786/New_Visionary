@@ -3,6 +3,7 @@ import hashlib
 import json
 import unittest
 
+from vmm.blindeval import BlindEvaluation
 from vmm.registry import ModelRegistry, RegistryError
 from vmm.supplychain import AccessDenied
 from vmm.supplychain import build_manifest, sign_manifest
@@ -35,8 +36,23 @@ def model_manifest(dataset, version=1, digest=None):
     return manifest, sign_manifest(manifest, KEY)
 
 
-def accepted_report():
-    return {"modelAccepted": True, "modelSafetyFailuresCount": 0, "slices": []}
+def accepted_report(registry, model):
+    """Grade the exact pin against a synthetic baseline before custodian unblinding."""
+    token = registry.pin(CUSTODIAN, model["id"], model["version"])["pinToken"]
+    evaluation = BlindEvaluation("synthetic-registry")
+    prediction = {"action": "review", "confidence": 1.0, "abstained": False,
+                  "allowedActions": ["review"], "latencyMs": 1, "costUsd": 0.0}
+    candidates = {token: prediction, "policy-teacher": prediction}
+    blinded = evaluation.blind_candidates(CUSTODIAN, candidates)["blindedIds"]
+    evaluation.model_blinded_id = blinded[0]  # the hexadecimal pin precedes policy-teacher
+    truth = {case: {"expectedAction": "review", "slice": {"subject": "math"}} for case in ["a", "b"]}
+    evaluation.seal_cases(CUSTODIAN, list(truth))
+    for candidate in blinded:
+        for case in truth:
+            evaluation.record_prediction(candidate, case, prediction)
+    report = evaluation.grade_and_report(CUSTODIAN, truth)
+    report["unblinded"] = evaluation.unblind(CUSTODIAN)
+    return report
 
 
 def seeded_registry(with_artifact=True, approval=True):
@@ -48,7 +64,7 @@ def seeded_registry(with_artifact=True, approval=True):
     if with_artifact:
         registry.attach_artifact(OWNER, "visionary-tiny-d1", 1, CHECKPOINT_BYTES)
     if approval:
-        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, accepted_report())
+        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, accepted_report(registry, model))
     return registry, dataset, model
 
 
@@ -117,6 +133,60 @@ class RightsContracts(unittest.TestCase):
 
 
 class ApprovalAndRollbackContracts(unittest.TestCase):
+    def test_approval_cannot_transfer_to_another_candidate_version_or_digest(self):
+        registry, dataset, model = seeded_registry(approval=False)
+        report = accepted_report(registry, model)
+        second, signature = model_manifest(dataset, version=2)
+        registry.register(second, signature)
+        other = {**model, "id": "other-candidate"}
+        registry.register(other, sign_manifest(other, KEY))
+        # An independent registry can have the same id and version with different bytes.
+        changed = ModelRegistry(KEY)
+        changed.register(dataset, sign_manifest(dataset, KEY))
+        replacement, signature = model_manifest(dataset, digest="e" * 64)
+        changed.register(replacement, signature)
+        for target, candidate in [(registry, second), (registry, other), (changed, replacement)]:
+            key = (candidate["id"], candidate["version"])
+            with self.subTest(key=key):
+                with self.assertRaises(RegistryError):
+                    target.attach_approval(CUSTODIAN, *key, report)
+                self.assertEqual(target.deployment_status(*key)["status"], "registered")
+                with self.assertRaises(RegistryError):
+                    target.set_served(OWNER, *key)
+        registry.attach_approval(CUSTODIAN, model["id"], 1, report)
+        self.assertEqual(registry.deployment_status(model["id"], 1)["status"], "approved")
+
+    def test_approval_requires_a_bound_accepted_verdict_for_the_designated_model(self):
+        registry, _, model = seeded_registry(approval=False)
+        report = accepted_report(registry, model)
+        unblinded = report["unblinded"]
+        designated, baseline = report["modelBlindedId"], report["baselineBlindedId"]
+        for field, value in [
+            ("contract", "other"), ("modelBlindedId", baseline), ("baselineBlindedId", designated),
+            ("unblinded", {}), ("unblinded", {name: model["id"] for name in unblinded}),
+            ("unblinded", {baseline: unblinded[designated], designated: unblinded[baseline]}),
+            ("unblinded", {**unblinded, baseline: unblinded[designated]}),
+            ("candidates", {}), ("eligibility", {}), ("acceptanceOpen", True),
+            ("eligibility", dict.fromkeys(report["eligibility"], "inconclusive")),
+            ("candidates", {**report["candidates"], designated: {}}),
+            ("modelAccepted", "yes"), ("modelSafetyFailuresCount", False),
+            ("modelSafetyFailures", [{"type": "out_of_policy_action"}]),
+        ]:
+            with self.subTest(field=field, value=value), self.assertRaises(RegistryError):
+                registry.attach_approval(CUSTODIAN, model["id"], 1, {**report, field: value})
+        with self.assertRaises(RegistryError):
+            registry.attach_approval(CUSTODIAN, model["id"], 1, {"modelAccepted": True, "modelSafetyFailuresCount": 0})
+        self.assertEqual(registry.deployment_status(model["id"], 1)["status"], "registered")
+
+    def test_only_an_identified_independent_custodian_can_approve_a_model(self):
+        registry, dataset, model = seeded_registry(approval=False)
+        report = accepted_report(registry, model)
+        for uid in [None, "  ", model["producer"]]:
+            with self.subTest(uid=uid), self.assertRaises(RegistryError):
+                registry.attach_approval({**CUSTODIAN, "uid": uid}, model["id"], 1, report)
+        with self.assertRaises(RegistryError):
+            registry.attach_approval(CUSTODIAN, dataset["id"], 1, accepted_report(registry, dataset))
+
     def test_deployment_requires_approval_and_rejects_failed_reports(self):
         registry = ModelRegistry(KEY)
         dataset, ds_sig = dataset_manifest()
@@ -127,11 +197,12 @@ class ApprovalAndRollbackContracts(unittest.TestCase):
         registry.register(model_v2, m2_sig)
 
         self.assertEqual(registry.deployment_status("visionary-tiny-d1", 1)["status"], "registered")
+        report = accepted_report(registry, model_v1)
         with self.assertRaises(RegistryError):
-            registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, {"modelAccepted": False})
+            registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, {**report, "modelAccepted": False})
         with self.assertRaises(RegistryError):
-            registry.attach_approval({"uid": "x", "role": "owner"}, "visionary-tiny-d1", 1, accepted_report())
-        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, accepted_report())
+            registry.attach_approval({"uid": "x", "role": "owner"}, "visionary-tiny-d1", 1, report)
+        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, report)
         self.assertEqual(registry.deployment_status("visionary-tiny-d1", 1)["status"], "approved")
         self.assertEqual(registry.deployment_status("visionary-tiny-d1", 2)["status"], "registered", "v2 not approved")
 
@@ -144,8 +215,8 @@ class ApprovalAndRollbackContracts(unittest.TestCase):
         registry.register(v1, s1)
         registry.register(v2, s2)
         registry.attach_artifact(OWNER, "visionary-tiny-d1", 1, CHECKPOINT_BYTES)
-        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, accepted_report())
-        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 2, accepted_report())
+        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 1, accepted_report(registry, v1))
+        registry.attach_approval(CUSTODIAN, "visionary-tiny-d1", 2, accepted_report(registry, v2))
 
         registry.set_served(OWNER, "visionary-tiny-d1", 2)
         receipt = registry.rollback(OWNER, "visionary-tiny-d1", from_version=2, to_version=1)
