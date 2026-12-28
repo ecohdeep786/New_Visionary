@@ -7,6 +7,7 @@
     "contracts/conversation/**/*.ts",
     "contracts/conversationauth/**/*.ts",
     "contracts/dailyplan/**/*.ts",
+    "contracts/deadline/**/*.ts",
     "contracts/deviceadapter/**/*.ts",
     "contracts/draftrecovery/**/*.ts",
     "contracts/export/**/*.ts",
