@@ -222,12 +222,12 @@ export default function StudentHome({ account, active, locale, recommendation, s
     return !(heroAssignmentId && currentId === heroAssignmentId);
   });
   const practiceDue = practice.due.length;
-  const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
+  const showPractice = (practiceDue > 0 || practice.hasNextPage) && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && action?.kind === 'PRACTICE');
   const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partialDue = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
-  const practiceSummary = practiceSummaryFor(practice, t);
+  const practiceSummary = practiceDue > 0 ? practiceSummaryFor(practice, t) : null;
 
   /* ── Today priority ───────────────────────────────────────────────────── */
   // Server data decides what matters now: a class task due within a week, then
@@ -259,7 +259,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
     route: classroomLink(feedbackTask.row.classId, { assignment: feedbackTask.assignmentId, submission: feedbackTask.submissionId }),
     primaryLabel: t('Review feedback'),
   } : null;
-  const practiceToday = showPractice ? {
+  const practiceToday = showPractice && practiceDue > 0 ? {
     kind: 'practice', title: t('Practice due'), meta: practiceSummary,
     kicker: null,
     route: '/dashboard/practice', primaryLabel: t('Open Practice'),
@@ -459,8 +459,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
           <Link className="sp-row" to="/dashboard/practice">
             <span className="sp-row-glyph"><SubjectGlyph glyph="practice" /></span>
             <span className="sp-row-main">
-              <span className="sp-row-title">{t('Practice due')}</span>
-              <span className="sp-row-meta">{practiceSummary}</span>
+              <span className="sp-row-title">{t(practiceDue > 0 ? 'Practice due' : 'Check earlier lessons')}</span>
+              {practiceSummary && <span className="sp-row-meta">{practiceSummary}</span>}
             </span>
             <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
           </Link>

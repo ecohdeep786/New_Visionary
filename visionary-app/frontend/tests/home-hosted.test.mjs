@@ -27,12 +27,42 @@ test('Student Home separates unavailable practice from confirmed due lessons', a
   const props = { account: { id: 'reader' }, active: { id: 'personal' }, locale: 'en', recommendation: { disabled: true } };
   for (const path of ['student/StudentHome', 'dashboard/ConnectedStudentHome']) {
     const { default: Home } = await server.ssrLoadModule('/src/components/' + path + '.jsx');
-    const render = state => {
+    const render = (state, overrides = {}) => {
       queue.current = { data: { pages: [] }, due: [{ id: 'lesson' }], ...state };
-      return renderToStaticMarkup(createElement(StaticRouter, { location: '/dashboard/home' }, createElement(Home, props)));
+      return renderToStaticMarkup(createElement(StaticRouter, { location: '/dashboard/home' }, createElement(Home, { ...props, ...overrides })));
     };
     const warning = /Your unfinished practice could not be checked/;
     const due = /1 lesson is ready for review/;
+    const nextCursor = '2026-12-01T00:00:00.000Z~50188663-ad5a-4d4e-bde3-803697ac8409';
+    const earlier = { due: [], hasNextPage: true, data: { pages: [{ items: [], nextCursor }] } };
+    await t.test(path + ' links to earlier lessons without claiming an empty page contains due work', () => {
+      for (const [locale, label] of [['en', 'Check earlier lessons'], ['hi', 'पहले के पाठ देखें'], ['bn', 'আগের পাঠগুলো দেখুন']]) {
+        const html = render(earlier, { locale });
+        assert.equal(html.match(/href="\/dashboard\/practice"/g)?.length ?? 0, 1, locale);
+        assert.ok(html.includes(label), locale);
+        assert.doesNotMatch(html, /Practice due|ready for review|अभ्यास बाकी|অনুশীলন বাকি/);
+      }
+      const first = render(earlier, { recommendation: { data: { kind: 'FIRST_STEP', route: '/dashboard/learn' } } });
+      assert.match(first, /Check earlier lessons/);
+      assert.doesNotMatch(first, /Practice due|Open Practice/);
+    });
+    await t.test(path + ' keeps the earlier page separate from an unfinished practice warning or a due count', () => {
+      const partial = render({ ...earlier, currentPracticeUnavailable: true });
+      assert.match(partial, warning);
+      assert.match(partial, /Try again/);
+      assert.match(partial, /Check earlier lessons/);
+      const confirmed = render({ hasNextPage: true, due: [{ id: 'one' }, { id: 'two' }] });
+      assert.match(confirmed, /At least 2 lessons are ready for review/);
+      assert.doesNotMatch(confirmed, /Check earlier lessons/);
+    });
+    await t.test(path + ' hides the earlier-lessons link for exhausted, unavailable or already featured practice', () => {
+      for (const state of [{ hasNextPage: false }, { data: undefined }, { isPaused: true },
+        { isError: true, error: { status: 503 } }, { isError: true, error: { status: 403 }, data: undefined }]) {
+        assert.doesNotMatch(render({ ...earlier, ...state }), /Check earlier lessons|href="\/dashboard\/practice"/);
+      }
+      const data = { kind: 'PRACTICE', route: '/dashboard/learn?session=one', title: 'Review fractions', updatedAt: '2026-12-01T00:00:00.000Z' };
+      assert.doesNotMatch(render(earlier, { recommendation: { data } }), /Check earlier lessons|href="\/dashboard\/practice"/);
+    });
     await t.test(path + ' handles a paused read with or without earlier data', () => {
       for (const prior of [{}, { data: undefined, due: [] }]) {
         const html = render({ ...prior, isPaused: true });

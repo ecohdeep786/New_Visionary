@@ -86,14 +86,14 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
   }
   sortByDeadline(tasks);
   const practiceDue = practice.due.length;
-  const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
+  const showPractice = (practiceDue > 0 || practice.hasNextPage) && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && currentAction?.kind === 'PRACTICE');
   const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partial = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
   if (!tasks.length && !showPractice && !practiceUnavailable && !partial) return null;
   const shown = tasks.slice(0, 2);
-  const practiceSummary = practiceSummaryFor(practice, home);
+  const practiceSummary = practiceDue > 0 ? practiceSummaryFor(practice, home) : null;
   return <section className="v-home-module v-home-due" aria-labelledby="student-due-title">
     <HomeSectionHeading id="student-due-title" title={t('Due next')}
       to={tasks.length > 0 || partial ? '/dashboard/classes' : undefined} linkLabel={tasks.length > 0 || partial ? t('All classes') : undefined} />
@@ -108,7 +108,7 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
           trailing={item.dueDate ? <AssignmentDueDate dueDate={item.dueDate} locale={locale} t={t} /> : undefined} />;
       })}
       {showPractice && <GroupedRow to="/dashboard/practice" leading={<SubjectGlyph glyph="practice" />}
-        title={home('Practice due')} meta={practiceSummary} />}
+        title={home(practiceDue > 0 ? 'Practice due' : 'Check earlier lessons')} meta={practiceSummary} />}
     </GroupedList>}
     {partial && <HomeInlineState tone="info" message={t('Open each class to check for more work.')} />}
     {practiceUnavailable && <HomeInlineState tone={practice.isPaused || !online ? 'offline' : 'error'}
