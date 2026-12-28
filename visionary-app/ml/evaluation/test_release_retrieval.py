@@ -24,6 +24,7 @@ class Coverage(unittest.TestCase):
         del snapshot["revision"]
         result, = audit.evaluate([snapshot], [dict(measurement("mai-IN"), revision=1)])
         self.assertEqual(result["queries"], 1)
+        self.assertEqual(result["segmentation"]["required"], 0)
         for tag in ("en-x", "en-123456789"):
             with self.assertRaises(ValueError):
                 audit.evaluate([release(tag)], [])
@@ -68,6 +69,20 @@ class Coverage(unittest.TestCase):
                     [dict(release(), subjects=[subject, copy.deepcopy(subject)])]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 audit.evaluate(bad, [])
+
+    def test_three_letter_hindi_and_bengali_require_segmentation_without_changing_medium(self):
+        for medium, short, token in [("hin-IN", "hi-IN", "नमस्ते"), ("ben-BD", "bn-BD", "ভাষা")]:
+            with self.subTest(medium=medium):
+                edition = release(medium)
+                record = measurement(medium)
+                row, = audit.evaluate([edition], [record])
+                self.assertEqual(row["segmentation"], dict(required=1, checked=0, matched=0))
+                observed = dict(record, expectedTokens=[token], actualTokens=[token])
+                row, = audit.evaluate([edition], [observed])
+                self.assertEqual(row["segmentation"], dict(required=1, checked=1, matched=1))
+                self.assertEqual(row["medium"], medium)
+                with self.assertRaises(ValueError):
+                    audit.evaluate([edition], [measurement(short)])
 
     def test_segmentation_compares_observed_tokens_and_does_not_echo_them(self):
         for language, words in [("hi", ["नमस्ते", "दुनिया"]), ("bn", ["আমার", "ভাষা"])]:

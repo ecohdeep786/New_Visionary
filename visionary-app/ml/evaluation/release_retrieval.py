@@ -15,7 +15,7 @@ sys.modules[spec.name] = metrics
 spec.loader.exec_module(metrics)
 
 KEYS = ("release", "revision", "subject", "medium", "sha256")
-SCRIPTS = {"hi": "DEVANAGARI", "bn": "BENGALI"}
+SCRIPTS = {"hi": "DEVANAGARI", "hin": "DEVANAGARI", "bn": "BENGALI", "ben": "BENGALI"}
 
 
 def check(ok, message="Invalid curriculum or measurement"):
