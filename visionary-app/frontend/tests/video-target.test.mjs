@@ -5,6 +5,10 @@ import { parseMediaEmbed } from '../src/lib/slideFormat.js';
 
 for (const [editor, parse] of [['Forms', videoEmbedInfo], ['Slides', parseMediaEmbed]]) {
   test(editor + ' keeps a specific clip in a playlist but rejects playlist and channel placeholders', () => {
+    for (const url of ['https://youtu.be/videoseries', 'https://youtube.com/watch?v=live_stream',
+      'https://youtube.com/shorts/videoseries']) {
+      assert.equal(parse(url), null, url);
+    }
     for (const host of ['youtube.com', 'www.youtube-nocookie.com']) {
       for (const suffix of ['videoseries?list=PLexample', 'live_stream/?channel=UCexample']) {
         assert.equal(parse('https://' + host + '/embed/' + suffix), null, host + '/' + suffix);
