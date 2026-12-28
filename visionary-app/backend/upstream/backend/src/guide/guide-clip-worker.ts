@@ -94,7 +94,9 @@ export class GuideClipWorker {
         WHERE t.conversation_id=${conversationId} AND t.id=${id}::uuid AND t.status='running'
           AND t.lease_token=${claim.token}::uuid AND t.lease_until>clock_timestamp() FOR UPDATE OF t`;
       if (!row) return;
-      if (row.audioDigest !== audioDigest || row.adapterVersion !== adapterVersion || !await this.allowed(tx, row)) {
+      // Different lessons can share a release. Keep the transcript with the context that was claimed.
+      if (row.audioDigest !== audioDigest || row.adapterVersion !== adapterVersion ||
+          row.contextKind !== claim.clip.contextKind || row.contextId !== claim.clip.contextId || !await this.allowed(tx, row)) {
         await this.terminal(tx, row, 'discarded');
         return;
       }

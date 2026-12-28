@@ -21,7 +21,8 @@ function fixture(row, scope) {
       if (sql.includes('AS active')) return [{ active: true }];
       if (sql.includes('FROM guide_turns')) return [{ sequence: 1 }];
       if (sql.includes('FROM guide_drafts')) return [{ revision: row.draftRevision, text: row.request.question }];
-      if (sql.includes('FROM guide_ask_jobs') || sql.includes('FROM guide_transcriptions')) return [row];
+      if (sql.includes('FROM guide_ask_jobs')) return [row];
+      if (sql.includes('FROM guide_transcriptions')) return [{ ...row }];
       assert.match(sql, /workspace_memberships/);
       return [scope];
     },
@@ -60,6 +61,32 @@ for (const contextKind of ['lesson', 'curriculum']) {
       assert.ok(!writes.some(w => /guide_turns|guide_drafts/.test(w.sql)));
     });
   }
+}
+
+for (const [change, update] of [
+  ['contextId', { contextId: 'another-session' }],
+  ['contextKind', { contextKind: 'curriculum' }],
+  ['unchanged', {}],
+]) {
+  test('voice clip completion checks the claimed context within one release: ' + change, async () => {
+    const audio = Buffer.alloc(6400);
+    const row = { ...context, id: '66010498-ef01-40ee-a0fa-000000000003',
+      conversationId: '66010498-ef01-40ee-a0fa-000000000004', requestId: '66010498-ef01-40ee-a0fa-000000000005',
+      conversationSource: context.sourceRevision, attempt: 0, expired: false, adapterVersion: '1',
+      audio, audioDigest: createHash('sha256').update(audio).digest('hex'),
+      profile: { category: 'student', subcategory: 'school', locale: 'en' } };
+    const { db, writes } = fixture(row, { allowed: true, owner: true });
+    const worker = new GuideClipWorker(db, target, {}, false);
+    const claim = await worker.claim('1');
+    assert.ok(claim);
+    writes.length = 0;
+    Object.assign(row, update, { attempt: 1 });
+    await worker.finish(claim, 'Example transcript');
+    const finished = writes.filter(w => w.sql.includes('UPDATE guide_transcriptions'));
+    assert.equal(finished.length, 1);
+    assert.deepEqual(finished[0].values.slice(0, 2),
+      change === 'unchanged' ? ['ready', 'Example transcript'] : ['discarded', null]);
+  });
 }
 
 const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
