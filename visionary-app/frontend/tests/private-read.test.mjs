@@ -4,7 +4,7 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { privateRead } from '../src/lib/privateRead.js';
 import { guardianAccessLost } from '../src/services/guardianClient.js';
 import { careerAccessLost } from '../src/services/careerClient.js';
-import { guideAccessLost } from '../src/services/guideClient.js';
+import { guideAccessLost, guideConversationKey, guideHistoryKey } from '../src/services/guideClient.js';
 import { updatesAccessLost } from '../src/services/accountUpdatesClient.js';
 import { organizationNotificationUnavailable } from '../src/services/organizationNotificationsClient.js';
 
@@ -61,4 +61,33 @@ test('a cancelled read cannot clear a newer authorized result', async () => {
   await assert.rejects(read);
   assert.equal(cache.getQueryData(queryKey).name, 'New');
   cache.clear();
+});
+
+test('renewed list access cannot restore a denied conversation before a fresh detail read', async t => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  t.after(() => client.clear());
+  const scope = ['account', 'reader', 'guide-conversation', 'home'];
+  const key = guideConversationKey('reader', 'home', 'thread');
+  const older = guideConversationKey('reader', 'home', 'thread', 'earlier');
+  const other = guideConversationKey('reader', 'work', 'thread');
+  const account = guideConversationKey('other', 'home', 'thread');
+  const history = guideHistoryKey('reader', 'home', {});
+  for (const k of [key, older, other, account]) client.setQueryData(k, { title: 'Previous' });
+  const pending = Promise.withResolvers();
+  const late = client.fetchQuery({ queryKey: key, queryFn: privateRead(guideAccessLost, () => pending.promise) });
+  // A cancelled query can resolve with the reverted cache value.
+  const settled = late.catch(() => null);
+  const read = (queryKey, status) => client.fetchQuery({ queryKey, queryFn: privateRead(guideAccessLost,
+    async () => { if (status) throw problem(status); return { items: [] }; }, scope) });
+  await assert.rejects(read(history, 403));
+  pending.resolve({ title: 'Late' });
+  assert.equal((await settled)?.title, undefined);
+  await assert.rejects(read(history, 503));
+  await read(history);
+  await assert.rejects(read(key, 503));
+  assert.equal(client.getQueryData(key)?.title, undefined);
+  assert.equal(client.getQueryData(older)?.title, undefined);
+  for (const k of [account, other]) assert.equal(client.getQueryData(k).title, 'Previous');
+  await client.fetchQuery({ queryKey: key, queryFn: async () => ({ title: 'Allowed' }) });
+  assert.equal(client.getQueryData(key).title, 'Allowed');
 });

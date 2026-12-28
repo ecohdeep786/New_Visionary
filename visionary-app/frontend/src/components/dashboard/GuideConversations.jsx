@@ -135,8 +135,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const requested = guideSelection(params);
   const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
   const historyKey = guideHistoryKey(uid, workspaceId, requested);
-  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: privateRead(guideAccessLost, ({ signal }) => client.list(requested, signal)),
-    refetchInterval: 30000 });
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, refetchInterval: 30000,
+    queryFn: privateRead(guideAccessLost, ({ signal }) => client.list(requested, signal), ['account', uid, 'guide-conversation', workspaceId]) });
   const scope = resolvedGuideSelection(requested, guideAccessLost(history.error) ? null : history.data);
   const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
