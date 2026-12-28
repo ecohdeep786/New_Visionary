@@ -283,6 +283,30 @@ test('every answer is assessed by the server; replay is idempotent and client-se
   await assert.rejects(service.present('owner', session.sessionId, presented({ ...session, revision: 4 }, { strategy: 'visual' })), error => error.getStatus() === 409);
 });
 
+test('a submitted choice stays in its owner’s private assessment and retries never backfill an earlier attempt', async () => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand());
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const command = answered(check, { selection: 2 });
+  const result = await service.assess('owner', session.sessionId, command);
+  const path = `visionary_accounts/owner/learningSessions/${session.sessionId}/assessments/${command.commandId}`;
+  const record = f.rows.get(path);
+  assert.equal(record.selection, 2);
+  assert.equal(record.passed, false);
+  assert.doesNotMatch(JSON.stringify([result, await service.get('owner', session.sessionId),
+    ...[...f.rows].filter(([key]) => key !== path).map(([, value]) => value)]), /"selection":/);
+  await assert.rejects(service.readResume('other', scope.workspaceId, session.sessionId), { status: 404 });
+  await assert.rejects(service.assess('owner', session.sessionId, { ...command, selection: 1 }), { status: 409 });
+  assert.equal(f.rows.get(path).selection, 2);
+
+  // Model an assessment saved before private choices were retained.
+  delete record.selection;
+  const before = structuredClone([...f.rows]);
+  assert.deepEqual(await service.assess('owner', session.sessionId, command), result);
+  assert.equal((await service.readResume('owner', scope.workspaceId, session.sessionId)).lastAssessment.id, command.commandId);
+  assert.deepEqual([...f.rows], before);
+});
+
 test('remediation rotates strategies and stops with a permitted review suggestion after three failed checks — never mastery or escalation', async () => {
   const { f, service } = memory();
   const session = await service.start('owner', startCommand());
@@ -568,8 +592,8 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.deepEqual(opened.question, { checkId: 'check-one', prompt: study.checks[0].prompt, options: ['2', '3'] });
   assert.equal(opened.session.revision, 1);
   assert.equal((await second.checkpointResume('owner', session.sessionId, begin)).replayed, true);
-  const saved = await first.checkpointResume('owner', session.sessionId, prepare(opened, { answerDraft: { checkId: 'check-one', selection: 0 } }));
-  assert.equal((await read()).resume.answerDraft.selection, 0);
+  const saved = await first.checkpointResume('owner', session.sessionId, prepare(opened, { answerDraft: { checkId: 'check-one', selection: 1 } }));
+  assert.equal((await read()).resume.answerDraft.selection, 1);
   assert.doesNotMatch(JSON.stringify([saved, ...rows.values()]), /answerKeySalt|answerIndex|Share ten/);
   const assess = (view, selection) => answered(view.session, { checkId: view.question.checkId, selection, expectedResumeRevision: view.resume.revision });
   await assert.rejects(second.assess('owner', session.sessionId, assess(opened, 0)), { status: 409 });
@@ -586,7 +610,9 @@ test('published checks and practice use the reviewed edition across devices and 
   const grading = { sourceVersion: saved.session.concept.sourceVersion,
     criteriaVersion: saved.session.concept.criteriaVersion, teachingRevision: saved.session.revision };
   assert.deepEqual(original.grading, grading);
-  assert.doesNotMatch(JSON.stringify(original), /selection|answerIndex|answerDraft|prompt/);
+  assert.equal(original.selection, 0);
+  assert.doesNotMatch(JSON.stringify(original), /answerIndex|answerDraft|prompt|options/);
+  assert.doesNotMatch(JSON.stringify(failure), /"selection":/);
   for (const invalid of [null, {}, { ...grading, sourceVersion: 'stale' },
     { ...grading, criteriaVersion: 'wrong' }, { ...grading, teachingRevision: grading.teachingRevision + 1 }]) {
     original.grading = invalid;
@@ -599,6 +625,7 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal(failure.receipt.passed, false);
   const retryView = await read();
   assert.equal(retryView.resume.answerDraft, undefined);
+  assert.equal(Object.hasOwn(retryView.lastAssessment, 'selection'), false);
   assert.equal(retryView.effectiveStep, 'explain');
   assert.equal(retryView.lastAssessment.feedback, study.checks[0].feedback);
   const retry = await first.checkpointResume('owner', session.sessionId, prepare(retryView));
@@ -613,6 +640,7 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.deepEqual(earlier.grading, grading);
   const newest = rows.get(attempts().find(path => path.endsWith('/' + pass.commandId)));
   assert.deepEqual(newest.grading, { ...grading, teachingRevision: retry.session.revision });
+  assert.equal(newest.selection, 0);
   earlier.passed = true;
   await assert.rejects(project(attempt.commandId), { status: 503 });
   assert.equal([...rows.keys()].some(path => path.includes('/knowledge')), false);
@@ -621,6 +649,9 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal((await project(attempt.commandId)).assessedCount, 1);
   assert.equal((await project(pass.commandId)).assessedCount, 2);
   assert.equal((await project(attempt.commandId)).replay, true);
+  for (const [key, row] of rows) {
+    if (key.includes('/knowledge')) assert.doesNotMatch(JSON.stringify(row), /"selection":/);
+  }
   const unlocked = await read();
   assert.equal(unlocked.effectiveStep, 'practice');
   assert.equal(unlocked.practice.question.prompt, study.practice[0].prompt);

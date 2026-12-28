@@ -1177,7 +1177,7 @@ export class LearningService {
         }
         tx.create(sessionRef.collection('assessments').doc(command.commandId), { uid, sessionId, checkId: command.checkId,
           grading: { sourceVersion: loop.sourceVersion, criteriaVersion: loop.criteriaVersion, teachingRevision: loop.revision },
-          strategy: check.strategy, receiptId: command.commandId, digest: receiptDigest, passed, at });
+          strategy: check.strategy, selection: command.selection, receiptId: command.commandId, digest: receiptDigest, passed, at });
         tx.set(receiptRef, { uid, commandId: command.commandId, kind: 'assess', fingerprint, sessionId, receipt, createdAt: at });
         return receipt;
       });
