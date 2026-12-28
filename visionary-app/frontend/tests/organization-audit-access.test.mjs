@@ -116,13 +116,16 @@ test('Audit keeps one interrupted command and accepts the server cursor on confi
     return { revision: updated.revision };
   };
   service.audit = async () => updated;
-  await act(async () => { await find('Close details').onClick(); });
+  const closeDetails = find('Close details').onClick;
+  await act(async () => { await closeDetails(); });
   await act(async () => { find('Retry change').onClick(); });
   await flush();
   assert.equal(commands.length, 2);
   assert.deepEqual(commands[1], commands[0]);
   assert.equal(location().pathname + location().search, orgAuditURL(updated.position));
   assert.ok(find('View details'));
+  await act(async () => { await closeDetails(); });
+  assert.equal(commands.length, 2);
 });
 
 test('Audit refreshes expired filters without reusing an expired cursor and respects rate limits', async t => {
@@ -144,6 +147,28 @@ test('Audit refreshes expired filters without reusing an expired cursor and resp
   cache.getQueryCache().onFocus();
   cache.getQueryCache().onOnline();
   assert.equal(page.state.fetchStatus, 'idle');
+});
+
+for (const status of [409, 503]) test('an expired Audit page offers safe recovery when its change returns ' + status, async t => {
+  const { service, find, location } = await audit(t, async () => { throw { status: 409 }; });
+  const replacement = { ...position, eventId: null, period: status === 409 ? 7 : 30 };
+  const commands = [];
+  service.audit = async view => ({ ...record, position: view ?? replacement, revision: view ? 5 : 6 });
+  service.save = async command => {
+    commands.push(command);
+    if (commands.length === 1) throw { status };
+    return { revision: 6 };
+  };
+  await act(async () => { await find('Refresh audit').onClick(); });
+  assert.equal(find('Private School'), undefined);
+  const action = status === 409 ? 'Load saved view' : 'Retry change';
+  assert.ok(find(action));
+  await act(async () => { await find(action).onClick(); });
+  await flush();
+  assert.equal(commands.length, status === 409 ? 1 : 2);
+  if (status === 503) assert.deepEqual(commands[1], commands[0]);
+  assert.equal(location().pathname + location().search, orgAuditURL(replacement));
+  assert.ok(find('Private School'));
 });
 
 test('a late audit save cannot repopulate a filter after access is withdrawn', async t => {

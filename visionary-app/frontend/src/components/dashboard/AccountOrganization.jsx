@@ -168,11 +168,15 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
   });
   const value = query.isSuccess && query.fetchStatus === 'idle' ? query.data : null;
   const pageURL = selection && orgAuditURL(selection);
+  const activePage = useRef();
+  const expiredPage = query.error?.status === 409 && query.fetchStatus === 'idle';
   useEffect(() => {
+    activePage.current = pageURL;
     setPending(false);
     retry.current = null;
     setStatus(previous => previous?.failed ? null : previous);
     return () => {
+      activePage.current = undefined;
       operation.current?.abort();
       operation.current = null;
     };
@@ -185,8 +189,8 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
 
   async function save(position, reload = false) {
     const start = cache.getQueryState(queryKey);
-    const expired = reload && query.error?.status === 409 && start?.error === query.error;
-    if (operation.current || start?.fetchStatus !== 'idle' ||
+    const expired = reload && expiredPage && start?.error === query.error;
+    if (operation.current || activePage.current !== pageURL || start?.fetchStatus !== 'idle' ||
         (!expired && (!value || start.status !== 'success' || start.data !== value))) return;
     const work = new AbortController();
     function stillCurrent() {
@@ -258,7 +262,7 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
     {query.isFetching && <WorkspaceSkeleton label={t('Loading organization records…')} />}
     {query.error?.status === 409 && !query.isPaused ? <StateMessage tone="error"
       title={t('The saved page has expired. Refresh to view the same filters.')}>
-      <ProductAction busy={pending || query.isFetching} onClick={() => save(reset, true)}>{t('Refresh audit')}</ProductAction>
+      {!status?.conflict && !status?.retry && <ProductAction busy={pending || query.isFetching} onClick={() => save(reset, true)}>{t('Refresh audit')}</ProductAction>}
     </StateMessage> : (query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
       title={t('Organization records are currently unavailable.')}
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
@@ -281,7 +285,7 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
         <ProductAction onClick={() => save(reset, true)} disabled={pending}>{t('Refresh audit')}</ProductAction>
       </form>
     </ProductPanel>}
-    {status && value && <div>
+    {status && (value || expiredPage && status.failed) && <div>
       <p className={status.failed ? 'v-notice v-error' : 'v-muted'} role={status.failed ? 'alert' : 'status'}>{t(status.label)}</p>
       {status.conflict && <ProductAction className="mt-3" disabled={pending} onClick={() => save(null, true)}>{t('Load saved view')}</ProductAction>}
       {status.retry && <ProductAction className="mt-3" disabled={pending} onClick={() => {
