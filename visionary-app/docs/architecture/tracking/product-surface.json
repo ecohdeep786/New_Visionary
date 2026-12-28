@@ -29304,8 +29304,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:41:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:42:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -29988,8 +29988,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:41:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:42:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -30675,8 +30675,8 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:79:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:85:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
-        "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:41:7",
+        "frontend/src/components/dashboard/ProgressStory.jsx:42:7",
         "frontend/src/components/dashboard/ReadingPlaceHelp.jsx:15:5",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
@@ -91118,9 +91118,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProgressStory.jsx:37:7",
+      "id": "frontend/src/components/dashboard/ProgressStory.jsx:41:7",
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "line": 37,
+      "line": 41,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -91147,9 +91147,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProgressStory.jsx:38:7",
+      "id": "frontend/src/components/dashboard/ProgressStory.jsx:42:7",
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "line": 38,
+      "line": 42,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -262242,7 +262242,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProgressStory.jsx",
-      "sourceSha256": "36ef0653532e1736a6f51b09daa166a31f6ccbbc91e874c46c69ea1e9cc28b94"
+      "sourceSha256": "04b7bdb57a5ec85f76d02905ec952e76c77e5f0772716104dab15b4573c0eaec"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
@@ -264202,7 +264202,7 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
-      "sourceSha256": "dc59113afa5e33db6101cfe30029a0343c76de6b3ce60dc7bf09cf5cf70fb846"
+      "sourceSha256": "5bb3876eebae20f7c9247e44843c09bff7eefe7365143eca14d20ffa5682a9d8"
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
@@ -264422,7 +264422,7 @@
     },
     {
       "file": "frontend/src/services/syncCoordinator.ts",
-      "sourceSha256": "c275f4f97e7f59b29d4153d0cd051f836a37a19893cd75ab5d165e40f766d4b0"
+      "sourceSha256": "e0a03a33d81271d9aadbb103769f6fcee66fed239e78083336d5e83ba8745550"
     },
     {
       "file": "frontend/src/services/syncTypes.ts",
