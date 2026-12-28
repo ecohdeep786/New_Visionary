@@ -115,20 +115,60 @@ test('DETERMINISTIC due queue: projection is byte-stable and carries understanda
   for (const item of p1.items) assert.ok(item.reason.length > 0);
 });
 
-test('PREFERENCES: quiet hours shift a due-at into the quiet window to the allowed boundary', async () => {
-  const { service } = await makeService();
-  // Assessed at 10:00Z, good -> due in 5 days = 10:00Z (still "quiet": 09:00-11:00).
-  const assessedAt = fixedNow('2026-10-01T10:00:00.000Z');
-  await service.recordAssessedEvidence(OWNER, 'cmd-6', 'c1', 'good', 1);
-  // Force assessedAt to the fixed clock by re-recording via a controlled service.
-  const store2 = new InMemoryReviewScheduleStore();
-  const s2 = new ReviewScheduleService(store2, () => assessedAt);
-  await s2.defineBaselineRules(RULES, 'approver_srs_board');
-  await s2.recordAssessedEvidence(OWNER, 'cmd-6', 'c1', 'good', 1);
-  await s2.setPreferences(OWNER, 'Asia/Kolkata', 9 * 60, 11 * 60); // quiet 09:00-11:00 UTC
-  const p = await s2.projectDueQueue(OWNER, 'baseline_v1', 1, ['c1'], assessedAt.toISOString());
-  // Due lands on 2026-10-06T10:00Z which is inside quiet -> shifted to 11:00Z.
-  assert.equal(p.items[0].dueAt, '2026-10-06T11:00:00.000Z');
+for (const [zone, start, end, due, expected] of [
+  ['UTC', 1320, 420, '2026-10-06T21:59:59.999Z', '2026-10-06T21:59:59.999Z'],
+  ['UTC', 1320, 420, '2026-10-06T22:00Z', '2026-10-07T07:00Z'],
+  ['UTC', 1320, 420, '2026-10-06T23:00Z', '2026-10-07T07:00Z'],
+  ['UTC', 1320, 420, '2026-10-06T03:00Z', '2026-10-06T07:00Z'],
+  ['UTC', 1320, 420, '2026-10-06T07:00Z', '2026-10-06T07:00Z'],
+  ['UTC', 540, 540, '2026-10-06T09:00Z', '2026-10-06T09:00Z'],
+  // 09:00-11:00 in Kolkata is 03:30-05:30 UTC.
+  ['Asia/Kolkata', 540, 660, '2026-10-06T10:00Z', '2026-10-06T10:00Z'],
+  ['Asia/Kolkata', 540, 660, '2026-10-06T04:30Z', '2026-10-06T05:30Z'],
+  ['Asia/Kolkata', 1320, 420, '2026-10-06T17:00Z', '2026-10-07T01:30Z'],
+  ['Asia/Kolkata', 1320, 1440, '2026-10-06T17:00Z', '2026-10-06T18:30Z'],
+  ['Asia/Kolkata', 0, 1440, '2026-10-06T17:00Z', '2026-10-06T18:30Z'],
+  ['Asia/Kathmandu', 1320, 0, '2026-10-06T17:00Z', '2026-10-06T18:15Z'],
+  // Spring forward skips 02:30. Use the first real allowed minute.
+  ['America/New_York', 1320, 150, '2027-03-14T06:45Z', '2027-03-14T07:00Z'],
+  // If all allowed minutes are skipped, the next opening is the following day.
+  ['America/New_York', 180, 150, '2027-03-14T06:45Z', '2027-03-15T06:30Z'],
+  ['America/New_York', 1320, 420, '2027-03-14T04:00Z', '2027-03-14T11:00Z'],
+  ['Australia/Lord_Howe', 90, 130, '2027-10-02T15:15Z', '2027-10-02T15:30Z'],
+  // Both copies of 01:15 occur before a real 01:30 in the fall back.
+  ['America/New_York', 0, 90, '2027-11-07T05:15Z', '2027-11-07T05:30Z'],
+  ['America/New_York', 0, 90, '2027-11-07T06:15Z', '2027-11-07T06:30Z'],
+  ['America/New_York', 90, 150, '2027-11-07T05:45Z', '2027-11-07T06:00Z'],
+  ['America/New_York', 1320, 420, '2027-11-07T03:00Z', '2027-11-07T12:00Z'],
+]) {
+  test(`quiet hours ${zone} [${start}, ${end}) for ${due}`, async () => {
+    const assessedAt = new Date(Date.parse(due) - RULES.ladder.good * 86_400_000);
+    const service = new ReviewScheduleService(new InMemoryReviewScheduleStore(), () => assessedAt);
+    await service.defineBaselineRules(RULES, 'approver_srs_board');
+    await service.recordAssessedEvidence(OWNER, 'cmd-6', 'c1', 'good', 1);
+    await service.setPreferences(OWNER, zone, start, end);
+    const projection = await service.projectDueQueue(OWNER, RULES.rulesId, 1, ['c1']);
+    assert.equal(projection.items[0].dueAt, new Date(expected).toISOString());
+    assert.ok(Date.parse(projection.items[0].dueAt) >= Date.parse(due));
+  });
+}
+
+test('an unsupported zone cannot overwrite saved review preferences', async () => {
+  const { service, store } = await makeService();
+  const saved = await service.setPreferences(OWNER, 'Asia/Kolkata', 540, 660);
+  await assert.rejects(service.setPreferences(OWNER, 'Invalid/Zone', 540, 660), { code: 'preferences_invalid' });
+  assert.deepEqual(await store.preferences(OWNER), saved);
+});
+
+test('overnight quiet hours never undo a manual postponement', async () => {
+  const service = new ReviewScheduleService(new InMemoryReviewScheduleStore(), () => fixedNow('2026-10-01T23:15Z'));
+  await service.defineBaselineRules(RULES, 'approver_srs_board');
+  await service.recordAssessedEvidence(OWNER, 'assess', 'c1', 'good', 1);
+  await service.setPreferences(OWNER, 'UTC', 1320, 420);
+  const postponed = await service.postponeReview(OWNER, 'postpone', 'c1', 6, 30, 1);
+  const projection = await service.projectDueQueue(OWNER, RULES.rulesId, 1, ['c1']);
+  assert.ok(projection.items[0].dueAt >= postponed.postponedTo);
+  assert.equal(projection.items[0].dueAt, '2026-10-08T07:00:00.000Z');
 });
 
 test('TWO-DEVICE RECOVERY: two controllers over the same store observe the identical byte-stable queue', async () => {

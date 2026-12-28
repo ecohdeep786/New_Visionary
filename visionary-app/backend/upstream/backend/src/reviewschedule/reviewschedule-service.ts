@@ -174,6 +174,7 @@ export class ReviewScheduleService {
     const rules = await this.requireRules(rulesId, rulesVersion);
     if (!rules.approvedBy) throw new ReviewScheduleError('rules_not_approved');
     const at = asOf ?? this.now().toISOString();
+    const applyQuietHours = quietHoursFor(await this.store.preferences(owner));
     const items: DueItem[] = [];
     for (const conceptId of concepts) {
       const latest = await this.store.latestAssessedEvidence(owner, conceptId);
@@ -188,7 +189,7 @@ export class ReviewScheduleService {
         dueMs = new Date(postpone).getTime();
         postponedNote = ' (manual postpone)';
       }
-      const dueAt = await this.applyQuietHours(owner, new Date(dueMs).toISOString());
+      const dueAt = new Date(applyQuietHours(dueMs)).toISOString();
       const reason = rules.calibrated
         ? `Due after ${days}d for "${conceptId}"${postponedNote} — calibrated baseline v${rulesVersion}.`
         : `Due after ${days}d for "${conceptId}"${postponedNote} — uncalibrated baseline v${rulesVersion} (no personalized claim).`;
@@ -209,7 +210,7 @@ export class ReviewScheduleService {
 
   /** Save owner review preferences (timezone + quiet hours), validated. */
   async setPreferences(owner: ReviewOwner, timezone: string, quietStartMinutes: number, quietEndMinutes: number): Promise<ReviewPreferences> {
-    if (!timezone?.trim()) throw new ReviewScheduleError('preferences_invalid');
+    reviewClock(timezone);
     if (
       !Number.isInteger(quietStartMinutes) || !Number.isInteger(quietEndMinutes) ||
       quietStartMinutes < 0 || quietStartMinutes >= 1440 || quietEndMinutes < 0 || quietEndMinutes > 1440
@@ -228,28 +229,57 @@ export class ReviewScheduleService {
     return { digest, count: projections.length };
   }
 
-  private async applyQuietHours(owner: ReviewOwner, dueAtIso: string): Promise<string> {
-    const prefs = await this.store.preferences(owner);
-    if (!prefs || prefs.quietStartMinutes === prefs.quietEndMinutes) return dueAtIso;
-    const due = new Date(dueAtIso);
-    const minutes = due.getUTCHours() * 60 + due.getUTCMinutes();
-    const inQuiet = prefs.quietStartMinutes < prefs.quietEndMinutes
-      ? minutes >= prefs.quietStartMinutes && minutes < prefs.quietEndMinutes
-      : minutes >= prefs.quietStartMinutes || minutes < prefs.quietEndMinutes;
-    if (!inQuiet) return dueAtIso;
-    // Shift to the first minute after quiet hours ends.
-    const shifted = new Date(due);
-    shifted.setUTCHours(0, 0, 0, 0);
-    shifted.setUTCMinutes(prefs.quietEndMinutes === 1440 ? 0 : prefs.quietEndMinutes);
-    if (prefs.quietEndMinutes === 1440) shifted.setUTCDate(shifted.getUTCDate() + 1);
-    return shifted.toISOString();
-  }
-
   private async requireRules(rulesId: string, version: number): Promise<BaselineRules> {
     const rules = await this.store.rules(rulesId, version);
     if (!rules) throw new ReviewScheduleError('rules_unknown');
     return rules;
   }
+}
+
+function reviewClock(timeZone: string): Intl.DateTimeFormat {
+  if (typeof timeZone !== 'string' || !timeZone.trim()) throw new ReviewScheduleError('preferences_invalid');
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone, hourCycle: 'h23', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    });
+  } catch {
+    throw new ReviewScheduleError('preferences_invalid');
+  }
+}
+
+/** Use one snapshot of the owner's local clock and quiet window per projection. */
+function quietHoursFor(prefs: ReviewPreferences | undefined): (dueMs: number) => number {
+  if (!prefs || prefs.quietStartMinutes === prefs.quietEndMinutes) return dueMs => dueMs;
+  const { quietStartMinutes: start, quietEndMinutes: end } = prefs;
+  const clock = reviewClock(prefs.timezone);
+  const local = (ms: number) => {
+    const parts = clock.formatToParts(ms);
+    const value = (type: string) => Number(parts.find(part => part.type === type)?.value);
+    return { day: value('day'), minute: value('hour') * 60 + value('minute') };
+  };
+  const quiet = (minute: number) => start < end
+    ? minute >= start && minute < end
+    : minute >= start || minute < end;
+
+  return dueMs => {
+    const due = local(dueMs);
+    if (!quiet(due.minute)) return dueMs;
+    const base = Math.floor(dueMs / 60_000) * 60_000;
+    const wait = end - due.minute + (due.minute >= end ? 1440 : 0);
+    const target = base + wait * 60_000;
+    if (local(target).minute === end % 1440) return target;
+
+    // An offset change can skip or repeat the boundary, even the entire open
+    // interval. Walk real minutes forward through the following local day.
+    for (let step = 1; step <= 2 * 1440; step++) {
+      const candidate = base + step * 60_000;
+      const next = local(candidate);
+      if (!quiet(next.minute)) return candidate;
+      // The legacy full-day window has no opening. Keep its next-day rollover.
+      if (start === 0 && end === 1440 && next.day !== due.day) return candidate;
+    }
+    throw new ReviewScheduleError('preferences_invalid');
+  };
 }
 
 function validateRules(rules: Omit<BaselineRules, 'approvedBy' | 'calibrated'>): void {
