@@ -63,7 +63,9 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
    * working view to another version does not withdraw the reviewed source. */
   private invalidateSnapshots(conceptId: string): void {
     for (const [version, state] of this.frozen) {
-      if (state.concepts.has(conceptId)) this.frozen.delete(version);
+      if (!state.concepts.has(conceptId)) continue;
+      this.frozen.delete(version);
+      if (this.currentVersion === version) this.currentVersion = null;
     }
   }
 
@@ -87,12 +89,6 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
 
   async saveTranslation(view: TranslationView): Promise<void> {
     this.translations.push({ ...view });
-  }
-
-  /** Direct working-state mutation used by rollback restore (not part of the seam). */
-  restore(state: GraphState): void {
-    this.concepts = new Map(state.concepts);
-    this.edges = state.edges.map((e) => ({ ...e }));
   }
 
   async allTranslations(): Promise<TranslationView[]> {

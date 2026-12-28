@@ -160,6 +160,22 @@ test('withdrawal prevents a snapshot from reinstating source content or dropping
   await assert.rejects(svc.rollbackTo(v1), { code: 'unknown_snapshot' });
 });
 
+test('only withdrawal from the active snapshot clears its publication version', async () => {
+  const store = new InMemoryConceptGraphStore();
+  const svc = new ConceptGraphService(store);
+  await svc.registerCanonical(reviewedConcept('a', 'Motion'));
+  const active = await svc.snapshot();
+  await svc.registerCanonical(reviewedConcept('b', 'Energy'));
+  const latest = await svc.snapshot();
+  await svc.rollbackTo(active);
+  await store.removeConcept('b');
+  assert.equal(await store.currentSnapshotVersion(), active);
+  await store.removeConcept('a');
+  assert.equal(await store.currentSnapshotVersion(), null);
+  assert.equal((await svc.curriculumView('ed-2024')).snapshotVersion, 0);
+  assert.equal(await svc.snapshot(), latest + 1);
+});
+
 test('services sharing one store receive distinct increasing snapshot versions', async () => {
   const store = new InMemoryConceptGraphStore();
   const a = new ConceptGraphService(store);
