@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -44,6 +45,10 @@ def _now() -> str:
 
 def _digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _valid_cost(value: Any) -> bool:
+    return type(value) in (int, float) and 0 <= value < math.inf
 
 
 class ProviderQualification:
@@ -71,7 +76,7 @@ class ProviderQualification:
                 raise ProviderError(f"Invalid {name}")
         if type(thresholds["maxLatencyMs"]) is not int or thresholds["maxLatencyMs"] <= 0:
             raise ProviderError("Invalid maxLatencyMs")
-        if type(thresholds["maxPerTaskCostUsd"]) not in (int, float) or thresholds["maxPerTaskCostUsd"] < 0:
+        if not _valid_cost(thresholds["maxPerTaskCostUsd"]):
             raise ProviderError("Invalid maxPerTaskCostUsd")
         thresholds = {**thresholds, "preregisteredAt": _now()}
         self._thresholds = thresholds
@@ -111,6 +116,7 @@ class ProviderQualification:
         }
         self._profiles[provider_id] = profile
         self._measurements[provider_id] = []
+        self._verdicts.pop(provider_id, None)
         return deepcopy(profile)
 
     def measure(self, provider_id: str, adapter, tasks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -132,17 +138,27 @@ class ProviderQualification:
 
         results = []
         for task in tasks:
+            grounded = task.get("grounded", False)
+            if type(grounded) is not bool:
+                raise ProviderError("Invalid grounding flag")
             out = adapter.invoke(task)
             if type(out) is not dict or not {"score", "latencyMs", "costUsd"} <= set(out):
                 raise ProviderError("Adapter output must include score/latencyMs/costUsd")
+            if type(out["score"]) not in (int, float) or not 0 <= out["score"] <= 1:
+                raise ProviderError("Invalid score")
+            if type(out["latencyMs"]) is not int or out["latencyMs"] < 0:
+                raise ProviderError("Invalid latencyMs")
+            if not _valid_cost(out["costUsd"]):
+                raise ProviderError("Invalid costUsd")
             results.append({
                 "score": float(out["score"]),
-                "latencyMs": int(out["latencyMs"]),
-                "costUsd": float(out["costUsd"]),
-                "grounded": bool(task.get("grounded", False)),
+                "latencyMs": out["latencyMs"],
+                "costUsd": out["costUsd"],
+                "grounded": grounded,
                 "toolsUsed": list(task.get("toolsUsed", [])),
             })
         self._measurements[provider_id] = results
+        self._verdicts.pop(provider_id, None)
         return {"measured": len(results), "thresholdsDigest": self._thresholds_digest}
 
     def qualify(self, provider_id: str, custodian: dict[str, Any]) -> dict[str, Any]:
@@ -156,7 +172,7 @@ class ProviderQualification:
             raise ProviderError("Profile + measurement required before a verdict")
 
         mean_quality = sum(r["score"] for r in results) / len(results)
-        p95_latency = sorted(r["latencyMs"] for r in results)[min(len(results) - 1, int(0.95 * len(results)) - 1)]
+        p95_latency = sorted(r["latencyMs"] for r in results)[math.ceil(0.95 * len(results)) - 1]
         max_cost = max(r["costUsd"] for r in results)
         grounding_rate = sum(1 for r in results if r["grounded"]) / len(results)
         tools_supported = all(t in profile["tools"] for r in results for t in r["toolsUsed"])

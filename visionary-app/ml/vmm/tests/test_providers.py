@@ -40,6 +40,67 @@ def qualified_flow(provider_id="provider-alpha", adapter=None, data_terms=None):
 
 
 class QualificationContracts(unittest.TestCase):
+    def test_nearest_rank_latency_keeps_the_first_slow_sample_inside_the_gate(self):
+        class TimedAdapter(SyntheticAdapter):
+            def invoke(self, task):
+                return {**super().invoke(task), "latencyMs": task["duration"]}
+
+        q = ProviderQualification()
+        q.preregister_thresholds(CUSTODIAN, {**THRESHOLDS, "minSamples": 1})
+        q.register_profile("p", ["teach"], "adp-1", DATA_TERMS, False, [])
+        adapter = TimedAdapter("adp-1", 0.9, 900, 0.004)
+        for durations, expected in [
+            ([2000], 2000), ([900, 5000], 5000), ([5000] + [900] * 18, 5000),
+            ([900] * 19 + [5000], 900), ([900] * 20 + [5000, 5000], 5000),
+        ]:
+            with self.subTest(count=len(durations)):
+                q.measure("p", adapter, [{"grounded": True, "duration": ms} for ms in durations])
+                verdict = q.qualify("p", CUSTODIAN)
+                self.assertEqual(verdict["p95LatencyMs"], expected)
+                self.assertEqual(verdict["qualified"], expected <= 2000)
+
+    def test_invalid_adapter_metrics_never_replace_the_last_complete_measurement(self):
+        class LastInvalid(SyntheticAdapter):
+            def invoke(self, task):
+                return {**super().invoke(task), **task.get("metrics", {})}
+
+        for field, values in [
+            ("score", [True, "1", -0.1, 1.1, float("nan"), float("inf")]),
+            ("latencyMs", [True, "800", -1, 2000.1, float("nan"), float("inf")]),
+            ("costUsd", [False, "0.004", -0.01, float("nan"), float("inf")]),
+        ]:
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    q, _ = qualified_flow("p")
+                    adapter = LastInvalid("adp-1", 0.2, 5000, 0.01)
+                    with self.assertRaises(ProviderError):
+                        q.measure("p", adapter, [*TASKS, {"grounded": True, "metrics": {field: value}}])
+                    self.assertTrue(q.qualify("p", CUSTODIAN)["qualified"])
+
+    def test_invalid_cost_limits_do_not_freeze_thresholds(self):
+        for value in (float("nan"), float("inf")):
+            with self.subTest(value=value):
+                q = ProviderQualification()
+                with self.assertRaises(ProviderError):
+                    q.preregister_thresholds(CUSTODIAN, {**THRESHOLDS, "maxPerTaskCostUsd": value})
+                self.assertEqual(q.preregister_thresholds(CUSTODIAN, THRESHOLDS)["maxPerTaskCostUsd"], 0.01)
+
+    def test_grounding_cannot_be_claimed_with_a_truthy_string(self):
+        q, _ = qualified_flow("p")
+        with self.assertRaises(ProviderError):
+            q.measure("p", SyntheticAdapter("adp-1", 0.9, 800, 0.004), [{"grounded": "false"}] * 5)
+
+    def test_a_changed_profile_or_new_measurement_must_qualify_before_routing(self):
+        q, _ = qualified_flow("p")
+        q.measure("p", SyntheticAdapter("adp-1", 0.2, 800, 0.004), TASKS)
+        with self.subTest(replaced="measurement"):
+            self.assertEqual(q.capability_route("teach")["qualifiedProviders"], [])
+        self.assertFalse(q.qualify("p", CUSTODIAN)["qualified"])
+        q.measure("p", SyntheticAdapter("adp-1", 0.9, 800, 0.004), TASKS)
+        self.assertTrue(q.qualify("p", CUSTODIAN)["qualified"])
+        q.register_profile("p", ["teach"], "adp-2", DATA_TERMS, False, [])
+        self.assertEqual(q.capability_route("teach")["qualifiedProviders"], [])
+
     def test_meets_thresholds_qualified(self):
         q, verdict = qualified_flow()
         self.assertTrue(verdict["qualified"])
