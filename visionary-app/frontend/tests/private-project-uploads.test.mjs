@@ -88,6 +88,23 @@ test('only complete files can be checking or ready, including list and status re
   }
 });
 
+for (const mode of ['create', 'resume']) {
+  test(mode + ' checks the first receipt before showing a file or sending any bytes', async () => {
+    const calls = [], progress = [];
+    const files = privateProjectUploads(() => '/project', async (path, options) => {
+      calls.push(options.method ?? 'GET');
+      return { ...full, name: 'Other notes.txt', state: 'ready' };
+    });
+    await assert.rejects(files.transfer('project', smallFile, {
+      signal: new AbortController().signal, commandId: 'new',
+      ...(mode === 'resume' && { resumeId: id, reviewed: original }),
+      onProgress: receipt => progress.push(receipt),
+    }), /Invalid project file receipt/);
+    assert.deepEqual(calls, [mode === 'resume' ? 'GET' : 'POST']);
+    assert.deepEqual(progress, []);
+  });
+}
+
 for (const stage of ['part', 'completion']) {
   test(stage + ' must still describe the selected file before reporting progress or success', async () => {
     for (const change of [{ name: 'renamed.txt' }, { declaredType: 'image/png' }, { expectedDigest: '0'.repeat(64) },
@@ -99,7 +116,7 @@ for (const stage of ['part', 'completion']) {
         return original;
       });
       await assert.rejects(files.transfer('project', smallFile, {
-        signal: new AbortController().signal, resumeId: id, onProgress: receipt => progress.push(receipt),
+        signal: new AbortController().signal, resumeId: id, reviewed: original, onProgress: receipt => progress.push(receipt),
       }), /could not be confirmed|Invalid project file receipt/);
       assert.deepEqual(progress, stage === 'part' ? [original] : [original, full]);
     }
@@ -156,12 +173,12 @@ test('a new browser instance resumes from the server offset and refuses a differ
   await assert.rejects(
     client().transfer('project', new File([Buffer.alloc(bytes.length, 66)], file.name, { type: file.type }), {
       ...opts,
-      resumeId: id,
+      resumeId: id, reviewed: { ...receipt },
     }),
     { code: 'different_file' },
   );
   const localCopy = new File([bytes], 'Renamed locally.txt', { type: file.type });
-  const result = await client().transfer('project', localCopy, { ...opts, resumeId: id });
+  const result = await client().transfer('project', localCopy, { ...opts, resumeId: id, reviewed: { ...receipt } });
   assert.equal(result.name, file.name);
   assert.equal(result.state, 'checking');
   assert.deepEqual(offsets, [0, 524288]);

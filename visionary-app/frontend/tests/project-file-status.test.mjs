@@ -16,7 +16,7 @@ function scanning(uploadId) {
   return { uploadId, name: uploadId + '.txt', state: 'checking' };
 }
 
-async function mount(t, rows, progress, { savedFiles = [], locale = 'en' } = {}) {
+async function mount(t, rows, progress, { savedFiles = [], locale = 'en', transfer: transferOverride } = {}) {
   const root = screenRoot(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -28,7 +28,7 @@ async function mount(t, rows, progress, { savedFiles = [], locale = 'en' } = {})
   const send = t.mock.fn();
   const { transfer } = privateProjectUploads(() => '/project', send);
   t.after(() => assert.equal(send.mock.callCount(), 0, 'Rejected files must stay local'));
-  const files = { list: async () => ({ items: rows, next: null }), progress, transfer };
+  const files = { list: async () => ({ items: rows, next: null }), progress, transfer: transferOverride ?? transfer };
   let tree;
   function Capture() {
     tree = ProjectFiles({ files, id: 'project', locale, selection: [], savedFiles });
@@ -39,6 +39,9 @@ async function mount(t, rows, progress, { savedFiles = [], locale = 'en' } = {})
     html: () => renderToStaticMarkup(tree),
     status: () => findElement(tree, child => child.props?.role === 'status')?.props.children,
     addFile: () => findElement(tree, child => child.type === 'button'),
+    resume: () => act(async () => {
+      await findElement(tree, child => child.type === 'button' && child.props.children === 'Resume').props.onClick();
+    }),
     row: index => renderToStaticMarkup(findElement(tree, child => child.type === 'ul').props.children[index]),
     tick: () => act(async () => { t.mock.timers.tick(8000); }),
     retry: () => act(async () => {
@@ -51,6 +54,21 @@ async function mount(t, rows, progress, { savedFiles = [], locale = 'en' } = {})
 }
 
 const warning = 'File status could not be refreshed.';
+test('resuming a displayed row and retrying a part both keep the reviewed server file', async t => {
+  const row = { uploadId: 'paper', name: 'Original.txt', state: 'uploading', declaredSize: 5, bytesReceived: 1 };
+  const calls = [];
+  const view = await mount(t, [row], undefined, { transfer: async (_, file, attempt) => {
+    calls.push([file.name, attempt.resumeId, attempt.reviewed?.name]);
+    attempt.onProgress({ ...row, bytesReceived: 2 });
+    throw Error('Interrupted');
+  } });
+  await view.resume();
+  await view.choose(new File(['notes'], 'Local.txt', { type: 'text/plain' }));
+  await view.resume();
+  assert.deepEqual(calls, Array(2).fill(['Local.txt', 'paper', 'Original.txt']));
+  assert.match(view.row(0), /Original\.txt/);
+});
+
 test('a failed scan check belongs only to its file and clears once that file recovers', async t => {
   const calls = [];
   const view = await mount(t, [scanning('paper'), scanning('summary')], async (_, id) => {

@@ -91,7 +91,8 @@ export function privateProjectUploads(projectPath, send) {
       );
     },
     complete,
-    async transfer(id, file, { commandId, resumeId, onProgress, signal }) {
+    async transfer(id, file, { commandId, resumeId, reviewed, onProgress, signal }) {
+      if (resumeId && reviewed?.uploadId !== resumeId) throw Error('Invalid project file receipt.');
       const extension = file.name.split('.').pop()?.toLowerCase();
       const declaredType = Object.values(types).includes(file.type)
         ? file.type
@@ -106,7 +107,7 @@ export function privateProjectUploads(projectPath, send) {
       );
       signal.throwIfAborted();
       let receipt = resumeId
-        ? checked(await send(path(id, resumeId), { signal }), resumeId)
+        ? checked(await send(path(id, resumeId), { signal }), resumeId, reviewed)
         : checked(
             await send(root(id), {
               method: 'POST',
@@ -114,8 +115,9 @@ export function privateProjectUploads(projectPath, send) {
               signal,
             }),
           );
-      // The local copy may have been renamed. Pin the server name for subsequent receipts.
-      const expected = { name: receipt.name, expectedDigest, declaredSize: file.size, declaredType };
+      // A renamed local copy can resume the same bytes under the name the user reviewed.
+      const expected = { name: resumeId ? reviewed.name : file.name, expectedDigest, declaredSize: file.size, declaredType };
+      if (receipt.name !== expected.name) throw Error('Invalid project file receipt.');
       if (!sameFile(receipt, expected))
         throw Object.assign(Error('Choose the original file.'), { code: 'different_file' });
       const uploadId = receipt.uploadId;

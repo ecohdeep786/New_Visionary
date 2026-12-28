@@ -158,8 +158,8 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
       }
     }
   }
-  function pick(uploadId = null) {
-    resume.current = uploadId;
+  function pick(row = null) {
+    resume.current = row;
     if (input.current) {
       input.current.value = '';
       input.current.click();
@@ -173,13 +173,14 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
         const result = await files.transfer(id, attempt.file, {
           commandId: attempt.commandId,
           resumeId: knownId,
+          reviewed: attempt.reviewed,
           signal,
           onProgress: (row) => {
             if (signal.aborted) return;
             knownId = row.uploadId;
             if (transferring.current !== knownId) {
               setUnconfirmed(forgetAttempt);
-              setRetry({ ...attempt, resumeId: knownId });
+              setRetry({ ...attempt, resumeId: knownId, reviewed: row });
             }
             transferring.current = knownId;
             remember(row);
@@ -234,7 +235,9 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
-          if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });
+          const reviewed = resume.current;
+          resume.current = null;
+          if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: reviewed?.uploadId, reviewed });
         }}
       />
       {page.loaded && selection && savedFiles.filter(file => !rows.some(row => row.uploadId === file.uploadId)).map(file => (
@@ -279,7 +282,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                     disabled={busy}
                     onClick={() => {
                       if (retry?.resumeId === row.uploadId) void upload(retry);
-                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);
+                      else if (row.bytesReceived < row.declaredSize) pick(row);
                       else
                         void run(async (signal) => {
                           const next = await files.complete(id, row.uploadId, signal, row);
