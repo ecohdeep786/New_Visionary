@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { useOrganizationPeople } from '@/hooks/useOrganizationPeople';
 import { useAuth } from '@/lib/AuthContext';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPosition, organizationClient,
-  organizationRoles, orgAuditKey, orgAuditURL, orgPeopleKey, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
+  organizationRoles, orgAuditKey, orgAuditURL, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -64,24 +65,31 @@ function OrganizationPage({ area, title, locale, personId, workspaceId, billing,
 function People({ client, personId, workspaceId, locale, title, t, view, invitations }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
-  const query = useQuery({ queryKey: orgPeopleKey(personId, workspaceId, view),
-    queryFn: ({ signal }) => client.people(view, signal), retry: false, retryOnMount: false });
+  const { query, people: value, isCurrent } = useOrganizationPeople(personId, workspaceId, view, client);
   const [review, setReview] = useState(null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const operation = useRef(null);
+  const reviewing = review && value?.entries.includes(review.member);
   useEffect(() => () => operation.current?.abort(), []);
+  useEffect(() => {
+    if (review && !reviewing) {
+      setReview(null);
+      setError(null);
+    }
+    if (query.isError || query.isPaused) setNotice(null);
+  }, [query.isError, query.isPaused, review, reviewing]);
 
   function changeReview(next) {
-    if (operation.current) return;
+    if (operation.current || (next && !isCurrent(next.member))) return;
     setReview(next);
     setError(null);
     setNotice(null);
   }
 
   async function confirmRemoval() {
-    if (!review || operation.current || error === 'changed') return;
+    if (!reviewing || operation.current || error === 'changed' || !isCurrent(review.member)) return;
     const controller = new AbortController();
     operation.current = controller;
     setRemoving(true);
@@ -103,7 +111,6 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
     }
   }
 
-  const value = query.data;
   function refreshPeople() {
     if (view.after) navigate(orgPeopleURL({ ...view, after: null }), { replace: true });
     else query.refetch();
@@ -119,8 +126,8 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
         </select>
       </div>
     </ProductPanel>
-    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
-    {notice && <p role="status" className="v-notice">{notice}</p>}
+    {!value && !query.isError && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
+    {notice && value && <p role="status" className="v-notice">{notice}</p>}
     {(query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
       title={t('Organization records are currently unavailable.')}
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
@@ -148,8 +155,8 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
       </nav>}
     </ProductPanel>}
     {invitations && <OrganizationInvitations uid={personId} {...{ workspaceId, locale, t }} />}
-    <Dialog open={!!review} onOpenChange={open => { if (!open) changeReview(null); }}>
-      {review && <DialogContent lang={locale}>
+    <Dialog open={!!reviewing} onOpenChange={open => { if (!open) changeReview(null); }}>
+      {reviewing && <DialogContent lang={locale}>
         <DialogTitle>{t('Remove access for {name}?', { name: review.name })}</DialogTitle>
         <DialogDescription>{t('Their access to this workspace and its cohorts ends when you confirm.')}</DialogDescription>
         {error && <p role="alert">{t(error === 'changed' ? 'The membership changed. Refresh People to review it again.'

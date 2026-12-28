@@ -5,7 +5,8 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { cohortSelection, cohortsClient, cohortsKey, cohortsPage, cohortSearch, emptyCohortDraft, validCohortDraft } from '@/services/organizationCohortsClient';
-import { organizationClient, orgPeopleKey } from '@/services/organizationClient';
+import { organizationClient } from '@/services/organizationClient';
+import { useOrganizationPeople } from '@/hooks/useOrganizationPeople';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -312,32 +313,34 @@ function CohortDetail({ uid, workspace, directory, selected, t, blocked, editing
 
 function MemberPicker({ uid, workspace, directory, selected, t, blocked, add }) {
   const [after, setAfter] = useState(null);
-  const [candidate, setCandidate] = useState('');
-  const query = useQuery({ queryKey: orgPeopleKey(uid, workspace, { role: 'all', after }),
-    queryFn: ({ signal }) => directory.people({ role: 'all', after }, signal), retry: false });
-  if (!query.data || denied(query.error)) return query.isPaused || query.isError
+  const [candidate, setCandidate] = useState(null);
+  const { query, people, isCurrent } = useOrganizationPeople(uid, workspace, { role: 'all', after }, directory);
+  useEffect(() => {
+    if (!people) setCandidate(null);
+  }, [people]);
+  if (!people) return query.isPaused || query.isError
     ? <ReadRecovery error={query.error} offline={query.isPaused} title={t('The workspace roster could not be loaded.')}
       alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }}
       busy={query.isFetching} onRetry={() => query.refetch()} retryLabel={t('Refresh people')} />
     : <WorkspaceSkeleton label={t('Loading people…')} rows={2} />;
-  const candidates = query.data.entries.filter(person => person.role !== 'GUEST' && !selected.members.some(member => member.id === person.id));
-  const valid = candidates.some(person => person.id === candidate);
+  const candidates = people.entries.filter(person => person.role !== 'GUEST' && !selected.members.some(member => member.id === person.id));
+  const valid = candidates.includes(candidate);
   return <form className="mt-4 grid gap-3" onSubmit={event => {
     event.preventDefault();
-    if (valid && !blocked) {
-      void add(candidate);
-      setCandidate('');
+    if (valid && !blocked && isCurrent(candidate)) {
+      void add(candidate.id);
+      setCandidate(null);
     }
   }}>
     <div><label htmlFor="add-cohort-member" className="block text-sm">{t('Workspace member')}</label>
-      <select className="v-field mt-2" id="add-cohort-member" value={valid ? candidate : ''} onChange={event => setCandidate(event.target.value)}>
+      <select className="v-field mt-2" id="add-cohort-member" value={valid ? candidate.id : ''} onChange={event => setCandidate(candidates.find(person => person.id === event.target.value) ?? null)}>
         <option value="">{t('Choose a person')}</option>
         {candidates.map(person => <option key={person.id} value={person.id}>{person.name || t('Member name unavailable')} · {t(roleNames[person.role])}</option>)}
       </select></div>
     <div className="flex flex-wrap gap-3">
       <ProductAction type="submit" variant="primary" disabled={!valid || blocked}>{t('Add member')}</ProductAction>
-      {after && <ProductAction onClick={() => { setCandidate(''); setAfter(null); }}>{t('First page')}</ProductAction>}
-      {query.data.nextCursor && <ProductAction onClick={() => { setCandidate(''); setAfter(query.data.nextCursor); }}>{t('More people')}</ProductAction>}
+      {after && <ProductAction onClick={() => { setCandidate(null); setAfter(null); }}>{t('First page')}</ProductAction>}
+      {people.nextCursor && <ProductAction onClick={() => { setCandidate(null); setAfter(people.nextCursor); }}>{t('More people')}</ProductAction>}
     </div>
   </form>;
 }
