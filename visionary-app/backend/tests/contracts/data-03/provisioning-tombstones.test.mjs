@@ -26,7 +26,7 @@ function matches(row, where) {
     ? value.some(condition => matches(row, condition)) : value === row[key]);
 }
 
-function provision(marker, replay) {
+function provision(marker, replay, existing = replay) {
   const events = [];
   const command = { commandId: 'setup', payload: { source: replay ? 'manual' : 'onboarding' } };
   const identity = provisionIdentity(uid, command, target);
@@ -39,7 +39,7 @@ function provision(marker, replay) {
         status: 'COMMITTED', workspaceId: ws.id } : null,
       create: async () => events.push('receipt'),
     },
-    workspace: { findFirst: async () => replay ? ws : null, create: async () => { events.push('create'); return ws; } },
+    workspace: { findFirst: async () => existing ? ws : null, create: async () => { events.push('create'); return ws; } },
     workspaceMembership: { findUnique: async () => null, create: async () => events.push('membership') },
     outboxEvent: { create: async () => events.push('outbox') },
     auditEvent: { create: async () => events.push('audit') },
@@ -53,6 +53,18 @@ function provision(marker, replay) {
 
 for (const replay of [false, true]) {
   const action = replay ? 'repair on replay' : 'first setup';
+  test(action + ' cannot restore the same workspace after its previous owner recorded deletion', async () => {
+    const { run, events } = provision({ ...closed, uid: 'former-owner' }, replay, true);
+    await assert.rejects(run, { status: 409, code: 'CONFLICT' });
+    assert.deepEqual(events, []);
+  });
+
+  test(action + ' allows an existing workspace when another owner deleted a different workspace', async () => {
+    const { run, events } = provision({ ...closed, uid: 'former-owner', resourceId: 'different' }, replay, true);
+    assert.equal((await run()).personalWorkspaceId, ws.id);
+    assert.deepEqual(events, replay ? ['membership', 'complete'] : ['membership', 'receipt', 'complete']);
+  });
+
   for (const marker of [removed, closed]) {
     test(action + ' stops on a ' + marker.resourceType + ' deletion before workspace changes or link completion', async () => {
       const { run, events } = provision(marker, replay);
@@ -67,3 +79,9 @@ for (const replay of [false, true]) {
     assert.deepEqual(events, replay ? ['membership', 'complete'] : ['create', 'membership', 'receipt', 'outbox', 'audit', 'complete']);
   });
 }
+
+test('with no workspace to recover, another account’s workspace deletion does not block setup', async () => {
+  const { run, events } = provision({ ...closed, uid: 'other', resourceId: 'other-personal' }, false);
+  assert.equal((await run()).personalWorkspaceId, ws.id);
+  assert.deepEqual(events, ['create', 'membership', 'receipt', 'outbox', 'audit', 'complete']);
+});
