@@ -152,10 +152,13 @@ export class SceneProtocolService {
       const bound = def.paramBounds[key];
       if (!bound) throw new SceneProtocolError('param_out_of_bounds');
       if (typeof value === 'number') {
+        if (!Number.isFinite(value) || (bound.min === undefined && bound.max === undefined)) {
+          throw new SceneProtocolError('param_out_of_bounds');
+        }
         if (bound.min !== undefined && value < bound.min) throw new SceneProtocolError('param_out_of_bounds');
         if (bound.max !== undefined && value > bound.max) throw new SceneProtocolError('param_out_of_bounds');
       } else if (typeof value === 'string') {
-        if (bound.maxLength !== undefined && value.length > bound.maxLength) {
+        if (bound.maxLength === undefined || value.length > bound.maxLength) {
           throw new SceneProtocolError('param_out_of_bounds');
         }
       } else {
@@ -240,9 +243,10 @@ export class SceneProtocolService {
   /** Allowlisted read-only operations (deterministic; no product writes). */
   private async runOperation(def: SceneDefinition, action: SceneAction): Promise<string> {
     if (action.operation === 'math_evaluate') {
-      const a = action.params.a as number;
-      const b = action.params.b as number;
-      const op = action.params.op as string;
+      const { a, b, op } = action.params;
+      if (typeof a !== 'number' || typeof b !== 'number' || typeof op !== 'string') {
+        throw new SceneProtocolError('param_out_of_bounds');
+      }
       if (op === 'add') return String(a + b);
       if (op === 'subtract') return String(a - b);
       if (op === 'multiply') return String(a * b);
@@ -253,13 +257,15 @@ export class SceneProtocolService {
       throw new SceneProtocolError('operation_not_allowlisted');
     }
     if (action.operation === 'scene_state_read') {
-      const key = action.params.stateKey as string;
+      const key = action.params.stateKey;
+      if (typeof key !== 'string') throw new SceneProtocolError('param_out_of_bounds');
       const value = def.stateValues[key];
       if (value === undefined) return 'observed_failed:unknown_state_key';
       return value;
     }
     // narration_step_read: approved narration references only.
-    const stepId = action.params.stepId as string;
+    const stepId = action.params.stepId;
+    if (typeof stepId !== 'string') throw new SceneProtocolError('param_out_of_bounds');
     const step = def.narrationRefs.find((n) => n.stepId === stepId && n.language === action.language);
     if (!step) return 'observed_failed:unknown_narration_step';
     return step.narrationRef;

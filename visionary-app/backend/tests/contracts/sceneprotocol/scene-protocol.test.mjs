@@ -226,6 +226,47 @@ test('ALLOWLISTED read-only operations: an operation not allowlisted for the sce
   assert.equal(bad.result, 'observed_failed:divide_by_zero');
 });
 
+for (const [reason, params] of [
+  ['NaN', { a: NaN, b: 2, op: 'add' }],
+  ['numeric string', { a: '5', b: 2, op: 'add' }],
+  ['missing operand', { a: 5, op: 'multiply' }],
+  ['numeric value for text', { a: 5, b: 2, op: 7 }],
+]) {
+  test(`math parameters reject ${reason} before evaluation`, async () => {
+    const { service } = await makeService();
+    const runId = await openApprovedRun(service);
+    await assert.rejects(service.executeAction({
+      owner: OWNER, runId, sceneId: 'scene_orbits', sceneVersion: 1, language: 'en-IN',
+      operation: 'math_evaluate', params,
+    }), { code: 'param_out_of_bounds' });
+  });
+}
+
+test('one-sided numeric ranges still require finite numbers and preserve inclusive limits', async () => {
+  const { service } = await makeService();
+  await service.registerScene(scene({ version: 2, paramBounds: { a: { min: 0 }, b: { max: 2 }, op: { maxLength: 3 } } }));
+  await service.approveScene('scene_orbits', 2, 'approver_founder');
+  const runId = await openApprovedRun(service);
+  const execute = (a, b) => service.executeAction({
+    owner: OWNER, runId, sceneId: 'scene_orbits', sceneVersion: 2, language: 'en-IN',
+    operation: 'math_evaluate', params: { a, b, op: 'add' },
+  });
+  assert.equal((await execute(0, 2)).result, '2');
+  assert.equal((await execute(4.5, -2)).result, '2.5');
+  await assert.rejects(execute(Infinity, 2), { code: 'param_out_of_bounds' });
+  await assert.rejects(execute(0, -Infinity), { code: 'param_out_of_bounds' });
+});
+
+test('state and narration reads require declared string parameters', async () => {
+  const { service } = await makeService();
+  const runId = await openApprovedRun(service);
+  const base = { owner: OWNER, runId, sceneId: 'scene_orbits', sceneVersion: 1, language: 'en-IN' };
+  for (const [operation, params] of [['scene_state_read', { stateKey: 1 }], ['narration_step_read', { stepId: 1 }],
+    ['scene_state_read', {}], ['narration_step_read', {}]]) {
+    await assert.rejects(service.executeAction({ ...base, operation, params }), { code: 'param_out_of_bounds' });
+  }
+});
+
 test('BOUNDED parameters: out-of-range numbers, over-length strings and unregistered keys refuse', async () => {
   const { service } = await makeService();
   const runId = await openApprovedRun(service);
