@@ -59,6 +59,12 @@ function validThresholds(def: ScorecardDefinition): boolean {
     ALL_DIMENSIONS.includes(d) && score(def.thresholds.perDimensionMin?.[d]));
 }
 
+/** Center before summing so repeated equal decimal scores retain their value. */
+function average(values: number[]): number {
+  const origin = values[0];
+  return origin + values.reduce((sum, value) => sum + (value - origin), 0) / values.length;
+}
+
 export class ScorecardService {
   private runCounter = 0;
 
@@ -348,12 +354,12 @@ export class ScorecardService {
     const raw: DimensionScore[] = dimensions.map((dimension) => {
       const inDim = trials.filter((u) => u.trial.dimension === dimension);
       if (!inDim.length) return { dimension, mean: null, trials: 0 };
-      const mean = inDim.reduce((s, u) => s + u.trial.score, 0) / inDim.length;
+      const mean = average(inDim.map(u => u.trial.score));
       return { dimension, mean, trials: inDim.length };
     });
     const measured = raw.filter((m) => m.mean !== null) as (DimensionScore & { mean: number })[];
     const rawOverall = measured.length
-      ? measured.reduce((s, m) => s + m.mean, 0) / measured.length
+      ? average(measured.map(m => m.mean))
       : null;
     // Round once, for display only. Decisions use the original measurements.
     const display = (n: number | null) => n === null ? null : Math.round(n * 100) / 100;

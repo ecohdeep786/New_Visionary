@@ -425,6 +425,25 @@ test('display rounding never upgrades a below-threshold measurement', async () =
   assert.equal(report.verdict.verdict, 'below_product_threshold');
 });
 
+test('inclusive decimal thresholds accept exact equality across six dimensions', async () => {
+  const { service } = await makeService();
+  await seedFamilies(service);
+  await service.defineScorecard(definition({ version: 2, thresholds: { overallMin: 65.4,
+    perDimensionMin: Object.fromEntries(ALL_DIMENSIONS.map(d => [d, 65.4])) } }));
+  await service.reviewThresholds('product_capability', 2, 'reviewer');
+  for (const score of [65.4, 65.39999999999999]) {
+    const run = await service.startRun(OWNER, 'product_capability', 2);
+    for (const dimension of ALL_DIMENSIONS) {
+      const familyId = dimension === 'reasoning' ? 'fam_rel_reason' : 'fam_rel_' + dimension;
+      for (const attempt of [1, 2]) {
+        await service.recordTrial(run.runId, OWNER, trial({ familyId, dimension, attempt, score }));
+      }
+    }
+    const report = await service.report(run.runId, OWNER);
+    assert.equal(report.verdict.verdict, score === 65.4 ? 'meets_product_threshold' : 'below_product_threshold');
+  }
+});
+
 test('reviewed thresholds produce a BELOW verdict when a dimension or the overall is under the minimum', async () => {
   const { service } = await makeService();
   await seedFamilies(service);
