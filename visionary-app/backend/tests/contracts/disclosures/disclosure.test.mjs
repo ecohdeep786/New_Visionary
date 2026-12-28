@@ -61,6 +61,20 @@ test('two simultaneous drafts for one version cannot replace each other', async 
   assert.deepEqual(await store.disclosure(privacy.disclosureId, 2), next);
 });
 
+test('a caller cannot redirect an approval while the draft is being read', async () => {
+  const { registry, privacy, store } = await makeRegistry();
+  await registry.recordDisclosure({ ...privacy, version: 2, body: 'Separate terms' });
+  const input = { disclosureId: privacy.disclosureId, version: 1, approver: { ...OWNER }, approvedAt: new Date().toISOString() };
+  const expected = structuredClone(input);
+  const flight = registry.approve(input);
+  input.version = 2;
+  input.approver.ownerId = 'other';
+  input.approvedAt = '2025-01-01T00:00:00.000Z';
+  await flight;
+  assert.deepEqual(await store.approvalFor(privacy.disclosureId, 1), expected);
+  await assert.rejects(registry.publish(privacy.disclosureId, 2), { code: 'not_approved' });
+});
+
 test('an approval must retain its original reviewer and timestamp across retries', async () => {
   const { registry, privacy, store } = await makeRegistry();
   const first = { disclosureId: privacy.disclosureId, version: 1, approver: OWNER, approvedAt: new Date().toISOString() };

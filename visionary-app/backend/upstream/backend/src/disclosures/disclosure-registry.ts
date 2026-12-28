@@ -36,10 +36,12 @@ export class DisclosureRegistry {
 
   /** Record a SEPARATE approval binding the exact disclosure version. */
   async approve(approval: DisclosureApproval): Promise<void> {
-    const disclosure = await this.store.disclosure(approval.disclosureId, approval.version);
+    // Keep the exact version and reviewer checked before yielding to the store.
+    const decision = { ...approval, approver: { ...approval.approver } };
+    const disclosure = await this.store.disclosure(decision.disclosureId, decision.version);
     if (!disclosure) throw new DisclosureError('unknown_disclosure');
-    if (!approval.approver?.ownerId) throw new DisclosureError('owner_required');
-    await this.store.saveApproval({ ...approval, approver: { ...approval.approver } });
+    if (!decision.approver.ownerId) throw new DisclosureError('owner_required');
+    await this.store.saveApproval(decision);
   }
 
   /** Publish: requires a matching approval for the EXACT version. */
