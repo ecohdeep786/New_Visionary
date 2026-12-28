@@ -83,7 +83,8 @@ export type AttemptVerdict = 'pass' | 'retry' | 'needs_review';
 /** Server-owned assessment result for one replayed attempt. */
 export interface ReconcileOutcome {
   commandId: string;
-  outcome: 'assessed' | 'duplicate';
+  /** Denial discloses no score and leaves the pending answer available for a later authorized replay. */
+  outcome: 'assessed' | 'duplicate' | 'denied';
   verdict: AttemptVerdict | null;
   awardedPoints: number | null;
   criteriaVersion: number;

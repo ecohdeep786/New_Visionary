@@ -82,10 +82,18 @@ export class OfflineLearningService {
 
   /** Record a device-staged pending attempt (base-version + command identity). */
   async stagePending(owner: OfflineOwner, attempt: Omit<PendingAttempt, 'owner' | 'stagedAt'>): Promise<{ outcome: 'staged' }> {
-    if (!(await this.store.hasDownload(owner, attempt.packId))) throw new OfflineError('not_owner');
-    const full: PendingAttempt = { ...attempt, owner: { ...owner }, stagedAt: this.now().toISOString() };
+    const full: PendingAttempt = { ...structuredClone(attempt), owner: { ...owner }, stagedAt: this.now().toISOString() };
+    if (!(await this.store.hasDownload(full.owner, full.packId))) throw new OfflineError('not_owner');
+    if (typeof full.commandId !== 'string' || !full.commandId.trim()) throw new OfflineError('integrity_failed');
     await this.store.stagePending(full);
     return { outcome: 'staged' };
+  }
+
+  private async authorization(owner: OfflineOwner, packId: string): Promise<ReconcileResult['reauthorization']> {
+    const [consentActive, sourceWithdrawn, leaseActive] = await Promise.all([
+      this.store.consentActive(owner, packId), this.store.isSourceWithdrawn(packId), this.store.leaseActive(owner, packId),
+    ]);
+    return { sessionEligible: true, consentActive, sourceWithdrawn, leaseExpired: !leaseActive };
   }
 
   /**
@@ -96,22 +104,26 @@ export class OfflineLearningService {
    * committed evidence stays.
    */
   async reconcilePending(owner: OfflineOwner, packId: string): Promise<ReconcileResult> {
+    owner = { ...owner };
     if (!(await this.store.hasDownload(owner, packId))) throw new OfflineError('not_owner');
-
-    const consentActive = await this.store.consentActive(owner, packId);
-    const sourceWithdrawn = await this.store.isSourceWithdrawn(packId);
-    const leaseExpired = !(await this.store.leaseActive(owner, packId));
-    const allAuthorized = consentActive && !sourceWithdrawn && !leaseExpired;
-
     const pending = await this.store.pendingFor(owner, packId);
+    let reauthorization = await this.authorization(owner, packId);
+    const allowed = () => reauthorization.sessionEligible && reauthorization.consentActive &&
+      !reauthorization.sourceWithdrawn && !reauthorization.leaseExpired;
     const outcomes: ReconcileOutcome[] = [];
     for (const attempt of pending) {
-      const recorded = await this.store.evidenceFor(attempt.commandId);
+      if (!allowed()) break;
+      const recorded = await this.store.evidenceFor(attempt);
+      reauthorization = await this.authorization(owner, packId);
+      if (!allowed()) break;
       if (recorded) {
         outcomes.push({ ...recorded, outcome: 'duplicate' });
         continue;
       }
       const { verdict, awardedPoints } = await this.store.assess(packId, attempt.baseVersion, attempt.answer, attempt.clientClaimedPass);
+      // Rights may have changed during assessment. A denial never becomes committed evidence.
+      reauthorization = await this.authorization(owner, packId);
+      if (!allowed()) break;
       const outcome: ReconcileOutcome = {
         commandId: attempt.commandId,
         outcome: 'assessed',
@@ -119,16 +131,19 @@ export class OfflineLearningService {
         awardedPoints,
         criteriaVersion: attempt.baseVersion,
         claimedPass: attempt.clientClaimedPass,
-        acceptEvidence: allAuthorized,
+        acceptEvidence: true,
       };
-      await this.store.recordEvidence(attempt.commandId, outcome);
-      outcomes.push(outcome);
+      outcomes.push(await this.store.recordEvidence(attempt, outcome));
     }
 
+    if (allowed()) reauthorization = await this.authorization(owner, packId);
     return {
-      owner: { ...owner },
-      outcomes,
-      reauthorization: { sessionEligible: true, consentActive, sourceWithdrawn, leaseExpired },
+      owner,
+      outcomes: allowed() ? outcomes : pending.map((attempt): ReconcileOutcome => ({
+        commandId: attempt.commandId, outcome: 'denied', verdict: null, awardedPoints: null,
+        criteriaVersion: attempt.baseVersion, claimedPass: attempt.clientClaimedPass, acceptEvidence: false,
+      })),
+      reauthorization,
       revocationLimitation: REVOCATION_NOTICE,
     };
   }

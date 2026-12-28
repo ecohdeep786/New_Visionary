@@ -3,6 +3,8 @@
 // staged pending attempts, protected criteria, evidence) implements these at
 // integration; the in-memory implementation is contract-true and fails closed.
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { OfflineError } from './offlinelearning-types';
 import type {
   OfflineOwner,
   OfflinePack,
@@ -11,6 +13,16 @@ import type {
   AttemptVerdict,
   ReconcileOutcome,
 } from './offlinelearning-types';
+
+type CommandIdentity = Pick<PendingAttempt, 'owner' | 'packId' | 'commandId'>;
+
+function commandKey({ owner, packId, commandId }: CommandIdentity): string {
+  return JSON.stringify([owner.uid, owner.workspaceId, packId, commandId]);
+}
+
+function grantKey(uid: string, packId: string): string {
+  return JSON.stringify([uid, packId]);
+}
 
 export interface OfflineStore {
   packById(packId: string): Promise<OfflinePack | undefined>;
@@ -25,8 +37,9 @@ export interface OfflineStore {
   listDownloads(owner: OfflineOwner): Promise<PackDownload[]>;
   stagePending(attempt: PendingAttempt): Promise<void>;
   pendingFor(owner: OfflineOwner, packId: string): Promise<PendingAttempt[]>;
-  evidenceFor(commandId: string): Promise<ReconcileOutcome | undefined>;
-  recordEvidence(commandId: string, outcome: ReconcileOutcome): Promise<void>;
+  evidenceFor(command: CommandIdentity): Promise<ReconcileOutcome | undefined>;
+  /** Atomically recheck access, then insert or return the prior scoped receipt. */
+  recordEvidence(command: CommandIdentity, outcome: ReconcileOutcome): Promise<ReconcileOutcome>;
   /** Server-owned assessment: a verdict + award for the answer under a criteria version. */
   assess(packId: string, criteriaVersion: number, answer: unknown, claimedPass: boolean): Promise<{ verdict: AttemptVerdict; awardedPoints: number }>;
 }
@@ -36,9 +49,9 @@ export class InMemoryOfflineStore implements OfflineStore {
   private packs = new Map<string, OfflinePack>();
   private withdrawals = new Set<string>();
   private consents = new Set<string>();
-  private leases = new Map<string, string>(); // `${uid}|${packId}` -> leaseId
+  private leases = new Map<string, string>();
   private downloads: PackDownload[] = [];
-  private pending: PendingAttempt[] = [];
+  private pending = new Map<string, PendingAttempt>();
   private evidence = new Map<string, ReconcileOutcome>();
   private maxQuotaBytes = 1000000;
 
@@ -49,13 +62,13 @@ export class InMemoryOfflineStore implements OfflineStore {
   }
 
   setConsent(uid: string, packId: string, active: boolean): void {
-    const k = `${uid}|${packId}`;
+    const k = grantKey(uid, packId);
     if (active) this.consents.add(k);
     else this.consents.delete(k);
   }
 
   setLease(uid: string, packId: string, active: boolean): void {
-    const k = `${uid}|${packId}`;
+    const k = grantKey(uid, packId);
     if (active) this.leases.set(k, `lease_${k}`);
     else this.leases.delete(k);
   }
@@ -74,11 +87,11 @@ export class InMemoryOfflineStore implements OfflineStore {
   }
 
   async consentActive(owner: OfflineOwner, packId: string): Promise<boolean> {
-    return this.consents.has(`${owner.uid}|${packId}`);
+    return this.consents.has(grantKey(owner.uid, packId));
   }
 
   async leaseActive(owner: OfflineOwner, packId: string): Promise<boolean> {
-    return this.leases.has(`${owner.uid}|${packId}`);
+    return this.leases.has(grantKey(owner.uid, packId));
   }
 
   async usedBytes(owner: OfflineOwner): Promise<number> {
@@ -106,21 +119,45 @@ export class InMemoryOfflineStore implements OfflineStore {
   }
 
   async stagePending(attempt: PendingAttempt): Promise<void> {
-    this.pending = [...this.pending, { ...attempt, owner: { ...attempt.owner } }];
+    const key = commandKey(attempt);
+    const prior = this.pending.get(key);
+    if (prior) {
+      if (prior.baseVersion !== attempt.baseVersion || prior.clientClaimedPass !== attempt.clientClaimedPass ||
+          !isDeepStrictEqual(prior.answer, attempt.answer)) throw new OfflineError('integrity_failed');
+      return;
+    }
+    this.pending.set(key, structuredClone(attempt));
   }
 
   async pendingFor(owner: OfflineOwner, packId: string): Promise<PendingAttempt[]> {
-    return this.pending
+    return [...this.pending.values()]
       .filter((p) => p.owner.uid === owner.uid && p.owner.workspaceId === owner.workspaceId && p.packId === packId)
+      .map((p) => structuredClone(p))
       .sort((a, b) => a.stagedAt.localeCompare(b.stagedAt));
   }
 
-  async evidenceFor(commandId: string): Promise<ReconcileOutcome | undefined> {
-    return this.evidence.get(commandId);
+  private canReplay({ owner, packId }: CommandIdentity): boolean {
+    const grant = grantKey(owner.uid, packId);
+    return !this.withdrawals.has(packId) && this.consents.has(grant) && this.leases.has(grant);
   }
 
-  async recordEvidence(commandId: string, outcome: ReconcileOutcome): Promise<void> {
-    this.evidence.set(commandId, outcome);
+  async evidenceFor(command: CommandIdentity): Promise<ReconcileOutcome | undefined> {
+    if (!this.canReplay(command)) return undefined;
+    const prior = this.evidence.get(commandKey(command));
+    return prior && { ...prior };
+  }
+
+  async recordEvidence(command: CommandIdentity, outcome: ReconcileOutcome): Promise<ReconcileOutcome> {
+    if (!this.canReplay(command)) {
+      return { ...outcome, outcome: 'denied', acceptEvidence: false, verdict: null, awardedPoints: null };
+    }
+    const key = commandKey(command);
+    const prior = this.evidence.get(key);
+    if (prior) return { ...prior, outcome: 'duplicate' };
+    if (!this.pending.has(key) || command.commandId !== outcome.commandId || !outcome.acceptEvidence ||
+        outcome.outcome !== 'assessed') throw new OfflineError('integrity_failed');
+    this.evidence.set(key, { ...outcome });
+    return outcome;
   }
 
   async assess(packId: string, criteriaVersion: number, answer: unknown, claimedPass: boolean): Promise<{ verdict: AttemptVerdict; awardedPoints: number }> {

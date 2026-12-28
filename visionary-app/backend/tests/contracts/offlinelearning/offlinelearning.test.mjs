@@ -59,6 +59,154 @@ function makeHarness() {
   return { store, svc };
 }
 
+const COMMAND = { commandId: 'same', packId: PACK.packId, baseVersion: 1, answer: 42, clientClaimedPass: true };
+
+test('delimiters in a user or pack id cannot share another grant', async () => {
+  const { svc, store } = makeHarness();
+  const packId = 'part|lesson';
+  store.setPack({ ...PACK, packId });
+  store.setConsent('learner|part', 'lesson', true);
+  store.setLease('learner|part', 'lesson', true);
+  const attempted = await svc.downloadPack({ ...OWNER, uid: 'learner' }, packId, 'device');
+  assert.equal(attempted.reason, 'consent_not_active');
+});
+
+for (const [scope, owner, packId] of [
+  ['account', OTHER, PACK.packId],
+  ['workspace', { ...OWNER, workspaceId: 'ws_other' }, PACK.packId],
+  ['pack', OWNER, 'pack_l2'],
+]) {
+  test(`command identity is isolated by ${scope}`, async () => {
+    const { svc, store } = makeHarness();
+    await svc.downloadPack(OWNER, PACK.packId, 'first');
+    await svc.stagePending(OWNER, COMMAND);
+    assert.equal((await svc.reconcilePending(OWNER, PACK.packId)).outcomes[0].verdict, 'pass');
+    if (packId !== PACK.packId) store.setPack({ ...PACK, packId, contentDigest: digest('second') });
+    store.setConsent(owner.uid, packId, true);
+    store.setLease(owner.uid, packId, true);
+    assert.equal((await svc.downloadPack(owner, packId, 'second')).ok, true);
+    await svc.stagePending(owner, { ...COMMAND, packId, answer: 7, clientClaimedPass: false });
+    const [own] = (await svc.reconcilePending(owner, packId)).outcomes;
+    assert.equal(own.outcome, 'assessed');
+    assert.equal(own.awardedPoints, 0);
+    assert.equal(own.claimedPass, false);
+    assert.equal((await svc.reconcilePending(OWNER, PACK.packId)).outcomes[0].verdict, 'pass');
+  });
+}
+
+for (const [reason, allow] of [
+  ['source withdrawal', (s, active) => s.setSourceWithdrawn(PACK.packId, !active)],
+  ['consent withdrawal', (s, active) => s.setConsent(OWNER.uid, PACK.packId, active)],
+  ['lease expiry', (s, active) => s.setLease(OWNER.uid, PACK.packId, active)],
+]) {
+  test(`${reason} blocks replay and new assessment without destroying committed evidence`, async () => {
+    const { svc, store } = makeHarness();
+    await svc.downloadPack(OWNER, PACK.packId, 'device');
+    await svc.stagePending(OWNER, COMMAND);
+    const [first] = (await svc.reconcilePending(OWNER, PACK.packId)).outcomes;
+    assert.equal(first.verdict, 'pass');
+    allow(store, false);
+    await svc.stagePending(OWNER, { ...COMMAND, commandId: 'later', answer: 7 });
+    const assess = store.assess.bind(store);
+    let calls = 0;
+    store.assess = async (...args) => { calls++; return assess(...args); };
+    const denied = await svc.reconcilePending(OWNER, PACK.packId);
+    assert.equal(calls, 0);
+    assert.equal(denied.outcomes.length, 2);
+    for (const outcome of denied.outcomes) {
+      assert.equal(outcome.outcome, 'denied');
+      assert.equal(outcome.acceptEvidence, false);
+      assert.equal(outcome.verdict, null);
+      assert.equal(outcome.awardedPoints, null);
+    }
+    allow(store, true);
+    const restored = await svc.reconcilePending(OWNER, PACK.packId);
+    assert.deepEqual(restored.outcomes[0], { ...first, outcome: 'duplicate' });
+    assert.equal(restored.outcomes[1].outcome, 'assessed');
+    assert.equal(restored.outcomes[1].verdict, 'retry');
+    assert.equal(calls, 1);
+  });
+}
+
+test('one scoped command cannot change answer, base version or claim on retry', async () => {
+  const { svc } = makeHarness();
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  await svc.stagePending(OWNER, COMMAND);
+  await svc.stagePending(OWNER, { ...COMMAND });
+  for (const change of [{ answer: 7 }, { baseVersion: 2 }, { clientClaimedPass: false }, { commandId: '' }]) {
+    await assert.rejects(svc.stagePending(OWNER, { ...COMMAND, ...change }), { code: 'integrity_failed' });
+  }
+  const result = await svc.reconcilePending(OWNER, PACK.packId);
+  assert.equal(result.outcomes.length, 1);
+  result.outcomes[0].verdict = 'retry';
+  const [replay] = (await svc.reconcilePending(OWNER, PACK.packId)).outcomes;
+  assert.equal(replay.verdict, 'pass');
+  assert.equal(replay.outcome, 'duplicate');
+});
+
+test('concurrent reconciliation commits a scoped command only once', async () => {
+  const { svc } = makeHarness();
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  await svc.stagePending(OWNER, COMMAND);
+  const results = await Promise.all([svc.reconcilePending(OWNER, PACK.packId), svc.reconcilePending(OWNER, PACK.packId)]);
+  assert.deepEqual(results.map(r => r.outcomes[0].outcome).sort(), ['assessed', 'duplicate']);
+});
+
+test('a withdrawal during assessment prevents a new commit', async () => {
+  const { svc, store } = makeHarness();
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  await svc.stagePending(OWNER, COMMAND);
+  const assess = store.assess.bind(store);
+  store.assess = async (...args) => {
+    store.setSourceWithdrawn(PACK.packId, true);
+    return assess(...args);
+  };
+  const blocked = await svc.reconcilePending(OWNER, PACK.packId);
+  assert.equal(blocked.reauthorization.sourceWithdrawn, true);
+  assert.equal(blocked.outcomes[0].acceptEvidence, false);
+  assert.equal(blocked.outcomes[0].verdict, null);
+  store.assess = assess;
+  store.setSourceWithdrawn(PACK.packId, false);
+  assert.equal((await svc.reconcilePending(OWNER, PACK.packId)).outcomes[0].outcome, 'assessed');
+});
+
+for (const operation of ['evidenceFor', 'recordEvidence']) {
+  test(`a withdrawal during ${operation} cannot consume the command`, async () => {
+    const { svc, store } = makeHarness();
+    await svc.downloadPack(OWNER, PACK.packId, 'device');
+    await svc.stagePending(OWNER, COMMAND);
+    const original = store[operation].bind(store);
+    const assess = store.assess.bind(store);
+    let assessments = 0;
+    store.assess = async (...args) => { assessments++; return assess(...args); };
+    store[operation] = async (...args) => {
+      store.setConsent(OWNER.uid, PACK.packId, false);
+      return original(...args);
+    };
+    const blocked = await svc.reconcilePending(OWNER, PACK.packId);
+    assert.equal(blocked.outcomes[0].outcome, 'denied');
+    if (operation === 'evidenceFor') assert.equal(assessments, 0);
+    store[operation] = original;
+    store.setConsent(OWNER.uid, PACK.packId, true);
+    assert.equal((await svc.reconcilePending(OWNER, PACK.packId)).outcomes[0].outcome, 'assessed');
+  });
+}
+
+test('an in-flight reconciliation keeps the original owner and staged command', async () => {
+  const { svc } = makeHarness();
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  const owner = { ...OWNER };
+  const command = { ...COMMAND };
+  const staged = svc.stagePending(owner, command);
+  command.answer = 7;
+  await staged;
+  const reconnect = svc.reconcilePending(owner, PACK.packId);
+  owner.uid = OTHER.uid;
+  const result = await reconnect;
+  assert.deepEqual(result.owner, OWNER);
+  assert.equal(result.outcomes[0].verdict, 'pass');
+});
+
 test('RIGHTS-APPROVED DOWNLOAD: eligible owner gets the immutable digest; ineligible refusals deny', async () => {
   const { svc, store } = makeHarness();
   const d = await svc.downloadPack(OWNER, 'pack_l1', 'device_a');
