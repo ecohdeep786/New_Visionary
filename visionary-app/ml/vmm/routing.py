@@ -62,6 +62,8 @@ class AIRARouter:
         """One deterministic routing decision (backend-only)."""
         if caller.get("kind") != "backend-service":
             raise RoutingError("AIRA routing is backend-only")
+        # Freeze references, tools and memory scopes together before any callback.
+        request = deepcopy(request)
         request_class = request.get("requestClass")
         entries = [e for e in self.table.get("routes", []) if e.get("requestClass") == request_class]
         if not entries:
@@ -75,8 +77,7 @@ class AIRARouter:
 
         # --- safe context: references only, each permission-checked -----------
         authorized_refs = []
-        # Callbacks must not change the reference or version after authorization.
-        for ref in deepcopy(request.get("contextRefs", [])):
+        for ref in request.get("contextRefs", []):
             if type(ref) is not dict or set(ref) != {"ref", "revision"}:
                 raise RoutingError("Context refs must be {ref, revision} pairs")
             if type(ref["ref"]) is not str or not ref["ref"].strip():
@@ -105,9 +106,11 @@ class AIRARouter:
         # --- memory: consent-bound scopes -------------------------------------
         memory_scopes = []
         for scope in request.get("memoryScopes", []):
-            if type(scope) is not str or not scope:
+            # A legacy grant with multiple separators has no unique owner.
+            if type(scope) is not str or scope.count("|") != 1:
                 raise RoutingError("Invalid memory scope")
-            if not scope.startswith(f"{workspace}|"):
+            owner, name = scope.split("|")
+            if not name.strip() or owner != workspace:
                 raise RoutingError(f"Cross-scope memory denied: {scope}")
             if not self._consents.active(scope):
                 raise RoutingError(f"Memory consent not active for scope: {scope}")

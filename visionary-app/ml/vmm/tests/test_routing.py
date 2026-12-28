@@ -151,6 +151,21 @@ class ToolContracts(unittest.TestCase):
 
 
 class MemoryContracts(unittest.TestCase):
+    def test_existing_ambiguous_grants_are_unusable_by_either_workspace(self):
+        consents = ConsentLedger()
+        r = router(consents=consents)
+        for workspace, token in (("a", "a|b|memory"), ("a|b", "a|b|memory"),
+                                 ("a", "a||"), ("a", "a|"), ("a", "a|   ")):
+            consents.grant(token)
+            actor = dict(BACKEND, workspaceId=workspace)
+            req = request(caller=actor, workspaceId=workspace, memoryScopes=[token])
+            with self.subTest(workspace=workspace, token=token), self.assertRaises(RoutingError):
+                r.route(actor, req)
+        consents.grant("a|memory")
+        actor = dict(BACKEND, workspaceId="a")
+        req = request(caller=actor, workspaceId="a", memoryScopes=["a|memory"])
+        self.assertEqual(r.route(actor, req)["memoryScopes"], ["a|memory"])
+
     def test_consent_active_grants_and_cross_scope_denied(self):
         r = router()
         decision = r.route(BACKEND, request())
@@ -170,6 +185,26 @@ class MemoryContracts(unittest.TestCase):
 
 
 class FallbackAndHandoffContracts(unittest.TestCase):
+    def test_permission_callbacks_cannot_expand_direct_or_handoff_scope(self):
+        for handoff in (False, True):
+            with self.subTest(handoff=handoff):
+                req = request()
+                prior = router().route(BACKEND, req)
+                target = prior if handoff else req
+
+                def authorize(ref, workspace):
+                    target["allowedTools" if handoff else "tools"].append("render-visual")
+                    target["memoryScopes"].append("ws_personal|progress-notes")
+                    return True
+
+                r = router(context_auth=authorize)
+                if handoff:
+                    decision = r.handoff_mode(BACKEND, prior, "speech")
+                else:
+                    decision = r.route(BACKEND, req)
+                self.assertEqual(decision["allowedTools"], ["read-source"])
+                self.assertEqual(decision["memoryScopes"], ["ws_personal|learner-journey"])
+
     def test_handoff_keeps_prior_workspace_without_memory_scopes(self):
         r = router()
         prior = r.route(BACKEND, request(memoryScopes=[]))
