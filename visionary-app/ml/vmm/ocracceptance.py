@@ -287,7 +287,9 @@ class OcrAcceptanceHarness:
         existing = self._reviewed.get(job_id)
         if existing is not None and existing["fingerprint"] == fingerprint:
             return deepcopy(existing["result"])  # idempotent retry: same reviewed result
-        seq = self._correction_seq[job_id] + (1 if clean else 0)
+        # Only the initial uncorrected transcript has sequence zero. Clearing
+        # a correction changes the review just as replacing its text does.
+        seq = self._correction_seq[job_id] + (1 if existing is not None or clean else 0)
         reviewed = deepcopy(raw_result)
         reviewed.update({
             "reviewed": True,
@@ -297,8 +299,9 @@ class OcrAcceptanceHarness:
             "reviewedAt": _now(),
         })
         if existing is not None:
-            seq = max(seq, existing["result"]["correctionSeq"])
-            reviewed["correctionSeq"] = seq
+            for routed in self._routed:
+                if routed["jobId"] == job_id and routed["correctionSeq"] < seq:
+                    routed["superseded"] = True
         self._reviewed[job_id] = {"result": reviewed, "fingerprint": fingerprint, "digest": _digest(reviewed)}
         self._correction_seq[job_id] = seq
         self._log("reviewed", jobId=job_id, correctionSeq=seq, correctionCount=len(clean))
@@ -334,12 +337,11 @@ class OcrAcceptanceHarness:
         """A NEW user repair: supersedes every earlier routed proposal (fail closed)."""
         if raw_result.get("jobId") != job_id:
             raise OcrAcceptanceError("Correction targets a different job")
+        previous = self._reviewed.get(job_id)
         reviewed = self.review(actor, raw_result, corrections)
-        new_seq = reviewed["correctionSeq"]
-        for routed in self._routed:
-            if routed["jobId"] == job_id and routed["correctionSeq"] < new_seq:
-                routed["superseded"] = True
-        self._log("correction_applied", jobId=job_id, correctionSeq=new_seq, supersededCount=sum(1 for r in self._routed if r["jobId"] == job_id and r["superseded"]))
+        if previous is not self._reviewed[job_id]:
+            self._log("correction_applied", jobId=job_id, correctionSeq=reviewed["correctionSeq"],
+                      supersededCount=sum(1 for r in self._routed if r["jobId"] == job_id and r["superseded"]))
         return reviewed
 
     # -- ownership / revocation / expiry ----------------------------------------
@@ -382,12 +384,10 @@ class OcrAcceptanceHarness:
     @classmethod
     def replay_state(cls, events: list[dict[str, Any]]) -> dict[str, Any]:
         """Deterministic second-device reconstruction from redacted events."""
-        state = {"contract": ACCEPTANCE_CONTRACT, "matrixVersion": RolloutMatrix.VERSION_ONE, "routedCount": 0, "reviewedCount": 0, "revokedCount": 0}
-        for event in events:
-            if event["type"] == "routed":
-                state["routedCount"] += 1
-            elif event["type"] == "reviewed":
-                state["reviewedCount"] += 1
-            elif event["type"] == "revoked":
-                state["revokedCount"] += 1
-        return state
+        return {
+            "contract": ACCEPTANCE_CONTRACT,
+            "matrixVersion": RolloutMatrix.VERSION_ONE,
+            "routedCount": sum(1 for event in events if event["type"] == "routed"),
+            "reviewedCount": len({event["jobId"] for event in events if event["type"] == "reviewed"}),
+            "revokedCount": len({event["jobId"] for event in events if event["type"] == "revoked"}),
+        }

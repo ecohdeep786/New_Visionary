@@ -56,6 +56,41 @@ def router_always_current() -> OcrProvenanceRouter:
 
 
 class OcrAcceptanceEndToEndTest(unittest.TestCase):
+    def test_changed_review_or_cleared_correction_supersedes_only_prior_routes_for_its_job(self):
+        for clear in (False, True):
+            with self.subTest(clear=clear):
+                harness = OcrAcceptanceHarness()
+                router = router_always_current()
+                raw, other = fresh_result(), fresh_result()
+                harness.register_result(OWNER, raw)
+                harness.register_result(OWNER, other)
+                first = harness.review(OWNER, raw, [{"page": 1, "regionIndex": 0, "correctedText": "first"}])
+                for reviewed in (first, harness.review(OWNER, other)):
+                    harness.route(OWNER, reviewed, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+                if clear:
+                    changed = harness.apply_correction(OWNER, raw["jobId"], raw, [])
+                else:
+                    changed = harness.review(OWNER, raw, [{"page": 1, "regionIndex": 0, "correctedText": "second"}])
+                self.assertEqual(changed["correctionSeq"], 2)
+                with self.assertRaises(OcrAcceptanceError):
+                    harness.route(OWNER, first, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+                harness.route(OWNER, changed, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+                self.assertEqual([row["superseded"] for row in harness.routed()], [True, False, False])
+                before = harness.events()
+                self.assertEqual(harness.apply_correction(OWNER, raw["jobId"], raw, changed["corrections"]), changed)
+                self.assertEqual(harness.events(), before)
+                self.assertEqual([row["superseded"] for row in harness.routed()], [True, False, False])
+
+    def test_recovery_counts_jobs_once_after_multiple_reviews_and_revocations(self):
+        raw = fresh_result()
+        harness = OcrAcceptanceHarness()
+        harness.register_result(OWNER, raw)
+        harness.review(OWNER, raw)
+        harness.review(OWNER, raw, [{"page": 1, "regionIndex": 0, "correctedText": "changed"}])
+        harness.revoke(OWNER, raw["jobId"], "withdrawn")
+        harness.revoke(OWNER, raw["jobId"], "withdrawn")
+        self.assertEqual(harness.replay_state(harness.events()), harness.recovery_state())
+
     def test_job_cannot_be_rebound_to_a_changed_upload_or_transcript(self):
         raw = fresh_result()
         harness = OcrAcceptanceHarness()
