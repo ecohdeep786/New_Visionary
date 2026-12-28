@@ -172,7 +172,7 @@
 
   /* Real totals, one value per label. No estimated progress or sample chart. */
   & .teacher-insights .teaching-counts {
-    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem;
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem;
     padding: 0; margin: 0;
   }
   & .teaching-counts > div {
@@ -181,7 +181,6 @@
     min-width: 0; background: var(--collection-surface);
     &[data-count=learners] { --fact: light-dark(#744db8,#b99dff); }
     &[data-count=assignments] { --fact: light-dark(#137a64,#7adebd); }
-    &[data-count=pendingReviews] { --fact: light-dark(#ab5011,#ffae69); }
     & dt { display: flex; gap: .625rem; align-items:center; font-size:.9375rem; line-height:1.35; font-weight:550; overflow-wrap:anywhere; }
     & dt svg { color: var(--fact); flex: none; }
     & dd { margin: 0; font-size:clamp(1.75rem,3.5cqi,2.5rem); line-height:1.15; font-weight:620; font-variant-numeric: tabular-nums; letter-spacing:-.025em; overflow-wrap:anywhere; }
@@ -218,8 +217,9 @@
   & .v-page .v-inbox-actions .v-product-action { margin: 0; padding: .5rem .75rem !important; }
   & .v-page .v-inbox-actions .v-product-action:first-child { background: color-mix(in srgb, var(--v-action) 10%, var(--journey-paper)); }
 
-  @container (max-width: 58rem) {
-    & .teacher-insights .teaching-counts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  @container (max-width: 28rem) {
+    & .teacher-insights .teaching-counts { grid-template-columns: minmax(0,1fr); }
+    & .teacher-insights .teaching-counts > div { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
   }
   @container (max-width: 38rem) {
     & .v-inbox-page .v-inbox-head { grid-template-columns: auto minmax(0,1fr); gap: .5rem .875rem; }

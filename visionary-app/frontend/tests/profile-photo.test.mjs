@@ -13,6 +13,7 @@ const topbar = read('src/components/dashboard/DashboardTopbar.jsx');
 const classroom = read('src/pages/dashboard/AccountClassroom.jsx');
 const learners = read('src/pages/dashboard/AccountLearners.jsx');
 const invite = read('src/components/dashboard/WorkspaceInvite.jsx');
+const approval = read('src/components/dashboard/ClassJoinApproval.jsx');
 const review = read('src/components/dashboard/ClassroomReviewQueue.jsx');
 const gradebook = read('src/components/dashboard/ClassroomGradebook.jsx');
 const work = read('src/components/dashboard/ClassroomWorkPanels.jsx');
@@ -61,7 +62,9 @@ test('Classroom people carry their photo through teacher, learner and work surfa
   assert.match(classroom, /row\.photo/);
   assert.match(classroom, /photo=\{row\.teacherPhoto\}/);
   assert.match(learners, /row\.photo/);
-  assert.match(invite, /row\.photo/);
+  assert.match(invite, /<ClassJoinApproval\b/);
+  assert.match(classroom, /<ClassJoinApproval\b/);
+  assert.match(approval, /<AvatarFace\b[^>]*photo=\{row\.photo\}/);
   assert.match(review, /item\.learnerPhoto/);
   assert.match(gradebook, /row\.learnerPhoto/);
   assert.match(work, /photo=\{view\.learnerPhoto\}/);

@@ -6,6 +6,8 @@ import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import GroupedList, { GroupedRow } from '@/components/ui/GroupedList';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { needsReadingSupport } from '@/services/personalCurriculum';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { useClassroomHome } from '@/hooks/useClassroomHome';
@@ -13,8 +15,9 @@ import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { sortByDeadline } from '@/lib/teacherCalendar';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
-import { classroomLink } from '@/services/classroomClient';
+import { activeClasswork, classroomLink } from '@/services/classroomClient';
 import { classroomHomeKinds } from '@/services/continuityClient';
 import { AssignmentDueDate } from './ClassroomAssessment';
 import ProductAction from '@/components/ui/ProductAction';
@@ -23,8 +26,6 @@ import RequestReference from '@/components/ui/RequestReference';
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
-const activeClasswork = item => item.state !== 'submitted' && item.state !== 'graded';
-const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 
 function practiceSummaryFor(practice, t) {
   const count = practice.due.length;
@@ -83,16 +84,16 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
       tasks.push({ ...item, row });
     }
   }
-  tasks.sort(byDueDate);
+  sortByDeadline(tasks);
   const practiceDue = practice.due.length;
-  const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
+  const showPractice = (practiceDue > 0 || practice.hasNextPage) && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && currentAction?.kind === 'PRACTICE');
-  const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
+  const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partial = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
   if (!tasks.length && !showPractice && !practiceUnavailable && !partial) return null;
   const shown = tasks.slice(0, 2);
-  const practiceSummary = practiceSummaryFor(practice, home);
+  const practiceSummary = practiceDue > 0 ? practiceSummaryFor(practice, home) : null;
   return <section className="v-home-module v-home-due" aria-labelledby="student-due-title">
     <HomeSectionHeading id="student-due-title" title={t('Due next')}
       to={tasks.length > 0 || partial ? '/dashboard/classes' : undefined} linkLabel={tasks.length > 0 || partial ? t('All classes') : undefined} />
@@ -107,12 +108,12 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
           trailing={item.dueDate ? <AssignmentDueDate dueDate={item.dueDate} locale={locale} t={t} /> : undefined} />;
       })}
       {showPractice && <GroupedRow to="/dashboard/practice" leading={<SubjectGlyph glyph="practice" />}
-        title={home('Practice due')} meta={practiceSummary} />}
+        title={home(practiceDue > 0 ? 'Practice due' : 'Check earlier lessons')} meta={practiceSummary} />}
     </GroupedList>}
     {partial && <HomeInlineState tone="info" message={t('Open each class to check for more work.')} />}
-    {practiceUnavailable && <HomeInlineState tone={practice.isError ? 'error' : 'offline'}
+    {practiceUnavailable && <HomeInlineState tone={practice.isPaused || !online ? 'offline' : 'error'}
       message={home('Your unfinished practice could not be checked.')}>
-      {practice.isError && !practice.isPaused && <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
+      {!practice.isPaused && <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
         onClick={() => practice.refetch()}>{home('Try again')}</ProductAction>}
     </HomeInlineState>}
   </section>;
@@ -132,7 +133,8 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
     to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: item.title ?? conceptLabel(item.concept),
     detail: t(phaseKey(item.phase, item.status)), updatedAt: item.updatedAt,
   }));
-  if (!denied && place.data) {
+  const readingHelp = !denied && needsReadingSupport(place.error);
+  if (!denied && !readingHelp && place.data) {
     const seen = new Set([currentNode]);
     for (const saved of [place.data.progress, ...(place.data.previous || [])]) {
       if (!saved || seen.has(saved.nodeId)) continue;
@@ -146,7 +148,7 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
   const failed = sessions.isError || place.isError;
   const offline = sessions.isPaused || place.isPaused;
   const pending = sessions.isPending || place.isPending;
-  const retry = () => Promise.all([sessions.refetch(), place.refetch()]);
+  const retry = () => Promise.all([sessions.refetch(), !readingHelp && place.refetch()]);
 
   // An archived lesson may only be reachable from Progress. Preserve that
   // destination without creating an entire module for the current lesson.
@@ -164,7 +166,8 @@ function RecentLearning({ sessions, accountId, workspaceId, locale, currentActio
         leading={<SubjectGlyph glyph="reading" />} title={row.title}
         meta={<><span>{row.detail}</span><span className="v-home-recent-date"> · <time dateTime={row.updatedAt}>{date.format(new Date(row.updatedAt))}</time></span></>} />)}
     </GroupedList>}
-    {failed ? <HomeInlineState tone="error" message={t('Saved learning could not be loaded. Try again.')}
+    {readingHelp && <ReadingPlaceHelp error={place.error} locale={locale} />}
+    {failed && (!readingHelp || sessions.isError) ? <HomeInlineState tone="error" message={t('Saved learning could not be loaded. Try again.')}
       referenceId={sessions.error?.requestId ?? place.error?.requestId} locale={locale}>
       <ProductAction variant="quiet" disabled={!online} busy={retrying} onClick={retry}>{t('Try again')}</ProductAction>
     </HomeInlineState>
@@ -217,7 +220,7 @@ function HomeSubjects({ accountId, workspaceId, locale, online }) {
       {context && <p className="v-home-context-line">{context}</p>}</>
       : <HomeInlineState tone="info" message={home('Your subjects are saved during setup. Published subjects and chapters will appear here.')} />;
   } else if (query.data) {
-    content = <HomeInlineState tone="info" message={t(query.data.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')} />;
+    content = <HomeInlineState tone="info" message={t(query.data.status === 'preparing' ? 'Curriculum not yet available' : 'This curriculum selection is not available.')} />;
   }
   if (stale) content = <>{content}<StaleRefreshNotice paused={query.isPaused} error={query.error} locale={locale}
     online={online} busy={query.isFetching} onRetry={() => query.refetch()} /></>;

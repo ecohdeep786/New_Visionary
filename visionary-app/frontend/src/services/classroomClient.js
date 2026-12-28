@@ -28,6 +28,9 @@ export const preparationListKey = (uid, workspace, after) => ['account', uid, 'c
 export const preparationKey = (uid, workspace, lesson) => ['account', uid, 'classroom-preparation', workspace, lesson];
 export const classroomSteps = Object.freeze(['understand', 'respond', 'review', 'revise']);
 export const classroomStates = Object.freeze(['draft', 'submitted', 'returned', 'graded']);
+export const activeClasswork = item => (item.lifecycle === undefined ||
+  (item.lifecycle?.released === true && item.lifecycle.state === 'open')) &&
+  item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded';
 export const gradebookStatuses = Object.freeze(['all', 'submitted', 'returned', 'graded']);
 const unconfirmed = () => Object.assign(new Error('The classroom response could not be confirmed.'), { status: 503 });
 const unavailable = () => Object.assign(new Error('This classroom record is unavailable.'), { status: 404 });
@@ -46,6 +49,13 @@ const queueCursor = value => {
     Number(revision) <= 2147483646;
 };
 const points = value => number(value, 0) && value <= 10000;
+const assignmentActions = new Map([['close', 'closed'], ['reopen', 'open'], ['archive', 'archived'], ['restore', 'closed']]);
+function validLifecycle(value, hasVersion, role) {
+  // Older servers do not advertise manual control. Never infer it from a due date.
+  if (value === undefined) return true;
+  return number(value?.revision, 0) && ['open', 'closed', 'archived'].includes(value.state) &&
+    typeof value.released === 'boolean' && (value.released ? hasVersion : role === 'teacher' && value.state === 'open');
+}
 
 function validEditorPosition(position, text) {
   if (position === undefined || position === null) return true;
@@ -135,6 +145,52 @@ function published(value, target) {
     valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt) &&
     confirmedAssignedCurriculum(value.curriculum) && calendarDueDate(value.dueDate) && confirmedRubric(value.rubric, value.maxPoints) &&
     validMaterials(value.materials ?? []) && validWrittenQuestions(value.checks ?? []);
+}
+
+const historySize = 10;
+const onlyKeys = (value, keys) => Object.keys(value).every(key => keys.includes(key));
+function validHistory(rows, assignment) {
+  const checks = assignment.checks ?? [];
+  return Array.isArray(rows) && rows.length <= historySize && rows.every(row =>
+    number(row?.revision) && number(row.assignmentVersion) && date(row.submittedAt) &&
+    (checks.length ? row.assignmentVersion === assignment.version && row.answer === '' && validWrittenResponses(row.responses, checks, true)
+      : valid(row.answer, 1, 12000) && row.responses === undefined) &&
+    (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
+      confirmedReleasedGrade(row.review) && date(row.review.releasedAt)));
+}
+
+// Older services omit the cursor. Once advertised, every page must join the preceding one without gaps.
+function continuousHistory({ history, historyBeforeRevision }, assignment, first) {
+  return history.length === Math.min(first, historySize) &&
+    historyBeforeRevision === (first > historySize ? first - historySize + 1 : undefined) &&
+    history.every((row, index) => row.revision === first - index && row.assignmentVersion === assignment.version &&
+      onlyKeys(row, ['revision', 'assignmentVersion', 'answer', 'responses', 'submittedAt', 'review']) &&
+      (row.review === null || (onlyKeys(row.review, ['decision', 'feedback', 'points', 'maxPoints', 'releasedAt', 'rubricScores']) &&
+        row.review.rubricScores.every(score => onlyKeys(score, ['criterionId', 'label', 'maxPoints', 'points'])))));
+}
+
+// The other person can respond before our first read, or before a retry of the same command.
+// Check the immutable attempt named by the receipt, then focus the current status.
+export async function confirmedSubmissionChange(client, view, receipt, decision) {
+  const { submission, assignment } = view;
+  const revision = submission.revision + (decision === 'submitted' ? 1 : 0);
+  if (receipt.id !== submission.submissionId || receipt.state !== decision || receipt.revision !== revision) throw unconfirmed();
+  const current = await client.submission(submission.submissionId);
+  const { state, revision: latest } = current.submission;
+  if (latest < revision || current.classroom.classId !== view.classroom.classId ||
+      current.assignment.assignmentId !== assignment.assignmentId || current.assignment.version !== assignment.version ||
+      current.role !== view.role || current.uid !== view.uid || current.workspaceId !== view.workspaceId) throw unconfirmed();
+  let rows = current.history;
+  if (latest - revision >= historySize) {
+    if (!current.historyBeforeRevision) throw Object.assign(new Error('Refresh to see newer work.'), { status: 409 });
+    const before = revision + (latest - revision) % historySize + 1;
+    rows = (await client.submissionHistory(current, before)).history;
+  }
+  const item = rows.find(row => row.revision === revision);
+  const status = item?.review?.decision ?? 'submitted';
+  if (item?.assignmentVersion !== assignment.version || (decision !== 'submitted' && status !== decision) ||
+      (latest === revision ? status !== state : status !== 'returned')) throw unconfirmed();
+  return { item, state };
 }
 
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
@@ -254,7 +310,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       if (!classView(reply.classroom, role) || reply.classroom.classId !== classId ||
           (role === 'teacher' ? !number(reply.learnerCount, 0) : reply.learnerCount !== undefined)) throw unconfirmed();
       return page(reply, reply.assignments, item => classroomId(item?.assignmentId) && valid(item.title, 1, 180) &&
-        calendarDueDate(item.dueDate) &&
+        calendarDueDate(item.dueDate) && validLifecycle(item.lifecycle, item.version !== null, role) &&
         (item.version === null ? role === 'teacher' : number(item.version)) && (role === 'teacher'
           ? typeof item.draftChanged === 'boolean' : cursor(item.submissionId) && (item.state === null || classroomStates.includes(item.state))));
     },
@@ -396,6 +452,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     async assignment(assignmentId, signal) {
       const reply = await send(assignmentPath(assignmentId), { signal });
       if (!classView(reply.classroom, role) || reply.assignmentId !== assignmentId ||
+          !validLifecycle(reply.lifecycle, Boolean(reply.published), role) ||
           (reply.published === null ? role !== 'teacher' : !published(reply.published, assignmentId)) ||
           (role === 'teacher' ? !number(reply.draft?.revision) || !valid(reply.draft.title, 1, 180) ||
             !valid(reply.draft.instructions, 0, 12000) || !points(reply.draft.maxPoints) || !reply.draft.maxPoints : reply.draft !== undefined))
@@ -422,6 +479,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       const { submission, draft, reviewDraft, history, assignment, earlierResponseDraft } = reply;
       const checks = assignment?.checks ?? [];
       if (!classView(reply.classroom, role) || submission?.submissionId !== submissionId ||
+          !validLifecycle(reply.lifecycle, Boolean(assignment), role) ||
           !classroomStates.includes(submission.state) || !number(submission.revision, 0) ||
           !classroomId(assignment?.assignmentId) || !published(assignment, assignment.assignmentId) ||
           !number(reply.currentAssignmentVersion, assignment.version) ||
@@ -440,13 +498,27 @@ export function classroomClient(scope, active, currentAccount, request = transpo
             !confirmedRubricScores(reviewDraft.rubricScores, assignment.rubric) ||
             (assignment.rubric.length > 0 && reviewDraft.points !== null) ||
             (reviewDraft.points !== null && (!points(reviewDraft.points) || reviewDraft.points > assignment.maxPoints)))) ||
-          !Array.isArray(history) || history.length > 10 || !history.every(row =>
-            number(row?.revision) && number(row.assignmentVersion) && date(row.submittedAt) &&
-            (checks.length ? row.assignmentVersion === assignment.version && row.answer === '' && validWrittenResponses(row.responses, checks, true)
-              : valid(row.answer, 1, 12000) && row.responses === undefined) &&
-            (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
-              confirmedReleasedGrade(row.review) && date(row.review.releasedAt)))) throw unconfirmed();
+          !validHistory(history, assignment) || (reply.historyBeforeRevision !== undefined &&
+            !continuousHistory(reply, assignment, submission.revision))) throw unconfirmed();
       return reply;
+    },
+    async submissionHistory(view, beforeRevision, signal) {
+      if (!owned(view)) throw unavailable();
+      const { submission, assignment, classroom, historyBeforeRevision } = view;
+      const currentRevision = submission?.revision;
+      if (!number(currentRevision, historySize + 1) || currentRevision > 2147483646 ||
+          !classroomId(classroom?.classId) || !classroomId(assignment?.assignmentId) || !number(assignment.version) ||
+          historyBeforeRevision !== currentRevision - historySize + 1 || !number(beforeRevision, 2) ||
+          beforeRevision > historyBeforeRevision || (historyBeforeRevision - beforeRevision) % historySize !== 0) throw unavailable();
+      const path = workPath(submission.submissionId) + '/history?beforeRevision=' + beforeRevision + '&currentRevision=' + currentRevision;
+      const reply = await send(path, { signal });
+      if (reply.classroomId !== classroom.classId || reply.submissionId !== submission.submissionId ||
+          reply.assignmentId !== assignment.assignmentId || reply.assignmentVersion !== assignment.version ||
+          reply.currentRevision !== currentRevision ||
+          !onlyKeys(reply, ['version', 'uid', 'role', 'workspaceId', 'classroomId', 'assignmentId', 'assignmentVersion',
+            'submissionId', 'currentRevision', 'history', 'historyBeforeRevision']) ||
+          !validHistory(reply.history, assignment) || !continuousHistory(reply, assignment, beforeRevision - 1)) throw unconfirmed();
+      return { history: reply.history, ...(reply.historyBeforeRevision && { historyBeforeRevision: reply.historyBeforeRevision }) };
     },
     create: command => write('/classes', command),
     async manage(classId, command) {
@@ -480,6 +552,17 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     createAssignment: (classId, command) => write(classPath(classId) + '/assignments', command),
     saveAssignment: (assignmentId, command) => write(assignmentPath(assignmentId) + '/draft', command, assignmentId),
     publish: (assignmentId, command) => write(assignmentPath(assignmentId) + '/publish', command, assignmentId),
+    async changeAssignmentLifecycle(assignmentId, { commandId, action, expectedRevision, expectedVersion }) {
+      if (role !== 'teacher' || !assignmentActions.has(action) || !classroomId(commandId) ||
+          !number(expectedRevision, 0) || !number(expectedVersion)) throw unavailable();
+      const reply = await send(assignmentPath(assignmentId) + '/lifecycle', {
+        method: 'POST', body: { version: 1, commandId, action, expectedRevision, expectedVersion },
+      });
+      if (reply.assignmentId !== assignmentId || reply.commandId !== commandId ||
+          reply.lifecycle?.released !== true || reply.lifecycle.state !== assignmentActions.get(action) ||
+          !number(reply.lifecycle.revision) || reply.lifecycle.revision !== expectedRevision + 1) throw unconfirmed();
+      return reply;
+    },
     start: (assignmentId, command) => write(assignmentPath(assignmentId) + '/submissions', command),
     saveWork: (submissionId, command) => write(workPath(submissionId) + '/draft', command, submissionId),
     adopt: (submissionId, command) => write(workPath(submissionId) + '/adopt', command, submissionId),

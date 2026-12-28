@@ -5,6 +5,7 @@ const { Module, UnauthorizedException } = req('@nestjs/common'), { ConfigService
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
 const { LearningController } = req('./dist/src/learning/learning.controller.js');
 const { LearningService } = req('./dist/src/learning/learning.service.js');
+const { KnowledgeProjectionService } = req('./dist/src/learning/knowledge-projection.service.js');
 const { openPublishedLesson, readPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
@@ -21,6 +22,22 @@ const answered = (session, overrides = {}) => ({ version: 1, commandId: randomUU
 const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
+
+test('a private key stays in self-study even if it agrees with the learner’s selection', async () => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand({ provider: 'visionary-authored' }));
+  const check = await service.present('owner', session.sessionId, presented(session, { answerIndex: 1 }));
+  const attempt = answered(check, { selection: 1 });
+  const saved = await service.assess('owner', session.sessionId, attempt);
+  assert.equal(saved.receipt.passed, true);
+  const before = structuredClone([...f.rows]);
+  const knowledge = new KnowledgeProjectionService({ getDatabase: () => f.db });
+  await assert.rejects(knowledge.project('owner', { version: 1, commandId: randomUUID(),
+    sessionId: session.sessionId, receiptId: attempt.commandId }), { status: 404 });
+  assert.deepEqual([...f.rows], before);
+  assert.deepEqual(await service.assess('owner', session.sessionId, attempt), saved);
+  assert.equal([...f.rows.keys()].some(key => key.includes('/knowledge')), false);
+});
 
 test('published study reuses one active topic, binds the edition, and keeps earlier saved work on a source change', async () => {
   const { db, rows } = billingMemory();
@@ -264,6 +281,80 @@ test('every answer is assessed by the server; replay is idempotent and client-se
   assert.doesNotMatch(JSON.stringify(done), /answerIndex|master|taught|teacher|email|cookie/);
   await assert.rejects(service.assess('owner', session.sessionId, answered({ ...session, revision: 4 })), error => error.getStatus() === 409);
   await assert.rejects(service.present('owner', session.sessionId, presented({ ...session, revision: 4 }, { strategy: 'visual' })), error => error.getStatus() === 409);
+});
+
+test('a submitted choice stays in its owner’s private assessment and retries never backfill an earlier attempt', async () => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand());
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const command = answered(check, { selection: 2 });
+  const result = await service.assess('owner', session.sessionId, command);
+  const path = `visionary_accounts/owner/learningSessions/${session.sessionId}/assessments/${command.commandId}`;
+  const record = f.rows.get(path);
+  assert.equal(record.selection, 2);
+  assert.equal(record.passed, false);
+  assert.doesNotMatch(JSON.stringify([result, await service.get('owner', session.sessionId),
+    ...[...f.rows].filter(([key]) => key !== path).map(([, value]) => value)]), /"selection":/);
+  await assert.rejects(service.readResume('other', scope.workspaceId, session.sessionId), { status: 404 });
+  await assert.rejects(service.assess('owner', session.sessionId, { ...command, selection: 1 }), { status: 409 });
+  assert.equal(f.rows.get(path).selection, 2);
+
+  // Model an assessment saved before private choices were retained.
+  delete record.selection;
+  const before = structuredClone([...f.rows]);
+  assert.deepEqual(await service.assess('owner', session.sessionId, command), result);
+  assert.equal((await service.readResume('owner', scope.workspaceId, session.sessionId)).lastAssessment.id, command.commandId);
+  assert.deepEqual([...f.rows], before);
+});
+
+test('assessment replay refuses inconsistent or private saved results without rewriting the attempt', async t => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand());
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const command = answered(check, { selection: 2 });
+  const replay = () => service.assess('owner', session.sessionId, command);
+  const failure = await replay();
+  const key = `visionary_accounts/owner/learningCommands/${command.commandId}`;
+  const original = f.rows.get(key);
+  for (const [name, alter] of [
+    ['command ID', row => { row.commandId = randomUUID(); }],
+    ['workspace', row => { row.receipt.workspaceId = 'another-workspace'; }],
+    ['source', row => { row.receipt.concept.sourceVersion = 'another-edition'; }],
+    ['criteria', row => { row.receipt.concept.criteriaVersion = 'another-rubric'; }],
+    ['revision', row => { row.receipt.revision++; }],
+    ['check', row => { row.receipt.check.checkId = 'another-check'; }],
+    ['verdict ID', row => { row.receipt.receipt.id = randomUUID(); }],
+    ['verdict check', row => { row.receipt.receipt.checkId = 'another-check'; }],
+    ['verdict', row => { row.receipt.receipt.passed = true; }],
+    ['phase', row => { row.receipt.phase = 'check_passed'; }],
+    ['pass at the failure limit', row => {
+      row.receipt.receipt.passed = true;
+      Object.assign(row.receipt, { failedChecks: row.receipt.maxFailedChecks, phase: 'review_suggested',
+        reviewSuggested: true, checkPassed: true });
+    }],
+    ['private selection', row => { row.receipt.receipt.selection = 2; }],
+    ['private answer', row => { row.receipt.check.answerIndex = 0; }],
+    ['private draft', row => { row.receipt.answerDraft = { selection: 2 }; }],
+    ['private metadata', row => { row.receipt.concept.evidence = 'private'; }],
+    ['nested private data', row => { row.receipt.concept.provider = { selection: 2 }; }],
+  ]) await t.test(name, async () => {
+    const altered = structuredClone(original);
+    alter(altered);
+    f.rows.set(key, altered);
+    const before = structuredClone([...f.rows]);
+    await assert.rejects(replay(), { status: 503 });
+    assert.deepEqual([...f.rows], before);
+  });
+
+  f.rows.set(key, original);
+  const retry = await service.present('owner', session.sessionId, presented(failure, { strategy: 'analogy' }));
+  assert.equal((await service.assess('owner', session.sessionId, answered(retry))).receipt.passed, true);
+  const earlier = f.rows.get(`visionary_accounts/owner/learningSessions/${session.sessionId}/assessments/${command.commandId}`);
+  delete earlier.grading;
+  delete earlier.selection;
+  const before = structuredClone([...f.rows]);
+  assert.deepEqual(await replay(), failure);
+  assert.deepEqual([...f.rows], before);
 });
 
 test('remediation rotates strategies and stops with a permitted review suggestion after three failed checks — never mastery or escalation', async () => {
@@ -551,22 +642,82 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.deepEqual(opened.question, { checkId: 'check-one', prompt: study.checks[0].prompt, options: ['2', '3'] });
   assert.equal(opened.session.revision, 1);
   assert.equal((await second.checkpointResume('owner', session.sessionId, begin)).replayed, true);
-  const saved = await first.checkpointResume('owner', session.sessionId, prepare(opened, { answerDraft: { checkId: 'check-one', selection: 0 } }));
-  assert.equal((await read()).resume.answerDraft.selection, 0);
+  const saved = await first.checkpointResume('owner', session.sessionId, prepare(opened, { answerDraft: { checkId: 'check-one', selection: 1 } }));
+  assert.equal((await read()).resume.answerDraft.selection, 1);
   assert.doesNotMatch(JSON.stringify([saved, ...rows.values()]), /answerKeySalt|answerIndex|Share ten/);
   const assess = (view, selection) => answered(view.session, { checkId: view.question.checkId, selection, expectedResumeRevision: view.resume.revision });
   await assert.rejects(second.assess('owner', session.sessionId, assess(opened, 0)), { status: 409 });
   const attempt = assess(saved, 0);
-  const failure = await second.assess('owner', session.sessionId, attempt);
+  // Two authorized sessions submit the same reviewed check. An exact replay
+  // must see the original result and a competing command cannot add a row.
+  const submitCheck = (service, body) => service.assess('owner', session.sessionId, body);
+  const [failure, replay] = await Promise.all([submitCheck(second, attempt), submitCheck(first, attempt)]);
+  assert.deepEqual(replay, failure);
+  await assert.rejects(submitCheck(first, { ...attempt, commandId: randomUUID() }), { status: 409 });
+  const attempts = () => [...rows.keys()].filter(key => key.includes('/learningSessions/' + session.sessionId + '/assessments/'));
+  assert.equal(attempts().length, 1);
+  const original = rows.get(attempts()[0]);
+  const grading = { sourceVersion: saved.session.concept.sourceVersion,
+    criteriaVersion: saved.session.concept.criteriaVersion, teachingRevision: saved.session.revision };
+  assert.deepEqual(original.grading, grading);
+  assert.equal(original.selection, 0);
+  assert.doesNotMatch(JSON.stringify(original), /answerIndex|answerDraft|prompt|options/);
+  assert.doesNotMatch(JSON.stringify(failure), /"selection":/);
+  for (const invalid of [null, {}, { ...grading, sourceVersion: 'stale' },
+    { ...grading, criteriaVersion: 'wrong' }, { ...grading, teachingRevision: grading.teachingRevision + 1 }]) {
+    original.grading = invalid;
+    await assert.rejects(read(), { status: 503 });
+  }
+  delete original.grading;
+  assert.equal((await read()).lastAssessment.id, attempt.commandId);
+  original.grading = grading;
   assert.deepEqual(await first.assess('owner', session.sessionId, attempt), failure);
   assert.equal(failure.receipt.passed, false);
   const retryView = await read();
   assert.equal(retryView.resume.answerDraft, undefined);
+  assert.equal(Object.hasOwn(retryView.lastAssessment, 'selection'), false);
   assert.equal(retryView.effectiveStep, 'explain');
   assert.equal(retryView.lastAssessment.feedback, study.checks[0].feedback);
   const retry = await first.checkpointResume('owner', session.sessionId, prepare(retryView));
   assert.equal(retry.question.checkId, 'check-two');
-  assert.equal((await second.assess('owner', session.sessionId, assess(retry, 0))).receipt.passed, true);
+  const pass = assess(retry, 0);
+  assert.equal((await second.assess('owner', session.sessionId, pass)).receipt.passed, true);
+  assert.deepEqual(await submitCheck(first, attempt), failure);
+  const commandKey = `visionary_accounts/owner/learningCommands/${attempt.commandId}`;
+  const storedCommand = rows.get(commandKey);
+  for (const [name, alter] of [
+    ['private key in the lesson pin', result => { result.publishedTopic.answerIndex = 1; }],
+    ['mismatched published concept', result => { result.concept.conceptId = 'another-concept'; }],
+    ['missing published pin', result => { delete result.publishedTopic; }],
+  ]) await t.test(name, async () => {
+    const damaged = structuredClone(storedCommand);
+    alter(damaged.receipt);
+    rows.set(commandKey, damaged);
+    const before = structuredClone([...rows]);
+    await assert.rejects(submitCheck(second, attempt), { status: 503 });
+    assert.deepEqual([...rows], before);
+  });
+  rows.set(commandKey, storedCommand);
+  const knowledge = new KnowledgeProjectionService({ getDatabase: () => db });
+  const project = receiptId => knowledge.project('owner', { version: 1, commandId: randomUUID(), sessionId: session.sessionId, receiptId });
+  assert.equal(attempts().length, 2);
+  // The earlier failure cannot become a pass after a subsequent attempt.
+  const earlier = rows.get(attempts().find(path => path.endsWith('/' + attempt.commandId)));
+  assert.deepEqual(earlier.grading, grading);
+  const newest = rows.get(attempts().find(path => path.endsWith('/' + pass.commandId)));
+  assert.deepEqual(newest.grading, { ...grading, teachingRevision: retry.session.revision });
+  assert.equal(newest.selection, 0);
+  earlier.passed = true;
+  await assert.rejects(project(attempt.commandId), { status: 503 });
+  assert.equal([...rows.keys()].some(path => path.includes('/knowledge')), false);
+  earlier.passed = false;
+  // The first receipt still represents a reviewed answer after the learner retries.
+  assert.equal((await project(attempt.commandId)).assessedCount, 1);
+  assert.equal((await project(pass.commandId)).assessedCount, 2);
+  assert.equal((await project(attempt.commandId)).replay, true);
+  for (const [key, row] of rows) {
+    if (key.includes('/knowledge')) assert.doesNotMatch(JSON.stringify(row), /"selection":/);
+  }
   const unlocked = await read();
   assert.equal(unlocked.effectiveStep, 'practice');
   assert.equal(unlocked.practice.question.prompt, study.practice[0].prompt);
@@ -574,6 +725,83 @@ test('published checks and practice use the reviewed edition across devices and 
   const due = (await first.practice('owner', scope.workspaceId)).items[0];
   assert.equal(due.title, curriculum.node.title);
   assert.deepEqual(due.practice, { subject: 'Mathematics', round: 0, total: 1 });
+  await t.test('a saved count that disagrees with the reviewed bank affects only that session, including on later pages', async () => {
+    const path = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const record = rows.get(path);
+    const inserted = [];
+    try {
+      for (let i = 1; i <= 21; i++) {
+        const id = randomUUID();
+        const key = path.replace(session.sessionId, id);
+        inserted.push(key);
+        rows.set(key, { ...record, sessionId: id, loop: { ...record.loop, sessionId: id },
+          updatedAt: new Date(Date.parse(record.updatedAt) + i).toISOString(),
+          reviewedPractice: { ...record.reviewedPractice, total: 2 } });
+      }
+      const before = JSON.stringify([...rows]);
+      const page = await first.practice('owner', scope.workspaceId);
+      assert.deepEqual(page.items, []);
+      assert.equal(page.archivedScanned, 20);
+      const [updatedAt, id] = page.nextCursor.split('~');
+      const next = await first.practice('owner', scope.workspaceId, { updatedAt, id });
+      assert.deepEqual(next.items, [due]);
+      assert.equal(next.archivedScanned, 1);
+      assert.equal(next.nextCursor, null);
+      assert.equal(JSON.stringify([...rows]), before);
+    } finally {
+      for (const key of inserted) rows.delete(key);
+    }
+  });
+  await t.test('changed editions disappear from due work without losing history or the next page', async () => {
+    const path = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const record = rows.get(path);
+    const edition = curriculum.release.manifestDigest;
+    const other = await first.start('owner', startCommand());
+    const lesson = await first.present('owner', other.sessionId, presented(other));
+    await first.assess('owner', lesson.sessionId, answered(lesson));
+    const otherPath = path.replace(session.sessionId, other.sessionId);
+    const inserted = [otherPath];
+    try {
+      rows.set(otherPath, { ...rows.get(otherPath), updatedAt: '2020-01-01T00:00:00.000Z' });
+      for (let i = 0; i < 19; i++) {
+        const id = randomUUID();
+        const key = path.replace(session.sessionId, id);
+        inserted.push(key);
+        rows.set(key, { ...record, sessionId: id, updatedAt: new Date(Date.UTC(2026, 3, 1, 0, i)).toISOString() });
+      }
+      const snapshot = JSON.stringify([...rows]);
+      curriculum.release.manifestDigest = 'a'.repeat(64);
+      let confirmations = 0;
+      const reader = new LearningService({ getDatabase: () => db }, config, {
+        confirm(...args) {
+          assert.equal(args[0], 'owner');
+          assert.equal(args[1], scope.workspaceId);
+          confirmations++;
+          return catalogue.confirm(...args);
+        },
+      });
+      const firstPage = await reader.practice('owner', scope.workspaceId);
+      assert.deepEqual(firstPage.items, []);
+      assert.equal(firstPage.archivedScanned, 20);
+      assert.equal(confirmations, 1, 'one confirmation for the same pinned edition per page');
+      assert.doesNotMatch(JSON.stringify(firstPage), /Division in equal groups|Mathematics|school-maths/);
+      const [updatedAt, id] = firstPage.nextCursor.split('~');
+      const lastPage = await reader.practice('owner', scope.workspaceId, { updatedAt, id });
+      assert.deepEqual(lastPage.items.map(row => row.sessionId), [other.sessionId]);
+      assert.equal(lastPage.nextCursor, null);
+      assert.equal(JSON.stringify([...rows]), snapshot);
+    } finally {
+      curriculum.release.manifestDigest = edition;
+      for (const key of inserted) rows.delete(key);
+    }
+    assert.deepEqual((await first.practice('owner', scope.workspaceId)).items, [due]);
+  });
+  await t.test('catalogue outage cannot advertise a lesson or report an empty queue', async () => {
+    const outage = new LearningService({ getDatabase: () => db }, config, {
+      async confirm() { throw new Error('catalogue unavailable'); },
+    });
+    await assert.rejects(outage.practice('owner', scope.workspaceId), { status: 503 });
+  });
   const practice = (view, kind, fields = {}) => prepare(view, { step: 'practice', practice: { kind, round: 0, ...fields } });
   const draft = await first.checkpointResume('owner', session.sessionId, practice(unlocked, 'draft', { selection: 2 }));
   assert.equal((await read()).practice.selection, 2);
@@ -595,14 +823,17 @@ test('published checks and practice use the reviewed edition across devices and 
     } finally { rows.set(position, saved); }
     try {
       rows.set(sessionKey, { ...record, reviewedPractice: { ...record.reviewedPractice, total: 2 } });
-      assert.equal((await queue()).currentPracticeUnavailable, true);
+      const mismatched = await queue();
+      assert.equal(mismatched.currentPracticeUnavailable, true);
+      assert.deepEqual(mismatched.items, []);
       rows.set(sessionKey, { ...record, authoredExample: 'cube' });
       assert.equal((await queue()).currentPracticeUnavailable, true);
     } finally { rows.set(sessionKey, record); }
     const outage = new LearningService({ getDatabase: () => db }, runtime, {
       async confirm() { throw new Error('catalogue unavailable'); },
     });
-    assert.equal((await outage.practice('owner', scope.workspaceId)).currentPracticeUnavailable, true);
+    // The queue itself now needs the catalogue. A failed lookup must be retryable, even in fixture mode.
+    await assert.rejects(outage.practice('owner', scope.workspaceId), { status: 503 });
   });
   const submit = practice(draft, 'submit', { selection: 2 });
   const scored = await second.checkpointResume('owner', session.sessionId, submit);

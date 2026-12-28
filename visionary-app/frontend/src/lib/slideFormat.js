@@ -1,5 +1,6 @@
 // Pure presentation helpers for Visionary Slides: layouts, themes, motion,
 // tables, hidden-slide presenting, charts, duplication and exports.
+import { vimeoTarget, youtubeTarget } from './videoTarget.js';
 export const SLIDE_WIDTH = 1280;
 export const SLIDE_HEIGHT = 720;
 
@@ -958,19 +959,15 @@ export function parseMediaEmbed(value) {
   try { url = new URL(raw); } catch { return null; }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
-  let youtubeId = null;
-  if (host === 'youtu.be') youtubeId = url.pathname.split('/').filter(Boolean)[0] || null;
-  else if (['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
-    if (url.pathname === '/watch') youtubeId = url.searchParams.get('v');
-    else if (url.pathname.startsWith('/embed/')) youtubeId = url.pathname.split('/')[2];
-    else if (url.pathname.startsWith('/shorts/')) youtubeId = url.pathname.split('/')[2];
-  }
-  if (youtubeId && /^[A-Za-z0-9_-]{6,20}$/.test(youtubeId)) {
+  if (['youtu.be', 'youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+    const youtubeId = youtubeTarget(url, { shortLink: host === 'youtu.be' });
+    if (!youtubeId) return null;
     return { kind: 'video', provider: 'youtube', id: youtubeId, src: raw, embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`, title: 'YouTube video' };
   }
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
-    const id = url.pathname.split('/').filter(Boolean).find(part => /^\d+$/.test(part));
-    if (id && id.length <= 12) return { kind: 'video', provider: 'vimeo', id, src: raw, embedUrl: `https://player.vimeo.com/video/${id}`, title: 'Vimeo video' };
+    const id = vimeoTarget(url);
+    if (!id) return null;
+    return { kind: 'video', provider: 'vimeo', id, src: raw, embedUrl: `https://player.vimeo.com/video/${id}`, title: 'Vimeo video' };
   }
   const extension = (url.pathname.toLowerCase().match(/\.([a-z0-9]{2,5})$/) || [])[1] || '';
   if (['mp4', 'webm', 'ogv', 'mov', 'm4v'].includes(extension)) return { kind: 'video', provider: 'file', src: raw, embedUrl: raw, title: 'Video' };

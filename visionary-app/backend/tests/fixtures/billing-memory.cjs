@@ -22,6 +22,20 @@ exports.billingMemory = () => {
     limit: count => collection(key, conditions, count, after, order),
     orderBy: (field, direction = 'asc') => collection(key, conditions, maximum, after, [...order, [field, direction === 'desc' ? -1 : 1]]),
     startAfter: (...values) => collection(key, conditions, maximum, values, order),
+    count() {
+      return { get: async () => {
+        const count = (await this.get()).docs.length;
+        return { data: () => ({ count }) };
+      } };
+    },
+    select(...fields) {
+      const source = this;
+      return { get: async () => ({ docs: (await source.get()).docs.map(doc => {
+        const row = doc.data();
+        const mask = Object.fromEntries(fields.filter(field => Object.hasOwn(row, field)).map(field => [field, row[field]]));
+        return { ...doc, data: () => clone(mask) };
+      }) }) };
+    },
     get: async () => {
       // Firestore appends the document ID to resolve equal ordering values.
       const last = order.at(-1);
@@ -31,6 +45,8 @@ exports.billingMemory = () => {
       const cursor = after[0]?.ref ? valuesOf([after[0].ref.key, after[0].data()]) : after;
       let selected = [...rows].filter(([name, data]) => name.startsWith(key + '/') && name.slice(key.length + 1).indexOf('/') < 0 && (!cursor.length || compareValues(valuesOf([name, data]), cursor) > 0) && conditions.every(([field, operator, value]) => {
         const actual = fieldValue([name, data], field);
+        if (operator === '<') return actual < value;
+        if (operator === '>=') return actual >= value;
         if (operator === '<=') return actual <= value;
         if (operator === '>') return actual > value;
         if (operator === 'in') return value.includes(actual);

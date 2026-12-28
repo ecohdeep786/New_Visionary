@@ -115,7 +115,7 @@ export function AudiencePicker({ scope, client, classroom, plan, locked, disable
 
 export function DeliveryControls({ plan, dueDate, published, change, disabled, locale, issue, schedule, setSchedule, t }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const [invalidTime, setInvalidTime] = useState(false);
+  const warningId = useId();
   return <div className="v-materials v-plan">
     <label>{t('Topic (optional)')}
       <input className="v-field" maxLength={80} disabled={disabled} value={plan.topic}
@@ -126,25 +126,31 @@ export function DeliveryControls({ plan, dueDate, published, change, disabled, l
         onChange={event => change({ dueTime: event.target.value ? event.target.value + ' ' + zone : null })} />
       <span className="v-muted">{plan.dueTime?.slice(6) ?? zone}</span>
     </label>}
-    {!published && !schedule && !plan.releaseAt && <ProductAction disabled={disabled} onClick={() => setSchedule(true)}>
+    {!published && !schedule && !plan.releaseAt && <ProductAction disabled={disabled} onClick={() => setSchedule({ text: '', issue: '' })}>
       <CalendarClock size={18} aria-hidden="true" />{t('Schedule')}
     </ProductAction>}
     {!published && (schedule || plan.releaseAt) && <>
       <label>{t('Release date and time')}
-        <input className="v-field" type="datetime-local" disabled={disabled} value={localRelease(plan.releaseAt)}
+        <input className="v-field" type="datetime-local" disabled={disabled} value={schedule?.text ?? localRelease(plan.releaseAt)}
+          aria-invalid={!!issue} aria-describedby={issue ? warningId : undefined}
           onChange={event => {
-            const releaseAt = releaseInstant(event.target.value);
-            setInvalidTime(!!event.target.value && !releaseAt);
+            const text = event.target.value;
+            const releaseAt = releaseInstant(text);
+            if (!releaseAt || Date.parse(releaseAt) <= Date.now()) {
+              setSchedule({ text, issue: text && !releaseAt ? 'Choose a valid local time.' : 'Choose a future time or clear the schedule.' });
+              return;
+            }
+            setSchedule(null);
             change({ releaseAt });
           }} />
         <span className="v-muted">{zone}</span>
       </label>
-      {invalidTime && <p role="alert">{t('Choose a valid local time.')}</p>}
       <ProductAction variant="quiet" disabled={disabled} onClick={() => {
-        change({ releaseAt: null }); setSchedule(false); setInvalidTime(false);
+        setSchedule(null);
+        if (plan.releaseAt !== null) change({ releaseAt: null });
       }}>{t('Clear schedule')}</ProductAction>
     </>}
-    {issue && <p role="alert">{t(issue)}</p>}
+    {issue && <p id={warningId} role="alert">{t(issue)}</p>}
     {published && plan.releaseAt && <p className="v-muted">{t('Release date and time')} · {releaseLabel(plan.releaseAt, locale)}</p>}
   </div>;
 }

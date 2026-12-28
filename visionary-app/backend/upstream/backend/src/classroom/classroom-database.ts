@@ -52,6 +52,7 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
       ('classroom_enrollments','revoked_at'),('classroom_enrollments','status'),('classroom_enrollments','joined_at'),
       ('classroom_enrollments','learner_name'),('classroom_enrollments','learner_photo'),
       ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
+      ('assignments','lifecycle_state'),('assignments','lifecycle_revision'),
       ('assignments','practice_questions'),('assignments','curriculum_link'),('assignments','due_date'),('assignments','rubric'),('assignments','checks'),('assignments','materials'),('assignments','plan'),
       ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
       ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),

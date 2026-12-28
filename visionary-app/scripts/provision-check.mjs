@@ -16,7 +16,10 @@ const suiteArgument = process.argv.indexOf('--suite');
 const suite = suiteArgument < 0 ? 'provisioning' : process.argv[suiteArgument + 1];
 if (!['provisioning', 'privacycore'].includes(suite)) throw Error('Unknown bounded Firestore suite.');
 const project = suite === 'privacycore' ? 'demo-visionary-kan110' : 'demo-visionary-kan38';
-const testPath = suite === 'privacycore' ? 'backend/tests/privacycore.test.cjs' : 'backend/tests/contracts/data-03/provisioning.test.mjs';
+const testPaths = suite === 'privacycore' ? ['backend/tests/privacycore.test.cjs'] : [
+  'backend/tests/contracts/data-03/provisioning.test.mjs',
+  'backend/tests/contracts/data-03/provisioning-tombstones.test.mjs',
+];
 // Official Firebase CLI downloadableEmulatorInfo.json, version1.22.0.
 const name = 'cloud-firestore-emulator-v1.22.0.jar';
 const checksum = '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c';
@@ -58,7 +61,7 @@ try {
   }
   if (!ready) throw Error('Local Firestore emulator failed readiness.');
   const result = await new Promise((ok, fail) => {
-    testChild = spawn(process.execPath, ['--test', '--test-reporter=tap', testPath], {
+    testChild = spawn(process.execPath, ['--test', '--test-reporter=tap', ...testPaths], {
       cwd: root, env: { ...process.env, FIRESTORE_EMULATOR_HOST: '127.0.0.1:' + port }, stdio: 'inherit', windowsHide: true });
     const timeout = setTimeout(() => testChild.kill('SIGTERM'), 120000);
     testChild.once('error', error => { clearTimeout(timeout); fail(error); });

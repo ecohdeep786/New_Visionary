@@ -51,8 +51,10 @@ function projectId(input: unknown) {
   if (typeof input !== 'string' || !projectPattern.test(input)) throw invalid();
   return input;
 }
-function revision(input: unknown, minimum = 1) {
-  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < minimum || input >= 2147483647) throw invalid();
+// Mutations reserve room for the next revision. A snapshot uses the existing number.
+const maxRevision = 2147483647;
+function revision(input: unknown, minimum = 1, maximum = maxRevision - 1) {
+  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < minimum || input > maximum) throw invalid();
   return input;
 }
 function commandRecord(input: unknown, fields: string[]) {
@@ -132,6 +134,16 @@ export function reviewCommand(input: unknown) {
   const value = commandRecord(input, ['goalId', 'expectedRevision', 'body']);
   return { commandId: command(value), goalId: careerId(value.goalId), expectedRevision: revision(value.expectedRevision, 0),
     body: text(value.body, 12000) };
+}
+export function reviewVersionCommand(input: unknown) {
+  const value = record(input, ['version', 'goalId', 'expectedRevision']);
+  if (value.version !== 1) throw invalid();
+  return { goalId: careerId(value.goalId), expectedRevision: revision(value.expectedRevision, 1, maxRevision) };
+}
+export function reviewVersionsQuery(input: unknown) {
+  const { goal, before } = record(input, ['goal', 'before']);
+  if (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d{0,9}$/.test(before))) throw invalid();
+  return { goalId: careerId(goal), before: before === undefined ? null : revision(Number(before), 1, maxRevision) };
 }
 export function shareCommand(input: unknown) {
   const value = commandRecord(input, ['goalId', 'pin', 'digest', 'recipient']);

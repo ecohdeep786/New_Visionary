@@ -9,4 +9,5 @@ GRANT SELECT, INSERT ON product.career_goals, product.career_evidence, product.s
 GRANT UPDATE (data,revision,confirmed_at,converted_at,updated_at) ON product.career_direction_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (data,revision,updated_at) ON product.career_goals TO WORKSPACE_ROLE;
 GRANT UPDATE (body,revision,updated_at) ON product.self_reviews TO WORKSPACE_ROLE;
+GRANT SELECT, INSERT ON product.self_review_versions TO WORKSPACE_ROLE;
 GRANT UPDATE (revoked_at) ON product.portfolio_shares TO WORKSPACE_ROLE;

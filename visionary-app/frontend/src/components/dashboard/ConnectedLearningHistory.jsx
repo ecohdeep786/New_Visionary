@@ -1,4 +1,6 @@
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
+import { needsReadingSupport } from '@/services/personalCurriculum';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { onlineManager, useQuery } from '@tanstack/react-query';
@@ -97,7 +99,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
   // only addresses lesson history, so older pages must not repeat positions.
   const showReading = reading && !after;
   const readingLost = [401, 403, 404, 409].includes(reading?.error?.status);
-  const places = showReading && !readingLost && reading.data
+  const readingHelp = needsReadingSupport(reading?.error);
+  const places = showReading && !readingLost && !readingHelp && reading.data
     ? [reading.data.progress, ...reading.data.previous].filter(Boolean) : [];
   const rows = [...places, ...items].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const offline = Boolean(reading) && (!online || query.isPaused || reading.isPaused);
@@ -111,7 +114,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
   const closeBlocked = offline || Boolean(reading && query.isError);
   const refresh = () => {
     void query.refetch();
-    if (showReading) void reading.refetch();
+    if (showReading && !readingHelp) void reading.refetch();
     if (practice) void practice.refetch();
   };
   const toSession = item => {
@@ -201,7 +204,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
       <p>{loadError}</p><RequestReference id={query.error?.requestId} locale={locale} />
     </div>}
     {waitingForReading && readState !== 'pending' && <WorkspaceSkeleton label={t('Checking your recent reading…')} variant="compact" rows={3} />}
-    {showReading && reading.isError && !offline && <div className="v-progress-retry" role="status">
+    {showReading && readingHelp && <ReadingPlaceHelp error={reading.error} locale={locale} />}
+    {showReading && reading.isError && !readingHelp && !offline && <div className="v-progress-retry" role="status">
       <p>{t(readingLost ? 'Check your personal workspace to find this reading history.' : 'Recent reading could not be checked.')}</p>
       {places.length > 0 && <p className="v-muted">{t('Showing the last saved reading places.')}</p>}
       <RequestReference id={reading.error?.requestId} locale={locale} />

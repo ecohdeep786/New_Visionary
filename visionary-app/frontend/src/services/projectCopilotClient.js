@@ -18,6 +18,7 @@ function prompt(value) {
 
 function summary(run) {
   return validRunId(run?.runId) && statuses.includes(run.status) && revision(run.revision, 1) && revision(run.projectRevision) &&
+    (run.dismissed === undefined || (run.dismissed === true && run.status === 'cancelled')) &&
     time(run.createdAt) && time(run.updatedAt);
 }
 
@@ -33,7 +34,7 @@ function confirmsRun(value, id = value?.runId) {
   const changeText = item => item === null || text(item, sourceFileLimit);
   return (completed ? hasPlan && digest(value.proposalDigest) : value.proposalDigest === null) &&
     (value.status === 'applied' ? revision(value.appliedRevision, 1) : value.appliedRevision === null) &&
-    (!hasPlan || plan(value.plan)) && Array.isArray(value.changes) && value.changes.length <= 8 &&
+    (!hasPlan || (!value.dismissed && plan(value.plan))) && Array.isArray(value.changes) && value.changes.length <= 8 &&
     (hasPlan || !value.changes.length) && value.changes.every(change => validSourcePath(change?.path) &&
       change.before !== change.after && changeText(change.before) && changeText(change.after)) &&
     new Set(value.changes.map(change => change.path.toLowerCase())).size === value.changes.length;
@@ -56,7 +57,8 @@ export function projectCopilotClient(uid, workspaceId, projectPath, send) {
           !(reply.adapterVersion === null || /^[a-zA-Z0-9._-]{1,100}$/.test(reply.adapterVersion ?? '')) ||
           !Array.isArray(reply.items) || reply.items.length > 12 || !reply.items.every(summary) ||
           !(reply.run === null ? runId === null : confirmsRun(reply.run, runId ?? reply.run.runId))) throw unconfirmed();
-      return { prompt: reply.prompt, source, adapterVersion: reply.adapterVersion, items: reply.items, run: reply.run };
+      return { prompt: reply.prompt, source, adapterVersion: reply.adapterVersion, items: reply.items, run: reply.run,
+        canDismiss: reply.canDismiss === true };
     },
     async savePrompt(projectId, input) {
       const reply = await send(root(projectId) + '/prompt', { method: 'POST', body: { version: 1, ...input } });
@@ -78,8 +80,16 @@ export function projectCopilotClient(uid, workspaceId, projectPath, send) {
     },
     async cancel(projectId, runId) {
       const reply = await send(runPath(projectId, runId) + '/cancel', { method: 'POST' });
-      if (!owned(reply, projectId) || !confirmsRun(reply.run, runId) || reply.run.status !== 'cancelled') throw unconfirmed();
+      if (!owned(reply, projectId) || !confirmsRun(reply.run, runId) || reply.run.status !== 'cancelled' || reply.run.dismissed) throw unconfirmed();
       return reply.run;
+    },
+    async reject(projectId, runId, { proposalDigest, revision: reviewed }) {
+      if (!digest(proposalDigest) || !revision(reviewed, 1)) throw unconfirmed();
+      const reply = await send(runPath(projectId, runId) + '/reject', { method: 'POST', body: { version: 1, proposalDigest } });
+      if (!owned(reply, projectId) || reply.runId !== runId || reply.proposalDigest !== proposalDigest ||
+          !revision(reply.revision) || reply.revision !== reviewed + 1 || reply.status !== 'cancelled' ||
+          reply.dismissed !== true || typeof reply.replayed !== 'boolean' || Object.keys(reply).length !== 10) throw unconfirmed();
+      return reply;
     },
     async apply(projectId, runId, input) {
       const reply = await send(runPath(projectId, runId) + '/apply', { method: 'POST', body: { version: 1, ...input } });

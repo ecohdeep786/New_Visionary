@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import { membershipRevision } from '../workspaces/membership-revision';
 import type { OverviewStore } from './overview-store';
 import { OverviewPolicyError } from './overview.service';
-import type { ProjectionRole } from './overview-types';
+import type { ConsentProjection, ProjectionRole } from './overview-types';
 import { MAX_PAGE_SIZE } from './overview-types';
 
 type Target = Readonly<{ role: string; schema: string; database: string }>;
@@ -72,9 +72,13 @@ export class PostgresOverviewStore implements OverviewStore {
       ${workspaceJoin} WHERE m.uid=$1 AND ${member} AND ${visibleWorkspace}`, r => ({ ...r, joinedAt: r.joinedAt.toISOString() }));
   }
   consentRows(uid: string, after: string | null, size: number) {
-    return this.page(uid, after, size, `SELECT id,purpose,"resourceId","consentVersion","grantedAt","expiresAt","revokedAt"
-      FROM consent_grants WHERE uid=$1`, r => ({ ...r, state: r.revokedAt ? 'revoked' as const : r.expiresAt && r.expiresAt <= this.now() ? 'expired' as const : 'active' as const,
-      grantedAt: r.grantedAt.toISOString(), expiresAt: r.expiresAt?.toISOString() ?? null, revokedAt: r.revokedAt?.toISOString() ?? null }));
+    const now = this.now();
+    return this.page<ConsentProjection>(uid, after, size, `SELECT id,purpose,"resourceId","consentVersion","grantedAt","expiresAt","revokedAt"
+      FROM consent_grants WHERE uid=$1`, r => ({
+      ...r,
+      state: r.revokedAt ? 'revoked' : r.grantedAt > now ? 'pending' : r.expiresAt && r.expiresAt <= now ? 'expired' : 'active',
+      grantedAt: r.grantedAt.toISOString(), expiresAt: r.expiresAt?.toISOString() ?? null, revokedAt: r.revokedAt?.toISOString() ?? null,
+    }));
   }
   commandHistory(uid: string, after: string | null, size: number) {
     return this.page(uid, after, size, `SELECT c.id,c."commandId",c.kind,c."workspaceId",c.status::text,c.revision,c."attemptedAt",c."committedAt",

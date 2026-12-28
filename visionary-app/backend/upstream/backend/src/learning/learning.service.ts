@@ -4,7 +4,7 @@ import { FieldPath, Firestore, type DocumentData, type DocumentReference, type Q
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
-import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
+import { matchesGradingRevision, pedagogies, TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type ResumeStep, type SavedLearningPosition } from './learning-resume.contract';
@@ -13,7 +13,7 @@ import { PracticeIntelligence, type PracticeModelInput, type PracticeOperation }
 import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } from './published-practice';
 import { modelProfile } from '../guide/model-profile';
 import { migrationDigest, migrationUnit, type DeviceLessonClassroom, type LegacyLearningUnit } from '../migration/local-migration.contract';
-import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
+import { displayPublishedLesson, isReviewedStudySession, matchesPublishedConcept, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson, type readPublishedChapter, type readPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
 import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
@@ -26,7 +26,7 @@ type PracticeGuidance = { topicId: string; operation: PracticeOperation };
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
   const started = sessions.where('workspaceId', '==', workspaceId).where('status', '==', 'active')
     .where('createdAt', '>=', from).where('createdAt', '<', cutOff);
-  return [started.count(), started.where('loop.phase', '==', 'check_passed').count()] as const;
+  return [started.count(), started.orderBy('createdAt').orderBy(FieldPath.documentId()).limit(100)] as const;
 }
 
 export const learningHistoryStatuses = ['active', 'cancelled', 'completed'];
@@ -41,6 +41,38 @@ const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
 const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceId?: unknown }) =>
   [concept?.conceptId, concept?.sourceId].some(value => typeof value === 'string' && /^sample:/i.test(value.trim())) ||
   (typeof concept?.provider === 'string' && /^(authored-sample|visionary authored samples)$/i.test(concept.provider.trim()));
+
+// The command fingerprint covers the request, not the stored result. Check the original
+// public projection without consulting a later check or requiring a saved private choice.
+function validAssessmentReplay(result: DocumentData, command: ReturnType<typeof assessTeachingCheckCommand>) {
+  const only = (value: unknown, keys: string[]) => value !== null && typeof value === 'object' &&
+    !Array.isArray(value) && Object.keys(value).every(key => keys.includes(key));
+  const { concept, check, receipt, publishedTopic, failedChecks, maxFailedChecks } = result;
+  if (!only(result, ['version', 'uid', 'sessionId', 'workspaceId', 'status', 'concept', 'authoredExample', 'title',
+    'publishedTopic', 'phase', 'revision', 'failedChecks', 'maxFailedChecks', 'previousStrategy', 'checkPassed',
+    'reviewSuggested', 'check', 'createdAt', 'updatedAt', 'receipt']) ||
+    result.version !== 1 || result.status !== 'active' || result.workspaceId !== command.workspaceId ||
+    result.revision !== command.expectedRevision + 1 || typeof result.createdAt !== 'string' || typeof result.updatedAt !== 'string' ||
+    (result.title !== undefined && typeof result.title !== 'string') ||
+    (result.authoredExample !== undefined && !authoredExampleOf(result.authoredExample))) return false;
+  if (!only(concept, ['conceptId', 'provider', 'sourceId', 'sourceVersion', 'criteriaVersion']) ||
+    typeof concept.conceptId !== 'string' || typeof concept.provider !== 'string' || typeof concept.sourceId !== 'string' ||
+    concept.sourceVersion !== command.sourceVersion || concept.criteriaVersion !== command.criteriaVersion) return false;
+  if (publishedTopic !== undefined || command.criteriaVersion === publishedStudyCriteria) {
+    if (!only(publishedTopic, ['topicId', 'releaseId', 'title', 'digest']) ||
+      !matchesPublishedConcept(publishedTopic, concept) || publishedTopic.title !== result.title) return false;
+  }
+  if (!only(check, ['checkId', 'strategy', 'optionCount']) || check.checkId !== command.checkId ||
+    !pedagogies.includes(check.strategy) || result.previousStrategy !== check.strategy ||
+    !Number.isInteger(check.optionCount) || check.optionCount < 2 || check.optionCount > 8 || command.selection >= check.optionCount ||
+    !only(receipt, ['id', 'checkId', 'passed']) || receipt.id !== command.commandId || receipt.checkId !== command.checkId ||
+    typeof receipt.passed !== 'boolean' || result.checkPassed !== receipt.passed) return false;
+  if (!Number.isInteger(maxFailedChecks) || maxFailedChecks < 1 || maxFailedChecks > 3 ||
+    !Number.isInteger(failedChecks) || failedChecks < (receipt.passed ? 0 : 1) || failedChecks > maxFailedChecks) return false;
+  const review = failedChecks === maxFailedChecks;
+  if (receipt.passed && review) return false;
+  return result.reviewSuggested === review && result.phase === (review ? 'review_suggested' : receipt.passed ? 'check_passed' : 'explain');
+}
 
 function practiceBank(example: AuthoredExample | undefined, phase: string, study?: PublishedStudyContent): PracticeBank | undefined {
   if (example) return examplePractice[example];
@@ -105,8 +137,7 @@ export class LearningService {
   private publishedPin(data: any) {
     const pin = data.publishedTopic;
     if (pin === undefined) return null;
-    if (!isPublishedLessonPin(pin) || data.concept.sourceVersion !== pin.digest || data.concept.sourceId !== pin.releaseId ||
-        data.concept.conceptId !== 'published-topic:' + pin.digest || data.concept.criteriaVersion !== publishedStudyCriteria) {
+    if (!matchesPublishedConcept(pin, data.concept)) {
       throw new ServiceUnavailableException('Your saved lesson source could not be confirmed.');
     }
     return pin;
@@ -624,6 +655,7 @@ export class LearningService {
         if (!learningId.test(id)) throw new ServiceUnavailableException('The check result could not be confirmed.');
         const result = (await tx.get(ref.collection('assessments').doc(id))).data();
         if (result?.receiptId !== id || result.uid !== uid || result.sessionId !== sessionId ||
+            !matchesGradingRevision(result.grading, data.loop, true) ||
             !referenceText(result.checkId, 256) || result.checkId !== data.loop.checkId || result.digest !== data.loop.lastReceiptDigest ||
             result.passed !== (view.session.phase === 'check_passed')) {
           throw new ServiceUnavailableException('The check result could not be confirmed.');
@@ -735,15 +767,28 @@ export class LearningService {
     return this.stored(async () => {
       const end = Math.min(+captureTime, Date.parse(period.to + 'T00:00:00.000Z') + 86400_000);
       const db = this.accounts.getDatabase();
-      const [sessions, checks] = guardianLearningQueries(this.sessions(db, uid), workspaceId,
+      const [sessions, page] = guardianLearningQueries(this.sessions(db, uid), workspaceId,
         period.from + 'T00:00:00.000Z', new Date(end).toISOString());
       return db.runTransaction(async tx => {
         const total = (await tx.get(sessions)).data().count;
-        const passed = (await tx.get(checks)).data().count;
-        if (!Number.isSafeInteger(total) || !Number.isSafeInteger(passed) || total < 0 || passed < 0 || passed > total || total > 2147483647) {
-          throw new ServiceUnavailableException('Report counts could not be confirmed.');
+        const invalid = () => new ServiceUnavailableException('Report counts could not be confirmed.');
+        if (!Number.isSafeInteger(total) || total < 0 || total > 2147483647) throw invalid();
+        // The aggregate bounds this snapshot. Read only the fields needed
+        // to validate provenance, never questions, answers or private drafts.
+        let query = page, scanned = 0, lessons = 0, passed = 0;
+        while (scanned < total) {
+          const { docs } = await tx.get(query.select('createdAt', 'uid', 'workspaceId', 'sessionId', 'publishedTopic', 'concept', 'loop'));
+          scanned += docs.length;
+          if (!docs.length || scanned > total) throw invalid();
+          for (const doc of docs) {
+            const row = doc.data();
+            if (!isReviewedStudySession(row, uid, workspaceId, doc.id)) continue;
+            lessons++;
+            if (row.loop.phase === 'check_passed') passed++;
+          }
+          query = page.startAfter(docs[docs.length - 1]);
         }
-        return { lessons: total, passed };
+        return { lessons, passed };
       }, { readOnly: true });
     });
   }
@@ -810,13 +855,41 @@ export class LearningService {
           ...(row.title && { title: row.title }),
           ...(practice && { practice: { subject: practice.subject as string, round: practice.round as number, total: practice.total as number,
             ...(reviewDue && { reviewDueAt }) } }),
-          archived: this.archivedExample(data), completed: Boolean(complete && !reviewDue) };
+          pin: row.publishedTopic, archived: this.archivedExample(data), completed: Boolean(complete && !reviewDue) };
       });
+      // The cursor belongs to the scanned records, including retired editions.
       const last = items.at(-1);
       const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
-      const liveItems = items.filter(item => !item.archived && !item.completed).map(({ archived, completed, ...item }) => item);
-      const archivedScanned = items.filter(item => item.archived).length;
-      const completedScanned = items.filter(item => item.completed).length;
+      const candidates = items.filter(item => !item.archived && !item.completed);
+      const completedScanned = items.filter(item => !item.archived && item.completed).length;
+      // Confirm each distinct topic and edition once per request. Keep catalogue concurrency bounded.
+      const confirmations = new Map<string, Promise<{ title: string; subject: string; practiceTotal: number | undefined } | null>>();
+      const confirm = (pin: NonNullable<typeof items[number]['pin']>) => {
+        const key = pin.topicId + '~' + pin.digest;
+        let result = confirmations.get(key);
+        if (!result) {
+          result = this.sourceCatalogue().confirm(uid, workspaceId, pin)
+            .then(material => ({ title: material.pin.title, subject: material.trail[0], practiceTotal: material.study?.practice.length }))
+            .catch(error => {
+              if (error instanceof PublishedSourceChanged) return null;
+              throw error;
+            });
+          confirmations.set(key, result);
+        }
+        return result;
+      };
+      const liveItems = [];
+      for (let i = 0; i < candidates.length; i += 4) {
+        const batch = await Promise.all(candidates.slice(i, i + 4).map(async ({ pin, archived, completed, ...item }) => {
+          if (!pin) return item;
+          const current = await confirm(pin);
+          // A session can have a stale count even when another session on this edition is valid.
+          if (!current || (item.practice && item.practice.total !== current.practiceTotal)) return null;
+          return { ...item, title: current.title, ...(item.practice && { practice: { ...item.practice, subject: current.subject } }) };
+        }));
+        for (const item of batch) if (item) liveItems.push(item);
+      }
+      const archivedScanned = items.length - liveItems.length - completedScanned;
       return { version: 1, uid, workspaceId, items: liveItems, nextCursor,
         ...(archivedScanned ? { archivedScanned } : {}),
         ...(completedScanned ? { completedScanned } : {}),
@@ -1089,7 +1162,13 @@ export class LearningService {
       const resumeRef = sessionRef.collection('resume').doc('current');
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
-        if (previous.exists) return this.replay(previous.data(), uid, 'assess', fingerprint, sessionId);
+        if (previous.exists) {
+          const saved = previous.data();
+          const result = this.replay(saved, uid, 'assess', fingerprint, sessionId);
+          if (saved?.commandId !== command.commandId || !validAssessmentReplay(result, command))
+            throw new ServiceUnavailableException('The check result could not be confirmed.');
+          return result;
+        }
         const stored = await tx.get(sessionRef);
         if (!stored.exists) throw new NotFoundException('This learning session is unavailable.');
         const data = stored.data(), loop = this.active(data, uid);
@@ -1136,7 +1215,8 @@ export class LearningService {
               ...(disclosure === undefined ? {} : { disclosure }), ...(representationOpen === undefined ? {} : { representationOpen }) }, updatedAt: at });
         }
         tx.create(sessionRef.collection('assessments').doc(command.commandId), { uid, sessionId, checkId: command.checkId,
-          strategy: check.strategy, receiptId: command.commandId, digest: receiptDigest, passed, at });
+          grading: { sourceVersion: loop.sourceVersion, criteriaVersion: loop.criteriaVersion, teachingRevision: loop.revision },
+          strategy: check.strategy, selection: command.selection, receiptId: command.commandId, digest: receiptDigest, passed, at });
         tx.set(receiptRef, { uid, commandId: command.commandId, kind: 'assess', fingerprint, sessionId, receipt, createdAt: at });
         return receipt;
       });

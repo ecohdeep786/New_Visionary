@@ -132,6 +132,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const last=step===frames.length-1, reading=model==='reading', checking=Boolean(state.check);
   const transcript=Boolean(state.transcript);
   const [playing,play]=useState(false);
+  const [placeHelpOpen, showPlaceHelp] = useState(true);
   const [annotations,annotate]=useState({});
   const words=useMemo(()=>content.nodes?.map((text,k)=>annotations[k]?.trim() || text),[content.nodes,annotations]);
   const startPlaying=useRef(!live && !teacher && !checking && !state.frame && !state.setting);
@@ -260,6 +261,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         <button type="button" aria-pressed={transcript && !checking} onClick={()=>tab(true)}>{t('Transcript')}</button>
       </div>
       <div className="lesson-options">
+        {placeStatus?.help && <Tool name={placeStatus.text} icon={Bookmark} aria-expanded={placeHelpOpen}
+          onClick={() => showPlaceHelp(open => !open)} />}
         {savePlace && <Tool name={placeStatus?.text || t('Save my place')} icon={Bookmark}
           disabled={placeStatus?.role==='status'} solid={placeStatus?.role==='status'} onClick={savePlace}/>}
         <select aria-label={t('Example language')} value={locale} onChange={event=>{pause();onState({teach:event.target.value});}}>
@@ -268,7 +271,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         <Tool name={t('Full screen')} aria-pressed={full} icon={full?Minimize:Maximize} onClick={fullscreen}/>
       </div>
     </header>
-    {placeStatus && <span role={placeStatus.role} className={placeStatus.role==='alert'?'lesson-alert':'sr-only'}>{placeStatus.text}</span>}
+    {placeStatus?.help ? placeHelpOpen && <div className="lesson-alert w-[min(94%,28rem)] max-h-[65%] overflow-auto">{placeStatus.help}</div>
+      : placeStatus && <span role={placeStatus.role} className={placeStatus.role==='alert'?'lesson-alert':'sr-only'}>{placeStatus.text}</span>}
     {checking ? <section className="lesson-check" tabIndex={-1} ref={check} aria-label={t('Check your understanding')}>
       {practice}
       <button type="button" className="lesson-return" onClick={()=>practiceMode(false)}><ChevronLeft size={17}/>{t('Go back to the example')}</button>

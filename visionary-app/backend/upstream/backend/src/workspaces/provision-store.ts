@@ -32,7 +32,13 @@ export class PostgresProvisionStore implements ProvisionStore {
       let ws = await tx.workspace.findFirst({ where: { uid: i.uid, isPersonal: true } });
       const recovered = !!ws;
       if (prior && (!ws || ws.id !== prior.workspaceId)) throw new ProvisionError('CONFLICT', 409);
-      if (await tx.deletionTombstone.findFirst({ where: { uid: i.uid, resourceType: 'workspace', ...(ws ? { resourceId: ws.id } : {}) } })) throw new ProvisionError('CONFLICT', 409);
+      // A workspace deletion follows its ID across owners. Before allocation
+      // there is no workspace ID, so check only this account's deletion history.
+      const deleted = await tx.deletionTombstone.findFirst({ where: { OR: [
+        { resourceType: 'person', uid: i.uid },
+        { resourceType: 'workspace', ...(ws ? { resourceId: ws.id } : { uid: i.uid }) },
+      ] }, select: { id: true } });
+      if (deleted) throw new ProvisionError('CONFLICT', 409);
       if (!ws) ws = await tx.workspace.create({ data: { uid: i.uid, name: 'Personal workspace', slug: 'personal-' + hash(i.uid), isPersonal: true } });
       const membership = await tx.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: i.uid, workspaceId: ws.id } } });
       if (membership && membership.role !== 'OWNER') throw new ProvisionError('CONFLICT', 409);

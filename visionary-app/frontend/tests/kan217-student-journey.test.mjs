@@ -192,7 +192,7 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.match(home, /const failed = sessions\.isError \|\| place\.isError/);
   assert.match(home, /const offline = sessions\.isPaused \|\| place\.isPaused/);
   assert.match(home, /const pending = sessions\.isPending \|\| place\.isPending/);
-  assert.match(home, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
+  assert.match(home, /practice\.currentPracticeUnavailable/);
   assert.match(home, /!rows\.length && \(sessions\.saved > 0 \|\| sessions\.more/);
   assert.match(home, /if \(confirmedEmpty\) return null/);
   assert.match(home, /!failed && !offline && !pending/);

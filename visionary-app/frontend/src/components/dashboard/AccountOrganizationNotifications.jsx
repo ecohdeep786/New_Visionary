@@ -14,7 +14,7 @@ import ProductPanel from '@/components/ui/ProductPanel';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { recoveryText } from '@/lib/readRecovery';
-
+import { privateRead } from '@/lib/privateRead';
 const account = () => firebaseAuth.currentProfile()?.id;
 const stamp = (locale, value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(value));
 const clearView = { after: null, selectedId: null, scrollTop: 0 };
@@ -36,7 +36,7 @@ function OrganizationInbox({ locale, personId, workspaceId }) {
   const selection = useMemo(() => organizationNoticeSelection(params), [params]);
   const client = useMemo(() => organizationNotificationsClient(personId, workspaceId, account), [personId, workspaceId]);
   const key = organizationNoticeKey(personId, workspaceId, selection);
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(selection, signal),
+  const query = useQuery({ queryKey: key, queryFn: privateRead(organizationNotificationUnavailable, ({ signal }) => client.list(selection, signal)),
     refetchInterval: current => current.state.error ? false : 15000, retry: false, retryOnMount: false });
   const unavailable = organizationNotificationUnavailable(query.error);
   const value = unavailable ? null : query.data;

@@ -18,7 +18,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery from './ReadRecovery';
 import { workspaceText } from '@/lib/workspaceStrings';
-import { useClassroomHome } from '@/hooks/useClassroomHome';
+import { rosterPreviewQuery, useClassroomHome } from '@/hooks/useClassroomHome';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -67,9 +67,8 @@ function HomeReadError({ message, error, busy, retry, locale, t }) {
 function ClassRosterPeek({ row, scope, client }) {
   const enabled = Boolean(scope.personId && scope.workspaceId && row.learners > 0 && !denied(row.error));
   const roster = useQuery({
-    queryKey: ['account', scope.personId, 'class-roster-preview', scope.workspaceId, row.classId],
-    queryFn: ({ signal }) => client.roster(row.classId, null, signal),
-    enabled,
+    ...rosterPreviewQuery(scope, row.classId, client),
+    enabled: query => enabled && !(query.state.error?.retryAt > Date.now()),
     retry: false,
     retryOnMount: false,
     gcTime: 0,
@@ -142,7 +141,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
 
   const current = activity && !classesDenied && rows.find(row =>
     activity.route.startsWith(classroomLink(row.classId)) && !denied(row.error));
-  const continuation = <div className="v-home-agenda">
+  const continuation = !recommendation.disabled && <div className="v-home-agenda">
     <ContinueCard role="teacher" locale={locale} priority={priority} recommendation={recommendation}
       cover={current ? <SubjectCover subject={current.subject} title={current.name} cover={current.cover} landscape />
         : <StudyArt title={activity?.title} activity="prepare" featured />} />

@@ -486,11 +486,11 @@
       "state": "observed"
     },
     "projectDownload": {
-      "actor": "Verified expected account, session, eligible adult and explicit download capability; session and profile rechecked after object read",
+      "actor": "Verified expected account, session, eligible adult, CSRF and explicit download confirmation. Session and profile rechecked after object read",
       "workspace": "Current SQL membership and deletion state before and after reading private bytes",
       "object": "Project owner and selected revision must retain the same scanned original generation, size, type and digest through delivery",
       "source": "Only the owner’s version-pinned project file; no catalog or publication authority",
-      "consent": "The same active SQL downloads-purpose grant and policy edition must cover the subject and exact file before and after storage I/O. A downloaded copy remains with the recipient",
+      "consent": "The owner confirms the file and saved revision under the current policy. SQL rejects a repeated decision and checks withdrawal and the five-minute deadline before consuming permission. A downloaded copy remains with the recipient",
       "stores": [
         "projects",
         "projectFiles",
@@ -647,7 +647,7 @@
     "careerRead": {
       "actor": "Verified expected adult teacher or professional and bounded read budget",
       "workspace": "Personal owner for Teacher Growth. Professionals use authorized personal or company workspaces.",
-      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Confirmed earlier goal drafts require a personal workspace. Professional tracks use the current published curriculum for the verified profile.",
+      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Saved review versions are restricted to the professional owner in a personal workspace. Confirmed earlier goal drafts require a personal workspace. Professional tracks use the current published curriculum for the verified profile.",
       "source": "Sources use owned saved lesson or Build revision coordinates",
       "consent": "Company membership does not authorize another person’s career work",
       "stores": [
@@ -686,7 +686,7 @@
     "careerWrite": {
       "actor": "Verified expected adult teacher or professional, exact Origin and CSRF and bounded write budget",
       "workspace": "The command identifies the confirmed goal kind. Workspace access is checked under the owner or membership lock.",
-      "object": "Revision-fenced goal and review saves and idempotent evidence receipts",
+      "object": "Revision-fenced goal and review saves and idempotent evidence receipts. Only a professional owner can preserve a confirmed draft revision in a personal workspace on explicit request.",
       "source": "Only an owned Build revision or saved lesson can be linked",
       "consent": "The receipt carries identifiers and revisions",
       "stores": [
@@ -871,8 +871,8 @@
     },
     "projectCopilotWrite": {
       "actor": "Current expected account, active device, adult onboarding, exact Origin and CSRF, and Copilot command budget",
-      "workspace": "Private project and workspace checked on admission, application and replay. The worker checks authority before model dispatch and persistence.",
-      "object": "The prompt, run and patch use scoped revisions. Explicit Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
+      "workspace": "Private project and workspace checked on admission, dismissal, application and replay. The worker checks authority before model dispatch and persistence.",
+      "object": "The prompt, run and patch use scoped revisions. Dismiss verifies the reviewed proposal and leaves the draft unchanged. Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
       "source": "The qualified private model receives only the explicitly submitted project input. A fenced worker validates and persists its proposed changes.",
       "consent": "Apply updates the source draft. Separate authority governs versions, runs and deployment.",
       "stores": [
@@ -2292,6 +2292,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/career/sources",
       "profile": "careerRead",
       "controller": "CareerController",
@@ -2754,13 +2761,6 @@
       "exposure": "registered-controller"
     },
     {
-      "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
-      "profile": "projectDownload",
-      "controller": "ProjectsController",
-      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "exposure": "registered-controller"
-    },
-    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/runs",
       "profile": "projectRunRead",
       "controller": "ProjectsController",
@@ -2783,6 +2783,13 @@
     },
     {
       "route": "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
       "profile": "classroomRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
@@ -3727,6 +3734,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
       "profile": "classroomWrite",
       "controller": "ClassroomController",
@@ -3798,6 +3812,13 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/career/self-reviews",
+      "profile": "careerWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
       "profile": "careerWrite",
       "controller": "CareerController",
       "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
@@ -4336,6 +4357,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments",
       "profile": "projectDeploymentWrite",
       "controller": "ProjectsController",
@@ -4373,6 +4401,13 @@
     {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
+      "profile": "projectDownload",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
       "exposure": "registered-controller"
@@ -5212,6 +5247,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "followUpSourceIds": [
@@ -5366,11 +5402,13 @@
         "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/classes",
         "POST /api/workspaces/:workspaceId/classes/join",
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
         "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
@@ -5442,6 +5480,8 @@
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions",
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",
@@ -5596,7 +5636,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ],
       "followUpSourceIds": [
         "FILE-03",
@@ -5819,7 +5859,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
+      "sha256Lf": "bb53462c1244a4ea3ff5049d3da7cce37119d7432197c2dadf4dcb5dca9ac1ab"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -5927,7 +5967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
+      "sha256Lf": "efe3a8012970d4f63c57500a35b1b1f7a05d0b9c4588eaec443656ea3c16fa42"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -5935,11 +5975,11 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "db2f90f4d4cdfebe176729cbca335c3569be729516c0bf30f4752b27d82239dc"
+      "sha256Lf": "d5a884ad529f9f9893fb9e00fd63b6f456d68d7382543a3d450185717dac2d23"
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "4169c1598a03e0b22cf5d6040d97f9d6eba08883fc2cb0254a2f807ea46992b3"
+      "sha256Lf": "5cf68842359f11974ea96ada91911908f93062d8eaad386b83a5e84e3551ad53"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -6035,7 +6075,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
+      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -6079,7 +6119,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
-      "sha256Lf": "b224c3344475d8601fd7cb3a03eb77614999f19ec1384680bad4eb366a2ca462"
+      "sha256Lf": "fbd5fcaaca9297c785ed6b7887c9b554bd36b8d1b55bc67f5d22378c3701bf33"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-study-transfer.ts",
@@ -6143,11 +6183,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "6f2ae0bc7eda1e1d92ba03d19ccfbd0f56af763bd844544859b66d0a366c3b17"
+      "sha256Lf": "6c1b94999900834ad05bc3d3a61c276cd53765921e55acef79a7b228c5f14d8c"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
-      "sha256Lf": "399e4ce71e46fda77aeef70f02eeb88d7818aabba26a619ed5c56bd6977e7228"
+      "sha256Lf": "ce09fe94f87eb0df95eac1705151a1d4c4cd4c93804c9cd0ceb40fc4c9ab8af1"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
@@ -6155,7 +6195,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "5f1f484a01bb415e867c99b4fc1f185f684bde815b9cf589cbaa8b33946865be"
+      "sha256Lf": "c9d19ca6285b095e246f0abb464d57060b7f24f00190b859c324d29671b52f2f"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip.contract.ts",
@@ -6171,7 +6211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
-      "sha256Lf": "7e0b0cb961e2c200968135e9f4cc4072c37a012c656a126d6c4ec3910234d128"
+      "sha256Lf": "e63d53860599cd9a542c6a021c01e2f94dc4aff3f5126ec0be9730512c8528e4"
     },
     {
       "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
@@ -6179,7 +6219,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
-      "sha256Lf": "b2ca5e4080a131906618a817511ddb69f2c58c6783c7a6e9711e396eb4ce45ad"
+      "sha256Lf": "48be47a80e6c2fb870c72b209bf97a2078c533a80374df75b83a16d82fd9126f"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -6203,7 +6243,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.contract.ts",
-      "sha256Lf": "eb9e600dcdae85329773167ecc9e0c2e718db4f9a99d6530df19608fd4474949"
+      "sha256Lf": "64b1dc8d78f2b73e3a73f1adb2e32a091de1d5d036299734268b55fae460c18b"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",
@@ -6227,11 +6267,11 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "792c2739061a76c8a8d0d0d948ae52b76bc807225ee288aa9d7fbeddc8700f20"
+      "sha256Lf": "6779513d06d7c308cd98971abb38efb20f4052c598052cde3ba020d515182b66"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
-      "sha256Lf": "3d258a8cc910c0371ac22147115cbdeab3cda5811c56e825dc40985da6e24c9a"
+      "sha256Lf": "291a0ae06a333e6a81ced358668ec68cb0d650fab1d344132d25d48449ac6dc5"
     },
     {
       "file": "backend/upstream/backend/src/career/career-direction-store.ts",
@@ -6247,7 +6287,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "31638c0c21e004641057089fdf5eb7791d7a536c7dbdac0508b2a43888858283"
+      "sha256Lf": "7b80839d15f101a0677379f24d11e6c7153678d3104421922410f62f7725d0c2"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
@@ -6303,11 +6343,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/build-copilot.contract.ts",
-      "sha256Lf": "16ffc28e338b94a08765d29ee9ac42a5f856af872f653f9ced3d7a5fbc04f12f"
+      "sha256Lf": "c0d2e6932c11ceeac2b4891632043a893019b5ca6348d72ceeccb6db9909bf63"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot.ts",
-      "sha256Lf": "cc7a23209b99fd79d954ce62119b44ddbc121bdeb224948294d865368998b6c7"
+      "sha256Lf": "c3869c487c27d1088838096517ec22731f2fec82f5c270655c0ad4f22e7650d2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot-authority.ts",
@@ -6355,7 +6395,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "4f85908cd7119b84cee931ded25cbc49ac876c44992bba8cd5c10fccc0c50249"
+      "sha256Lf": "728ec54b7be73da71f1f6f38b0a2d0683a83ec3046df06cd2409fe023bb2bf32"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-announcements.ts",
@@ -6363,11 +6403,11 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
-      "sha256Lf": "9b1127dfdf549fa2032157d9414b41752d66644a53575bd3a92403793caefc23"
+      "sha256Lf": "7efc68e100a96e90e337fce1373db9c84408e0e447dddb86a7ea1e41452dada0"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
-      "sha256Lf": "e626c5b7c6048bea680214b31153ecb2e8db50cc13dfe4c15a3a23ee2dce4ffd"
+      "sha256Lf": "4d577f295783884c5d998d8f29da45e1c898993bf8ef38188b853ee31d0c163f"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
@@ -6383,23 +6423,23 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "6f66dbada4e9677f5e03db2541af4352876861a2092a3e553baae924a4bb318d"
+      "sha256Lf": "7ec68b2af438f5d96be01b4863ffb06d471c49db1b9bd240f390244b9aaf85f1"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "0cf3678af262331534de0867b042fcac934d24bc91666829ad7407169e8d3a9a"
+      "sha256Lf": "48c7000dc95697c58cfe2f9da55125ba7f4d9860725cd6acf47199baac0b6022"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "6c4f1ad16ef95556a76b8015cb06882f8f64b59dd82ca2dbaafa229fb6c65504"
+      "sha256Lf": "9e682d3e61dc77ff001f4e2f7984466f1e66d12361a02ce6105cf7e647c78437"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
-      "sha256Lf": "4ae3b375349e4f435d5401848a290b64f2531dd7a5633dbe43b134ef764cbd8a"
+      "sha256Lf": "89dedd70d861aa118b8b07636a2def4426c303711ff0849eaa16bd3e9cdd6f13"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork-study.service.ts",
-      "sha256Lf": "c94c18a63fa69365b6abae812e7dce455b2fc1ef0ae9713a5843f9d5a8ecf871"
+      "sha256Lf": "a68835b11f0dbdd370c7151fa3086d9946b75ce2e461731c39bdd40576686b43"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
@@ -6463,15 +6503,15 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "bab018f4bc0f936890d6b6ba01a52051ce81ae7a904e74c5e44f38460577637a"
+      "sha256Lf": "395132ad91cc313abc1ab0f924bf201a569dca77c8744ae045471b47a25717c5"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
-      "sha256Lf": "391e5dc2e9c55bb32e2449e75a296227b564c8ac3dc4dd4cc40c5906776797fe"
+      "sha256Lf": "7387b3a5d66d79c4615ce8df5beaa5851e670a827328ce129fce5a5825040bb0"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540"
+      "sha256Lf": "6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -6483,11 +6523,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "09e3c42c5f0af9db756cb2155fbf1e457739b9562e9b334a916be9a6289c114c"
+      "sha256Lf": "519071fa925eaff4b9cc1ae5bb710be67312bae2083ccf7a4519b02f415e6ea1"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
-      "sha256Lf": "f1c210da74d220b8c73f93d8f9d3a10d50ba6a5065f5494c288485b2af6632fe"
+      "sha256Lf": "48f7b51e786d4422ebf25cfc90141f09d8692a05643d8fbe9cd984cceef47207"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
@@ -6543,11 +6583,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "5557a47754b1c82a42cd455616424124b051f5a8ab23e8dc6a46a21c8f4ed065"
+      "sha256Lf": "8f63e1d6de3aa85126ecdbf9a9203754a7d892105bdb84b0f1726f4aa2937dd3"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "52407148e68b3f2aa73794da82afd81192c3c502598ca2cd5da75a7c678b4d64"
+      "sha256Lf": "ff35d4d4d7431f706e3f53026710cbe0a85044de03e8ca48c6952a15735dadc2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -6587,7 +6627,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/overview-types.ts",
-      "sha256Lf": "1c12846bb86b7ebc27a6bf2295eb0af18cdd878767cc4636136eb4dfc60f2bda"
+      "sha256Lf": "f475223bdcb8e9ceea556c71ec9166324fb74a35d549742a65b24b231ae99b73"
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
@@ -6595,7 +6635,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "6f90c171886f3ac02010ef43747b74d9d4019d080bd0953a14aaa9cd9fd32922"
+      "sha256Lf": "366f598db0005e2681397922ee71fc8b38755a8636372effafcf4faa5090c71a"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
@@ -6683,15 +6723,15 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "0aef84f1fadc4c697d478e2ed789a6f26862dde3403118a0f649777554cc90c8"
+      "sha256Lf": "ecd8aaa1d98e10a6a4d93900c9d4f4a88c0f1c013984b11c57620224bf0bfe12"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
-      "sha256Lf": "9cc966da99fad0bd3069bf69c594d733ceb4122a29cd5dc7b5fd87152520ebaf"
+      "sha256Lf": "07955e7014ea48becc189bcfc6e96bf223db9811a8fc5c339f4a6265774735a3"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "e3613b0afd1b79d59b2c557caf8512ff92a8030f9b4d9f7d5489f4d686f3ff71"
+      "sha256Lf": "42fef5d6d688ac271d032d3518d08d63fe93aa07444e5409221d2a513baa7ccf"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
@@ -6723,7 +6763,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
-      "sha256Lf": "152c213bbf8138226c10dd18894273e62bc58e77ea9232e6ae0798243426893b"
+      "sha256Lf": "6924fabf76e8f87814104ee7b8bfe3b6ddd9536f62cd23d8b222d19df142b725"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
@@ -6763,11 +6803,11 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
+      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "317d5368b457131b656ffd4fc0c807e4f4d5e10206b7a43fce856d002c81110a"
+      "sha256Lf": "87053e4cb8b45d86b5ba128dc479225e66455a6a902014cfb035c942ed9a30f2"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
@@ -6859,11 +6899,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09"
+      "sha256Lf": "ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "1c304d80b87a7bee3e45180fc2138c4b76a7f9a598fe258e8a8502480ecb2d4f"
+      "sha256Lf": "b72e57970664596f2d838e0948937b96a06dd2087eb5e2111bdc1cef69af71ff"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

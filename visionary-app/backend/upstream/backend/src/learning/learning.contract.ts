@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { Pedagogy, pedagogies } from './teaching-policy';
 
-// Bounded commands for the durable teaching loop. The server owns assessment:
-// no command may name a correct answer, mastery, teacher contact or escalation.
+// Only private practice accepts an authored answer key. Published checks
+// use reviewed material. No command can award verified progress or mastery.
 export const learningId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const control = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const reference = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 256 && !control.test(value);

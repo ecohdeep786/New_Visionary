@@ -59,6 +59,7 @@ export class ProductProjects implements OnModuleDestroy {
   }
   async openDownloads() {
     if (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+        this.config.get('DATA_CONSENT_ENABLED') !== 'true' ||
         !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))) throw Error('Downloads unavailable.');
     const service = await this.open();
     if (!this.downloads) {
@@ -175,7 +176,11 @@ export class ProductProjects implements OnModuleDestroy {
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
     const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
-    const policy = this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
+    // This connection outlives a single request. Resolve the active policy at each permission check.
+    const policy = () => this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' &&
+      this.config.get('DATA_CONSENT_ENABLED') === 'true' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
+      this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true'
+      ? this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION') : undefined;
     return new PrivateProjectService(db, undefined, undefined, originals, policy, sources, runs, deployments, copilot, apps);
   }
   /**
@@ -258,7 +263,18 @@ export async function verifyDownloadReader(db: PrismaClient) {
     ), accessible_roles AS (
       SELECT r.* FROM pg_roles r WHERE pg_has_role(current_user,r.oid,'MEMBER')
     )
-    SELECT (SELECT bool_and(has_column_privilege(current_user,t.oid,p.column_name,'SELECT'))
+    SELECT EXISTS (
+        SELECT 1 FROM pg_proc f JOIN pg_namespace n ON n.oid=f.pronamespace
+        WHERE n.nspname=current_schema() AND f.proname='saved_download_once' AND f.prosecdef
+          AND f.oid=to_regprocedure('saved_download_once(text,text,text,text,text)')
+          AND f.prorettype='boolean'::regtype AND f.proisstrict
+          AND 'search_path=pg_catalog, pg_temp'=ANY(f.proconfig)
+          AND NOT pg_has_role(current_user,f.proowner,'MEMBER')
+          AND has_function_privilege(current_user,f.oid,'EXECUTE')
+          AND NOT EXISTS (SELECT 1 FROM aclexplode(COALESCE(f.proacl,acldefault('f',f.proowner))) a
+            WHERE a.grantee=0 OR (a.is_grantable AND a.grantee<>f.proowner))
+      )
+      AND (SELECT bool_and(has_column_privilege(current_user,t.oid,p.column_name,'SELECT'))
               FROM target t CROSS JOIN permitted p)
       AND NOT EXISTS (
         SELECT 1 FROM target t CROSS JOIN accessible_roles r

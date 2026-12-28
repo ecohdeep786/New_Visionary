@@ -10,7 +10,7 @@ const { WorkspaceFileStorage } = load('./dist/src/workspace-files/workspace-file
 const { OriginalStorage } = load('./dist/src/file/original-storage.gcs.js');
 const { CloudRunUploadInspection } = load('./dist/src/file/cloud-run-inspection.js');
 const { isolatedWorkspaceSql: target, isolatedWorkspaceAccess: access } = load('./dist/src/data/migration-identities.js');
-const { WORKSPACE_FILE_CHUNK_BYTES: chunk } = load('./dist/src/workspace-files/workspace-files.contract.js');
+const { WORKSPACE_FILE_CHUNK_BYTES: chunk, workspaceName } = load('./dist/src/workspace-files/workspace-files.contract.js');
 const sum = b => createHash('sha256').update(b).digest('hex');
 const project = target.project;
 const quarantine = project + '-workspace-quarantine', originals = project + '-workspace-originals';
@@ -52,7 +52,7 @@ test('a disabled hosted binding cannot touch local disk even when called directl
 
 // Only the wire boundary is substituted. Both inspection and original storage
 // use their product receipt validation. No credentials, network or hosted files.
-function fixture({ verdict = 'clean', stale = false, corruptReceipt = false, token = 'fixture' } = {}) {
+function fixture({ verdict = 'clean', stale = false, corruptReceipt = false, token = 'fixture', beforeDelete } = {}) {
   const objects = new Map(), events = [];
   const request = async (input, options) => {
     const url = new URL(input);
@@ -86,6 +86,8 @@ function fixture({ verdict = 'clean', stale = false, corruptReceipt = false, tok
       for (const field of ['ifGenerationMatch', 'generation']) assert.equal(url.searchParams.get(field), row.metadata.generation);
       if (options.method === 'DELETE') {
         assert.equal(bucket, quarantine);
+        beforeDelete?.(row);
+        if (url.searchParams.get('ifGenerationMatch') !== row.metadata.generation) return new Response(null, { status: 412 });
         objects.delete(key);
         return new Response(null, { status: 204 });
       }
@@ -98,6 +100,45 @@ function fixture({ verdict = 'clean', stale = false, corruptReceipt = false, tok
     new CloudRunUploadInspection(scanner, creds, request), request);
   return { objects, events, storage };
 }
+
+test('FILE-04 paths and URLs cannot become file names, upload IDs or private original references', async () => {
+  let attempts = 0;
+  const unexpected = async () => { attempts++; throw Error('Unexpected credential or storage request'); };
+  const original = new OriginalStorage(originals, unexpected, unexpected);
+  const storage = new WorkspaceCloudObjects(quarantine, unexpected, original, {}, unexpected);
+  const note = { bucket: originals, uploadId: 'file_' + randomUUID(), digest: sum('notes'), size: 5, type: 'text/plain' };
+  assert.equal(workspaceName('Notes.txt'), 'Notes.txt');
+  for (const label of ['Class/Notes.txt', 'Class\\Notes.txt', 'https://example.invalid/Notes.txt']) {
+    assert.throws(() => workspaceName(label), e => e.getStatus() === 400);
+    await assert.rejects(storage.readUpload(label, note.size), e => e.getResponse().code === 'file_unavailable');
+    await assert.rejects(original.read({ ...note, objectName: label }, '21'), { code: 'invalid_reference' });
+  }
+  assert.equal(attempts, 0);
+});
+
+test('FILE-04 losing a published original cannot turn a quarantine part into a download', async () => {
+  const { storage, objects, events } = fixture(), id = randomUUID(), bytes = Buffer.from('notes');
+  const file = { digest: sum(bytes), mime_type: 'text/plain', size_bytes: bytes.length };
+  await storage.appendChunk(id, 0, bytes);
+  const key = await storage.promote(id, file.digest, file.mime_type, bytes);
+  assert.deepEqual(await storage.read(key, file), bytes);
+  const [name] = [...objects].find(([, row]) => row.metadata.bucket === originals);
+  objects.delete(name);
+  await assert.rejects(storage.read(key, file), { code: 'missing_original' });
+  assert.deepEqual(await storage.readUpload(id, bytes.length), bytes);
+  assert.deepEqual(events, ['quarantine', 'scan text/plain', 'publish']);
+});
+
+test('FILE-04 quarantine cleanup refuses to delete a generation replaced after lookup', async () => {
+  const { storage } = fixture({ beforeDelete(row) {
+    row.metadata.generation = '42';
+    row.bytes = Buffer.from('new');
+  } });
+  const id = randomUUID();
+  await storage.appendChunk(id, 0, Buffer.from('old'));
+  await assert.rejects(storage.discardUpload(id, 3), /Quarantine cleanup unavailable/);
+  assert.deepEqual(await storage.readUpload(id, 3), Buffer.from('new'));
+});
 
 test('multipart retry, clean inspection and replay retain one verified generation after cleanup', async () => {
   const { storage, events, objects } = fixture(), id = randomUUID();

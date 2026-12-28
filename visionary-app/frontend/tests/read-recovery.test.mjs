@@ -6,6 +6,18 @@ import { readFailure, readState, recoveryText, retryDeadline } from '../src/lib/
 import { workspaceText } from '../src/lib/workspaceStrings.js';
 import { organizationCopy } from '../src/lib/organizationCopy.js';
 
+test('only workspace setup treats a missing setup response as a temporary read failure', () => {
+  const missing = readFailure({ status: 404, requestId: reference });
+  assert.equal(readState(missing, { workspaceSetup: true }), 'error');
+  assert.equal(readState(missing), 'blocked');
+  assert.equal(readState(missing, { workspaceSetup: true, blocked: true }), 'blocked');
+  assert.equal(readState(missing, { workspaceSetup: true, offline: true }), 'offline');
+  assert.equal(readState({ status: 401 }, { workspaceSetup: true }), 'expired');
+  assert.equal(readState({ status: 429 }, { workspaceSetup: true }), 'rate-limited');
+  for (const status of [400, 403, 410]) assert.equal(readState({ status }, { workspaceSetup: true }), 'blocked');
+  assert.deepEqual(missing, { status: 404, requestId: reference });
+});
+
 const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
 const reference = '00000000-0000-4000-8000-000000000010';
 

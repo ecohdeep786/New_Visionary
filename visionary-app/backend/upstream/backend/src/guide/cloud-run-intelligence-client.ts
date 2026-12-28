@@ -28,7 +28,31 @@ export async function withinDeadline<T>(promise: Promise<T>, signal: AbortSignal
   });
 }
 
-async function readJson(response: Response) {
+// Carry only a delay into the private Ask queue. Never propagate the provider body or headers.
+export class AskRetryAfter extends Error {
+  constructor(readonly seconds: number | null) {
+    super('Model runtime could not be verified.');
+  }
+}
+
+function retrySeconds(value: string): number | null {
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds) ? seconds : null;
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || date.toUTCString() !== value) return null;
+  return Math.max(0, Math.ceil((date.getTime() - Date.now()) / 1000));
+}
+
+async function readJson(response: Response, ask: boolean) {
+  if (ask && (response.status === 429 || response.status === 503)) {
+    const delay = response.headers.get('Retry-After');
+    if (delay !== null) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new AskRetryAfter(retrySeconds(delay));
+    }
+  }
   if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') ?? '') || !response.body) {
     await response.body?.cancel();
     throw unavailable();
@@ -72,8 +96,9 @@ export class CloudRunIntelligenceClient {
       return await readJson(await this.request(this.origin + path, {
         headers, signal, redirect: 'error', cache: 'no-store', method: input ? 'POST' : 'GET',
         ...(input && { body: JSON.stringify(input.body) }),
-      }));
-    } catch {
+      }), path === '/ml/ask');
+    } catch (error) {
+      if (error instanceof AskRetryAfter) throw error;
       throw unavailable();
     }
   }

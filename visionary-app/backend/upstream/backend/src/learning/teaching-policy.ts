@@ -55,6 +55,18 @@ export interface TeachingLoop extends LearningScope {
   failedChecks: number; maxFailedChecks: number; previousStrategy: Pedagogy | null;
   checkId: string | null; lastReceiptId: string | null; lastReceiptDigest: string | null;
 }
+/** Each presentation advances once and its assessment advances once more.
+ * Old receipts have no grading metadata and still use the original receipt checks. */
+export function matchesGradingRevision(value: unknown, loop: TeachingLoop, latest: boolean): boolean {
+  if (value === undefined) return true;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const { sourceVersion, criteriaVersion, teachingRevision } = value as Record<string, unknown>;
+  const lastCheck = loop.revision - (loop.phase === 'check' ? 2 : 1);
+  return sourceVersion === loop.sourceVersion && criteriaVersion === loop.criteriaVersion &&
+    typeof teachingRevision === 'number' && Number.isSafeInteger(teachingRevision) &&
+    teachingRevision > 0 && teachingRevision % 2 === 1 &&
+    (latest ? teachingRevision === lastCheck : teachingRevision < lastCheck);
+}
 export function startTeachingLoop(scope: LearningScope, sessionId: string, maxFailedChecks = 3): TeachingLoop {
   sameLearningScope(scope, scope); text(sessionId); integer(maxFailedChecks, 1);
   if (maxFailedChecks > 3) invalid('Teaching must stop or offer review within three failed checks.');

@@ -94,7 +94,7 @@ export function voiceModelContext(value: VoiceModelContext) {
       !resumeWorkspaceId.test(value.workspaceId) || !/^[a-zA-Z0-9:_-]{1,128}$/.test(value.uid) ||
       !['student', 'teacher', 'professional', 'parent', 'organization'].includes(value.category) ||
       value.subcategory !== null && !safeText(value.subcategory, 180) ||
-      !/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3}$/.test(value.locale) ||
+      typeof value.locale !== 'string' || !/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3}$/.test(value.locale) ||
       value.sourceRevision !== null && !safeText(value.sourceRevision, 256)) throw invalid();
   return value;
 }

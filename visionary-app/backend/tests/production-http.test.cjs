@@ -137,7 +137,11 @@ test('initial workspace and curriculum reads recover once within the server docu
     async function controllerRead(request) {
       assert.equal(request.headers['x-visionary-account'], accountId);
       attempts++;
-      if (statuses.length) throw Object.assign(Error('Synthetic service response'), { status: statuses.shift() });
+      if (statuses.length) {
+        const failure = statuses.shift();
+        if (failure instanceof Error) throw failure;
+        throw Object.assign(Error('Synthetic service response'), { status: failure });
+      }
       return { active: 'personal', progress: { title: 'Saved chapter', revision: 4 } };
     }
     const controllers = new Map([
@@ -179,6 +183,23 @@ test('initial workspace and curriculum reads recover once within the server docu
       await assert.rejects(render(request), error => error.status === status);
       assert.equal(attempts, 1);
     }
+
+    const { ServiceUnavailableException } = req('@nestjs/common');
+    const damaged = new ServiceUnavailableException({
+      code: 'curriculum_place_unconfirmed', message: 'Private details', uid: 'never return this',
+    });
+    const report = documentRequest('/account/learning/curriculum/progress?recent=1', [damaged]);
+    await assert.rejects(render(report.request), error => {
+      assert.equal(error.status, 503);
+      assert.equal(error.code, 'curriculum_place_unconfirmed');
+      assert.equal(error.requestId, report.reference.id);
+      assert.doesNotMatch(error.message + JSON.stringify(error), /Private details|never return this/);
+      return true;
+    });
+    assert.equal(attempts, 1);
+    const unrelated = documentRequest('/account/learning/curriculum/node', [damaged, damaged]);
+    await assert.rejects(render(unrelated.request), error => error.status === 503 && !error.code);
+    assert.equal(attempts, 2);
 
     const outage = documentRequest('/account/learning/curriculum', [503, 503]);
     await assert.rejects(render(outage.request), error => error.status === 503 && error.requestId === outage.reference.id);

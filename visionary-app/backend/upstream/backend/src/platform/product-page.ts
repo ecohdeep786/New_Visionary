@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { Request } from 'express';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -50,6 +51,12 @@ const documentRetryWindowMs = 1_500;
 function readStatus(error: unknown) {
   const failure = error as { getStatus?: () => number; status?: number } | undefined | null;
   return failure?.getStatus?.() ?? failure?.status;
+}
+
+function readingPlaceFailure(error: unknown) {
+  if (!(error instanceof ServiceUnavailableException)) return false;
+  const body = error.getResponse();
+  return typeof body === 'object' && 'code' in body && body.code === 'curriculum_place_unconfirmed';
 }
 
 // This bundle is built from the same route tree as the browser and is kept
@@ -107,12 +114,12 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
     const documentOpen = () => !req.res?.destroyed && !req.res?.writableEnded;
     // Give initial workspace and curriculum reads the browser's short retry.
     // Each controller runs its current account and workspace checks again.
-    const initialRead = async <T>(attempt: () => Promise<T>): Promise<T> => {
+    const initialRead = async <T>(attempt: () => Promise<T>, readingPlace = false): Promise<T> => {
       try { return await attempt(); }
       catch (error) {
         const status = readStatus(error);
         const retryable = status === 502 || status === 503 || status === 504;
-        if (!retryable || !documentOpen() ||
+        if (!retryable || (readingPlace && readingPlaceFailure(error)) || !documentOpen() ||
             performance.now() + documentRetryDelayMs >= retryUntil) throw error;
         await delay(documentRetryDelayMs);
         if (!documentOpen() || performance.now() >= retryUntil) throw error;
@@ -265,7 +272,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/migration/local/mentor-history') return await initialRead(() => migration.mentorHistory(scoped, query));
         if (resource.pathname === '/account/learning/curriculum') return await initialRead(() => curriculum.overview(scoped, query));
         if (resource.pathname === '/account/learning/curriculum/node') return await initialRead(() => curriculum.node(scoped, query));
-        if (resource.pathname === '/account/learning/curriculum/progress') return await initialRead(() => curriculum.progress(scoped, query));
+        if (resource.pathname === '/account/learning/curriculum/progress') return await initialRead(() => curriculum.progress(scoped, query), true);
         if (resource.pathname === '/account/learning/sessions/published/position') return await publishedLessons.read(scoped, query);
         if (resource.pathname === '/account/learning/sessions/published/chapter-positions') return await publishedLessons.chapterPositions(scoped, query);
         if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
@@ -286,6 +293,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (reference && recoverable) reference.readStatus = Math.max(reference.readStatus ?? 0, status);
         throw Object.assign(Error('The account read could not be completed.'), {
           status, ...(reference && recoverable && { requestId: reference.id }),
+          ...(path.split('?')[0] === '/account/learning/curriculum/progress' && readingPlaceFailure(error)
+            && { code: 'curriculum_place_unconfirmed' }),
         });
       }
     };

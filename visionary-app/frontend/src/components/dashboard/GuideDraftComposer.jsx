@@ -29,7 +29,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
   const [archiving, setArchiving] = useState(false);
   const [archiveFailed, setArchiveFailed] = useState(false);
   const [runAction, setRunAction] = useState(null);
-  const [runError, setRunError] = useState(null);
+  const [unconfirmedRun, setUnconfirmedRun] = useState(null);
   const field = useRef(null);
   const inflight = useRef(null);
   const draftAttempt = useRef(null);
@@ -40,6 +40,10 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
   const unsaved = dirty || status === 'saving' || status === 'unconfirmed';
   const conflict = status === 'conflict' || Boolean(status === 'idle' && edits && edits.revision !== saved.revision);
   const active = ['pending', 'running'].includes(detail.run?.status);
+  // A poll can confirm cancellation before the command response arrives.
+  const cancellationConfirmed = unconfirmedRun?.kind === 'cancel' &&
+    detail.run?.status === 'cancelled' && detail.run.id === unconfirmedRun.runId;
+  const runError = runAction || cancellationConfirmed ? null : unconfirmedRun?.kind;
   const retryRunId = detail.run?.status === 'failed' && detail.run.draftRevision === saved.revision &&
     detail.run.adapterVersion === askVersion ? detail.run.id : undefined;
   const canAsk = ready && askVersion && detail.context?.state !== 'unavailable' && !readOnly && !active &&
@@ -48,6 +52,9 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
     (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
 
   useEffect(() => () => inflight.current?.abort(), []);
+  useEffect(() => {
+    if (cancellationConfirmed) setUnconfirmedRun(null);
+  }, [cancellationConfirmed]);
   useEffect(() => {
     onPending?.(unsaved || archiving || runAction !== null);
     return () => onPending?.(false);
@@ -173,7 +180,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
     runAttempt.current = { kind, target, commandId };
     const controller = new AbortController();
     inflight.current = controller;
-    setRunError(null);
+    setUnconfirmedRun({ kind, runId });
     setRunAction(kind);
     try {
       const receipt = cancelling
@@ -184,6 +191,7 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
       if (confirmed.run?.id !== receipt.runId || cancelling && !confirmed.run.cancelling &&
           confirmed.run.status !== 'cancelled') throw Error();
       runAttempt.current = null;
+      setUnconfirmedRun(null);
     } catch (error) {
       if (controller.signal.aborted) return;
       if ([400, 401, 403, 404, 409].includes(error?.status)) {
@@ -191,7 +199,6 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
         try { await onRead(await client.detail(id, controller.signal)); }
         catch { /* Keep the saved draft available to the next authenticated read. */ }
       }
-      if (!controller.signal.aborted) setRunError(kind);
     } finally {
       if (inflight.current === controller) inflight.current = null;
       if (!controller.signal.aborted) setRunAction(null);

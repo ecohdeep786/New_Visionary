@@ -13,7 +13,7 @@ import { analyticsPeriods, organizationAnalyticsClient, organizationAnalyticsKey
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import OrganizationReportExport from './OrganizationReportExport';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const unauthorized = error => [401, 403, 404].includes(error?.status);
 const sources = { all: 'All activity', cohorts: 'Cohort activity', curriculum: 'Curriculum activity' };
@@ -47,7 +47,7 @@ function AnalyticsPage({ uid, workspace, mode, locale, t, title, canExport }) {
   const selection = useMemo(() => organizationAnalyticsSelection(params), [params]);
   const client = useMemo(() => organizationAnalyticsClient(uid, workspace, currentAccount), [uid, workspace]);
   const key = organizationAnalyticsKey(uid, workspace, mode, selection);
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(mode, selection, signal),
+  const query = useQuery({ queryKey: key, queryFn: privateRead(unauthorized, ({ signal }) => client.list(mode, selection, signal)),
     retry: false, retryOnMount: false, refetchOnReconnect: false });
   const { offline, rechecking, refresh } = useQueryReconnect(query.refetch, true, JSON.stringify(key));
   const writeStatus = offline ? 'offline' : query.error && !query.isFetching ? 'retry'

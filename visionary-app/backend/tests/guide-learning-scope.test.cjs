@@ -1,0 +1,239 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { createRequire } = require('node:module');
+const { resolve } = require('node:path');
+const req = createRequire(resolve(__dirname, '../upstream/backend/package.json'));
+const { AskRunWorker, guideWorkerScope } = req('./dist/src/guide/ask-run-worker.js');
+const { GuideClipWorker } = req('./dist/src/guide/guide-clip-worker.js');
+
+const target = { role: 'worker', schema: 'product', database: 'fixture' };
+const context = { uid: 'student', workspaceId: 'personal', archived: false, contextKind: 'lesson',
+  contextId: 'session', sourceRevision: 'release' };
+
+function fixture(row, scope) {
+  const writes = [];
+  const tx = {
+    $queryRawUnsafe: async () => [target],
+    async $queryRaw(parts) {
+      const sql = parts.join(' ');
+      if (sql.includes('set_config')) return [];
+      if (sql.includes('AS active')) return [{ active: true }];
+      if (sql.includes('FROM guide_turns')) return [{ sequence: 1 }];
+      if (sql.includes('FROM guide_drafts')) return [{ revision: row.draftRevision, text: row.request.question }];
+      if (sql.includes('FROM guide_ask_jobs')) return [row];
+      if (sql.includes('FROM guide_transcriptions')) return [{ ...row }];
+      assert.match(sql, /workspace_memberships/);
+      return [scope];
+    },
+    async $executeRaw(parts, ...values) { writes.push({ sql: parts.join(' '), values }); return 1; },
+  };
+  return { tx, writes, db: { $transaction: run => run(tx) } };
+}
+
+for (const contextKind of ['lesson', 'curriculum']) {
+  const row = { ...context, contextKind, id: 'job', conversationId: 'conversation',
+    conversationSource: context.sourceRevision, audioDigest: 'audio', adapterVersion: '1', attempt: 1 };
+  test(contextKind + ' requires current ownership and a complete saved context', async () => {
+    const { tx } = fixture(row, { allowed: true, owner: true, personal: true });
+    assert.equal(await guideWorkerScope(tx, row, false), true);
+    for (const field of ['contextId', 'sourceRevision']) {
+      assert.equal(await guideWorkerScope(tx, { ...row, [field]: null }, false), false);
+    }
+    const denied = fixture(row, { allowed: false, owner: true, personal: true });
+    assert.equal(await guideWorkerScope(denied.tx, row, false), false);
+  });
+
+  for (const phase of ['claim', 'finish']) {
+    for (const [reason, scope] of [
+      ['ownership lost', { owner: false, personal: true }],
+      ['shared workspace', { owner: true, personal: false }],
+      ['unconfirmed workspace type', { owner: true }],
+    ]) test(contextKind + ' ' + reason + ' before ' + phase + ' cancels Ask and discards the voice clip', async () => {
+      const access = { allowed: true, owner: true, personal: true };
+      const text = fixture(queued({ ...askInput, context: { kind: contextKind, id: 'session', title: 'Study' },
+        sourceRevision: 'release' }), access);
+      const voice = fixture({ ...queuedClip(), contextKind }, access);
+      const ask = new AskRunWorker(text.db, target, {}, false);
+      const clip = new GuideClipWorker(voice.db, target, {}, false);
+      const question = phase === 'finish' && await ask.claim('1');
+      const recording = phase === 'finish' && await clip.claim('1');
+      text.writes.length = voice.writes.length = 0;
+      Object.assign(access, { personal: undefined }, scope);
+      if (phase === 'claim') {
+        assert.equal(await ask.claim('1'), null);
+        assert.equal(await clip.claim('1'), null);
+      } else {
+        assert.ok(question && recording);
+        assert.equal(await ask.finish(question, { outcome: 'answered', answer: 'Private', sources: [], cards: [] }), false);
+        await clip.finish(recording, 'Private transcript');
+      }
+      const writes = text.writes.concat(voice.writes);
+      assert.equal(writes.find(w => w.sql.includes('UPDATE guide_runs'))?.values[0], 'cancelled');
+      assert.equal(writes.find(w => w.sql.includes('UPDATE guide_transcriptions'))?.values[0], 'discarded');
+      assert.ok(!writes.some(w => /guide_turns|guide_drafts/.test(w.sql)));
+    });
+  }
+}
+
+const profile = { category: 'student', subcategory: 'school', locale: 'en' };
+function queuedClip() {
+  const audio = Buffer.alloc(6400);
+  return { ...context, id: '66010498-ef01-40ee-a0fa-000000000003',
+    conversationId: '66010498-ef01-40ee-a0fa-000000000004', requestId: '66010498-ef01-40ee-a0fa-000000000005',
+    conversationSource: context.sourceRevision, attempt: 0, expired: false, adapterVersion: '1',
+    audio, audioDigest: createHash('sha256').update(audio).digest('hex'), profile: { ...profile } };
+}
+
+test('voice jobs accept a language tag but reject a coerced locale before dispatch', async () => {
+  for (const locale of ['en', 'hi-IN', 'bn', ['en'], { language: 'hi' }, null, '', 'bad tag']) {
+    const row = queuedClip();
+    row.profile.locale = locale;
+    const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
+    const worker = new GuideClipWorker(db, target, {}, false);
+    const claim = await worker.claim('1');
+    if (['en', 'hi-IN', 'bn'].includes(locale)) assert.equal(claim.context.locale, locale);
+    else {
+      assert.equal(claim, null);
+      assert.deepEqual(writes.at(-1).values.slice(0, 2), ['failed', null]);
+    }
+  }
+});
+
+for (const [change, update] of [
+  ['contextId', { contextId: 'another-session' }],
+  ['contextKind', { contextKind: 'curriculum' }],
+  ['owner', { uid: 'another' }],
+  ['workspace', { workspaceId: 'another' }],
+  ['request', { requestId: '66010498-ef01-40ee-a0fa-000000000006' }],
+  ['source', { sourceRevision: 'new', conversationSource: 'new' }],
+  ['locale', { profile: { ...profile, locale: 'hi' } }],
+  ['category', { profile: { ...profile, category: 'teacher' } }],
+  ['subcategory', { profile: { ...profile, subcategory: null } }],
+  ['missing profile', { profile: null }],
+  ['unchanged', {}],
+]) {
+  for (const result of ['Example transcript', null]) test('voice clip checks ' + change +
+      ' before ' + (result ? 'delivery' : 'retry'), async () => {
+    const row = queuedClip();
+    const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
+    const worker = new GuideClipWorker(db, target, {}, false);
+    const claim = await worker.claim('1');
+    assert.ok(claim);
+    writes.length = 0;
+    Object.assign(row, update, { attempt: 1 });
+    await worker.finish(claim, result);
+    const finished = writes.filter(w => w.sql.includes('UPDATE guide_transcriptions'));
+    if (!result && change === 'unchanged') {
+      assert.equal(finished.length, 0, 'leave the original transient retry intact');
+      return;
+    }
+    assert.equal(finished.length, 1);
+    assert.match(finished[0].sql, /audio=NULL,model_profile=NULL/);
+    assert.match(finished[0].sql, /lease_token=NULL,lease_until=NULL/);
+    assert.deepEqual(finished[0].values.slice(0, 2),
+      change === 'unchanged' ? ['ready', 'Example transcript'] : ['discarded', null]);
+  });
+}
+
+const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
+const askInput = { version: 1, requestId: '66010498-ef01-40ee-a0fa-000000000001',
+  runId: '66010498-ef01-40ee-a0fa-000000000002', uid: 'student', workspaceId: 'personal',
+  category: 'student', subcategory: 'school', locale: 'en', sources: [], history: [],
+  question: 'private example', sourceRevision: null, context: null };
+
+function queued(input) {
+  const request = req('./dist/src/guide/ask-adapter.contract.js').askInput(input);
+  return { ...context, contextKind: request.context?.kind ?? null, contextId: request.context?.id ?? null,
+    sourceRevision: request.sourceRevision, request, id: request.runId, attempt: 1, conversationId: 'thread',
+    draftRevision: 1, adapterVersion: '1', requestDigest: createHash('sha256').update(JSON.stringify([request])).digest('hex') };
+}
+for (const kind of ['lesson','curriculum']) {
+  for (const change of ['contextId','sourceRevision','conversationId','draftRevision','adapterVersion','requestDigest','unchanged']) {
+    test(kind + ' completion verifies ' + change + ' before either delivery or retry', async () => {
+      for (const answered of [true, false]) {
+        const row = queued({ ...askInput, context: { kind, id: 'session', title: 'Study' }, sourceRevision: 'release' });
+        const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
+        const worker = new AskRunWorker(db, target, {}, false);
+        const claim = await worker.claim('1');
+        assert.ok(claim);
+        writes.length = 0;
+        if (change !== 'unchanged') row[change] = change === 'draftRevision' ? 2 : 'other';
+        const delivered = await worker.finish(claim, answered ? { outcome: 'answered', answer: 'Checked', sources: [], cards: [] } : null);
+        const same = change === 'unchanged';
+        assert.equal(delivered, same && answered);
+        assert.equal(writes.some(w => /guide_turns|guide_drafts/.test(w.sql)), same && answered);
+        assert.equal(writes.some(w => w.sql.includes('requested_at')), same && !answered);
+        if (!same) assert.ok(writes.some(w => w.values.includes('cancelled')));
+      }
+    });
+  }
+}
+
+async function interrupted(status, delay, { allowed = true, attempt = 1, fits = true } = {}) {
+  const row = { ...queued(askInput), attempt };
+  const { db, writes, tx } = fixture(row, { allowed, owner: true });
+  const execute = tx.$executeRaw;
+  tx.$executeRaw = async (...args) => {
+    await execute(...args);
+    return fits || !writes.at(-1).sql.includes('requested_at') ? 1 : 0;
+  };
+  let calls = 0;
+  const adapter = new AskIntelligenceAdapter('https://fixture.run.app', async () => ({ Authorization: 'Bearer a.b.c' }),
+    async () => {
+      calls++;
+      return new Response('private reply', { status, headers: delay === null ? {} : { 'Retry-After': delay } });
+    });
+  const worker = new AskRunWorker(db, target, adapter, false);
+  worker.claim = async () => ({ id: row.id, token: 'lease', input: row.request, adapterVersion: '1',
+    conversationId: row.conversationId, draftRevision: row.draftRevision });
+  await worker.runOne('1');
+  assert.equal(calls, 1);
+  assert.doesNotMatch(JSON.stringify(writes), /private reply|private example/);
+  const update = writes.find(w => w.sql.includes('UPDATE guide_runs'));
+  const state = update.sql.includes("status='pending'") ? 'pending' : update.values[0];
+  const schedule = writes.find(w => w.sql.includes('requested_at'));
+  return { state, schedule };
+}
+
+test('Ask honors provider delay on throttling and outages without shortening the existing retry floor', async () => {
+  for (const [status, delay, expected] of [[429, '90', 90], [503, '125', 125], [429, '1', 10],
+    [503, null, 10], [500, '120', 10]]) {
+    const { state, schedule } = await interrupted(status, delay, { attempt: 2 });
+    assert.equal(state, 'pending');
+    assert.equal(schedule.values[0], expected);
+    assert.match(schedule.sql, /enqueued_at/);
+    assert.match(schedule.sql, /10 minutes/);
+  }
+});
+
+test('Ask accepts an HTTP date without retrying early', async () => {
+  const until = new Date(Date.now() + 90000).toUTCString();
+  const { schedule } = await interrupted(429, until);
+  assert.ok(schedule.values[0] >= 88 && schedule.values[0] <= 90);
+});
+
+test('Ask fails closed when a hold cannot fit the remaining job lifetime', async () => {
+  for (const delay of ['600', '999999999999999999999', '-1', 'raw upstream detail']) {
+    const { state, schedule } = await interrupted(429, delay);
+    assert.equal(state, 'failed');
+    assert.equal(schedule, undefined);
+  }
+  assert.equal((await interrupted(503, '100', { fits: false })).state, 'failed');
+});
+
+test('Revocation and the last attempt take priority over Retry-After', async () => {
+  const cancelled = await interrupted(429, '80', { allowed: false });
+  assert.deepEqual(cancelled, { state: 'cancelled', schedule: undefined });
+  const failed = await interrupted(429, '80', { attempt: 3 });
+  assert.deepEqual(failed, { state: 'failed', schedule: undefined });
+});
+
+test('a general conversation does not require personal workspace ownership', async () => {
+  const { tx } = fixture(context, { allowed: true, owner: false });
+  const general = { ...context, contextKind: null, contextId: null, sourceRevision: null };
+  assert.equal(await guideWorkerScope(tx, general, false), true);
+  assert.equal(await guideWorkerScope(tx, { ...general, archived: true }, false), false);
+  assert.equal(await guideWorkerScope(tx, { ...context, contextKind: 'classwork' }, false), false);
+  assert.equal(await guideWorkerScope(tx, { ...context, contextKind: 'career' }, false), false);
+});

@@ -23,6 +23,16 @@ visionary_accounts/{verifiedFirebaseUid}
 
 `scopeKey` is `u` plus a SHA-256 of the JSON-serialized ordered array `[workspaceId, conceptId, sourceVersion, criteriaVersion]`; workspace and concept values are opaque bounded references (for example `demo-adult:student`), never a fixed vocabulary. The receipt ledger is keyed by the assessment `receiptId`, so the same evidence cannot be counted twice even under a new command id; a re-referenced receipt returns `replay: true` with the current exact-scope projection and no receipt/projection/outbox writes; a new command ID adds its own idempotency record. Replay checks the stored session and receipt identity as well as every scope field. Receipt, projection and outbox event commit in one transaction; a stored projection whose recorded model version differs from the server-selected model refuses to inherit its probability and returns 409 until evidence is replayed.
 
+## Calculation order
+
+The service calculates the estimate in ascending order of the server assessment timestamp. If two assessments share a millisecond, their canonical receipt IDs sort in ascending ordinal order. A device submits references only.
+
+The receipt ledger preserves commit order. The response fields `lastSequence`, `lastReceiptId` and `lastReceiptDigest` describe its head. Each new assessment increments the revision and count once. Temporary calculation positions never replace stored receipt or outbox sequences.
+
+An internal `assessmentOrder` marker records version 1 and the final receipt ID in calculation order. The service verifies that receipt and the ledger head before advancing a current estimate. A late assessment triggers a scoped replay. Reads and retries of older estimates without the marker recompute from the original assessed records without rewriting them. The next new receipt saves the ordered estimate. Replay checks the ledger count, contiguous sequence, original assessments, grading and current model. Missing or inconsistent evidence stops the operation before any write.
+
+Hosted acceptance still requires verification of the scoped receipt query and transaction cost for long histories. A storage failure must leave the previous records intact.
+
 ## HTTP contract
 
 All routes are under `/api/account/learning/knowledge` and re-check the device-bound server session and `X-Visionary-Account`; commands also require the existing same-origin Origin/CSRF protection.

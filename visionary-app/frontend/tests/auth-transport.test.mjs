@@ -11,6 +11,21 @@ test('one transient safe-read failure recovers without retrying credential error
   await assert.rejects(createAuthTransport({fetchImpl:async()=>{denied++;return response(401);}})('/me'), error => error.status === 401);
   assert.equal(denied,1);
 });
+test('only a confirmed reading-place failure skips the transient retry, retaining the original reference', async () => {
+  const requestId = '00000000-0000-4000-8000-000000000001';
+  let reads = 0;
+  const request = createAuthTransport({ basePath: '/api', pause: async () => {}, fetchImpl: async () => {
+    reads++;
+    return Response.json({ code: 'curriculum_place_unconfirmed' }, {
+      status: 503, headers: { 'X-Request-Id': requestId },
+    });
+  } });
+  await assert.rejects(request('/account/learning/curriculum/progress?workspaceId=personal'), error =>
+    error.status === 503 && error.code === 'curriculum_place_unconfirmed' && error.requestId === requestId);
+  assert.equal(reads, 1);
+  await assert.rejects(request('/another/path'), error => error.status === 503);
+  assert.equal(reads, 3);
+});
 test('a recoverable response uses the last server request reference', async () => {
   const first = '00000000-0000-4000-8000-000000000001';
   const last = '00000000-0000-4000-8000-000000000002';

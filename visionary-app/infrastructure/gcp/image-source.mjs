@@ -11,6 +11,7 @@ export const imageInputs = Object.freeze([
   'frontend/postcss.config.js', 'frontend/tailwind.config.js', 'frontend/jsconfig.json', 'frontend/tsconfig.domain.json',
   'frontend/src/', 'frontend/public/',
   'frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs',
+  'frontend/scripts/production-graph.mjs',
   'backend/upstream/backend/src/', 'backend/upstream/backend/prisma/schema.prisma',
   'backend/upstream/backend/tsconfig.json', 'backend/upstream/backend/tsconfig.product.json', 'backend/upstream/backend/nest-cli.json',
   'backend/upstream/backend/tsconfig.outbox.json',

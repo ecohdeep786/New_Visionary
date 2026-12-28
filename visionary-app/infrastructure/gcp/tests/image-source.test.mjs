@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createImageSource, imageInputs } from '../image-source.mjs';
 
-test('the build includes both Vite helpers and excludes the local File backend', () => {
+test('the build includes the Vite helpers and production graph check and excludes the local File backend', () => {
   const rules = readFileSync(new URL('../Dockerfile.dockerignore', import.meta.url), 'utf8').split(/\r?\n/);
-  const helpers = ['frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs'];
+  const helpers = ['frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs',
+    'frontend/scripts/production-graph.mjs'];
   for (const path of helpers) {
     assert.ok(imageInputs.includes(path), path);
     assert.ok(rules.includes('!' + path), path);

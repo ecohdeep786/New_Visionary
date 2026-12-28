@@ -9,7 +9,8 @@ import { ProjectError } from '../projects/project-types';
 import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
 import { careerChanged, careerDirectionData, careerEnvelope, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft,
   type ProjectPin, type careerDirectionCommand, type evidenceCommand, type goalCommand, type goalQuery,
-  type mentoringCommand, type pinQuery, type reviewCommand, type trackQuery } from './career-contract';
+  type mentoringCommand, type pinQuery, type reviewCommand, type reviewVersionCommand, type reviewVersionsQuery,
+  type trackQuery } from './career-contract';
 import { confirmedCareerDirection, readCareerDirections } from './career-direction-store';
 import { careerMentoringEnabled, careerMentoringGoal } from './career-mentoring';
 import { confirmCareerTrack, readCareerTracks } from './career-tracks';
@@ -207,13 +208,21 @@ export class CareerService {
     });
   }
 
+  private reviewVersionsEnabled(actor: CareerActor, personal: boolean) {
+    return actor.goalKind === 'professional' && personal === true && this.config.get('DATA_CAREER_REVIEW_VERSIONS_ENABLED') === 'true';
+  }
+
   review(actor: CareerActor, id: string) {
-    return this.db.scoped(actor, async tx => {
+    return this.db.scoped(actor, async (tx, workspace) => {
       await ownedGoal(tx, actor, id);
       const [row] = await tx.$queryRaw<{ revision: number; body: string; updatedAt: Date }[]>`
         SELECT revision,body,updated_at AS "updatedAt" FROM self_reviews WHERE goal_id=${id}::uuid`;
-      return { ...careerEnvelope(actor), goalId: id, draft: row
+      const view = { ...careerEnvelope(actor), goalId: id, draft: row
         ? { ...row, updatedAt: row.updatedAt.toISOString() } : { revision: 0, body: '', updatedAt: null } };
+      if (!this.reviewVersionsEnabled(actor, workspace.personal)) return view;
+      const [latest] = await tx.$queryRaw<{ latestVersionRevision: number | null }[]>`
+        SELECT MAX(revision) AS "latestVersionRevision" FROM self_review_versions WHERE goal_id=${id}::uuid`;
+      return { ...view, canSaveVersions: true, latestVersionRevision: latest.latestVersionRevision };
     });
   }
 
@@ -228,6 +237,40 @@ export class CareerService {
         ON CONFLICT(goal_id) DO UPDATE SET revision=EXCLUDED.revision,body=EXCLUDED.body,updated_at=clock_timestamp()`;
       await touchGoal(tx, goalId);
       return { id: goalId, revision };
+    });
+  }
+
+  saveReviewVersion(actor: CareerActor, { goalId, expectedRevision }: ReturnType<typeof reviewVersionCommand>) {
+    return this.db.scoped(actor, async (tx, workspace) => {
+      if (!this.reviewVersionsEnabled(actor, workspace.personal)) throw careerUnavailable();
+      await ownedGoal(tx, actor, goalId);
+      // The workspace write lock serializes autosave and explicit saves. A retry
+      // still names the original version after the working draft has advanced.
+      const [prior] = await tx.$queryRaw<{ savedAt: Date }[]>`
+        SELECT saved_at AS "savedAt" FROM self_review_versions WHERE goal_id=${goalId}::uuid AND revision=${expectedRevision}`;
+      const receipt = { ...careerEnvelope(actor), goalId, revision: expectedRevision };
+      if (prior) return { ...receipt, savedAt: prior.savedAt.toISOString() };
+      const [draft] = await tx.$queryRaw<{ body: string }[]>`
+        SELECT body FROM self_reviews WHERE goal_id=${goalId}::uuid AND revision=${expectedRevision} FOR UPDATE`;
+      if (!draft?.body.trim()) throw careerChanged();
+      const [version] = await tx.$queryRaw<{ savedAt: Date }[]>`
+        INSERT INTO self_review_versions(goal_id,revision,body) VALUES (${goalId}::uuid,${expectedRevision},${draft.body})
+        RETURNING saved_at AS "savedAt"`;
+      return { ...receipt, savedAt: version.savedAt.toISOString() };
+    }, true);
+  }
+
+  reviewVersions(actor: CareerActor, { goalId, before }: ReturnType<typeof reviewVersionsQuery>) {
+    return this.db.scoped(actor, async (tx, workspace) => {
+      if (!this.reviewVersionsEnabled(actor, workspace.personal)) throw careerUnavailable();
+      await ownedGoal(tx, actor, goalId);
+      const rows = await tx.$queryRaw<{ revision: number; body: string; savedAt: Date }[]>`
+        SELECT revision,body,saved_at AS "savedAt" FROM self_review_versions WHERE goal_id=${goalId}::uuid
+        ${before === null ? Prisma.empty : Prisma.sql`AND revision<${before}`}
+        ORDER BY revision DESC LIMIT 11`;
+      return { ...careerEnvelope(actor), goalId,
+        items: rows.slice(0, 10).map(row => ({ ...row, savedAt: row.savedAt.toISOString() })),
+        next: rows.length > 10 ? rows[9].revision : null };
     });
   }
 

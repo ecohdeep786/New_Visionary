@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { useMemberRemoval, useOrganizationPeople } from '@/hooks/useOrganizationPeople';
 import { useAuth } from '@/lib/AuthContext';
 import { organizationCopy } from '@/lib/organizationCopy';
 import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPosition, organizationClient,
-  organizationRoles, orgAuditKey, orgAuditURL, orgPeopleKey, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
+  organizationRoles, orgAuditKey, orgAuditPages, orgAuditURL, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -64,46 +65,12 @@ function OrganizationPage({ area, title, locale, personId, workspaceId, billing,
 function People({ client, personId, workspaceId, locale, title, t, view, invitations }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
-  const query = useQuery({ queryKey: orgPeopleKey(personId, workspaceId, view),
-    queryFn: ({ signal }) => client.people(view, signal), retry: false, retryOnMount: false });
-  const [review, setReview] = useState(null);
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState(null);
-  const [notice, setNotice] = useState(null);
-  const operation = useRef(null);
-  useEffect(() => () => operation.current?.abort(), []);
+  const { query, people: value, isCurrent } = useOrganizationPeople(personId, workspaceId, view, client);
+  const { member, removing, error, removed, changeReview, confirmRemoval } = useMemberRemoval({
+    client, cache, personId, workspaceId, view, query, people: value, isCurrent,
+  });
+  const name = row => row.name || t(roleNames[row.role]);
 
-  function changeReview(next) {
-    if (operation.current) return;
-    setReview(next);
-    setError(null);
-    setNotice(null);
-  }
-
-  async function confirmRemoval() {
-    if (!review || operation.current || error === 'changed') return;
-    const controller = new AbortController();
-    operation.current = controller;
-    setRemoving(true);
-    setError(null);
-    try {
-      await client.revokeMember(review.member, review.commandId, controller.signal);
-      if (controller.signal.aborted) return;
-      setReview(null);
-      setNotice(t('Workspace access removed for {name}.', { name: review.name }));
-      await cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId] });
-    } catch (failure) {
-      if (controller.signal.aborted) return;
-      const changed = [400, 403, 404, 409].includes(failure?.status);
-      setError(changed ? 'changed' : 'retry');
-      if (changed) cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId, 'people'] });
-    } finally {
-      if (operation.current === controller) operation.current = null;
-      if (!controller.signal.aborted) setRemoving(false);
-    }
-  }
-
-  const value = query.data;
   function refreshPeople() {
     if (view.after) navigate(orgPeopleURL({ ...view, after: null }), { replace: true });
     else query.refetch();
@@ -119,8 +86,9 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
         </select>
       </div>
     </ProductPanel>
-    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
-    {notice && <p role="status" className="v-notice">{notice}</p>}
+    {!value && !query.isError && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
+    {removed && value && <p role="status" className="v-notice">{t('Workspace access removed for {name}.', { name: name(removed) })}</p>}
+    {error === 'changed' && <p role="alert" className="v-notice">{t('The membership changed. Refresh People to review it again.')}</p>}
     {(query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
       title={t('Organization records are currently unavailable.')}
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
@@ -134,7 +102,7 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
           <th scope="row" className="py-3 pr-3 break-words font-medium">{row.name || t(roleNames[row.role])}{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}
             {row.membershipRevision && <div className="mt-2">
               <ProductAction aria-label={t('Remove access for {name}', { name: row.name || t(roleNames[row.role]) })}
-                onClick={() => changeReview({ member: row, name: row.name || t(roleNames[row.role]), commandId: crypto.randomUUID() })}>
+                onClick={() => changeReview(row)}>
                 {t('Remove access')}
               </ProductAction>
             </div>}
@@ -148,15 +116,14 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
       </nav>}
     </ProductPanel>}
     {invitations && <OrganizationInvitations uid={personId} {...{ workspaceId, locale, t }} />}
-    <Dialog open={!!review} onOpenChange={open => { if (!open) changeReview(null); }}>
-      {review && <DialogContent lang={locale}>
-        <DialogTitle>{t('Remove access for {name}?', { name: review.name })}</DialogTitle>
+    <Dialog open={!!member} onOpenChange={open => { if (!open) changeReview(null); }}>
+      {member && <DialogContent lang={locale}>
+        <DialogTitle>{t('Remove access for {name}?', { name: name(member) })}</DialogTitle>
         <DialogDescription>{t('Their access to this workspace and its cohorts ends when you confirm.')}</DialogDescription>
-        {error && <p role="alert">{t(error === 'changed' ? 'The membership changed. Refresh People to review it again.'
-          : 'The change could not be confirmed. Retry to check the same request.')}</p>}
+        {error === 'retry' && <p role="alert">{t('The change could not be confirmed. Retry to check the same request.')}</p>}
         <div className="flex flex-wrap gap-2">
           <ProductAction onClick={() => changeReview(null)} disabled={removing}>{t('Cancel')}</ProductAction>
-          <ProductAction variant="primary" busy={removing} disabled={error === 'changed'} onClick={confirmRemoval}>
+          <ProductAction variant="primary" busy={removing} onClick={confirmRemoval}>
             {error === 'retry' ? t('Retry confirmation') : t('Confirm removal')}
           </ProductAction>
         </div>
@@ -165,17 +132,55 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
   </div>;
 }
 
+const recheckAudit = page => page.state.error?.retryAt > Date.now() ? false : 'always';
+
+function forgetAudit(cache, personId, workspaceId, reading) {
+  // An access denial applies to every cursor and filter within this workspace.
+  // Keep the failing read alive to report its actual error and retry delay.
+  for (const page of cache.getQueryCache().findAll({ queryKey: orgAuditPages(personId, workspaceId) })) {
+    if (page !== reading) void page.cancel({ revert: true });
+    page.setState({ data: null });
+  }
+}
+
 function Audit({ client, personId, workspaceId, locale, title, t, selection, billing, curriculum }) {
   const cache = useQueryClient();
   const navigate = useNavigate();
-  const query = useQuery({ queryKey: orgAuditKey(personId, workspaceId, selection),
-    queryFn: ({ signal }) => client.audit(selection, signal), retry: false, retryOnMount: false });
-  const value = query.isError ? null : query.data;
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState(null);
   const operation = useRef(null);
   const retry = useRef(null);
-  useEffect(() => () => operation.current?.abort(), []);
+  const queryKey = orgAuditKey(personId, workspaceId, selection);
+  const query = useQuery({ queryKey, retry: false, retryOnMount: false, staleTime: 0, gcTime: 0, structuralSharing: false,
+    refetchOnMount: recheckAudit, refetchOnWindowFocus: recheckAudit, refetchOnReconnect: recheckAudit,
+    queryFn: async ({ signal }) => {
+      try {
+        return await client.audit(selection, signal);
+      } catch (cause) {
+        if (!signal.aborted && denied(cause)) {
+          retry.current = null;
+          setStatus(null);
+          forgetAudit(cache, personId, workspaceId, cache.getQueryCache().find({ queryKey }));
+        }
+        throw cause;
+      }
+    },
+  });
+  const value = query.isSuccess && query.fetchStatus === 'idle' ? query.data : null;
+  const pageURL = selection && orgAuditURL(selection);
+  const activePage = useRef();
+  const expiredPage = query.error?.status === 409 && query.fetchStatus === 'idle';
+  useEffect(() => {
+    activePage.current = pageURL;
+    setPending(false);
+    retry.current = null;
+    setStatus(previous => previous?.failed ? null : previous);
+    return () => {
+      activePage.current = undefined;
+      operation.current?.abort();
+      operation.current = null;
+    };
+  }, [pageURL]);
   useEffect(() => {
     if (!value || selection || value.pageExpired) return;
     cache.setQueryData(orgAuditKey(personId, workspaceId, value.position), value);
@@ -183,8 +188,19 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
   }, [cache, navigate, personId, selection, value, workspaceId]);
 
   async function save(position, reload = false) {
-    if (operation.current) return;
+    const start = cache.getQueryState(queryKey);
+    const expired = reload && expiredPage && start?.error === query.error;
+    if (operation.current || activePage.current !== pageURL || start?.fetchStatus !== 'idle' ||
+        (!expired && (!value || start.status !== 'success' || start.data !== value))) return;
     const work = new AbortController();
+    function stillCurrent() {
+      if (work.signal.aborted) return false;
+      if (cache.getQueryState(queryKey) === start) return true;
+      // A fresh page may have arrived after the write. Keep the original
+      // command for explicit confirmation unless a denial already cleared it.
+      if (retry.current) setStatus({ failed: true, retry: true, label: 'Your audit view could not be saved. Try again.' });
+      return false;
+    }
     operation.current = work;
     setPending(true);
     setStatus(null);
@@ -196,12 +212,15 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
       }
       if (position && !retry.current) {
         const before = value && !reload ? value : await client.audit(position, work.signal);
+        if (!stillCurrent()) return;
         if (reload || !sameAuditPosition(before.position, position)) {
           retry.current = { reload, command: { commandId: crypto.randomUUID(), expectedRevision: before.revision, position } };
         }
       }
       if (retry.current) receipt = await client.save(retry.current.command, work.signal);
+      if (!stillCurrent()) return;
       const next = await client.audit(receipt ? null : position, work.signal);
+      if (!stillCurrent()) return;
       if (receipt) {
         // The server pins the first page with its own cursor.
         const confirmedPosition = { ...position, cursor: position.cursor ?? next.position.cursor };
@@ -220,9 +239,12 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
       setStatus({ failed: true, conflict: cause?.status === 409, retry: Boolean(retry.current), label: denied(cause) ? 'Choose an approved organization workspace with administrator access.'
         : cause?.status === 409 ? 'The saved view changed. Refresh the audit and try again.'
           : 'Your audit view could not be saved. Try again.' });
-      if (denied(cause)) void query.refetch();
+      if (denied(cause)) {
+        forgetAudit(cache, personId, workspaceId);
+        void query.refetch();
+      }
     } finally {
-      operation.current = null;
+      if (operation.current === work) operation.current = null;
       if (!work.signal.aborted) setPending(false);
     }
   }
@@ -237,10 +259,10 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
 
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
-    {query.isPending && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
+    {query.isFetching && <WorkspaceSkeleton label={t('Loading organization records…')} />}
     {query.error?.status === 409 && !query.isPaused ? <StateMessage tone="error"
       title={t('The saved page has expired. Refresh to view the same filters.')}>
-      <ProductAction busy={pending || query.isFetching} onClick={() => save(reset, true)}>{t('Refresh audit')}</ProductAction>
+      {!status?.conflict && !status?.retry && <ProductAction busy={pending || query.isFetching} onClick={() => save(reset, true)}>{t('Refresh audit')}</ProductAction>}
     </StateMessage> : (query.isError || query.isPaused) && <ReadRecovery error={query.error} offline={query.isPaused}
       title={t('Organization records are currently unavailable.')}
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
@@ -263,7 +285,7 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
         <ProductAction onClick={() => save(reset, true)} disabled={pending}>{t('Refresh audit')}</ProductAction>
       </form>
     </ProductPanel>}
-    {status && <div>
+    {status && (value || expiredPage && status.failed) && <div>
       <p className={status.failed ? 'v-notice v-error' : 'v-muted'} role={status.failed ? 'alert' : 'status'}>{t(status.label)}</p>
       {status.conflict && <ProductAction className="mt-3" disabled={pending} onClick={() => save(null, true)}>{t('Load saved view')}</ProductAction>}
       {status.retry && <ProductAction className="mt-3" disabled={pending} onClick={() => {

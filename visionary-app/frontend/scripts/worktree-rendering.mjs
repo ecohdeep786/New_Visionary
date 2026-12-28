@@ -4,10 +4,11 @@ import { request } from 'node:https';
 import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { mountComputerFiles, previewFilePolicy } from './worktree-file-service.mjs';
 import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
+// A cold Windows Cloud SDK invocation can take longer than a network request.
+const cloudCliOptions = { timeout: process.platform === 'win32' ? 60000 : 15000, windowsHide: true, maxBuffer: 32768 };
 
 // Only the two loopback product servers use the private staging revision.
 // Cloud Run verifies the developer's invoker identity separately from the
@@ -47,7 +48,7 @@ export async function stagingEnvironment(settings) {
   const windows = process.platform === 'win32';
   const { stdout } = await exec(windows ? process.env.ComSpec : 'gcloud',
     windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-access-token --quiet'] : ['auth', 'print-access-token', '--quiet'],
-    { timeout: 15000, windowsHide: true, maxBuffer: 32768 });
+    cloudCliOptions);
   async function readFirebase(url) {
     const response = await fetch(url, {
       redirect: 'error', signal: AbortSignal.timeout(15000),
@@ -105,7 +106,7 @@ async function invoker() {
     // No request input is used for the CLI, destination, or identity.
     const token = exec(windows ? process.env.ComSpec : 'gcloud',
       windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-identity-token --quiet'] : ['auth', 'print-identity-token', '--quiet'],
-      { timeout: 15000, windowsHide: true, maxBuffer: 32768 }).then(({ stdout }) => {
+      cloudCliOptions).then(({ stdout }) => {
       const jwt = stdout.trim();
       if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jwt)) throw Error('Cloud login required');
       const { exp } = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
@@ -113,7 +114,8 @@ async function invoker() {
       if (invocation?.token === token) invocation.until = Math.min(Date.now() + 300000, exp * 1000 - 30000);
       return 'Bearer ' + jwt;
     });
-    invocation = { token, until: Date.now() + 20000 };
+    invocation = { token, until: Date.now() + cloudCliOptions.timeout + 5000 };
+    token.catch(() => { if (invocation?.token === token) invocation = undefined; });
   }
   return invocation.token;
 }
@@ -159,10 +161,17 @@ export async function liveClassDetail(path, accountId, {cookie, 'user-agent': ag
   return response.json();
 }
 
-function productCloud(host, server, compiled) {
-  const handleFiles = mountComputerFiles(server.config.root, host, revision,
-    cleanup => server.httpServer?.once('close', cleanup), compiled ? previewFilePolicy : undefined);
-  if (!compiled && server.httpServer) handleFiles.attachCollaboration(server.httpServer, productHeaders, invoker);
+// An old tab may have an unsaved computer edit. Never send it to a different
+// store after a restart. The marker is stripped by productHeaders, not an identity.
+export function hostedRequestAllowed(req, pathname) {
+  const selection = req.headers['x-visionary-workspace-storage'];
+  if (selection !== undefined && selection !== 'hosted') return false;
+  if (!/^\/api\/workspaces\/[^/]+\/(?:apps|files)(?:\/|$)/.test(pathname)) return selection === undefined;
+  if (/^\/api\/workspaces\/[^/]+\/apps\/classroom-documents(?:\/|$)/.test(pathname)) return false;
+  return selection === 'hosted' || ['GET', 'HEAD'].includes(req.method);
+}
+
+function productCloud(host) {
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403); return res.end(); }
@@ -172,9 +181,12 @@ function productCloud(host, server, compiled) {
       if (target.origin !== revision || !target.pathname.startsWith('/api/') || !['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
         res.writeHead(400); return res.end();
       }
+      if (!hostedRequestAllowed(req, target.pathname)) {
+        res.writeHead(409, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify({ code: 'workspace_changed', message: 'Keep a copy of your changes before reopening this workspace.' }));
+      }
       headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
-      if (await handleFiles(req, res, headers, target)) return;
       const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
         const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
@@ -198,10 +210,21 @@ function productCloud(host, server, compiled) {
 
 export function workspaceShellOnTimeout(host, compiled, path, error) {
   if (compiled || ![...productPorts.values()].includes(host)) return false;
-  const workspace = /^\/dashboard\/(?:home|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
+  const workspace = /^\/dashboard\/(?:home|ask|build|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
   const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
   if (!workspace.test(path) && !classroom.test(path)) return false;
-  return error?.message === 'Page rendering timed out.' || error?.message === 'The render was aborted by the server without a reason.';
+  if (error?.status != null || error?.statusCode != null) return false;
+  const message = error?.message;
+  if (message === 'Page rendering timed out.' || message === 'The render was aborted by the server without a reason.') return true;
+  // Vite can hit its own deadline before React starts. Only a module fetch
+  // timeout is recoverable, never a failed import or a different RPC.
+  const timeout = /^transport invoke timed out after 60000ms \(data: (.+)\)$/.exec(message);
+  if (!timeout) return false;
+  try {
+    const event = JSON.parse(timeout[1]);
+    return event?.type === 'custom' && event.event === 'vite:invoke' && event.data?.name === 'fetchModule'
+      && Array.isArray(event.data.data) && typeof event.data.data[0] === 'string';
+  } catch { return false; }
 }
 
 // This middleware runs only in the Vite worktree server. Production calls the
@@ -223,7 +246,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     if (host) {
       // Never let an unhandled API request fall through to the local QA proxy.
       config.proxy = undefined;
-      server.middlewares.use(productCloud(host, server, compiled));
+      server.middlewares.use(productCloud(host));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;
@@ -245,22 +268,32 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         const template = compiled
           ? await readFile(resolve(clientDir, 'index.html'), 'utf8')
           : await server.transformIndexHtml(url.pathname, await readFile(resolve(root, 'index.html'), 'utf8'));
-        const renderer = compiled
-          ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
-          : await server.ssrLoadModule('/src/entry-server.jsx');
         async function read(path, options = {}) {
           const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
           if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
           const response = await fetch(new URL('/api' + path, api), { redirect: 'error', signal: AbortSignal.timeout(6000),
             headers: { Cookie: cookie, ...(host && { 'X-Serverless-Authorization': await invoker() }), ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
-          if (!response.ok) throw Object.assign(Error('Account read failed'), {
-            status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
-          });
+          if (!response.ok) {
+            const error = Object.assign(Error('Account read failed'), {
+              status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
+            });
+            // Only this confirmed diagnosis changes the first Learn render.
+            // Keep upstream messages and all other response fields out of the page.
+            if (host && response.status === 503 && path.split('?')[0] === '/account/learning/curriculum/progress' &&
+                /^application\/json(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '')) {
+              const body = await response.json().catch(() => null);
+              if (body?.code === 'curriculum_place_unconfirmed') error.code = 'curriculum_place_unconfirmed';
+            }
+            throw error;
+          }
           return response.json();
         }
-        const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
         let result;
         try {
+          const renderer = compiled
+            ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
+            : await server.ssrLoadModule('/src/entry-server.jsx');
+          const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
           result = await renderer.renderPage(template, url, read, manifest);
         } catch (error) {
           // A cold Vite graph can take longer than the server render budget.
@@ -272,13 +305,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         if (result.location) res.setHeader('Location', result.location);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.statusCode = result.status;
-        let html = result.html;
-        if (typeof html === 'string' && host && !compiled && process.env.LOCALAPPDATA && process.platform === 'win32'
-          && await stat(resolve(root, '.visionary-file-computer.local')).then(info => info.isFile(), () => false)
-          && await stat(resolve(process.env.LOCALAPPDATA, 'Visionary', 'FileDevelopment', 'workspace-apps.json')).then(info => info.isFile(), () => false)) {
-          html = html.replace('</head>', '<meta name="visionary-computer-apps" content="available"></head>');
-        }
-        res.end(req.method === 'HEAD' ? undefined : html);
+        res.end(req.method === 'HEAD' ? undefined : result.html);
       } catch (error) { next(error); }
     });
   }

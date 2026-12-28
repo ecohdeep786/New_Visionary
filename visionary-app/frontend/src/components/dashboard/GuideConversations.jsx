@@ -28,7 +28,7 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
@@ -133,18 +133,35 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
-  const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
+  const source = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
   const historyKey = guideHistoryKey(uid, workspaceId, requested);
-  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(requested, signal),
-    refetchInterval: 30000 });
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, refetchInterval: 30000,
+    queryFn: privateRead(guideAccessLost, ({ signal }) => source.list(requested, signal), ['account', uid, 'guide-conversation', workspaceId]) });
   const scope = resolvedGuideSelection(requested, guideAccessLost(history.error) ? null : history.data);
   const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
-  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: privateRead(guideAccessLost, ({ signal }) => source.detail(id, signal, scope.before)),
     enabled: Boolean(id), refetchInterval: query =>
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
+  // Action confirmations read outside React Query. A denial invalidates every page of this thread.
+  const confirmations = useMemo(() => new WeakMap(), []);
+  const client = useMemo(() => ({
+    ...source,
+    async detail(threadId, signal, before) {
+      const thread = guideConversationKey(uid, workspaceId, threadId);
+      const queryKey = guideConversationKey(uid, workspaceId, threadId, before);
+      const start = cache.getQueryState(queryKey);
+      // Actions share a page but may overlap. Only the last one started can
+      // confirm this snapshot, regardless of which response arrives first.
+      const action = {};
+      if (start) confirmations.set(start, action);
+      const read = privateRead(guideAccessLost, () => source.detail(threadId, signal, before), thread);
+      action.latest = await read({ client: cache, queryKey, signal });
+      return action.latest;
+    },
+  }), [cache, confirmations, source, uid, workspaceId]);
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
   const aiT = aiTransparencyCopy(locale);
@@ -162,7 +179,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const ready = history.isSuccess && !history.isPaused && online;
   const disabled = history.error?.code === 'guide_disabled';
   const liveList = guideAccessLost(history.error) ? null : history.data;
-  const detail = guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const conversationDenied = guideAccessLost(conversation.error) || (conversation.isSuccess && conversation.data === null);
+  const detail = history.data === null || conversationDenied || guideAccessLost(history.error) ? null : conversation.data;
   const [draftPending, setDraftPending] = useState(false);
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
@@ -187,17 +205,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setSearchView(null);
   }, [cache, nav, searchView, uid, view.settled, workspaceId]);
   const onRead = useCallback(async latest => {
-    await cache.cancelQueries({ queryKey: key, exact: true });
-    const denied = cache.getQueryState(key)?.error;
-    if (guideAccessLost(denied)) throw denied;
-    const present = cache.getQueryData(key);
+    const state = cache.getQueryState(key);
+    if (guideAccessLost(state?.error)) throw state.error;
+    // Transcript access can change without a draft or title revision. Never
+    // cancel a newer refresh or replace a page that changed during this read.
+    if (!state?.data || state.fetchStatus !== 'idle' || !latest || confirmations.get(state)?.latest !== latest)
+      throw new Error('Conversation unavailable.');
+    confirmations.delete(state);
+    const present = state.data;
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
         (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
         (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
-    return cache.getQueryData(key) ?? latest;
-  }, [cache, key, uid, workspaceId]);
+    return cache.getQueryData(key);
+  }, [cache, confirmations, key, uid, workspaceId]);
 
   // Opening a saved thread should preserve its reading position. Only a
   // deliberate new question moves focus into the editor.
@@ -237,21 +259,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setStartFailed(null);
     setStarting(true);
     try {
-      await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
-      let created = await client.detail(attempt.conversationId, controller.signal);
-      if (attempt.text) {
-        const draft = created.draft;
-        if (!created.run && (!draft || draft.text !== attempt.text)) {
-          if (draft?.text) throw Object.assign(new Error('The draft changed.'), { status: 409 });
-          attempt.draftCommandId ??= crypto.randomUUID();
-          await client.save(attempt.conversationId, {
-            commandId: attempt.draftCommandId, expectedRevision: draft?.revision ?? 0, text: attempt.text,
-            selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
-          }, controller.signal);
-        }
-        created = await client.detail(attempt.conversationId, controller.signal);
+      if (!attempt.created) {
+        await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
+        attempt.created = true;
       }
-      created = await firstQuestion(client, attempt, created, controller.signal);
+      // A new conversation starts empty. Never rebase a retry onto a later edit or deletion.
+      if (attempt.text && !attempt.revision) {
+        attempt.draftCommandId ??= crypto.randomUUID();
+        const receipt = await client.save(attempt.conversationId, {
+          commandId: attempt.draftCommandId, expectedRevision: 0, text: attempt.text,
+          selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
+        }, controller.signal);
+        attempt.revision = receipt.revision;
+      }
+      const latest = await client.detail(attempt.conversationId, controller.signal);
+      const created = await firstQuestion(client, attempt, latest, controller.signal);
       await cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
       controller.signal.throwIfAborted();
       cache.setQueryData(guideConversationKey(uid, workspaceId, attempt.conversationId), created);
@@ -263,7 +285,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       nav(guidePath({ id: attempt.conversationId }));
     } catch (error) {
       if (controller.signal.aborted) return;
-      if ([400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
+      if (!attempt.created && [400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
       setStartFailed({ requestId: error?.requestId, send, text: prompt });
     } finally {
       if (createAbort.current === controller) createAbort.current = null;
@@ -392,12 +414,12 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }} availability={canStart && !repliesUnavailable && availability} ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
-          {conversation.isError || conversation.isPaused
-            ? <p>{t(guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
+          {conversationDenied || conversation.isError || conversation.isPaused
+            ? <p>{t(conversationDenied ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
             : <WorkspaceSkeleton label={t('Opening this conversation…')} />}
-          {guideAccessLost(conversation.error) && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
-          {conversation.isError && !guideAccessLost(conversation.error) && <RequestReference id={conversation.error?.requestId} locale={locale} />}
-          {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
+          {conversationDenied && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
+          {conversation.isError && !conversationDenied && <RequestReference id={conversation.error?.requestId} locale={locale} />}
+          {conversation.isError && !conversationDenied && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>
           {detail.conversation.title && detail.conversation.title !== detail.context?.title &&

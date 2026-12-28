@@ -3,6 +3,7 @@ const req = createRequire(path.resolve(__dirname, '../upstream/backend/package.j
 req('reflect-metadata');
 const { Module, UnauthorizedException, NotFoundException } = req('@nestjs/common'), { ConfigService } = req('@nestjs/config'), { NestFactory } = req('@nestjs/core');
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
+const { LearningService } = req('./dist/src/learning/learning.service.js');
 const { KnowledgeProjectionService } = req('./dist/src/learning/knowledge-projection.service.js');
 const { KnowledgeProjectionController } = req('./dist/src/learning/knowledge-projection.controller.js');
 const { knowledgeProjectionCommand } = req('./dist/src/learning/knowledge-command.js');
@@ -18,16 +19,19 @@ const knowledgeKeys = (m, part) => [...m.rows.keys()].filter(key => key.includes
 // Seed the durable store exactly as the LEARN-10 teaching loop writes it: one
 // owner session with one immutable server assessment. The projection service
 // consumes this record; a browser verdict is never an input.
-const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {} } = {}) => {
-  const sessionId = uuid(), receiptId = uuid();
-  const values = { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2', ...fields };
+const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {}, receiptId = uuid() } = {}) => {
+  const sessionId = uuid(), checkId = uuid();
+  const sourceVersion = fields.sourceVersion ?? 'a'.repeat(64);
+  const values = { workspaceId: 'demo-adult:student', conceptId: 'published-topic:' + sourceVersion,
+    sourceVersion, criteriaVersion: 'published-study-v1', ...fields };
+  const publishedTopic = { topicId: 'squares', releaseId: 'doc03-squares', title: 'Squares', digest: sourceVersion };
   const digest = createHash('sha256').update([uid, sessionId, receiptId, JSON.stringify(values)].join('|')).digest('hex');
   m.rows.set(`${account(uid)}/learningSessions/${sessionId}`, { schemaVersion: 1, uid, sessionId, workspaceId: values.workspaceId, status,
     concept: { conceptId: values.conceptId, provider: 'visionary-authored', sourceId: 'doc03-squares', sourceVersion: values.sourceVersion, criteriaVersion: values.criteriaVersion },
-    createdAt: at, updatedAt: at, check: null,
-    loop: { uid, sessionId, revision: 2, phase: passed ? 'check_passed' : 'explain', failedChecks: passed ? 0 : 1, maxFailedChecks: 3,
-      previousStrategy: 'practice', checkId: uuid(), lastReceiptId: receiptId, lastReceiptDigest: digest } });
-  m.rows.set(assessmentPath(uid, sessionId, receiptId), { uid, sessionId, checkId: uuid(), strategy: 'practice', receiptId, digest, passed, at });
+    publishedTopic, createdAt: at, updatedAt: at, check: null,
+    loop: { ...values, uid, sessionId, revision: 2, phase: passed ? 'check_passed' : 'explain', failedChecks: passed ? 0 : 1, maxFailedChecks: 3,
+      previousStrategy: 'practice', checkId, lastReceiptId: receiptId, lastReceiptDigest: digest } });
+  m.rows.set(assessmentPath(uid, sessionId, receiptId), { uid, sessionId, checkId, strategy: 'practice', receiptId, digest, passed, at });
   return { sessionId, receiptId, digest, values };
 };
 
@@ -60,9 +64,9 @@ test('a server-assessed pass projects a calibrated estimate from the stored verd
   const s = seed(m, 'owner'), body = command({ sessionId: s.sessionId, receiptId: s.receiptId });
   const first = await service.project('owner', body);
   assert.equal(first.replay, false); assert.equal(first.uid, 'owner'); assert.equal(first.workspaceId, 'demo-adult:student');
-  assert.equal(first.modelVersion, 'a2-calib-v1'); assert.equal(first.revision, 1); assert.equal(first.lastSequence, 1);
+  assert.equal(first.modelVersion, 'doc03-reference-calib-v1'); assert.equal(first.revision, 1); assert.equal(first.lastSequence, 1);
   assert.equal(first.assessedCount, 1); assert.equal(first.lastReceiptId, s.receiptId); assert.equal(first.lastReceiptDigest, s.digest);
-  assert.equal(Math.abs(first.pKnown - 0.7149122807017544) < 1e-9, true, 'hand-computed BKT posterior plus transit');
+  assert.equal(Math.abs(first.pKnown - 0.775) < 1e-9, true, 'hand-computed BKT posterior plus transit');
   const receipt = m.rows.get(`${account('owner')}/knowledgeReceipts/${s.receiptId}`);
   assert.equal(receipt.correct, true); assert.equal(receipt.origin, 'server_assessment'); assert.equal(receipt.sequence, 1);
   assert.equal(receipt.assessedAt, Date.parse('2026-10-18T06:00:00.000Z')); assert.equal(receipt.digest, s.digest);
@@ -71,6 +75,36 @@ test('a server-assessed pass projects a calibrated estimate from the stored verd
   const [outboxKey] = knowledgeKeys(m, '/knowledgeOutbox/');
   assert.equal(m.rows.get(outboxKey).event, 'knowledge_projected'); assert.equal(m.rows.get(outboxKey).receiptId, s.receiptId);
   assert.equal(m.rows.get(outboxKey).sequence, 1);
+});
+
+test('the first estimate refuses a result that disagrees with its saved check without making a knowledge write', async () => {
+  for (const change of [
+    (_, row) => { row.passed = true; },
+    (_, row) => { row.digest = 'f'.repeat(64); },
+    (_, row) => { row.checkId = uuid(); },
+    loop => { loop.phase = 'check_passed'; },
+    loop => { loop.lastReceiptId = null; },
+    loop => { loop.lastReceiptId = uuid(); },
+  ]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
+    change(m.rows.get(`${account('owner')}/learningSessions/${sessionId}`).loop,
+      m.rows.get(assessmentPath('owner', sessionId, receiptId)));
+    const before = structuredClone([...m.rows]);
+    await assert.rejects(service.project('owner', command({ sessionId, receiptId })), error =>
+      error.getStatus() === 503 && !error.message.includes(receiptId) && !error.message.includes(sessionId));
+    assert.deepEqual([...m.rows], before);
+  }
+});
+
+test('a pending retry can still project the previous failure even though it has a different check', async () => {
+  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
+  const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
+  Object.assign(session.loop, { revision: 3, checkId: uuid(), phase: 'check', previousStrategy: 'analogy' });
+  const saved = await service.project('owner', command({ sessionId, receiptId }));
+  assert.equal(saved.assessedCount, 1);
+  assert.equal(m.rows.get(`${account('owner')}/knowledgeReceipts/${receiptId}`).correct, false);
 });
 
 test('foreign, missing and tampered evidence is refused without inventing projection records', async () => {
@@ -99,7 +133,7 @@ test('identical commands and already-projected evidence replay; altered commands
   assert.equal(results.filter(row => row.value.replay).length, results.length - 1);
   assert.equal(knowledgeKeys(m, '/knowledge').length, 4); // one command, receipt, projection and outbox event
   await assert.rejects(a.project('owner', { ...body, receiptId: uuid() }), e => e.getStatus() === 409);
-  const before = await a.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' });
+  const before = await a.projection('owner', one.values);
   const again = await b.project('owner', command({ sessionId: one.sessionId, receiptId: one.receiptId }));
   assert.equal(again.replay, true); assert.equal(again.lastSequence, before.lastSequence);
   assert.equal(again.pKnown, before.pKnown); assert.equal(again.assessedCount, 1);
@@ -110,6 +144,114 @@ test('identical commands and already-projected evidence replay; altered commands
   assert.equal(failed.lastSequence, 2); assert.equal(failed.assessedCount, 2); assert.equal(failed.pKnown < before.pKnown, true);
   const replayedOne = await b.project('owner', command({ sessionId: one.sessionId, receiptId: one.receiptId }));
   assert.equal(replayedOne.replay, true); assert.equal(replayedOne.lastSequence, 2); assert.equal(replayedOne.assessedCount, 2);
+});
+
+const orderedFixture = (tied = false) => {
+  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const attempts = [false, true, false].map((passed, n) => seed(m, 'owner', {
+    passed, at: new Date(Date.UTC(2026, 9, 18, 6, 0, tied ? 0 : n)).toISOString(),
+    receiptId: '10000000-0000-4000-8000-00000000000' + (tied ? n + 1 : 3 - n),
+  }));
+  const requests = attempts.map(({ sessionId, receiptId }) => command({ sessionId, receiptId }));
+  const apply = n => service.project('owner', requests[n]);
+  const read = () => service.projection('owner', attempts[0].values);
+  const ledger = n => m.rows.get(account('owner') + '/knowledgeReceipts/' + attempts[n].receiptId);
+  const projection = () => m.rows.get(knowledgeKeys(m, '/knowledgeProjections/')[0]);
+  return { m, attempts, requests, apply, read, ledger, projection };
+};
+
+test('assessment time then ordinal receipt ID determine the estimate across delivery permutations', async () => {
+  const reference = orderedFixture();
+  await reference.apply(0);
+  const pair = await reference.apply(1);
+  const expected = await reference.apply(2);
+  for (const tied of [false, true]) {
+    for (const order of [[1, 0, 2], [2, 0, 1], [2, 1, 0], [0, 2, 1], [1, 2, 0], [0, 1, 2]]) {
+      const { m, attempts, apply, read, ledger } = orderedFixture(tied);
+      await apply(order[0]);
+      const old = structuredClone(ledger(order[0]));
+      const second = await apply(order[1]);
+      if (order[0] === 1 && order[1] === 0) assert.equal(second.pKnown, pair.pKnown);
+      const result = await apply(order[2]);
+      assert.equal(result.pKnown, expected.pKnown);
+      assert.deepEqual(ledger(order[0]), old);
+      assert.deepEqual(order.map(i => ledger(i).sequence), [1, 2, 3]);
+      assert.equal(result.lastReceiptId, attempts[order[2]].receiptId);
+      assert.equal(result.assessedCount, 3);
+      assert.equal(result.lastSequence, 3);
+      assert.equal(result.revision, 3);
+      assert.deepEqual(await read(), result);
+      assert.deepEqual(await apply(order[0]), { ...result, replay: true });
+      assert.equal(knowledgeKeys(m, '/knowledgeOutbox/').length, 3);
+    }
+  }
+});
+
+test('older estimates rebuild on read and retry without writing history, then advance on the next receipt', async () => {
+  const control = orderedFixture(), fixture = orderedFixture();
+  await control.apply(0);
+  const pair = await control.apply(1);
+  await fixture.apply(1);
+  await fixture.apply(0);
+  delete fixture.projection().assessmentOrder;
+  fixture.projection().pKnown = 0.1;
+  const previous = structuredClone([...fixture.m.rows]);
+  assert.equal((await fixture.read()).pKnown, pair.pKnown);
+  assert.equal((await fixture.apply(1)).pKnown, pair.pKnown);
+  assert.deepEqual([...fixture.m.rows], previous);
+  assert.equal((await fixture.apply(2)).pKnown, (await control.apply(2)).pKnown);
+  assert.equal(fixture.ledger(0).sequence, 2);
+});
+
+test('rebuilding refuses missing or changed history atomically and isolates unrelated study scopes', async () => {
+  for (const damage of [
+    f => { f.ledger(1).sequence = 2; },
+    f => { f.ledger(1).correct = false; },
+    f => { f.ledger(1).assessedAt++; },
+    f => { f.ledger(1).workspaceId = 'other'; },
+    f => { f.m.rows.delete(assessmentPath('owner', f.attempts[1].sessionId, f.attempts[1].receiptId)); },
+  ]) {
+    const f = orderedFixture();
+    await f.apply(1);
+    await f.apply(2);
+    damage(f);
+    const before = structuredClone([...f.m.rows]);
+    await assert.rejects(f.apply(0));
+    assert.deepEqual([...f.m.rows], before);
+  }
+  const f = orderedFixture();
+  await f.apply(1);
+  const other = seed(f.m, 'owner', { fields: { workspaceId: 'other' } });
+  const different = new KnowledgeProjectionService({ getDatabase: () => f.m.db });
+  await different.project('owner', command({ sessionId: other.sessionId, receiptId: other.receiptId }));
+  assert.equal((await f.apply(0)).assessedCount, 2);
+});
+
+test('the chronological marker stays internal and a missing projection cannot start a second sequence', async () => {
+  const f = orderedFixture();
+  await f.apply(2);
+  const result = await f.apply(0);
+  assert.equal(result.assessmentOrder, undefined);
+  assert.equal(f.projection().assessmentOrder.throughId, f.attempts[2].receiptId);
+  assert.equal(f.projection().replay, undefined);
+  const scope = knowledgeKeys(f.m, '/knowledgeProjections/')[0];
+  f.m.rows.delete(scope);
+  const before = structuredClone([...f.m.rows]);
+  await assert.rejects(f.apply(1));
+  assert.deepEqual([...f.m.rows], before);
+});
+
+test('in-order writes reuse the estimate without persisting response metadata', async () => {
+  const f = orderedFixture();
+  await f.apply(0);
+  await f.apply(1);
+  assert.equal(f.projection().replay, undefined);
+  assert.equal(f.projection().version, undefined);
+  const before = structuredClone([...f.m.rows]);
+  f.projection().assessmentOrder.version = 2;
+  await assert.rejects(f.apply(2));
+  f.projection().assessmentOrder.version = 1;
+  assert.deepEqual([...f.m.rows], before);
 });
 
 test('a lost commit response maps to a redacted outage and the same command replays the committed evidence', async () => {
@@ -126,15 +268,22 @@ test('a lost commit response maps to a redacted outage and the same command repl
 test('cross-device reads share one owner projection; a stored model change refuses silent inheritance until replay', async () => {
   const m = billingMemory(), a = new KnowledgeProjectionService({ getDatabase: () => m.db });
   const s = seed(m, 'owner');
-  await a.project('owner', command({ sessionId: s.sessionId, receiptId: s.receiptId }));
+  const original = command({ sessionId: s.sessionId, receiptId: s.receiptId });
+  await a.project('owner', original);
   const b = new KnowledgeProjectionService({ getDatabase: () => m.db });
-  const seen = await b.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' });
-  assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'a2-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
+  const seen = await b.projection('owner', s.values);
+  assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'doc03-reference-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
   assert.equal(seen.lastReceiptDigest, s.digest); assert.equal(seen.assessedCount, 1);
-  await assert.rejects(b.projection('owner', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-missing' }), e => e instanceof NotFoundException);
-  await assert.rejects(b.projection('other', { workspaceId: 'demo-adult:student', conceptId: 'squares', sourceVersion: 'a2', criteriaVersion: 'rubric-a2' }), e => e instanceof NotFoundException);
+  await assert.rejects(b.projection('owner', { ...s.values, criteriaVersion: 'rubric-missing' }), e => e instanceof NotFoundException);
+  await assert.rejects(b.projection('other', s.values), e => e instanceof NotFoundException);
   const [projectionRow] = knowledgeKeys(m, '/knowledgeProjections/');
   m.rows.set(projectionRow, { ...m.rows.get(projectionRow), modelVersion: 'a2-calib-v0' });
+  const before = structuredClone(m.rows);
+  const changed = error => error.getStatus() === 409 && /model/i.test(error.message);
+  await assert.rejects(b.projection('owner', s.values), changed);
+  await assert.rejects(b.project('owner', original), changed);
+  await assert.rejects(b.project('owner', { ...original, commandId: uuid() }), changed);
+  assert.deepEqual(m.rows, before, 'refusing replay never consumes a fresh command or rewrites evidence');
   const next = seed(m, 'owner');
   await assert.rejects(a.project('owner', command({ sessionId: next.sessionId, receiptId: next.receiptId })), e => e.getStatus() === 409 && /model/i.test(e.message));
   assert.equal(knowledgeKeys(m, '/knowledgeReceipts/').length, 1);
@@ -157,12 +306,12 @@ test('knowledge HTTP enforces session, CSRF, expected UID and owner-scoped reads
     assert.equal((await post({ ...body, receiptId: other.receiptId })).status, 404); // another account's receipt is not visible
     assert.equal((await post(body)).status, 200);
     assert.equal((await post(body)).status, 200); // identical command replays
-    const read = await fetch(`${base}/projections?workspaceId=demo-adult%3Astudent&conceptId=squares&sourceVersion=a2&criteriaVersion=rubric-a2`, { headers });
+    const read = await fetch(`${base}/projections?${new URLSearchParams(owner.values)}`, { headers });
     assert.equal(read.status, 200);
     const projection = await read.json();
     assert.equal(projection.uid, 'owner'); assert.equal(projection.replay, false);
     assert.equal(JSON.stringify(projection).includes('visionary'), false);
-    assert.equal((await fetch(`${base}/projections?workspaceId=demo-adult%3Astudent&conceptId=squares&sourceVersion=a2&criteriaVersion=rubric-missing`, { headers })).status, 404);
+    assert.equal((await fetch(`${base}/projections?${new URLSearchParams({ ...owner.values, criteriaVersion: 'rubric-missing' })}`, { headers })).status, 404);
     const models = await (await fetch(`${base}/models?sourceVersion=a2&criteriaVersion=rubric-a2`, { headers })).json();
     assert.equal(models.model.version, 'a2-calib-v1'); assert.equal(models.model.mastered, undefined); assert.equal(models.model.pKnown, undefined);
   } finally { await app.close(); }
@@ -192,10 +341,12 @@ test('installed Firestore SDK accepts every constructed knowledge reference and 
 
 test('opaque delimiter-containing scope tuples have independent projections and every read/replay rejects corrupted scope', async () => {
   const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
-  const a = seed(m, 'owner', { fields: { workspaceId: 'workspace|concept', conceptId: 'one' } });
-  const b = seed(m, 'owner', { passed: false, fields: { workspaceId: 'workspace', conceptId: 'concept|one' } });
+  const a = seed(m, 'owner', { fields: { workspaceId: 'workspace|concept' } });
+  const b = seed(m, 'owner', { passed: false, fields: { workspaceId: 'workspace' } });
   const ac = command({ sessionId: a.sessionId, receiptId: a.receiptId });
   const ar = await service.project('owner', ac);
+  const alias = { ...a.values, workspaceId: 'workspace', conceptId: 'concept|' + a.values.conceptId };
+  await assert.rejects(service.projection('owner', alias), e => e.getStatus() === 404);
   await assert.rejects(service.projection('owner', b.values), e => e.getStatus() === 404);
   const br = await service.project('owner', command({ sessionId: b.sessionId, receiptId: b.receiptId }));
   assert.notEqual(ar.pKnown, br.pKnown);
@@ -221,4 +372,96 @@ test('already-projected evidence cannot replay under a different own session', a
   const before = JSON.stringify([...m.rows]);
   await assert.rejects(service.project('owner', command({ sessionId: b.sessionId, receiptId: a.receiptId })), e => e.getStatus() === 409);
   assert.equal(JSON.stringify([...m.rows]), before);
+});
+
+test('older failures after three attempts remain bound to the exact assessed revision on replay', async () => {
+  for (const passed of [true, false]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const { sessionId, receiptId, values } = seed(m, 'owner', { passed: false });
+    const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
+    const attempt = m.rows.get(assessmentPath('owner', sessionId, receiptId));
+    attempt.grading = { sourceVersion: values.sourceVersion, criteriaVersion: values.criteriaVersion, teachingRevision: 1 };
+    const path = `${account('owner')}/learningCommands/${receiptId}`;
+    const receipt = { uid: 'owner', sessionId, workspaceId: values.workspaceId, concept: session.concept, revision: 2,
+      receipt: { id: receiptId, checkId: attempt.checkId, passed: false } };
+    const saved = { uid: 'owner', sessionId, commandId: receiptId, kind: 'assess', receipt };
+    m.rows.set(path, saved);
+    const body = command({ sessionId, receiptId });
+    const projected = { ...await service.project('owner', body), replay: true };
+    Object.assign(session.loop, { revision: 6, failedChecks: passed ? 2 : 3,
+      phase: passed ? 'check_passed' : 'review_suggested', lastReceiptId: uuid(), lastReceiptDigest: 'a'.repeat(64) });
+    assert.deepEqual(await service.project('owner', body), projected);
+    const denied = async () => {
+      const before = structuredClone([...m.rows]);
+      await assert.rejects(service.project('owner', body), { status: 503 });
+      await assert.rejects(service.project('owner', { ...body, commandId: uuid() }), { status: 503 });
+      await assert.rejects(service.projection('owner', values), { status: 503 });
+      assert.deepEqual([...m.rows], before);
+    };
+    attempt.grading.teachingRevision = 3;
+    await denied();
+    attempt.grading.teachingRevision = 1;
+    for (const changed of [{ uid: 'another' }, { commandId: uuid() }, { kind: 'open' }, { sessionId: uuid() },
+      { receipt: { ...receipt, workspaceId: 'foreign' } }, { receipt: { ...receipt, concept: {} } },
+      { receipt: { ...receipt, receipt: { ...receipt.receipt, checkId: uuid() } } }]) {
+      m.rows.set(path, { ...saved, ...changed });
+      await denied();
+    }
+    m.rows.delete(path);
+    await denied();
+    delete attempt.grading;
+    assert.deepEqual(await service.project('owner', body), projected);
+  }
+});
+
+test('replay, reads and new estimates require the original reviewed session and matching assessment', async () => {
+  for (const mutate of [
+    (session) => { delete session.publishedTopic; },
+    (session) => { session.loop.workspaceId = 'elsewhere'; },
+    (session) => { session.publishedTopic.digest = 'b'.repeat(64); },
+    (session) => { session.concept.sourceId = 'another-release'; },
+    (_, assessment) => { assessment.passed = false; },
+    (_, assessment) => { assessment.digest = 'b'.repeat(64); },
+    (_, assessment) => { assessment.grading = null; },
+    (session, assessment) => { assessment.grading = { sourceVersion: session.concept.sourceVersion,
+      criteriaVersion: 'another-rubric', teachingRevision: 1 }; },
+    (session, assessment) => { assessment.grading = { sourceVersion: 'wrong-edition',
+      criteriaVersion: session.concept.criteriaVersion, teachingRevision: 1 }; },
+    (session, assessment) => { assessment.grading = { sourceVersion: session.concept.sourceVersion,
+      criteriaVersion: session.concept.criteriaVersion, teachingRevision: session.loop.revision }; },
+  ]) {
+    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const first = seed(m, 'owner'), next = seed(m, 'owner');
+    const body = command({ sessionId: first.sessionId, receiptId: first.receiptId });
+    await service.project('owner', body);
+    mutate(m.rows.get(`${account('owner')}/learningSessions/${first.sessionId}`),
+      m.rows.get(assessmentPath('owner', first.sessionId, first.receiptId)));
+    const before = structuredClone([...m.rows]);
+    const denied = error => [404, 503].includes(error.getStatus());
+    await assert.rejects(service.project('owner', body), denied);
+    await assert.rejects(service.project('owner', { ...body, commandId: uuid() }), denied);
+    await assert.rejects(service.projection('owner', first.values), denied);
+    await assert.rejects(service.project('owner', command({ sessionId: next.sessionId, receiptId: next.receiptId })), denied);
+    assert.deepEqual([...m.rows], before);
+  }
+});
+
+test('guardian counts include only matching reviewed lessons across pages, without private practice or answer content', async () => {
+  const m = billingMemory(), learning = new LearningService({ getDatabase: () => m.db });
+  for (let n = 0; n < 110; n++) seed(m, 'owner', { passed: n % 2 === 0 });
+  const session = entry => m.rows.get(`${account('owner')}/learningSessions/${entry.sessionId}`);
+  const privatePractice = session(seed(m, 'owner'));
+  delete privatePractice.publishedTopic;
+  privatePractice.concept.criteriaVersion = 'private';
+  privatePractice.check = { prompt: 'Private', answerIndex: 0 };
+  seed(m, 'other');
+  seed(m, 'owner', { status: 'cancelled' });
+  seed(m, 'owner', { fields: { workspaceId: 'elsewhere' } });
+  seed(m, 'owner', { at: '2026-10-19T00:00:00.000Z' });
+  session(seed(m, 'owner')).publishedTopic.releaseId = 'changed';
+  session(seed(m, 'owner')).loop.uid = 'other';
+  const before = structuredClone([...m.rows]);
+  assert.deepEqual(await learning.captureGuardianCounts('owner', 'demo-adult:student',
+    { from: '2026-10-18', to: '2026-10-18' }, new Date('2026-10-21T00:00:00.000Z')), { lessons: 110, passed: 55 });
+  assert.deepEqual([...m.rows], before);
 });
