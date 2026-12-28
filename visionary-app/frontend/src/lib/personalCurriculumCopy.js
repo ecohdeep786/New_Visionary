@@ -31,7 +31,7 @@ const entries = [
   ['Personal curriculum', 'व्यक्तिगत पाठ्यक्रम', 'ব্যক্তিগত পাঠ্যক্রম'],
   ['Curriculum navigation', 'पाठ्यक्रम नेविगेशन', 'পাঠ্যক্রম নেভিগেশন'],
   ['Checking your curriculum…', 'आपका पाठ्यक्रम जाँच रहे हैं…', 'আপনার পাঠ্যক্রম যাচাই করা হচ্ছে…'],
-  ['We’re preparing your curriculum', 'आपका पाठ्यक्रम तैयार किया जा रहा है', 'আপনার পাঠ্যক্রম প্রস্তুত করা হচ্ছে'],
+  ['Curriculum not yet available', 'पाठ्यक्रम अभी उपलब्ध नहीं है', 'পাঠ্যক্রম এখনো উপলভ্য নয়'],
   ['This selection has no verified published curriculum yet. Your learning preferences and saved work remain available.', 'इस चयन के लिए अभी कोई सत्यापित प्रकाशित पाठ्यक्रम नहीं है। आपकी सीखने की पसंद और सहेजा काम सुरक्षित है।', 'এই নির্বাচনের জন্য এখনো যাচাইকৃত প্রকাশিত পাঠ্যক্রম নেই। আপনার শেখার পছন্দ ও সংরক্ষিত কাজ সুরক্ষিত আছে।'],
   ['Save preparation request', 'तैयारी का अनुरोध सहेजें', 'প্রস্তুতির অনুরোধ সংরক্ষণ করুন'],
   ['Saving request…', 'अनुरोध सहेजा जा रहा है…', 'অনুরোধ সংরক্ষণ করা হচ্ছে…'],

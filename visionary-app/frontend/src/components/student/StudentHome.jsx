@@ -516,7 +516,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
               </>
               : <HomeState tone="info" message={t('Your subjects are saved during setup. Published subjects and chapters will appear here.')} locale={locale} />)
             : subjectData
-              ? <HomeState tone="info" message={curriculum(subjectData.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')} locale={locale} />
+              ? <HomeState tone="info" message={curriculum(subjectData.status === 'preparing' ? 'Curriculum not yet available' : 'This curriculum selection is not available.')} locale={locale} />
               : null}
       {subjectStale && <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
         message={t('Could not refresh. The latest confirmed content is still shown.')}

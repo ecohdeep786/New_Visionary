@@ -29,9 +29,9 @@ async function setup(t) {
   const subject = { title: 'Science', kind: 'subject', id: 'science', bookCount: 1, chapterCount: 1 };
   const chapter = { title: 'Cells', kind: 'chapter', id: 'cells', childCount: 0 };
   const source = { kind: 'syllabus', medium: 'en', provider: 'School', officialUrl: 'https://example.invalid/chapter' };
-  return function render(error, locale = 'en', node = true) {
+  return function render(error, locale = 'en', node = true, outline) {
     view.error = error;
-    view.outline = {
+    view.outline = outline ?? {
       status: 'ready', selection: { kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en' },
       release: { id: 'course', academicYear: '2026', revision: 1, manifestDigest: '1'.repeat(64) },
       ...(node ? { node: chapter, source, trail: [subject, chapter], children: [] } : { subjects: [{ ...subject, source }] }),
@@ -41,6 +41,16 @@ async function setup(t) {
         h(Learn, { accountId: 'owner', workspaceId: 'personal', locale }))));
   };
 }
+
+test('Learn distinguishes an unpublished curriculum from a saved preparation request', async t => {
+  const render = await setup(t);
+  for (const status of ['not_requested', 'open', 'ready']) {
+    const html = render(null, 'en', false, { status: 'preparing', preparation: { status }, subjects: [] });
+    assert.match(html, /Curriculum not yet available/);
+    assert.equal(html.includes('Preparation request saved.'), status !== 'not_requested');
+    assert.equal(html.includes('Save preparation request'), status === 'not_requested');
+  }
+});
 
 test('a confirmed reading problem keeps the published chapter usable and gives one safe support path', async t => {
   const render = await setup(t);

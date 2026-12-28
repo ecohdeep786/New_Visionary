@@ -11,7 +11,7 @@ test('Student Home separates unavailable practice from confirmed due lessons', a
   const server = await screenServer({
     'hooks/usePracticeQueue.js': 'export const queue = {}; export const usePracticeQueue = () => queue.current;',
     'hooks/useClassroomHome.js': 'export const useClassroomHome = () => ({ classes: { isPending: true }, rows: [] });',
-    'hooks/useCurriculumProgress.js': 'export const useCurriculumOutline = () => ({ isPending: true }); export const useCurriculumProgress = useCurriculumOutline;',
+    'hooks/useCurriculumProgress.js': 'export const outline = {}; export const useCurriculumOutline = () => outline.current ?? { isPending: true }; export const useCurriculumProgress = () => ({ isPending: true });',
     'hooks/useConnectedLearningOverview.js': 'export const useConnectedLearningOverview = () => ({ isPending: true, items: [] });',
     'hooks/useSubjectProgress.js': 'export const useSubjectProgress = () => ({ index: new Map() });',
     'hooks/useCareerAction.js': 'export const useCareerAction = () => ({});',
@@ -24,6 +24,7 @@ test('Student Home separates unavailable practice from confirmed due lessons', a
   });
   t.after(() => server.close());
   const { queue } = await server.ssrLoadModule('/src/hooks/usePracticeQueue.js');
+  const { outline } = await server.ssrLoadModule('/src/hooks/useCurriculumProgress.js');
   const props = { account: { id: 'reader' }, active: { id: 'personal' }, locale: 'en', recommendation: { disabled: true } };
   for (const path of ['student/StudentHome', 'dashboard/ConnectedStudentHome']) {
     const { default: Home } = await server.ssrLoadModule('/src/components/' + path + '.jsx');
@@ -31,6 +32,14 @@ test('Student Home separates unavailable practice from confirmed due lessons', a
       queue.current = { data: { pages: [] }, due: [{ id: 'lesson' }], ...state };
       return renderToStaticMarkup(createElement(StaticRouter, { location: '/dashboard/home' }, createElement(Home, { ...props, ...overrides })));
     };
+    await t.test(path + ' describes unpublished curriculum without claiming a request is in progress', () => {
+      outline.current = { isSuccess: true, data: { status: 'preparing', preparation: { status: 'not_requested' }, subjects: [] } };
+      try {
+        for (const [locale, label] of [['en', 'Curriculum not yet available'], ['hi', 'पाठ्यक्रम अभी उपलब्ध नहीं है'], ['bn', 'পাঠ্যক্রম এখনো উপলভ্য নয়']]) {
+          assert.ok(render({}, { locale }).includes(label), locale);
+        }
+      } finally { delete outline.current; }
+    });
     const warning = /Your unfinished practice could not be checked/;
     const due = /1 lesson is ready for review/;
     const nextCursor = '2026-12-01T00:00:00.000Z~50188663-ad5a-4d4e-bde3-803697ac8409';

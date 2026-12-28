@@ -423,7 +423,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     const saved = ['open', 'ready'].includes(data.preparation?.status);
     return <ProductPanel className="pc-state pc-preparing" lang={locale} aria-labelledby="pc-preparing-title" aria-busy={preparation.isPending}>
       <LibraryBig size={34} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <Heading id="pc-preparing-title" ref={heading} tabIndex={-1}>{t('We’re preparing your curriculum')}</Heading>
+      <Heading id="pc-preparing-title" ref={heading} tabIndex={-1}>{t('Curriculum not yet available')}</Heading>
       {selection && <p className="pc-context">{selection}</p>}
       <p>{t('This selection has no verified published curriculum yet. Your learning preferences and saved work remain available.')}</p>
       {saved ? <p role="status" className="pc-saved">{t('Preparation request saved. The verified curriculum will appear here when it is published.')}</p>

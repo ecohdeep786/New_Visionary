@@ -220,7 +220,7 @@ function HomeSubjects({ accountId, workspaceId, locale, online }) {
       {context && <p className="v-home-context-line">{context}</p>}</>
       : <HomeInlineState tone="info" message={home('Your subjects are saved during setup. Published subjects and chapters will appear here.')} />;
   } else if (query.data) {
-    content = <HomeInlineState tone="info" message={t(query.data.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')} />;
+    content = <HomeInlineState tone="info" message={t(query.data.status === 'preparing' ? 'Curriculum not yet available' : 'This curriculum selection is not available.')} />;
   }
   if (stale) content = <>{content}<StaleRefreshNotice paused={query.isPaused} error={query.error} locale={locale}
     online={online} busy={query.isFetching} onRetry={() => query.refetch()} /></>;
