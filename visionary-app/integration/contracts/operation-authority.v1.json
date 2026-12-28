@@ -6527,7 +6527,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
-      "sha256Lf": "16dfdb16bb06523e5083536e19c4028d82b9ad899842e98596ee7753fdc32e82"
+      "sha256Lf": "48f7b51e786d4422ebf25cfc90141f09d8692a05643d8fbe9cd984cceef47207"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
