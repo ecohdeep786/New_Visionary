@@ -233,13 +233,15 @@ for (const reason of ['gone', 'replaced']) {
 for (const delayed of [false, true]) {
   test('expiry retires the invitation ' + (delayed ? 'before delayed confirmation' : 'without a refresh'), async t => {
     const read = Promise.withResolvers();
-    const row = invitation(120);
+    const row = invitation();
     const find = await submitInvitation(t, url => {
       if (url.endsWith('/issue')) return Response.json({ invitationId: row.id, token: 'T'.repeat(43), expiresAt: row.expiresAt });
       return delayed ? read.promise : Response.json({ invitationId: row.id });
     }, page => Response.json({ ...page, entries: [row] }));
-    if (!delayed) assert.ok(find(props => props.id === 'organization-invite-code'));
+    if (!delayed) await settle(() => find(props => props.id === 'organization-invite-code'));
     try {
+      t.mock.method(Date, 'now', () => Date.parse(row.expiresAt));
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
       await settle(() => find(props => props.children === 'This invitation is no longer active.'));
     } finally {
       await act(async () => read.resolve(Response.json({ invitationId: row.id })));
