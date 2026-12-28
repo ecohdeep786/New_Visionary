@@ -1,5 +1,7 @@
 # Product integration · 28 December 2026
 
+The [follow-up ledger](REMAINING_BRANCHES_2026-12-28.md) supersedes the retained branch list and Jira snapshot in this checkpoint.
+
 Continue on **`codex/product-integration-20261228`**. The base is published dev [`70a8d80b2`](https://github.com/ecohdeep786/New_Visionary/commit/70a8d80b2788291ac068ce45f0eaca7ac22da016). The reviewed code is [`7f767379a`](https://github.com/ecohdeep786/New_Visionary/commit/7f767379a14082c0c4e63561ec7e3c1479a4e50e). This worktree is for integration. Promotion to dev and production is pending.
 
 | Work | Result |
