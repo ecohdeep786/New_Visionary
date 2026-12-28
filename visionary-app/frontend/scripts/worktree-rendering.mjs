@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { requestReference } from '../src/lib/requestReference.js';
+import { authLink, linkForDestination } from '../src/lib/authReturnTo.js';
 
 const require = createRequire(import.meta.url);
 // A cold Windows Cloud SDK invocation can take longer than a network request.
@@ -208,11 +209,15 @@ function productCloud(host) {
   };
 }
 
-export function workspaceShellOnTimeout(host, compiled, path, error) {
+function pairedWorkspace(host, compiled, path) {
   if (compiled || ![...productPorts.values()].includes(host)) return false;
   const workspace = /^\/dashboard\/(?:home|learn|ask|practice|build|progress|career|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
   const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-  if (!workspace.test(path) && !classroom.test(path)) return false;
+  return workspace.test(path) || classroom.test(path);
+}
+
+export function workspaceShellOnTimeout(host, compiled, path, error) {
+  if (!pairedWorkspace(host, compiled, path)) return false;
   if (error?.status != null || error?.statusCode != null) return false;
   const message = error?.message;
   if (message === 'Page rendering timed out.' || message === 'The render was aborted by the server without a reason.') return true;
@@ -225,6 +230,35 @@ export function workspaceShellOnTimeout(host, compiled, path, error) {
     return event?.type === 'custom' && event.event === 'vite:invoke' && event.data?.name === 'fetchModule'
       && Array.isArray(event.data.data) && typeof event.data.data[0] === 'string';
   } catch { return false; }
+}
+
+// The paired dev sites can mount these public pages directly for a guest.
+// Keep redirects, action links, unknown paths and account reads with the renderer.
+const guestPages = new Set([
+  '/', '/login', '/register', '/forgot-password', '/forgot-user-id', '/student', '/teacher', '/parent',
+  '/help', '/professional', '/how-it-works', '/organization', '/about', '/pricing', '/careers', '/research',
+  '/community', '/contact', '/partners', '/updates', '/referral', '/safety', '/privacy', '/terms',
+  '/security', '/accessibility', '/cookies',
+]);
+
+function clientEntry(template) {
+  // main.jsx removes v-cloak after the matched route is ready. Keep the
+  // pre-React status outside its root so it cannot interfere with hydration.
+  return template.replace('<body class="v-cloak">', () =>
+    '<body class="v-cloak"><style>.v-cloak>.dev-opening{visibility:visible;text-align:center;margin:24vh auto;font:500 18px system-ui;color:#164744}body:not(.v-cloak)>.dev-opening{display:none}</style>' +
+    '<div class="dev-opening" role="status">Opening Visionary…</div>');
+}
+
+async function workspaceRenderer(server) {
+  // Bound only the cold module import. Never race renderPage or its authorization
+  // checks. A late module may populate Vite’s cache but cannot read the account.
+  let deadline;
+  try {
+    return await Promise.race([
+      server.ssrLoadModule('/src/entry-server.jsx'),
+      new Promise(resolve => { deadline = setTimeout(() => resolve(null), 250); }),
+    ]);
+  } finally { clearTimeout(deadline); }
 }
 
 // This middleware runs only in the Vite worktree server. Production calls the
@@ -265,6 +299,17 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
       const url = new URL(req.url, (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host);
       if (/^\/(?:api(?:\/|$)|@|src\/|assets\/|node_modules\/)/.test(url.pathname) || /\.[a-z\d]+$/i.test(url.pathname)) return next();
       try {
+        const paired = host && !compiled;
+        const guest = paired && !/(?:^|; )__Host-visionary-session=/.test(productHeaders(req, host)?.cookie || '');
+        const protectedPage = /^\/(?:dashboard(?:\/|$)|onboarding(?:\/verification)?\/?$)/.test(url.pathname);
+        if (guest && (protectedPage || url.pathname === '/signin' || url.pathname === '/career')) {
+          const location = protectedPage ? linkForDestination('/login', url.pathname + url.search)
+            : url.pathname === '/signin' ? authLink('/login', url) : '/careers';
+          res.setHeader('Cache-Control', 'private, no-store');
+          res.setHeader('Location', location);
+          res.statusCode = 302;
+          return res.end();
+        }
         const template = compiled
           ? await readFile(resolve(clientDir, 'index.html'), 'utf8')
           : await server.transformIndexHtml(url.pathname, await readFile(resolve(root, 'index.html'), 'utf8'));
@@ -288,18 +333,25 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           }
           return response.json();
         }
-        let result;
-        try {
+        async function render() {
+          if (guest && guestPages.has(url.pathname)) return { status: 200, html: clientEntry(template) };
           const renderer = compiled
             ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
-            : await server.ssrLoadModule('/src/entry-server.jsx');
+            : pairedWorkspace(host, compiled, url.pathname)
+              ? await workspaceRenderer(server)
+              : await server.ssrLoadModule('/src/entry-server.jsx');
+          if (renderer === null) return { status: 200, html: clientEntry(template) };
           const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
-          result = await renderer.renderPage(template, url, read, manifest);
+          return renderer.renderPage(template, url, read, manifest);
+        }
+        let result;
+        try {
+          result = await render();
         } catch (error) {
           // A cold Vite graph can take longer than the server render budget.
           // The empty shell carries no account state and requires client sign-in.
           if (!workspaceShellOnTimeout(host, compiled, url.pathname, error)) throw error;
-          result = { status: 200, html: template };
+          result = { status: 200, html: clientEntry(template) };
         }
         res.setHeader('Cache-Control', 'private, no-store');
         if (result.location) res.setHeader('Location', result.location);

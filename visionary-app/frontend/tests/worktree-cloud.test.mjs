@@ -107,25 +107,70 @@ const viteTimeout = Error('transport invoke timed out after 60000ms (data: ' + J
   data: { name: 'fetchModule', id: 'send:test', data: ['/src/entry-server.jsx', null, { cached: false, startOffset: 2 }] },
 }) + ')');
 
-async function coldPage(port, url, ssrLoadModule) {
+async function coldPage(port, url, ssrLoadModule, { cookie = '__Host-visionary-session=fixture', method = 'GET', full = false } = {}) {
   const middleware = [];
   const root = fileURLToPath(new URL('../', import.meta.url));
   worktreeRendering(undefined, undefined, firebase).configureServer({
     config: { root, server: { ...config, port }, build: { outDir: 'dist' } },
     middlewares: { use(fn) { middleware.push(fn); } },
-    transformIndexHtml: async () => '<div id="root"></div>',
+    transformIndexHtml: async (_, template) => full ? template : '<div id="root"></div>',
     ssrLoadModule,
   });
-  const request = { method: 'GET', url, socket: req.socket,
-    headers: { host: port === 5197 ? host : 'teacher.localhost:5198', accept: 'text/html' } };
+  const request = { method, url, socket: req.socket,
+    headers: { host: port === 5197 ? host : 'teacher.localhost:5198', accept: 'text/html', cookie } };
   const headers = {};
   const res = { setHeader(name, value) { headers[name] = value; }, end(html) { this.html = html; } };
   let forwarded;
   await middleware.at(-1)(request, res, error => { forwarded = error; });
-  return { status: res.statusCode, html: res.html, cache: headers['Cache-Control'], forwarded };
+  return { status: res.statusCode, html: res.html, cache: headers['Cache-Control'], forwarded, ...(headers.Location && { location: headers.Location }) };
 }
 
 const emptyShell = { status: 200, html: '<div id="root"></div>', cache: 'private, no-store', forwarded: undefined };
+
+test('signed-out paired navigation needs no renderer for public pages or protected redirects', async () => {
+  let imports = 0;
+  const unused = async () => { imports++; throw Error('Renderer has not started'); };
+  for (const port of [5197, 5198]) {
+    const guest = { cookie: 'theme=light; __Host-visionary-device=fixture; __Host-visionary-csrf=fixture' };
+    for (const path of ['/', '/login', '/register', '/forgot-password', '/forgot-user-id', '/teacher',
+      '/student', '/parent', '/help', '/organization', '/about', '/research', '/community']) {
+      assert.deepEqual(await coldPage(port, path, unused, guest), emptyShell, path);
+    }
+    const redirect = await coldPage(port, '/dashboard/home', unused, guest);
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.location, '/login');
+    assert.equal(redirect.cache, 'private, no-store');
+    assert.equal((await coldPage(port, '/career', unused, guest)).location, '/careers');
+    assert.equal((await coldPage(port, '/signin', unused, guest)).location,
+      '/login?setupRole=' + (port === 5197 ? 'student' : 'teacher'));
+    const path = '/dashboard/learn?node=chapter-1';
+    assert.equal((await coldPage(port, path, unused, guest)).location, '/login?returnTo=' + encodeURIComponent(path));
+    assert.equal((await coldPage(port, '/register', unused, { ...guest, method: 'HEAD' })).html, undefined);
+  }
+  assert.equal(imports, 0);
+});
+
+test('only exact guest pages start directly and session-bearing requests keep server redirects', async () => {
+  const renderer = async () => ({ renderPage: async () => ({ status: 302, location: '/onboarding' }) });
+  assert.equal((await coldPage(5197, '/register', renderer)).location, '/onboarding');
+  for (const path of ['/register/private', '/unknown', '/auth/action', '/reset-password']) {
+    assert.equal((await coldPage(5198, path, renderer, { cookie: '' })).location, '/onboarding');
+  }
+});
+
+test('a stalled workspace import releases a visible private client shell before any account read', { timeout: 5000 }, async () => {
+  let resume, reads = 0;
+  const loading = new Promise(resolve => { resume = resolve; });
+  const result = await coldPage(5197, '/dashboard/home?source=private-record', () => loading, { full: true });
+  assert.equal(result.status, 200);
+  assert.equal(result.cache, 'private, no-store');
+  assert.match(result.html, /role="status"[^>]*>Opening Visionary/);
+  assert.match(result.html, /src="\/src\/main.jsx"/);
+  assert.doesNotMatch(result.html, /private-record|visionary-server-state|fixture/);
+  resume({ renderPage() { reads++; } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(reads, 0);
+});
 
 test('core learning routes recover from cold renderer deadlines on either local portal only', async () => {
   const aborted = Error('The render was aborted by the server without a reason.');
