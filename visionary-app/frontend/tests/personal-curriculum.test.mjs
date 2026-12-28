@@ -47,6 +47,31 @@ test('overview uses only account/workspace context and returns verified official
   assert.equal(endpoint.includes('classLevel'), false);
 });
 
+test('a released curriculum must match the selected medium at every entry point', async () => {
+  const mismatch = { ...release, medium: 'bn' };
+  const ready = { version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release: mismatch };
+  const { transport } = fixture('overview', {
+    overview: { ...ready, subjects: [{ ...subject, source: { ...source, medium: 'bn' } }] },
+    node: { ...ready, source: { ...source, medium: 'bn' } }, preparation: ready,
+  });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  await assert.rejects(client.overview('u1', 'personal'), /could not be verified/);
+  await assert.rejects(client.node('u1', 'personal', book.id), /could not be verified/);
+  await assert.rejects(client.prepare('u1', 'personal'), /could not be verified/);
+});
+
+test('a single source in another medium cannot be displayed under a verified release', async () => {
+  const wrong = { ...source, medium: 'hi' };
+  const { transport } = fixture('overview', {
+    overview: { version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
+      subjects: [subject, { ...subject, id: 'second', source: wrong }] },
+    node: { source: wrong },
+  });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  await assert.rejects(client.overview('u1', 'personal'), /could not be verified/);
+  await assert.rejects(client.node('u1', 'personal', book.id), /could not be verified/);
+});
+
 test('preparing responses contain no fake chapter hierarchy', async () => {
   const {transport} = fixture('overview', {overview: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'preparing', selection, preparation: {status: 'not_requested'}, subjects: []}});
   const client = createPersonalCurriculum(() => 'u1', transport);
