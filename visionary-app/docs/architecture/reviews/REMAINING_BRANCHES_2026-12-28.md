@@ -32,6 +32,10 @@ The existing pair on 5197 and 5198 still belongs to the earlier portal checkout.
 
 ## Recovery and source decisions
 
+The cleanup removed 95 local branch names and 66 matching GitHub branches after publication of the [review ledger](https://github.com/ecohdeep786/New_Visionary/commit/76878691eb6d2d0800ab3fbdf70ff1c5fa6a2aae). A fresh listing confirmed that only the integration branch, dev and main remain on both sides. [Draft PR 124](https://github.com/ecohdeep786/New_Visionary/pull/124) closed with its source branch. Its selected Progress changes are on the integration branch. Dev remains at `70a8d80b2`.
+
+For ongoing work, use the integration checkout. The detached source checkouts remain available for recovery only. Keep the old live-product checkout separate until its uncommitted work is reviewed by its owner.
+
 Each original tip has a local tag under `archive/2026-12-28/`. Remove the leading `codex/` from the branch name to get the tag suffix. Preserve `backup/` for the homepage backup. Where the two tips differ, `local-` prefixes the local suffix. The 66 existing GitHub tips have matching published tags. Local-only tips stay local. The local recovery bundle covers all tips outside the published dev base.
 
 | Original branch | Source | Jira readback | Decision and evidence |
