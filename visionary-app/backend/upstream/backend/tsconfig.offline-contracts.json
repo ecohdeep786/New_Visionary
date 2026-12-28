@@ -21,6 +21,7 @@
     "contracts/mlgate/**/*.ts",
     "contracts/mlresilience/**/*.ts",
     "contracts/modalities/**/*.ts",
+    "contracts/organization/**/*.ts",
     "contracts/professional/**/*.ts",
     "contracts/projections/**/*.ts",
     "contracts/providerscope/**/*.ts",
