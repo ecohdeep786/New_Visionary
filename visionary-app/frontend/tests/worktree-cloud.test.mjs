@@ -1,12 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { EventEmitter } from 'node:events';
 import { worktreeRendering, workspaceShellOnTimeout, defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
 
 const project = 'visionary-product-dev-174851';
 const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN: project + '.firebaseapp.com' };
 const config = { port: 5197, host: '127.0.0.1', strictPort: true };
 const host = 'student.localhost:5197';
+
+test('both verified role servers start together and a failed start waits for cleanup', async () => {
+  const { startRoleServers } = await import('../scripts/worktree-rendering.mjs');
+  const started = [], closed = [];
+  let finish;
+  const gate = new Promise(resolve => { finish = resolve; });
+  const pending = startRoleServers(async port => {
+    started.push(port);
+    return {
+      async listen() {
+        if (port === 5197) throw Error('Unavailable port');
+        await gate;
+      },
+      async close() { closed.push(port); },
+    };
+  });
+  assert.deepEqual(started, [5197, 5198]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(closed, []);
+  finish();
+  await assert.rejects(pending, /student\.localhost:5197/);
+  assert.deepEqual(closed.sort(), [5197, 5198]);
+  const servers = await startRoleServers(async port => ({ port, async listen() {} }));
+  assert.deepEqual(servers.map(server => server.port), [5197, 5198]);
+});
 
 test('the worktree launcher defaults to the ready private staging revision', () => {
   assert.equal(defaultWorktreeRevisionTag, 'worktree-v82');
@@ -126,6 +152,36 @@ async function coldPage(port, url, ssrLoadModule, { cookie = '__Host-visionary-s
 }
 
 const emptyShell = { status: 200, html: '<div id="root"></div>', cache: 'private, no-store', forwarded: undefined };
+
+test('guest pages share only the current transformed client entry, recover from failure and reload on edits', async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const watcher = new EventEmitter();
+  const handlers = [];
+  let attempts = 0;
+  const failure = Error('transform failed');
+  worktreeRendering(undefined, undefined, firebase).configureServer({
+    config: { root, server: config, build: { outDir: 'dist' } }, watcher,
+    middlewares: { use(handler) { handlers.push(handler); } },
+    async transformIndexHtml(path) {
+      if (++attempts === 1) throw failure;
+      return 'entry-' + attempts + '-' + path;
+    },
+    async ssrLoadModule() { return { renderPage: async () => ({ status: 200, html: 'signed-in result' }) }; },
+  });
+  async function request(path, cookie = '') {
+    const res = { setHeader() {}, end(html) { this.html = html; } };
+    await handlers.at(-1)({ method: 'GET', url: path, socket: req.socket,
+      headers: { host, accept: 'text/html', cookie } }, res, error => { throw error; });
+    return res.html;
+  }
+  await assert.rejects(request('/register'), failure);
+  assert.deepEqual(await Promise.all([request('/register?private=1'), request('/help')]), ['entry-2-/', 'entry-2-/']);
+  assert.equal(await request('/about'), 'entry-2-/');
+  watcher.emit('all', 'change', root + 'index.html');
+  assert.equal(await request('/help'), 'entry-3-/');
+  assert.equal(await request('/register', '__Host-visionary-session=fixture'), 'signed-in result');
+  assert.equal(await request('/register'), 'entry-3-/');
+});
 
 test('signed-out paired navigation needs no renderer for public pages or protected redirects', async () => {
   let imports = 0;

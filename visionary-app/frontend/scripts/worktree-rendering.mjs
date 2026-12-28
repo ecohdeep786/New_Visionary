@@ -22,6 +22,26 @@ const revision = `https://${revisionTag}---visionary-staging-x37rmldtdq-el.a.run
 const publicOrigin = 'https://visionary-staging-911732943361.asia-south1.run.app';
 export const productPorts = new Map([[5197, 'student.localhost:5197'], [5198, 'teacher.localhost:5198']]);
 
+export async function startRoleServers(create) {
+  const ports = [...productPorts.keys()];
+  const servers = [];
+  // Wait for both attempts before cleanup so a slow sibling cannot open after a failure.
+  const starts = await Promise.allSettled(ports.map(async (port, index) => {
+    const server = await create(port);
+    servers[index] = server;
+    await server.listen();
+  }));
+  const failed = starts.findIndex(start => start.status === 'rejected');
+  if (failed !== -1) {
+    await Promise.allSettled(servers.map(async server => server.close()));
+    if (starts[failed].reason?.name === 'WorktreeConfigError') throw starts[failed].reason;
+    const host = productPorts.get(ports[failed]);
+    throw Object.assign(Error('Cannot start ' + host + '. Check the worktree configuration and whether the port is already in use.'),
+      { name: 'WorktreeConfigError' });
+  }
+  return servers;
+}
+
 function invalidSettings() {
   throw Object.assign(Error('Use the Visionary development Firebase configuration. Remove conflicting Firebase or emulator variables and retry.'), { name: 'WorktreeConfigError' });
 }
@@ -284,6 +304,24 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;
+    const indexFile = resolve(root, 'index.html');
+    // Guest routes use the same root-relative Vite entry. Cache only this
+    // anonymous template per server, never a request, cookie or rendered page.
+    let guestEntry;
+    if (host && !compiled) {
+      server.watcher?.on('all', (event, file) => {
+        if (event !== 'addDir' && event !== 'unlinkDir' &&
+            [indexFile, resolve(root, 'src/main.jsx')].includes(resolve(root, file))) guestEntry = undefined;
+      });
+    }
+    function guestTemplate() {
+      if (!guestEntry) {
+        const pending = readFile(indexFile, 'utf8').then(html => server.transformIndexHtml('/', html));
+        guestEntry = pending;
+        pending.catch(() => { if (guestEntry === pending) guestEntry = undefined; });
+      }
+      return guestEntry;
+    }
     const clientDir = resolve(root, server.config.build.outDir);
     const rendererFile = resolve(root, process.env.VISIONARY_WORKTREE_RENDERER || 'build/server/entry-server.cjs');
     let rendererVersion;
@@ -310,9 +348,11 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           res.statusCode = 302;
           return res.end();
         }
+        const direct = guest && guestPages.has(url.pathname);
         const template = compiled
           ? await readFile(resolve(clientDir, 'index.html'), 'utf8')
-          : await server.transformIndexHtml(url.pathname, await readFile(resolve(root, 'index.html'), 'utf8'));
+          : direct ? await guestTemplate()
+            : await server.transformIndexHtml(url.pathname, await readFile(indexFile, 'utf8'));
         async function read(path, options = {}) {
           const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
           if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
@@ -334,7 +374,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           return response.json();
         }
         async function render() {
-          if (guest && guestPages.has(url.pathname)) return { status: 200, html: clientEntry(template) };
+          if (direct) return { status: 200, html: clientEntry(template) };
           const renderer = compiled
             ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
             : pairedWorkspace(host, compiled, url.pathname)
