@@ -659,6 +659,33 @@ test('published checks and practice use the reviewed edition across devices and 
   const due = (await first.practice('owner', scope.workspaceId)).items[0];
   assert.equal(due.title, curriculum.node.title);
   assert.deepEqual(due.practice, { subject: 'Mathematics', round: 0, total: 1 });
+  await t.test('a saved count that disagrees with the reviewed bank affects only that session, including on later pages', async () => {
+    const path = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const record = rows.get(path);
+    const inserted = [];
+    try {
+      for (let i = 1; i <= 21; i++) {
+        const id = randomUUID();
+        const key = path.replace(session.sessionId, id);
+        inserted.push(key);
+        rows.set(key, { ...record, sessionId: id, loop: { ...record.loop, sessionId: id },
+          updatedAt: new Date(Date.parse(record.updatedAt) + i).toISOString(),
+          reviewedPractice: { ...record.reviewedPractice, total: 2 } });
+      }
+      const before = JSON.stringify([...rows]);
+      const page = await first.practice('owner', scope.workspaceId);
+      assert.deepEqual(page.items, []);
+      assert.equal(page.archivedScanned, 20);
+      const [updatedAt, id] = page.nextCursor.split('~');
+      const next = await first.practice('owner', scope.workspaceId, { updatedAt, id });
+      assert.deepEqual(next.items, [due]);
+      assert.equal(next.archivedScanned, 1);
+      assert.equal(next.nextCursor, null);
+      assert.equal(JSON.stringify([...rows]), before);
+    } finally {
+      for (const key of inserted) rows.delete(key);
+    }
+  });
   await t.test('changed editions disappear from due work without losing history or the next page', async () => {
     const path = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
     const record = rows.get(path);
@@ -730,7 +757,9 @@ test('published checks and practice use the reviewed edition across devices and 
     } finally { rows.set(position, saved); }
     try {
       rows.set(sessionKey, { ...record, reviewedPractice: { ...record.reviewedPractice, total: 2 } });
-      assert.equal((await queue()).currentPracticeUnavailable, true);
+      const mismatched = await queue();
+      assert.equal(mismatched.currentPracticeUnavailable, true);
+      assert.deepEqual(mismatched.items, []);
       rows.set(sessionKey, { ...record, authoredExample: 'cube' });
       assert.equal((await queue()).currentPracticeUnavailable, true);
     } finally { rows.set(sessionKey, record); }

@@ -831,13 +831,13 @@ export class LearningService {
       const candidates = items.filter(item => !item.archived && !item.completed);
       const completedScanned = items.filter(item => !item.archived && item.completed).length;
       // Confirm each distinct topic and edition once per request. Keep catalogue concurrency bounded.
-      const confirmations = new Map<string, Promise<{ title: string; subject: string } | null>>();
+      const confirmations = new Map<string, Promise<{ title: string; subject: string; practiceTotal: number | undefined } | null>>();
       const confirm = (pin: NonNullable<typeof items[number]['pin']>) => {
         const key = pin.topicId + '~' + pin.digest;
         let result = confirmations.get(key);
         if (!result) {
           result = this.sourceCatalogue().confirm(uid, workspaceId, pin)
-            .then(material => ({ title: material.pin.title, subject: material.trail[0] }))
+            .then(material => ({ title: material.pin.title, subject: material.trail[0], practiceTotal: material.study?.practice.length }))
             .catch(error => {
               if (error instanceof PublishedSourceChanged) return null;
               throw error;
@@ -851,7 +851,8 @@ export class LearningService {
         const batch = await Promise.all(candidates.slice(i, i + 4).map(async ({ pin, archived, completed, ...item }) => {
           if (!pin) return item;
           const current = await confirm(pin);
-          if (!current) return null;
+          // A session can have a stale count even when another session on this edition is valid.
+          if (!current || (item.practice && item.practice.total !== current.practiceTotal)) return null;
           return { ...item, title: current.title, ...(item.practice && { practice: { ...item.practice, subject: current.subject } }) };
         }));
         for (const item of batch) if (item) liveItems.push(item);
