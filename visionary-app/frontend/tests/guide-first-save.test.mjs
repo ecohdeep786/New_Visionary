@@ -85,7 +85,7 @@ test('a matching question at a newer revision stays unconfirmed and retry preser
   assert.equal(landing.text, 'How many cells?');
 });
 
-for (const code of [401, 403, 404]) test('a denied Guide action readback clears only this conversation and rejects late reads: ' + code, async t => {
+async function conversationReadback(t) {
   const root = screenRoot(t);
   const cache = new QueryClient();
   globalThis.document = { getElementById: () => null };
@@ -104,11 +104,13 @@ for (const code of [401, 403, 404]) test('a denied Guide action readback clears 
   const before = { ...account, conversation, draft: null, context: null, run: null, before: null,
     turns: [{ sequence: 1, role: 'user', text: 'Before' }] };
   for (const k of [key, earlier, ...unrelated]) cache.setQueryData(k, before);
-  let tree, status = 200;
+  let tree, status = 200, next;
   t.mock.method(globalThis, 'fetch', async url => {
     if (url === base) return Response.json({ ...account, items: [conversation], nextCursor: null, intelligence: { version: 1, capabilities } });
     assert.equal(url, base + '/' + id);
-    return Response.json(status === 200 ? before : {}, { status });
+    const reply = next;
+    next = undefined;
+    return Response.json(reply ? await reply : status === 200 ? before : {}, { status });
   });
   function Harness() {
     tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null });
@@ -123,13 +125,51 @@ for (const code of [401, 403, 404]) test('a denied Guide action readback clears 
   const { client, onRead, titleControl } = composer();
   assert.equal(client, titleControl.props.client);
   const readBack = () => client.detail(id, new AbortController().signal).then(onRead);
-  status = 503;
-  await assert.rejects(readBack(), { status });
+  return { cache, key, earlier, unrelated, before, composer, shows, flush, readBack, onRead,
+    respond(code, data) { status = code; next = data; } };
+}
+
+for (const pending of [false, true]) test('a late action cannot restore a transcript across a ' +
+    (pending ? 'pending' : 'completed') + ' conversation refresh', async t => {
+  const { cache, key, earlier, unrelated, before, composer, flush, readBack, respond } = await conversationReadback(t);
+  const { id, createdAt, updatedAt } = before.conversation;
+  const withClip = { ...before, voiceClips: { state: 'ready', adapterVersion: 'review',
+    clip: { id, status: 'ready', createdAt, updatedAt, transcript: 'Temporary transcript' } } };
+  respond(200, withClip);
+  await act(async () => { await readBack(); });
+  await flush();
+  assert.equal(composer().detail.voiceClips.clip.transcript, 'Temporary transcript');
+  const delayed = Promise.withResolvers();
+  respond(200, delayed.promise);
+  const old = readBack();
+  const refresh = Promise.withResolvers();
+  const latest = cache.fetchQuery({ queryKey: key, queryFn: () => refresh.promise, staleTime: 0 });
+  if (!pending) {
+    refresh.resolve(before);
+    await act(async () => { await latest; });
+  }
+  delayed.resolve(withClip);
+  await act(async () => { await assert.rejects(old); });
+  if (pending) {
+    assert.equal(cache.getQueryState(key).fetchStatus, 'fetching');
+    refresh.resolve(before);
+    await act(async () => { await latest; });
+  }
+  await flush();
+  assert.equal(composer().detail.voiceClips, undefined);
+  assert.equal(cache.getQueryData(key).voiceClips, undefined);
+  for (const other of [earlier, ...unrelated]) assert.equal(cache.getQueryData(other).turns[0].text, 'Before');
+});
+
+for (const code of [401, 403, 404]) test('a denied Guide action readback clears only this conversation and rejects late reads: ' + code, async t => {
+  const { cache, key, earlier, unrelated, before, composer, shows, flush, readBack, onRead, respond } = await conversationReadback(t);
+  respond(503);
+  await assert.rejects(readBack(), { status: 503 });
   assert.equal(composer().detail.turns[0].text, 'Before');
   const late = Promise.withResolvers();
   const inFlight = cache.fetchQuery({ queryKey: earlier, queryFn: () => late.promise }).catch(() => null);
-  status = code;
-  await act(async () => { await assert.rejects(readBack(), { status }); });
+  respond(code);
+  await act(async () => { await assert.rejects(readBack(), { status: code }); });
   late.resolve(before);
   await inFlight;
   await flush();
@@ -139,13 +179,13 @@ for (const code of [401, 403, 404]) test('a denied Guide action readback clears 
   for (const k of [key, earlier]) assert.equal(cache.getQueryData(k), null);
   for (const k of unrelated) assert.equal(cache.getQueryData(k).turns[0].text, 'Before');
   await assert.rejects(onRead(before));
-  status = 503;
+  respond(503);
   await act(async () => { await cache.refetchQueries({ queryKey: key, exact: true }); });
   await flush();
   assert.equal(Boolean(composer()), false);
   assert.ok(shows('The conversation could not be opened. Try again to confirm it.'));
   assert.equal(cache.getQueryData(key), null);
-  status = 200;
+  respond(200);
   await act(async () => { await cache.refetchQueries({ queryKey: key, exact: true }); });
   await flush();
   assert.equal(composer().ready, true);

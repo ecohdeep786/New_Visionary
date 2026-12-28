@@ -146,14 +146,19 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
   // Action confirmations read outside React Query. A denial invalidates every page of this thread.
+  const readStarts = useMemo(() => new WeakMap(), []);
   const client = useMemo(() => ({
     ...source,
-    detail(threadId, signal, before) {
+    async detail(threadId, signal, before) {
       const thread = guideConversationKey(uid, workspaceId, threadId);
+      const queryKey = guideConversationKey(uid, workspaceId, threadId, before);
+      const start = cache.getQueryState(queryKey);
       const read = privateRead(guideAccessLost, () => source.detail(threadId, signal, before), thread);
-      return read({ client: cache, queryKey: guideConversationKey(uid, workspaceId, threadId, before), signal });
+      const latest = await read({ client: cache, queryKey, signal });
+      if (start) readStarts.set(latest, start);
+      return latest;
     },
-  }), [cache, source, uid, workspaceId]);
+  }), [cache, readStarts, source, uid, workspaceId]);
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
   const aiT = aiTransparencyCopy(locale);
@@ -197,19 +202,22 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setSearchView(null);
   }, [cache, nav, searchView, uid, view.settled, workspaceId]);
   const onRead = useCallback(async latest => {
-    await cache.cancelQueries({ queryKey: key, exact: true });
-    const denied = cache.getQueryState(key)?.error;
-    if (guideAccessLost(denied)) throw denied;
-    const present = cache.getQueryData(key);
-    // A late confirmation cannot restore a thread cleared by another read.
-    if (!present) throw new Error('Conversation unavailable.');
+    const state = cache.getQueryState(key);
+    const start = readStarts.get(latest);
+    readStarts.delete(latest);
+    if (guideAccessLost(state?.error)) throw state.error;
+    // Transcript access can change without a draft or title revision. Never
+    // cancel a newer refresh or replace a page that changed during this read.
+    if (!state?.data || state.fetchStatus !== 'idle' || start !== state)
+      throw new Error('Conversation unavailable.');
+    const present = state.data;
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
         (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
         (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
-    return cache.getQueryData(key) ?? latest;
-  }, [cache, key, uid, workspaceId]);
+    return cache.getQueryData(key);
+  }, [cache, key, readStarts, uid, workspaceId]);
 
   // Opening a saved thread should preserve its reading position. Only a
   // deliberate new question moves focus into the editor.
