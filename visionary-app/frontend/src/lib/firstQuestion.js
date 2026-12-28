@@ -37,6 +37,7 @@ export async function firstQuestion(client, attempt, detail, signal) {
     commandId: attempt.sendId, expectedRevision: attempt.revision,
   }, signal);
   const result = await client.detail(conversationId, signal);
-  if (!receipt.runId || result.run?.id !== receipt.runId) throw Error('The reply could not be confirmed.');
+  if (!receipt.runId || result.run?.id !== receipt.runId || result.run.draftRevision !== attempt.revision)
+    throw Error('The reply could not be confirmed.');
   return result;
 }

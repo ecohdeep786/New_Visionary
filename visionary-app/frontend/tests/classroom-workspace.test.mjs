@@ -132,6 +132,27 @@ test('explicit Send uses the confirmed saved draft and retries only the original
   assert.equal(commands.length,2);
 });
 
+for (const [revision, fields] of [['different', { draftRevision: 2 }], ['null', { draftRevision: null }], ['missing', {}]]) {
+  test('a first text send cannot confirm a matching run with a ' + revision + ' draft revision', async () => {
+    const detail = { conversation: {}, draft: { text: 'Question', revision: 1 } };
+    const attempt = { conversationId: 'c', text: 'Question', revision: 1, send: true };
+    let sends = 0;
+    const client = {
+      async submit(id, command) {
+        assert.equal(id, 'c');
+        assert.equal(command.expectedRevision, 1);
+        sends++;
+        return { runId: command.commandId };
+      },
+      async detail() { return { run: { id: attempt.sendId, ...fields } }; },
+    };
+    await assert.rejects(firstQuestion(client, attempt, detail, signal), /could not be confirmed/);
+    const confirmed = { run: { id: attempt.sendId, draftRevision: 1 } };
+    assert.equal(await firstQuestion(client, attempt, confirmed, signal), confirmed);
+    assert.equal(sends, 1);
+  });
+}
+
 test('a changed question, lost context or archived conversation cannot be sent', async () => {
   const detail = { conversation: {}, draft: {text:'Question', revision:1} };
   for (const changed of [{ draft: { text:'Different', revision:2 } }, {context:{state:'unavailable'}}, {conversation:{archivedAt:1}}]) {
