@@ -124,6 +124,41 @@ class RoutingContracts(unittest.TestCase):
 
 
 class CorrectionRoutingContracts(unittest.TestCase):
+    def test_invalid_digest_revision_or_correction_refused_before_source_lookup(self):
+        lookups = []
+
+        def current(version):
+            lookups.append(version)
+            return 1
+
+        r = OcrProvenanceRouter(current)
+        for digest in ("short", "g" * 64, "a" * 63, "b" * 65, "a" * 64 + "\n"):
+            with self.subTest(digest=digest), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, {**reviewed_result(), "uploadSha256": digest}, "learn", "source-v2", 1)
+        for source, revision in (("", 1), ("  ", 1), (None, 1), ("v", True), ("v", 1.0),
+                                 ("v", 0), ("v", -1), ("v", None)):
+            with self.subTest(source=source, revision=revision), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, reviewed_result(), "practice", source, revision)
+        for embedded, supplied in ((1, None), (1, 2), (1, True), (True, 1), (1.0, 1),
+                                   ("1", 1), (0, 1), (-1, None), (None, None)):
+            with self.subTest(embedded=embedded, supplied=supplied), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, {**reviewed_result(), "correctionSeq": embedded}, "ask", "source-v2", 1, supplied)
+        self.assertEqual(lookups, [])
+        self.assertEqual(r.routed(), [])
+
+    def test_invalid_lookup_revisions_cannot_authorize_a_transcript(self):
+        for current, supplied in ((True, 1), (1.0, 1), (None, None), (0, 0), (-1, -1)):
+            r = OcrProvenanceRouter(lambda _: current)
+            with self.subTest(current=current, supplied=supplied), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, reviewed_result(), "learn", "source-v2", supplied)
+
+    def test_zero_and_positive_review_sequences_preserve_the_reviewed_version(self):
+        r = router()
+        base = {**reviewed_result(), "correctionSeq": 0}
+        self.assertIsNone(r.route(OWNER, base, "learn", "source-v1", 3)["correctionSeq"])
+        edited = {**reviewed_result(), "correctionSeq": 2}
+        self.assertEqual(r.route(REVIEWER, edited, "build", "source-v1", 3, 2)["correctionSeq"], 2)
+
     def test_corrections_route_as_corrections_bound_to_the_transcript(self):
         r = router()
         payload = r.route(OWNER, reviewed_result(), "learn", source_version="source-v1", source_revision=3, correction_seq=2)

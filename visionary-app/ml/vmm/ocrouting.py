@@ -21,7 +21,7 @@ the existing learning and Build surfaces.
 """
 from __future__ import annotations
 
-import json
+import re
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -101,14 +101,23 @@ class OcrProvenanceRouter:
         job_id, upload_sha, engine = (reviewed_result.get(key) for key in ("jobId", "uploadSha256", "engineVersion"))
         if any(type(value) is not str or not value.strip() for value in (job_id, upload_sha, engine)):
             raise OcrRoutingError("Missing capture provenance")
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", upload_sha):
+            raise OcrRoutingError("Invalid upload digest")
+        if type(source_version) is not str or not source_version.strip() or type(source_revision) is not int or source_revision < 1:
+            raise OcrRoutingError("A source version and positive revision are required")
+        if correction_seq is not None and (type(correction_seq) is not int or correction_seq < 1):
+            raise OcrRoutingError("Invalid correction seq")
+        if "correctionSeq" in reviewed_result:
+            # VOCR-04 records zero on the original review, routed without a correction.
+            reviewed_seq = reviewed_result["correctionSeq"]
+            if type(reviewed_seq) is not int or reviewed_seq != (correction_seq or 0):
+                raise OcrRoutingError("Correction does not match the reviewed sequence")
         # Stale transcript: the source revision must still be current.
         current = self._lookup(source_version)
-        if current != source_revision:
+        if type(current) is not int or current != source_revision:
             raise OcrRoutingError(
                 f"Stale transcript: source revision moved ({source_revision} -> {current}); cannot silently affect assessment"
             )
-        if correction_seq is not None and (type(correction_seq) is not int or correction_seq < 1):
-            raise OcrRoutingError("Invalid correction seq")
         payload = {
             "contract": ROUTING_CONTRACT,
             "surface": surface,
