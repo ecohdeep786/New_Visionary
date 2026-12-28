@@ -109,6 +109,67 @@ test('a denied withdrawal removes the address and dialog until invitations are c
   assert.equal(find(props => props.children === row.email), undefined);
 });
 
+for (const outcome of ['gone', 'replaced', 'partial']) {
+  test('a lost withdrawal check reconciles a ' + outcome + ' list without repeating the revoke', async t => {
+    const row = invitation(), calls = [];
+    const find = await screen(t, 'en', OrganizationInvitations, (url, options) => {
+      const action = url.split('/').at(-1);
+      calls.push(action);
+      if (action === 'revoke') {
+        assert.equal(JSON.parse(options.body).invitationId, row.id);
+        return Response.json({ invitationId: row.id, status: 'revoked', revokedAt: new Date().toISOString() });
+      }
+      return calls.length === 2 ? Response.json({}, { status: 503 }) : Response.json({ invitationId: null });
+    }, page => {
+      if (!calls.length) return Response.json({ ...page, entries: [row] });
+      const entries = outcome === 'replaced' ? [{ ...row, id: 'i2' }] : [];
+      return Response.json({ ...page, entries, next: outcome === 'gone' ? null : 'more' });
+    });
+    await act(async () => { await find.refresh(); });
+    const button = label => find(props => props.children === label);
+    await settle(() => button('Withdraw invitation'));
+    await act(async () => button('Withdraw invitation').onClick());
+    const confirm = button('Confirm withdrawal').onClick;
+    await act(async () => confirm());
+    assert.equal(button('Confirm withdrawal'), undefined);
+    if (outcome === 'partial') {
+      assert.ok(find(props => props.role === 'alert'));
+      assert.equal(button('Invitation withdrawn.'), undefined);
+      const retry = button('Retry confirmation').onClick;
+      await act(async () => retry());
+      assert.ok(button('Invitation withdrawn.'));
+      await act(async () => retry());
+    }
+    assert.equal(button('Retry confirmation'), undefined);
+    assert.equal(find(props => props.role === 'alert'), undefined);
+    await act(async () => confirm());
+    assert.deepEqual(calls, outcome === 'partial' ? ['revoke', 'pending', 'pending'] : ['revoke', 'pending']);
+  });
+}
+
+test('a cancelled or superseded withdrawal cannot be confirmed by an old callback', async t => {
+  let entries = [invitation()], writes = 0;
+  const find = await screen(t, 'en', OrganizationInvitations, () => {
+    writes++;
+    return Response.json({}, { status: 503 });
+  }, page => Response.json({ ...page, entries }));
+  await act(async () => { await find.refresh(); });
+  const button = label => find(props => props.children === label);
+  await settle(() => button('Withdraw invitation'));
+  await act(async () => button('Withdraw invitation').onClick());
+  const cancelled = button('Confirm withdrawal').onClick;
+  await act(async () => button('Cancel').onClick());
+  await act(async () => button('Withdraw invitation').onClick());
+  const superseded = button('Confirm withdrawal').onClick;
+  await act(async () => cancelled());
+  assert.equal(writes, 0);
+  entries = [{ ...entries[0], id: 'i2' }];
+  await act(async () => { await find.refresh(); });
+  assert.equal(button('Confirm withdrawal'), undefined);
+  await act(async () => superseded());
+  assert.equal(writes, 0);
+});
+
 test('refresh on a denied second page checks the first page on the first click', async t => {
   let reads = 0;
   const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }), (page, url) => {

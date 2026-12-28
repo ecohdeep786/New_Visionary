@@ -11,6 +11,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 const confirmationFailure = 'The invitation could not be confirmed. Check pending invitations before creating another.';
 const denied = problem => problem?.status === 401 || problem?.status === 403;
 
+function noLongerPending(page, email, id) {
+  const match = page.entries.find(row => row.email.toLowerCase() === email.toLowerCase());
+  // An absent address on one page of a longer list proves nothing.
+  return match ? match.id !== id : !page.after && !page.next;
+}
+
 export default function OrganizationInvitations({ uid, workspaceId, locale, t }) {
   const [params, setParams] = useSearchParams();
   const after = invitationCursor(params);
@@ -25,7 +31,24 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   const [notice, setNotice] = useState('');
   const operation = useRef(null);
   const receiptRef = useRef(null);
-  useEffect(() => () => operation.current?.abort(), []);
+  const withdrawalRef = useRef(null);
+  const revokedIds = useRef(new Set());
+  useEffect(() => () => {
+    withdrawalRef.current = null;
+    operation.current?.abort();
+  }, []);
+
+  function changeWithdrawal(row) {
+    // A fresh selection invalidates callbacks even if the same row is reopened.
+    const selection = row && { ...row, checkOnly: revokedIds.current.has(row.id) };
+    withdrawalRef.current = selection;
+    setWithdraw(selection);
+    setError('');
+  }
+
+  function cancelWithdrawal() {
+    if (!operation.current && withdrawalRef.current === withdraw) changeWithdrawal(null);
+  }
 
   const retire = useCallback(receipt => {
     if (receiptRef.current !== receipt) return;
@@ -61,15 +84,15 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
 
   function clearAccess() {
     receiptRef.current = null;
+    revokedIds.current.clear();
+    changeWithdrawal(null);
     operation.current?.abort();
     operation.current = null;
     setBusy(false);
     setIssued(null);
-    setWithdraw(null);
     setEmail('');
     setRole('MEMBER');
     setNotice('');
-    setError('');
     // Invalidate alone retains recipient addresses. Forget every page for this workspace.
     const pages = { queryKey: ['account', uid, 'organization', workspaceId, 'invitations'] };
     void cache.cancelQueries(pages);
@@ -82,10 +105,15 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
       const receipt = receiptRef.current;
       try {
         const page = await client.page(after, signal);
-        if (!signal.aborted && receipt?.confirmed) {
-          const match = page.entries.find(row => row.email.toLowerCase() === receipt.email);
-          // An absent address on one page of a longer list proves nothing.
-          if (match ? match.id !== receipt.invitationId : !after && !page.next) retire(receipt);
+        if (signal.aborted) return page;
+        if (receipt?.confirmed && noLongerPending(page, receipt.email, receipt.invitationId)) retire(receipt);
+        const selection = withdrawalRef.current;
+        if (selection && noLongerPending(page, selection.email, selection.id)) {
+          changeWithdrawal(null);
+          operation.current?.abort();
+          operation.current = null;
+          setBusy(false);
+          setNotice('This invitation is no longer active.');
         }
         return page;
       }
@@ -154,13 +182,17 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   }
 
   function revoke() {
-    if (!withdraw) return;
+    if (!withdraw || withdrawalRef.current !== withdraw) return;
     run(async signal => {
-      await client.revoke(withdraw.id, signal);
-      if (signal.aborted) return;
+      if (!withdraw.checkOnly) {
+        await client.revoke(withdraw.id, signal);
+        if (signal.aborted) return;
+        revokedIds.current.add(withdraw.id);
+        changeWithdrawal(withdraw);
+      }
       if (await client.pending(withdraw.email, signal) === withdraw.id) throw Error('Invitation still pending.');
       if (signal.aborted) return;
-      setWithdraw(null);
+      changeWithdrawal(null);
       setNotice('Invitation withdrawn.');
       await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId] });
     }, () => 'The withdrawal could not be confirmed. Check the invitation and try again.');
@@ -215,7 +247,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
             })}</p>
           </div>
           <ProductAction aria-label={t('Withdraw invitation for {email}', { email: row.email })}
-            disabled={busy || !!issued} onClick={() => { setError(''); setWithdraw(row); }}>{t('Withdraw invitation')}</ProductAction>
+            disabled={busy || !!issued} onClick={() => changeWithdrawal(row)}>{t('Withdraw invitation')}</ProductAction>
         </li>)}
       </ul> : <p className="v-muted">{t('No pending invitations on this page.')}</p>}
       {(after || pending.next) && <nav className="mt-3 flex flex-wrap gap-3" aria-label={t('Invitation pages')}>
@@ -234,14 +266,16 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         () => confirmationFailure)}>{t('Retry confirmation')}</ProductAction>}
       <ProductAction disabled={busy} onClick={() => { receiptRef.current = null; setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
     </div>}
-    <Dialog open={!!withdraw && !needsAdmission} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
+    <Dialog open={!!withdraw && !needsAdmission} onOpenChange={open => { if (!open) cancelWithdrawal(); }}>
       {withdraw && !needsAdmission && <DialogContent lang={locale}>
         <DialogTitle>{t('Withdraw the invitation for {email}?', { email: withdraw.email })}</DialogTitle>
         <DialogDescription>{t('The recipient will be unable to use this invitation code.')}</DialogDescription>
         {error && <p role="alert">{t(error)}</p>}
         <div className="flex flex-wrap gap-3">
-          <ProductAction disabled={busy} onClick={() => { setWithdraw(null); setError(''); }}>{t('Cancel')}</ProductAction>
-          <ProductAction variant="primary" busy={busy} onClick={revoke}>{t('Confirm withdrawal')}</ProductAction>
+          <ProductAction disabled={busy} onClick={cancelWithdrawal}>{t('Cancel')}</ProductAction>
+          <ProductAction variant="primary" busy={busy} onClick={revoke}>
+            {t(withdraw.checkOnly ? 'Retry confirmation' : 'Confirm withdrawal')}
+          </ProductAction>
         </div>
       </DialogContent>}
     </Dialog>
