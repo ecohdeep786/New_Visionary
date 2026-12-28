@@ -11,6 +11,13 @@ const labels = {
   unavailable: 'File unavailable',
 };
 const accept = '.pdf,.zip,.txt,.png,.jpg,.jpeg';
+const lostAccess = (status) => [401, 403, 404, 409].includes(status);
+
+function scanLabel(row, unavailableId) {
+  if (row.uploadId === unavailableId) return labels.unavailable;
+  if (row.state === 'checking' && row.refreshFailed) return 'File status could not be refreshed.';
+  return labels[row.state];
+}
 
 export default function PrivateProjectFiles({ files, id, locale, selection, savedFiles = [], unavailableId, selectionDisabled, onSelect }) {
   const t = projectCopy(locale);
@@ -29,7 +36,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
   const transferring = useRef(null);
   const onError = useCallback((error, fallback) => {
     const status = error?.status;
-    if ([401, 403, 404, 409].includes(status)) {
+    if (lostAccess(status)) {
       setRows([]);
       setPage({ loaded: false, next: null });
       setRetry(null);
@@ -94,12 +101,15 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     let timer;
     async function update() {
       if (!document.hidden) {
+        const row = checking[turn.current++ % checking.length];
         try {
-          const row = checking[turn.current++ % checking.length];
           const next = await files.progress(id, row.uploadId, signal, row);
           if (!signal.aborted) remember(next);
         } catch (error) {
-          if (!signal.aborted) onError(error, 'File status could not be refreshed.');
+          if (signal.aborted) return;
+          if (lostAccess(error?.status)) return onError(error);
+          // The next verified receipt replaces only this file's warning.
+          remember({ ...row, refreshFailed: true });
         }
       }
       if (!signal.aborted) timer = setTimeout(update, 8000);
@@ -231,12 +241,12 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                 <p id={row.uploadId + '-name'} className="text-sm font-medium [overflow-wrap:anywhere]">
                   {row.name}
                 </p>
-                <p className="v-muted mt-1 text-sm">
+                <p className="v-muted mt-1 text-sm" role="status">
                   {row.state === 'uploading'
                     ? t('{percent} uploaded', {
                         percent: uploadedPercent(row.bytesReceived, row.declaredSize, locale),
                       })
-                    : t(unavailableId === row.uploadId ? labels.unavailable : labels[row.state])}
+                    : t(scanLabel(row, unavailableId))}
                 </p>
               </div>
               {selection && (row.state === 'ready' || unavailableId === row.uploadId || selection.includes(row.uploadId)) && (
