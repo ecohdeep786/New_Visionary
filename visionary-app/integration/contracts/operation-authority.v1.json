@@ -486,11 +486,11 @@
       "state": "observed"
     },
     "projectDownload": {
-      "actor": "Verified expected account, session, eligible adult and explicit download capability; session and profile rechecked after object read",
+      "actor": "Verified expected account, session, eligible adult, CSRF and explicit download confirmation. Session and profile rechecked after object read",
       "workspace": "Current SQL membership and deletion state before and after reading private bytes",
       "object": "Project owner and selected revision must retain the same scanned original generation, size, type and digest through delivery",
       "source": "Only the owner’s version-pinned project file; no catalog or publication authority",
-      "consent": "The same active SQL downloads-purpose grant and policy edition must cover the subject and exact file before and after storage I/O. A downloaded copy remains with the recipient",
+      "consent": "The owner confirms the file and saved revision under the current policy. SQL rejects a repeated decision and checks withdrawal and the five-minute deadline before consuming permission. A downloaded copy remains with the recipient",
       "stores": [
         "projects",
         "projectFiles",
@@ -2761,13 +2761,6 @@
       "exposure": "registered-controller"
     },
     {
-      "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
-      "profile": "projectDownload",
-      "controller": "ProjectsController",
-      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "exposure": "registered-controller"
-    },
-    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/runs",
       "profile": "projectRunRead",
       "controller": "ProjectsController",
@@ -4413,6 +4406,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
+      "profile": "projectDownload",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/runs",
       "profile": "projectRunWrite",
       "controller": "ProjectsController",
@@ -5636,7 +5636,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ],
       "followUpSourceIds": [
         "FILE-03",
@@ -5859,7 +5859,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
+      "sha256Lf": "bb53462c1244a4ea3ff5049d3da7cce37119d7432197c2dadf4dcb5dca9ac1ab"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -5967,7 +5967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "ec8f1a8f1108ffbc7b1cd139298f83cc95f1760c39e48e0875e74fb0dc7408bd"
+      "sha256Lf": "efe3a8012970d4f63c57500a35b1b1f7a05d0b9c4588eaec443656ea3c16fa42"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -6583,11 +6583,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "5aebd0b6e6c91337b68096393ddc3131f1923a59cf8d2f3845edbb93c0ea3812"
+      "sha256Lf": "738a43ace203c074257a3065101165e88fd936293fd42c52349ae58ee1c5e1cc"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "52407148e68b3f2aa73794da82afd81192c3c502598ca2cd5da75a7c678b4d64"
+      "sha256Lf": "d0427b7058443a2c674f53399c9b63fb7f4ea6f061c7362392be7a687b8f7a48"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -6899,11 +6899,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "4101a968938d9aa9b894626868e8c4bcf7e050c4dca2263a3a9fd5fffb182cdd"
+      "sha256Lf": "ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "a961f4ebb089ea6c87af126c39d411264ea441b5ece4545f5067f0c5eb9d6858"
+      "sha256Lf": "b72e57970664596f2d838e0948937b96a06dd2087eb5e2111bdc1cef69af71ff"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

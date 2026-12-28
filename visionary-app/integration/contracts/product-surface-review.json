@@ -2774,13 +2774,13 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ]
     },
     "frontend/src/components/dashboard/ReadingPlaceHelp.jsx": {
@@ -5224,13 +5224,13 @@
         "frontend/src/components/dashboard/SavedFileDownload.jsx",
         "frontend/src/services/readSavedFile.js"
       ],
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ]
     },
     {

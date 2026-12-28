@@ -8960,7 +8960,9 @@
         "frontend/src/components/dashboard/ReadRecovery.jsx:64:5",
         "frontend/src/components/dashboard/ReplyFeedback.jsx:68:52",
         "frontend/src/components/dashboard/ReplyFeedback.jsx:76:13",
-        "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
+        "frontend/src/components/dashboard/SavedFileDownload.jsx:82:9",
+        "frontend/src/components/dashboard/SavedFileDownload.jsx:83:9",
+        "frontend/src/components/dashboard/SavedFileDownload.jsx:85:14",
         "frontend/src/components/dashboard/StudyExample.jsx:23:13",
         "frontend/src/components/dashboard/StudyExample.jsx:33:42",
         "frontend/src/components/dashboard/StudyExample.jsx:89:20",
@@ -31691,7 +31693,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 113,
+      "line": 116,
       "column": 3
     },
     {
@@ -31700,7 +31702,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 108,
+      "line": 111,
       "column": 3
     },
     {
@@ -31727,7 +31729,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 86,
+      "line": 89,
       "column": 3
     },
     {
@@ -31736,7 +31738,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboardingDraft",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 78,
+      "line": 81,
       "column": 3
     },
     {
@@ -31745,7 +31747,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 105,
+      "line": 108,
       "column": 3
     },
     {
@@ -31754,7 +31756,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 93,
+      "line": 96,
       "column": 3
     },
     {
@@ -34175,7 +34177,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 183,
+      "line": 184,
       "column": 3
     },
     {
@@ -34184,7 +34186,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 194,
+      "line": 195,
       "column": 3
     },
     {
@@ -34193,7 +34195,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 217,
+      "line": 218,
       "column": 3
     },
     {
@@ -34202,7 +34204,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 247,
+      "line": 248,
       "column": 3
     },
     {
@@ -34211,7 +34213,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 222,
+      "line": 223,
       "column": 3
     },
     {
@@ -34220,7 +34222,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 258,
+      "line": 259,
       "column": 3
     },
     {
@@ -34229,7 +34231,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 324,
+      "line": 325,
       "column": 3
     },
     {
@@ -34238,7 +34240,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 303,
+      "line": 304,
       "column": 3
     },
     {
@@ -34247,7 +34249,7 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 269,
+      "line": 270,
       "column": 3
     },
     {
@@ -34256,7 +34258,7 @@
       "controller": "ProjectsController",
       "handler": "saveCopilotPrompt",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 397,
+      "line": 392,
       "column": 3
     },
     {
@@ -34265,7 +34267,7 @@
       "controller": "ProjectsController",
       "handler": "copilotState",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 391,
+      "line": 386,
       "column": 3
     },
     {
@@ -34274,7 +34276,7 @@
       "controller": "ProjectsController",
       "handler": "startCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 403,
+      "line": 398,
       "column": 3
     },
     {
@@ -34283,7 +34285,7 @@
       "controller": "ProjectsController",
       "handler": "readCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 409,
+      "line": 404,
       "column": 3
     },
     {
@@ -34292,7 +34294,7 @@
       "controller": "ProjectsController",
       "handler": "applyCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 429,
+      "line": 424,
       "column": 3
     },
     {
@@ -34301,7 +34303,7 @@
       "controller": "ProjectsController",
       "handler": "cancelCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 416,
+      "line": 411,
       "column": 3
     },
     {
@@ -34310,7 +34312,7 @@
       "controller": "ProjectsController",
       "handler": "rejectCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 422,
+      "line": 417,
       "column": 3
     },
     {
@@ -34319,7 +34321,7 @@
       "controller": "ProjectsController",
       "handler": "listDeployments",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 490,
+      "line": 485,
       "column": 3
     },
     {
@@ -34328,7 +34330,7 @@
       "controller": "ProjectsController",
       "handler": "confirmDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 517,
+      "line": 512,
       "column": 3
     },
     {
@@ -34337,7 +34339,7 @@
       "controller": "ProjectsController",
       "handler": "getDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 504,
+      "line": 499,
       "column": 3
     },
     {
@@ -34346,7 +34348,7 @@
       "controller": "ProjectsController",
       "handler": "prepareDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 511,
+      "line": 506,
       "column": 3
     },
     {
@@ -34355,7 +34357,7 @@
       "controller": "ProjectsController",
       "handler": "getDeploymentReview",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 497,
+      "line": 492,
       "column": 3
     },
     {
@@ -34364,7 +34366,7 @@
       "controller": "ProjectsController",
       "handler": "getSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 369,
+      "line": 364,
       "column": 3
     },
     {
@@ -34373,7 +34375,7 @@
       "controller": "ProjectsController",
       "handler": "writeSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 380,
+      "line": 375,
       "column": 3
     },
     {
@@ -34382,7 +34384,7 @@
       "controller": "ProjectsController",
       "handler": "interactiveAction",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 479,
+      "line": 474,
       "column": 3
     },
     {
@@ -34391,7 +34393,7 @@
       "controller": "ProjectsController",
       "handler": "getInteractiveFrame",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 467,
+      "line": 462,
       "column": 3
     },
     {
@@ -34400,7 +34402,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 566,
+      "line": 561,
       "column": 3
     },
     {
@@ -34409,7 +34411,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 523,
+      "line": 518,
       "column": 3
     },
     {
@@ -34418,16 +34420,16 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 539,
+      "line": 534,
       "column": 3
     },
     {
-      "method": "GET",
+      "method": "POST",
       "path": "/api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 345,
+      "line": 346,
       "column": 3
     },
     {
@@ -34436,7 +34438,7 @@
       "controller": "ProjectsController",
       "handler": "listRuns",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 436,
+      "line": 431,
       "column": 3
     },
     {
@@ -34445,7 +34447,7 @@
       "controller": "ProjectsController",
       "handler": "startRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 442,
+      "line": 437,
       "column": 3
     },
     {
@@ -34454,7 +34456,7 @@
       "controller": "ProjectsController",
       "handler": "getRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 448,
+      "line": 443,
       "column": 3
     },
     {
@@ -34463,7 +34465,7 @@
       "controller": "ProjectsController",
       "handler": "cancelRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 461,
+      "line": 456,
       "column": 3
     },
     {
@@ -34472,7 +34474,7 @@
       "controller": "ProjectsController",
       "handler": "getRunEvents",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 454,
+      "line": 449,
       "column": 3
     },
     {
@@ -95279,10 +95281,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
+      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:82:9",
       "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
-      "line": 28,
-      "column": 5,
+      "line": 82,
+      "column": 9,
       "tag": "button",
       "events": [
         {
@@ -95291,21 +95293,83 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={state === 'downloading'}",
-      "declarationSha256": "30d24f1a1dbd64570e88aa763f8aa7573fdc4ddf9ae859456064224a5270882e",
+      "disabled": null,
+      "declarationSha256": "18070e3c3111e6f6aacb84cdb83804f7ef04d1cb2c72e1278351df898ef16fcc",
       "routeIds": [
         "/dashboard/build"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "classificationReason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
       ],
       "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:83:9",
+      "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
+      "line": 83,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{cancel}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "a90e20df9efd7c452b1e1eb65a5e82420a85890291f51de4c8e81da5be8b11d2",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
+      "followUp": [
+        "FILE-03",
+        "BUILD-05"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:85:14",
+      "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
+      "line": 85,
+      "column": 14,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{begin}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!client.downloadsEnabled || state === 'downloading'}",
+      "declarationSha256": "0f7b2fd2730dacf4d3a1dff810361ee3e9d8e162bfc43c7d5421d67f3bb33ee6",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
+      "followUp": [
+        "FILE-03",
+        "BUILD-05"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ],
       "hostedVerified": false
     },
@@ -262767,7 +262831,7 @@
     },
     {
       "file": "frontend/src/api/firebase/authTransport.js",
-      "sourceSha256": "4325fd7889e525dea97316a2c24f488391e72b9f29f3bea69593c8dd760e41f5"
+      "sourceSha256": "6e66baa4cba5917b57911a8103b6eaa91c207b7b040db16c62e8aed52ac2d5c5"
     },
     {
       "file": "frontend/src/api/firebase/client.js",
@@ -263023,7 +263087,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "sourceSha256": "a97e90dbc01ffcd9391103e2fb9198c7af8efb52cd8419d449e4d05b83ef696d"
+      "sourceSha256": "6daaffe1da95471ad0097f3a85693e7a03a8215a16711c3ff4cb5b447a62874f"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
@@ -263459,7 +263523,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
-      "sourceSha256": "78f66589999968901aa9289678d0b97a13ff61742a56f4d9d171312cd29c7629"
+      "sourceSha256": "afe8a20a51009abc4a19302333971edb065c22743bff7e95ab6ed8b36162661d"
     },
     {
       "file": "frontend/src/components/dashboard/SavedSectionNavigation.jsx",
@@ -264791,7 +264855,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
-      "sourceSha256": "41bd4dfb14aba92305b67278610af08bac00023cf208332881b67532af90f1e0"
+      "sourceSha256": "42166598b62583c4e1e81777a0b4d049ba06dae98014710d32b36fe5635f61a3"
     },
     {
       "file": "frontend/src/lib/projectFormat.js",
@@ -265523,7 +265587,7 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "8fc56f61ef9737215f512d248755ae112c0f078deed72eef687a3d2bbdad7c06"
+      "sourceSha256": "a37c48564fdee2762ed5c42942dd7855fc38f0f24653d88ac5da0d3f3a3e14de"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
@@ -265589,7 +265653,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
+      "sourceSha256": "bb53462c1244a4ea3ff5049d3da7cce37119d7432197c2dadf4dcb5dca9ac1ab"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -265753,7 +265817,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "ec8f1a8f1108ffbc7b1cd139298f83cc95f1760c39e48e0875e74fb0dc7408bd"
+      "sourceSha256": "efe3a8012970d4f63c57500a35b1b1f7a05d0b9c4588eaec443656ea3c16fa42"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.controller.ts",
@@ -268577,13 +268641,13 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+        "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
         "followUp": [
           "FILE-03",
           "BUILD-05"
         ],
         "endpoints": [
-          "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+          "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
         ]
       },
       "frontend/src/components/dashboard/ReadingPlaceHelp.jsx": {
@@ -271031,13 +271095,13 @@
           "frontend/src/components/dashboard/SavedFileDownload.jsx",
           "frontend/src/services/readSavedFile.js"
         ],
-        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+        "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
         "followUp": [
           "FILE-03",
           "BUILD-05"
         ],
         "endpoints": [
-          "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+          "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
         ]
       },
       {
@@ -271323,11 +271387,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 424,
-    "controlDeclarations": 5220,
-    "routeReachableDeclarations": 5121,
+    "controlDeclarations": 5222,
+    "routeReachableDeclarations": 5123,
     "controlFiles": 288,
     "states": {
-      "connected": 4960,
+      "connected": 4962,
       "preview": 108,
       "missing": 50,
       "intentionally-unreleased": 102

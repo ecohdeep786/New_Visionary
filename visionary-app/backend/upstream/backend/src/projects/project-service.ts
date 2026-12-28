@@ -1,4 +1,3 @@
-import { activeDeliveryGrant } from '../consent/delivery-grant';
 import { isConsentVersion } from '../consent/consent-types';
 import { ManifestError } from '../file/manifest-types';
 import type { QuarantineStorage } from '../file/file-store';
@@ -267,24 +266,36 @@ export class PrivateProjectService {
     return this.uploadProgress(id, owner, uploadId);
   }
 
-  async downloadFile(id: string, actor: ProjectOwner, version: number, uploadId: string, confirmSession: () => Promise<void>, signal?: AbortSignal) {
+  async downloadFile(id: string, actor: ProjectOwner, version: number, uploadId: string, confirmSession: () => Promise<void>,
+    signal?: AbortSignal, confirmation?: unknown) {
     projectId(id);
     selectedFileIds([uploadId]);
     if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647)
       throw new ProjectError('invalid_project');
     if (!this.originals?.read) throw Error('Private original read unavailable.');
     const policy = this.downloadPolicyVersion;
-    if (!isConsentVersion(policy)) throw new ProjectError('download_permission');
-    // Like other file-scoped consumers, use the exact resource, purpose and policy.
-    // Both the workspace check and consent revocation serialize on the subject's person row.
-    const pin = () => this.scoped(actor, async (tx, owner) => {
+    const input = confirmation as Record<string, unknown> | null;
+    if (!isConsentVersion(policy) || !input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).sort().join(',') !== 'confirmationId,confirmed,policy' ||
+        input.confirmed !== true || input.policy !== policy || typeof input.confirmationId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(input.confirmationId))
+      throw new ProjectError('download_permission');
+    // The same decision cannot be replayed against another file, policy or revision.
+    const subject = { ...actor };
+    const receipt = 'once_' + contentDigest(JSON.stringify([subject.uid, input.confirmationId]));
+    const resource = 'saved_' + version + '_' + contentDigest(JSON.stringify([
+      receipt, subject.workspaceId, id, version, uploadId, policy,
+    ]));
+    // Serialize with withdrawal on the person lock, but never hold SQL open during storage I/O.
+    const pin = (action: 'issue' | 'consume') => this.scoped(subject, async (tx, owner) => {
       const file = await savedFileForDownload(tx, owner, id, version, uploadId);
-      const consent = await activeDeliveryGrant(tx, owner.uid, 'downloads', uploadId, policy);
-      if (!consent) throw new ProjectError('download_permission');
-      return { file, consent };
+      const [result] = await tx.$queryRaw<Array<{ accepted: boolean }>>`
+        SELECT saved_download_once(${owner.uid}, ${receipt}, ${resource}, ${policy}, ${action}) AS accepted`;
+      if (result?.accepted !== true) throw new ProjectError('download_permission');
+      return file;
     });
     signal?.throwIfAborted();
-    const { file: before, consent } = await pin();
+    const before = await pin('issue');
     let bytes: Uint8Array;
     try {
       bytes = await this.originals.read(before, before.storageGeneration, signal);
@@ -295,8 +306,7 @@ export class PrivateProjectService {
     // The object read happens outside SQL. Recheck the session and current membership before delivering bytes.
     signal?.throwIfAborted();
     await confirmSession();
-    const { file: after, consent: confirmed } = await pin();
-    if (consent !== confirmed) throw new ProjectError('download_permission');
+    const after = await pin('consume');
     signal?.throwIfAborted();
     if (before.objectId !== after.objectId || before.generation !== after.generation ||
         before.storageGeneration !== after.storageGeneration || before.digest !== after.digest ||

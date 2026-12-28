@@ -190,7 +190,7 @@
     "GET /api/workspaces/:workspaceId/projects/:id/drafts": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/revisions": "private-project-history",
-    "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId": "saved-file-download",
+    "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId": "confirmed-project-download",
     "GET /api/workspaces/:workspaceId/projects/:id/runs": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events": "existing-json",

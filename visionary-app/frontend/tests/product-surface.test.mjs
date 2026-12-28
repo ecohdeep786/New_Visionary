@@ -103,7 +103,7 @@ test('the checked inventory includes every current declaration without granting 
   const apps = surface.review.operations.find(o => o.id === 'private-project-apps');
   const copilot = surface.review.operations.find(o => o.id === 'private-project-copilot');
   const deployments = surface.review.operations.find(o => o.id === 'private-project-deployments');
-  assert.deepEqual(downloads.endpoints, ['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
+  assert.deepEqual(downloads.endpoints, ['POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
   assert.equal(sources.state, 'connected');
   assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(),
     [...new Set([...build.endpoints, ...files.endpoints, ...downloads.endpoints, ...sources.endpoints, ...runs.endpoints,
