@@ -6211,7 +6211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
-      "sha256Lf": "7e0b0cb961e2c200968135e9f4cc4072c37a012c656a126d6c4ec3910234d128"
+      "sha256Lf": "112437173a05f4ddd26e68113fd7f0f9f9e747371a10758f849f184db4698245"
     },
     {
       "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
@@ -6763,7 +6763,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
-      "sha256Lf": "c53038ec9fa6290953f4293ef5082a9ec9159ad2154d7903662537f157a2d8d8"
+      "sha256Lf": "6924fabf76e8f87814104ee7b8bfe3b6ddd9536f62cd23d8b222d19df142b725"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
