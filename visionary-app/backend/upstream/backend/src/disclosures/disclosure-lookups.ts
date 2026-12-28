@@ -2,8 +2,11 @@
 // stores (disclosures, approvals, rights reviews) implement these at
 // integration; the in-memory implementation is contract-true and fails closed.
 import type { Disclosure, DisclosureApproval, RightsReview } from './disclosure-types';
+import { DisclosureError } from './disclosure-types';
 
 export interface DisclosureStore {
+  // Both disclosure and approval writes must atomically insert or confirm
+  // an identical prior record. Any edit requires a new disclosure version.
   saveDisclosure(disclosure: Disclosure): Promise<void>;
   disclosure(disclosureId: string, version: number): Promise<Disclosure | undefined>;
   latestVersion(disclosureId: string): Promise<number | undefined>;
@@ -24,7 +27,15 @@ export class InMemoryDisclosureStore implements DisclosureStore {
   }
 
   async saveDisclosure(disclosure: Disclosure): Promise<void> {
-    this.disclosures.set(InMemoryDisclosureStore.dkey(disclosure.disclosureId, disclosure.version), { ...disclosure, accountableOwner: { ...disclosure.accountableOwner } });
+    const key = InMemoryDisclosureStore.dkey(disclosure.disclosureId, disclosure.version);
+    const prior = this.disclosures.get(key);
+    if (prior) {
+      if (prior.kind !== disclosure.kind || prior.title !== disclosure.title || prior.body !== disclosure.body ||
+          prior.accountableOwner.ownerId !== disclosure.accountableOwner.ownerId ||
+          prior.accountableOwner.role !== disclosure.accountableOwner.role) throw new DisclosureError('version_mismatch');
+      return;
+    }
+    this.disclosures.set(key, { ...disclosure, accountableOwner: { ...disclosure.accountableOwner } });
   }
 
   async disclosure(disclosureId: string, version: number): Promise<Disclosure | undefined> {
@@ -41,7 +52,14 @@ export class InMemoryDisclosureStore implements DisclosureStore {
   }
 
   async saveApproval(approval: DisclosureApproval): Promise<void> {
-    this.approvals.set(InMemoryDisclosureStore.dkey(approval.disclosureId, approval.version), { ...approval, approver: { ...approval.approver } });
+    const key = InMemoryDisclosureStore.dkey(approval.disclosureId, approval.version);
+    const prior = this.approvals.get(key);
+    if (prior) {
+      if (prior.approvedAt !== approval.approvedAt || prior.approver.ownerId !== approval.approver.ownerId ||
+          prior.approver.role !== approval.approver.role) throw new DisclosureError('version_mismatch');
+      return;
+    }
+    this.approvals.set(key, { ...approval, approver: { ...approval.approver } });
   }
 
   async approvalFor(disclosureId: string, version: number): Promise<DisclosureApproval | undefined> {

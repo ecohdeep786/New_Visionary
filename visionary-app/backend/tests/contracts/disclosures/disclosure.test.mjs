@@ -38,6 +38,40 @@ async function makeRegistry() {
   return { store, registry, privacy };
 }
 
+test('an approved version cannot be silently replaced or reassigned', async () => {
+  const { registry, privacy, store } = await makeRegistry();
+  const approval = { disclosureId: privacy.disclosureId, version: 1, approver: OWNER, approvedAt: new Date().toISOString() };
+  await registry.approve(approval);
+  await registry.recordDisclosure({ ...privacy, accountableOwner: { ...OWNER } });
+  for (const change of [{ title: 'New' }, { body: 'Different terms' }, { kind: 'commercial' },
+    { accountableOwner: { ...OWNER, ownerId: 'another' } }, { accountableOwner: { ...OWNER, role: 'viewer' } }]) {
+    await assert.rejects(registry.recordDisclosure({ ...privacy, ...change }), { code: 'version_mismatch' });
+    assert.deepEqual(await store.disclosure(privacy.disclosureId, 1), privacy);
+  }
+  assert.equal((await registry.publish(privacy.disclosureId, 1)).approvedBy, OWNER.ownerId);
+});
+
+test('two simultaneous drafts for one version cannot replace each other', async () => {
+  const { registry, privacy, store } = await makeRegistry();
+  const next = { ...privacy, version: 2 };
+  const results = await Promise.allSettled([registry.recordDisclosure(next),
+    registry.recordDisclosure({ ...next, body: 'Other' })]);
+  assert.deepEqual(results.map(r => r.status), ['fulfilled', 'rejected']);
+  assert.equal(results[1].reason.code, 'version_mismatch');
+  assert.deepEqual(await store.disclosure(privacy.disclosureId, 2), next);
+});
+
+test('an approval must retain its original reviewer and timestamp across retries', async () => {
+  const { registry, privacy, store } = await makeRegistry();
+  const first = { disclosureId: privacy.disclosureId, version: 1, approver: OWNER, approvedAt: new Date().toISOString() };
+  await registry.approve(first);
+  await registry.approve({ ...first });
+  for (const change of [{ approvedAt: '2025-01-01T00:00:00.000Z' }, { approver: { ...OWNER, ownerId: 'other' } }]) {
+    await assert.rejects(registry.approve({ ...first, ...change }), { code: 'version_mismatch' });
+  }
+  assert.deepEqual(await store.approvalFor(privacy.disclosureId, 1), first);
+});
+
 // ---------------------------------------------------------------------------
 
 test('disclosure drafts require an ACCOUNTABLE OWNER (missing owner refuses)', async () => {
