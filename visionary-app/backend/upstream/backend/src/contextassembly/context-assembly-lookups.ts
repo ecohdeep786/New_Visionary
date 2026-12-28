@@ -8,6 +8,7 @@ import type {
   MemoryObservation,
   PermittedFact,
 } from './context-assembly-types';
+import { AssemblyError } from './context-assembly-types';
 
 /** The scoped conversation boundary (KAN-86 semantics). */
 export interface AssemblyConversation {
@@ -28,7 +29,16 @@ export interface ContextAssemblyStore {
   authorizedRetrievalSources(context: { role: string; workspaceId: string; purpose: string; language: string }): Promise<readonly string[]>;
   /** Evidence-backed memory observations for the owner (all states). */
   memories(owner: AssemblyOwner): Promise<MemoryObservation[]>;
-  saveMemory(observation: MemoryObservation): Promise<void>;
+  /** Read and commit one owner's edits together, with no intervening writes. */
+  editMemories<T>(owner: AssemblyOwner, edit: (rows: MemoryObservation[]) => T): Promise<T>;
+}
+
+function memoryKey(owner: AssemblyOwner): string {
+  return JSON.stringify([owner.uid, owner.workspaceId, owner.role, owner.purpose, owner.language]);
+}
+
+function copyMemory(row: MemoryObservation): MemoryObservation {
+  return { ...row, provenance: { ...row.provenance } };
 }
 
 /** Contract-true in-memory store; the constitution is immutable once set. */
@@ -37,7 +47,7 @@ export class InMemoryContextStore implements ContextAssemblyStore {
   private conversations = new Map<string, AssemblyConversation>();
   private facts: PermittedFact[] = [];
   private retrievalSources: readonly string[] = [];
-  private memoryRows: MemoryObservation[] = [];
+  private memoryRows = new Map<string, MemoryObservation[]>();
 
   async currentConstitution(): Promise<ConstitutionPolicy | undefined> {
     return this.constitution ? { ...this.constitution, rules: [...this.constitution.rules] } : undefined;
@@ -59,8 +69,11 @@ export class InMemoryContextStore implements ContextAssemblyStore {
     this.retrievalSources = [...sources];
   }
 
-  seedMemories(memories: readonly MemoryObservation[]): void {
-    this.memoryRows = memories.map((m) => ({ ...m }));
+  seedMemories(memories: readonly MemoryObservation[], owner?: AssemblyOwner): void {
+    // Single-conversation fixtures already establish the memory owner.
+    const scope = owner ?? (this.conversations.size === 1 ? this.conversations.values().next().value?.owner : undefined);
+    if (!scope) throw new AssemblyError('not_owner');
+    this.memoryRows.set(memoryKey(scope), memories.map(copyMemory));
   }
 
   async conversation(conversationId: string): Promise<AssemblyConversation | undefined> {
@@ -80,12 +93,14 @@ export class InMemoryContextStore implements ContextAssemblyStore {
   }
 
   async memories(owner: AssemblyOwner): Promise<MemoryObservation[]> {
-    return this.memoryRows.map((m) => ({ ...m }));
+    return (this.memoryRows.get(memoryKey(owner)) ?? []).map(copyMemory);
   }
 
-  async saveMemory(observation: MemoryObservation): Promise<void> {
-    // Upsert by observationId (the SQL adapter mirrors with a PRIMARY KEY):
-    // corrections/disables update the existing row rather than appending.
-    this.memoryRows = [...this.memoryRows.filter((m) => m.observationId !== observation.observationId), { ...observation }];
+  async editMemories<T>(owner: AssemblyOwner, edit: (rows: MemoryObservation[]) => T): Promise<T> {
+    const key = memoryKey(owner);
+    const draft = (this.memoryRows.get(key) ?? []).map(copyMemory);
+    const result = edit(draft);
+    this.memoryRows.set(key, draft.map(copyMemory));
+    return result;
   }
 }

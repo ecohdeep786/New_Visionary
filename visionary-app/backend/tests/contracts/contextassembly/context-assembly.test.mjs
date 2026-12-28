@@ -171,6 +171,84 @@ test('provenance/correction/disable controls work; onboarding facts labeled', as
   }
 });
 
+function memory(observationId, content) {
+  return { observationId, content, provenance: { sourceId: 'src_ok_1', reviewedRef: 'review-1' },
+    onboardingFact: false, layer: 'history', disabled: false, supersededBy: null };
+}
+
+async function observed(svc, owner = OWNER, conversationId = CONV) {
+  const assembly = await svc.assemble({
+    owner, conversationId, budgetTokens: 10_000, requiredGroundingIds: [],
+    approvedAuthoredFallback: [], maxHistoryTurns: 3,
+  });
+  return assembly.observations.map(row => row.content);
+}
+
+test('only the current observation can be corrected, with older versions kept intact', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original')]);
+  const first = await svc.correctMemory(OWNER, 'note', 'first correction');
+  await assert.rejects(svc.correctMemory(OWNER, 'note', 'overwrite'), { code: 'unknown_memory' });
+  const second = await svc.correctMemory(OWNER, first.observationId, 'second correction');
+  assert.deepEqual(await observed(svc), ['second correction']);
+  const rows = await store.memories(OWNER);
+  assert.equal(rows.find(row => row.observationId === first.observationId).content, 'first correction');
+  assert.equal(rows.find(row => row.observationId === first.observationId).supersededBy, second.observationId);
+  await svc.disableMemory(OWNER, second.observationId);
+  await assert.rejects(svc.correctMemory(OWNER, first.observationId, 'restore'), { code: 'unknown_memory' });
+  assert.deepEqual(await observed(svc), []);
+});
+
+test('a saved original reference disables its correction chain and leaves unrelated IDs alone', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original'), memory('note_corr', 'unrelated')]);
+  const first = await svc.correctMemory(OWNER, 'note', 'first correction');
+  assert.notEqual(first.observationId, 'note_corr');
+  await svc.correctMemory(OWNER, first.observationId, 'second correction');
+  await svc.disableMemory(OWNER, 'note');
+  assert.deepEqual(await observed(svc), ['unrelated']);
+});
+
+test('disabling a superseded memory prevents the current correction from surfacing', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original')]);
+  const correction = await svc.correctMemory(OWNER, 'note', 'corrected');
+  await svc.disableMemory(OWNER, 'note');
+  assert.deepEqual(await observed(svc), []);
+  await assert.rejects(svc.correctMemory(OWNER, correction.observationId, 'restore'), { code: 'unknown_memory' });
+});
+
+test('different owners and contexts cannot read or change another observation through its ID', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original')]);
+  for (const owner of [STRANGER, { ...OWNER, workspaceId: 'second' }, { ...OWNER, purpose: 'assessment' },
+    { ...OWNER, language: 'bn' }, { ...OWNER, role: 'teacher' }]) {
+    store.seedConversation({ conversationId: 'other', owner, turns: [] });
+    assert.deepEqual(await observed(svc, owner, 'other'), []);
+    await assert.rejects(svc.correctMemory(owner, 'note', 'other'), { code: 'unknown_memory' });
+    await assert.rejects(svc.disableMemory(owner, 'note'), { code: 'unknown_memory' });
+  }
+  store.seedMemories([memory('note', 'stranger')], STRANGER);
+  await svc.disableMemory(STRANGER, 'note');
+  assert.deepEqual(await observed(svc), ['original']);
+});
+
+test('two controllers correcting the same observation cannot overwrite each other', async () => {
+  const { store, svc } = await makeAssembler();
+  store.seedMemories([memory('note', 'original')]);
+  const second = new AiraContextAssembler(store);
+  const [accepted, rejected] = await Promise.allSettled([
+    svc.correctMemory(OWNER, 'note', 'first'), second.correctMemory(OWNER, 'note', 'second'),
+  ]);
+  assert.equal(accepted.status, 'fulfilled');
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.reason.code, 'unknown_memory');
+  accepted.value.provenance.sourceId = 'changed via caller';
+  const rows = await store.memories(OWNER);
+  assert.equal(rows.find(row => row.content === 'first').provenance.sourceId, 'src_ok_1');
+  assert.deepEqual(await observed(svc), ['first']);
+});
+
 test('no automatic training: the assembly exposes no training write path', async () => {
   const { svc } = await makeAssembler();
   const assembly = await svc.assemble({

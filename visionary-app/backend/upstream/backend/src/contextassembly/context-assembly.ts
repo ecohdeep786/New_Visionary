@@ -53,29 +53,35 @@ export class AiraContextAssembler {
 
   /** Correct a memory: the correction supersedes the original observation. */
   async correctMemory(owner: AssemblyOwner, observationId: string, correctedContent: string): Promise<MemoryObservation> {
-    const memories = await this.store.memories(owner);
-    const original = memories.find((m) => m.observationId === observationId && !m.disabled);
-    if (!original) throw new AssemblyError('unknown_memory');
-    const correction: MemoryObservation = {
-      observationId: `${observationId}_corr`,
-      content: correctedContent,
-      provenance: { ...original.provenance },
-      onboardingFact: original.onboardingFact,
-      layer: original.layer,
-      disabled: false,
-      supersededBy: null,
-    };
-    await this.store.saveMemory(correction);
-    await this.store.saveMemory({ ...original, supersededBy: correction.observationId });
-    return correction;
+    return this.store.editMemories(owner, memories => {
+      const original = memories.find(m => m.observationId === observationId);
+      if (!original || original.disabled || original.supersededBy !== null) throw new AssemblyError('unknown_memory');
+      const ids = new Set(memories.map(m => m.observationId));
+      const base = `${observationId}_corr`;
+      let next = base;
+      for (let n = 2; ids.has(next); n++) next = `${base}_${n}`;
+      const correction = {
+        ...original, observationId: next, content: correctedContent, provenance: { ...original.provenance },
+      };
+      original.supersededBy = next;
+      memories.push(correction);
+      return correction;
+    });
   }
 
   /** Disable a memory: excluded from all future assemblies. */
   async disableMemory(owner: AssemblyOwner, observationId: string): Promise<void> {
-    const memories = await this.store.memories(owner);
-    const memory = memories.find((m) => m.observationId === observationId);
-    if (!memory) throw new AssemblyError('unknown_memory');
-    await this.store.saveMemory({ ...memory, disabled: true });
+    return this.store.editMemories(owner, memories => {
+      const byId = new Map(memories.map(m => [m.observationId, m]));
+      let memory = byId.get(observationId);
+      if (!memory) throw new AssemblyError('unknown_memory');
+      // A saved reference may predate one or more corrections.
+      while (memory) {
+        memory.disabled = true;
+        byId.delete(memory.observationId);
+        memory = memory.supersededBy === null ? undefined : byId.get(memory.supersededBy);
+      }
+    });
   }
 
   /**
