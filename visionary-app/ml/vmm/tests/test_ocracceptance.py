@@ -8,6 +8,7 @@ revocation/expiry, idempotent retry, rollout matrix gating, per-locale disable/
 rollback, redacted logs and deterministic cross-device replay.
 """
 import unittest
+from copy import deepcopy
 
 from vmm.ocr import OcrError, OcrQuarantine
 from vmm.ocracceptance import (
@@ -55,6 +56,67 @@ def router_always_current() -> OcrProvenanceRouter:
 
 
 class OcrAcceptanceEndToEndTest(unittest.TestCase):
+    def test_job_cannot_be_rebound_to_a_changed_upload_or_transcript(self):
+        raw = fresh_result()
+        harness = OcrAcceptanceHarness()
+        harness.register_result(OWNER, raw)
+        before = harness.events()
+        changed_page = deepcopy(raw["pages"])
+        changed_page[0]["regions"][0]["text"] = "different text"
+        for field, value in (("pages", changed_page), ("uploadSha256", "a" * 64), ("uploadId", "other")):
+            changed = {**raw, field: value}
+            with self.subTest(review=field), self.assertRaises(OcrAcceptanceError):
+                harness.review(OWNER, changed)
+            with self.subTest(registration=field), self.assertRaises(OcrAcceptanceError):
+                harness.register_result(OWNER, changed)
+        self.assertEqual(harness.events(), before)
+        self.assertTrue(harness.review(OWNER, deepcopy(raw))["reviewed"])
+
+    def test_route_requires_the_exact_stored_review_and_sequence(self):
+        raw = fresh_result()
+        harness = OcrAcceptanceHarness()
+        harness.register_result(OWNER, raw)
+        router = router_always_current()
+        reviewed = harness.review(OWNER, raw, [{"page": 1, "regionIndex": 0, "correctedText": "corrected"}])
+        changed_page = deepcopy(reviewed["pages"])
+        changed_page[0]["page"] = 2
+        before = harness.events()
+        for field, value in (("correctionSeq", 2), ("correctionSeq", True), ("pages", changed_page),
+                             ("uploadSha256", "b" * 64), ("corrections", []), ("untrustedPerception", False)):
+            with self.subTest(field=field, value=value), self.assertRaises(OcrAcceptanceError):
+                harness.route(OWNER, {**reviewed, field: value}, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+        self.assertEqual(router.routed(), [])
+        self.assertEqual(harness.routed(), [])
+        self.assertEqual(harness.events(), before)
+        payload = harness.route(OWNER, deepcopy(reviewed), "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+        self.assertEqual(payload["correctionSeq"], 1)
+
+    def test_route_requires_a_review_and_current_permission_even_at_sequence_zero(self):
+        raw = fresh_result()
+        harness = OcrAcceptanceHarness()
+        harness.register_result(OWNER, raw)
+        router = router_always_current()
+        invented = {**raw, "reviewed": True, "ownerUid": OWNER["uid"], "correctionSeq": 0}
+        with self.subTest(state="unreviewed"), self.assertRaises(OcrAcceptanceError):
+            harness.route(OWNER, invented, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+        reviewed = harness.review(OWNER, raw)
+        harness.expire(raw["jobId"], "window closed")
+        with self.subTest(state="expired"), self.assertRaises(OcrAcceptanceError):
+            harness.route(OWNER, reviewed, "ask", SOURCE_VERSION, SOURCE_REVISION, router)
+        self.assertEqual(router.routed(), [])
+
+    def test_correction_must_target_the_job_that_supplied_the_pages(self):
+        left, right = fresh_result(), fresh_result()
+        harness = OcrAcceptanceHarness()
+        harness.register_result(OWNER, left)
+        harness.register_result(OWNER, right)
+        before = harness.events()
+        with self.assertRaises(OcrAcceptanceError):
+            harness.apply_correction(OWNER, left["jobId"], right, [
+                {"page": 1, "regionIndex": 0, "correctedText": "corrected"},
+            ])
+        self.assertEqual(harness.events(), before)
+
     def test_upload_interpret_review_route_reaches_all_surfaces(self):
         raw = fresh_result()
         harness = OcrAcceptanceHarness()

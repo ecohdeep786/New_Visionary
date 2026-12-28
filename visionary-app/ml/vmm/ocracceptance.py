@@ -201,6 +201,7 @@ class OcrAcceptanceHarness:
     def __init__(self) -> None:
         self.rollout = RolloutMatrix()
         self._owners: dict[str, str] = {}          # jobId -> ownerUid
+        self._registered: dict[str, str] = {}      # jobId -> digest of the original result
         self._by_upload: dict[str, list[str]] = {} # uploadSha256 -> [jobId]
         self._reviewed: dict[str, dict[str, Any]] = {}  # jobId -> reviewed result
         self._correction_seq: dict[str, int] = {}  # jobId -> latest seq
@@ -243,7 +244,13 @@ class OcrAcceptanceHarness:
         known = self._owners.get(job_id)
         if known is not None and known != uid:
             raise OcrAcceptanceError("Cross-owner registration denied")
+        digest = _digest(raw_result)
+        if known is not None:
+            if self._registered[job_id] != digest:
+                raise OcrAcceptanceError("Job already belongs to a different transcript")
+            return job_id
         self._owners[job_id] = uid
+        self._registered[job_id] = digest
         self._by_upload.setdefault(sha, []).append(job_id)
         self._correction_seq.setdefault(job_id, 0)
         self._log("result_registered", jobId=job_id, uploadSha256=sha[:12], pages=len(raw_result.get("pages", [])))
@@ -261,6 +268,8 @@ class OcrAcceptanceHarness:
             raise OcrAcceptanceError("Interpretation was revoked")
         if job_id in self._expired:
             raise OcrAcceptanceError("Permission expired for this interpretation")
+        if self._registered[job_id] != _digest(raw_result):
+            raise OcrAcceptanceError("Transcript differs from the registered result")
         clean: list[dict[str, Any]] = []
         for correction in corrections or []:
             page_no = correction.get("page")
@@ -290,7 +299,7 @@ class OcrAcceptanceHarness:
         if existing is not None:
             seq = max(seq, existing["result"]["correctionSeq"])
             reviewed["correctionSeq"] = seq
-        self._reviewed[job_id] = {"result": reviewed, "fingerprint": fingerprint}
+        self._reviewed[job_id] = {"result": reviewed, "fingerprint": fingerprint, "digest": _digest(reviewed)}
         self._correction_seq[job_id] = seq
         self._log("reviewed", jobId=job_id, correctionSeq=seq, correctionCount=len(clean))
         return deepcopy(reviewed)
@@ -307,19 +316,24 @@ class OcrAcceptanceHarness:
             raise OcrAcceptanceError("Unregistered or tampered reviewed result")
         if job_id in self._revoked:
             raise OcrAcceptanceError("Interpretation was revoked")
-        current_seq = self._correction_seq.get(job_id, 0)
-        if reviewed_result.get("correctionSeq", 0) < current_seq:
-            raise OcrAcceptanceError("Stale transcript: a newer correction supersedes this routing")
+        if job_id in self._expired:
+            raise OcrAcceptanceError("Permission expired for this interpretation")
+        current = self._reviewed.get(job_id)
+        if current is None or _digest(reviewed_result) != current["digest"]:
+            raise OcrAcceptanceError("Transcript does not match the current review")
+        current_seq = current["result"]["correctionSeq"]
         try:
-            payload = router.route(actor, reviewed_result, surface, source_version, source_revision, correction_seq=reviewed_result.get("correctionSeq") or None)
+            payload = router.route(actor, deepcopy(current["result"]), surface, source_version, source_revision, correction_seq=current_seq or None)
         except OcrRoutingError as exc:
             raise OcrAcceptanceError(f"Router refused: {exc}") from exc
-        self._routed.append({**payload, "jobId": job_id, "correctionSeq": reviewed_result.get("correctionSeq", 0), "superseded": False, "invalidated": False})
-        self._log("routed", jobId=job_id, surface=surface, contract=ROUTING_CONTRACT, correctionSeq=reviewed_result.get("correctionSeq", 0))
+        self._routed.append({**payload, "jobId": job_id, "correctionSeq": current_seq, "superseded": False, "invalidated": False})
+        self._log("routed", jobId=job_id, surface=surface, contract=ROUTING_CONTRACT, correctionSeq=current_seq)
         return deepcopy(payload)
 
     def apply_correction(self, actor: dict[str, Any], job_id: str, raw_result: dict[str, Any], corrections: list[dict[str, Any]]) -> dict[str, Any]:
         """A NEW user repair: supersedes every earlier routed proposal (fail closed)."""
+        if raw_result.get("jobId") != job_id:
+            raise OcrAcceptanceError("Correction targets a different job")
         reviewed = self.review(actor, raw_result, corrections)
         new_seq = reviewed["correctionSeq"]
         for routed in self._routed:
