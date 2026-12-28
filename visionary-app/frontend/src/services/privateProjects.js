@@ -21,7 +21,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   let uploadsEnabled = false;
   let revisionFilesEnabled = false;
-  let downloadsEnabled = false;
+  let downloadPolicy = null;
   let continuityEnabled = false;
   let sourceEditorEnabled = false;
   let runsEnabled = false;
@@ -29,7 +29,9 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let copilotEnabled = false;
   function applyFeatures(features) {
     uploadsEnabled = features?.private_project_uploads === true;
-    downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
+    const policy = features?.private_project_download_policy;
+    downloadPolicy = uploadsEnabled && features.private_projects === true && features.private_project_downloads === true &&
+      typeof policy === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(policy) ? policy : null;
     revisionFilesEnabled = uploadsEnabled && features.private_project_revision_files === true;
     continuityEnabled = features?.private_project_continuity === true;
     sourceEditorEnabled = features?.private_project_source_editor === true;
@@ -145,13 +147,18 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     apps,
     get copilot() { return copilotEnabled ? copilot : null; },
     files: privateProjectUploads(path, scopedRequest),
-    get downloadsEnabled() { return downloadsEnabled; },
-    async downloadFile(id, version, file, signal) {
+    get downloadsEnabled() { return downloadPolicy !== null; },
+    async downloadFile(id, version, file, signal, confirmDownload) {
       guard();
-      if (!downloadsEnabled || !Number.isSafeInteger(version) || version < 1 ||
+      const policy = downloadPolicy;
+      if (!policy || typeof confirmDownload !== 'function' || !Number.isSafeInteger(version) || version < 1 ||
           !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(file?.uploadId ?? ''))
         throw Error('File unavailable.');
-      return scopedRequest(path(id) + '/revisions/' + version + '/files/' + file.uploadId, {
+      const url = path(id) + '/revisions/' + version + '/files/' + file.uploadId;
+      signal?.throwIfAborted();
+      if (confirmDownload({ name: file.name, version }) !== true) return null;
+      return scopedRequest(url, {
+        method: 'POST', body: { confirmed: true, policy, confirmationId: crypto.randomUUID() },
         signal, readResponse: (response, activeSignal) => readSavedFile(response, file, activeSignal),
       });
     },

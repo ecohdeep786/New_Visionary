@@ -787,12 +787,16 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   assert.equal(created.status,201); assert.equal(created.headers.get('cache-control'),'no-store');
   const file = await created.json(), item='/'+file.uploadId;
   const savedDownload = root.replace('/assets/uploads', '/revisions/1/files/' + file.uploadId);
-  const head = await fetch(savedDownload, {method:'HEAD', headers});
-  assert.equal(head.status,405);
-  assert.equal(head.headers.get('allow'),'GET');
-  assert.equal((await fetch(savedDownload, {headers})).status,404); // New capability is off by default.
-  assert.equal((await fetch(savedDownload, {headers:{...headers,Cookie:''}})).status,401);
-  assert.equal((await fetch(savedDownload, {headers:{...headers,'X-Visionary-Account':OTHER.uid}})).status,409);
+  // Only an explicit POST can request private bytes. No read or metadata route is registered.
+  for (const method of ['HEAD','GET']) assert.equal((await fetch(savedDownload, {method, headers})).status,404);
+  const confirmDownload = (extra = {}) => fetch(savedDownload, {
+    method:'POST', headers:{...headers,'Content-Type':'application/json',...extra},
+    body:JSON.stringify({confirmed:true, confirmationId:randomUUID(), policy:'review-v1'}),
+  });
+  assert.equal((await confirmDownload()).status,404); // New capability is off by default.
+  assert.equal((await confirmDownload({'X-CSRF-Token':''})).status,403);
+  assert.equal((await confirmDownload({Cookie:'__Host-visionary-csrf='+token})).status,401);
+  assert.equal((await confirmDownload({'X-Visionary-Account':OTHER.uid})).status,409);
 
   const part = (body, extra={}, offset='0') => fetch(root+item+'/parts/'+offset,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream',...extra},body});
   assert.equal((await part('hello',{Cookie:''})).status,403);

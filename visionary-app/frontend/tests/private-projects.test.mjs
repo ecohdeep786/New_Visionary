@@ -124,22 +124,41 @@ test('private downloads check the exact bytes and account before handing a file 
   const uploadId = 'file_01234567-0123-4567-89ab-0123456789ab';
   const file = {uploadId, name:'পরীক্ষা.txt', type:'text/plain', size:5, digest:createHash('sha256').update('hello').digest('hex')};
   let uid = scope.personId, value = 'hello', length = '5', status = 200, switchAfter = false, type = 'application/octet-stream';
-  let available = true;
+  let available = true, policy = 'review-v1';
+  const confirmations = new Set();
   const transport = createAuthTransport({basePath:'/api', fetchImpl: async (url, init) => {
+    if (url === '/api/auth/csrf') return Response.json({token: 'c'.repeat(64)});
     assert.equal(init.headers['X-Visionary-Account'], scope.personId);
     assert.equal(init.cache, 'no-store');
     if (url.startsWith('/api/auth/me')) return Response.json({id:uid,workspace_features:{
-      private_projects:true, private_project_uploads:true, private_project_downloads:available
+      private_projects:true, private_project_uploads:true, private_project_downloads:available, private_project_download_policy:policy
     }});
     assert.equal(url, '/api/workspaces/work/projects/' + id + '/revisions/8/files/' + uploadId);
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers['X-CSRF-Token'], 'c'.repeat(64));
+    const decision = JSON.parse(init.body);
+    assert.deepEqual(decision, { policy, confirmed: true, confirmationId: decision.confirmationId });
+    assert.match(decision.confirmationId, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+    assert.ok(!confirmations.has(decision.confirmationId));
+    confirmations.add(decision.confirmationId);
     assert.equal(init.redirect, 'error');
     if (switchAfter) uid = 'another';
     return status === 200 ? new Response(value, {headers:{'Content-Type':type, ...(length && {'Content-Length':length})}}) :
       Response.json({message:'File unavailable.', ...(status === 403 && {code:'download_permission'})},{status});
   }});
   const client = privateProjects(scope, () => uid, () => true, transport);
-  const fetchSaved = (overrides = {}) => client.downloadFile(id, 8, {...file,...overrides}, new AbortController().signal);
+  const fetchSaved = (overrides = {}, confirm = () => true) =>
+    client.downloadFile(id, 8, {...file,...overrides}, new AbortController().signal, confirm);
   await assert.rejects(fetchSaved());
+  await client.available();
+  assert.equal(await fetchSaved({}, () => false), null);
+  await assert.rejects(client.downloadFile(id, 8, file, new AbortController().signal));
+  assert.equal(confirmations.size, 0);
+  policy = undefined;
+  await client.available();
+  assert.equal(client.downloadsEnabled, false);
+  await assert.rejects(fetchSaved());
+  policy = 'review-v2';
   await client.available();
   const download = await fetchSaved();
   assert.equal(download.name, file.name);
@@ -156,7 +175,7 @@ test('private downloads check the exact bytes and account before handing a file 
   await assert.rejects(fetchSaved(), {status:409});
   uid = scope.personId; available = false; await client.available();
   await assert.rejects(fetchSaved(), /File unavailable/);
-  for (const action of ['Download', 'Download {name}', 'Downloading…', 'Download permission is inactive.', 'Couldn’t download the file. Try again.']) {
+  for (const action of ['Download', 'Download {name}', 'Save a copy of “{name}” from version {version} on this device?', 'Downloading…', 'Download permission is inactive.', 'Couldn’t download the file. Try again.']) {
     assert.match(projectCopy('bn')(action), /\p{Script=Bengali}/u);
     assert.match(projectCopy('hi')(action), /\p{Script=Devanagari}/u);
   }

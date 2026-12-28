@@ -47,6 +47,7 @@ const entries=[
  ["Download permission is inactive.", "डाउनलोड की अनुमति सक्रिय नहीं है।", "ডাউনলোডের অনুমতি সক্রিয় নেই।"],
  ["Download", "डाउनलोड करें", "ডাউনলোড করুন"],
  ["Download {name}", "{name} डाउनलोड करें", "{name} ডাউনলোড করুন"],
+ ["Save a copy of “{name}” from version {version} on this device?", "इस डिवाइस पर संस्करण {version} से “{name}” की एक कॉपी सहेजें?", "এই ডিভাইসে {version} নম্বর সংস্করণ থেকে “{name}”-এর একটি কপি সংরক্ষণ করবেন?"],
  ["Downloading…", "डाउनलोड हो रहा है…", "ডাউনলোড হচ্ছে…"],
  ["Couldn’t download the file. Try again.", "फ़ाइल डाउनलोड नहीं हो सकी। फिर कोशिश करें।", "ফাইলটি ডাউনলোড করা যায়নি। আবার চেষ্টা করুন।"],
  ["“{name}” is unavailable.", "“{name}” उपलब्ध नहीं है।", "“{name}” ফাইলটি পাওয়া যাচ্ছে না।"],
