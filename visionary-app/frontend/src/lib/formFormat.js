@@ -1,6 +1,7 @@
 // Pure Forms helpers: question item defaults, type conversion, standalone items, sections,
 // scales/rating, grids, validation, settings, themes, publishing, response summaries/charts,
 // CSV/Sheets workbook shaping, shuffling and progress. Legacy welcome helpers stay exported.
+import { vimeoTarget, youtubeTarget } from './videoTarget.js';
 
 export const GOOGLE_QUESTION_TYPES = [
   'short_text', 'long_text', 'multiple_choice', 'checkboxes', 'dropdown', 'file_upload',
@@ -1304,17 +1305,13 @@ export function videoEmbedInfo(url) {
   try { parsed = new URL(raw); } catch { return null; }
   if (parsed.protocol !== 'https:') return null;
   const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
-  if (host === 'youtu.be') {
-    const id = parsed.pathname.split('/').filter(Boolean)[0];
-    return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? { kind: 'iframe', src: `https://www.youtube.com/embed/${id}`, provider: 'youtube' } : null;
-  }
-  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
-    const id = parsed.searchParams.get('v') || (parsed.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,20})(?:\/|$)/) || [])[1];
-    return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? { kind: 'iframe', src: `https://www.youtube.com/embed/${id}`, provider: 'youtube' } : null;
+  if (['youtu.be', 'youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
+    const id = youtubeTarget(parsed, { shortLink: host === 'youtu.be', allowLive: true });
+    return id ? { kind: 'iframe', src: `https://www.youtube.com/embed/${id}`, provider: 'youtube' } : null;
   }
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
-    const id = (parsed.pathname.match(/\/(\d{5,12})(?:\/|$)/) || [])[1];
-    return id ? { kind: 'iframe', src: `https://player.vimeo.com/video/${id}`, provider: 'vimeo' } : null;
+    const id = vimeoTarget(parsed);
+    return id && id.length >= 5 ? { kind: 'iframe', src: `https://player.vimeo.com/video/${id}`, provider: 'vimeo' } : null;
   }
   if (/\.(mp4|webm|ogg)$/i.test(parsed.pathname)) return { kind: 'video', src: raw, provider: 'file' };
   return null;
