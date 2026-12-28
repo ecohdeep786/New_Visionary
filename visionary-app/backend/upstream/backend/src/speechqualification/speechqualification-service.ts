@@ -81,11 +81,18 @@ export class SpeechQualificationService {
     const thresholds = await this.store.thresholds();
     if (!thresholds) throw new SpeechQualError('thresholds_not_defined');
 
-    const outcomes = await this.store.outcomesFor(routeId);
-    const heldoutCasesEvaluated = outcomes.filter((o) => !o.cancelled).length;
+    // Keep every attempt in the ledger. The minimum counts distinct cases,
+    // while the quality metrics use every completed trial of those cases.
+    const completed = (await this.store.outcomesFor(routeId)).filter((o) => !o.cancelled);
+    const heldoutIds = new Set<string>();
+    for (const caseId of new Set(completed.map((o) => o.caseId))) {
+      if ((await this.store.caseById(caseId))?.split === 'heldout') heldoutIds.add(caseId);
+    }
+    const outcomes = completed.filter((o) => heldoutIds.has(o.caseId));
+    const heldoutCasesEvaluated = heldoutIds.size;
 
     // Counts/language coverage is NEVER sufficient by itself.
-    if (heldoutCasesEvaluated < thresholds.heldoutMinimumCases) {
+    if (heldoutCasesEvaluated === 0 || heldoutCasesEvaluated < thresholds.heldoutMinimumCases) {
       return {
         routeId, covered: false, reviewerDecisionSet: false,
         evidence: { heldoutCasesEvaluated, semanticCriticalCount: 0, avgRecognitionError: 0, avgIntelligibility: 0, maxPerTaskCostUsd: 0 },
