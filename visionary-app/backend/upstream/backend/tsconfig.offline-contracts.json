@@ -13,6 +13,7 @@
     "contracts/projections/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
     "contracts/runs/**/*.ts",
+    "contracts/sharing/**/*.ts",
     "src/airaflow/**/*.ts",
     "src/changefeed/**/*.ts",
     "src/coaching/**/*.ts",
