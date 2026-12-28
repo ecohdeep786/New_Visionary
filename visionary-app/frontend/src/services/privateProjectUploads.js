@@ -7,6 +7,7 @@ const types = {
   zip: 'application/zip',
 };
 const maxBytes = 25 * 1024 * 1024;
+const pageSize = 20;
 const fileId = (value) =>
   typeof value === 'string' && /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(value);
 const states = new Set(['uploading', 'checking', 'ready', 'rejected', 'cancelled', 'expired', 'unavailable']);
@@ -20,7 +21,7 @@ function checked(value, expectedId, expected) {
   if (
     !fileId(value?.uploadId) ||
     (expectedId && value.uploadId !== expectedId) ||
-    (expected && !sameFile(value, expected)) ||
+    (expected && (value.name !== expected.name || !sameFile(value, expected))) ||
     typeof value.name !== 'string' ||
     value.name.length < 1 ||
     value.name.length > 180 ||
@@ -60,11 +61,20 @@ export function privateProjectUploads(projectPath, send) {
   }
   return {
     async list(id, after, signal) {
-      if (after && !fileId(after)) throw Error('Invalid file cursor.');
+      if (after != null && !fileId(after)) throw Error('Invalid file cursor.');
       const page = await send(root(id) + (after ? '?after=' + after : ''), { signal });
-      if (!Array.isArray(page?.items) || page.items.length > 20 || !(page.next === null || fileId(page.next)))
+      if (!Array.isArray(page?.items) || page.items.length > pageSize)
         throw Error('Invalid project files.');
-      return { items: page.items.map((row) => checked(row)), next: page.next };
+      // Valid IDs use only ASCII, matching the service's C collation.
+      let previous = after ?? '';
+      for (const item of page.items) {
+        const { uploadId } = checked(item);
+        if (uploadId <= previous) throw Error('Invalid project files.');
+        previous = uploadId;
+      }
+      if (page.next !== null && (page.items.length !== pageSize || page.next !== previous))
+        throw Error('Invalid project files.');
+      return { items: page.items, next: page.next };
     },
     async progress(id, uploadId, signal, expected) {
       return checked(await send(path(id, uploadId), { signal }), uploadId, expected);
@@ -99,7 +109,8 @@ export function privateProjectUploads(projectPath, send) {
               signal,
             }),
           );
-      const expected = { expectedDigest, declaredSize: file.size, declaredType };
+      // The local copy may have been renamed. Pin the server name for subsequent receipts.
+      const expected = { name: receipt.name, expectedDigest, declaredSize: file.size, declaredType };
       if (!sameFile(receipt, expected))
         throw Object.assign(Error('Choose the original file.'), { code: 'different_file' });
       const uploadId = receipt.uploadId;

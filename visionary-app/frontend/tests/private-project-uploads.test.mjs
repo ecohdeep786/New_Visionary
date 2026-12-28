@@ -15,6 +15,58 @@ const original = {
 };
 const full = { ...original, bytesReceived: smallFile.size };
 
+const rows = Array.from({ length: 22 }, (_, index) => ({
+  ...original, uploadId: 'file_' + index.toString(16).padStart(8, '0') + id.slice(13),
+}));
+
+test('upload pages advance from the exact last ID and can include a freshly uploaded file', async () => {
+  const cursor = rows[19].uploadId;
+  const last = rows.at(-1);
+  const files = privateProjectUploads(() => '/project', async path => {
+    if (path.endsWith('/' + last.uploadId)) return last;
+    if (path.endsWith('/uploads')) return { items: rows.slice(0, 20), next: cursor };
+    assert.equal(path, '/project/assets/uploads?after=' + cursor);
+    return { items: rows.slice(20), next: null };
+  });
+  const first = await files.list('project', null);
+  assert.equal(first.next, cursor);
+  assert.deepEqual(await files.progress('project', last.uploadId), last);
+  const second = await files.list('project', first.next);
+  assert.deepEqual([...first.items, ...second.items], rows);
+  assert.equal(second.next, null);
+});
+
+test('invalid upload cursors never reach the service', async () => {
+  let calls = 0;
+  const files = privateProjectUploads(() => '/project', async () => {
+    calls++;
+    return { items: [], next: null };
+  });
+  for (const after of ['', false, 0, 'bad', [id]]) await assert.rejects(files.list('project', after), /Invalid file cursor/);
+  assert.equal(calls, 0);
+});
+
+test('upload pages reject duplicate IDs, unordered rows and overlap with the requested cursor', async () => {
+  for (const items of [[rows[2], { ...rows[2], name: 'replaced.txt' }], [rows[3], rows[2]], [rows[1]], [rows[0]]]) {
+    const files = privateProjectUploads(() => '/project', async () => ({ items, next: null }));
+    await assert.rejects(files.list('project', rows[1].uploadId), /Invalid project files/);
+  }
+});
+
+test('only the last row of a full page can be an upload continuation', async () => {
+  const items = rows.slice(1, 21);
+  for (const page of [
+    { items, next: rows[0].uploadId }, { items, next: rows[19].uploadId },
+    { items, next: rows[21].uploadId }, { items, next: 'invalid' },
+    { items: [], next: rows[2].uploadId }, { items: [rows[2]], next: rows[2].uploadId },
+  ]) {
+    const files = privateProjectUploads(() => '/project', async () => page);
+    await assert.rejects(files.list('project', rows[0].uploadId), /Invalid project files/);
+  }
+  const files = privateProjectUploads(() => '/project', async () => ({ items, next: null }));
+  assert.deepEqual(await files.list('project', rows[0].uploadId), { items, next: null });
+});
+
 test('only complete files can be checking or ready, including list and status reads', async () => {
   for (const state of ['checking', 'ready']) {
     for (const bytesReceived of [0, 4, 5]) {
@@ -38,7 +90,7 @@ test('only complete files can be checking or ready, including list and status re
 
 for (const stage of ['part', 'completion']) {
   test(stage + ' must still describe the selected file before reporting progress or success', async () => {
-    for (const change of [{ declaredType: 'image/png' }, { expectedDigest: '0'.repeat(64) },
+    for (const change of [{ name: 'renamed.txt' }, { declaredType: 'image/png' }, { expectedDigest: '0'.repeat(64) },
       { declaredSize: 6, bytesReceived: 6 }]) {
       const progress = [];
       const files = privateProjectUploads(() => '/project', async path => {
@@ -55,9 +107,11 @@ for (const stage of ['part', 'completion']) {
 }
 
 test('a status refresh, manual completion or cancellation cannot replace the displayed file', async () => {
-  const files = privateProjectUploads(() => '/project', async () => ({ ...full, expectedDigest: '0'.repeat(64) }));
-  for (const action of ['progress', 'complete', 'cancel']) {
-    await assert.rejects(files[action]('project', id, undefined, full), /Invalid project file receipt/);
+  for (const change of [{ name: 'renamed.txt' }, { expectedDigest: '0'.repeat(64) }]) {
+    const files = privateProjectUploads(() => '/project', async () => ({ ...full, ...change }));
+    for (const action of ['progress', 'complete', 'cancel']) {
+      await assert.rejects(files[action]('project', id, undefined, full), /Invalid project file receipt/);
+    }
   }
 });
 
@@ -106,7 +160,9 @@ test('a new browser instance resumes from the server offset and refuses a differ
     }),
     { code: 'different_file' },
   );
-  const result = await client().transfer('project', file, { ...opts, resumeId: id });
+  const localCopy = new File([bytes], 'Renamed locally.txt', { type: file.type });
+  const result = await client().transfer('project', localCopy, { ...opts, resumeId: id });
+  assert.equal(result.name, file.name);
   assert.equal(result.state, 'checking');
   assert.deepEqual(offsets, [0, 524288]);
 });
