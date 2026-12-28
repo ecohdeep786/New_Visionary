@@ -146,19 +146,22 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
   // Action confirmations read outside React Query. A denial invalidates every page of this thread.
-  const readStarts = useMemo(() => new WeakMap(), []);
+  const confirmations = useMemo(() => new WeakMap(), []);
   const client = useMemo(() => ({
     ...source,
     async detail(threadId, signal, before) {
       const thread = guideConversationKey(uid, workspaceId, threadId);
       const queryKey = guideConversationKey(uid, workspaceId, threadId, before);
       const start = cache.getQueryState(queryKey);
+      // Actions share a page but may overlap. Only the last one started can
+      // confirm this snapshot, regardless of which response arrives first.
+      const action = {};
+      if (start) confirmations.set(start, action);
       const read = privateRead(guideAccessLost, () => source.detail(threadId, signal, before), thread);
-      const latest = await read({ client: cache, queryKey, signal });
-      if (start) readStarts.set(latest, start);
-      return latest;
+      action.latest = await read({ client: cache, queryKey, signal });
+      return action.latest;
     },
-  }), [cache, readStarts, source, uid, workspaceId]);
+  }), [cache, confirmations, source, uid, workspaceId]);
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
   const aiT = aiTransparencyCopy(locale);
@@ -203,13 +206,12 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   }, [cache, nav, searchView, uid, view.settled, workspaceId]);
   const onRead = useCallback(async latest => {
     const state = cache.getQueryState(key);
-    const start = readStarts.get(latest);
-    readStarts.delete(latest);
     if (guideAccessLost(state?.error)) throw state.error;
     // Transcript access can change without a draft or title revision. Never
     // cancel a newer refresh or replace a page that changed during this read.
-    if (!state?.data || state.fetchStatus !== 'idle' || start !== state)
+    if (!state?.data || state.fetchStatus !== 'idle' || !latest || confirmations.get(state)?.latest !== latest)
       throw new Error('Conversation unavailable.');
+    confirmations.delete(state);
     const present = state.data;
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
         (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
@@ -217,7 +219,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
     return cache.getQueryData(key);
-  }, [cache, key, readStarts, uid, workspaceId]);
+  }, [cache, confirmations, key, uid, workspaceId]);
 
   // Opening a saved thread should preserve its reading position. Only a
   // deliberate new question moves focus into the editor.

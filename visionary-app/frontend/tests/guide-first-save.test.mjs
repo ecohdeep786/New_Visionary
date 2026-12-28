@@ -161,6 +161,32 @@ for (const pending of [false, true]) test('a late action cannot restore a transc
   for (const other of [earlier, ...unrelated]) assert.equal(cache.getQueryData(other).turns[0].text, 'Before');
 });
 
+for (const olderFirst of [true, false]) test('a newer Guide action supersedes an overlapping confirmation when the ' +
+    (olderFirst ? 'earlier' : 'later') + ' response arrives first', async t => {
+  const { cache, key, before, composer, flush, readBack, respond } = await conversationReadback(t);
+  const { id, createdAt, updatedAt } = before.conversation;
+  const older = Promise.withResolvers();
+  const newer = Promise.withResolvers();
+  respond(200, older.promise);
+  const titleRead = readBack();
+  respond(200, newer.promise);
+  const discardRead = readBack();
+  const closeTitleRead = async () => {
+    older.resolve({ ...before, voiceClips: { state: 'ready', adapterVersion: 'review',
+      clip: { id, status: 'ready', createdAt, updatedAt, transcript: 'Old transcript' } } });
+    await assert.rejects(titleRead);
+  };
+  await act(async () => {
+    if (olderFirst) await closeTitleRead();
+    newer.resolve({ ...before, turns: [] });
+    await discardRead;
+    if (!olderFirst) await closeTitleRead();
+  });
+  await flush();
+  assert.equal(composer().detail.voiceClips, undefined);
+  assert.deepEqual(cache.getQueryData(key).turns, []);
+});
+
 for (const code of [401, 403, 404]) test('a denied Guide action readback clears only this conversation and rejects late reads: ' + code, async t => {
   const { cache, key, earlier, unrelated, before, composer, shows, flush, readBack, onRead, respond } = await conversationReadback(t);
   respond(503);
