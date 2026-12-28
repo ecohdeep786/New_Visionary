@@ -263329,7 +263329,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "edf2082ef53e1e198e7bea974df8b851ac1db1cfaefa4388f72985eb0f816d51"
+      "sourceSha256": "1421ee662e048fb759a6f2a00e40b75d22962d36c9e10e943e7129b6dffcb8ec"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -264869,7 +264869,7 @@
     },
     {
       "file": "frontend/src/lib/privateRead.js",
-      "sourceSha256": "ec7ffe13b7142cfdb0969ecfcb7e4a82c44c251403fad3b794f89a73d44eff1a"
+      "sourceSha256": "ff04525f2310e1c165e1ccdc36d644a1ccc1867bcac197fb80207f9de894fb08"
     },
     {
       "file": "frontend/src/lib/productSetup.js",
@@ -265033,7 +265033,7 @@
     },
     {
       "file": "frontend/src/lib/teacherCalendar.js",
-      "sourceSha256": "3903e6c0c05f9613117993ed900bec10dcff393a7124d018e61632ff1801b903"
+      "sourceSha256": "69aeef614abde7e110bcbbfd5dd40452bf3a58e39410aeb6bc4ae2f22209699a"
     },
     {
       "file": "frontend/src/lib/teacherCopy.js",
