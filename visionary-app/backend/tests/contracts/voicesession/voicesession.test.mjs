@@ -119,6 +119,33 @@ test('READBACK: uncertain numbers/units require confirmation before input', asyn
   assert.equal(cleared.readbackConfirmed, true);
 });
 
+test('interruption during readback prevents subsequent confirmation', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const { sessionId } = await svc.open(OWNER, 'hi-in');
+  const { turnId } = await svc.beginTurn(OWNER, sessionId);
+  await svc.finalizeTranscript(OWNER, sessionId, turnId, 'five meters', true);
+  await svc.interrupt(OWNER, sessionId, turnId);
+  await expectCode(svc.confirmReadback(OWNER, sessionId, turnId), 'stale_audio');
+  assert.equal((await store.turns(sessionId))[0].status, 'interrupted');
+});
+
+test('pending readback cannot be rewritten or charged again by a late transcript', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const { sessionId } = await svc.open(OWNER, 'hi-in');
+  const { turnId } = await svc.beginTurn(OWNER, sessionId);
+  const before = await svc.finalizeTranscript(OWNER, sessionId, turnId, 'five meters', true);
+  await expectCode(svc.finalizeTranscript(OWNER, sessionId, turnId, 'fifty meters', false), 'stale_audio');
+  await expectCode(svc.interimTranscript(OWNER, sessionId, turnId, 'late'), 'stale_audio');
+  await expectCode(svc.appendAudio(OWNER, sessionId, turnId, 1), 'stale_audio');
+  assert.deepEqual((await store.turns(sessionId))[0], before);
+  assert.equal((await store.bySessionId(sessionId)).turns, 1);
+  const accepted = await svc.confirmReadback(OWNER, sessionId, turnId);
+  assert.equal(accepted.finalTranscript, before.finalTranscript);
+  await expectCode(svc.finalizeTranscript(OWNER, sessionId, turnId, 'late', false), 'stale_audio');
+});
+
 test('SAFE ACTIONS: allowlist-only; consequential build accept requires confirm + exact revision', async () => {
   const { svc } = await makeHarness();
   await svc.recordConsent(OWNER, true);

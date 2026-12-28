@@ -22,7 +22,7 @@ export interface VoiceStore {
   openSessions(owner: VoiceOwner): Promise<number>;
   saveSession(session: VoiceSession): Promise<void>;
   bySessionId(sessionId: string): Promise<VoiceSession | undefined>;
-  saveTurn(turn: VoiceTurn): Promise<void>;
+  saveTurn(turn: VoiceTurn, intent?: 'confirm'): Promise<void>;
   turns(sessionId: string): Promise<VoiceTurn[]>;
   recordInterruption(ack: { ackId: string; sessionId: string; cancelledTurnSeq: number; acknowledgedAt: string }): Promise<void>;
   /** Exact current revision for a project (Build accept/share/export confirm). */
@@ -137,17 +137,23 @@ export class InMemoryVoiceStore implements VoiceStore {
     return s ? { ...s, owner: { ...s.owner } } : undefined;
   }
 
-  async saveTurn(turn: VoiceTurn): Promise<void> {
+  async saveTurn(turn: VoiceTurn, intent?: 'confirm'): Promise<void> {
     const session = this.sessions.get(turn.sessionId);
     if (!session || session.closed) throw new VoiceSessionError('session_closed');
     const list = this.turnsBySession.get(turn.sessionId) ?? [];
     const previous = list.find(t => t.turnId === turn.turnId);
-    if (previous?.status === 'interrupted') throw new VoiceSessionError('stale_audio');
+    if (previous?.status === 'interrupted' || previous?.status === 'finalized') throw new VoiceSessionError('stale_audio');
     if (turn.status === 'interrupted') {
-      if (previous?.status !== 'transcribing') throw new VoiceSessionError('stale_audio');
+      if (!previous) throw new VoiceSessionError('stale_audio');
       turn = { ...previous, status: 'interrupted' };
     } else {
       this.check(session);
+      if (intent === 'confirm') {
+        if (previous?.status !== 'awaiting_readback') throw new VoiceSessionError('stale_audio');
+        turn = { ...previous, status: 'finalized', readbackConfirmed: true };
+      } else if (previous?.status === 'awaiting_readback') {
+        throw new VoiceSessionError('stale_audio');
+      }
     }
     this.turnsBySession.set(turn.sessionId, [...list.filter((t) => t.turnId !== turn.turnId), { ...turn }]);
   }

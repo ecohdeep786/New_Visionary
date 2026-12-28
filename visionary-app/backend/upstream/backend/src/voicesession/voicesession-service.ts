@@ -127,9 +127,10 @@ export class VoiceSessionService {
   /** Readback confirmation required before an uncertain number/unit becomes input. */
   async confirmReadback(owner: VoiceOwner, sessionId: string, turnId: string): Promise<VoiceTurn> {
     const turn = await this.requireOwnedTurn(owner, sessionId, turnId);
+    if (turn.status === 'interrupted') throw new VoiceSessionError('stale_audio');
     if (turn.status !== 'awaiting_readback') return turn;
     const updated: VoiceTurn = { ...turn, status: 'finalized', readbackConfirmed: true };
-    await this.store.saveTurn(updated);
+    await this.store.saveTurn(updated, 'confirm');
     return updated;
   }
 
@@ -140,7 +141,7 @@ export class VoiceSessionService {
     if (session.closed) throw new VoiceSessionError('session_closed');
     const turn = (await this.store.turns(sessionId)).find(t => t.turnId === turnId);
     if (!turn) throw new VoiceSessionError('unknown_turn');
-    if (turn.status === 'transcribing') {
+    if (turn.status === 'transcribing' || turn.status === 'awaiting_readback') {
       await this.store.saveTurn({ ...turn, status: 'interrupted' });
     }
     const ack = { ackId: `ack_${turnId}`, sessionId, cancelledTurnSeq: turn.seq, acknowledgedAt: new Date().toISOString() };
