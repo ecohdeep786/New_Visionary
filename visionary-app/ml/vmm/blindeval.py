@@ -85,6 +85,8 @@ class BlindEvaluation:
         if not candidates or len(candidates) < 2:
             raise BlindEvalError("At least two candidates required for a blind comparison")
         letters = "ABCDEFGH"
+        if len(candidates) > len(letters):
+            raise BlindEvalError(f"A blind comparison supports at most {len(letters)} candidates")
         for index, real_name in enumerate(sorted(candidates)):
             blinded_id = f"candidate-{letters[index]}"
             self._blinded[blinded_id] = {"realName": real_name, "predict": candidates[real_name]}

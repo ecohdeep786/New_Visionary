@@ -41,6 +41,32 @@ def setup(model_predict, baseline_predict):
 
 
 class BlindingContracts(unittest.TestCase):
+    def test_ninth_candidate_is_refused_before_any_blinded_identity_is_available(self):
+        evaluation = BlindEvaluation("capacity")
+        candidates = {f"extra-{i}": prediction for i in range(9)}
+        with self.subTest(reason="bounded refusal"), self.assertRaises(BlindEvalError):
+            evaluation.blind_candidates(CUSTODIAN, candidates)
+        with self.subTest(reason="no leaked identity"), self.assertRaises(BlindEvalError):
+            evaluation.model_blinded_id = "candidate-A"
+        receipt = evaluation.blind_candidates(CUSTODIAN, {"right": prediction, "left": prediction})
+        self.assertEqual(receipt["blindedIds"], ["candidate-A", "candidate-B"])
+        evaluation.model_blinded_id = "candidate-A"
+        evaluation.seal_cases(CUSTODIAN, ["c1", "c2"])
+        for label in receipt["blindedIds"]:
+            for case_id in ("c1", "c2"):
+                evaluation.record_prediction(label, case_id, prediction("ACT-002"))
+        evaluation.grade_and_report(CUSTODIAN, truth())
+        self.assertEqual(evaluation.unblind(CUSTODIAN), {"candidate-A": "left", "candidate-B": "right"})
+
+    def test_full_supported_group_keeps_all_eight_labels_and_cannot_be_replaced(self):
+        evaluation = BlindEvaluation("full")
+        receipt = evaluation.blind_candidates(CUSTODIAN, {f"private-{i}": prediction for i in range(8)})
+        self.assertEqual(receipt["blindedIds"], [f"candidate-{letter}" for letter in "ABCDEFGH"])
+        self.assertNotIn("private-", json.dumps(receipt))
+        with self.assertRaises(BlindEvalError):
+            evaluation.blind_candidates(CUSTODIAN, {"new": prediction, "another": prediction})
+        evaluation.model_blinded_id = "candidate-H"
+
     def test_blinding_is_custodian_only_and_mapping_stays_sealed(self):
         evaluation = BlindEvaluation("b1")
         with self.assertRaises(BlindEvalError):
