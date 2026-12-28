@@ -226,7 +226,7 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   return { total: files.length, reachableFromEntry: product.size, orphans, productDead, typeLayer, registered, srcRootCount: 1 };
 }
 
-function cli() {
+function cli(bundlesOnly) {
   const distAssets = join(root, "dist", "assets");
   const report = {};
   let failed = false;
@@ -245,20 +245,26 @@ function cli() {
     report.bundleError = String(error.message);
     failed = true;
   }
-  try {
-    report.sources = scanSourceOrphans(join(root, "src"), readFileSync, [
-      join(root, "tests"), join(root, "scripts"), join(root, "legacy"),
-    ]);
-    if (report.sources.orphans.length) failed = true;
-  } catch (error) {
-    report.sourceError = String(error.message);
-    failed = true;
+  // The release image has no engineering tests or legacy workspace. Only
+  // the full repository audit can classify engineering-only source files.
+  if (!bundlesOnly) {
+    try {
+      report.sources = scanSourceOrphans(join(root, "src"), readFileSync, [
+        join(root, "tests"), join(root, "scripts"), join(root, "legacy"),
+      ]);
+      if (report.sources.orphans.length) failed = true;
+    } catch (error) {
+      report.sourceError = String(error.message);
+      failed = true;
+    }
   }
-  console.log(JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(bundlesOnly && !failed ? { checkedChunks: report.bundle.chunkCount, laws: report.laws } : report, null, 2));
   if (failed) {
     console.error("Production-graph law violated. Review the report above; fix or register the finding with its owner.");
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  cli(process.argv.length === 3 && process.argv[2] === "--bundles-only");
+}

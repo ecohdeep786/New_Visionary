@@ -10,12 +10,41 @@
  *    law in scripts/production-graph.mjs. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { auditBundleGraph, auditFixtureMarkers, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
 
 const read = specifier => readFileSync(new URL(specifier, import.meta.url), "utf8");
+
+test("the standard build checks both emitted outputs without requiring the test tree", t => {
+  const base = mkdtempSync(join(tmpdir(), "visionary-postbuild-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  mkdirSync(join(base, "scripts"));
+  mkdirSync(join(base, "dist", "assets"), { recursive: true });
+  mkdirSync(join(base, "build", "server"), { recursive: true });
+  const script = join(base, "scripts", "production-graph.mjs");
+  writeFileSync(script, read("../scripts/production-graph.mjs"));
+  writeFileSync(join(base, "dist", "index.html"), '<script src="/assets/main.js"></script>');
+  const main = join(base, "dist", "assets", "main.js");
+  const entry = join(base, "build", "server", "entry-server.cjs");
+  writeFileSync(main, "export const app = true;");
+  writeFileSync(entry, "module.exports = {};");
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: base, encoding: "utf8", windowsHide: true });
+  const clean = run("--bundles-only");
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.equal(run().status, 1, "full audit still requires sources");
+  for (const path of [main, entry]) {
+    const prior = readFileSync(path);
+    writeFileSync(path, "seedConnectedFixtures()");
+    const bad = run("--bundles-only");
+    assert.equal(bad.status, 1);
+    assert.equal(JSON.parse(bad.stdout).laws.noFixtureMarkers, false);
+    writeFileSync(path, prior);
+  }
+  assert.equal(JSON.parse(read("../package.json")).scripts.postbuild, "node scripts/production-graph.mjs --bundles-only");
+});
 
 test("both production outputs reject fixture markers, including deferred and public scripts", t => {
   const base = mkdtempSync(join(tmpdir(), "visionary-outputs-"));
