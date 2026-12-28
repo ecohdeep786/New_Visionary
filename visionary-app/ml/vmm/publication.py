@@ -79,8 +79,11 @@ class PublicationAuthority:
             raise PublicationError("Duplicate publication: this artifact+revision is already published")
         if pub_key in self._requests:
             raise PublicationError("Publication already requested for this artifact+revision")
-        if connector_refs and not isinstance(connector_refs, list):
+        if connector_refs is not None and not isinstance(connector_refs, list):
             raise PublicationError("Invalid connector refs")
+        for ref in connector_refs or []:
+            # An unresolved ID may be registered later. Check ownership again at publication.
+            self._lookup_connector(ref, requester)
         request = {
             "publicationKey": pub_key,
             "artifactDigest": artifact_digest,
@@ -148,7 +151,7 @@ class PublicationAuthority:
         # Credential refs stay private — only refs, never values.
         connector_refs = request.get("connectorRefs", [])
         for ref in connector_refs:
-            if ref not in self._connectors:
+            if self._lookup_connector(ref, publisher) is None:
                 raise PublicationError(f"Connector '{ref}' is not registered")
 
         # UUID publication ids (the lane's counter-collision law): the record
@@ -169,24 +172,39 @@ class PublicationAuthority:
 
     # ---- scoped connectors ------------------------------------------------------
 
-    def register_connector(self, owner: dict[str, Any], connector_id: str, kind: str, credential_ref: str) -> dict[str, Any]:
-        """Register a scoped connector with a PRIVATE credential ref (never a value)."""
-        if owner.get("role") != "owner":
-            raise PublicationError("Only the owner may register connectors")
+    def _lookup_connector(self, connector_id: str, owner_uid: str | None) -> dict[str, Any] | None:
+        """Only an identified reviewer reads without an owner filter."""
         if type(connector_id) is not str or not connector_id:
             raise PublicationError("Invalid connector id")
+        connector = self._connectors.get(connector_id)
+        if connector is not None and owner_uid is not None and connector["ownerUid"] != owner_uid:
+            raise PublicationError("Connector is not owned by the requester")
+        return connector
+
+    def register_connector(self, owner: dict[str, Any], connector_id: str, kind: str, credential_ref: str) -> dict[str, Any]:
+        """Register a scoped connector with a PRIVATE credential ref (never a value)."""
+        requester = _actor_uid(owner, "owner")
+        existing = self._lookup_connector(connector_id, requester)
         if kind not in ("storage", "database", "api"):
             raise PublicationError("Invalid connector kind")
         if type(credential_ref) is not str or not credential_ref.startswith("vault:"):
             raise PublicationError("Credential must be a vault REF (starts with 'vault:'), never a value")
-        self._connectors[connector_id] = {"kind": kind, "credentialRef": credential_ref}
+        binding = {"ownerUid": requester, "kind": kind, "credentialRef": credential_ref}
+        if existing is not None and existing != binding and any(
+            request["requestedBy"] == requester and connector_id in request["connectorRefs"]
+            for request in self._requests.values()
+        ):
+            raise PublicationError("Cannot change a connector referenced by a publication request")
+        self._connectors[connector_id] = binding
         return {"registered": True, "connectorId": connector_id, "kind": kind, "credentialRef": credential_ref}
 
     def connector_credential_ref(self, actor: dict[str, Any], connector_id: str) -> str:
-        """Only the owner may read a credential REF (never the value)."""
-        if actor.get("role") != "owner" and actor.get("role") != "reviewer":
-            raise PublicationError("Only the owner or reviewer may read credential refs")
-        connector = self._connectors.get(connector_id)
+        """Only the registering owner or an identified reviewer may read the vault ref."""
+        if isinstance(actor, dict) and actor.get("role") == "reviewer":
+            _actor_uid(actor, "reviewer")
+            connector = self._lookup_connector(connector_id, None)
+        else:
+            connector = self._lookup_connector(connector_id, _actor_uid(actor, "owner"))
         if connector is None:
             raise PublicationError("Unknown connector")
         return connector["credentialRef"]

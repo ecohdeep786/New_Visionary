@@ -130,6 +130,61 @@ class RevocationContracts(unittest.TestCase):
 
 
 class ConnectorContracts(unittest.TestCase):
+    def test_connector_registration_and_reads_require_identified_actors(self):
+        pub = PublicationAuthority()
+        with self.assertRaises(PublicationError):
+            pub.register_connector({"role": "owner"}, "samples", "storage", "vault:sample")
+        receipt = pub.register_connector(OWNER, "samples", "storage", "vault:sample")
+        self.assertNotIn(OWNER["uid"], repr(receipt))
+        for actor in ({"role": "owner"}, {"role": "reviewer"}, {"role": "reviewer", "uid": " "}):
+            with self.subTest(actor=actor), self.assertRaises(PublicationError):
+                pub.connector_credential_ref(actor, "samples")
+        reviewer = {"role": "reviewer", "uid": "uid_review"}
+        self.assertEqual(pub.connector_credential_ref(reviewer, "samples"), "vault:sample")
+
+    def test_another_owner_cannot_read_or_replace_a_connector(self):
+        pub = PublicationAuthority()
+        pub.register_connector(OWNER, "samples", "storage", "vault:sample")
+        other = {"role": "owner", "uid": "another"}
+        with self.assertRaises(PublicationError):
+            pub.connector_credential_ref(other, "samples")
+        with self.assertRaises(PublicationError):
+            pub.register_connector(other, "samples", "api", "vault:other")
+        self.assertEqual(pub.connector_credential_ref(OWNER, "samples"), "vault:sample")
+
+    def test_request_rejects_a_foreign_connector_without_consuming_the_revision(self):
+        pub = PublicationAuthority()
+        other = {"role": "owner", "uid": "another"}
+        pub.register_connector(OWNER, "samples", "storage", "vault:sample")
+        pub.register_connector(other, "other", "api", "vault:other")
+        with self.assertRaises(PublicationError):
+            pub.request_publication(other, DIGEST, 1, ["other", "samples"])
+        request = pub.request_publication(other, DIGEST, 1, ["other"])
+        self.assertEqual(request["connectorRefs"], ["other"])
+        self.assertNotIn("vault:", repr(request))
+
+    def test_a_late_foreign_registration_cannot_satisfy_an_approved_request(self):
+        pub = PublicationAuthority()
+        pub.request_publication(OWNER, DIGEST, 1, ["samples"])
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        pub.register_connector({"role": "owner", "uid": "another"}, "samples", "storage", "vault:other")
+        with self.assertRaises(PublicationError):
+            pub.publish(OWNER, DIGEST, 1, b"artifact")
+
+    def test_requested_connector_cannot_be_rebound_and_an_exact_retry_is_safe(self):
+        pub = PublicationAuthority()
+        original = pub.register_connector(OWNER, "samples", "storage", "vault:sample")
+        pub.request_publication(OWNER, DIGEST, 1, ["samples"])
+        with self.assertRaises(PublicationError):
+            pub.register_connector(OWNER, "samples", "api", "vault:sample")
+        pub.approve(CUSTODIAN, DIGEST, 1)
+        with self.assertRaises(PublicationError):
+            pub.register_connector(OWNER, "samples", "storage", "vault:changed")
+        self.assertEqual(pub.register_connector(OWNER, "samples", "storage", "vault:sample"), original)
+        published = pub.publish(OWNER, DIGEST, 1, b"artifact")
+        self.assertEqual(published["connectorRefs"], ["samples"])
+        self.assertNotIn("vault:", repr(published))
+
     def test_credential_refs_stay_private_never_values(self):
         pub = PublicationAuthority()
         pub.register_connector(OWNER, "conn-storage", "storage", "vault:secret/storage-key")
