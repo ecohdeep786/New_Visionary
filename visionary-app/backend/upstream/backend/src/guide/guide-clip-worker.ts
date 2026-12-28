@@ -22,6 +22,15 @@ type Row = {
 };
 type Claim = { clip: Row; token: string; context: ReturnType<typeof guideClipModelContext> };
 
+// A missing transcript can still trigger a retry. Bind both paths to the
+// original job, including the language and role used for transcription.
+function matchesClaim(row: Row, context: Claim['context']) {
+  return row.uid === context.uid && row.workspaceId === context.workspaceId &&
+    row.conversationId === context.target.id && row.requestId === context.requestId &&
+    row.sourceRevision === context.sourceRevision && row.profile?.locale === context.locale &&
+    row.profile.category === context.category && row.profile.subcategory === context.subcategory;
+}
+
 export class GuideClipWorker {
   constructor(private readonly db: PrismaClient, private readonly identity: Identity,
     private readonly adapter: Adapter, private readonly classroomEnabled: boolean, private readonly careerEnabled = false) {}
@@ -96,7 +105,8 @@ export class GuideClipWorker {
       if (!row) return;
       // Different lessons can share a release. Keep the transcript with the context that was claimed.
       if (row.audioDigest !== audioDigest || row.adapterVersion !== adapterVersion ||
-          row.contextKind !== claim.clip.contextKind || row.contextId !== claim.clip.contextId || !await this.allowed(tx, row)) {
+          row.contextKind !== claim.clip.contextKind || row.contextId !== claim.clip.contextId ||
+          !await this.allowed(tx, row) || !matchesClaim(row, claim.context)) {
         await this.terminal(tx, row, 'discarded');
         return;
       }

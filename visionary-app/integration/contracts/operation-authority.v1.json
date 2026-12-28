@@ -6211,7 +6211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
-      "sha256Lf": "112437173a05f4ddd26e68113fd7f0f9f9e747371a10758f849f184db4698245"
+      "sha256Lf": "e63d53860599cd9a542c6a021c01e2f94dc4aff3f5126ec0be9730512c8528e4"
     },
     {
       "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
@@ -6243,7 +6243,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.contract.ts",
-      "sha256Lf": "eb9e600dcdae85329773167ecc9e0c2e718db4f9a99d6530df19608fd4474949"
+      "sha256Lf": "64b1dc8d78f2b73e3a73f1adb2e32a091de1d5d036299734268b55fae460c18b"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",

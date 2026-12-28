@@ -63,27 +63,61 @@ for (const contextKind of ['lesson', 'curriculum']) {
   }
 }
 
+const profile = { category: 'student', subcategory: 'school', locale: 'en' };
+function queuedClip() {
+  const audio = Buffer.alloc(6400);
+  return { ...context, id: '66010498-ef01-40ee-a0fa-000000000003',
+    conversationId: '66010498-ef01-40ee-a0fa-000000000004', requestId: '66010498-ef01-40ee-a0fa-000000000005',
+    conversationSource: context.sourceRevision, attempt: 0, expired: false, adapterVersion: '1',
+    audio, audioDigest: createHash('sha256').update(audio).digest('hex'), profile: { ...profile } };
+}
+
+test('voice jobs accept a language tag but reject a coerced locale before dispatch', async () => {
+  for (const locale of ['en', 'hi-IN', 'bn', ['en'], { language: 'hi' }, null, '', 'bad tag']) {
+    const row = queuedClip();
+    row.profile.locale = locale;
+    const { db, writes } = fixture(row, { allowed: true, owner: true });
+    const worker = new GuideClipWorker(db, target, {}, false);
+    const claim = await worker.claim('1');
+    if (['en', 'hi-IN', 'bn'].includes(locale)) assert.equal(claim.context.locale, locale);
+    else {
+      assert.equal(claim, null);
+      assert.deepEqual(writes.at(-1).values.slice(0, 2), ['failed', null]);
+    }
+  }
+});
+
 for (const [change, update] of [
   ['contextId', { contextId: 'another-session' }],
   ['contextKind', { contextKind: 'curriculum' }],
+  ['owner', { uid: 'another' }],
+  ['workspace', { workspaceId: 'another' }],
+  ['request', { requestId: '66010498-ef01-40ee-a0fa-000000000006' }],
+  ['source', { sourceRevision: 'new', conversationSource: 'new' }],
+  ['locale', { profile: { ...profile, locale: 'hi' } }],
+  ['category', { profile: { ...profile, category: 'teacher' } }],
+  ['subcategory', { profile: { ...profile, subcategory: null } }],
+  ['missing profile', { profile: null }],
   ['unchanged', {}],
 ]) {
-  test('voice clip completion checks the claimed context within one release: ' + change, async () => {
-    const audio = Buffer.alloc(6400);
-    const row = { ...context, id: '66010498-ef01-40ee-a0fa-000000000003',
-      conversationId: '66010498-ef01-40ee-a0fa-000000000004', requestId: '66010498-ef01-40ee-a0fa-000000000005',
-      conversationSource: context.sourceRevision, attempt: 0, expired: false, adapterVersion: '1',
-      audio, audioDigest: createHash('sha256').update(audio).digest('hex'),
-      profile: { category: 'student', subcategory: 'school', locale: 'en' } };
+  for (const result of ['Example transcript', null]) test('voice clip checks ' + change +
+      ' before ' + (result ? 'delivery' : 'retry'), async () => {
+    const row = queuedClip();
     const { db, writes } = fixture(row, { allowed: true, owner: true });
     const worker = new GuideClipWorker(db, target, {}, false);
     const claim = await worker.claim('1');
     assert.ok(claim);
     writes.length = 0;
     Object.assign(row, update, { attempt: 1 });
-    await worker.finish(claim, 'Example transcript');
+    await worker.finish(claim, result);
     const finished = writes.filter(w => w.sql.includes('UPDATE guide_transcriptions'));
+    if (!result && change === 'unchanged') {
+      assert.equal(finished.length, 0, 'leave the original transient retry intact');
+      return;
+    }
     assert.equal(finished.length, 1);
+    assert.match(finished[0].sql, /audio=NULL,model_profile=NULL/);
+    assert.match(finished[0].sql, /lease_token=NULL,lease_until=NULL/);
     assert.deepEqual(finished[0].values.slice(0, 2),
       change === 'unchanged' ? ['ready', 'Example transcript'] : ['discarded', null]);
   });
