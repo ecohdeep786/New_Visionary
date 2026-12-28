@@ -95,6 +95,45 @@ for (const [index, id] of [[0, 'first'], [1, 'second']]) {
   });
 }
 
+for (const [index, id] of [[0, 'first'], [1, 'second']]) {
+  test('keeping ' + id + ' consent invalidates its confirmation even after a new review', async t => {
+    const view = await setup(t);
+    await view.click(index, 'Withdraw consent');
+    const oldConfirm = view.button(index, 'Confirm withdrawal').props.onClick;
+    await view.click(index, 'Keep consent');
+    await view.click(index, 'Withdraw consent');
+    await act(async () => { await oldConfirm(); });
+    assert.deepEqual(view.writes, []);
+    await view.click(index, 'Confirm withdrawal');
+    assert.deepEqual(view.writes, [{ grantId: id }]);
+  });
+}
+
+test('switching to a scheduled permission cancels the first confirmation', async t => {
+  const view = await setup(t);
+  await view.click(0, 'Withdraw consent');
+  const previous = view.button(0, 'Confirm withdrawal').props.onClick;
+  await view.click(1, 'Withdraw consent');
+  await act(async () => { await previous(); });
+  assert.deepEqual(view.writes, []);
+  await view.click(1, 'Confirm withdrawal');
+  assert.deepEqual(view.writes, [{ grantId: 'second' }]);
+});
+
+test('a completed refresh cannot reuse a review even when the row is identical', async t => {
+  const view = await setup(t);
+  await view.click(0, 'Withdraw consent');
+  const previous = view.button(0, 'Confirm withdrawal').props.onClick;
+  await act(async () => { await view.client.invalidateQueries({ queryKey: consentsKey(uid) }); });
+  await view.render();
+  await act(async () => { await previous(); });
+  assert.deepEqual(view.writes, []);
+  assert.doesNotMatch(view.html(), /Confirm withdrawal/);
+  await view.click(0, 'Withdraw consent');
+  await view.click(0, 'Confirm withdrawal');
+  assert.deepEqual(view.writes, [{ grantId: 'first' }]);
+});
+
 test('an offline refresh hides old permissions and requires a new review on reconnect', async t => {
   const view = await setup(t);
   await view.click(1, 'Withdraw consent');
@@ -117,6 +156,7 @@ test('an offline refresh hides old permissions and requires a new review on reco
   await view.render();
   assert.match(view.row(1), /Withdraw consent/);
   assert.doesNotMatch(view.html(), /Confirm withdrawal|Reconnect/);
+  await act(async () => { await oldConfirm.props.onClick(); });
   assert.deepEqual(view.writes, []);
 });
 

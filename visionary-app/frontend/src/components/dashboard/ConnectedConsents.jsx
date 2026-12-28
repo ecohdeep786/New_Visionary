@@ -45,7 +45,9 @@ export default function ConnectedConsents({ accountId }) {
   const cache = useQueryClient();
   const restoring = useIsRestoring();
   const [cursor, setCursor] = useState(null);
-  const [selected, setSelected] = useState(null);
+  const [review, setReview] = useState(null);
+  const activeReview = useRef(null);
+  const selected = review?.grant;
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const lock = useRef(false);
@@ -59,16 +61,34 @@ export default function ConnectedConsents({ accountId }) {
   });
   const page = query.isSuccess && !query.isPaused ? query.data : null;
   const actionsDisabled = saving || restoring || query.fetchStatus !== 'idle';
+  function clearReview() {
+    activeReview.current = null;
+    setReview(null);
+  }
+  function reviewGrant(grant) {
+    const snapshot = cache.getQueryState(consentsKey(accountId, cursor));
+    if (actionsDisabled || lock.current || snapshot?.status !== 'success' || snapshot.fetchStatus !== 'idle' ||
+        !snapshot.data?.available || !snapshot.data.grants.includes(grant) || !canWithdraw(grant)) return;
+    const next = { grant, snapshot };
+    activeReview.current = next;
+    setReview(next);
+    setNotice(null);
+  }
+  useEffect(() => () => { activeReview.current = null; }, [accountId, cursor]);
   useEffect(() => {
-    // A retry can return the same cached grant object. Require a fresh review.
-    if (query.isPaused || query.isError) setSelected(null);
-  }, [query.isPaused, query.isError]);
+    // React Query can reuse an identical grant after a new read.
+    if (review && (query.fetchStatus !== 'idle' || !page?.available ||
+        cache.getQueryState(consentsKey(accountId, cursor)) !== review.snapshot)) clearReview();
+  }, [accountId, cache, cursor, page, query.fetchStatus, query.dataUpdatedAt, review]);
 
   async function revoke() {
+    if (!review || activeReview.current !== review || actionsDisabled || lock.current) return;
     // A refetch can change the reviewed terms before React delivers the updated row.
     const latest = cache.getQueryState(consentsKey(accountId, cursor));
-    if (actionsDisabled || lock.current || latest?.status !== 'success' || latest.fetchStatus !== 'idle' ||
-        !selected || !canWithdraw(selected) || !latest.data.grants.includes(selected)) return;
+    if (latest !== review.snapshot || latest?.status !== 'success' || latest.fetchStatus !== 'idle' ||
+        !latest.data?.available || !latest.data.grants.includes(selected) || !canWithdraw(selected) ||
+        firebaseAuth.currentProfile()?.id !== accountId) return clearReview();
+    activeReview.current = null;
     lock.current = true;
     setSaving(true);
     setNotice(null);
@@ -83,7 +103,7 @@ export default function ConnectedConsents({ accountId }) {
       setNotice({ error: true, text: t('Could not confirm the latest consent status. Refresh the list before trying again.') });
     } finally {
       lock.current = false;
-      setSelected(null);
+      clearReview();
       setSaving(false);
     }
   }
@@ -104,21 +124,21 @@ export default function ConnectedConsents({ accountId }) {
         <div id={'consent-details-' + index}><PermissionDetails grant={grant} t={t} dates={dates} /></div>
         {canWithdraw(grant) && selected !== grant && <button type="button" aria-describedby={'consent-details-' + index}
           className="mt-2 min-h-11 rounded-xl border px-4" disabled={actionsDisabled}
-          onClick={() => { setSelected(grant); setNotice(null); }}>{t('Withdraw consent')}</button>}
+          onClick={() => reviewGrant(grant)}>{t('Withdraw consent')}</button>}
         {canWithdraw(grant) && selected === grant && <div className="mt-3">
           <p role="status">{grant.state === 'pending' ? t('Withdraw this permission before access begins?')
             : t('Confirm withdrawal? This ends access granted through this consent.')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" aria-describedby={'consent-details-' + index} className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={revoke}>{saving ? t('Withdrawing…') : t('Confirm withdrawal')}</button>
-            <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => setSelected(null)}>{t('Keep consent')}</button>
+            <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={clearReview}>{t('Keep consent')}</button>
           </div>
         </div>}
       </li>)}
     </ul>}
     <div className="mt-4 flex flex-wrap gap-2">
-      <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); query.refetch(); }}>{t('Refresh consents')}</button>
-      {cursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); setCursor(null); }}>{t('First page')}</button>}
-      {page?.nextCursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { setSelected(null); setNotice(null); setCursor(page.nextCursor); }}>{t('Next page')}</button>}
+      <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { clearReview(); setNotice(null); query.refetch(); }}>{t('Refresh consents')}</button>
+      {cursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { clearReview(); setNotice(null); setCursor(null); }}>{t('First page')}</button>}
+      {page?.nextCursor && <button type="button" className="min-h-11 rounded-xl border px-4" disabled={actionsDisabled} onClick={() => { clearReview(); setNotice(null); setCursor(page.nextCursor); }}>{t('Next page')}</button>}
     </div>
     {notice && <p className="mt-3" role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
   </section>;
