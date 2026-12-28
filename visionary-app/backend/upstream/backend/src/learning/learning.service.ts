@@ -4,7 +4,7 @@ import { FieldPath, Firestore, type DocumentData, type DocumentReference, type Q
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
-import { matchesGradingRevision, TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
+import { matchesGradingRevision, pedagogies, TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type ResumeStep, type SavedLearningPosition } from './learning-resume.contract';
@@ -41,6 +41,38 @@ const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
 const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceId?: unknown }) =>
   [concept?.conceptId, concept?.sourceId].some(value => typeof value === 'string' && /^sample:/i.test(value.trim())) ||
   (typeof concept?.provider === 'string' && /^(authored-sample|visionary authored samples)$/i.test(concept.provider.trim()));
+
+// The command fingerprint covers the request, not the stored result. Check the original
+// public projection without consulting a later check or requiring a saved private choice.
+function validAssessmentReplay(result: DocumentData, command: ReturnType<typeof assessTeachingCheckCommand>) {
+  const only = (value: unknown, keys: string[]) => value !== null && typeof value === 'object' &&
+    !Array.isArray(value) && Object.keys(value).every(key => keys.includes(key));
+  const { concept, check, receipt, publishedTopic, failedChecks, maxFailedChecks } = result;
+  if (!only(result, ['version', 'uid', 'sessionId', 'workspaceId', 'status', 'concept', 'authoredExample', 'title',
+    'publishedTopic', 'phase', 'revision', 'failedChecks', 'maxFailedChecks', 'previousStrategy', 'checkPassed',
+    'reviewSuggested', 'check', 'createdAt', 'updatedAt', 'receipt']) ||
+    result.version !== 1 || result.status !== 'active' || result.workspaceId !== command.workspaceId ||
+    result.revision !== command.expectedRevision + 1 || typeof result.createdAt !== 'string' || typeof result.updatedAt !== 'string' ||
+    (result.title !== undefined && typeof result.title !== 'string') ||
+    (result.authoredExample !== undefined && !authoredExampleOf(result.authoredExample))) return false;
+  if (!only(concept, ['conceptId', 'provider', 'sourceId', 'sourceVersion', 'criteriaVersion']) ||
+    typeof concept.conceptId !== 'string' || typeof concept.provider !== 'string' || typeof concept.sourceId !== 'string' ||
+    concept.sourceVersion !== command.sourceVersion || concept.criteriaVersion !== command.criteriaVersion) return false;
+  if (publishedTopic !== undefined || command.criteriaVersion === publishedStudyCriteria) {
+    if (!only(publishedTopic, ['topicId', 'releaseId', 'title', 'digest']) ||
+      !matchesPublishedConcept(publishedTopic, concept) || publishedTopic.title !== result.title) return false;
+  }
+  if (!only(check, ['checkId', 'strategy', 'optionCount']) || check.checkId !== command.checkId ||
+    !pedagogies.includes(check.strategy) || result.previousStrategy !== check.strategy ||
+    !Number.isInteger(check.optionCount) || check.optionCount < 2 || check.optionCount > 8 || command.selection >= check.optionCount ||
+    !only(receipt, ['id', 'checkId', 'passed']) || receipt.id !== command.commandId || receipt.checkId !== command.checkId ||
+    typeof receipt.passed !== 'boolean' || result.checkPassed !== receipt.passed) return false;
+  if (!Number.isInteger(maxFailedChecks) || maxFailedChecks < 1 || maxFailedChecks > 3 ||
+    !Number.isInteger(failedChecks) || failedChecks < (receipt.passed ? 0 : 1) || failedChecks > maxFailedChecks) return false;
+  const review = failedChecks === maxFailedChecks;
+  if (receipt.passed && review) return false;
+  return result.reviewSuggested === review && result.phase === (review ? 'review_suggested' : receipt.passed ? 'check_passed' : 'explain');
+}
 
 function practiceBank(example: AuthoredExample | undefined, phase: string, study?: PublishedStudyContent): PracticeBank | undefined {
   if (example) return examplePractice[example];
@@ -1130,7 +1162,13 @@ export class LearningService {
       const resumeRef = sessionRef.collection('resume').doc('current');
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
-        if (previous.exists) return this.replay(previous.data(), uid, 'assess', fingerprint, sessionId);
+        if (previous.exists) {
+          const saved = previous.data();
+          const result = this.replay(saved, uid, 'assess', fingerprint, sessionId);
+          if (saved?.commandId !== command.commandId || !validAssessmentReplay(result, command))
+            throw new ServiceUnavailableException('The check result could not be confirmed.');
+          return result;
+        }
         const stored = await tx.get(sessionRef);
         if (!stored.exists) throw new NotFoundException('This learning session is unavailable.');
         const data = stored.data(), loop = this.active(data, uid);

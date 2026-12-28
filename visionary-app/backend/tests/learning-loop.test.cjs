@@ -307,6 +307,56 @@ test('a submitted choice stays in its owner’s private assessment and retries n
   assert.deepEqual([...f.rows], before);
 });
 
+test('assessment replay refuses inconsistent or private saved results without rewriting the attempt', async t => {
+  const { f, service } = memory();
+  const session = await service.start('owner', startCommand());
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const command = answered(check, { selection: 2 });
+  const replay = () => service.assess('owner', session.sessionId, command);
+  const failure = await replay();
+  const key = `visionary_accounts/owner/learningCommands/${command.commandId}`;
+  const original = f.rows.get(key);
+  for (const [name, alter] of [
+    ['command ID', row => { row.commandId = randomUUID(); }],
+    ['workspace', row => { row.receipt.workspaceId = 'another-workspace'; }],
+    ['source', row => { row.receipt.concept.sourceVersion = 'another-edition'; }],
+    ['criteria', row => { row.receipt.concept.criteriaVersion = 'another-rubric'; }],
+    ['revision', row => { row.receipt.revision++; }],
+    ['check', row => { row.receipt.check.checkId = 'another-check'; }],
+    ['verdict ID', row => { row.receipt.receipt.id = randomUUID(); }],
+    ['verdict check', row => { row.receipt.receipt.checkId = 'another-check'; }],
+    ['verdict', row => { row.receipt.receipt.passed = true; }],
+    ['phase', row => { row.receipt.phase = 'check_passed'; }],
+    ['pass at the failure limit', row => {
+      row.receipt.receipt.passed = true;
+      Object.assign(row.receipt, { failedChecks: row.receipt.maxFailedChecks, phase: 'review_suggested',
+        reviewSuggested: true, checkPassed: true });
+    }],
+    ['private selection', row => { row.receipt.receipt.selection = 2; }],
+    ['private answer', row => { row.receipt.check.answerIndex = 0; }],
+    ['private draft', row => { row.receipt.answerDraft = { selection: 2 }; }],
+    ['private metadata', row => { row.receipt.concept.evidence = 'private'; }],
+    ['nested private data', row => { row.receipt.concept.provider = { selection: 2 }; }],
+  ]) await t.test(name, async () => {
+    const altered = structuredClone(original);
+    alter(altered);
+    f.rows.set(key, altered);
+    const before = structuredClone([...f.rows]);
+    await assert.rejects(replay(), { status: 503 });
+    assert.deepEqual([...f.rows], before);
+  });
+
+  f.rows.set(key, original);
+  const retry = await service.present('owner', session.sessionId, presented(failure, { strategy: 'analogy' }));
+  assert.equal((await service.assess('owner', session.sessionId, answered(retry))).receipt.passed, true);
+  const earlier = f.rows.get(`visionary_accounts/owner/learningSessions/${session.sessionId}/assessments/${command.commandId}`);
+  delete earlier.grading;
+  delete earlier.selection;
+  const before = structuredClone([...f.rows]);
+  assert.deepEqual(await replay(), failure);
+  assert.deepEqual([...f.rows], before);
+});
+
 test('remediation rotates strategies and stops with a permitted review suggestion after three failed checks — never mastery or escalation', async () => {
   const { f, service } = memory();
   const session = await service.start('owner', startCommand());
@@ -632,6 +682,22 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal(retry.question.checkId, 'check-two');
   const pass = assess(retry, 0);
   assert.equal((await second.assess('owner', session.sessionId, pass)).receipt.passed, true);
+  assert.deepEqual(await submitCheck(first, attempt), failure);
+  const commandKey = `visionary_accounts/owner/learningCommands/${attempt.commandId}`;
+  const storedCommand = rows.get(commandKey);
+  for (const [name, alter] of [
+    ['private key in the lesson pin', result => { result.publishedTopic.answerIndex = 1; }],
+    ['mismatched published concept', result => { result.concept.conceptId = 'another-concept'; }],
+    ['missing published pin', result => { delete result.publishedTopic; }],
+  ]) await t.test(name, async () => {
+    const damaged = structuredClone(storedCommand);
+    alter(damaged.receipt);
+    rows.set(commandKey, damaged);
+    const before = structuredClone([...rows]);
+    await assert.rejects(submitCheck(second, attempt), { status: 503 });
+    assert.deepEqual([...rows], before);
+  });
+  rows.set(commandKey, storedCommand);
   const knowledge = new KnowledgeProjectionService({ getDatabase: () => db });
   const project = receiptId => knowledge.project('owner', { version: 1, commandId: randomUUID(), sessionId: session.sessionId, receiptId });
   assert.equal(attempts().length, 2);
