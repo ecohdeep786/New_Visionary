@@ -2,7 +2,7 @@
 
 **Decision pending.** Version 2 describes isolated research. No research input, trained checkpoint, live recommendation, hosted capability or release has been approved. A successful contract check leaves `researchReady` and `gateAccepted` false.
 
-Review the original branch `codex/principal-kan-207-research-gate` against base `dc1b3da62ab34bada93328c27a40963bdb698ec7`. The [original handoff](KAN207_RESEARCH_GATE_REVIEW.md), the candidate at `8a4e5e16` and the six historical tests describe version 1. Keep those records as history. The version 2 checks and all signoffs need fresh evidence at the reviewed revision.
+Review the original branch `codex/principal-kan-207-research-gate` against base `dc1b3da62ab34bada93328c27a40963bdb698ec7`. The [original handoff](https://github.com/ecohdeep786/New_Visionary/blob/8a4e5e16505e2ea3d6d7770117b6cd7cb1555201/visionary-app/docs/architecture/delivery/KAN207_RESEARCH_GATE_REVIEW.md), the candidate at `8a4e5e16` and the six historical tests describe version 1. Keep those records as history. The version 2 checks and all signoffs need fresh evidence at the reviewed revision.
 
 ## Contract under review
 
@@ -12,7 +12,7 @@ Review the original branch `codex/principal-kan-207-research-gate` against base 
 
 ## Reproduce the check
 
-From a clean `visionary-app/` checkout, use Node 24 with the reviewed no-listener preload. Set `$guard` to its absolute file URL and `$pythonVersion` to the independently observed local Python version in `major.minor.patch` form. This branch predates the preload. The check does not install dependencies, start services, spawn tools, write private evidence or contact a provider.
+From a clean `visionary-app/` checkout, use Node 24 with the reviewed no-listener preload. Set `$guard` to its absolute file URL and `$pythonVersion` to the independently observed local Python version in `major.minor.patch` form. Use the preload in `scripts/test-without-listeners.mjs`. The check does not install dependencies, start services, spawn tools, write private evidence or contact a provider.
 
 ```powershell
 if (git status --porcelain) { throw 'Review a clean checkout.' }
