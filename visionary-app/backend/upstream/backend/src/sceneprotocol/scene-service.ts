@@ -141,6 +141,9 @@ export class SceneProtocolService {
     if (!def.operations.includes(action.operation)) {
       throw new SceneProtocolError('operation_not_allowlisted');
     }
+    if (!action.params || typeof action.params !== 'object' || Array.isArray(action.params)) {
+      throw new SceneProtocolError('param_out_of_bounds');
+    }
     // No generated JavaScript, no URLs, no raw SCENE-token execution.
     for (const key of Object.keys(action.params)) {
       if (/code|script|url|token|scene_token/i.test(key)) {
@@ -247,14 +250,15 @@ export class SceneProtocolService {
       if (typeof a !== 'number' || typeof b !== 'number' || typeof op !== 'string') {
         throw new SceneProtocolError('param_out_of_bounds');
       }
-      if (op === 'add') return String(a + b);
-      if (op === 'subtract') return String(a - b);
-      if (op === 'multiply') return String(a * b);
-      if (op === 'divide') {
+      let result: number;
+      if (op === 'add') result = a + b;
+      else if (op === 'subtract') result = a - b;
+      else if (op === 'multiply') result = a * b;
+      else if (op === 'divide') {
         if (b === 0) return 'observed_failed:divide_by_zero';
-        return String(a / b);
-      }
-      throw new SceneProtocolError('operation_not_allowlisted');
+        result = a / b;
+      } else throw new SceneProtocolError('operation_not_allowlisted');
+      return Number.isFinite(result) ? String(result) : 'observed_failed:non_finite_result';
     }
     if (action.operation === 'scene_state_read') {
       const key = action.params.stateKey;

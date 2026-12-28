@@ -227,6 +227,8 @@ test('ALLOWLISTED read-only operations: an operation not allowlisted for the sce
 });
 
 for (const [reason, params] of [
+  ['a missing parameter map', undefined],
+  ['a null parameter map', null],
   ['NaN', { a: NaN, b: 2, op: 'add' }],
   ['numeric string', { a: '5', b: 2, op: 'add' }],
   ['missing operand', { a: 5, op: 'multiply' }],
@@ -241,6 +243,23 @@ for (const [reason, params] of [
     }), { code: 'param_out_of_bounds' });
   });
 }
+
+test('finite operands that overflow produce an observed failure, never an infinite result', async () => {
+  const { service } = await makeService();
+  const runId = await openApprovedRun(service);
+  const execute = (sceneVersion, params) => service.executeAction({
+    owner: OWNER, runId, sceneId: 'scene_orbits', sceneVersion, language: 'en-IN',
+    operation: 'math_evaluate', params,
+  });
+  const overflow = await execute(1, { a: 1, b: Number.MIN_VALUE, op: 'divide' });
+  assert.equal(overflow.result, 'observed_failed:non_finite_result');
+  await service.registerScene(scene({ version: 2, paramBounds: { a: { min: -2 }, b: { max: 2 }, op: { maxLength: 10 } } }));
+  await service.approveScene('scene_orbits', 2, 'approver_founder');
+  const product = await execute(2, { a: Number.MAX_VALUE, b: 2, op: 'multiply' });
+  assert.equal(product.result, 'observed_failed:non_finite_result');
+  assert.equal((await execute(2, { a: 8, b: 2, op: 'divide' })).result, '4');
+  assert.equal((await execute(2, { a: 1, b: 0, op: 'divide' })).result, 'observed_failed:divide_by_zero');
+});
 
 test('one-sided numeric ranges still require finite numbers and preserve inclusive limits', async () => {
   const { service } = await makeService();
