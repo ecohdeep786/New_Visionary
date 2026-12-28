@@ -435,6 +435,7 @@ const entries = [
 	['Sharing consents', 'साझा सहमतियाँ', 'ভাগ করার সম্মতি'],
 	['Review and withdraw permissions linked to your account.', 'अपने खाते से जुड़ी अनुमतियाँ देखें और वापस लें।', 'অ্যাকাউন্টের অনুমতিগুলো দেখুন ও প্রত্যাহার করুন।'],
 	['Checking your consents…', 'सहमतियाँ जाँच रहे हैं…', 'সম্মতি যাচাই হচ্ছে…'],
+	['Reconnect to review permissions.', 'अनुमतियाँ देखने के लिए फिर से कनेक्ट करें।', 'অনুমতিগুলি দেখতে আবার সংযোগ করুন।'],
 	['Consent controls are not available for this account yet. Your saved account records are unaffected.', 'सहमति नियंत्रण इस खाते के लिए अभी उपलब्ध नहीं हैं। आपके सहेजे खाता रिकॉर्ड प्रभावित नहीं हुए।', 'এই অ্যাকাউন্টের জন্য সম্মতি নিয়ন্ত্রণ এখনো নেই। সংরক্ষিত রেকর্ড অপরিবর্তিত।'],
 	['Consent controls are unavailable. Try refreshing.', 'सहमति नियंत्रण उपलब्ध नहीं हैं। फिर पढ़ने की कोशिश करें।', 'সম্মতি নিয়ন্ত্রণ নেই। রিফ্রেশ করুন।'],
 	['No consents on this page.', 'इस पृष्ठ पर कोई सहमति नहीं।', 'এই পৃষ্ঠায় সম্মতি নেই।'],

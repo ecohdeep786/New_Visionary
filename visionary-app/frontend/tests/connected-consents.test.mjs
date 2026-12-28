@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { act, createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { consentsKey } from '../src/services/consentClient.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
@@ -53,6 +53,7 @@ async function setup(t, locale = 'en') {
   const row = index => findElement(tree, child => child.type === 'ul').props.children[index];
   const button = (index, label) => findElement(row(index), child => child.type === 'button' && child.props.children === label);
   return {
+    client, render,
     writes, button, html: () => renderToStaticMarkup(tree), row: index => renderToStaticMarkup(row(index)),
     async change(grant) {
       data = [grant, scheduled];
@@ -93,6 +94,31 @@ for (const [index, id] of [[0, 'first'], [1, 'second']]) {
     assert.ok(view.button(1 - index, 'Withdraw consent'));
   });
 }
+
+test('an offline refresh hides old permissions and requires a new review on reconnect', async t => {
+  const view = await setup(t);
+  await view.click(1, 'Withdraw consent');
+  const oldConfirm = view.button(1, 'Confirm withdrawal');
+  const online = onlineManager.isOnline();
+  let refresh;
+  try {
+    await act(async () => {
+      onlineManager.setOnline(false);
+      refresh = view.client.invalidateQueries({ queryKey: consentsKey(uid) });
+    });
+    await view.render();
+    assert.match(view.html(), /Reconnect to review permissions/);
+    assert.doesNotMatch(view.html(), /Confirm withdrawal|policy-2|Withdraw consent/);
+    await act(async () => { await oldConfirm.props.onClick(); });
+    assert.deepEqual(view.writes, []);
+  } finally {
+    await act(async () => { onlineManager.setOnline(true); await refresh; onlineManager.setOnline(online); });
+  }
+  await view.render();
+  assert.match(view.row(1), /Withdraw consent/);
+  assert.doesNotMatch(view.html(), /Confirm withdrawal|Reconnect/);
+  assert.deepEqual(view.writes, []);
+});
 
 test('a lost withdrawal receipt uses the verified readback without repeating the request', async t => {
   const view = await setup(t);

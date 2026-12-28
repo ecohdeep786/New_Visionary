@@ -1,5 +1,5 @@
 import { Handshake } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dateLocale } from '@/lib/datetime';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -57,8 +57,12 @@ export default function ConnectedConsents({ accountId }) {
     queryFn: ({ signal }) => client.list(cursor, signal),
     retry: false, retryOnMount: false, gcTime: 0, refetchOnMount: false, refetchOnWindowFocus: 'always',
   });
-  const page = query.isSuccess ? query.data : null;
-  const actionsDisabled = saving || restoring || query.isFetching;
+  const page = query.isSuccess && !query.isPaused ? query.data : null;
+  const actionsDisabled = saving || restoring || query.fetchStatus !== 'idle';
+  useEffect(() => {
+    // A reconnect can return the same cached grant object. Require a fresh review.
+    if (query.isPaused) setSelected(null);
+  }, [query.isPaused]);
 
   async function revoke() {
     // A refetch can change the reviewed terms before React delivers the updated row.
@@ -87,8 +91,9 @@ export default function ConnectedConsents({ accountId }) {
   return <section aria-labelledby="consents-heading" className="mt-6 max-w-2xl rounded-2xl border bg-white p-6" lang={locale}>
     <h2 id="consents-heading" className="text-xl font-semibold"><Handshake aria-hidden="true" />{t('Sharing consents')}</h2>
     <p className="mt-2 v-muted">{t('Review and withdraw permissions linked to your account.')}</p>
-    {query.isPending && <p role="status" className="mt-3">{t('Checking your consents…')}</p>}
-    {query.isError && <p role="alert" className="mt-3">{t('Consent controls are unavailable. Try refreshing.')}</p>}
+    {query.isPaused && <p role="status" className="mt-3">{t('Reconnect to review permissions.')}</p>}
+    {!query.isPaused && query.isPending && <p role="status" className="mt-3">{t('Checking your consents…')}</p>}
+    {!query.isPaused && query.isError && <p role="alert" className="mt-3">{t('Consent controls are unavailable. Try refreshing.')}</p>}
     {/* The server's available:false is an authoritative capability state, not a
         failed read: refreshing cannot change it, so it must not borrow the
         retry-advice error copy. */}

@@ -20583,12 +20583,12 @@
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:105:9",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:108:11",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:109:11",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:100:54",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:107:13",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:108:13",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:114:7",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:115:18",
-        "frontend/src/components/dashboard/ConnectedConsents.jsx:116:28",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:105:54",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:112:13",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:113:13",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:119:7",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:120:18",
+        "frontend/src/components/dashboard/ConnectedConsents.jsx:121:28",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:152:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:164:9",
@@ -60585,9 +60585,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:100:54",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:105:54",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 100,
+      "line": 105,
       "column": 54,
       "tag": "button",
       "events": [
@@ -60619,9 +60619,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:107:13",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:112:13",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 107,
+      "line": 112,
       "column": 13,
       "tag": "button",
       "events": [
@@ -60650,9 +60650,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:108:13",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:113:13",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 108,
+      "line": 113,
       "column": 13,
       "tag": "button",
       "events": [
@@ -60683,9 +60683,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:114:7",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:119:7",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 114,
+      "line": 119,
       "column": 7,
       "tag": "button",
       "events": [
@@ -60718,9 +60718,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:115:18",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:120:18",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 115,
+      "line": 120,
       "column": 18,
       "tag": "button",
       "events": [
@@ -60753,9 +60753,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:116:28",
+      "id": "frontend/src/components/dashboard/ConnectedConsents.jsx:121:28",
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "line": 116,
+      "line": 121,
       "column": 28,
       "tag": "button",
       "events": [
@@ -263023,7 +263023,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "sourceSha256": "feeffd5512fb44681881159441b3ac372f9ab28d0e15421b8e1412069e331fbc"
+      "sourceSha256": "a97e90dbc01ffcd9391103e2fb9198c7af8efb52cd8419d449e4d05b83ef696d"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedCurriculumDrafts.jsx",
@@ -264351,7 +264351,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "2bc4db3620d539e7d111563466e1a8c388b5435a9a2c81436dbf03fe1533f6c3"
+      "sourceSha256": "f1bad0485eab9abb70807de4219218d7fb32594ea3b51f7d0dcd21508f56318b"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
