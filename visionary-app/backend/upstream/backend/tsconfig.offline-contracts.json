@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/airaflow/**/*.ts",
+    "src/changefeed/**/*.ts",
+    "src/coaching/**/*.ts",
+    "src/conceptgraph/**/*.ts",
+    "src/contextassembly/**/*.ts",
+    "src/declarativeactivity/**/*.ts",
+    "src/disclosures/**/*.ts",
+    "src/evaluation/**/*.ts",
+    "src/offlinelearning/**/*.ts",
+    "src/qualityscope/**/*.ts",
+    "src/reviewschedule/**/*.ts",
+    "src/sceneprotocol/**/*.ts",
+    "src/scorecard/**/*.ts",
+    "src/speechqualification/**/*.ts",
+    "src/stage/**/*.ts",
+    "src/usagereservation/**/*.ts",
+    "src/voicesession/**/*.ts"
+  ],
+  "compilerOptions": {
+    "outDir": "./dist",
+    "declaration": false,
+    "noEmitOnError": true,
+    "incremental": false,
+    "sourceMap": false,
+    "rootDir": "."
+  }
+}
