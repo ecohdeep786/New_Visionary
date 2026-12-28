@@ -38,6 +38,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
   const connection = useRef(null);
   const change = useRef(null);
   const lastAttempt = useRef(false);
+  const manualStartFor = useRef(null);
   const onSaved = useRef(onTurn);
   const runtime = read.isError || read.isPaused ? 'degraded' : read.data?.runtime;
   const turn = read.data?.turn;
@@ -103,6 +104,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
   const start = useCallback(async (nextMode, persist) => {
     if (connection.current || document.hidden || !enabled || runtime !== 'ready' || !activeMode(nextMode)) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode || !window.AudioContext) { setFailure('microphone'); return; }
+    manualStartFor.current = null;
     lastAttempt.current = true;
     setFailure(null);
     setPhase('connecting');
@@ -172,8 +174,8 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
 
   useEffect(() => {
     if (enabled && visible && permission === 'granted' && runtime === 'ready' && setting?.consented && activeMode(mode) &&
-        phase === 'idle' && !saving && !failure && !lastAttempt.current) void start(mode);
-  }, [enabled, visible, permission, runtime, setting?.consented, mode, phase, saving, failure, start]);
+        phase === 'idle' && !saving && !failure && !lastAttempt.current && manualStartFor.current !== key) void start(mode);
+  }, [enabled, visible, permission, runtime, setting?.consented, mode, phase, saving, failure, key, start]);
 
   useEffect(() => {
     if (connection.current && (!enabled || runtime !== 'ready' || mode !== connection.current.mode && !saving)) stop();
@@ -264,8 +266,8 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
 
   async function reconnect() {
     if (!enabled || document.hidden) return;
-    // A readiness check must not start capture, even with prior microphone permission.
-    lastAttempt.current = true;
+    // Returning to the tab resets lastAttempt. This session still needs an explicit start after a readiness check.
+    manualStartFor.current = key;
     const result = await read.refetch({ cancelRefetch: false });
     if (result.isSuccess && result.data?.runtime === 'ready') {
       setFailure(reason => reason === 'connection' || reason === 'changed' ? null : reason);

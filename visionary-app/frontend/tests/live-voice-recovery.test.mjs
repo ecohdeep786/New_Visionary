@@ -9,7 +9,12 @@ before(async () => {
   server = await screenServer({
     'api/firebase/authAdapter.js': "export const firebaseAuth = { currentProfile: () => ({ id: 'synthetic' }) };",
     'api/firebase/authTransport.js': 'export const fixture = {}; export const createAuthTransport = () => (...args) => fixture.request(...args);',
-    'services/liveVoiceAudio.js': "export class LiveVoiceAudio { constructor() { throw Error('Unexpected audio'); } }",
+    'services/liveVoiceAudio.js': `
+      import { fixture } from '@/api/firebase/authTransport';
+      export class LiveVoiceAudio {
+        constructor() { fixture.onAudio(); }
+        close() {}
+      }`,
   });
   ({ fixture } = await server.ssrLoadModule('/src/api/firebase/authTransport.js'));
   ({ default: Controls } = await server.ssrLoadModule('/src/components/dashboard/LiveVoiceControls.jsx'));
@@ -24,7 +29,12 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
   const cache = new QueryClient();
   const navigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const permission = Object.assign(new EventTarget(), { state: 'granted' });
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { permissions: { query: async () => permission } } });
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+    permissions: { query: async () => permission },
+    mediaDevices: { getUserMedia: () => assert.fail('Unexpected microphone access') },
+  } });
+  window.AudioWorkletNode = class {};
+  window.AudioContext = class {};
   globalThis.document = Object.assign(new EventTarget(), { hidden: false });
   t.after(() => {
     cache.clear();
@@ -37,6 +47,7 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
   const base = '/personal/voice/sessions/' + account.sessionId;
   const requests = [];
   const state = { runtime: 'degraded', input: question, enabled: true };
+  fixture.onAudio = () => requests.push('audio');
   fixture.request = async (url, options) => {
     options.beforeSend();
     requests.push([options.method || 'GET', url].join(' '));
@@ -45,7 +56,9 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
       if (state.receipt) return state.receipt;
       throw Object.assign(Error('Interrupted change'), { status: state.modeError || 503 });
     }
+    if (url === base + '/connect') throw Object.assign(Error('No live connection'), { status: 503 });
     assert.equal(url, base);
+    if (state.wait) await state.wait;
     if (state.denied) throw Object.assign(Error('Read failed'), { status: state.denied });
     return { ...account, runtime: state.runtime, policy: 'foreground-voice-v1',
       preference: { mode, consented: true, revision: 4, updatedAt: 1000 },
@@ -71,7 +84,7 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
   await render();
   await render();
   assert.ok(find(question));
-  return { state, requests, find, click, refresh, render, account, base, data: () => cache.getQueryData(key) };
+  return { state, requests, find, click, refresh, render, account, base, permission, data: () => cache.getQueryData(key) };
 }
 
 for (const mode of ['hands_free', 'push_to_talk', 'paused']) {
@@ -97,6 +110,69 @@ for (const mode of ['hands_free', 'push_to_talk', 'paused']) {
     assert.ok(find(mode === 'paused' ? 'Muted' : 'Text mode'));
   });
 }
+
+async function visibility(hidden) {
+  await act(async () => {
+    document.hidden = hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+for (const mode of ['hands_free', 'push_to_talk']) {
+  for (const timing of ['during', 'after']) {
+    test('returning to a tab ' + timing + ' a ' + mode + ' readiness retry requires explicit activation', async t => {
+      const { state, requests, find, click, render, base } = await mount(t, mode);
+      await click('Use text only');
+      const ready = Promise.withResolvers();
+      state.wait = ready.promise;
+      state.runtime = 'ready';
+      const before = requests.length;
+      let retry;
+      await act(async () => { retry = find('Try voice again').onClick(); });
+      assert.deepEqual(requests.slice(before), ['GET ' + base]);
+      if (timing === 'during') {
+        await visibility(true);
+        await visibility(false);
+      }
+      await act(async () => { ready.resolve(); await retry; });
+      await render();
+      if (timing === 'after') {
+        await visibility(true);
+        await visibility(false);
+      }
+      assert.deepEqual(requests.slice(before), ['GET ' + base]);
+      assert.ok(find('Enable voice'));
+      if (mode === 'hands_free') {
+        await click('Enable voice');
+        assert.deepEqual(requests.slice(before + 1), ['audio', 'POST ' + base + '/connect']);
+      }
+    });
+  }
+}
+
+test('a normal foreground return still uses the saved mode with granted permission', async t => {
+  const { state, refresh, requests, base } = await mount(t, 'hands_free');
+  await visibility(true);
+  state.runtime = 'ready';
+  await refresh();
+  assert.deepEqual(requests, ['GET ' + base, 'GET ' + base]);
+  await visibility(false);
+  assert.deepEqual(requests.slice(2), ['audio', 'POST ' + base + '/connect']);
+});
+
+test('a readiness retry preserves a microphone denial', async t => {
+  const { state, permission, find, click, requests, base } = await mount(t, 'hands_free');
+  await act(async () => {
+    permission.state = 'denied';
+    permission.dispatchEvent(new Event('change'));
+  });
+  state.runtime = 'ready';
+  await click('Try voice again');
+  await visibility(true);
+  await visibility(false);
+  assert.ok(find('Microphone permission needed'));
+  assert.deepEqual(requests, ['GET ' + base, 'GET ' + base]);
+});
 
 for (const [kind, status, code] of [['guide', 'pending', 401], ['guide', 'failed', 403], ['lesson', 'pending', 404], ['lesson', 'failed', 409]]) {
   test(kind + ' drops the ' + status + ' question on ' + code + ' until an authorized read', async t => {
