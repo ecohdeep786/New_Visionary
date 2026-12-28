@@ -44,6 +44,8 @@ export interface PackDownload {
   downloadId: string;
   owner: OfflineOwner;
   packId: string;
+  /** Only grading criteria issued with this exact download may be replayed. */
+  criteriaVersion: number;
   sizeBytes: number;
   contentDigest: string;
   downloadedAt: string;

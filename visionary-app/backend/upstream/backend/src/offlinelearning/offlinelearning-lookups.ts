@@ -12,6 +12,7 @@ import type {
   PendingAttempt,
   AttemptVerdict,
   ReconcileOutcome,
+  ReconcileResult,
 } from './offlinelearning-types';
 
 type CommandIdentity = Pick<PendingAttempt, 'owner' | 'packId' | 'commandId'>;
@@ -37,11 +38,13 @@ export interface OfflineStore {
   listDownloads(owner: OfflineOwner): Promise<PackDownload[]>;
   stagePending(attempt: PendingAttempt): Promise<void>;
   pendingFor(owner: OfflineOwner, packId: string): Promise<PendingAttempt[]>;
+  /** One current access snapshot, read without yielding before the response. */
+  replayAuthorization(owner: OfflineOwner, packId: string): ReconcileResult['reauthorization'];
   evidenceFor(command: CommandIdentity): Promise<ReconcileOutcome | undefined>;
   /** Atomically recheck access, then insert or return the prior scoped receipt. */
   recordEvidence(command: CommandIdentity, outcome: ReconcileOutcome): Promise<ReconcileOutcome>;
-  /** Server-owned assessment: a verdict + award for the answer under a criteria version. */
-  assess(packId: string, criteriaVersion: number, answer: unknown, claimedPass: boolean): Promise<{ verdict: AttemptVerdict; awardedPoints: number }>;
+  /** Check grants at the same boundary as the protected criteria lookup. */
+  assessPending(command: CommandIdentity): Promise<{ verdict: AttemptVerdict; awardedPoints: number } | undefined>;
 }
 
 /** Contract-true in-memory store; bilevel owner-scoped and fail-closed. */
@@ -58,7 +61,7 @@ export class InMemoryOfflineStore implements OfflineStore {
   constructor(private readonly criteria: Record<string, { key: number; passPoints: number; retryKey: number }> = {}) {}
 
   setPack(pack: OfflinePack): void {
-    this.packs.set(pack.packId, pack);
+    this.packs.set(pack.packId, { ...pack });
   }
 
   setConsent(uid: string, packId: string, active: boolean): void {
@@ -79,7 +82,8 @@ export class InMemoryOfflineStore implements OfflineStore {
   }
 
   async packById(packId: string): Promise<OfflinePack | undefined> {
-    return this.packs.get(packId);
+    const pack = this.packs.get(packId);
+    return pack && { ...pack };
   }
 
   async isSourceWithdrawn(packId: string): Promise<boolean> {
@@ -111,14 +115,21 @@ export class InMemoryOfflineStore implements OfflineStore {
   }
 
   async byDownloadId(owner: OfflineOwner, downloadId: string): Promise<PackDownload | undefined> {
-    return this.downloads.find((d) => d.downloadId === downloadId && d.owner.uid === owner.uid && d.owner.workspaceId === owner.workspaceId);
+    const download = this.downloads.find((d) => d.downloadId === downloadId && d.owner.uid === owner.uid && d.owner.workspaceId === owner.workspaceId);
+    return download && structuredClone(download);
   }
 
   async listDownloads(owner: OfflineOwner): Promise<PackDownload[]> {
-    return this.downloads.filter((d) => d.owner.uid === owner.uid && d.owner.workspaceId === owner.workspaceId);
+    return structuredClone(this.downloads.filter((d) => d.owner.uid === owner.uid && d.owner.workspaceId === owner.workspaceId));
+  }
+
+  private downloadedBase({ owner, packId, baseVersion }: PendingAttempt): boolean {
+    return this.downloads.some(d => d.owner.uid === owner.uid && d.owner.workspaceId === owner.workspaceId &&
+      d.packId === packId && d.criteriaVersion === baseVersion);
   }
 
   async stagePending(attempt: PendingAttempt): Promise<void> {
+    if (!this.downloadedBase(attempt)) throw new OfflineError('integrity_failed');
     const key = commandKey(attempt);
     const prior = this.pending.get(key);
     if (prior) {
@@ -136,9 +147,17 @@ export class InMemoryOfflineStore implements OfflineStore {
       .sort((a, b) => a.stagedAt.localeCompare(b.stagedAt));
   }
 
-  private canReplay({ owner, packId }: CommandIdentity): boolean {
+  replayAuthorization(owner: OfflineOwner, packId: string): ReconcileResult['reauthorization'] {
     const grant = grantKey(owner.uid, packId);
-    return !this.withdrawals.has(packId) && this.consents.has(grant) && this.leases.has(grant);
+    return {
+      sessionEligible: true, consentActive: this.consents.has(grant),
+      sourceWithdrawn: this.withdrawals.has(packId), leaseExpired: !this.leases.has(grant),
+    };
+  }
+
+  private canReplay({ owner, packId }: CommandIdentity): boolean {
+    const access = this.replayAuthorization(owner, packId);
+    return access.sessionEligible && access.consentActive && !access.sourceWithdrawn && !access.leaseExpired;
   }
 
   async evidenceFor(command: CommandIdentity): Promise<ReconcileOutcome | undefined> {
@@ -160,7 +179,14 @@ export class InMemoryOfflineStore implements OfflineStore {
     return outcome;
   }
 
-  async assess(packId: string, criteriaVersion: number, answer: unknown, claimedPass: boolean): Promise<{ verdict: AttemptVerdict; awardedPoints: number }> {
+  async assessPending(command: CommandIdentity): Promise<{ verdict: AttemptVerdict; awardedPoints: number } | undefined> {
+    const attempt = this.pending.get(commandKey(command));
+    if (!attempt || !this.downloadedBase(attempt)) throw new OfflineError('integrity_failed');
+    if (!this.canReplay(attempt)) return undefined;
+    return this.assess(attempt.packId, attempt.baseVersion, attempt.answer);
+  }
+
+  private async assess(packId: string, criteriaVersion: number, answer: unknown): Promise<{ verdict: AttemptVerdict; awardedPoints: number }> {
     const criteria = this.criteria[`${packId}@${criteriaVersion}`];
     const a = JSON.stringify(answer ?? null);
     if (criteria && a === String(criteria.key)) {

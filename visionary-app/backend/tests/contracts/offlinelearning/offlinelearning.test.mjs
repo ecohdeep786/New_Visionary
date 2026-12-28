@@ -61,6 +61,80 @@ function makeHarness() {
 
 const COMMAND = { commandId: 'same', packId: PACK.packId, baseVersion: 1, answer: 42, clientClaimedPass: true };
 
+test('a command may use only criteria actually downloaded by this owner in this workspace', async () => {
+  const store = new InMemoryOfflineStore({ ...CRITERIA, 'pack_l1@2': { key: 7, passPoints: 50, retryKey: 42 } });
+  const svc = new OfflineLearningService(store);
+  store.setPack({ ...PACK, contentDigest: digest('version one') });
+  store.setConsent(OWNER.uid, PACK.packId, true);
+  store.setLease(OWNER.uid, PACK.packId, true);
+  const download = await svc.downloadPack(OWNER, PACK.packId, 'device');
+  const v2 = { ...COMMAND, commandId: 'second', baseVersion: 2, answer: 7 };
+  await assert.rejects(svc.stagePending(OWNER, v2), { code: 'integrity_failed' });
+  store.setPack({ ...PACK, criteriaVersion: 2, contentDigest: digest('version two') });
+  await svc.downloadPack({ ...OWNER, workspaceId: 'another' }, PACK.packId, 'other');
+  const copy = await store.byDownloadId(OWNER, download.downloadId);
+  copy.criteriaVersion = 2;
+  (await store.listDownloads(OWNER))[0].criteriaVersion = 2;
+  await assert.rejects(svc.stagePending(OWNER, v2), { code: 'integrity_failed' });
+  await svc.stagePending(OWNER, { ...COMMAND, answer: 7 });
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  await svc.stagePending(OWNER, v2);
+  const result = await svc.reconcilePending(OWNER, PACK.packId);
+  assert.deepEqual(result.outcomes.map(o => [o.criteriaVersion, o.verdict, o.awardedPoints]),
+    [[1, 'retry', 0], [2, 'pass', 50]]);
+});
+
+test('revocation between asynchronous reads never reaches protected assessment or a later response', async () => {
+  for (const duplicate of [false, true]) {
+    for (let delay = 0; delay <= 16; delay++) {
+      const { svc, store } = makeHarness();
+      await svc.downloadPack(OWNER, PACK.packId, 'device');
+      await svc.stagePending(OWNER, COMMAND);
+      if (duplicate) await svc.reconcilePending(OWNER, PACK.packId);
+      const assess = store.assess.bind(store);
+      let withdrawn = false;
+      let lateAssessment = false;
+      store.assess = (...args) => {
+        if (withdrawn) lateAssessment = true;
+        return assess(...args);
+      };
+      const flight = svc.reconcilePending(OWNER, PACK.packId);
+      for (let i = 0; i < delay; i++) await Promise.resolve();
+      // An already-settled response queues its callback before this marker.
+      let settled = false;
+      let pendingAtWithdrawal = false;
+      flight.then(() => { settled = true; });
+      queueMicrotask(() => { pendingAtWithdrawal = !settled; });
+      withdrawn = true;
+      store.setSourceWithdrawn(PACK.packId, true);
+      const result = await flight;
+      assert.equal(lateAssessment, false, `assessed after withdrawal at delay ${delay}`);
+      if (pendingAtWithdrawal) assert.equal(result.reauthorization.sourceWithdrawn, true, `stale response at delay ${delay}`);
+      if (result.reauthorization.sourceWithdrawn) {
+        assert.equal(result.outcomes[0].outcome, 'denied');
+        assert.equal(result.outcomes[0].verdict, null);
+      }
+    }
+  }
+});
+
+test('withdrawal in the last evidence read hides a committed verdict', async () => {
+  const { svc, store } = makeHarness();
+  await svc.downloadPack(OWNER, PACK.packId, 'device');
+  await svc.stagePending(OWNER, COMMAND);
+  await svc.reconcilePending(OWNER, PACK.packId);
+  const lookup = store.evidenceFor.bind(store);
+  store.evidenceFor = async (...args) => {
+    const stored = await lookup(...args);
+    store.setSourceWithdrawn(PACK.packId, true);
+    return stored;
+  };
+  const result = await svc.reconcilePending(OWNER, PACK.packId);
+  assert.equal(result.reauthorization.sourceWithdrawn, true);
+  assert.equal(result.outcomes[0].verdict, null);
+  assert.equal(result.outcomes[0].acceptEvidence, false);
+});
+
 test('delimiters in a user or pack id cannot share another grant', async () => {
   const { svc, store } = makeHarness();
   const packId = 'part|lesson';

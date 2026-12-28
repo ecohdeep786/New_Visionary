@@ -43,6 +43,7 @@ export class OfflineLearningService {
 
   /** Issue a rights-approved offline pack to an eligible owner (bounded quota). */
   async downloadPack(owner: OfflineOwner, packId: string, deviceId: string): Promise<DownloadDecision> {
+    owner = { ...owner };
     const pack = await this.store.packById(packId);
     if (!pack) return this.deny('unknown_pack', owner);
     if (await this.store.isSourceWithdrawn(packId)) return this.deny('source_withdrawn', owner);
@@ -57,6 +58,7 @@ export class OfflineLearningService {
       downloadId: `dl_${++this.downloadCounter}`,
       owner: { ...owner },
       packId: pack.packId,
+      criteriaVersion: pack.criteriaVersion,
       sizeBytes: pack.sizeBytes,
       contentDigest: pack.contentDigest,
       downloadedAt: this.now().toISOString(),
@@ -89,13 +91,6 @@ export class OfflineLearningService {
     return { outcome: 'staged' };
   }
 
-  private async authorization(owner: OfflineOwner, packId: string): Promise<ReconcileResult['reauthorization']> {
-    const [consentActive, sourceWithdrawn, leaseActive] = await Promise.all([
-      this.store.consentActive(owner, packId), this.store.isSourceWithdrawn(packId), this.store.leaseActive(owner, packId),
-    ]);
-    return { sessionEligible: true, consentActive, sourceWithdrawn, leaseExpired: !leaseActive };
-  }
-
   /**
    * On reconnect: RE-AUTHORIZE then REASSESS every pending attempt in order.
    * Duplicate command ids converge to the recorded outcome; out-of-order
@@ -107,28 +102,29 @@ export class OfflineLearningService {
     owner = { ...owner };
     if (!(await this.store.hasDownload(owner, packId))) throw new OfflineError('not_owner');
     const pending = await this.store.pendingFor(owner, packId);
-    let reauthorization = await this.authorization(owner, packId);
+    let reauthorization = this.store.replayAuthorization(owner, packId);
     const allowed = () => reauthorization.sessionEligible && reauthorization.consentActive &&
       !reauthorization.sourceWithdrawn && !reauthorization.leaseExpired;
     const outcomes: ReconcileOutcome[] = [];
     for (const attempt of pending) {
       if (!allowed()) break;
       const recorded = await this.store.evidenceFor(attempt);
-      reauthorization = await this.authorization(owner, packId);
+      reauthorization = this.store.replayAuthorization(owner, packId);
       if (!allowed()) break;
       if (recorded) {
         outcomes.push({ ...recorded, outcome: 'duplicate' });
         continue;
       }
-      const { verdict, awardedPoints } = await this.store.assess(packId, attempt.baseVersion, attempt.answer, attempt.clientClaimedPass);
+      const assessment = await this.store.assessPending(attempt);
       // Rights may have changed during assessment. A denial never becomes committed evidence.
-      reauthorization = await this.authorization(owner, packId);
+      reauthorization = this.store.replayAuthorization(owner, packId);
       if (!allowed()) break;
+      if (!assessment) throw new OfflineError('session_ineligible');
       const outcome: ReconcileOutcome = {
         commandId: attempt.commandId,
         outcome: 'assessed',
-        verdict,
-        awardedPoints,
+        verdict: assessment.verdict,
+        awardedPoints: assessment.awardedPoints,
         criteriaVersion: attempt.baseVersion,
         claimedPass: attempt.clientClaimedPass,
         acceptEvidence: true,
@@ -136,7 +132,7 @@ export class OfflineLearningService {
       outcomes.push(await this.store.recordEvidence(attempt, outcome));
     }
 
-    if (allowed()) reauthorization = await this.authorization(owner, packId);
+    if (allowed()) reauthorization = this.store.replayAuthorization(owner, packId);
     return {
       owner,
       outcomes: allowed() ? outcomes : pending.map((attempt): ReconcileOutcome => ({
