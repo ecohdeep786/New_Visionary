@@ -37,6 +37,24 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+test("the connected layout names each pending core destination before its outlet loads", async () => {
+  const { workspaceOpeningTitle, workspaceText } = await import("../src/lib/workspaceStrings.js");
+  for (const locale of ["en", "hi", "bn"]) {
+    for (const key of ["home", "learn", "ask", "practice", "build", "progress", "career"]) {
+      const title = workspaceOpeningTitle(locale, "/dashboard/" + key);
+      assert.equal(title, workspaceText(locale, key));
+      assert.notEqual(title, key);
+      if (locale !== "en") assert.notEqual(title, workspaceText("en", key));
+    }
+    for (const path of ["/dashboard/learn/sources", "/dashboard/progress/private", "/dashboard/settings", "/unknown"]) {
+      assert.equal(workspaceOpeningTitle(locale, path), null);
+    }
+  }
+  const layout = read("src/components/dashboard/ConnectedWorkspaceLayout.jsx");
+  assert.match(layout, /workspaceOpeningTitle\(locale, destination \|\| location\.pathname\)/);
+  assert.match(layout, /const placeholder = openingTitle\s*\? <WorkspaceOpening locale=\{locale\} title=\{openingTitle\}/);
+  assert.match(layout, /destination \? placeholder : permitted \? <Suspense fallback=\{placeholder\}>/);
+});
 const read = (p) => readFileSync(join(root, p), "utf8");
 
 test("FAP-73: the shared shell is a status landmark with an announcing h1 and a hidden skeleton", () => {

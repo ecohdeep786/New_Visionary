@@ -23,7 +23,7 @@ import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/Conne
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { navigationPathMatches, presentNavigation } from '@/lib/navigationPresentation';
 import { useWorkspaceScroll } from '@/hooks/useWorkspaceScroll';
-import { workspaceText } from '@/lib/workspaceStrings';
+import { workspaceOpeningTitle, workspaceText } from '@/lib/workspaceStrings';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
@@ -342,8 +342,9 @@ function ConnectedWorkspaceShell() {
         alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
     </div>);
   }
+  const openingTitle = workspaceOpeningTitle(locale, destination || location.pathname);
   if (status === 'loading') {
-    return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title="Visionary" note={t("openingWorkspace")} /></div>);
+    return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title={openingTitle || "Visionary"} note={t("openingWorkspace")} /></div>);
   }
   if (status === 'unavailable') {
     /* Server-owned truth: records live on Visionary's servers; the shell could
@@ -359,10 +360,9 @@ function ConnectedWorkspaceShell() {
   const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   const appMenu = permitted && workspaceApps.some(app => app.to === location.pathname) ? appFeedback : undefined;
-  const route = destination || location.pathname;
-  const placeholder = <div className="v-page">
-    <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
-  </div>;
+  const placeholder = openingTitle
+    ? <WorkspaceOpening locale={locale} title={openingTitle} note={t("openingWorkspace")} />
+    : <div className="v-page"><WorkspaceSkeleton variant="page" label={t("openingWorkspace")} /></div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
     <HomeSearchHost.Provider value={searchHost}>
       {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>

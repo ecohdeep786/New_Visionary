@@ -261934,7 +261934,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
-      "sourceSha256": "8d9d48b4ba2e9200a284555068ed9ec1e73f83c8ad1ce0cc757ffdc98eab9e4a"
+      "sourceSha256": "c62b9b321dfc24abbbc7dabcf432baf02975d39a9203e04ec597a53d0054b0d0"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
@@ -263870,7 +263870,7 @@
     },
     {
       "file": "frontend/src/lib/workspaceStrings.js",
-      "sourceSha256": "29d7cfc07ad6fa3a60d72bff312298e42469f14fa3f2cd5bf4bf59d304df51af"
+      "sourceSha256": "f546578a784f8778d7bab132bd059139a82676b626308e0280bf752ac8cd2eb3"
     },
     {
       "file": "frontend/src/lib/workspaceWrites.js",
