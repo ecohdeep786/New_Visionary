@@ -19,8 +19,8 @@ const knowledgeKeys = (m, part) => [...m.rows.keys()].filter(key => key.includes
 // Seed the durable store exactly as the LEARN-10 teaching loop writes it: one
 // owner session with one immutable server assessment. The projection service
 // consumes this record; a browser verdict is never an input.
-const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {} } = {}) => {
-  const sessionId = uuid(), receiptId = uuid(), checkId = uuid();
+const seed = (m, uid, { passed = true, status = 'active', at = '2026-10-18T06:00:00.000Z', fields = {}, receiptId = uuid() } = {}) => {
+  const sessionId = uuid(), checkId = uuid();
   const sourceVersion = fields.sourceVersion ?? 'a'.repeat(64);
   const values = { workspaceId: 'demo-adult:student', conceptId: 'published-topic:' + sourceVersion,
     sourceVersion, criteriaVersion: 'published-study-v1', ...fields };
@@ -144,6 +144,114 @@ test('identical commands and already-projected evidence replay; altered commands
   assert.equal(failed.lastSequence, 2); assert.equal(failed.assessedCount, 2); assert.equal(failed.pKnown < before.pKnown, true);
   const replayedOne = await b.project('owner', command({ sessionId: one.sessionId, receiptId: one.receiptId }));
   assert.equal(replayedOne.replay, true); assert.equal(replayedOne.lastSequence, 2); assert.equal(replayedOne.assessedCount, 2);
+});
+
+const orderedFixture = (tied = false) => {
+  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const attempts = [false, true, false].map((passed, n) => seed(m, 'owner', {
+    passed, at: new Date(Date.UTC(2026, 9, 18, 6, 0, tied ? 0 : n)).toISOString(),
+    receiptId: '10000000-0000-4000-8000-00000000000' + (tied ? n + 1 : 3 - n),
+  }));
+  const requests = attempts.map(({ sessionId, receiptId }) => command({ sessionId, receiptId }));
+  const apply = n => service.project('owner', requests[n]);
+  const read = () => service.projection('owner', attempts[0].values);
+  const ledger = n => m.rows.get(account('owner') + '/knowledgeReceipts/' + attempts[n].receiptId);
+  const projection = () => m.rows.get(knowledgeKeys(m, '/knowledgeProjections/')[0]);
+  return { m, attempts, requests, apply, read, ledger, projection };
+};
+
+test('assessment time then ordinal receipt ID determine the estimate across delivery permutations', async () => {
+  const reference = orderedFixture();
+  await reference.apply(0);
+  const pair = await reference.apply(1);
+  const expected = await reference.apply(2);
+  for (const tied of [false, true]) {
+    for (const order of [[1, 0, 2], [2, 0, 1], [2, 1, 0], [0, 2, 1], [1, 2, 0], [0, 1, 2]]) {
+      const { m, attempts, apply, read, ledger } = orderedFixture(tied);
+      await apply(order[0]);
+      const old = structuredClone(ledger(order[0]));
+      const second = await apply(order[1]);
+      if (order[0] === 1 && order[1] === 0) assert.equal(second.pKnown, pair.pKnown);
+      const result = await apply(order[2]);
+      assert.equal(result.pKnown, expected.pKnown);
+      assert.deepEqual(ledger(order[0]), old);
+      assert.deepEqual(order.map(i => ledger(i).sequence), [1, 2, 3]);
+      assert.equal(result.lastReceiptId, attempts[order[2]].receiptId);
+      assert.equal(result.assessedCount, 3);
+      assert.equal(result.lastSequence, 3);
+      assert.equal(result.revision, 3);
+      assert.deepEqual(await read(), result);
+      assert.deepEqual(await apply(order[0]), { ...result, replay: true });
+      assert.equal(knowledgeKeys(m, '/knowledgeOutbox/').length, 3);
+    }
+  }
+});
+
+test('older estimates rebuild on read and retry without writing history, then advance on the next receipt', async () => {
+  const control = orderedFixture(), fixture = orderedFixture();
+  await control.apply(0);
+  const pair = await control.apply(1);
+  await fixture.apply(1);
+  await fixture.apply(0);
+  delete fixture.projection().assessmentOrder;
+  fixture.projection().pKnown = 0.1;
+  const previous = structuredClone([...fixture.m.rows]);
+  assert.equal((await fixture.read()).pKnown, pair.pKnown);
+  assert.equal((await fixture.apply(1)).pKnown, pair.pKnown);
+  assert.deepEqual([...fixture.m.rows], previous);
+  assert.equal((await fixture.apply(2)).pKnown, (await control.apply(2)).pKnown);
+  assert.equal(fixture.ledger(0).sequence, 2);
+});
+
+test('rebuilding refuses missing or changed history atomically and isolates unrelated study scopes', async () => {
+  for (const damage of [
+    f => { f.ledger(1).sequence = 2; },
+    f => { f.ledger(1).correct = false; },
+    f => { f.ledger(1).assessedAt++; },
+    f => { f.ledger(1).workspaceId = 'other'; },
+    f => { f.m.rows.delete(assessmentPath('owner', f.attempts[1].sessionId, f.attempts[1].receiptId)); },
+  ]) {
+    const f = orderedFixture();
+    await f.apply(1);
+    await f.apply(2);
+    damage(f);
+    const before = structuredClone([...f.m.rows]);
+    await assert.rejects(f.apply(0));
+    assert.deepEqual([...f.m.rows], before);
+  }
+  const f = orderedFixture();
+  await f.apply(1);
+  const other = seed(f.m, 'owner', { fields: { workspaceId: 'other' } });
+  const different = new KnowledgeProjectionService({ getDatabase: () => f.m.db });
+  await different.project('owner', command({ sessionId: other.sessionId, receiptId: other.receiptId }));
+  assert.equal((await f.apply(0)).assessedCount, 2);
+});
+
+test('the chronological marker stays internal and a missing projection cannot start a second sequence', async () => {
+  const f = orderedFixture();
+  await f.apply(2);
+  const result = await f.apply(0);
+  assert.equal(result.assessmentOrder, undefined);
+  assert.equal(f.projection().assessmentOrder.throughId, f.attempts[2].receiptId);
+  assert.equal(f.projection().replay, undefined);
+  const scope = knowledgeKeys(f.m, '/knowledgeProjections/')[0];
+  f.m.rows.delete(scope);
+  const before = structuredClone([...f.m.rows]);
+  await assert.rejects(f.apply(1));
+  assert.deepEqual([...f.m.rows], before);
+});
+
+test('in-order writes reuse the estimate without persisting response metadata', async () => {
+  const f = orderedFixture();
+  await f.apply(0);
+  await f.apply(1);
+  assert.equal(f.projection().replay, undefined);
+  assert.equal(f.projection().version, undefined);
+  const before = structuredClone([...f.m.rows]);
+  f.projection().assessmentOrder.version = 2;
+  await assert.rejects(f.apply(2));
+  f.projection().assessmentOrder.version = 1;
+  assert.deepEqual([...f.m.rows], before);
 });
 
 test('a lost commit response maps to a redacted outage and the same command replays the committed evidence', async () => {
