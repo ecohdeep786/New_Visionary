@@ -224,7 +224,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const practiceDue = practice.due.length;
   const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && action?.kind === 'PRACTICE');
-  const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
+  const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partialDue = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
   const practiceSummary = practiceSummaryFor(practice, t);

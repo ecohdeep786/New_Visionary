@@ -88,7 +88,7 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
   const practiceDue = practice.due.length;
   const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && currentAction?.kind === 'PRACTICE');
-  const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
+  const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partial = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
   if (!tasks.length && !showPractice && !practiceUnavailable && !partial) return null;
@@ -111,9 +111,9 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
         title={home('Practice due')} meta={practiceSummary} />}
     </GroupedList>}
     {partial && <HomeInlineState tone="info" message={t('Open each class to check for more work.')} />}
-    {practiceUnavailable && <HomeInlineState tone={practice.isError ? 'error' : 'offline'}
+    {practiceUnavailable && <HomeInlineState tone={practice.isPaused || !online ? 'offline' : 'error'}
       message={home('Your unfinished practice could not be checked.')}>
-      {practice.isError && !practice.isPaused && <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
+      {!practice.isPaused && <ProductAction variant="quiet" disabled={!online} busy={practice.isFetching}
         onClick={() => practice.refetch()}>{home('Try again')}</ProductAction>}
     </HomeInlineState>}
   </section>;

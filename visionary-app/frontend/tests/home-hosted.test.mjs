@@ -7,6 +7,54 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StaticRouter } from 'react-router-dom';
 import { screenServer } from './helpers/reactScreen.mjs';
 
+test('Student Home separates unavailable practice from confirmed due lessons', async t => {
+  const server = await screenServer({
+    'hooks/usePracticeQueue.js': 'export const queue = {}; export const usePracticeQueue = () => queue.current;',
+    'hooks/useClassroomHome.js': 'export const useClassroomHome = () => ({ classes: { isPending: true }, rows: [] });',
+    'hooks/useCurriculumProgress.js': 'export const useCurriculumOutline = () => ({ isPending: true }); export const useCurriculumProgress = useCurriculumOutline;',
+    'hooks/useConnectedLearningOverview.js': 'export const useConnectedLearningOverview = () => ({ isPending: true, items: [] });',
+    'hooks/useSubjectProgress.js': 'export const useSubjectProgress = () => ({ index: new Map() });',
+    'hooks/useCareerAction.js': 'export const useCareerAction = () => ({});',
+    'hooks/useHomeActivity.js': 'export const useHomeActivity = () => ({});',
+    'hooks/ConnectedWorkspaceProvider.jsx': 'export const useConnectedWorkspace = () => ({ workspaces: [] });',
+    'hooks/useWorkspace.js': 'export const useWorkspace = () => ({});',
+    'lib/AuthContext.jsx': 'export const useAuth = () => ({});',
+    'components/dashboard/HomeWorkspace.jsx': 'export const HomeUpdates = () => null; export const HomeSearch = () => null;',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+  });
+  t.after(() => server.close());
+  const { queue } = await server.ssrLoadModule('/src/hooks/usePracticeQueue.js');
+  const props = { account: { id: 'reader' }, active: { id: 'personal' }, locale: 'en', recommendation: { disabled: true } };
+  for (const path of ['student/StudentHome', 'dashboard/ConnectedStudentHome']) {
+    const { default: Home } = await server.ssrLoadModule('/src/components/' + path + '.jsx');
+    const render = state => {
+      queue.current = { data: { pages: [] }, due: [{ id: 'lesson' }], ...state };
+      return renderToStaticMarkup(createElement(StaticRouter, { location: '/dashboard/home' }, createElement(Home, props)));
+    };
+    const warning = /Your unfinished practice could not be checked/;
+    const due = /1 lesson is ready for review/;
+    await t.test(path + ' handles a paused read with or without earlier data', () => {
+      for (const prior of [{}, { data: undefined, due: [] }]) {
+        const html = render({ ...prior, isPaused: true });
+        assert.match(html, /Reconnect to the internet|Your unfinished practice could not be checked/);
+        assert.doesNotMatch(html, /Try again|Practice due|ready for review|href="\/dashboard\/practice"/);
+      }
+    });
+    await t.test(path + ' offers recovery for unfinished practice and preserves a separately confirmed due list', () => {
+      for (const [items, showDue] of [[[{ id: 'lesson' }], true], [[], false]]) {
+        const html = render({ due: items, currentPracticeUnavailable: true });
+        assert.match(html, warning);
+        assert.match(html, /Try again/);
+        assert.equal(due.test(html), showDue);
+        assert.equal(html.includes('href="/dashboard/practice"'), showDue);
+      }
+      const recovered = render({});
+      assert.match(recovered, due);
+      assert.doesNotMatch(recovered, warning);
+    });
+  }
+});
+
 test('server Home issues no recommendation request and serializes no result on either hosted portal', async t => {
   const entry = await readFile(new URL('../src/entry-server.jsx', import.meta.url), 'utf8');
   const server = await screenServer({
