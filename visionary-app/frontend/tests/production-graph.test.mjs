@@ -13,9 +13,38 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { auditBundleGraph, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
+import { auditBundleGraph, auditFixtureMarkers, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
 
 const read = specifier => readFileSync(new URL(specifier, import.meta.url), "utf8");
+
+test("both production outputs reject fixture markers, including deferred and public scripts", t => {
+  const base = mkdtempSync(join(tmpdir(), "visionary-outputs-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const client = join(base, "dist");
+  const server = join(base, "server");
+  mkdirSync(join(client, "assets", "deferred"), { recursive: true });
+  mkdirSync(server);
+  const audit = () => auditFixtureMarkers(client, server, ["main.js"]);
+  const main = join(client, "assets", "main.js");
+  const renderer = join(server, "entry-server.cjs");
+  writeFileSync(main, "export const app = true;");
+  assert.throws(audit, /entry-server/);
+  writeFileSync(renderer, "  ");
+  assert.throws(audit, /entry-server/);
+  writeFileSync(renderer, "module.exports = {};");
+  writeFileSync(main, "   ");
+  assert.throws(audit, /main\.js/);
+  writeFileSync(main, "export const app = true;");
+  writeFileSync(join(client, "main.js.map"), "seedDemo");
+  writeFileSync(join(client, "copy.js"), 'const hint = "name@visionary.test";');
+  assert.deepEqual(audit(), []);
+  writeFileSync(join(client, "assets", "deferred", "next.MJS"), "seedConnectedFixtures()");
+  writeFileSync(join(client, "copy.js"), "enterDemo()");
+  writeFileSync(renderer, "const preview = DemoPreview;");
+  assert.deepEqual(audit(), [
+    "client/assets/deferred/next.MJS", "client/copy.js", "server/entry-server.cjs",
+  ]);
+});
 
 test("chunk edges separate executed static imports from deferred dynamic fetches", () => {
   const source = [
