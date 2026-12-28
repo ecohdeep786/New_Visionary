@@ -119,6 +119,8 @@ class FrontierBuildWorkflow:
 
     # -- test / explain / deploy --------------------------------------------------
     def _revision_for(self, artifact: dict[str, Any], revision: int) -> dict[str, Any]:
+        if type(revision) is not int or revision < 1:
+            raise BuildWorkflowError("Unknown revision")
         found = next((r for r in artifact["revisions"] if r["revision"] == revision), None)
         if found is None:
             raise BuildWorkflowError("Unknown revision")
@@ -127,18 +129,23 @@ class FrontierBuildWorkflow:
     def record_test(self, owner: dict[str, Any], artifact_id: str, revision: int, passed: bool, checks: list[str]) -> dict[str, Any]:
         artifact = self._artifact_for(owner, artifact_id)
         rev = self._revision_for(artifact, revision)
-        if type(checks) is not list or not checks:
+        if type(passed) is not bool:
+            raise BuildWorkflowError("A test receipt needs a boolean verdict")
+        if type(checks) is not list or not checks or any(type(item) is not str or not item.strip() for item in checks):
             raise BuildWorkflowError("A test receipt needs declared checks")
-        receipt = {"revision": revision, "passed": bool(passed), "checks": sorted(checks), "digest": _digest({"artifactId": artifact_id, "revision": revision, "passed": passed, "checks": sorted(checks)}), "at": _now()}
+        receipt = {"revision": revision, "passed": passed, "checks": sorted(checks), "digest": _digest({"artifactId": artifact_id, "revision": revision, "passed": passed, "checks": sorted(checks)}), "at": _now()}
         rev["tested"] = receipt
-        self._log("tested", artifactId=artifact_id, revision=revision, passed=bool(passed))
+        self._log("tested", artifactId=artifact_id, revision=revision, passed=passed)
         return deepcopy(receipt)
 
     def record_explanation(self, owner: dict[str, Any], artifact_id: str, revision: int, explanation: str, references: list[dict[str, Any]]) -> dict[str, Any]:
         artifact = self._artifact_for(owner, artifact_id)
         rev = self._revision_for(artifact, revision)
+        if type(explanation) is not str or not explanation.strip() or type(references) is not list or not references:
+            raise BuildWorkflowError("An explanation needs text and references")
         for ref in references:
-            if ref.get("revision") != revision or ref.get("file") not in rev["inputs"]["files"]:
+            if (type(ref) is not dict or type(ref.get("revision")) is not int or
+                    ref["revision"] != revision or ref.get("file") not in rev["inputs"]["files"]):
                 raise BuildWorkflowError("Explanation must reference the actual revision and its declared files")
         record = {"revision": revision, "references": deepcopy(references), "digest": _digest({"revision": revision, "explanation": explanation}), "at": _now()}
         rev["explanation"] = record

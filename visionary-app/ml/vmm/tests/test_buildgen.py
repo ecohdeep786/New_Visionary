@@ -35,6 +35,33 @@ def qualified_build_registry() -> ProviderQualification:
 
 
 class BuildWorkflowTest(unittest.TestCase):
+    def test_only_an_explicit_verdict_with_named_checks_counts(self):
+        workflow = FrontierBuildWorkflow(qualified_build_registry())
+        workflow.generate(OWNER, "b", ["index.html"])
+        workflow.record_explanation(OWNER, "art_1", 1, "ok", [{"revision": 1, "file": "index.html"}])
+        for verdict in ("false", "true", 1, 0, None):
+            with self.subTest(verdict=verdict), self.assertRaises(BuildWorkflowError):
+                workflow.record_test(OWNER, "art_1", 1, verdict, ["renders"])
+        for checks in ([None], [" "], [7], ["valid", ""]):
+            with self.subTest(checks=checks), self.assertRaises(BuildWorkflowError):
+                workflow.record_test(OWNER, "art_1", 1, True, checks)
+        with self.assertRaises(BuildWorkflowError):
+            workflow.deploy(OWNER, "art_1", 1, "sandbox-preview")
+        self.assertIsNone(workflow.learn_reference(OWNER, "art_1", 1)["testDigest"])
+
+    def test_empty_explanations_and_non_integer_revisions_cannot_qualify(self):
+        workflow = FrontierBuildWorkflow(qualified_build_registry())
+        workflow.generate(OWNER, "b", ["index.html"])
+        for revision in (True, 1.0):
+            with self.subTest(revision=revision), self.assertRaises(BuildWorkflowError):
+                workflow.record_test(OWNER, "art_1", revision, True, ["renders"])
+        reference = {"revision": 1, "file": "index.html"}
+        for text, refs in [(" ", [reference]), ("ok", []), ("ok", [None]), ("ok", [{**reference, "revision": True}])]:
+            with self.subTest(text=text, refs=refs), self.assertRaises(BuildWorkflowError):
+                workflow.record_explanation(OWNER, "art_1", 1, text, refs)
+        with self.assertRaises(BuildWorkflowError):
+            workflow.learn_reference(OWNER, "art_1", 1)
+
     def test_generate_revise_test_explain_learn_deploy_end_to_end(self):
         workflow = FrontierBuildWorkflow(qualified_build_registry())
         first = workflow.generate(OWNER, "Build a fractions quiz page", ["index.html", "quiz.js"])
