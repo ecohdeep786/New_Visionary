@@ -26,6 +26,8 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
 
+from vmm.ocr import MAX_PAGES, MAX_REGIONS_PER_PAGE
+
 ROUTING_CONTRACT = "vmocr-routing.v1"
 SURFACES = ("learn", "ask", "practice", "build")
 
@@ -36,6 +38,29 @@ class OcrRoutingError(ValueError):
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _require_untrusted(value: dict[str, Any]) -> None:
+    if (type(value) is not dict or value.get("untrustedPerception") is not True
+            or value.get("sourceAuthorized", False) is not False or value.get("masteryGranted", False) is not False):
+        raise OcrRoutingError("Reviewed perception must remain untrusted")
+
+
+def _page_counts(pages: Any) -> list[dict[str, int]]:
+    """VOCR-01 emits complete one-based pages. Keep counts only, never text."""
+    if type(pages) is not list or not 1 <= len(pages) <= MAX_PAGES:
+        raise OcrRoutingError("Invalid page list")
+    counts = []
+    for number, page in enumerate(pages, start=1):
+        if type(page) is not dict or type(page.get("page")) is not int or page["page"] != number:
+            raise OcrRoutingError("Invalid page versions")
+        regions = page.get("regions")
+        if type(regions) is not list or len(regions) > MAX_REGIONS_PER_PAGE:
+            raise OcrRoutingError("Invalid page regions")
+        for region in regions:
+            _require_untrusted(region)
+        counts.append({"page": number, "regionCount": len(regions)})
+    return counts
 
 
 class OcrProvenanceRouter:
@@ -61,7 +86,7 @@ class OcrProvenanceRouter:
         """Route one reviewed OCR result (or correction) to one surface."""
         if surface not in SURFACES:
             raise OcrRoutingError(f"Unknown surface: {surface}")
-        if reviewed_result.get("contract") != "vmm-ocr.v1":
+        if type(reviewed_result) is not dict or reviewed_result.get("contract") != "vmm-ocr.v1":
             raise OcrRoutingError("Not a VOCR-01 structural result")
         if reviewed_result.get("reviewed") is not True:
             raise OcrRoutingError("Raw perception cannot route: the result must be REVIEWED first")
@@ -70,10 +95,12 @@ class OcrProvenanceRouter:
             raise OcrRoutingError("Result lacks operator identity")
         if operator.get("uid") != owner_uid and operator.get("role") != "reviewer":
             raise OcrRoutingError("Wrong operator: routing denied")
-        # Exact page versions survive: every page must be present in the payload.
-        pages = reviewed_result.get("pages", [])
-        if not pages or any(type(p.get("page")) is not int for p in pages):
-            raise OcrRoutingError("Invalid page versions")
+        # Snapshot the reviewed provenance before calling the external source lookup.
+        _require_untrusted(reviewed_result)
+        pages = _page_counts(reviewed_result.get("pages"))
+        job_id, upload_sha, engine = (reviewed_result.get(key) for key in ("jobId", "uploadSha256", "engineVersion"))
+        if any(type(value) is not str or not value.strip() for value in (job_id, upload_sha, engine)):
+            raise OcrRoutingError("Missing capture provenance")
         # Stale transcript: the source revision must still be current.
         current = self._lookup(source_version)
         if current != source_revision:
@@ -85,16 +112,16 @@ class OcrProvenanceRouter:
         payload = {
             "contract": ROUTING_CONTRACT,
             "surface": surface,
-            "jobId": reviewed_result["jobId"],
-            "uploadSha256": reviewed_result["uploadSha256"],
+            "jobId": job_id,
+            "uploadSha256": upload_sha,
             "ownerUid": owner_uid,
-            "engineVersion": reviewed_result["engineVersion"],
-            "pages": [{"page": p["page"], "regionCount": len(p["regions"])} for p in pages],
+            "engineVersion": engine,
+            "pages": pages,
             "sourceVersion": source_version,
             "sourceRevision": source_revision,
             "correctionSeq": correction_seq,
             "routedAs": "correction" if correction_seq is not None else "reviewed-ocr",
-            "untrustedPerception": reviewed_result.get("untrustedPerception", True),
+            "untrustedPerception": True,
             "sourceAuthorized": False,
             "hiddenAnswerKeys": [] if surface == "build" else None,
             "newSourceStore": False,

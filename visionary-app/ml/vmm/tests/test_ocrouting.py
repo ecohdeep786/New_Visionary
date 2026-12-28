@@ -31,6 +31,53 @@ def router():
 
 
 class RoutingContracts(unittest.TestCase):
+    def test_only_bounded_one_based_parser_pages_can_be_routed(self):
+        r = router()
+        for numbers in ([0], [-1], [True], [1, 1], [1, 3], [2, 1], range(1, 34)):
+            pages = [{"page": n, "regions": []} for n in numbers]
+            with self.subTest(numbers=numbers), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, {**reviewed_result(), "pages": pages}, "learn", "source-v1", 3)
+        self.assertEqual(r.routed(), [])
+
+    def test_broken_page_or_region_containers_never_reach_the_ledger(self):
+        r = router()
+        region = reviewed_result()["pages"][0]["regions"][0]
+        for pages in ([None], [{"page": 1}], {"page": 1}, [{"page": 1, "regions": None}],
+                      [{"page": 1, "regions": "text"}], [{"page": 1, "regions": [None]}],
+                      [{"page": 1, "regions": [region] * 65}]):
+            with self.subTest(pages=pages), self.assertRaises(OcrRoutingError):
+                r.route(OWNER, {**reviewed_result(), "pages": pages}, "ask", "source-v1", 3)
+        self.assertEqual(r.routed(), [])
+
+    def test_review_cannot_promote_perception_into_an_authoritative_source(self):
+        r = router()
+        for field, value in (("untrustedPerception", False), ("untrustedPerception", 1),
+                             ("sourceAuthorized", True), ("masteryGranted", True)):
+            for level in ("result", "region"):
+                result = reviewed_result()
+                target = result if level == "result" else result["pages"][0]["regions"][0]
+                target[field] = value
+                with self.subTest(field=field, level=level), self.assertRaises(OcrRoutingError):
+                    r.route(REVIEWER, result, "practice", "source-v1", 3)
+        self.assertEqual(r.routed(), [])
+
+    def test_routed_counts_snapshot_survives_a_source_lookup_and_blank_pages(self):
+        result = reviewed_result()
+        result["pages"].append({"page": 2, "regions": []})
+
+        def current(_):
+            result["pages"][0]["page"] = 0
+            result["pages"][0]["regions"].clear()
+            result["untrustedPerception"] = False
+            return 3
+
+        r = OcrProvenanceRouter(current)
+        payload = r.route(REVIEWER, result, "build", "source-v1", 3)
+        self.assertEqual(payload["pages"], [{"page": 1, "regionCount": 1}, {"page": 2, "regionCount": 0}])
+        self.assertIs(payload["untrustedPerception"], True)
+        self.assertIs(payload["sourceAuthorized"], False)
+        self.assertEqual(payload["hiddenAnswerKeys"], [])
+
     def test_reviewed_result_routes_to_all_four_surfaces_with_versions(self):
         r = router()
         result = reviewed_result()
