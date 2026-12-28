@@ -114,6 +114,42 @@ class ProtectionContracts(unittest.TestCase):
 
 
 class BuildAndResumeContracts(unittest.TestCase):
+    def test_rejected_event_at_capacity_leaves_state_replayable(self):
+        for action in ("pass", "fail", "review", "doubt", "begin", "explain"):
+            with self.subTest(action=action):
+                session = loop()
+                if action == "review":
+                    for _ in range(2):
+                        session.explain(False, False)
+                        session.begin_check()
+                        session.record_check_result(False)
+                for _ in range((63 - len(session.events)) // 2):
+                    session.explain(False, False)
+                    session.ask_doubt("ref")
+                if action in ("pass", "fail", "review"):
+                    session.begin_check()
+                elif action == "doubt":
+                    session.explain(False, False)
+                else:
+                    session.attach_to_build("offline")
+                self.assertEqual(len(session.events), 64)
+                events, state, count = deepcopy(session.events), session.state(), session.assessed_count
+                with self.assertRaisesRegex(LoopError, "event bound"):
+                    if action == "doubt":
+                        session.ask_doubt("ref")
+                    elif action == "begin":
+                        session.begin_check()
+                    elif action == "explain":
+                        session.explain(False, False)
+                    else:
+                        session.record_check_result(action == "pass")
+                self.assertEqual(session.events, events)
+                self.assertEqual(session.state(), state)
+                self.assertEqual(session.assessed_count, count)
+                resumed = session.resume(session.events)
+                self.assertTrue(resumed.pop("identicalToOriginal"))
+                self.assertEqual(resumed, session.state())
+
     def test_prefixes_reconstruct_the_same_state_on_fresh_and_later_receivers(self):
         source = loop()
         prefixes = []

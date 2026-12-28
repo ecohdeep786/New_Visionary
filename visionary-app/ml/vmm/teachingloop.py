@@ -103,6 +103,7 @@ class BoundedTutorLoop:
         detail = {**detail, "phaseAfter": phase_after or self.phase}
         event = {"seq": len(self.events) + 1, "kind": kind, "detail": detail, "at": _now()}
         self.events.append(event)
+        self.phase = detail["phaseAfter"]
         return deepcopy(event)
 
     def _policy_decision(self, observations: dict[str, Any]) -> dict[str, Any]:
@@ -158,7 +159,6 @@ class BoundedTutorLoop:
             "sourceCitation": self.pinned["sourceVersion"], "answerPolicy": decision["answerPolicy"],
         }, phase_after="doubt")
         self.previous_strategy = strategy
-        self.phase = "doubt"
         return event
 
     def ask_doubt(self, doubt: str) -> dict[str, Any]:
@@ -167,8 +167,7 @@ class BoundedTutorLoop:
             raise LoopError(f"ask_doubt is invalid in phase {self.phase}")
         if type(doubt) is not str or not doubt.strip() or len(doubt) > 256:
             raise LoopError("Invalid doubt reference")
-        self.phase = "explain"
-        return self._append("doubt_recorded", {"doubtRef": doubt[:64]})
+        return self._append("doubt_recorded", {"doubtRef": doubt[:64]}, phase_after="explain")
 
     def begin_check(self) -> dict[str, Any]:
         """Check phase: the EXPECTED ANSWER never enters the loop; hints only."""
@@ -180,8 +179,9 @@ class BoundedTutorLoop:
         })
         if decision["action"] not in ("teach", "await_response"):
             raise LoopError(f"Policy refuses the check: {decision['action']}/{decision['reason']}")
-        self.phase = "check"
-        return self._append("check_started", {"answerPolicy": "hints_only", "expectedAnswerStored": False})
+        return self._append("check_started", {
+            "answerPolicy": "hints_only", "expectedAnswerStored": False,
+        }, phase_after="check")
 
     def record_check_result(self, correct: bool, assessed_by: str = "backend") -> dict[str, Any]:
         """Backend assessment decides the transition — never the model."""
@@ -192,17 +192,24 @@ class BoundedTutorLoop:
         if type(correct) is not bool:
             raise LoopError("correct must be a bool")
         if correct:
-            self.phase = "check_passed"
+            event = self._append("check_complete", {
+                "assessedBy": "backend", "masteryGranted": False,
+            }, phase_after="check_passed")
             self.assessed_count += 1
             self.closed = True
-            return self._append("check_complete", {"assessedBy": "backend", "masteryGranted": False})
-        self.failed_checks += 1
-        if self.failed_checks >= 3:
-            self.phase = "review"
+            return event
+        failures = self.failed_checks + 1
+        if failures >= 3:
+            event = self._append("review", {
+                "reason": "failure_bound", "failedChecks": failures,
+            }, phase_after="review")
             self.closed = True
-            return self._append("review", {"reason": "failure_bound", "failedChecks": self.failed_checks})
-        self.phase = "explain"
-        return self._append("remediation", {"failedChecks": self.failed_checks, "previousStrategy": self.previous_strategy})
+        else:
+            event = self._append("remediation", {
+                "failedChecks": failures, "previousStrategy": self.previous_strategy,
+            }, phase_after="explain")
+        self.failed_checks = failures
+        return event
 
     def attach_to_build(self, build_run_id: str) -> dict[str, Any]:
         """OPTIONAL teaching during Build: a distinct attachment that never
