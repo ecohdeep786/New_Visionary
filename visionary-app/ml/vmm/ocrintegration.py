@@ -22,6 +22,7 @@ contract:
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 from vmm.ocracceptance import OcrAcceptanceError, OcrAcceptanceHarness
@@ -53,7 +54,7 @@ class L1OcrIntegration:
             raise L1OcrIntegrationError("OCR feature is not available for the launch locale")
         payload = self._harness.route(actor, reviewed_result, "learn", source_version, source_revision, self._router)
         self._captures[payload["jobId"]] = payload
-        return payload
+        return deepcopy(payload)
 
     def explain_with_capture(self, loop: Any, actor: dict[str, Any], job_id: str, first_encounter: bool) -> dict[str, Any]:
         """Run the L1 explain step; the capture may only enable the visual input."""
@@ -82,6 +83,10 @@ class L1OcrIntegration:
 
     def record_attempt(self, actor: dict[str, Any], job_id: str | None, correct: bool, assessed_by: str = "backend") -> dict[str, Any]:
         """One practice/check attempt; OCR provenance rides along, never decides."""
+        if type(assessed_by) is not str or assessed_by != "backend":
+            raise L1OcrIntegrationError("Only backend assessment may record an attempt")
+        if type(correct) is not bool:
+            raise L1OcrIntegrationError("The backend verdict must be a boolean")
         capture = self._captures.get(job_id) if job_id else None
         if job_id and capture is None:
             raise L1OcrIntegrationError("Attempt references an unadmitted capture")
@@ -89,7 +94,7 @@ class L1OcrIntegration:
             raise L1OcrIntegrationError("Capture revoked, expired, or cross-user")
         attempt = {
             "actorUid": actor.get("uid"),
-            "correct": bool(correct),
+            "correct": correct,
             "assessedBy": assessed_by,
             "ocr": None if capture is None else {
                 "jobId": capture["jobId"],
@@ -101,7 +106,7 @@ class L1OcrIntegration:
             },
         }
         self._attempts.append(attempt)
-        return dict(attempt)
+        return deepcopy(attempt)
 
     def attempts(self) -> list[dict[str, Any]]:
-        return [dict(a) for a in self._attempts]
+        return deepcopy(self._attempts)

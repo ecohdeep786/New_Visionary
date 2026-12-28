@@ -55,6 +55,51 @@ def qualified_harness() -> OcrAcceptanceHarness:
 
 
 class OcrL1IntegrationTest(unittest.TestCase):
+    def _reviewed_capture(self):
+        raw = fresh_result()
+        harness = qualified_harness()
+        integration = L1OcrIntegration(harness, OcrProvenanceRouter(lambda sv: SOURCE_REVISION))
+        harness.register_result(OWNER, raw)
+        reviewed = harness.review(OWNER, raw, corrections=[])
+        return integration, integration.attach_capture(OWNER, reviewed, SOURCE_VERSION, SOURCE_REVISION)
+
+    def test_attempts_require_backend_booleans_with_or_without_a_capture(self):
+        integration, payload = self._reviewed_capture()
+        plain = integration.record_attempt(OWNER, None, False)
+        self.assertIs(plain["correct"], False)
+        self.assertIsNone(plain["ocr"])
+        for job_id in (None, payload["jobId"]):
+            for verdict, assessor in (("false", "model"), ("false", "backend"), (1, "backend"),
+                                      (0, "backend"), (None, "backend"), (True, "model"), (False, "client")):
+                with self.subTest(job_id=job_id, verdict=verdict, assessor=assessor):
+                    with self.assertRaises(L1OcrIntegrationError):
+                        integration.record_attempt(OWNER, job_id, verdict, assessed_by=assessor)
+        self.assertEqual(integration.attempts(), [plain])
+        accepted = integration.record_attempt(OWNER, payload["jobId"], True, assessed_by="backend")
+        self.assertIs(accepted["correct"], True)
+        self.assertEqual(integration.attempts(), [plain, accepted])
+
+    def test_capture_receipt_cannot_transfer_ownership_or_change_stored_provenance(self):
+        integration, payload = self._reviewed_capture()
+        original_digest = payload["uploadSha256"]
+        payload["ownerUid"] = OTHER["uid"]
+        payload["uploadSha256"] = "changed"
+        with self.assertRaises(L1OcrIntegrationError):
+            integration.record_attempt(OTHER, payload["jobId"], True)
+        attempt = integration.record_attempt(OWNER, payload["jobId"], False)
+        self.assertEqual(attempt["ocr"]["uploadSha256"], original_digest)
+        self.assertIs(attempt["correct"], False)
+
+    def test_returned_attempt_and_history_cannot_rewrite_ocr_provenance(self):
+        integration, payload = self._reviewed_capture()
+        attempt = integration.record_attempt(OWNER, payload["jobId"], True)
+        attempt["ocr"]["sourceAuthorized"] = True
+        history = integration.attempts()
+        history[0]["ocr"]["masteryFromOcrAlone"] = True
+        stored = integration.attempts()[0]["ocr"]
+        self.assertIs(stored["sourceAuthorized"], False)
+        self.assertIs(stored["masteryFromOcrAlone"], False)
+
     def test_capture_review_route_attach_explain_end_to_end(self):
         raw = fresh_result()
         harness = qualified_harness()
