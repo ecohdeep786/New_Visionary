@@ -2,17 +2,39 @@
 
 24 October 2026. Prepared by the Codex backend executor from accepted dev `43ce3f5a12f6f541ee89603bfc24d43c87a7630c` on `codex/codex-kan-32-policy-owners`.
 
-**State: preparation, pending founder nomination and independent review.** This packet identifies the decisions and evidence needed to assign accountable people. Every proposed role below is unassigned; neither an agent, Jira author/assignee, repository owner nor a date establishes human acceptance. No policy, source license, model use, commercial launch or production change is approved here.
+**28 December 2026 · Seven primary nominations recorded.** The incident backup
+and independent security/QA release reviewer remain open. Keep KAN-32 in
+Testing until the outstanding assignments and acceptance evidence are reviewed.
+No source licence, provider use, policy, commercial launch or production
+change is approved here.
 
-## Founder decision packet
+## Current nomination register
 
-Nominate a person or explicit delegate for each role in the table. One person may cover several roles; record that explicitly. Also nominate a backup for incident response and a release reviewer separate from the implementer. An owner assignment approves responsibility, not the underlying policy or a feature release. If a role cannot yet be staffed, leave its gate blocked.
+The requester named one person for all seven primary responsibilities.
+The [named KAN-32 receipt](https://visionary-team.atlassian.net/browse/KAN-32?focusedCommentId=11163)
+holds the identity for each version 1 nomination below. Keep contact details
+out of this public repository. The date records the nomination. It does not
+certify the person's availability or any substantive decision.
 
-For each nomination retain: role ID, accountable person's name, accepted responsibility, backup/delegate where applicable, decision date and a Jira/decision receipt. Private contact details, credentials and learner records do not belong here. Until the founder supplies that receipt, the actual accountable person and acceptance date are **pending**.
+| Receipt | Responsibility | Nomination on 28 December 2026 | Remaining evidence |
+| --- | --- | --- | --- |
+| OWN-01 v1 | Content rights and publication | Nominated | [KAN-29](https://visionary-team.atlassian.net/browse/KAN-29?focusedCommentId=11164) records unknown rights. Obtain grants by edition, language, audience and permitted use before publication. |
+| OWN-02 v1 | Privacy, retention and deletion | Nominated | Approve purpose, access, exceptions and retention by data class. |
+| OWN-03 v1 | Model and provider data use | Nominated | Document permitted purposes, provider terms and retention. |
+| OWN-04 v1 | Billing and commercial decisions | Nominated | Review merchant terms, settlement, refunds and disclosures. |
+| OWN-05 v1 | Admission, guardian links and safeguarding | Nominated | Verify admission rules, escalation routes and coverage. |
+| OWN-06 v1 | Incident commander | Nominated | **Backup unassigned.** Confirm coverage, availability and handoff. |
+| OWN-07 v1 | Product release acceptance | Nominated | Obtain independent review, readiness evidence and a separate release decision. |
+| OWN-08 | Independent security/QA release reviewer | **Unassigned** | Obtain a named independent reviewer and their acceptance. Engineering review of this document cannot fill this role. |
 
-Founder response on 24 October 2026: Codex may perform engineering review and the founder will review before proceeding. This assigns the packet's engineering review to Codex and records intended founder review; it does not nominate people for every policy role, appoint an incident backup or approve policy substance. A separate Codex reviewer is checking the exact packet commit. No further nomination is inferred from that response.
+Record a successor receipt on reassignment, withdrawal or loss of availability.
+Until then, no delegate or backup is inferred. Existing policy and operational
+gates below continue to apply. The [October review](KAN32_INDEPENDENT_REVIEW.md)
+covers only the original preparation.
 
-| ID | Proposed accountable role; actual person pending | Decision/evidence the owner must obtain | Existing downstream gate | Current boundary while unresolved |
+## Evidence and boundaries by role
+
+| ID | Accountable role | Decision/evidence the owner must obtain | Existing downstream gate | Current boundary while unresolved |
 | --- | --- | --- | --- | --- |
 | OWN-01 | Content rights and source publication approver | Exact source/provider/version/language, permitted audiences and uses, publication/withdrawal receipt; explicit rights for ingestion, embeddings, derivatives, embeds and downloaded packs | [KAN-29](https://visionary-team.atlassian.net/browse/KAN-29), [KAN-60](https://visionary-team.atlassian.net/browse/KAN-60), [KAN-66](https://visionary-team.atlassian.net/browse/KAN-66), [KAN-153](https://visionary-team.atlassian.net/browse/KAN-153) | No new released source, generated official syllabus, public publishing or inferred rights from a sample file |
 | OWN-02 | Privacy, retention and deletion approver | Purpose/minimization/access/retention by data class; explicit deletion authority, export scope, legal-hold exceptions and tombstone-aware restore procedure | [KAN-110](https://visionary-team.atlassian.net/browse/KAN-110), [KAN-111](https://visionary-team.atlassian.net/browse/KAN-111), [KAN-112](https://visionary-team.atlassian.net/browse/KAN-112), [KAN-116](https://visionary-team.atlassian.net/browse/KAN-116) | Retain existing keep-data instruction; no new automatic TTL, purge, account/history reset or destructive test on protected records |
@@ -22,8 +44,6 @@ Founder response on 24 October 2026: Codex may perform engineering review and th
 | OWN-06 | Incident commander and named operational backup | Restricted report/triage channel, severity and escalation criteria, coverage/handoff, scoped staff access with reason/audit, secret rotation and response/rollback rehearsal; owner accepts actual coverage | [KAN-114](https://visionary-team.atlassian.net/browse/KAN-114), [KAN-129](https://visionary-team.atlassian.net/browse/KAN-129), [KAN-51](https://visionary-team.atlassian.net/browse/KAN-51) | Feedback is not an emergency channel; no advertised on-call coverage, unrestricted operator dump or default impersonation |
 | OWN-07 | Product release acceptor | Exact released cohort/source/role/language, provider/privacy/commercial and educational evidence, limitations and explicit stop/rollback decision | [KAN-127](https://visionary-team.atlassian.net/browse/KAN-127), [KAN-130](https://visionary-team.atlassian.net/browse/KAN-130), [KAN-131](https://visionary-team.atlassian.net/browse/KAN-131) | Dev integration and green CI do not authorize main promotion, production deployment, feature launch or expansion |
 | OWN-08 | Independent security/QA release reviewer | Exact implementation SHA, relevant negative/integration/hosted checks, dependency/image/access review and recovery evidence; written decision by someone other than the implementer | [KAN-129](https://visionary-team.atlassian.net/browse/KAN-129), [KAN-130](https://visionary-team.atlassian.net/browse/KAN-130) | No implementer self-approval; an agent review does not replace an accountable human/product decision |
-
-**No accountable people have been nominated by this packet.** All eight entries have nomination state `pending` and no approval receipt. The proposed map is a concrete decision request, not a fabricated RACI assignment.
 
 ## Existing decisions and what they establish
 
@@ -57,16 +77,30 @@ OWN-02 and OWN-03 must jointly resolve the classes below, with the relevant sour
 
 Use one receipt per accepted nomination or substantive decision. Record a stable decision ID/version, scope/data classes, accountable person, actual decision and rationale, source/evidence, reviewer where required, accepted date, affected Jira keys, withdrawal/review trigger and successor. A proposed owner or blank receipt grants no permission. Never copy private user data or secrets into the receipt.
 
-For this preparation, the existing tickets above are the blocker register; no duplicate Jira issues are needed. A coordinating comment on KAN-32 records all pending role IDs. KAN-29 retains real source/publication choices; KAN-31 retains operation authority; KAN-30 retains schema freeze; KAN-110/116 retain policy/disclosure acceptance; KAN-151 retains safeguarding qualification; KAN-129/130 retain named operational/release acceptance. This is a review/ownership dependency record, not a claim that native Jira Blocks links or a server-side validator were installed.
+The existing tickets track unresolved evidence. KAN-29 covers source and
+publication rights, KAN-31 operation authority and KAN-30 schema freeze.
+KAN-110 and KAN-116 cover policy and disclosures, KAN-151 safeguarding,
+and KAN-129 and KAN-130 operational and release acceptance.
 
-Handoff order:
+### Outstanding decisions
 
-1. Founder names accountable people/delegates and accepts their responsibility, or explicitly leaves the corresponding entry blocked. Named incident backup and separate release reviewer remain required for operational acceptance.
+1. Confirm responsibility and availability, nominate an incident backup and appoint an independent security/QA release reviewer. Keep operational acceptance blocked until those receipts are recorded.
 2. Owners resolve their substantive decisions under the linked tickets. Exact source licenses, data-class periods, merchant/model/provider permissions, safeguarding routes and operational coverage need their own evidence; assigning a person does not close them.
 3. The KAN-31 owner incorporates accepted authority/consent/source decisions. The KAN-30 owner reconciles schemas against accepted source/authority/admission policy before affected freeze. No domain runtime wiring is granted by this packet.
-4. Submit this preparation for a separate exact-SHA review. Publish only accepted scope to dev after relevant checks. KAN-32 stays Testing while required founder nomination/acceptance is absent. Full launch, downstream features and main promotion retain their own gates.
+4. Record independent engineering review of the exact commit separately from the release review. Keep downstream release decisions open until their evidence is accepted.
 
-## Review and verification handoff
+## Review and verification handoff for 28 December 2026
+
+Codex updated only this register on `codex/codex-kan-32-owner-receipts`
+from dev `265d9128a3d9f9fb8349bdd5262002fab29818db`. The scoped check compares the
+seven nominations and both open responsibilities with the two Jira receipts,
+verifies that the downstream boundaries remain unchanged and checks for
+contact details. The exact candidate, independent review, check results and
+integration receipt belong in KAN-32. Revert this documentation change if the
+record is incorrect and supersede the corresponding Jira receipt. No runtime,
+schema, permission or release changes are involved.
+
+## Historical handoff for 24 October 2026
 
 Jira/source: KAN-32 / SCOPE-05. Scope: decision-owner preparation; **not accepted owner assignments or policy implementation**. Implementer: Codex backend executor. Reviewer: pending separate review; implementer does not approve. Branch/base appear at the top; candidate SHA and actual verification results are recorded in Jira after push. Current dev comparison is the same accepted base until a later integration receipt establishes otherwise.
 
