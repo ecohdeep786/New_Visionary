@@ -92,6 +92,31 @@ test('P2: bounded current-session history — older turns dropped and honestly C
   assert.deepEqual(assembly.history.map((t) => t.turnId), ['t8', 't9', 't10', 't11', 't12'], 'the MOST RECENT turns are the included ones');
 });
 
+test('P2: zero or invalid turn limits never include conversation history', async () => {
+  const { svc } = await makeAssembler();
+  for (const approvedAuthoredFallback of [[], ['allowed']]) {
+    for (const maxHistoryTurns of [0, -1, 0.5, NaN, Infinity, '2']) {
+      const result = await svc.assemble({
+        owner: OWNER, conversationId: CONV, budgetTokens: 100,
+        requiredGroundingIds: [], approvedAuthoredFallback, maxHistoryTurns,
+      });
+      assert.deepEqual(result.history, []);
+      assert.deepEqual(result.historyBound, { included: 0, dropped: 12 });
+    }
+  }
+});
+
+for (const change of [{ role: 'teacher' }, { purpose: 'assessment' }, { language: 'hi' }]) {
+  test(`P2: a different ${Object.keys(change)[0]} cannot receive the saved conversation`, async () => {
+    const { svc } = await makeAssembler();
+    const input = { owner: { ...OWNER, ...change }, conversationId: CONV, budgetTokens: 100,
+      requiredGroundingIds: [], approvedAuthoredFallback: ['allowed'], maxHistoryTurns: 2 };
+    await assert.rejects(svc.assemble(input), { code: 'not_owner' });
+    const authorized = await svc.assemble({ ...input, owner: OWNER });
+    assert.deepEqual(authorized.history.map(turn => turn.turnId), ['t11', 't12']);
+  });
+}
+
 test('P3: only authorized retrieval sources enter; the scoped boundary denies strangers', async () => {
   const { svc } = await makeAssembler();
   const assembly = await svc.assemble({

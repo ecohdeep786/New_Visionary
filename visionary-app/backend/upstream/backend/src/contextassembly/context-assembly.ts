@@ -108,7 +108,10 @@ export class AiraContextAssembler {
     // Scoped conversation boundary: owner-checked (KAN-86 semantics).
     const conversation = await this.store.conversation(input.conversationId);
     if (!conversation) throw new AssemblyError('unknown_conversation');
-    if (conversation.owner.uid !== input.owner.uid || conversation.owner.workspaceId !== input.owner.workspaceId) {
+    const saved = conversation.owner;
+    if (saved.uid !== input.owner.uid || saved.workspaceId !== input.owner.workspaceId ||
+        saved.role !== input.owner.role || saved.purpose !== input.owner.purpose ||
+        saved.language !== input.owner.language) {
       throw new AssemblyError('not_owner');
     }
 
@@ -125,7 +128,8 @@ export class AiraContextAssembler {
 
     // P2: bounded current-session history — older turns dropped and counted.
     const turns = conversation.turns;
-    const includedTurns = turns.slice(-input.maxHistoryTurns);
+    const limit = input.maxHistoryTurns;
+    const includedTurns = Number.isSafeInteger(limit) && limit > 0 ? turns.slice(-limit) : [];
     const historyBound = { included: includedTurns.length, dropped: turns.length - includedTurns.length };
 
     // P3: authorized retrieval sources only.
