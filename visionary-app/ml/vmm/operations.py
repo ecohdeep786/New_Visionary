@@ -14,7 +14,8 @@ VMM-20 kill switch.
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from threading import Lock
 from typing import Any
 
 from vmm.hardening import IndependentHardening
@@ -37,6 +38,7 @@ class DailyDeploymentBoard:
         self._kill = kill_switch
         self._research: dict[str, dict[str, Any]] = {}
         self._decisions: list[dict[str, Any]] = []
+        self._decision_lock = Lock()
 
     def propose_retrain(self, operator: dict[str, Any], candidate_id: str, dataset_digest: str, protocol_version: str) -> dict[str, Any]:
         if operator.get("role") != "ml-operator":
@@ -59,14 +61,25 @@ class DailyDeploymentBoard:
         promoted = self._launch._promoted.get(candidate_id)
         if promoted is None:
             raise OpsError("No launch-qualification receipt: the canary + reviewer receipt is the authority, not judgement")
-        if any(d["day"] == day for d in self._decisions):
-            raise OpsError("One controlled deployment decision per day")
+        try:
+            parsed = date.fromisoformat(day) if type(day) is str else None
+        except ValueError:
+            parsed = None
+        # fromisoformat also accepts compact and ISO week dates on newer Python.
+        if parsed is None or parsed.isoformat() != day:
+            raise OpsError("A calendar day in YYYY-MM-DD format is required")
         decision = {"contract": OPS_CONTRACT, "day": day, "candidateId": candidate_id, "canaryPassed": promoted["canary"]["passed"], "reviewerUid": promoted["reviewer"]["reviewerUid"], "reason": str(reason)[:120], "at": _now()}
-        self._decisions.append(decision)
+        with self._decision_lock:
+            if self._kill.killed:
+                raise OpsError("Kill switch engaged: no deployment decisions")
+            if any(d["day"] == day for d in self._decisions):
+                raise OpsError("One controlled deployment decision per day")
+            self._decisions.append(decision)
         return deepcopy(decision)
 
     def decisions(self) -> list[dict[str, Any]]:
-        return deepcopy(self._decisions)
+        with self._decision_lock:
+            return deepcopy(self._decisions)
 
     @staticmethod
     def ledger_is_redacted(decisions: list[dict[str, Any]]) -> bool:

@@ -23,6 +23,38 @@ def qualified_board() -> tuple[DailyDeploymentBoard, IndependentHardening]:
 
 
 class DeploymentBoardTest(unittest.TestCase):
+    def test_invalid_or_noncanonical_days_leave_the_ledger_empty(self):
+        board, _ = qualified_board()
+        board.propose_retrain(OPERATOR, "cand_1", "d" * 64, "synthetic")
+        for invalid in (None, 20280229, "", "today", "2027-02-29", "2028-02-30", "2028-13-01",
+                        "20280229", "2028-W09-2", "2028-2-29", "2028-02-29 ", "2028-02-29T00:00Z"):
+            with self.subTest(day=invalid), self.assertRaises(OpsError):
+                board.deploy_decision(OPERATOR, invalid, "cand_1", "synthetic")
+        self.assertEqual(board.decisions(), [])
+
+    def test_one_calendar_day_cannot_be_recorded_twice_using_an_alias(self):
+        board, _ = qualified_board()
+        board.propose_retrain(OPERATOR, "cand_1", "d" * 64, "synthetic")
+        leap_day = board.deploy_decision(OPERATOR, "2028-02-29", "cand_1", "first")
+        for alias in ("20280229", "2028-W09-2", "2028-02-29 ", "2028-02-29"):
+            with self.subTest(alias=alias), self.assertRaises(OpsError):
+                board.deploy_decision(OPERATOR, alias, "cand_1", "second")
+        next_day = board.deploy_decision(OPERATOR, "2028-03-01", "cand_1", "next")
+        self.assertEqual(board.decisions(), [leap_day, next_day])
+
+    def test_competing_decisions_share_one_day_slot(self):
+        board, _ = qualified_board()
+        board.propose_retrain(OPERATOR, "cand_1", "d" * 64, "synthetic")
+
+        class InterleavedReason(str):
+            def __str__(self):
+                board.deploy_decision(OPERATOR, "2028-02-29", "cand_1", "first")
+                return "second"
+
+        with self.assertRaises(OpsError):
+            board.deploy_decision(OPERATOR, "2028-02-29", "cand_1", InterleavedReason("second"))
+        self.assertEqual([row["reason"] for row in board.decisions()], ["first"])
+
     def test_qualified_candidate_deploys_one_decision_per_day(self):
         board, _ = qualified_board()
         board.propose_retrain(OPERATOR, "cand_1", "d" * 64, "protocol-2026-11")
