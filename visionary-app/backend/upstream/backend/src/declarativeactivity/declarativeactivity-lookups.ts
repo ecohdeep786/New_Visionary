@@ -5,14 +5,18 @@
 // closed.
 import type { DeviceAdapterStore } from '../deviceadapter/device-adapter-lookups';
 import type { ActivitySchema, DeclarativeActivity, ActivityOwner, ActivityManifest } from './declarativeactivity-types';
+import { DeclarativeError } from './declarativeactivity-types';
+
+type Decision = { owner: ActivityOwner; activityId: string; decisionId: string } &
+  ({ action: 'accepted' } | { action: 'rejected'; reasonDigest: string });
 
 export interface ActivityStore {
   registerSchema(schema: ActivitySchema): Promise<void>;
   schemaAt(schemaId: string, version: number): Promise<ActivitySchema | undefined>;
   saveActivity(activity: DeclarativeActivity): Promise<void>;
   byActivityId(activityId: string): Promise<DeclarativeActivity | undefined>;
-  decisionExists(decisionId: string): Promise<boolean>;
-  recordDecision(activityId: string, decisionId: string, decision: 'accepted' | 'rejected'): Promise<void>;
+  /** Authorize, compare the command, and change the ledger and receipt atomically. */
+  decide(command: Decision): Promise<{ outcome: 'committed' | 'duplicate'; newRevisionNo: number | null }>;
   // Ledger/proposal delegation (the shared owning database).
   byProjectId(projectId: string): Promise<{ owner: ActivityOwner; currentRevision: number } | undefined>;
   byProposal(proposalId: string): Promise<{ runId: string; owner: ActivityOwner; projectId: string; baseRevision: number } | undefined>;
@@ -27,7 +31,7 @@ export interface ActivityStore {
 export class InMemoryActivityStore implements ActivityStore {
   private schemas = new Map<string, ActivitySchema>();
   private activities = new Map<string, DeclarativeActivity>();
-  private decisions = new Map<string, string>(); // decisionId -> activityId
+  private decisions = new Map<string, string>();
 
   constructor(private readonly ledger: DeviceAdapterStore) {}
 
@@ -48,14 +52,30 @@ export class InMemoryActivityStore implements ActivityStore {
     return found ? { ...found, owner: { ...found.owner }, manifest: { ...found.manifest, params: { ...found.manifest.params } } } : undefined;
   }
 
-  async decisionExists(decisionId: string): Promise<boolean> {
-    return this.decisions.has(decisionId);
-  }
-
-  async recordDecision(activityId: string, decisionId: string, decision: 'accepted' | 'rejected'): Promise<void> {
-    this.decisions.set(decisionId, activityId);
+  async decide(command: Decision): Promise<{ outcome: 'committed' | 'duplicate'; newRevisionNo: number | null }> {
+    const { owner, activityId, decisionId, action } = command;
     const activity = this.activities.get(activityId);
-    if (activity) this.activities.set(activityId, { ...activity, status: decision });
+    if (!activity) throw new DeclarativeError('unknown_activity');
+    if (activity.owner.uid !== owner.uid || activity.owner.workspaceId !== owner.workspaceId) {
+      throw new DeclarativeError('not_owner');
+    }
+    if (typeof decisionId !== 'string' || !decisionId.trim()) throw new DeclarativeError('decision_invalid');
+    const key = JSON.stringify([owner.uid, owner.workspaceId, decisionId]);
+    const payload = JSON.stringify([activityId, action, command.action === 'rejected' ? command.reasonDigest : null]);
+    const previous = this.decisions.get(key);
+    if (previous === payload && activity.status === action) return { outcome: 'duplicate', newRevisionNo: null };
+    if (previous !== undefined || activity.status !== 'pending') throw new DeclarativeError('activity_decided');
+
+    let newRevisionNo: number | null = null;
+    if (action === 'accepted') {
+      newRevisionNo = this.ledger.appendIfCurrent(activity.projectId, activity.baseRevision, {
+        kind: 'declarative-activity', manifest: structuredClone(activity.manifest),
+      });
+      if (newRevisionNo === null) throw new DeclarativeError('base_revision_moved');
+    }
+    this.decisions.set(key, payload);
+    this.activities.set(activityId, { ...activity, status: action });
+    return { outcome: 'committed', newRevisionNo };
   }
 
   async byProjectId(projectId: string): Promise<{ owner: ActivityOwner; currentRevision: number } | undefined> {

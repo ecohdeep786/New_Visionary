@@ -102,6 +102,7 @@ export type ActivityErrorCode =
   | 'unsafe_url'                // arbitrary URLs rejected
   | 'network_action_banned'     // network/fetch actions rejected
   | 'base_revision_moved'       // stale proposal: project moved past the base
+  | 'decision_invalid'          // missing command identity
   | 'activity_decided'          // already accepted/rejected
   | 'preview_integrity_failed'; // base revision bytes no longer match its digest
 

@@ -17,7 +17,7 @@
 //   6. export: distinct authorized op returning the manifest with a
 //     digest-verified base revision; tampered bytes fail closed.
 //   Wrong users denied everywhere.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   ActivityManifest,
   ActivityOwner,
@@ -29,7 +29,6 @@ import { DeclarativeError } from './declarativeactivity-types';
 import type { ActivityStore } from './declarativeactivity-lookups';
 
 export class DeclarativeActivityService {
-  private activityCounter = 0;
   constructor(private readonly store: ActivityStore) {}
 
   /** Platform-only: register a versioned allowlisted schema. */
@@ -64,7 +63,7 @@ export class DeclarativeActivityService {
     this.validateManifest(input.manifest, schema);
 
     const activity: DeclarativeActivity = {
-      activityId: `act_${++this.activityCounter}`,
+      activityId: `act_${randomUUID()}`,
       owner: { ...input.owner },
       projectId: input.projectId,
       proposalId: input.proposalId,
@@ -105,27 +104,15 @@ export class DeclarativeActivityService {
 
   /** Distinct authorized op: accept = append validated manifest as new revision. */
   async accept(input: { owner: ActivityOwner; activityId: string; decisionId: string }): Promise<{ outcome: 'committed' | 'duplicate'; newRevisionNo: number | null }> {
-    if (await this.store.decisionExists(input.decisionId)) {
-      return { outcome: 'duplicate', newRevisionNo: null };
-    }
-    const activity = await this.requireOwnedActivity(input.activityId, input.owner);
-    if (activity.status !== 'pending') throw new DeclarativeError('activity_decided');
-
-    const current = await this.store.currentRevision(activity.projectId);
-    if (current !== activity.baseRevision) throw new DeclarativeError('base_revision_moved');
-
-    const newRevisionNo = await this.store.appendRevision(activity.projectId, { kind: 'declarative-activity', manifest: structuredClone(activity.manifest) });
-    await this.store.recordDecision(activity.activityId, input.decisionId, 'accepted');
-    return { outcome: 'committed', newRevisionNo };
+    return this.store.decide({ ...input, owner: { ...input.owner }, action: 'accepted' });
   }
 
   /** Distinct authorized op: record the decision; history untouched. */
   async reject(input: { owner: ActivityOwner; activityId: string; decisionId: string; reason: string }): Promise<{ outcome: 'committed' | 'duplicate' }> {
-    if (await this.store.decisionExists(input.decisionId)) return { outcome: 'duplicate' };
-    const activity = await this.requireOwnedActivity(input.activityId, input.owner);
-    if (activity.status !== 'pending') throw new DeclarativeError('activity_decided');
-    await this.store.recordDecision(activity.activityId, input.decisionId, 'rejected');
-    return { outcome: 'committed' };
+    const { owner, activityId, decisionId, reason } = input;
+    const { outcome } = await this.store.decide({ owner: { ...owner }, activityId, decisionId,
+      action: 'rejected', reasonDigest: DeclarativeActivityService.digest(reason) });
+    return { outcome };
   }
 
   /** Distinct authorized op: export with the base revision re-verified (fail closed on tamper). */

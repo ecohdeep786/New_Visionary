@@ -81,7 +81,7 @@ async function makeHarness() {
   const activityStore = new InMemoryActivityStore(store);
   const svc = new DeclarativeActivityService(activityStore);
   await svc.registerSchema(SCHEMA);
-  return { store, a, b, stranger, svc };
+  return { store, a, b, stranger, svc, activityStore };
 }
 
 /** A project with one committed draft revision (base 1). */
@@ -98,6 +98,47 @@ async function liveProposal(adapter, projectId, base = 1) {
   const proposal = await adapter.propose(run.runId, { suggestion: 'flashcard v1' });
   return { run, proposal };
 }
+
+async function decisionFixture() {
+  const { store, a, svc, activityStore } = await makeHarness();
+  const project = await seededProject(a);
+  const { proposal } = await liveProposal(a, project.projectId);
+  const admit = service => service.admit({ owner: OWNER, projectId: project.projectId,
+    proposalId: proposal.proposalId, manifest: validManifest() });
+  const first = await admit(svc);
+  const peer = new DeclarativeActivityService(activityStore);
+  return { svc, peer, admit, project, store, command: { owner: OWNER, activityId: first.activityId, decisionId: 'same' } };
+}
+
+test('a matching decision key cannot bypass ownership or replace an acceptance with rejection', async () => {
+  const { svc, peer, store, project, command } = await decisionFixture();
+  await expectCode(svc.accept({ ...command, decisionId: ' ' }), 'decision_invalid');
+  await svc.accept(command);
+  await expectCode(peer.accept({ ...command, owner: OTHER }), 'not_owner');
+  await expectCode(peer.reject({ ...command, reason: 'different' }), 'activity_decided');
+  assert.equal((await peer.accept(command)).outcome, 'duplicate');
+  assert.equal(await store.currentRevision(project.projectId), 2);
+});
+
+test('a rejected activity replays only the original choice on that exact activity', async () => {
+  const { svc, peer, admit, command } = await decisionFixture();
+  const rejected = { ...command, reason: 'later' };
+  await svc.reject(rejected);
+  await expectCode(peer.reject({ ...rejected, reason: 'changed' }), 'activity_decided');
+  await expectCode(peer.accept(command), 'activity_decided');
+  const another = await admit(peer);
+  assert.notEqual(another.activityId, command.activityId);
+  await expectCode(peer.reject({ ...rejected, activityId: another.activityId }), 'activity_decided');
+  assert.equal((await peer.reject(rejected)).outcome, 'duplicate');
+  assert.equal((await peer.accept({ ...command, activityId: another.activityId, decisionId: 'fresh' })).outcome, 'committed');
+});
+
+test('simultaneous acceptance from two controllers appends exactly one revision', async () => {
+  const { svc, peer, store, project, command } = await decisionFixture();
+  const outcomes = await Promise.all([svc.accept(command), peer.accept(command)]);
+  assert.deepEqual(outcomes.map(o => o.outcome).sort(), ['committed', 'duplicate']);
+  assert.equal(await store.currentRevision(project.projectId), 2);
+});
 
 test('ADMISSION + TRUSTED PREVIEW: valid manifest admits, preview serves the fixed safe plain-text view', async () => {
   const { a, svc } = await makeHarness();

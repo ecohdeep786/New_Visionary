@@ -147,6 +147,16 @@ export class DeviceAdapterStore implements RunContractStore, ProjectStore, Shari
   }
 
   async appendRevision(projectId: string, payload: unknown): Promise<number> {
+    return this.append(projectId, payload);
+  }
+
+  /** In-memory compare-and-append. No asynchronous gap between check and mutation. */
+  appendIfCurrent(projectId: string, expected: number, payload: unknown): number | null {
+    if ((this.ledger.get(projectId) ?? []).length !== expected) return null;
+    return this.append(projectId, payload);
+  }
+
+  private append(projectId: string, payload: unknown): number {
     const list = this.ledger.get(projectId) ?? [];
     const d = digest(payload);
     const entry: LedgerEntry = {
