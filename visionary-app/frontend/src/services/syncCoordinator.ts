@@ -35,7 +35,17 @@ export interface SyncEvent {
   refs: Record<string, string>;
 }
 
+interface Draft {
+  scope: string;
+  baseRevision?: number;
+  op: unknown;
+}
+
+type PendingDraft = Draft & { commandId: string };
+
 export interface SyncTransport {
+  /** Reauthorize the original command and check its base revision on every attempt. */
+  saveDraft?(identity: SyncIdentity, draft: PendingDraft): Promise<'applied' | 'duplicate' | 'conflict'>;
   /** Bounded poll after a cursor token (null = latest). */
   poll(
     identity: SyncIdentity,
@@ -81,7 +91,8 @@ export class SyncCoordinator {
   private reconnectAttempts = 0;
   private activeConnections = 0;
   private readonly maxConnections = 2;
-  private draftsByAccount = new Map<string, { scope: string; op: unknown }[]>();
+  private draftsByAccount = new Map<string, PendingDraft[]>();
+  private flushing = false;
   private offline = false;
 
   private readonly transport: SyncTransport;
@@ -118,6 +129,15 @@ export class SyncCoordinator {
     this.revoked = true;
   }
 
+  signOut(): void {
+    this.markRevoked();
+    this.draftsByAccount.clear();
+    this.cursors.clear();
+    this.resyncGeneration.clear();
+    this.lastSeq.clear();
+    this.seen.clear();
+  }
+
   reauthorize(identity: SyncIdentity): void {
     this.switchAccount(identity);
     this.authGeneration += 1;
@@ -130,33 +150,48 @@ export class SyncCoordinator {
   }
 
   /** Queue an operation while offline (flushed in order on reconnect). */
-  queueDraft(op: { scope: string; op: unknown }): void {
-    const key = `${this.identity.uid}|${this.identity.workspaceId}`;
+  queueDraft(op: Draft): void {
+    if (this.revoked) throw new Error('Sync access revoked');
+    const key = this.draftKey();
     const list = this.draftsByAccount.get(key) ?? [];
-    list.push(op);
+    list.push({ ...structuredClone(op), commandId: crypto.randomUUID() });
     this.draftsByAccount.set(key, list);
   }
 
   /** Drafts held for the CURRENT account only (no cross-account flush). */
-  pendingDrafts(): { scope: string; op: unknown }[] {
-    const key = `${this.identity.uid}|${this.identity.workspaceId}`;
-    return [...(this.draftsByAccount.get(key) ?? [])];
+  pendingDrafts(): PendingDraft[] {
+    return this.revoked ? [] : structuredClone(this.draftsByAccount.get(this.draftKey()) ?? []);
+  }
+
+  private draftKey(): string {
+    return JSON.stringify([this.identity.uid, this.identity.workspaceId]);
   }
 
   /** Reconnect: flush drafts in order (bounded), then resume polling. */
   async reconnect(): Promise<{ flushedDrafts: number }> {
-    if (this.activeConnections >= this.maxConnections) {
+    if (this.revoked || this.flushing || this.activeConnections >= this.maxConnections) {
       return { flushedDrafts: 0 };
     }
+    this.offline = false;
+    this.flushing = true;
+    const generation = this.authGeneration;
     this.activeConnections += 1;
     try {
-      const key = `${this.identity.uid}|${this.identity.workspaceId}`;
-      const drafts = this.draftsByAccount.get(key) ?? [];
-      // In-order flush; the caller's transport reauthorizes each op.
-      this.draftsByAccount.set(key, []);
+      const drafts = this.draftsByAccount.get(this.draftKey()) ?? [];
+      const limit = Math.min(MAX_PAGE, drafts.length);
+      let flushedDrafts = 0;
+      while (flushedDrafts < limit && this.transport.saveDraft) {
+        const result = await this.transport.saveDraft({ ...this.identity }, structuredClone(drafts[0]));
+        if (generation !== this.authGeneration || this.offline) break;
+        // Keep the original edit and all dependent edits on any uncertain result.
+        if (result !== 'applied' && result !== 'duplicate') break;
+        drafts.shift();
+        flushedDrafts += 1;
+      }
       this.reconnectAttempts = 0;
-      return { flushedDrafts: drafts.length };
+      return { flushedDrafts };
     } finally {
+      this.flushing = false;
       this.activeConnections -= 1;
     }
   }
@@ -173,7 +208,7 @@ export class SyncCoordinator {
 
   /** One bounded poll for a surface: validate → dedupe → order → apply. */
   async pollOnce(surface: SyncSurface): Promise<SyncEvent[]> {
-    if (this.revoked) return [];
+    if (this.revoked || this.offline) return [];
     if (this.activeConnections >= this.maxConnections) return [];
     const generation = this.authGeneration;
     const surfaceGeneration = this.resyncGeneration.get(surface);

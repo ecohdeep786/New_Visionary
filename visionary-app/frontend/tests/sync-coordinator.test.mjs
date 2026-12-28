@@ -113,6 +113,12 @@ test('gap recovery: a missing seq is counted and the gap is recoverable via resy
 
 test('offline drafts: queued while offline, flushed in order on reconnect, held per account', async () => {
   const transport = fakeTransport([{ events: [], nextCursor: null }]);
+  const saved = [];
+  transport.saveDraft = async (owner, draft) => {
+    assert.deepEqual(owner, IDENTITY);
+    saved.push(draft.op.to);
+    return 'applied';
+  };
   const coordinator = new SyncCoordinator(IDENTITY, transport);
   coordinator.setOffline(true);
   coordinator.queueDraft({ scope: 'build:proj_1', op: { kind: 'rename', to: 'A' } });
@@ -125,7 +131,45 @@ test('offline drafts: queued while offline, flushed in order on reconnect, held 
   // In-order flush on reconnect.
   const result = await coordinator.reconnect();
   assert.equal(result.flushedDrafts, 2);
+  assert.deepEqual(saved, ['A', 'B']);
   assert.equal(coordinator.pendingDrafts().length, 0);
+});
+
+test('drafts require confirmation and retain their original version across a conflict and retry', async () => {
+  const transport = fakeTransport([]);
+  const c = new SyncCoordinator(IDENTITY, transport);
+  const draft = { scope: 'build:1', baseRevision: 2, op: { text: 'draft' } };
+  c.queueDraft(draft);
+  draft.op.text = 'changed';
+  assert.equal((await c.reconnect()).flushedDrafts, 0);
+  const attempts = [];
+  transport.saveDraft = async (_, item) => {
+    attempts.push(item);
+    return attempts.length === 1 ? 'conflict' : 'duplicate';
+  };
+  assert.equal((await c.reconnect()).flushedDrafts, 0);
+  assert.equal(c.pendingDrafts()[0].op.text, 'draft');
+  assert.equal((await c.reconnect()).flushedDrafts, 1);
+  assert.ok(attempts[0].commandId);
+  assert.equal(attempts[0].baseRevision, 2);
+  assert.deepEqual(attempts[0], attempts[1]);
+});
+
+test('a late draft acknowledgement cannot flush another session or race a retry', async () => {
+  const delayed = Promise.withResolvers();
+  const c = new SyncCoordinator(IDENTITY, { ...fakeTransport([]), saveDraft: () => delayed.promise });
+  c.queueDraft({ scope: 'build:2', op: { text: 'first' } });
+  const pending = c.reconnect();
+  assert.equal((await c.reconnect()).flushedDrafts, 0);
+  c.markRevoked();
+  delayed.resolve('applied');
+  assert.equal((await pending).flushedDrafts, 0);
+  assert.equal((await c.reconnect()).flushedDrafts, 0);
+  c.reauthorize(IDENTITY);
+  assert.equal(c.pendingDrafts().length, 1);
+  c.signOut();
+  c.reauthorize(IDENTITY);
+  assert.equal(c.pendingDrafts().length, 0);
 });
 
 test('account switch resets cursors, dedup state and applied revisions (no cross-account leakage)', async () => {
