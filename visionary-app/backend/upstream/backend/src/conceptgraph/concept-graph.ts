@@ -30,7 +30,6 @@ import { ConceptGraphError } from './concept-graph-types';
 import type { ConceptGraphStore } from './concept-graph-lookups';
 
 export class ConceptGraphService {
-  private snapshotCounter = 0;
   constructor(
     private readonly store: ConceptGraphStore,
     private readonly now: () => Date = () => new Date(),
@@ -97,39 +96,12 @@ export class ConceptGraphService {
 
   /** Freeze the working DAG into an immutable, versioned reviewed snapshot. */
   async snapshot(): Promise<number> {
-    const concepts = await this.store.allConcepts();
-    const edges = await this.store.allEdges();
-    const version = ++this.snapshotCounter;
-    await this.store.saveSnapshot({
-      version,
-      conceptIds: concepts.map((c) => c.conceptId).sort(),
-      edges: edges.map((e) => ({ ...e })),
-      createdAt: this.now().toISOString(),
-    });
-    return version;
+    return this.store.captureSnapshot(this.now().toISOString());
   }
 
   /** Restore the exact earlier snapshot; later edits do not leak back in. */
   async rollbackTo(version: number): Promise<void> {
-    const target = (await this.store.snapshots()).find((v) => v.version === version);
-    if (!target) throw new ConceptGraphError('unknown_snapshot');
-    const keep = new Set(target.conceptIds);
-    for (const c of await this.store.allConcepts()) {
-      if (!keep.has(c.conceptId)) await this.store.removeConcept(c.conceptId);
-    }
-    // Restore the snapshot's exact edge set.
-    for (const e of await this.store.allEdges()) {
-      if (!target.edges.some((t) => t.conceptId === e.conceptId && t.prerequisiteId === e.prerequisiteId)) {
-        await this.store.removeEdge(e);
-      }
-    }
-    for (const e of target.edges) {
-      const current = await this.store.allEdges();
-      if (!current.some((t) => t.conceptId === e.conceptId && t.prerequisiteId === e.prerequisiteId)) {
-        await this.store.addEdge(e);
-      }
-    }
-    await this.store.setCurrentSnapshotVersion(version);
+    if (!await this.store.restoreSnapshot(version)) throw new ConceptGraphError('unknown_snapshot');
   }
 
   /**

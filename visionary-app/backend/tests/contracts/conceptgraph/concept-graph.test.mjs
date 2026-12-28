@@ -123,6 +123,50 @@ test('versioned snapshots + rollback: rollbackTo restores an exact earlier snaps
   );
 });
 
+test('a reviewed graph round-trips concepts, translations and edges after multiple rollbacks', async () => {
+  const store = new InMemoryConceptGraphStore();
+  const svc = new ConceptGraphService(store);
+  await svc.registerCanonical(reviewedConcept('a', 'Motion'));
+  const v1 = await svc.snapshot();
+  await svc.registerCanonical(reviewedConcept('b', 'Force'));
+  await svc.addTranslationView('a', 'hi', 'गति');
+  await svc.addTranslationView('b', 'hi', 'बल');
+  await svc.addPrerequisite('b', 'a');
+  const v2 = await svc.snapshot();
+  const state = async () => [await store.allConcepts(), await store.allTranslations(), await store.allEdges()];
+  const expected = await state();
+  await svc.rollbackTo(v1);
+  const leaked = await store.allTranslations();
+  await svc.rollbackTo(v2);
+  assert.deepEqual(await state(), expected);
+  assert.deepEqual(leaked, []);
+  await svc.rollbackTo(v1);
+  await svc.rollbackTo(v2);
+  assert.deepEqual(await state(), expected);
+});
+
+test('withdrawal prevents a snapshot from reinstating source content or dropping current changes', async () => {
+  const store = new InMemoryConceptGraphStore();
+  const svc = new ConceptGraphService(store);
+  await svc.registerCanonical(reviewedConcept('a', 'Motion'));
+  const v1 = await svc.snapshot();
+  await store.removeConcept('a');
+  await svc.registerCanonical(reviewedConcept('x', 'Energy'));
+  const v2 = await svc.snapshot();
+  await assert.rejects(svc.rollbackTo(v1), { code: 'unknown_snapshot' });
+  assert.equal(await store.currentSnapshotVersion(), v2);
+  assert.deepEqual((await store.allConcepts()).map(c => c.conceptId), ['x']);
+  await svc.registerCanonical(reviewedConcept('a', 'Replacement', { version: '2.0.0' }));
+  await assert.rejects(svc.rollbackTo(v1), { code: 'unknown_snapshot' });
+});
+
+test('services sharing one store receive distinct increasing snapshot versions', async () => {
+  const store = new InMemoryConceptGraphStore();
+  const a = new ConceptGraphService(store);
+  const b = new ConceptGraphService(store);
+  assert.deepEqual(await Promise.all([a.snapshot(), b.snapshot(), a.snapshot()]), [1, 2, 3]);
+});
+
 test('curriculum view distinguishes reviewed / provisional / unavailable — provisional is never official coverage', async () => {
   const store = new InMemoryConceptGraphStore();
   const svc = new ConceptGraphService(store);

@@ -21,10 +21,12 @@ export interface ConceptGraphStore {
   allEdges(): Promise<PrerequisiteEdge[]>;
   addEdge(edge: PrerequisiteEdge): Promise<void>;
   removeEdge(edge: PrerequisiteEdge): Promise<void>;
-  saveSnapshot(snapshot: GraphSnapshot): Promise<void>;
+  /** Allocate a version and freeze the entire graph in one transaction. */
+  captureSnapshot(createdAt: string): Promise<number>;
   snapshots(): Promise<GraphSnapshot[]>;
   currentSnapshotVersion(): Promise<number | null>;
-  setCurrentSnapshotVersion(version: number): Promise<void>;
+  /** Restore all graph state atomically, or leave it untouched if unavailable. */
+  restoreSnapshot(version: number): Promise<boolean>;
   saveExamView(view: ExamView): Promise<void>;
   examViews(): Promise<ExamView[]>;
   saveGap(entry: GapQueueEntry): Promise<void>;
@@ -34,6 +36,7 @@ export interface ConceptGraphStore {
 /** Mutable working state captured by a snapshot. */
 export interface GraphState {
   concepts: Map<string, CanonicalConcept>;
+  translations: TranslationView[];
   edges: PrerequisiteEdge[];
 }
 
@@ -46,18 +49,29 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
   private translations: TranslationView[] = [];
   private edges: PrerequisiteEdge[] = [];
   private versions: GraphSnapshot[] = [];
+  private frozen = new Map<number, GraphState>();
   private currentVersion: number | null = null;
   private exams: ExamView[] = [];
   private gapEntries: GapQueueEntry[] = [];
 
   async upsertConcept(concept: CanonicalConcept): Promise<void> {
+    this.invalidateSnapshots(concept.conceptId);
     this.concepts.set(concept.conceptId, { ...concept, provenance: { ...concept.provenance } });
+  }
+
+  /** Explicit removal or replacement retires dependent content. Moving the
+   * working view to another version does not withdraw the reviewed source. */
+  private invalidateSnapshots(conceptId: string): void {
+    for (const [version, state] of this.frozen) {
+      if (state.concepts.has(conceptId)) this.frozen.delete(version);
+    }
   }
 
   async removeConcept(conceptId: string): Promise<void> {
     // Curation edges are review decisions, not concept state: removing a
     // concept (e.g. its source was withdrawn) keeps the edges so the curriculum
     // view can honestly report the referenced coverage as `unavailable`.
+    this.invalidateSnapshots(conceptId);
     this.concepts.delete(conceptId);
     this.translations = this.translations.filter((t) => t.conceptId !== conceptId);
   }
@@ -97,9 +111,15 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
     this.edges = this.edges.filter((e) => !(e.conceptId === edge.conceptId && e.prerequisiteId === edge.prerequisiteId));
   }
 
-  async saveSnapshot(snapshot: GraphSnapshot): Promise<void> {
-    this.versions.push({ ...snapshot, conceptIds: [...snapshot.conceptIds], edges: snapshot.edges.map((e) => ({ ...e })) });
-    this.currentVersion = snapshot.version;
+  async captureSnapshot(createdAt: string): Promise<number> {
+    const version = this.versions.length + 1;
+    const state = structuredClone({
+      concepts: this.concepts, translations: this.translations, edges: this.edges,
+    });
+    this.frozen.set(version, state);
+    this.versions.push({ version, conceptIds: [...state.concepts.keys()].sort(), edges: state.edges, createdAt });
+    this.currentVersion = version;
+    return version;
   }
 
   async snapshots(): Promise<GraphSnapshot[]> {
@@ -110,8 +130,15 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
     return this.currentVersion;
   }
 
-  async setCurrentSnapshotVersion(version: number): Promise<void> {
+  async restoreSnapshot(version: number): Promise<boolean> {
+    const state = this.frozen.get(version);
+    if (!state) return false;
+    const copy = structuredClone(state);
+    this.concepts = copy.concepts;
+    this.translations = copy.translations;
+    this.edges = copy.edges;
     this.currentVersion = version;
+    return true;
   }
 
   async saveExamView(view: ExamView): Promise<void> {
