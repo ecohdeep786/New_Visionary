@@ -56,3 +56,33 @@ do not prove live inference, voice capture, source rights, multi-device flows
 or every responsive layout. Keep KAN-217 and FAP-73 in Testing pending their
 remaining acceptance evidence. Revert the candidate commit as a unit to
 restore prior UI copy and generated index, then rerun the suite and audit.
+
+## Opening bundle follow-up, 29 December 2026
+
+Codex resumed this checkout at dev `e5b5c5e4b53e5b2ae8a88d9c7162f34627eff250`.
+The original import pulled the full activity dictionary into the static
+entry. A shared file also joined that lazy bundle. The follow-up keeps the
+three opening translations local, compares them against the settled title
+and guards against eager dictionary imports. No routing or API change.
+
+Windows, Node 24, Vite 6.4.3. The client builds used
+`node node_modules/vite/bin/vite.js build`. The entry figures sum the
+unique JavaScript files statically imported from the Vite index entry.
+
+| Build | Initial JS files | Initial bytes | Gzip bytes | All JS bytes including lazy routes |
+| --- | ---: | ---: | ---: | ---: |
+| Before KAN-217, d60548ec6 | 4 | 704370 | 212911 | 8361898 |
+| First fix, 265d9128a | 5 | 710593 | 215191 | 8365322 |
+| Follow-up | 4 | 704512 | 212955 | 8362618 |
+
+At 00:04 IST the production client build passed. The new regression check
+failed before the change. All 109 tests across the same eleven suites then
+passed, with zero skips. Targeted lint, diff checks and surface generation
+passed. The separate `node scripts/qa-perf.mjs` check exits 1 on all three
+builds with 278 findings each. Its November 8 baseline covers 151 chunks
+and 3094656 bytes. The client now emits 258 chunks. Keep the existing
+thresholds and FAP-73 open for broader performance work. This follow-up
+removes one eager request and 6081 initial bytes from the first fix.
+
+Separate exact-commit approval and integrated checks belong on KAN-217.
+Reverting only this follow-up brings back the extra request.

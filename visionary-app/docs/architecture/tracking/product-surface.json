@@ -205,7 +205,6 @@
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/courseOutline.js",
         "frontend/src/lib/guideCopy.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/learningArtwork.js",
         "frontend/src/lib/learningCopy.js",
         "frontend/src/lib/legacyLearningCopy.js",
@@ -354,7 +353,6 @@
         "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/courseOutline.js",
         "frontend/src/lib/guideCopy.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/learningArtwork.js",
         "frontend/src/lib/learningCopy.js",
         "frontend/src/lib/legacyLearningCopy.js",
@@ -477,7 +475,6 @@
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/readRecovery.js",
         "frontend/src/lib/requestReference.js",
@@ -544,7 +541,6 @@
         "frontend/src/components/auth/AuthUI.jsx",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/readRecovery.js",
         "frontend/src/lib/requestReference.js",
@@ -613,7 +609,6 @@
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
@@ -694,7 +689,6 @@
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/homeActivityCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/readRecovery.js",
         "frontend/src/lib/requestReference.js",
@@ -263876,7 +263870,7 @@
     },
     {
       "file": "frontend/src/lib/workspaceStrings.js",
-      "sourceSha256": "9898d8286560954c8fddbac624d73854a1c13513fe0295da4d51191ea14a1f19"
+      "sourceSha256": "71ad672f17da954b307d2a56432ee2759ee47566d58e7a458ef2d08152ea3be2"
     },
     {
       "file": "frontend/src/lib/workspaceWrites.js",

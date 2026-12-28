@@ -37,6 +37,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+test("a pending workspace does not eagerly load the activity or conversation dictionaries", () => {
+  const source = read("src/lib/workspaceStrings.js");
+  assert.doesNotMatch(source, /from ["'][^"']*\b(?:homeActivityCopy|guideContinuityCopy)(?:\.js)?["']/);
+});
+
 test("the connected layout names each pending core destination before its outlet loads", async () => {
   const { workspaceOpeningTitle, workspaceText } = await import("../src/lib/workspaceStrings.js");
   const { guideContinuityCopy } = await import("../src/lib/guideContinuityCopy.js");
