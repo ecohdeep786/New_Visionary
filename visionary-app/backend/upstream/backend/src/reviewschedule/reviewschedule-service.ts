@@ -52,8 +52,6 @@ const GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 
 export class ReviewScheduleService {
   private projectionCounter = 0;
-  private evidenceCounter = 0;
-  private ratingCounter = 0;
 
   constructor(
     private readonly store: ReviewScheduleStore,
@@ -91,24 +89,14 @@ export class ReviewScheduleService {
     grade: ReviewGrade,
     payloadVersion: number,
   ): Promise<AssessedEvidence> {
-    const payloadHash = hash(`${commandKey}|${conceptId}|${grade}|${payloadVersion}`);
-    const prior = await this.store.commandPayload(commandKey);
-    if (prior && prior !== payloadHash) throw new ReviewScheduleError('command_changed');
-    if (prior && prior === payloadHash) {
-      // Replayed command: converge to the originally recorded evidence.
-      const existing = await this.store.latestAssessedEvidence(owner, conceptId);
-      if (existing) return existing;
-    }
-    await this.store.recordCommand(commandKey, payloadHash);
-    const evidence: AssessedEvidence = {
-      evidenceId: `ev_${++this.evidenceCounter}`,
-      conceptId,
-      grade,
-      assessedAt: this.now().toISOString(),
-      payloadVersion,
-    };
-    await this.store.saveAssessedEvidence(owner, conceptId, evidence);
-    return evidence;
+    const payload = commandHash(conceptId, grade, payloadVersion);
+    return this.store.runCommand(owner, commandKey, 'assessed', payload, async (scope, sequence) => {
+      const evidence = {
+        evidenceId: `ev_${sequence}`, conceptId, grade, assessedAt: this.now().toISOString(), payloadVersion,
+      };
+      await this.store.saveAssessedEvidence(scope, conceptId, evidence);
+      return evidence;
+    });
   }
 
   /**
@@ -122,19 +110,14 @@ export class ReviewScheduleService {
     grade: ReviewGrade,
     payloadVersion: number,
   ): Promise<SelfRating> {
-    const payloadHash = hash(`${commandKey}|self|${conceptId}|${grade}|${payloadVersion}`);
-    const prior = await this.store.commandPayload(commandKey);
-    if (prior && prior !== payloadHash) throw new ReviewScheduleError('command_changed');
-    await this.store.recordCommand(commandKey, payloadHash);
-    const rating: SelfRating = {
-      ratingId: `rt_${++this.ratingCounter}`,
-      conceptId,
-      grade,
-      ratedAt: this.now().toISOString(),
-      payloadVersion,
-    };
-    await this.store.saveSelfRating(owner, conceptId, rating);
-    return rating;
+    const payload = commandHash(conceptId, grade, payloadVersion);
+    return this.store.runCommand(owner, commandKey, 'rating', payload, async (scope, sequence) => {
+      const rating = {
+        ratingId: `rt_${sequence}`, conceptId, grade, ratedAt: this.now().toISOString(), payloadVersion,
+      };
+      await this.store.saveSelfRating(scope, conceptId, rating);
+      return rating;
+    });
   }
 
   /** Manual control: postpone one concept's next review by up to `maxPostponeDays`. */
@@ -146,17 +129,15 @@ export class ReviewScheduleService {
     maxPostponeDays: number,
     payloadVersion: number,
   ): Promise<{ conceptId: string; postponedTo: string }> {
-    if (!Number.isInteger(postponeDays) || postponeDays < 0 || postponeDays > maxPostponeDays) {
+    if (!Number.isInteger(maxPostponeDays) || !Number.isInteger(postponeDays) || postponeDays < 0 || postponeDays > maxPostponeDays) {
       throw new ReviewScheduleError('projection_definition_invalid');
     }
-    const payloadHash = hash(`${commandKey}|postpone|${conceptId}|${postponeDays}|${payloadVersion}`);
-    const prior = await this.store.commandPayload(commandKey);
-    if (prior && prior !== payloadHash) throw new ReviewScheduleError('command_changed');
-    await this.store.recordCommand(commandKey, payloadHash);
-    const postponedTo = new Date(this.now().getTime() + postponeDays * 86_400_000).toISOString();
-    // The postpone is DURABLE manual control: later due projections honor it.
-    await this.store.savePostpone(owner, conceptId, postponedTo);
-    return { conceptId, postponedTo };
+    const payload = commandHash(conceptId, postponeDays, payloadVersion);
+    return this.store.runCommand(owner, commandKey, 'postpone', payload, async scope => {
+      const postponedTo = new Date(this.now().getTime() + postponeDays * 86_400_000).toISOString();
+      await this.store.savePostpone(scope, conceptId, postponedTo);
+      return { conceptId, postponedTo };
+    });
   }
 
   /**
@@ -234,6 +215,13 @@ export class ReviewScheduleService {
     if (!rules) throw new ReviewScheduleError('rules_unknown');
     return rules;
   }
+}
+
+function commandHash(conceptId: string, value: ReviewGrade | number, version: number): string {
+  if (typeof conceptId !== 'string' || !conceptId.trim() || !Number.isSafeInteger(version)) {
+    throw new ReviewScheduleError('projection_definition_invalid');
+  }
+  return hash(JSON.stringify([conceptId, value, version]));
 }
 
 function reviewClock(timeZone: string): Intl.DateTimeFormat {

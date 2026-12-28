@@ -101,6 +101,86 @@ test('COMMAND DEDUP: same key + same payload is idempotent; changed payload refu
   );
 });
 
+function replayFixture() {
+  const store = new InMemoryReviewScheduleStore();
+  const first = new ReviewScheduleService(store, () => fixedNow('2027-01-01T10:00Z'));
+  const second = new ReviewScheduleService(store, () => fixedNow('2027-01-02T10:00Z'));
+  return { store, first, second };
+}
+
+test('replaying an assessment returns its own immutable result and leaves later evidence in force', async () => {
+  const { store, first, second } = replayFixture();
+  const original = await first.recordAssessedEvidence(OWNER, 'A', 'c1', 'good', 1);
+  const expected = { ...original };
+  original.grade = 'easy';
+  const later = await second.recordAssessedEvidence(OWNER, 'D', 'c1', 'hard', 1);
+  const retry = await second.recordAssessedEvidence(OWNER, 'A', 'c1', 'good', 1);
+  assert.deepEqual(retry, expected);
+  assert.notEqual(later.evidenceId, expected.evidenceId);
+  retry.grade = 'again';
+  assert.deepEqual(await first.recordAssessedEvidence(OWNER, 'A', 'c1', 'good', 1), expected);
+  assert.deepEqual(await store.latestAssessedEvidence(OWNER, 'c1'), later);
+});
+
+test('rating retries across devices only write one row, even while the first command is pending', async () => {
+  const { store, first, second } = replayFixture();
+  const rate = service => service.recordSelfRating(OWNER, 'B', 'c1', 'good', 1);
+  const [original, concurrent] = await Promise.all([rate(first), rate(second)]);
+  assert.deepEqual(concurrent, original);
+  assert.deepEqual(await rate(second), original);
+  assert.deepEqual(await store.selfRatings(OWNER, 'c1'), [original]);
+});
+
+test('postpone retries retain the first date and do not replace newer manual decisions', async () => {
+  const { store, first, second } = replayFixture();
+  const original = await first.postponeReview(OWNER, 'C', 'c1', 7, 30, 1);
+  assert.equal(original.postponedTo, '2027-01-08T10:00:00.000Z');
+  assert.deepEqual(await second.postponeReview(OWNER, 'C', 'c1', 7, 30, 1), original);
+  const newer = await second.postponeReview(OWNER, 'E', 'c1', 9, 30, 1);
+  assert.deepEqual(await second.postponeReview(OWNER, 'C', 'c1', 7, 30, 1), original);
+  assert.equal(await store.latestPostpone(OWNER, 'c1'), newer.postponedTo);
+  await assert.rejects(second.postponeReview(OWNER, 'C', 'c1', 7, 6, 1), { code: 'projection_definition_invalid' });
+});
+
+test('a command key belongs to one owner and workspace, including IDs with separators', async () => {
+  const { store, first, second } = replayFixture();
+  const left = { uid: 'a|b', workspaceId: 'c' };
+  const right = { uid: 'a', workspaceId: 'b|c' };
+  const scopes = [OWNER, OTHER, ws2, left, right];
+  for (const [index, scope] of scopes.entries()) {
+    const grade = index % 2 ? 'hard' : 'good';
+    await first.recordSelfRating(scope, 'B', 'c1', grade, 1);
+  }
+  for (const [index, scope] of scopes.entries()) {
+    const grade = index % 2 ? 'hard' : 'good';
+    const original = await second.recordSelfRating(scope, 'B', 'c1', grade, 1);
+    assert.deepEqual(await store.selfRatings(scope, 'c1'), [original]);
+  }
+});
+
+test('command replay refuses invalid scope and changed operations, payloads or versions', async () => {
+  const { store, first, second } = replayFixture();
+  const original = await first.recordAssessedEvidence(OWNER, 'shared', 'self|c1', 'good', 1);
+  await assert.rejects(second.recordAssessedEvidence({ ...OWNER, uid: '' }, 'shared', 'self|c1', 'good', 1), { code: 'not_owner' });
+  await assert.rejects(second.recordAssessedEvidence({ ...OWNER, workspaceId: '' }, 'shared', 'self|c1', 'good', 1), { code: 'workspace_mismatch' });
+  await assert.rejects(second.recordSelfRating(OWNER, 'shared', 'c1', 'good', 1), { code: 'command_changed' });
+  await assert.rejects(second.recordAssessedEvidence(OWNER, 'shared', 'self|c1', 'good', 2), { code: 'command_changed' });
+  await assert.rejects(second.postponeReview(OWNER, 'shared', 'c1', 7, 30, 1), { code: 'command_changed' });
+  assert.deepEqual(await store.selfRatings(OWNER, 'c1'), []);
+  assert.deepEqual(await second.recordAssessedEvidence(OWNER, 'shared', 'self|c1', 'good', 1), original);
+});
+
+test('competing commands cannot both claim the same key with different payloads', async () => {
+  const { store, first, second } = replayFixture();
+  const outcomes = await Promise.allSettled([
+    first.recordSelfRating(OWNER, 'B', 'c1', 'good', 1),
+    second.recordSelfRating(OWNER, 'B', 'c1', 'hard', 1),
+  ]);
+  assert.equal(outcomes[0].status, 'fulfilled');
+  assert.equal(outcomes[1].reason.code, 'command_changed');
+  assert.deepEqual(await store.selfRatings(OWNER, 'c1'), [outcomes[0].value]);
+});
+
 test('DETERMINISTIC due queue: projection is byte-stable and carries understandable reasons', async () => {
   const { service } = await makeService();
   await service.recordAssessedEvidence(OWNER, 'cmd-4', 'c1', 'good', 1);

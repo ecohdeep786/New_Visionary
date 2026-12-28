@@ -10,6 +10,14 @@ import type {
   ReviewPreferences,
   SelfRating,
 } from './reviewschedule-types';
+import { ReviewScheduleError } from './reviewschedule-types';
+
+interface CommandResults {
+  assessed: AssessedEvidence;
+  rating: SelfRating;
+  postpone: { conceptId: string; postponedTo: string };
+}
+type CommandKind = keyof CommandResults;
 
 export interface ReviewScheduleStore {
   saveRules(rules: BaselineRules): Promise<void>;
@@ -28,9 +36,11 @@ export interface ReviewScheduleStore {
   projectionsFor(owner: ReviewOwner): Promise<DueProjection[]>;
   savePreferences(preferences: ReviewPreferences): Promise<void>;
   preferences(owner: ReviewOwner): Promise<ReviewPreferences | undefined>;
-  /** Command dedup ledger: commandKey -> payloadHash (stable mutation identity). */
-  commandPayload(commandKey: string): Promise<string | undefined>;
-  recordCommand(commandKey: string, payloadHash: string): Promise<void>;
+  /** Claim one scoped key, perform the write once and retain its original result. */
+  runCommand<K extends CommandKind>(
+    owner: ReviewOwner, commandKey: string, kind: K, payloadHash: string,
+    write: (scope: ReviewOwner, sequence: number) => Promise<CommandResults[K]>,
+  ): Promise<CommandResults[K]>;
 }
 
 function clone<T>(value: T): T {
@@ -38,7 +48,7 @@ function clone<T>(value: T): T {
 }
 
 function ownerKey(owner: ReviewOwner, suffix: string): string {
-  return `${owner.uid}|${owner.workspaceId}|${suffix}`;
+  return JSON.stringify([owner.uid, owner.workspaceId, suffix]);
 }
 
 /** Contract-true in-memory store; tests drive the full domain without a DB. */
@@ -49,7 +59,12 @@ export class InMemoryReviewScheduleStore implements ReviewScheduleStore {
   private postpones = new Map<string, string>();
   private projections: DueProjection[] = [];
   private prefsMap = new Map<string, ReviewPreferences>();
-  private commands = new Map<string, string>();
+  private sequences = { assessed: 0, rating: 0, postpone: 0 };
+  private commands = new Map<string, {
+    kind: CommandKind;
+    payloadHash: string;
+    result: Promise<CommandResults[CommandKind]>;
+  }>();
 
   async saveRules(rules: BaselineRules): Promise<void> {
     this.rulesMap.set(`${rules.rulesId}@${rules.version}`, clone(rules));
@@ -109,10 +124,29 @@ export class InMemoryReviewScheduleStore implements ReviewScheduleStore {
     return found ? clone(found) : undefined;
   }
 
-  async commandPayload(commandKey: string): Promise<string | undefined> {
-    return this.commands.get(commandKey);
-  }
-  async recordCommand(commandKey: string, payloadHash: string): Promise<void> {
-    this.commands.set(commandKey, payloadHash);
+  async runCommand<K extends CommandKind>(
+    owner: ReviewOwner, commandKey: string, kind: K, payloadHash: string,
+    write: (scope: ReviewOwner, sequence: number) => Promise<CommandResults[K]>,
+  ): Promise<CommandResults[K]> {
+    const scope = { uid: owner?.uid, workspaceId: owner?.workspaceId };
+    if (typeof scope.uid !== 'string' || !scope.uid.trim()) throw new ReviewScheduleError('not_owner');
+    if (typeof scope.workspaceId !== 'string' || !scope.workspaceId.trim()) throw new ReviewScheduleError('workspace_mismatch');
+    if (typeof commandKey !== 'string' || !commandKey.trim()) throw new ReviewScheduleError('projection_definition_invalid');
+    const key = ownerKey(scope, commandKey);
+    const prior = this.commands.get(key);
+    if (prior) {
+      if (prior.kind !== kind || prior.payloadHash !== payloadHash) throw new ReviewScheduleError('command_changed');
+      return clone(await prior.result as CommandResults[K]);
+    }
+
+    // Reserve before starting the write, so concurrent controllers share one result.
+    const result = Promise.resolve().then(() => write(scope, ++this.sequences[kind]));
+    this.commands.set(key, { kind, payloadHash, result });
+    try {
+      return clone(await result);
+    } catch (error) {
+      this.commands.delete(key);
+      throw error;
+    }
   }
 }
