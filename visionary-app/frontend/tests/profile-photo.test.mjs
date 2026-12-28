@@ -70,7 +70,10 @@ test('Classroom people carry their photo through teacher, learner and work surfa
   assert.match(work, /photo=\{view\.learnerPhoto\}/);
   assert.match(studentHome, /photo=\{row\.teacherPhoto\}/);
   assert.match(studentHome, /className="class-banner-person"/);
-  assert.match(teacherHome, /client\.roster\(row\.classId, null, signal\)/);
+  assert.match(teacherHome, /rosterPreviewQuery\(scope, row\.classId, client\)/);
+  const roster = read('src/hooks/useClassroomHome.js');
+  assert.match(roster, /rosterKey\(personId, workspaceId\), classId/);
+  assert.match(roster, /privateRead\(restricted, \(\{ signal \}\) => client\.roster\(classId, null, signal\)\)/);
   assert.match(teacherHome, /photo=\{item\.photo\}/);
   assert.match(workspace, /span\.class-banner-person-avatar/);
   assert.match(css, /\.profile-photo-editor/);
