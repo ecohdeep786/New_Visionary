@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { privateRead } from '@/lib/privateRead';
 import { LiveVoiceAudio } from '@/services/liveVoiceAudio';
 import { confirmedVoiceTurn, liveVoiceClient, voiceConsentPolicy, voiceScopeKey } from '@/services/liveVoiceClient';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const activeMode = mode => mode === 'hands_free' || mode === 'push_to_talk';
+const voiceAccessLost = error => [401, 403, 404].includes(error?.status);
 const microphoneError = error => error?.name === 'NotAllowedError' ? 'permission' : 'microphone';
 
 function release(active) {
@@ -21,8 +23,10 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
   const cache = useQueryClient();
   const key = useMemo(() => voiceScopeKey(uid, workspaceId, sessionId), [uid, workspaceId, sessionId]);
   const client = useMemo(() => liveVoiceClient(uid, workspaceId, sessionId, currentAccount), [uid, workspaceId, sessionId]);
+  // A session read also returns 409 when its source revision changed.
+  const readSession = privateRead(error => voiceAccessLost(error) || error?.status === 409, ({ signal }) => client.read(signal));
   const read = useQuery({
-    queryKey: key, queryFn: ({ signal }) => client.read(signal), enabled,
+    queryKey: key, queryFn: readSession, enabled,
     retry: false, gcTime: 0, staleTime: 10000, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 20_000,
   });
   const [phase, setPhase] = useState('idle');
@@ -90,6 +94,12 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     };
   }, [enabled, stop, key]);
 
+  const clearDeniedSession = useCallback(error => {
+    if (!voiceAccessLost(error)) return;
+    void cache.cancelQueries({ queryKey: key, exact: true });
+    cache.setQueryData(key, null);
+  }, [cache, key]);
+
   const start = useCallback(async (nextMode, persist) => {
     if (connection.current || document.hidden || !enabled || runtime !== 'ready' || !activeMode(nextMode)) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode || !window.AudioContext) { setFailure('microphone'); return; }
@@ -154,10 +164,11 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
       }, { once: true });
     } catch (error) {
       if (!stays()) return;
+      clearDeniedSession(error);
       stop(error?.status === 409 ? 'changed' : 'connection');
       if (error?.status === 409) void cache.invalidateQueries({ queryKey: key, exact: true });
     }
-  }, [cache, client, enabled, key, runtime, stop, uid]);
+  }, [cache, clearDeniedSession, client, enabled, key, runtime, stop, uid]);
 
   useEffect(() => {
     if (enabled && visible && permission === 'granted' && runtime === 'ready' && setting?.consented && activeMode(mode) &&
@@ -192,6 +203,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     };
     const showError = error => {
       if (controller.signal.aborted) return;
+      clearDeniedSession(error);
       setFailure(error?.status === 409 ? 'changed' : 'connection');
       void read.refetch();
     };
@@ -203,7 +215,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     } finally {
       if (action.pause && change.current === action) {
         try {
-          const saved = await client.read(controller.signal);
+          const saved = await readSession({ client: cache, queryKey: key, signal: controller.signal });
           const desired = action.pause;
           cache.setQueryData(key, saved);
           if (saved.preference.mode !== desired && (desired === 'text' || saved.preference.consented)) {
@@ -250,6 +262,15 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     active.socket.send(JSON.stringify({ kind }));
   }
 
-  return { phase, runtime, failure, permission, mode, turn, saving, pressing, loaded: Boolean(setting), setMode, press, control,
-    reconnect: () => activeMode(mode) ? start(mode) : read.refetch() };
+  async function reconnect() {
+    if (!enabled || document.hidden) return;
+    // A readiness check must not start capture, even with prior microphone permission.
+    lastAttempt.current = true;
+    const result = await read.refetch({ cancelRefetch: false });
+    if (result.isSuccess && result.data?.runtime === 'ready') {
+      setFailure(reason => reason === 'connection' || reason === 'changed' ? null : reason);
+    }
+  }
+
+  return { phase, runtime, failure, permission, mode, turn, saving, pressing, loaded: Boolean(setting), setMode, press, control, reconnect };
 }
