@@ -1,6 +1,7 @@
 """VMM-13 (KAN-181) — bounded tutor loop contracts (synthetic)."""
 import json
 import unittest
+from copy import deepcopy
 
 from vmm.teachingloop import BoundedTutorLoop, LoopError
 
@@ -113,6 +114,86 @@ class ProtectionContracts(unittest.TestCase):
 
 
 class BuildAndResumeContracts(unittest.TestCase):
+    def test_prefixes_reconstruct_the_same_state_on_fresh_and_later_receivers(self):
+        source = loop()
+        prefixes = []
+
+        def remember():
+            prefixes.append((deepcopy(source.events), source.state()))
+
+        remember()
+        source.explain(False, False)
+        remember()
+        source.ask_doubt("doubt-ref")
+        remember()
+        source.attach_to_build("test-run")
+        remember()
+        for _ in range(3):
+            source.explain(False, False)
+            remember()
+            source.begin_check()
+            remember()
+            source.record_check_result(False)
+            remember()
+        fresh = loop(ranker=lambda *_: self.fail("replay must not invoke a ranker"))
+        for receiver in (fresh, source):
+            original = receiver.state()
+            for events, expected in prefixes:
+                with self.subTest(closed=receiver.closed, prefix=len(events)):
+                    before = deepcopy(events)
+                    resumed = receiver.resume(events)
+                    self.assertEqual(resumed.pop("identicalToOriginal"), events == receiver.events)
+                    self.assertEqual(resumed, expected)
+                    self.assertEqual(events, before)
+                    self.assertEqual(receiver.state(), original)
+
+    def test_explanation_records_the_next_phase_and_replays_older_explanation_events(self):
+        source = loop()
+        explained = source.explain(False, False)
+        self.assertEqual(explained["detail"]["phaseAfter"], source.phase)
+        legacy = deepcopy(source.events)
+        legacy[-1]["detail"]["phaseAfter"] = "explain"
+        with self.assertRaises(LoopError):
+            loop().resume(legacy)
+        legacy[0]["detail"].pop("loopId", None)
+        with self.assertRaises(LoopError):
+            loop().resume(legacy)
+        legacy[0]["detail"].pop("conceptId", None)
+        self.assertEqual(loop().resume(legacy)["phase"], "doubt")
+
+    def test_replay_of_assessed_success_stays_closed_without_granting_mastery(self):
+        source = loop()
+        source.begin_check()
+        source.record_check_result(True)
+        result = loop().resume(source.events)
+        self.assertEqual(result["phase"], "check_passed")
+        self.assertTrue(result["closed"])
+        self.assertFalse(result["masteryGranted"])
+
+    def test_replay_refuses_broken_order_versions_scope_and_unassessed_completion(self):
+        source = loop()
+        source.begin_check()
+        source.record_check_result(True)
+        for receiver in (loop(loop_id="other"), loop(concept_id="other"),
+                         loop(pinned={**PINNED, "sourceVersion": "other"})):
+            with self.subTest(scope=receiver.loop_id), self.assertRaises(LoopError):
+                receiver.resume(source.events)
+        for change in ("skip", "counter", "unassessed", "terminal", "phase"):
+            events = deepcopy(source.events)
+            if change == "skip":
+                del events[1]
+                events[1]["seq"] = 2
+            elif change == "counter":
+                events[1]["seq"] = 5
+            elif change == "unassessed":
+                events[-1]["detail"]["assessedBy"] = "advisory"
+            elif change == "terminal":
+                events.append({**events[1], "seq": 4})
+            else:
+                events[-1]["detail"]["phaseAfter"] = "explain"
+            with self.subTest(change=change), self.assertRaises(LoopError):
+                loop().resume(events)
+
     def test_optional_teaching_during_build_never_advances_acceptance(self):
         session = loop()
         session.explain(first_encounter=False, approved_visual_available=False)

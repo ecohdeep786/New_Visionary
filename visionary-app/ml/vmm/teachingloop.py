@@ -26,7 +26,6 @@ The teaching-runtime contract connecting the model chain to the tutor loop:
 """
 from __future__ import annotations
 
-import json
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -91,14 +90,17 @@ class BoundedTutorLoop:
         self.failed_checks = 0
         self.previous_strategy: str | None = None
         self.closed = False
-        self._append("started", {"phase": self.phase, "pinned": self.pinned})
+        self._append("started", {
+            "phase": self.phase, "pinned": dict(self.pinned),
+            "loopId": self.loop_id, "conceptId": self.concept_id,
+        })
 
     # ---- events -------------------------------------------------------------
 
-    def _append(self, kind: str, detail: dict[str, Any]) -> dict[str, Any]:
+    def _append(self, kind: str, detail: dict[str, Any], *, phase_after: str | None = None) -> dict[str, Any]:
         if len(self.events) >= _MAX_EVENTS:
             raise LoopError("Loop event bound exceeded")
-        detail = {**detail, "phaseAfter": self.phase}
+        detail = {**detail, "phaseAfter": phase_after or self.phase}
         event = {"seq": len(self.events) + 1, "kind": kind, "detail": detail, "at": _now()}
         self.events.append(event)
         return deepcopy(event)
@@ -154,7 +156,7 @@ class BoundedTutorLoop:
         event = self._append("explained", {
             "strategy": strategy, "rankedBy": ranked_by, "policyReason": decision["reason"],
             "sourceCitation": self.pinned["sourceVersion"], "answerPolicy": decision["answerPolicy"],
-        })
+        }, phase_after="doubt")
         self.previous_strategy = strategy
         self.phase = "doubt"
         return event
@@ -210,20 +212,70 @@ class BoundedTutorLoop:
         return self._append("attached_to_build", {"buildRunId": build_run_id, "advancesBuildAcceptance": False})
 
     def resume(self, events: list[dict[str, Any]]) -> dict[str, Any]:
-        """SECOND-DEVICE RESUME: replay events; identical loop state."""
-        if not events or any(e.get("kind") is None for e in events):
+        """Reconstruct a snapshot without changing the receiver or rerunning a ranker."""
+        if type(events) is not list or not 1 <= len(events) <= _MAX_EVENTS:
             raise LoopError("Invalid event list")
-        clone = deepcopy(self)
-        clone.events = [deepcopy(e) for e in events]
-        phase_afters = [e["detail"].get("phaseAfter") for e in events if "phaseAfter" in e.get("detail", {})]
-        clone.phase = phase_afters[-1] if phase_afters else clone.phase
+        phase = "explain"
+        failures = 0
+        previous = None
+        legacy_start = False
+        for seq, event in enumerate(events, start=1):
+            if type(event) is not dict or type(event.get("seq")) is not int or event["seq"] != seq:
+                raise LoopError("Invalid event sequence")
+            kind, detail = event.get("kind"), event.get("detail")
+            if type(detail) is not dict:
+                raise LoopError("Missing event detail")
+            if seq == 1:
+                if kind != "started" or detail.get("phase") != phase or detail.get("pinned") != self.pinned:
+                    raise LoopError("Incompatible loop start")
+                # Older starts carried pinned versions but no explicit scope.
+                legacy_start = "loopId" not in detail and "conceptId" not in detail
+                if not legacy_start and (detail.get("loopId") != self.loop_id or detail.get("conceptId") != self.concept_id):
+                    raise LoopError("Mismatched loop scope")
+            elif kind == "attached_to_build":
+                if detail.get("advancesBuildAcceptance") is not False:
+                    raise LoopError("Invalid teaching attachment")
+            elif kind == "explained" and phase == "explain":
+                previous = detail.get("strategy")
+                if previous not in self.allowed or detail.get("sourceCitation") != self.pinned["sourceVersion"]:
+                    raise LoopError("Invalid explanation")
+                phase = "doubt"
+            elif kind == "doubt_recorded" and phase == "doubt":
+                phase = "explain"
+            elif kind == "check_started" and phase in ("explain", "doubt"):
+                if detail.get("expectedAnswerStored") is not False or detail.get("answerPolicy") != "hints_only":
+                    raise LoopError("Invalid check policy")
+                phase = "check"
+            elif kind == "check_complete" and phase == "check":
+                if detail.get("assessedBy") != "backend" or detail.get("masteryGranted") is not False:
+                    raise LoopError("Invalid check assessment")
+                phase = "check_passed"
+            elif kind in ("remediation", "review") and phase == "check":
+                failures += 1
+                if type(detail.get("failedChecks")) is not int or detail["failedChecks"] != failures:
+                    raise LoopError("Invalid failure count")
+                if failures < 3 and kind == "remediation" and detail.get("previousStrategy") == previous:
+                    phase = "explain"
+                elif failures == 3 and kind == "review" and detail.get("reason") == "failure_bound":
+                    phase = "review"
+                else:
+                    raise LoopError("Invalid remediation transition")
+            else:
+                raise LoopError("Invalid teaching transition")
+            # Older explanations recorded the phase before the transition.
+            legacy = legacy_start and kind == "explained" and detail.get("phaseAfter") == "explain"
+            if detail.get("phaseAfter") != phase and not legacy:
+                raise LoopError("Inconsistent event phase")
         return {
             "contract": LOOP_CONTRACT,
-            "loopId": clone.loop_id,
-            "phase": clone.phase,
-            "failedChecks": clone.failed_checks,
-            "eventCount": len(clone.events),
-            "identicalToOriginal": json.dumps(clone.events, sort_keys=True) == json.dumps(self.events, sort_keys=True),
+            "loopId": self.loop_id,
+            "phase": phase,
+            "failedChecks": failures,
+            "previousStrategy": previous,
+            "eventCount": len(events),
+            "closed": phase in ("check_passed", "review"),
+            "masteryGranted": False,
+            "identicalToOriginal": events == self.events,
         }
 
     def state(self) -> dict[str, Any]:
