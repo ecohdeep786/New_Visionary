@@ -13,6 +13,18 @@ const labels = {
 const accept = '.pdf,.zip,.txt,.png,.jpg,.jpeg';
 const lostAccess = (status) => [401, 403, 404, 409].includes(status);
 
+function fileErrorLabel(error, fallback) {
+  if (error?.code === 'different_file') return 'Choose the same file to resume.';
+  if (error?.code === 'invalid_file') {
+    if (error.reason === 'empty') return 'This file is empty. Add content or choose another file.';
+    if (error.reason === 'too_large') return 'This file is too large. Choose a file up to 25 MB.';
+    if (error.reason === 'unsupported_type') return 'Unsupported file type. Choose PDF, ZIP, text, PNG or JPEG.';
+  }
+  if (error?.code === 'invalid_file' || [400, 413, 415].includes(error?.status))
+    return 'Choose a supported file up to 25 MB.';
+  return fallback;
+}
+
 function scanLabel(row, unavailableId) {
   if (row.uploadId === unavailableId) return labels.unavailable;
   if (row.state === 'checking' && row.refreshFailed) return 'File status could not be refreshed.';
@@ -45,13 +57,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
       setMessage('Files could not be loaded.');
       return;
     }
-    const text =
-      error?.code === 'different_file'
-        ? 'Choose the same file to resume.'
-        : error?.code === 'invalid_file' || [400, 413, 415].includes(status)
-          ? 'Choose a supported file up to 25 MB.'
-          : fallback;
-    setMessage(text);
+    setMessage(fileErrorLabel(error, fallback));
   }, []);
   const remember = useCallback(
     (row) =>

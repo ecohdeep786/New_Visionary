@@ -16,7 +16,7 @@ function scanning(uploadId) {
   return { uploadId, name: uploadId + '.txt', state: 'checking' };
 }
 
-async function mount(t, rows, progress, savedFiles = []) {
+async function mount(t, rows, progress, { savedFiles = [], locale = 'en' } = {}) {
   const root = screenRoot(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -25,16 +25,20 @@ async function mount(t, rows, progress, savedFiles = []) {
     if (original) Object.defineProperty(globalThis, 'document', original);
     else delete globalThis.document;
   });
-  const { transfer } = privateProjectUploads(() => assert.fail('Unexpected upload'), () => assert.fail('Unexpected request'));
+  const send = t.mock.fn();
+  const { transfer } = privateProjectUploads(() => '/project', send);
+  t.after(() => assert.equal(send.mock.callCount(), 0, 'Rejected files must stay local'));
   const files = { list: async () => ({ items: rows, next: null }), progress, transfer };
   let tree;
   function Capture() {
-    tree = ProjectFiles({ files, id: 'project', locale: 'en', selection: [], savedFiles });
+    tree = ProjectFiles({ files, id: 'project', locale, selection: [], savedFiles });
     return null;
   }
   await act(async () => root.render(createElement(Capture)));
   return {
     html: () => renderToStaticMarkup(tree),
+    status: () => findElement(tree, child => child.props?.role === 'status')?.props.children,
+    addFile: () => findElement(tree, child => child.type === 'button'),
     row: index => renderToStaticMarkup(findElement(tree, child => child.type === 'ul').props.children[index]),
     tick: () => act(async () => { t.mock.timers.tick(8000); }),
     retry: () => act(async () => {
@@ -98,7 +102,7 @@ for (const status of [401, 403, 404, 409]) {
     const view = await mount(t, [scanning('report')], async () => {
       if (++checks === 1) throw new Error('Temporary failure');
       throw Object.assign(new Error('Unavailable'), { status });
-    }, [{ uploadId: 'other', name: 'saved-copy.txt' }]);
+    }, { savedFiles: [{ uploadId: 'other', name: 'saved-copy.txt' }] });
     assert.match(view.html(), /saved-copy.txt/);
     await view.tick();
     assert.ok(view.html().includes(warning));
@@ -110,9 +114,30 @@ for (const status of [401, 403, 404, 409]) {
   });
 }
 
-test('an immediately rejected upload leaves earlier scan checks running and preserves its own guidance', async t => {
+for (const [locale, empty, large, unsupported] of [
+  ['en', /empty.*choose/i, /too large.*25 MB/i, /unsupported.*PDF.*JPEG/i],
+  ['hi', /खाली.*चुनें/, /बड़ी.*25 MB/, /समर्थित नहीं.*PDF.*JPEG/],
+  ['bn', /খালি.*বেছে নিন/, /বড়.*২৫ এমবি/, /সমর্থিত নয়.*PDF.*JPEG/],
+]) {
+  for (const [reason, file, guidance] of [
+    ['empty', new File([], 'private.txt', { type: 'text/plain' }), empty],
+    ['oversized', { name: 'private.pdf', type: 'application/pdf', size: 25 * 1024 * 1024 + 1 }, large],
+    ['unsupported', new File(['data'], 'private.csv', { type: 'text/csv' }), unsupported],
+  ]) {
+    test(reason + ' file gets private, local recovery guidance in ' + locale, async t => {
+      const view = await mount(t, [], undefined, { locale });
+      await view.choose(file);
+      assert.match(view.status(), guidance);
+      assert.doesNotMatch(view.html(), /private\./);
+      assert.equal(view.addFile().props.disabled, false);
+    });
+  }
+}
+
+test('an immediately rejected upload preserves ready files, pending scans and its own guidance', async t => {
   let checks = 0;
-  const view = await mount(t, [scanning('paper')], async (_, id, signal) => {
+  const ready = { uploadId: 'saved', name: 'saved.txt', state: 'ready' };
+  const view = await mount(t, [scanning('paper'), ready], async (_, id, signal) => {
     signal.throwIfAborted();
     if (++checks === 1) throw new Error('Interrupted');
     return { ...scanning(id), state: 'ready' };
@@ -120,9 +145,10 @@ test('an immediately rejected upload leaves earlier scan checks running and pres
   await view.tick();
   assert.ok(view.html().includes(warning));
   await view.choose(new File([], 'empty.txt', { type: 'text/plain' }));
+  assert.match(view.row(1), /saved\.txt.*Ready.*Include in version/);
   await view.tick();
   assert.equal(checks, 2);
   assert.match(view.row(0), /Ready/);
-  assert.match(view.html(), /Choose a supported file up to 25 MB/);
+  assert.match(view.html(), /file is empty/i);
   assert.ok(!view.html().includes(warning));
 });

@@ -12,6 +12,10 @@ const fileId = (value) =>
   typeof value === 'string' && /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(value);
 const states = new Set(['uploading', 'checking', 'ready', 'rejected', 'cancelled', 'expired', 'unavailable']);
 
+function invalidFile(reason) {
+  return Object.assign(Error('Unsupported project file.'), { code: 'invalid_file', reason });
+}
+
 function sameFile(value, expected) {
   return value.expectedDigest === expected.expectedDigest &&
     value.declaredSize === expected.declaredSize && value.declaredType === expected.declaredType;
@@ -92,8 +96,9 @@ export function privateProjectUploads(projectPath, send) {
       const declaredType = Object.values(types).includes(file.type)
         ? file.type
         : Object.hasOwn(types, extension) && types[extension];
-      if (!declaredType || file.size < 1 || file.size > maxBytes)
-        throw Object.assign(Error('Unsupported project file.'), { code: 'invalid_file' });
+      if (!declaredType) throw invalidFile('unsupported_type');
+      if (file.size < 1) throw invalidFile('empty');
+      if (file.size > maxBytes) throw invalidFile('too_large');
       signal.throwIfAborted();
       const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const expectedDigest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join(
