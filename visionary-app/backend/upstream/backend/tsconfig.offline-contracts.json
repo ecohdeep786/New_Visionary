@@ -3,6 +3,7 @@
   "include": [
     "contracts/attempts/**/*.ts",
     "contracts/benchmark/**/*.ts",
+    "contracts/classroom/**/*.ts",
     "contracts/completion/**/*.ts",
     "contracts/conversation/**/*.ts",
     "contracts/conversationauth/**/*.ts",
