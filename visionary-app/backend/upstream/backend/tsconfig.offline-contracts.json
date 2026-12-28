@@ -14,6 +14,7 @@
     "contracts/learningsession/**/*.ts",
     "contracts/mediagate/**/*.ts",
     "contracts/projections/**/*.ts",
+    "contracts/providerscope/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
     "contracts/runs/**/*.ts",
     "contracts/sharing/**/*.ts",
